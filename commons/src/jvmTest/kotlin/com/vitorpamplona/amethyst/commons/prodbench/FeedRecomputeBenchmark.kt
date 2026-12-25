@@ -210,5 +210,20 @@ class FeedRecomputeBenchmark {
         bench("thread of 300, rebuild per bundle", warmup = 300, iterations = 300) {
             ThreadFeedFilter.thread(root.idHex, cache, me, emptySet()).size
         }
+
+        // What a bundle that never reaches the thread costs now: the check that skips the rebuild.
+        val shown = ThreadFeedFilter.thread(root.idHex, cache, me, emptySet()).toHashSet()
+        val otherRoot = textNote(id(12, 0), 1_000_000L)
+        val unrelated =
+            (1..20)
+                .map { i ->
+                    textNote(id(12, i), 1_000_000L + i, author = pubkey(100 + i)).also {
+                        it.replyTo = listOf(otherRoot)
+                        otherRoot.addReply(it)
+                    }
+                }.toSet()
+        bench("thread of 300, unrelated bundle of 20: mayAffect check", warmup = 100_000, iterations = 100_000) {
+            if (ThreadFeedFilter.mayAffectThread(shown, unrelated, root.idHex, me.pubkeyHex)) 1 else 0
+        }
     }
 }

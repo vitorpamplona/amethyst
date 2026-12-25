@@ -435,6 +435,9 @@ class FeedContentState(
             (_feedContent.value is FeedState.Loaded || _feedContent.value is FeedState.Empty)
         ) {
             invalidateInsertData(newNotes)
+        } else if (!localFilter.mayAffect(newNotes)) {
+            // Nothing in this bundle touches the feed (a thread screen and a bundle of other posts).
+            return
         } else if (newNotes.any { cacheProvider.isRecentlyOwn(it) }) {
             // The user's own reply on a thread: rebuild now instead of after the batch window.
             // A full rebuild recomputes from the cache, so one running beside the batched one
