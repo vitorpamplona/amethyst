@@ -26,6 +26,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import java.lang.ref.WeakReference
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
@@ -34,6 +35,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Real threads racing the end of a run: every object must reach an update, exactly once. */
@@ -95,5 +97,21 @@ class BasicBundledInsertThreadsTest {
         assertTrue(done.await(5, TimeUnit.SECONDS))
         scope.cancel()
         assertEquals(listOf(listOf(1), listOf(3, 2, 1, 9)), batches.toList())
+    }
+
+    private class Payload
+
+    @Test
+    fun aCancelledInsertKeepsNothingItIsHanded() {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val insert = BasicBundledInsert<Payload>(2, Dispatchers.IO, scope)
+        scope.cancel()
+        // The owner was destroyed, but a late collector still invalidates.
+        val refs = List(100) { WeakReference(Payload().also { p -> insert.invalidateList(p) { } }) }
+        repeat(20) {
+            System.gc()
+            Thread.sleep(10)
+        }
+        assertNull(refs.firstNotNullOfOrNull { it.get() }, "a dead insert still holds what it was handed")
     }
 }

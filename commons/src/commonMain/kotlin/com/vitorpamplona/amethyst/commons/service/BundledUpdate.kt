@@ -29,6 +29,7 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.concurrent.Volatile
 import kotlin.concurrent.atomics.AtomicBoolean
@@ -189,6 +190,8 @@ class BasicBundledInsert<T>(
         newObject: T,
         onUpdate: suspend (Set<T>) -> Unit,
     ) {
+        // A cancelled scope never runs the update: queueing would only keep the object forever.
+        if (!scope.isActive) return
         while (true) {
             val head = pending.load()
             if (pending.compareAndSet(head, Node(newObject, head))) break
