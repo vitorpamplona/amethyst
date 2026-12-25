@@ -56,6 +56,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -410,12 +411,10 @@ private fun MultiPaneShell(
         }
     }
 
-    val windowWidth =
-        with(LocalDensity.current) {
-            LocalWindowInfo.current.containerSize.width
-                .toDp()
-                .value
-        }
+    // The container size changes on every frame of a window resize; it is read inside
+    // derivedStateOf below so the shell recomposes only when the fitted pane widths change.
+    val windowInfo = LocalWindowInfo.current
+    val density = LocalDensity.current
     // Each column at its own width; the dock as a whole is one pane that narrows (then scrolls)
     // before the drawer gives up room, and leaves the window only when not even one column fits.
     val columnWidths =
@@ -432,7 +431,20 @@ private fun MultiPaneShell(
             PaneFit(columnsWidth, columnsWidth, narrowestDock..columnsWidth.coerceAtLeast(narrowestDock), droppable = true, shown = columnWidths.isNotEmpty()),
             PaneFit(widths.drawer, PermanentDrawerWidth.value, DrawerWidthRange, droppable = false, shown = resizableLeading),
         )
-    val fitted = fitPanes(windowWidth, panes, reserved = if (stripShown) DockStripWidth.value else 0f)
+    val reserved = if (stripShown) DockStripWidth.value else 0f
+    val fittedState =
+        remember(windowInfo, density, panes, reserved) {
+            derivedStateOf(structuralEqualityPolicy()) {
+                val windowWidth =
+                    with(density) {
+                        windowInfo.containerSize.width
+                            .toDp()
+                            .value
+                    }
+                fitPanes(windowWidth, panes, reserved = reserved)
+            }
+        }
+    val fitted = fittedState.value
     val dockWidth = fitted[0]
     val drawerWidth = fitted[1]
     // A window too narrow for even one column shows the open panels over the screen when asked.
