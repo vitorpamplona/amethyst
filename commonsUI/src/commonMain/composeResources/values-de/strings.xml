@@ -2889,13 +2889,9 @@
     <string name="event_sync_cancel">Abbrechen</string>
     <string name="event_sync_relays_progress">Relays: %1$d / %2$d</string>
     <string name="event_sync_done_title">Synchronisierung abgeschlossen</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">%1$d Ereignis an Ziel-Relays weitergeleitet von %2$d empfangenen.</item>
-        <item quantity="other">%1$d Ereignisse an Ziel-Relays weitergeleitet von %2$d empfangenen.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">%1$d Ereignis von Ziel-Relays als neu akzeptiert.</item>
-        <item quantity="other">%1$d Ereignisse von Ziel-Relays als neu akzeptiert.</item>
+        <item quantity="one">%1$s Ereignis von Ziel-Relays als neu akzeptiert.</item>
+        <item quantity="other">%1$s Ereignisse von Ziel-Relays als neu akzeptiert.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">Abgeschlossen in %1$d Sekunde.</item>
@@ -2931,7 +2927,6 @@
     <string name="cashu_move_coins_withdraw_ln">Über Lightning abheben…</string>
     <string name="cashu_move_coins_export_token">Als Cashu-Token exportieren…</string>
     <string name="cashu_move_coins_working">Coins werden verschoben…</string>
-    <string name="event_sync_less_than_until">&lt;%1$s</string>
     <string name="event_sync_status_connecting">Verbinden</string>
     <string name="event_sync_status_downloading">Herunterladen</string>
     <string name="event_sync_status_error">Fehler</string>
@@ -3008,6 +3003,9 @@
     <string name="event_sync_date_filter_until">Bis</string>
     <string name="event_sync_date_filter_now">Jetzt</string>
     <string name="event_sync_date_filter_all_time">Gesamter Zeitraum</string>
+    <string name="event_sync_date_filter_30_days">Letzte 30 Tage</string>
+    <string name="event_sync_date_filter_12_months">Letzte 12 Monate</string>
+    <string name="event_sync_date_filter_custom">Benutzerdefiniert</string>
     <string name="web_bookmark_url_label">URL</string>
     <string name="web_bookmark_url_placeholder">https://beispiel.com</string>
     <string name="web_bookmark_title_label">Titel</string>
@@ -10253,7 +10251,7 @@
         <item quantity="one">%1$d · %2$d privat</item>
         <item quantity="other">%1$d · %2$d privat</item>
     </plurals>
-    <string name="event_sync_events_sent">Ereignisse verteilt · Neu: %1$d · Gesendet: %2$d · Empfangen: %3$d</string>
+    <string name="event_sync_events_sent">Ereignisse verteilt · Neu: %1$s · Gesendet: %2$s · Empfangen: %3$s</string>
     <plurals name="poll_results_loaded">
         <item quantity="one">%1$d von %2$d Antwort geladen.</item>
         <item quantity="other">%1$d von %2$d Antworten geladen.</item>
@@ -12655,6 +12653,29 @@
     <plurals name="slash_commands_count">
         <item quantity="one">%1$d Befehl</item>
         <item quantity="other">%1$d Befehle</item>
+    </plurals>
+    <string name="event_sync_incomplete_title">Synchronisierung unvollständig</string>
+    <string name="event_sync_stopped_title">Synchronisierung angehalten</string>
+    <string name="event_sync_missed_relay">%1$s antwortet nicht mehr, dort fehlen noch Ereignisse.</string>
+    <string name="event_sync_resume_body">Setze fort, um dort weiterzumachen, wo sie aufgehört hat.</string>
+    <string name="event_sync_start_over">Neu beginnen</string>
+    <string name="event_sync_catching_up">Zurück zu den Relays, die nicht mitgekommen sind</string>
+    <string name="event_sync_destination_later">Rest später</string>
+    <string name="event_sync_destination_missed">Antwortet nicht</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d Relay hat vor dem Ende aufgehört zu senden.</item>
+        <item quantity="other">%1$d Relays haben vor dem Ende aufgehört zu senden.</item>
+    </plurals>
+    <string name="assistant_card_sync_between">Nur Ereignisse von %1$s bis %2$s</string>
+    <string name="assistant_card_sync_replaces">Das ersetzt die unvollständige Synchronisierung, die danach nicht mehr fortgesetzt werden kann</string>
+    <string name="assistant_card_sync_resume">Die abgebrochene Synchronisierung dort fortsetzen, wo sie aufgehört hat</string>
+    <string name="assistant_card_sync_since">Nur Ereignisse seit %1$s</string>
+    <string name="assistant_card_sync_stop">Die laufende Synchronisierung anhalten. Du kannst sie später fortsetzen.</string>
+    <string name="assistant_card_sync_until">Nur Ereignisse bis %1$s</string>
+    <string name="event_sync_relay_said">Das Relay meldet: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">Nur Ereignisse des letzten Tages (%1$d)</item>
+        <item quantity="other">Nur Ereignisse der letzten %1$d Tage</item>
     </plurals>
     <string name="form_more_info">Mehr Infos</string>
     <string name="form_show_secret">Anzeigen</string>

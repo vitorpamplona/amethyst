@@ -272,6 +272,17 @@ class RelayMoveStateMachineTest {
         }
 
     @Test
+    fun aCopyThatDidNotGetThroughSaysSo() =
+        runTest {
+            val host = FakeHost(backgroundScope) { _, _, _ -> CopyResult(2, 2, 1, 0, 0, missedTargets = setOf(c), unfinishedSources = setOf(a)) }
+            val (move, _) = started(host)
+            advanceTimeBy(1_000)
+            assertTrue(move.state.value.isDestinationBehind)
+            assertEquals(1, move.state.value.unfinishedSources)
+            assertFalse(move.state.value.isCopyComplete)
+        }
+
+    @Test
     fun aCopyThatThrowsPausesInsteadOfCrashingAndResumes() =
         runTest {
             val host =

@@ -1482,11 +1482,8 @@
     <string name="event_sync_cancel">취소</string>
     <string name="event_sync_relays_progress">Relay: %1$d / %2$d</string>
     <string name="event_sync_done_title">동기화 완료</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="other">수신된 %2$d개 중 %1$d개의 이벤트를 목적지 relay로 전달했습니다.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="other">목적지 relay에서 %1$d개의 이벤트가 신규로 수락되었습니다.</item>
+        <item quantity="other">목적지 relay에서 %1$s개의 이벤트가 신규로 수락되었습니다.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="other">%1$d초 만에 완료되었습니다.</item>
@@ -1578,6 +1575,9 @@
     <string name="event_sync_date_filter_until">종료일</string>
     <string name="event_sync_date_filter_now">지금</string>
     <string name="event_sync_date_filter_all_time">전체 기간</string>
+    <string name="event_sync_date_filter_30_days">지난 30일</string>
+    <string name="event_sync_date_filter_12_months">지난 12개월</string>
+    <string name="event_sync_date_filter_custom">사용자 지정</string>
     <string name="web_bookmark_title_label">제목</string>
     <string name="web_bookmark_description_label">설명</string>
     <string name="web_bookmark_tags_label">태그 (쉼표로 구분)</string>
@@ -2871,7 +2871,7 @@
     <!-- Mostro instance terms (kind 38385) -->
     <!-- Kanban boards (kind 30301) and cards (kind 30302) -->
     <!-- WalletScrutiny build verifications (kind 30301) -->
-    <string name="event_sync_events_sent">이벤트 재배분됨 · 신규: %1$d · 전송: %2$d · 수신: %3$d</string>
+    <string name="event_sync_events_sent">이벤트 재배분됨 · 신규: %1$s · 전송: %2$s · 수신: %3$s</string>
     <string name="nest_mute">음소거</string>
     <string name="nest_unmute">음소거 해제</string>
     <string name="assistant_card_blossom_delete">%2$s에서 파일 %1$s을(를) 삭제합니다.</string>
@@ -4067,6 +4067,27 @@
     </plurals>
     <plurals name="slash_commands_count">
         <item quantity="other">명령어 %1$d개</item>
+    </plurals>
+    <string name="event_sync_incomplete_title">동기화 미완료</string>
+    <string name="event_sync_stopped_title">동기화 중지됨</string>
+    <string name="event_sync_missed_relay">%1$s의 응답이 멈췄으며 아직 누락된 이벤트가 있습니다.</string>
+    <string name="event_sync_resume_body">재개하면 멈춘 지점부터 계속합니다.</string>
+    <string name="event_sync_start_over">처음부터 다시 시작</string>
+    <string name="event_sync_catching_up">뒤처진 relay로 돌아가는 중</string>
+    <string name="event_sync_destination_later">나머지는 나중에</string>
+    <string name="event_sync_destination_missed">응답 없음</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="other">relay %1$d개가 끝나기 전에 전송을 멈췄습니다.</item>
+    </plurals>
+    <string name="assistant_card_sync_between">%1$s부터 %2$s까지의 이벤트만</string>
+    <string name="assistant_card_sync_replaces">완료되지 않은 동기화를 대체하며, 이후에는 재개할 수 없습니다</string>
+    <string name="assistant_card_sync_resume">중단된 동기화를 멈춘 지점부터 재개</string>
+    <string name="assistant_card_sync_since">%1$s 이후의 이벤트만</string>
+    <string name="assistant_card_sync_stop">실행 중인 동기화를 중지합니다. 나중에 재개할 수 있습니다.</string>
+    <string name="assistant_card_sync_until">%1$s까지의 이벤트만</string>
+    <string name="event_sync_relay_said">relay 메시지: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="other">지난 %1$d일간의 이벤트만</item>
     </plurals>
     <string name="form_more_info">자세한 정보</string>
     <string name="form_show_secret">표시</string>

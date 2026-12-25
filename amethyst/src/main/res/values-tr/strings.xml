@@ -155,6 +155,8 @@
     <string name="play">Oynat</string>
     <string name="pause">Duraklat</string>
     <string name="nest_notification_channel">Nests</string>
+    <string name="event_sync_title">Relay Senkronizasyonu</string>
+    <string name="event_sync_cancel">İptal</string>
     <string name="relay_move_channel_name">Relay taşı</string>
     <string name="relay_move_channel_description">Bu ekrandan çıkabilirsiniz. Kopyalama devam eder.</string>
     <string name="relay_move_notification_copying">%1$s adresine kopyalanıyor</string>

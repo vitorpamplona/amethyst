@@ -1548,17 +1548,11 @@
     <string name="event_sync_cancel">Скасувати</string>
     <string name="event_sync_relays_progress">Relay: %1$d / %2$d</string>
     <string name="event_sync_done_title">Синхронізацію завершено</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">Переслано %1$d подію до цільових relay із %2$d отриманих.</item>
-        <item quantity="few">Переслано %1$d події до цільових relay із %2$d отриманих.</item>
-        <item quantity="many">Переслано %1$d подій до цільових relay із %2$d отриманих.</item>
-        <item quantity="other">Переслано %1$d події до цільових relay із %2$d отриманих.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">%1$d подію прийнято як нову цільовими relay.</item>
-        <item quantity="few">%1$d події прийнято як нові цільовими relay.</item>
-        <item quantity="many">%1$d подій прийнято як нові цільовими relay.</item>
-        <item quantity="other">%1$d події прийнято як нові цільовими relay.</item>
+        <item quantity="one">%1$s подію прийнято як нову цільовими relay.</item>
+        <item quantity="few">%1$s події прийнято як нові цільовими relay.</item>
+        <item quantity="many">%1$s подій прийнято як нові цільовими relay.</item>
+        <item quantity="other">%1$s події прийнято як нові цільовими relay.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">Завершено за %1$d секунду.</item>
@@ -1656,6 +1650,9 @@
     <string name="event_sync_date_filter_until">До</string>
     <string name="event_sync_date_filter_now">Зараз</string>
     <string name="event_sync_date_filter_all_time">За весь час</string>
+    <string name="event_sync_date_filter_30_days">Останні 30 днів</string>
+    <string name="event_sync_date_filter_12_months">Останні 12 місяців</string>
+    <string name="event_sync_date_filter_custom">Інший період</string>
     <string name="web_bookmark_title_label">Заголовок</string>
     <string name="web_bookmark_description_label">Опис</string>
     <string name="web_bookmark_tags_label">Теги (через кому)</string>
@@ -3076,7 +3073,6 @@
     <string name="event_sync_outbox_relays">Outbox</string>
     <string name="event_sync_inbox_relays">Inbox</string>
     <string name="event_sync_dm_relays">DMs</string>
-    <string name="event_sync_less_than_until">&lt;%1$s</string>
     <string name="hls_codec_h264">H.264</string>
     <string name="web_bookmark_url_label">URL</string>
     <string name="web_bookmark_url_placeholder">https://example.com</string>
@@ -3148,7 +3144,7 @@
     <string name="zap_description">Zap</string>
     <string name="browser_address_hint">Пошук або введіть адресу</string>
     <string name="napplet_untitled">NApplet без назви</string>
-    <string name="event_sync_events_sent">Перерозподілені події · Нові: %1$d · Надіслані: %2$d · Отримані: %3$d</string>
+    <string name="event_sync_events_sent">Перерозподілені події · Нові: %1$s · Надіслані: %2$s · Отримані: %3$s</string>
     <string name="nest_mute">Вимкнути звук</string>
     <string name="nest_unmute">Увімкнути звук</string>
     <string name="assistant_card_blossom_delete">Видалити файл %1$s з %2$s.</string>
@@ -4608,6 +4604,33 @@
         <item quantity="few">%1$d команди</item>
         <item quantity="many">%1$d команд</item>
         <item quantity="other">%1$d команди</item>
+    </plurals>
+    <string name="event_sync_incomplete_title">Синхронізацію не завершено</string>
+    <string name="event_sync_stopped_title">Синхронізацію зупинено</string>
+    <string name="event_sync_missed_relay">%1$s перестав відповідати, на ньому ще бракує подій.</string>
+    <string name="event_sync_resume_body">Продовжте з місця, де вона зупинилася.</string>
+    <string name="event_sync_start_over">Почати знову</string>
+    <string name="event_sync_catching_up">Повернення до relay, що відстали</string>
+    <string name="event_sync_destination_later">Решта пізніше</string>
+    <string name="event_sync_destination_missed">Не відповідає</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d relay припинив надсилання до завершення.</item>
+        <item quantity="few">%1$d relay припинили надсилання до завершення.</item>
+        <item quantity="many">%1$d relay припинили надсилання до завершення.</item>
+        <item quantity="other">%1$d relay припинили надсилання до завершення.</item>
+    </plurals>
+    <string name="assistant_card_sync_between">Лише події з %1$s до %2$s</string>
+    <string name="assistant_card_sync_replaces">Це замінить незавершену синхронізацію, і продовжити її вже не вдасться</string>
+    <string name="assistant_card_sync_resume">Продовжити перервану синхронізацію з місця зупинки</string>
+    <string name="assistant_card_sync_since">Лише події починаючи з %1$s</string>
+    <string name="assistant_card_sync_stop">Зупинити поточну синхронізацію. Її можна буде продовжити пізніше.</string>
+    <string name="assistant_card_sync_until">Лише події до %1$s</string>
+    <string name="event_sync_relay_said">Relay-сервер повідомляє: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">Лише події за останній %1$d день</item>
+        <item quantity="few">Лише події за останні %1$d дні</item>
+        <item quantity="many">Лише події за останні %1$d днів</item>
+        <item quantity="other">Лише події за останні %1$d дня</item>
     </plurals>
     <string name="form_more_info">Докладніше</string>
     <string name="form_show_secret">Показати</string>

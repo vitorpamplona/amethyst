@@ -154,6 +154,8 @@
     <string name="pause">Jeda</string>
     <string name="nest_notification_broadcasting">Nest — Live</string>
     <string name="nest_notification_channel">Nests</string>
+    <string name="event_sync_title">Sinkronisasi Relay</string>
+    <string name="event_sync_cancel">Batal</string>
     <string name="relay_move_channel_name">Pindahkan relay</string>
     <string name="relay_move_channel_description">Anda boleh meninggalkan layar ini. Penyalinan tetap berjalan.</string>
     <string name="relay_move_notification_copying">Menyalin ke %1$s</string>

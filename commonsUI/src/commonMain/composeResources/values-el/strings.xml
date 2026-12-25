@@ -1493,13 +1493,9 @@
     <string name="event_sync_start_anyway">Έναρξη Ούτως ή Άλλως (δεδομένα κινητής)</string>
     <string name="event_sync_cancel">Ακύρωση</string>
     <string name="event_sync_done_title">Ο συγχρονισμός ολοκληρώθηκε</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">Προωθήθηκε %1$d συμβάν στα relay προορισμού από τα %2$d που ελήφθησαν.</item>
-        <item quantity="other">Προωθήθηκαν %1$d συμβάντα στα relay προορισμού από τα %2$d που ελήφθησαν.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">%1$d συμβάν έγινε αποδεκτό ως νέο από τα relay προορισμού.</item>
-        <item quantity="other">%1$d συμβάντα αποδεκτά ως νέα από τα relay προορισμού.</item>
+        <item quantity="one">%1$s συμβάν έγινε αποδεκτό ως νέο από τα relay προορισμού.</item>
+        <item quantity="other">%1$s συμβάντα αποδεκτά ως νέα από τα relay προορισμού.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">Ολοκληρώθηκε σε %1$d δευτερόλεπτο.</item>
@@ -1593,6 +1589,9 @@
     <string name="event_sync_date_filter_until">Έως</string>
     <string name="event_sync_date_filter_now">Τώρα</string>
     <string name="event_sync_date_filter_all_time">Όλη η περίοδος</string>
+    <string name="event_sync_date_filter_30_days">Τελευταίες 30 ημέρες</string>
+    <string name="event_sync_date_filter_12_months">Τελευταίοι 12 μήνες</string>
+    <string name="event_sync_date_filter_custom">Προσαρμοσμένο</string>
     <string name="web_bookmark_title_label">Τίτλος</string>
     <string name="web_bookmark_description_label">Περιγραφή</string>
     <string name="web_bookmark_tags_label">Ετικέτες (χωρισμένες με κόμμα)</string>
@@ -2890,7 +2889,7 @@
     <!-- Mostro instance terms (kind 38385) -->
     <!-- Kanban boards (kind 30301) and cards (kind 30302) -->
     <!-- WalletScrutiny build verifications (kind 30301) -->
-    <string name="event_sync_events_sent">Συμβάντα αναδιανεμημένα · Νέα: %1$d · Απεσταλμένα: %2$d · Ληφθέντα: %3$d</string>
+    <string name="event_sync_events_sent">Συμβάντα αναδιανεμημένα · Νέα: %1$s · Απεσταλμένα: %2$s · Ληφθέντα: %3$s</string>
     <string name="nest_mute">Σίγαση</string>
     <string name="nest_unmute">Άρση σίγασης</string>
     <string name="assistant_card_blossom_delete">Διαγραφή του αρχείου %1$s από %2$s.</string>
@@ -4174,6 +4173,29 @@
     <plurals name="slash_commands_count">
         <item quantity="one">%1$d εντολή</item>
         <item quantity="other">%1$d εντολές</item>
+    </plurals>
+    <string name="event_sync_incomplete_title">Ο συγχρονισμός δεν ολοκληρώθηκε</string>
+    <string name="event_sync_stopped_title">Ο συγχρονισμός σταμάτησε</string>
+    <string name="event_sync_missed_relay">Το %1$s σταμάτησε να απαντά και του λείπουν ακόμη συμβάντα.</string>
+    <string name="event_sync_resume_body">Πατήστε Συνέχεια για να συνεχίσει από εκεί που σταμάτησε.</string>
+    <string name="event_sync_start_over">Έναρξη από την αρχή</string>
+    <string name="event_sync_catching_up">Επιστροφή στα relay που έμειναν πίσω</string>
+    <string name="event_sync_destination_later">Τα υπόλοιπα αργότερα</string>
+    <string name="event_sync_destination_missed">Δεν απαντά</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d relay σταμάτησε να στέλνει πριν από το τέλος.</item>
+        <item quantity="other">%1$d relay σταμάτησαν να στέλνουν πριν από το τέλος.</item>
+    </plurals>
+    <string name="assistant_card_sync_between">Μόνο συμβάντα από %1$s έως %2$s</string>
+    <string name="assistant_card_sync_replaces">Αντικαθιστά τον ημιτελή συγχρονισμό, που δεν θα μπορεί να συνεχιστεί μετά</string>
+    <string name="assistant_card_sync_resume">Συνέχιση του συγχρονισμού που διακόπηκε, από εκεί που σταμάτησε</string>
+    <string name="assistant_card_sync_since">Μόνο συμβάντα από %1$s</string>
+    <string name="assistant_card_sync_stop">Διακοπή του συγχρονισμού που εκτελείται. Μπορείτε να τον συνεχίσετε αργότερα.</string>
+    <string name="assistant_card_sync_until">Μόνο συμβάντα έως %1$s</string>
+    <string name="event_sync_relay_said">Το relay λέει: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">Μόνο συμβάντα της τελευταίας %1$d ημέρας</item>
+        <item quantity="other">Μόνο συμβάντα των τελευταίων %1$d ημερών</item>
     </plurals>
     <string name="form_more_info">Περισσότερες πληροφορίες</string>
     <string name="form_show_secret">Εμφάνιση</string>

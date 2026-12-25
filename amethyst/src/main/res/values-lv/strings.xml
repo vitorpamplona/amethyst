@@ -154,6 +154,8 @@
     <string name="mute_button">Skaņa ieslēgta. Noklikšķiniet, lai izslēgtu skaņu</string>
     <string name="play">Atskaņot</string>
     <string name="pause">Pauzēt</string>
+    <string name="event_sync_title">Relay sinhronizācija</string>
+    <string name="event_sync_cancel">Atcelt</string>
     <string name="relay_move_channel_name">Pārvietot relay</string>
     <string name="relay_move_channel_description">Varat pamest šo ekrānu. Kopēšana turpināsies.</string>
     <string name="relay_move_notification_copying">Kopē uz %1$s</string>

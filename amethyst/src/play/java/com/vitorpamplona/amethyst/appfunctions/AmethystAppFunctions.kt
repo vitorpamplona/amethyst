@@ -2109,13 +2109,48 @@ abstract class AmethystAppFunctions : AppFunctionService() {
 
     /**
      * Starts a relay sync: downloads the user's events from every relay the app knows and sends them to
-     * the user's own relays. Takes minutes.
+     * the user's own relays. Takes minutes, or hours for everything a busy account has. Limit it with
+     * last_days, or since and until, when the user names dates; without any of them it covers the dates
+     * picked on the Relay Sync screen (all of them, unless the user changed it). It replaces an unfinished
+     * sync: to go on with that one, use resume_relay_sync.
+     *
+     * @param lastDays Only events of the last this many days. Optional.
+     * @param since Only events since this ISO date or date-time, such as 2026-01-31. Optional.
+     * @param until Only events until this ISO date (the whole day) or date-time. Optional.
+     * @param allTime Every event, whatever dates the Relay Sync screen has. Optional.
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
-    suspend fun startRelaySync(): AssistantToolResult = AssistantToolBridge.call("start_relay_sync")
+    suspend fun startRelaySync(
+        lastDays: Long? = null,
+        since: String? = null,
+        until: String? = null,
+        allTime: Boolean? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("start_relay_sync") {
+            lastDays?.let { put("last_days", it) }
+            since?.let { put("since", it) }
+            until?.let { put("until", it) }
+            allTime?.let { put("all_time", it) }
+        }
 
     /**
-     * Reports the relay sync's progress or result.
+     * Goes on with the relay sync that was stopped, cut short or left incomplete, also before the app was
+     * last closed, from where it left off.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun resumeRelaySync(): AssistantToolResult = AssistantToolBridge.call("resume_relay_sync")
+
+    /**
+     * Stops the relay sync that is running. What it copied stays, and resume_relay_sync goes on from
+     * there.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun stopRelaySync(): AssistantToolResult = AssistantToolBridge.call("stop_relay_sync")
+
+    /**
+     * Reports the relay sync's progress or result, and what went wrong: which of the user's relays refused
+     * events and the reason each gave (payment required, blocked, rate-limited), which stopped answering,
+     * which relays quit early or couldn't be reached, and whether an unfinished sync can be resumed.
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     suspend fun relaySyncStatus(): AssistantToolResult = AssistantToolBridge.call("relay_sync_status")

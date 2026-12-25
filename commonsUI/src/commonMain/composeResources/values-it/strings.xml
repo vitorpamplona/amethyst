@@ -1488,13 +1488,9 @@
     <string name="event_sync_cancel">Annulla</string>
     <string name="event_sync_relays_progress">Relay: %1$d / %2$d</string>
     <string name="event_sync_done_title">Sincronizzazione completata</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">Inoltrato %1$d evento ai relay di destinazione su %2$d ricevuti.</item>
-        <item quantity="other">Inoltrati %1$d eventi ai relay di destinazione su %2$d ricevuti.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">%1$d evento accettato come nuovo dai relay di destinazione.</item>
-        <item quantity="other">%1$d eventi accettati come nuovi dai relay di destinazione.</item>
+        <item quantity="one">%1$s evento accettato come nuovo dai relay di destinazione.</item>
+        <item quantity="other">%1$s eventi accettati come nuovi dai relay di destinazione.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">Completato in %1$d secondo.</item>
@@ -1585,6 +1581,9 @@
     <string name="event_sync_date_filter_until">Al</string>
     <string name="event_sync_date_filter_now">Ora</string>
     <string name="event_sync_date_filter_all_time">Sempre</string>
+    <string name="event_sync_date_filter_30_days">Ultimi 30 giorni</string>
+    <string name="event_sync_date_filter_12_months">Ultimi 12 mesi</string>
+    <string name="event_sync_date_filter_custom">Personalizzato</string>
     <string name="web_bookmark_title_label">Titolo</string>
     <string name="web_bookmark_description_label">Descrizione</string>
     <string name="web_bookmark_tags_label">Tag (separati da virgola)</string>
@@ -2899,7 +2898,7 @@
     <!-- Kanban boards (kind 30301) and cards (kind 30302) -->
     <!-- WalletScrutiny build verifications (kind 30301) -->
     <string name="post_noun">Post</string>
-    <string name="event_sync_events_sent">Eventi ridistribuiti · Nuovi: %1$d · Inviati: %2$d · Ricevuti: %3$d</string>
+    <string name="event_sync_events_sent">Eventi ridistribuiti · Nuovi: %1$s · Inviati: %2$s · Ricevuti: %3$s</string>
     <string name="nest_mute">Silenzia</string>
     <string name="nest_unmute">Attiva audio</string>
     <string name="assistant_card_blossom_delete">Elimina il file %1$s da %2$s.</string>
@@ -4189,6 +4188,29 @@
     <plurals name="slash_commands_count">
         <item quantity="one">%1$d comando</item>
         <item quantity="other">%1$d comandi</item>
+    </plurals>
+    <string name="event_sync_incomplete_title">Sincronizzazione incompleta</string>
+    <string name="event_sync_stopped_title">Sincronizzazione interrotta</string>
+    <string name="event_sync_missed_relay">%1$s ha smesso di rispondere e gli mancano ancora degli eventi.</string>
+    <string name="event_sync_resume_body">Riprendi per continuare da dove si era fermata.</string>
+    <string name="event_sync_start_over">Ricomincia</string>
+    <string name="event_sync_catching_up">Ritorno ai relay rimasti indietro</string>
+    <string name="event_sync_destination_later">Il resto dopo</string>
+    <string name="event_sync_destination_missed">Non risponde</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d relay ha smesso di inviare prima della fine.</item>
+        <item quantity="other">%1$d relay hanno smesso di inviare prima della fine.</item>
+    </plurals>
+    <string name="assistant_card_sync_between">Solo eventi dal %1$s al %2$s</string>
+    <string name="assistant_card_sync_replaces">Sostituisce la sincronizzazione incompiuta, che poi non potrà più essere ripresa</string>
+    <string name="assistant_card_sync_resume">Riprendere la sincronizzazione interrotta da dove si era fermata</string>
+    <string name="assistant_card_sync_since">Solo eventi dal %1$s in poi</string>
+    <string name="assistant_card_sync_stop">Fermare la sincronizzazione in corso. Puoi riprenderla più tardi.</string>
+    <string name="assistant_card_sync_until">Solo eventi fino al %1$s</string>
+    <string name="event_sync_relay_said">Il relay dice: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">Solo eventi dell'ultimo giorno (%1$d)</item>
+        <item quantity="other">Solo eventi degli ultimi %1$d giorni</item>
     </plurals>
     <string name="form_more_info">Maggiori informazioni</string>
     <string name="form_show_secret">Mostra</string>

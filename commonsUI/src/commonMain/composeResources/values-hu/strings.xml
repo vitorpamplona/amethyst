@@ -2892,13 +2892,9 @@
     <string name="event_sync_cancel">Mégse</string>
     <string name="event_sync_relays_progress">Átjátszók: %1$d / %2$d</string>
     <string name="event_sync_done_title">Szinkronizálás kész</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">%1$d esemény továbbítva a célátjátszóknak a fogadott %2$d eseményből.</item>
-        <item quantity="other">%1$d esemény továbbítva a célátjátszóknak a fogadott %2$d eseményből.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">A célátjátszók által %1$d esemény újként elfogadva.</item>
-        <item quantity="other">A célátjátszók által %1$d esemény újként elfogadva.</item>
+        <item quantity="one">A célátjátszók által %1$s esemény újként elfogadva.</item>
+        <item quantity="other">A célátjátszók által %1$s esemény újként elfogadva.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">%1$d másodperc alatt elkészült.</item>
@@ -2934,7 +2930,6 @@
     <string name="cashu_move_coins_withdraw_ln">Kifizetés Lightningon keresztül…</string>
     <string name="cashu_move_coins_export_token">Exportálás Cashu tokenként…</string>
     <string name="cashu_move_coins_working">Érmék áthelyezése…</string>
-    <string name="event_sync_less_than_until">&lt;%1$s</string>
     <string name="event_sync_status_connecting">Kapcsolódás</string>
     <string name="event_sync_status_downloading">Letöltés</string>
     <string name="event_sync_status_error">Hiba</string>
@@ -3011,6 +3006,9 @@
     <string name="event_sync_date_filter_until">Eddig</string>
     <string name="event_sync_date_filter_now">Most</string>
     <string name="event_sync_date_filter_all_time">Összes</string>
+    <string name="event_sync_date_filter_30_days">Elmúlt 30 nap</string>
+    <string name="event_sync_date_filter_12_months">Elmúlt 12 hónap</string>
+    <string name="event_sync_date_filter_custom">Egyéni</string>
     <string name="web_bookmark_url_label">Webcím</string>
     <string name="web_bookmark_url_placeholder">https://pelda.hu</string>
     <string name="web_bookmark_title_label">Cím</string>
@@ -10212,7 +10210,7 @@
         <item quantity="one">%1$d · %2$d privát</item>
         <item quantity="other">%1$d · %2$d privát</item>
     </plurals>
-    <string name="event_sync_events_sent">Újraelosztott események · Új: %1$d · Elküldött: %2$d · Fogadott: %3$d</string>
+    <string name="event_sync_events_sent">Újraelosztott események · Új: %1$s · Elküldött: %2$s · Fogadott: %3$s</string>
     <plurals name="poll_results_loaded">
         <item quantity="one">%2$d válaszból %1$d betöltve.</item>
         <item quantity="other">%2$d válaszból %1$d betöltve.</item>
@@ -11495,6 +11493,29 @@
     <plurals name="slash_commands_count">
         <item quantity="one">%1$d parancs</item>
         <item quantity="other">%1$d parancs</item>
+    </plurals>
+    <string name="event_sync_incomplete_title">A szinkronizálás hiányos</string>
+    <string name="event_sync_stopped_title">A szinkronizálás leállt</string>
+    <string name="event_sync_missed_relay">A(z) %1$s már nem válaszol, és még hiányoznak róla események.</string>
+    <string name="event_sync_resume_body">A folytatással onnan megy tovább, ahol abbamaradt.</string>
+    <string name="event_sync_start_over">Újrakezdés</string>
+    <string name="event_sync_catching_up">Visszatérés a lemaradt átjátszókhoz</string>
+    <string name="event_sync_destination_later">A többi később</string>
+    <string name="event_sync_destination_missed">Nem válaszol</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d átjátszó a vége előtt abbahagyta a küldést.</item>
+        <item quantity="other">%1$d átjátszó a vége előtt abbahagyta a küldést.</item>
+    </plurals>
+    <string name="assistant_card_sync_between">Csak a(z) %1$s és %2$s közötti események</string>
+    <string name="assistant_card_sync_replaces">Ez felváltja a befejezetlen szinkronizálást, amely utána már nem folytatható</string>
+    <string name="assistant_card_sync_resume">A megszakadt szinkronizálás folytatása onnan, ahol abbamaradt</string>
+    <string name="assistant_card_sync_since">Csak a(z) %1$s óta történt események</string>
+    <string name="assistant_card_sync_stop">A futó szinkronizálás leállítása. Később folytathatja.</string>
+    <string name="assistant_card_sync_until">Csak a(z) %1$s előtti események, azt is beleértve</string>
+    <string name="event_sync_relay_said">Az átjátszó üzenete: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">Csak az elmúlt %1$d nap eseményei</item>
+        <item quantity="other">Csak az elmúlt %1$d nap eseményei</item>
     </plurals>
     <string name="form_more_info">További információ</string>
     <string name="form_show_secret">Megjelenítés</string>

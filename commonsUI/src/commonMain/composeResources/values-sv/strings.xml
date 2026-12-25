@@ -2889,13 +2889,9 @@
     <string name="event_sync_cancel">Avbryt</string>
     <string name="event_sync_relays_progress">Reläer: %1$d / %2$d</string>
     <string name="event_sync_done_title">Synkronisering klar</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">Vidarebefordrade %1$d händelse till destinationsreläer av %2$d mottagna.</item>
-        <item quantity="other">Vidarebefordrade %1$d händelser till destinationsreläer av %2$d mottagna.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">%1$d händelse accepterad som ny av destinationsreläer.</item>
-        <item quantity="other">%1$d händelser accepterade som nya av destinationsreläer.</item>
+        <item quantity="one">%1$s händelse accepterad som ny av destinationsreläer.</item>
+        <item quantity="other">%1$s händelser accepterade som nya av destinationsreläer.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">Slutfört på %1$d sekund.</item>
@@ -2931,7 +2927,6 @@
     <string name="cashu_move_coins_withdraw_ln">Ta ut via Lightning…</string>
     <string name="cashu_move_coins_export_token">Exportera som Cashu-token…</string>
     <string name="cashu_move_coins_working">Flyttar mynt…</string>
-    <string name="event_sync_less_than_until">&lt;%1$s</string>
     <string name="event_sync_status_connecting">Ansluter</string>
     <string name="event_sync_status_downloading">Laddar ner</string>
     <string name="event_sync_status_error">Fel</string>
@@ -3008,6 +3003,9 @@
     <string name="event_sync_date_filter_until">Till</string>
     <string name="event_sync_date_filter_now">Nu</string>
     <string name="event_sync_date_filter_all_time">All tid</string>
+    <string name="event_sync_date_filter_30_days">Senaste 30 dagarna</string>
+    <string name="event_sync_date_filter_12_months">Senaste 12 månaderna</string>
+    <string name="event_sync_date_filter_custom">Anpassat</string>
     <string name="web_bookmark_url_label">URL</string>
     <string name="web_bookmark_url_placeholder">https://exempel.se</string>
     <string name="web_bookmark_title_label">Titel</string>
@@ -10214,7 +10212,7 @@
         <item quantity="one">%1$d · %2$d privat</item>
         <item quantity="other">%1$d · %2$d privata</item>
     </plurals>
-    <string name="event_sync_events_sent">Omfördelade händelser · Nya: %1$d · Skickade: %2$d · Mottagna: %3$d</string>
+    <string name="event_sync_events_sent">Omfördelade händelser · Nya: %1$s · Skickade: %2$s · Mottagna: %3$s</string>
     <plurals name="poll_results_loaded">
         <item quantity="one">%1$d av %2$d svar inläst.</item>
         <item quantity="other">%1$d av %2$d svar inlästa.</item>
@@ -12616,6 +12614,29 @@
     <plurals name="slash_commands_count">
         <item quantity="one">%1$d kommando</item>
         <item quantity="other">%1$d kommandon</item>
+    </plurals>
+    <string name="event_sync_incomplete_title">Synkroniseringen är ofullständig</string>
+    <string name="event_sync_stopped_title">Synkroniseringen stoppades</string>
+    <string name="event_sync_missed_relay">%1$s slutade svara och saknar fortfarande händelser.</string>
+    <string name="event_sync_resume_body">Fortsätt där den slutade.</string>
+    <string name="event_sync_start_over">Börja om</string>
+    <string name="event_sync_catching_up">Går tillbaka till reläerna som inte hann med</string>
+    <string name="event_sync_destination_later">Resten senare</string>
+    <string name="event_sync_destination_missed">Svarar inte</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d relä slutade skicka före slutet.</item>
+        <item quantity="other">%1$d reläer slutade skicka före slutet.</item>
+    </plurals>
+    <string name="assistant_card_sync_between">Bara händelser från %1$s till %2$s</string>
+    <string name="assistant_card_sync_replaces">Detta ersätter den ofullständiga synkroniseringen, som sedan inte kan återupptas</string>
+    <string name="assistant_card_sync_resume">Återuppta den avbrutna synkroniseringen där den slutade</string>
+    <string name="assistant_card_sync_since">Bara händelser sedan %1$s</string>
+    <string name="assistant_card_sync_stop">Stoppa synkroniseringen som pågår. Du kan återuppta den senare.</string>
+    <string name="assistant_card_sync_until">Bara händelser till och med %1$s</string>
+    <string name="event_sync_relay_said">Reläet säger: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">Bara händelser från den senaste dagen (%1$d)</item>
+        <item quantity="other">Bara händelser från de senaste %1$d dagarna</item>
     </plurals>
     <string name="form_more_info">Mer info</string>
     <string name="form_show_secret">Visa</string>

@@ -1509,13 +1509,9 @@
     <string name="event_sync_cancel">Peruuta</string>
     <string name="event_sync_relays_progress">Relayt: %1$d / %2$d</string>
     <string name="event_sync_done_title">Synkronointi valmis</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">Välitetty %1$d tapahtuma kohderelayhyn, %2$d vastaanotetusta.</item>
-        <item quantity="other">Välitetty %1$d tapahtumaa kohderelayhyn, %2$d vastaanotetusta.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">%1$d tapahtuma hyväksytty uutena kohderelayn toimesta.</item>
-        <item quantity="other">%1$d tapahtumaa hyväksytty uusina kohderelayn toimesta.</item>
+        <item quantity="one">%1$s tapahtuma hyväksytty uutena kohderelayn toimesta.</item>
+        <item quantity="other">%1$s tapahtumaa hyväksytty uusina kohderelayn toimesta.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">Valmistui %1$d sekunnissa.</item>
@@ -1607,6 +1603,9 @@
     <string name="event_sync_date_filter_until">Asti</string>
     <string name="event_sync_date_filter_now">Nyt</string>
     <string name="event_sync_date_filter_all_time">Kaikki aikavälit</string>
+    <string name="event_sync_date_filter_30_days">Viimeiset 30 päivää</string>
+    <string name="event_sync_date_filter_12_months">Viimeiset 12 kuukautta</string>
+    <string name="event_sync_date_filter_custom">Mukautettu</string>
     <string name="web_bookmark_title_label">Otsikko</string>
     <string name="web_bookmark_description_label">Kuvaus</string>
     <string name="web_bookmark_tags_label">Tunnisteet (pilkulla erotettu)</string>
@@ -2929,7 +2928,7 @@
     <!-- Mostro instance terms (kind 38385) -->
     <!-- Kanban boards (kind 30301) and cards (kind 30302) -->
     <!-- WalletScrutiny build verifications (kind 30301) -->
-    <string name="event_sync_events_sent">Uudelleen jaetut tapahtumat · Uudet: %1$d · Lähetetyt: %2$d · Vastaanotetut: %3$d</string>
+    <string name="event_sync_events_sent">Uudelleen jaetut tapahtumat · Uudet: %1$s · Lähetetyt: %2$s · Vastaanotetut: %3$s</string>
     <string name="nest_mute">Mykistä</string>
     <string name="nest_unmute">Poista mykistys</string>
     <string name="assistant_card_blossom_delete">Poista tiedosto %1$s palvelimilta %2$s.</string>
@@ -4213,6 +4212,29 @@
     <plurals name="slash_commands_count">
         <item quantity="one">%1$d komento</item>
         <item quantity="other">%1$d komentoa</item>
+    </plurals>
+    <string name="event_sync_incomplete_title">Synkronointi jäi kesken</string>
+    <string name="event_sync_stopped_title">Synkronointi pysäytetty</string>
+    <string name="event_sync_missed_relay">%1$s lakkasi vastaamasta, ja siltä puuttuu vielä tapahtumia.</string>
+    <string name="event_sync_resume_body">Jatka siitä, mihin synkronointi jäi.</string>
+    <string name="event_sync_start_over">Aloita alusta</string>
+    <string name="event_sync_catching_up">Palataan relayihin, jotka jäivät jälkeen</string>
+    <string name="event_sync_destination_later">Loput myöhemmin</string>
+    <string name="event_sync_destination_missed">Ei vastaa</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d relay lopetti lähettämisen ennen loppua.</item>
+        <item quantity="other">%1$d relaytä lopetti lähettämisen ennen loppua.</item>
+    </plurals>
+    <string name="assistant_card_sync_between">Vain tapahtumat ajalta %1$s – %2$s</string>
+    <string name="assistant_card_sync_replaces">Tämä korvaa keskeneräisen synkronoinnin, eikä sitä voi enää jatkaa</string>
+    <string name="assistant_card_sync_resume">Jatka keskeytynyttä synkronointia siitä, mihin se jäi</string>
+    <string name="assistant_card_sync_since">Vain tapahtumat alkaen %1$s</string>
+    <string name="assistant_card_sync_stop">Pysäytä käynnissä oleva synkronointi. Voit jatkaa sitä myöhemmin.</string>
+    <string name="assistant_card_sync_until">Vain tapahtumat %1$s asti</string>
+    <string name="event_sync_relay_said">Relay ilmoittaa: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">Vain viimeisen %1$d päivän tapahtumat</item>
+        <item quantity="other">Vain viimeisten %1$d päivän tapahtumat</item>
     </plurals>
     <string name="form_more_info">Lisätietoja</string>
     <string name="form_show_secret">Näytä</string>

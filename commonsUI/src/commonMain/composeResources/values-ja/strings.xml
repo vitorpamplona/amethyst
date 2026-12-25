@@ -1492,11 +1492,8 @@
     <string name="event_sync_cancel">キャンセル</string>
     <string name="event_sync_relays_progress">relay: %1$d / %2$d</string>
     <string name="event_sync_done_title">同期完了</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="other">受信した%2$d件のうち%1$d件のイベントを宛先relayに転送しました。</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="other">%1$d件のイベントが宛先relayに新規として受け入れられました。</item>
+        <item quantity="other">%1$s件のイベントが宛先relayに新規として受け入れられました。</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="other">%1$d秒で完了しました。</item>
@@ -1588,6 +1585,9 @@
     <string name="event_sync_date_filter_until">以前</string>
     <string name="event_sync_date_filter_now">現在</string>
     <string name="event_sync_date_filter_all_time">すべての期間</string>
+    <string name="event_sync_date_filter_30_days">過去30日間</string>
+    <string name="event_sync_date_filter_12_months">過去12か月</string>
+    <string name="event_sync_date_filter_custom">カスタム</string>
     <string name="web_bookmark_title_label">タイトル</string>
     <string name="web_bookmark_description_label">説明</string>
     <string name="web_bookmark_tags_label">タグ（カンマ区切り）</string>
@@ -2920,7 +2920,6 @@
     <string name="language_preference_pair">%1$s → %2$s</string>
     <string name="kinds">Kinds</string>
     <string name="share_of">%1$d/%2$d</string>
-    <string name="event_sync_less_than_until">&lt;%1$s</string>
     <string name="hls_codec_h264">H.264</string>
     <string name="web_bookmark_url_label">URL</string>
     <string name="web_bookmark_url_placeholder">https://example.com</string>
@@ -9826,7 +9825,7 @@
     <plurals name="audience_count_with_private">
         <item quantity="other">%1$d · 非公開 %2$d</item>
     </plurals>
-    <string name="event_sync_events_sent">再配布済みイベント · 新規：%1$d · 送信：%2$d · 受信：%3$d</string>
+    <string name="event_sync_events_sent">再配布済みイベント · 新規：%1$s · 送信：%2$s · 受信：%3$s</string>
     <plurals name="poll_results_loaded">
         <item quantity="other">%2$d 件中 %1$d 件の回答を読み込みました。</item>
     </plurals>
@@ -11018,6 +11017,27 @@
     </plurals>
     <plurals name="slash_commands_count">
         <item quantity="other">%1$d件のコマンド</item>
+    </plurals>
+    <string name="event_sync_incomplete_title">同期が不完全です</string>
+    <string name="event_sync_stopped_title">同期が停止しました</string>
+    <string name="event_sync_missed_relay">%1$s が応答しなくなり、まだ不足しているイベントがあります。</string>
+    <string name="event_sync_resume_body">再開すると、停止したところから続けます。</string>
+    <string name="event_sync_start_over">やり直す</string>
+    <string name="event_sync_catching_up">遅れているrelayに戻っています</string>
+    <string name="event_sync_destination_later">残りは後で</string>
+    <string name="event_sync_destination_missed">応答なし</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="other">%1$d件のrelayが途中で送信を停止しました。</item>
+    </plurals>
+    <string name="assistant_card_sync_between">%1$s から %2$s までのイベントのみ</string>
+    <string name="assistant_card_sync_replaces">未完了の同期はこれに置き換わり、以後は再開できません</string>
+    <string name="assistant_card_sync_resume">中断した同期を、停止したところから再開する</string>
+    <string name="assistant_card_sync_since">%1$s 以降のイベントのみ</string>
+    <string name="assistant_card_sync_stop">実行中の同期を停止します。後で再開できます。</string>
+    <string name="assistant_card_sync_until">%1$s までのイベントのみ</string>
+    <string name="event_sync_relay_said">relay からのメッセージ: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="other">過去%1$d日間のイベントのみ</item>
     </plurals>
     <string name="form_more_info">詳細情報</string>
     <string name="form_show_secret">表示</string>

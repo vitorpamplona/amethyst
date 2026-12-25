@@ -90,6 +90,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.Account
 import com.vitorpamplona.amethyst.commons.relayClient.speedLogger.RelaySpeedLogger
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.UntaggedFilterWarningClient
 import com.vitorpamplona.amethyst.commons.relayClient.user.UserFinderQueryState
+import com.vitorpamplona.amethyst.commons.relays.eventsync.FileCopyCheckpoints
 import com.vitorpamplona.amethyst.commons.relays.health.TorCircuitHealthTracker
 import com.vitorpamplona.amethyst.commons.relays.nip11RelayInfo.Nip11CachedRetriever
 import com.vitorpamplona.amethyst.commons.richtext.CachedRichTextParser
@@ -1193,6 +1194,7 @@ class AppModules(
             frontPageScheduler.forget(pubkey)
             frontPagePrinters.forget(pubkey)
             routstr.forget(pubkey)
+            FileCopyCheckpoints.ofAccount(appContext.filesDir.toOkioPath(), pubkey).clear()
         }
 
         override fun cashuCountersFor(npub: String) = CashuPreferences.forAccount(npub)
