@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_to_music_playlist_empty">இன்னும் உங்களுக்கு சொந்த இயல்பட்டியல்கள் இல்லை. ஒன்று உருவாக்க மேலே உள்ள புலத்தை பயன்படுத்தவும்.</string>
+    <string name="add_to_music_playlist_manage_all">அனைத்து இயல்பட்டியல்களையும் நிர்வகி</string>
+    <string name="add_to_music_playlist_title">இயல்பட்டியலில் சேர்</string>
+    <string name="edit_music_playlist">இசை பட்டியலை திருத்து</string>
+    <string name="music_playlist_collaborative">கூட்டுறவு</string>
+    <string name="music_playlist_collaborative_hint">மற்றவர்கள் இந்த இசை பட்டியலில் பாடல்களை சேர்க்க அனுமதிக்கவும்.</string>
+    <string name="music_playlist_cover_upload_cta">அட்டை படத்தை பதிவேற்று</string>
+    <string name="music_playlist_cover_upload_hint">இந்த இசை பட்டியலின் கலை ஓவியமாக இருக்க ஒரு சதுர படத்தை தேர்ந்தெடுக்கவும்.</string>
+    <string name="music_playlist_create_action">உருவாக்கு</string>
+    <string name="music_playlist_delete">இந்த இசை பட்டியலை நீக்கு</string>
+    <string name="music_playlist_delete_confirm">இந்த இசை பட்டியலுக்கு NIP-09 நீக்கத்தை வெளியிடவா?</string>
+    <string name="music_playlist_description_label">விளக்கம் (விருப்பத்தேர்வு)</string>
+    <string name="music_playlist_edit_action">இசை பட்டியலை திருத்து</string>
+    <string name="music_playlist_loading_track">பாடல் ஏற்றுகிறது…</string>
+    <plurals name="music_playlist_more_tracks">
+        <item quantity="one">+%1$d மேலும் பாடல்</item>
+        <item quantity="other">+%1$d மேலும் பாடல்கள்</item>
+    </plurals>
+    <string name="music_playlist_move_track_down">பாடலை கீழே நகர்த்து</string>
+    <string name="music_playlist_move_track_up">பாடலை மேலே நகர்த்து</string>
+    <string name="music_playlist_new_title_placeholder">இயல்பட்டியல் பெயர்</string>
+    <string name="music_playlist_no_tracks_hint">இன்னும் பாடல்கள் இல்லை. ஒரு பாடலின் மெனுவிலிருந்து "இசை பட்டியலில் சேர்" பயன்படுத்தி பாடல்களை சேர்க்கவும்.</string>
+    <string name="music_playlist_notes_label">குறிப்புகள் (விருப்பத்தேர்வு)</string>
+    <string name="music_playlist_private">தனியார்</string>
+    <string name="music_playlist_private_hint">இந்த இசை பட்டியலை உங்கள் பொது சுயவிவரத்திலிருந்து மறை.</string>
+    <string name="music_playlist_remove_track">இசை பட்டியலிலிருந்து பாடலை அகற்று</string>
+    <string name="music_playlist_title_label">தலைப்பு</string>
+    <plurals name="music_playlist_track_count">
+        <item quantity="one">%1$d பாடல்</item>
+        <item quantity="other">%1$d பாடல்கள்</item>
+    </plurals>
+    <plurals name="music_playlist_track_count_short">
+        <item quantity="one">%1$d பாடல்</item>
+        <item quantity="other">%1$d பாடல்கள்</item>
+    </plurals>
+    <string name="music_playlist_unknown_track">அறியப்படாத பாடல்</string>
+    <string name="music_playlist_untitled">(பெயரிடப்படாத இயல்பட்டியல்)</string>
+    <string name="music_playlist_uploading_banner">அட்டை பதிவேற்றி வெளியிடுகிறது. திரையை விட்டு சென்றாலும் இது தொடரும்.</string>
+    <string name="music_track_album_label">ஆல்பம் (விரும்பினால்)</string>
+    <string name="music_track_artist_label">கலைஞர்</string>
+    <string name="music_track_artist_placeholder">கலைஞரின் பெயர்</string>
+    <string name="music_track_audio_picked">ஆடியோ கோப்பு பதிவேற்ற தயார்</string>
+    <string name="music_track_audio_upload_cta">ஆடியோ கோப்பை பதிவேற்று</string>
+    <string name="music_track_audio_upload_hint">MP3, WAV, அல்லது FLAC தேர்ந்தெடுக்கவும். சேமிக்கும்போது உங்கள் மீடியா சேவையகத்தில் பதிவேற்றப்படும்.</string>
+    <string name="music_track_cover_upload_cta">அட்டை படத்தை பதிவேற்று</string>
+    <string name="music_track_cover_upload_hint">இந்த பாடலின் கலை ஓவியமாக இருக்க ஒரு சதுர படத்தை தேர்ந்தெடுக்கவும்.</string>
+    <string name="music_track_delete">இந்த தடத்தை நீக்கு</string>
+    <string name="music_track_delete_confirm">இந்த இசைத் தடத்திற்கு NIP-09 நீக்கலை வெளியிடவா?</string>
+    <string name="music_track_description_label">பாடல் வரிகள் அல்லது பங்களிப்பாளர்கள் (விரும்பினால்)</string>
+    <string name="music_track_duration_label">கால அளவு வினாடிகளில் (விரும்பினால்)</string>
+    <string name="music_track_title_label">தலைப்பு</string>
+    <string name="music_track_title_placeholder">தடத்தின் தலைப்பு</string>
+    <string name="music_track_uploading_banner">அட்டை + ஆடியோ பதிவேற்றி வெளியிடுகிறது. திரையை விட்டு சென்றாலும் இது தொடரும்.</string>
+    <string name="new_music_playlist">புதிய இயல்பட்டியல்</string>
+    <string name="new_music_track">புதிய இசைத் தடம்</string>
+    <plurals name="podcast_episode_count">
+        <item quantity="one">%1$d அத்தியாயம்</item>
+        <item quantity="other">%1$d அத்தியாயங்கள்</item>
+    </plurals>
+    <string name="podcast_no_episodes">இன்னும் அத்தியாயங்கள் எதுவும் கிடைக்கவில்லை</string>
+</resources>

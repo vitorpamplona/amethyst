@@ -14,7 +14,7 @@ pushes (`identity.changed`, `keys.action`) land in the top banner.
 event in one step, as the account `amy` is logged in as:
 
 ```bash
-./gradlew :cli:installDist            # builds amy → cli/build/install/amy/bin/amy
+./gradlew :cli:installDist            # builds amy → apps/cli/build/install/amy/bin/amy
 amy napplet publish tools/napplet-test/index.html \
   --server https://blossom.primal.net \
   --requires identity,relay,storage,resource --optional theme \

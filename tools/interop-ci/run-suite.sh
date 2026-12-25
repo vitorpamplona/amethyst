@@ -13,7 +13,7 @@
 #       Run the harness, fully local: inside tools/interop-ci/netns-run.sh for an
 #       `isolation: netns` suite, else on the host with AMY_LOCAL_ONLY=1. Results
 #       land in $INTEROP_OUT/<channel>/<suite>.jsonl (one JSON line per scenario,
-#       written by cli/tests/lib.sh) plus <suite>.meta.json. Exits 1 when any
+#       written by apps/cli/tests/lib.sh) plus <suite>.meta.json. Exits 1 when any
 #       scenario failed or the harness aborted: died before recording a result,
 #       exited non-zero with no failure recorded, or timed out. An abort is filed
 #       as a `"status":"aborted"` line naming the exit code and the last test reached.
@@ -41,7 +41,7 @@ REPO_ROOT="$(cd -- "$HERE/../.." && pwd)"
 REGISTRY="$HERE/suites.json"
 INTEROP_OUT="${INTEROP_OUT:-$REPO_ROOT/build/interop-ci}"
 INTEROP_CACHE="${INTEROP_CACHE:-$HOME/.cache/amethyst-interop}"
-AMY_BIN="$REPO_ROOT/cli/build/install/amy/bin/amy"
+AMY_BIN="$REPO_ROOT/apps/cli/build/install/amy/bin/amy"
 
 die() { echo "run-suite: $*" >&2; exit 2; }
 

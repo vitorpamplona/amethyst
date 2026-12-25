@@ -24,10 +24,10 @@
 /.idea/inspectionProfiles/
 /.idea/migrations.xml
 /.idea/planningMode.xml
-/desktopApp/vlc-temp/
-/commons/.idea/gradle.xml
-/commons/.idea/misc.xml
-/commons/.idea/workspace.xml
+/apps/desktopApp/vlc-temp/
+/core/commons/.idea/gradle.xml
+/core/commons/.idea/misc.xml
+/core/commons/.idea/workspace.xml
 /quartz/.idea/modules.xml
 /quartz/.idea/workspace.xml
 .DS_Store
@@ -43,7 +43,7 @@ docs/superpowers
 # Built application files
 *.apk
 # Signed and unsigned test APKs for ApkInspectorTest (25 KB, built by aapt2 + apksigner).
-!commons/src/jvmTest/resources/appupdate/*.apk
+!core/commons/src/jvmTest/resources/appupdate/*.apk
 *.aar
 *.ap_
 *.aab
@@ -169,34 +169,34 @@ TASKS.md
 # by default to keep stale workspaces from accidentally bundling old VLC
 # trees into local packages, but explicitly track the ffmpeg/README.md
 # drop-in slot for the LGPL FFmpeg binaries used by VideoThumbnailCache.
-desktopApp/src/jvmMain/appResources/linux/*
-desktopApp/src/jvmMain/appResources/macos/*
-desktopApp/src/jvmMain/appResources/windows/*
-!desktopApp/src/jvmMain/appResources/linux/ffmpeg/
-!desktopApp/src/jvmMain/appResources/macos/ffmpeg/
-!desktopApp/src/jvmMain/appResources/windows/ffmpeg/
-desktopApp/src/jvmMain/appResources/*/ffmpeg/*
-!desktopApp/src/jvmMain/appResources/*/ffmpeg/README.md
+apps/desktopApp/src/jvmMain/appResources/linux/*
+apps/desktopApp/src/jvmMain/appResources/macos/*
+apps/desktopApp/src/jvmMain/appResources/windows/*
+!apps/desktopApp/src/jvmMain/appResources/linux/ffmpeg/
+!apps/desktopApp/src/jvmMain/appResources/macos/ffmpeg/
+!apps/desktopApp/src/jvmMain/appResources/windows/ffmpeg/
+apps/desktopApp/src/jvmMain/appResources/*/ffmpeg/*
+!apps/desktopApp/src/jvmMain/appResources/*/ffmpeg/README.md
 
 # CI-fetched AppImage tooling (downloaded by create-release workflow; not committed)
-desktopApp/packaging/appimage/appimagetool-x86_64.AppImage
-desktopApp/packaging/appimage/squashfs-root/
+apps/desktopApp/packaging/appimage/appimagetool-x86_64.AppImage
+apps/desktopApp/packaging/appimage/squashfs-root/
 
-# flatpak-builder state/cache from local builds (CI uses --state-dir under desktopApp/build/)
+# flatpak-builder state/cache from local builds (CI uses --state-dir under apps/desktopApp/build/)
 .flatpak-builder/
-desktopApp/packaging/flatpak/**/build-dir/
-desktopApp/packaging/flatpak/**/repo/
+apps/desktopApp/packaging/flatpak/**/build-dir/
+apps/desktopApp/packaging/flatpak/**/repo/
 
 # Git worktrees
 .worktrees/
 .claude/worktrees/
-benchmark/src/main/jniLibs/
+bench/benchmark/src/main/jniLibs/
 
 /tools/marmot-interop/state
 
 # Cargo build artifacts for the cross-stack interop sidecars at
-# nestsClient/tests/hang-interop/. Cargo.lock is committed (binary workspace).
-/nestsClient/tests/hang-interop/target/
+# clients/nestsClient/tests/hang-interop/. Cargo.lock is committed (binary workspace).
+/clients/nestsClient/tests/hang-interop/target/
 
 # Python bytecode (tools/*.py)
 __pycache__/

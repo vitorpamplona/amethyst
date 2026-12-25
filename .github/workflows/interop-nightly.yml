@@ -20,7 +20,7 @@ name: Interop nightly
 # as separate programs at a commit; nothing of theirs is vendored or shipped. The cordn
 # reference coordinator has no licence and is not run here at all (see suites.json).
 #
-# Results: cli/tests/lib.sh writes one JSON line per scenario; each job turns its own
+# Results: apps/cli/tests/lib.sh writes one JSON line per scenario; each job turns its own
 # into JUnit annotations and a job summary, and the `report` job folds every suite into
 # one feature x counterpart x direction matrix (job summary + `interop-matrix` artifact).
 

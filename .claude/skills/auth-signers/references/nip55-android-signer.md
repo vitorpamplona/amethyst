@@ -30,7 +30,7 @@ Another Android app (Amber, …) holds the key; Amethyst asks it through `Intent
    no answer in 30 s → `TimedOutException`.
 
 The Android entry point is
-`amethyst/src/main/java/com/vitorpamplona/amethyst/ui/screen/loggedOff/login/ExternalSignerButton.kt`.
+`apps/amethyst/src/main/java/com/vitorpamplona/amethyst/ui/screen/loggedOff/login/ExternalSignerButton.kt`.
 
 ## Gotchas
 

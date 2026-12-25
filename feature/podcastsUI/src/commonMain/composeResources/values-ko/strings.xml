@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <plurals name="podcast_episode_count">
-        <item quantity="other">%1$d개 에피소드</item>
-    </plurals>
-    <string name="podcast_no_episodes">아직 에피소드를 찾을 수 없습니다</string>
-</resources>

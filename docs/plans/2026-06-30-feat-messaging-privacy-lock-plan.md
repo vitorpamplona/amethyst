@@ -34,8 +34,8 @@ pattern-recognition-specialist
    bunker decrypt queue drained on re-lock, deep-link race fixed by
    synchronous initial-state read.
 2. **Architecture corrections** — `CompositionLocal` instead of
-   `commons/jvmMain → desktopApp` import (broke dependency arrow);
-   `PrivacyLockPreferences` moved to `commons/jvmAndroid` source set
+   `core/commons/jvmMain → desktopApp` import (broke dependency arrow);
+   `PrivacyLockPreferences` moved to `core/commons/jvmAndroid` source set
    (was breaking iOS); native binaries moved to canonical
    `appResources/{macos,linux,windows}/`; `SecureScreenEffect`
    relegated to Android-only (no JVM equivalent).
@@ -57,7 +57,7 @@ pattern-recognition-specialist
    Messages route while locked.
 6. **Naming aligned** — `PreferencesPrivacyLockSettings` (mirrors
    `PreferencesHashtagSpamSettings`); JNA under
-   `desktopApp/.../service/security/` (mirrors `service/media/`).
+   `apps/desktopApp/.../service/security/` (mirrors `service/media/`).
 
 ## Overview
 
@@ -151,10 +151,10 @@ blur-on-unfocus, notification redaction) are all conditioned on
             │                                     │
    ┌────────▼─────────┐                ┌──────────▼────────┐
    │  Android UI       │                │   Desktop UI       │
-   │   (amethyst/)     │                │   (desktopApp/)    │
+   │   (apps/amethyst/)     │                │   (apps/desktopApp/)    │
    ├───────────────────┤                ├────────────────────┤
    │  MessagesLockGate │                │  MessagesLockGate  │
-   │  (commons/common) │                │  (commons/common)  │
+   │  (core/commons/common) │                │  (core/commons/common)  │
    │  ↓                │                │  ↓                 │
    │  AndroidCredential│                │  Mac / Win / Linux │
    │  Prompter         │                │  CredentialPrompter│
@@ -171,42 +171,42 @@ blur-on-unfocus, notification redaction) are all conditioned on
 Single state holder, two UIs subscribed. Mirrors the
 `LocalRelayStore` / `LocalRelayMaintenance` pattern already established in
 the embedded-relay work
-(see `desktopApp/plans/2026-05-09-embedded-local-relay-plan.md`).
+(see `apps/desktopApp/plans/2026-05-09-embedded-local-relay-plan.md`).
 
 ### Module map
 
 | Concern | Module / Source set | Path |
 |---|---|---|
-| `PreferencesPrivacyLockSettings` (mirrors `PreferencesHashtagSpamSettings`; node `com/vitorpamplona/amethyst/privacylock`) | `commons/jvmAndroid` (shared by Android + Desktop, NOT iOS — per `commons/ARCHITECTURE.md` §3) | `commons/.../privacylock/PreferencesPrivacyLockSettings.kt` |
-| `MessagesLockState` (StateFlow + idle timer) | `commons/commonMain` | `commons/.../privacylock/MessagesLockState.kt` |
-| `DmRedactionLevel` enum (`Generic` / `Full`) + redaction policy (CLI-safe data) | `commons/commonMain` | `commons/.../privacylock/DmRedactionPolicy.kt` |
-| `MessagesLockGate` composable + lock-screen UI | `commons/commonMain` | `commons/.../ui/privacylock/MessagesLockGate.kt` |
-| `interface CredentialPrompter` + `LocalCredentialPrompter` CompositionLocal (no expect/actual — supplied per platform at App root) | `commons/commonMain` | `commons/.../ui/privacylock/CredentialPrompter.kt` |
-| Android `BiometricCredentialPrompter` | `amethyst/.../security/` | `BiometricCredentialPrompter.kt` |
-| macOS Touch ID Swift shim source | `desktopApp/src/jvmMain/native/macos/` | `TouchIDShim.swift` |
-| macOS Touch ID compiled binary | `desktopApp/src/jvmMain/appResources/macos/` (Compose canonical native-resource root, picked up automatically by `nativeDistributions`) | `libAmethystTouchID.dylib` |
-| Windows OS password prompter (v1 — no Hello) | `desktopApp/.../service/security/` | `WindowsPasswordPrompter.kt` (JNA → `User32.CredUIPromptForCredentials`) |
-| macOS Touch ID prompter (Kotlin side) | `desktopApp/.../service/security/` | `MacTouchIdPrompter.kt` (JNA → `libAmethystTouchID.dylib`) |
-| Desktop `CredentialPrompter` provider (selects Mac/Win/no-op) | `desktopApp/.../service/security/` | `DesktopCredentialPrompterFactory.kt` (lives in `desktopApp`, NOT `commons/jvmMain` — `PlatformInfo` ownership stays where it is) |
-| `FrameWindowScope.applyWindowCaptureBlock(enabled)` | `desktopApp/.../platform/` | `WindowCaptureBlock.kt` (alongside `applyNativeWindowChrome` in `PlatformTheme.kt`) |
-| Desktop window-focus StateFlow + `LocalWindowFocus` | `desktopApp/.../platform/` | `WindowFocusOwner.kt` |
-| `LocalMessagesLockState` CompositionLocal (provided once at App root on both platforms) | `commons/commonMain` | `commons/.../privacylock/MessagesLockState.kt` (companion) |
-| Android settings UI + first-run card | `amethyst/.../settings/` + `amethyst/.../chats/` | `PrivacyLockSettingsScreen.kt`, `MessagesFirstRunCard.kt` |
-| Desktop settings UI (Column + Card pattern from `LocalRelaySettingsScreen`, NO Scaffold) + first-run card | `desktopApp/.../settings/` + `desktopApp/.../chats/` | `PrivacyLockSettingsScreen.kt`, `MessagesFirstRunCard.kt` |
-| Notification redaction call site (Android-only — `NotificationUtils.kt` doesn't exist on Desktop) | `amethyst/.../service/notifications/` | edit `NotificationUtils.kt:370-510` to consume `DmRedactionPolicy` from commons |
-| Idle-timer modifier (`Modifier.resetIdleOnInteraction()` — single root attach, not per-composable) | `commons/commonMain` | `commons/.../ui/privacylock/IdleTimerModifier.kt` |
-| FLAG_SECURE wrapper (**Android-only** — no expect/actual; desktop uses window-level `WindowCaptureBlock`) | `amethyst/.../security/` | `SecureScreenEffect.kt` |
-| Crash-report DM scrubber (NEW — security hardening) | `amethyst/.../service/crashreports/` | edit `ReportAssembler.kt` to strip `Throwable.message` when origin package is `nip04Dm` / `nip17Dm` / `marmot` |
-| DM-content log audit (NEW — security hardening) | `amethyst/.../service/notifications/` + `commons/.../bunker/` | grep + edit: `EventNotificationConsumer.kt:349,392,435,491,549,695`, `RemoteSignerManager.kt:53` — strip body fields from `Log.d` |
+| `PreferencesPrivacyLockSettings` (mirrors `PreferencesHashtagSpamSettings`; node `com/vitorpamplona/amethyst/privacylock`) | `core/commons/jvmAndroid` (shared by Android + Desktop, NOT iOS — per `core/commons/ARCHITECTURE.md` §3) | `core/commons/.../privacylock/PreferencesPrivacyLockSettings.kt` |
+| `MessagesLockState` (StateFlow + idle timer) | `core/commons/commonMain` | `core/commons/.../privacylock/MessagesLockState.kt` |
+| `DmRedactionLevel` enum (`Generic` / `Full`) + redaction policy (CLI-safe data) | `core/commons/commonMain` | `core/commons/.../privacylock/DmRedactionPolicy.kt` |
+| `MessagesLockGate` composable + lock-screen UI | `core/commons/commonMain` | `core/commons/.../ui/privacylock/MessagesLockGate.kt` |
+| `interface CredentialPrompter` + `LocalCredentialPrompter` CompositionLocal (no expect/actual — supplied per platform at App root) | `core/commons/commonMain` | `core/commons/.../ui/privacylock/CredentialPrompter.kt` |
+| Android `BiometricCredentialPrompter` | `apps/amethyst/.../security/` | `BiometricCredentialPrompter.kt` |
+| macOS Touch ID Swift shim source | `apps/desktopApp/src/jvmMain/native/macos/` | `TouchIDShim.swift` |
+| macOS Touch ID compiled binary | `apps/desktopApp/src/jvmMain/appResources/macos/` (Compose canonical native-resource root, picked up automatically by `nativeDistributions`) | `libAmethystTouchID.dylib` |
+| Windows OS password prompter (v1 — no Hello) | `apps/desktopApp/.../service/security/` | `WindowsPasswordPrompter.kt` (JNA → `User32.CredUIPromptForCredentials`) |
+| macOS Touch ID prompter (Kotlin side) | `apps/desktopApp/.../service/security/` | `MacTouchIdPrompter.kt` (JNA → `libAmethystTouchID.dylib`) |
+| Desktop `CredentialPrompter` provider (selects Mac/Win/no-op) | `apps/desktopApp/.../service/security/` | `DesktopCredentialPrompterFactory.kt` (lives in `desktopApp`, NOT `core/commons/jvmMain` — `PlatformInfo` ownership stays where it is) |
+| `FrameWindowScope.applyWindowCaptureBlock(enabled)` | `apps/desktopApp/.../platform/` | `WindowCaptureBlock.kt` (alongside `applyNativeWindowChrome` in `PlatformTheme.kt`) |
+| Desktop window-focus StateFlow + `LocalWindowFocus` | `apps/desktopApp/.../platform/` | `WindowFocusOwner.kt` |
+| `LocalMessagesLockState` CompositionLocal (provided once at App root on both platforms) | `core/commons/commonMain` | `core/commons/.../privacylock/MessagesLockState.kt` (companion) |
+| Android settings UI + first-run card | `apps/amethyst/.../settings/` + `apps/amethyst/.../chats/` | `PrivacyLockSettingsScreen.kt`, `MessagesFirstRunCard.kt` |
+| Desktop settings UI (Column + Card pattern from `LocalRelaySettingsScreen`, NO Scaffold) + first-run card | `apps/desktopApp/.../settings/` + `apps/desktopApp/.../chats/` | `PrivacyLockSettingsScreen.kt`, `MessagesFirstRunCard.kt` |
+| Notification redaction call site (Android-only — `NotificationUtils.kt` doesn't exist on Desktop) | `apps/amethyst/.../service/notifications/` | edit `NotificationUtils.kt:370-510` to consume `DmRedactionPolicy` from commons |
+| Idle-timer modifier (`Modifier.resetIdleOnInteraction()` — single root attach, not per-composable) | `core/commons/commonMain` | `core/commons/.../ui/privacylock/IdleTimerModifier.kt` |
+| FLAG_SECURE wrapper (**Android-only** — no expect/actual; desktop uses window-level `WindowCaptureBlock`) | `apps/amethyst/.../security/` | `SecureScreenEffect.kt` |
+| Crash-report DM scrubber (NEW — security hardening) | `apps/amethyst/.../service/crashreports/` | edit `ReportAssembler.kt` to strip `Throwable.message` when origin package is `nip04Dm` / `nip17Dm` / `marmot` |
+| DM-content log audit (NEW — security hardening) | `apps/amethyst/.../service/notifications/` + `core/commons/.../bunker/` | grep + edit: `EventNotificationConsumer.kt:349,392,435,491,549,695`, `RemoteSignerManager.kt:53` — strip body fields from `Log.d` |
 
-`commons/ARCHITECTURE.md` governs package taxonomy — new package
-`commons/.../privacylock/` for state + prefs + policy,
-`commons/.../ui/privacylock/` for Compose surfaces.
+`core/commons/ARCHITECTURE.md` governs package taxonomy — new package
+`core/commons/.../privacylock/` for state + prefs + policy,
+`core/commons/.../ui/privacylock/` for Compose surfaces.
 
 **Pattern note (new):** `LocalMessagesLockState` + `LocalCredentialPrompter`
 introduce app-global CompositionLocals provided once at the App root.
 Mirrors the existing precedent `LocalRelayStore`-style provision in
-`desktopApp/Main.kt` (single instantiation site, app-global, not
+`apps/desktopApp/Main.kt` (single instantiation site, app-global, not
 per-Window — required so multi-window desktop in the future doesn't
 bypass the lock).
 
@@ -225,7 +225,7 @@ an async update. This is the foundation of the deep-link race fix
 (see Security Hardening below).
 
 - New files:
-  - `commons/src/commonMain/.../privacylock/MessagesLockState.kt`
+  - `core/commons/src/commonMain/.../privacylock/MessagesLockState.kt`
     - `sealed class LockState { Disabled; Locked; Unlocked }`
     - `class MessagesLockState(prefs, clock, scope)`
       - `val state: StateFlow<LockState>` — backed by
@@ -240,18 +240,18 @@ an async update. This is the foundation of the deep-link race fix
       per simplicity review); transitions to Disabled, persists flag,
       no-op if already Disabled
     - `companion object { val LocalMessagesLockState: ProvidableCompositionLocal<MessagesLockState> }`
-  - `commons/src/commonMain/.../privacylock/InactivityTimer.kt`
+  - `core/commons/src/commonMain/.../privacylock/InactivityTimer.kt`
     - `enum class InactivityTimer(val millis: Long?)`:
       `OneMin`, `FiveMin`, `FifteenMin`, `OneHour`, `Never`.
       Default `FiveMin`. **`Immediate` dropped** (per simplicity review
       — redundant with leave-route trigger.)
-  - `commons/src/commonMain/.../privacylock/DmRedactionPolicy.kt`
+  - `core/commons/src/commonMain/.../privacylock/DmRedactionPolicy.kt`
     - `enum class DmRedactionLevel { Generic; Full }` (2 levels, not 3
       — per simplicity review; "Sender only" was niche middle ground)
     - `fun resolveLevel(lockEnabled: Boolean, userChoice: DmRedactionLevel?): DmRedactionLevel`
       — when `lockEnabled` and user hasn't explicitly chosen, returns
       `Generic`. When `!lockEnabled`, returns `Full`.
-  - `commons/src/jvmAndroid/.../privacylock/PreferencesPrivacyLockSettings.kt`
+  - `core/commons/src/jvmAndroid/.../privacylock/PreferencesPrivacyLockSettings.kt`
     - Mirrors `PreferencesHashtagSpamSettings` shape (class taking
       `prefs`, exposes `StateFlow` mutators).
     - Backing storage: java.util.prefs on Desktop /
@@ -262,7 +262,7 @@ an async update. This is the foundation of the deep-link race fix
       `redactionLevelOrdinal`, `firstRunCardSeen`. **Removed:**
       `disabledByMissingCredential` (per simplicity review — re-check
       via `BiometricManager.canAuthenticate()` on settings render).
-  - `commons/src/commonTest/.../privacylock/MessagesLockStateTest.kt`
+  - `core/commons/src/commonTest/.../privacylock/MessagesLockStateTest.kt`
     - 5 unit tests (down from 12 per simplicity review — start small):
       1. Idle expiry fires lock
       2. Leave-route locks immediately
@@ -284,7 +284,7 @@ during deepen review (crash, logs, MessagingStyle history,
 NotificationListener payload).
 
 - New files:
-  - `commons/.../ui/privacylock/MessagesLockGate.kt` (commonMain) —
+  - `core/commons/.../ui/privacylock/MessagesLockGate.kt` (commonMain) —
     gate hosts the lock overlay ONLY; content lambda passed in
     unchanged. State read uses
     `state.map { it is Locked }.distinctUntilChanged().collectAsStateWithLifecycle(initialValue = state.value is Locked)`
@@ -292,10 +292,10 @@ NotificationListener payload).
     Gate selects branch SYNCHRONOUSLY in composition
     (`when { locked -> LockOverlay(); else -> content() }`) — no
     `LaunchedEffect` guard (per security finding #1).
-  - `commons/.../ui/privacylock/CredentialPrompter.kt` (commonMain) —
+  - `core/commons/.../ui/privacylock/CredentialPrompter.kt` (commonMain) —
     `interface CredentialPrompter { suspend fun prompt(reason: String): PromptResult }`,
     `LocalCredentialPrompter` CompositionLocal.
-  - `amethyst/.../security/BiometricCredentialPrompter.kt` — wraps
+  - `apps/amethyst/.../security/BiometricCredentialPrompter.kt` — wraps
     `BiometricPrompt(STRONG | DEVICE_CREDENTIAL)`. Reuse pattern from
     `UpdateZapAmountDialog.kt:428-479`. Provided into
     `LocalCredentialPrompter` at the `AmethystApp` composition root.
@@ -304,10 +304,10 @@ NotificationListener payload).
     - `ERROR_LOCKOUT` → "Try again in 30 sec" toast, stay locked
     - `ERROR_LOCKOUT_PERMANENT` / `ERROR_NO_HARDWARE` /
       `ERROR_NONE_ENROLLED` → `state.onCredentialUnavailable()`
-  - `amethyst/.../security/SecureScreenEffect.kt` (Android-only — no
+  - `apps/amethyst/.../security/SecureScreenEffect.kt` (Android-only — no
     expect/actual per architecture review). Toggles
     `WindowManager.LayoutParams.FLAG_SECURE`.
-  - `commons/.../ui/privacylock/IdleTimerModifier.kt` (commonMain) —
+  - `core/commons/.../ui/privacylock/IdleTimerModifier.kt` (commonMain) —
     single `Modifier.resetIdleOnInteraction(state)` using
     `Modifier.pointerInput(Unit) { awaitPointerEventScope { while(true){ awaitPointerEvent(PointerEventPass.Initial); state.onUserInteraction() } } }`.
     Initial pass = observe without consuming. Per-keypress TextField
@@ -315,25 +315,25 @@ NotificationListener payload).
     sites that have text fields.
 
 - Edited files:
-  - **`amethyst/.../MainActivity.kt`** — set
+  - **`apps/amethyst/.../MainActivity.kt`** — set
     `Window.addFlags(FLAG_SECURE)` early in `onCreate` (window-level,
     not per-screen DisposableEffect) when `prefs.lockEnabled == true`.
     This closes the recents cold-reattach thumbnail leak window
     (security finding #6 + perf finding #6). Per-screen
     `SecureScreenEffect` stays as belt-and-suspenders for when
     chat is visible but lock toggle was just flipped on.
-  - `amethyst/.../ui/screen/loggedIn/chats/rooms/MessagesScreen.kt`
+  - `apps/amethyst/.../ui/screen/loggedIn/chats/rooms/MessagesScreen.kt`
     — wrap top-level composable in `MessagesLockGate`; attach
     `Modifier.resetIdleOnInteraction(state)` once at the route root
     (per architecture review's "single root attach" recommendation).
-  - `amethyst/.../ui/screen/loggedIn/chats/privateDM/ChatroomScreen.kt`
+  - `apps/amethyst/.../ui/screen/loggedIn/chats/privateDM/ChatroomScreen.kt`
     — wrap content in `SecureScreenEffect(enabled = lockEnabled)`;
     treated as inside-gate so deep-link from notification still
     transits the parent-route gate.
-  - `amethyst/.../ui/screen/loggedIn/chats/marmotGroup/MarmotGroupScreen.kt`
+  - `apps/amethyst/.../ui/screen/loggedIn/chats/marmotGroup/MarmotGroupScreen.kt`
     — same. Verify gate wraps at route level (not deep inside the
     composable tree), per architecture review.
-  - `amethyst/.../service/notifications/NotificationUtils.kt` —
+  - `apps/amethyst/.../service/notifications/NotificationUtils.kt` —
     consume `DmRedactionPolicy` from commons. **Redact the MAIN
     builder, not just `setPublicVersion`** (security finding #5 —
     NotificationListener apps see the main `Notification.extras`):
@@ -350,17 +350,17 @@ NotificationListener payload).
     - Bypass `Log.d("$content $title …")` style logging in DM paths
       (security finding #3) — survey lines 349, 392, 435, 491, 549,
       695 in `EventNotificationConsumer.kt` and strip body fields.
-  - **`amethyst/.../service/crashreports/ReportAssembler.kt`** — NEW
+  - **`apps/amethyst/.../service/crashreports/ReportAssembler.kt`** — NEW
     security hardening (finding #2). Strip `Throwable.message` to
     class-name-only when origin package is `nip04Dm`, `nip17Dm`, or
     `marmot`. Always-on (not gated on `lockEnabled` — DM plaintext in
     crash reports is never a feature).
-  - **`commons/.../bunker/RemoteSignerManager.kt`** — on
+  - **`core/commons/.../bunker/RemoteSignerManager.kt`** — on
     `MessagesLockState` transition Unlocked→Locked, drain the bunker
     decrypt response queue (security finding #7). Cancel in-flight
     `Channel<Response>` subscriptions for DM decrypt requests.
 - New settings:
-  - `amethyst/.../ui/screen/loggedIn/settings/PrivacyLockSettingsScreen.kt`
+  - `apps/amethyst/.../ui/screen/loggedIn/settings/PrivacyLockSettingsScreen.kt`
     - Toggle: Lock Messages (calls `BiometricManager.canAuthenticate()`
       on render — if unavailable, toggle disabled + banner)
     - Spinner: Lock after `[1 min / 5 min / 15 min / 1 hour / Never]`
@@ -381,7 +381,7 @@ NotificationListener payload).
     `PrivacyLockSettingsScreen`. Keep `SecurityFiltersScreen` name to
     minimize churn; add a "Privacy" sub-link clearly labeled.
 - First-run card:
-  - `amethyst/.../ui/screen/loggedIn/chats/rooms/MessagesFirstRunCard.kt`
+  - `apps/amethyst/.../ui/screen/loggedIn/chats/rooms/MessagesFirstRunCard.kt`
     — inline `Card` at top of `MessagesScreen`, structurally modeled
     on `OfflineBanner.kt` from the embedded-relay work (per pattern
     review). Two buttons (per simplicity review): **Enable** /
@@ -418,19 +418,19 @@ no JVM-native WinRT projection). macOS gets Touch ID via the Swift
 shim — small enough to justify (~80 LOC).
 
 - New files:
-  - `desktopApp/.../service/security/DesktopCredentialPrompterFactory.kt`
+  - `apps/desktopApp/.../service/security/DesktopCredentialPrompterFactory.kt`
     — selects `MacTouchIdPrompter` on macOS,
     `WindowsPasswordPrompter` on Windows, returns a no-op disabled
     prompter on Linux. Provided into `LocalCredentialPrompter` at the
     `App()` root in `Main.kt`.
-  - `desktopApp/.../service/security/MacTouchIdPrompter.kt` —
+  - `apps/desktopApp/.../service/security/MacTouchIdPrompter.kt` —
     JNA into `libAmethystTouchID.dylib.amethyst_touchid_authenticate`.
-  - `desktopApp/.../service/security/WindowsPasswordPrompter.kt` —
+  - `apps/desktopApp/.../service/security/WindowsPasswordPrompter.kt` —
     JNA into `User32.CredUIPromptForCredentials`. **No Windows Hello
     in v1** — drops native helper + signing + MSI bundling cost.
     Documented in copy: "Windows uses your account password until we
     add Windows Hello support."
-  - `desktopApp/src/jvmMain/native/macos/TouchIDShim.swift` — source,
+  - `apps/desktopApp/src/jvmMain/native/macos/TouchIDShim.swift` — source,
     ~80 lines:
     ```swift
     import LocalAuthentication
@@ -455,19 +455,19 @@ shim — small enough to justify (~80 LOC).
     Hardcode `reason` string on the Kotlin side (security finding #14
     — no user-controlled strings to the OS prompt). Compiled with
     `swiftc -emit-library -o libAmethystTouchID.dylib` on macOS hosts.
-  - `desktopApp/src/jvmMain/appResources/macos/libAmethystTouchID.dylib`
+  - `apps/desktopApp/src/jvmMain/appResources/macos/libAmethystTouchID.dylib`
     — committed pre-built artifact. Compose Desktop's
     `appResourcesRootDir` is the canonical location (already used by
-    VLC bundles per `desktopApp/build.gradle.kts:107,173-175`), so
+    VLC bundles per `apps/desktopApp/build.gradle.kts:107,173-175`), so
     `nativeDistributions` picks it up automatically. **No new Gradle
     tasks required** (per architecture review #8). Recompile recipe
     documented separately at
-    `desktopApp/plans/2026-06-30-privacy-lock-native-shims-recipe.md`.
-  - `desktopApp/.../platform/WindowFocusOwner.kt` —
+    `apps/desktopApp/plans/2026-06-30-privacy-lock-native-shims-recipe.md`.
+  - `apps/desktopApp/.../platform/WindowFocusOwner.kt` —
     `LocalWindowFocus: ProvidableCompositionLocal<StateFlow<Boolean>>`.
     Sourced from `window.addWindowFocusListener` events emitted into
     a `MutableStateFlow`.
-  - `desktopApp/.../platform/WindowCaptureBlock.kt` —
+  - `apps/desktopApp/.../platform/WindowCaptureBlock.kt` —
     `fun FrameWindowScope.applyWindowCaptureBlock(enabled: StateFlow<Boolean>)`:
     - macOS: JNA into `NSWindow.setSharingType(0)` — extract JNA
       pattern from existing `applyNativeWindowChrome()` in
@@ -480,27 +480,27 @@ shim — small enough to justify (~80 LOC).
       Same effect plumbing.
     - Linux: no-op.
 - Edited files:
-  - `desktopApp/.../Main.kt` — inside `Window { ... }` block (line 316),
+  - `apps/desktopApp/.../Main.kt` — inside `Window { ... }` block (line 316),
     invoke `applyWindowCaptureBlock(lockEnabledFlow)` next to existing
     `applyNativeWindowChrome()`. Construct the app-global
     `MessagesLockState` ONCE here and provide both
     `LocalMessagesLockState` and `LocalCredentialPrompter` at the App
     root. Multi-window correctness (architecture review #5).
-  - `desktopApp/.../ui/chats/DesktopMessagesScreen.kt`,
+  - `apps/desktopApp/.../ui/chats/DesktopMessagesScreen.kt`,
     `ChatPane.kt`, `ConversationListPane.kt` — wrap in
     `MessagesLockGate`. Apply `Modifier.resetIdleOnInteraction(state)`
     at the route root only.
-  - `desktopApp/.../ui/chats/ChatPane.kt` — apply
+  - `apps/desktopApp/.../ui/chats/ChatPane.kt` — apply
     `Modifier.blur(16.dp, BlurredEdgeTreatment.Unbounded)` on an
     OVERLAY layer (not on the LazyColumn), driven by
     `LocalWindowFocus`. Cap at 16dp (perf finding #2). On macOS 15+
     and Linux, default blur radius even when focused (because the
     capture block is broken/absent — partial compensation per
     security findings #9 and #10).
-  - `desktopApp/build.gradle.kts` — only addition is the macOS
+  - `apps/desktopApp/build.gradle.kts` — only addition is the macOS
     `infoPlist` block to add `NSFaceIDUsageDescription`. Native
     binaries auto-bundled via `appResources/macos/`.
-  - `desktopApp/.../ui/settings/PrivacyLockSettingsScreen.kt` —
+  - `apps/desktopApp/.../ui/settings/PrivacyLockSettingsScreen.kt` —
     follows `LocalRelaySettingsScreen` shape (Column + Card, NO
     Scaffold — pattern review). Same toggles/spinners as Android.
     On Linux, the whole settings group is replaced by a banner: "Not
@@ -521,9 +521,9 @@ shim — small enough to justify (~80 LOC).
 #### Phase 4: Desktop companion defenses + blur + first-run
 
 - Edited files:
-  - `desktopApp/.../ui/chats/DesktopMessagesScreen.kt` — apply
+  - `apps/desktopApp/.../ui/chats/DesktopMessagesScreen.kt` — apply
     `Modifier.blur(...)` driven by `LocalWindowFocus`.
-  - `desktopApp/.../ui/chats/MessagesFirstRunCard.kt` — new inline card
+  - `apps/desktopApp/.../ui/chats/MessagesFirstRunCard.kt` — new inline card
     composable mirroring Android.
 - Window-focus wiring:
   - `Main.kt` Window block: emit window-focus events into
@@ -550,8 +550,8 @@ shim — small enough to justify (~80 LOC).
 #### Phase 5: Polish, l10n, docs, manual testing
 
 - Translation strings — add ~20 strings to Android
-  `amethyst/src/main/res/values/strings.xml` and desktop
-  `desktopApp/.../resources/messages.properties`:
+  `apps/amethyst/src/main/res/values/strings.xml` and desktop
+  `apps/desktopApp/.../resources/messages.properties`:
   - lock_messages_title, lock_messages_subtitle, lock_after,
     immediate/1min/5min/15min/1hour/never, notification_preview,
     full/sender_only/hidden, lock_screen_title, lock_screen_unlock_button,
@@ -562,7 +562,7 @@ shim — small enough to justify (~80 LOC).
 - Crowdin auto-sync handles propagation (PR #3142 just merged
   translations — verify pipeline)
 - Final `./gradlew spotlessApply`
-- Update `commons/ARCHITECTURE.md` with new `privacylock/` package
+- Update `core/commons/ARCHITECTURE.md` with new `privacylock/` package
 - Update `MEMORY.md` index entry for this work
 - Hand-written manual testing sheet (post-implementation deliverable)
 
@@ -847,9 +847,9 @@ shows.
 
 ## Documentation Plan
 
-- `commons/ARCHITECTURE.md` — add `privacylock/` package entry
-- `desktopApp/CLAUDE.md` (if exists) — mention Touch ID shim build step
-- New `desktopApp/plans/2026-06-30-privacy-lock-native-shims-recipe.md`
+- `core/commons/ARCHITECTURE.md` — add `privacylock/` package entry
+- `apps/desktopApp/CLAUDE.md` (if exists) — mention Touch ID shim build step
+- New `apps/desktopApp/plans/2026-06-30-privacy-lock-native-shims-recipe.md`
   capturing the macOS `.dylib` / Windows `.exe` build & signing
   procedure (so future contributors don't rediscover it)
 - Release notes section "Privacy & Security" highlighting the new
@@ -872,17 +872,17 @@ shows.
 ### Internal References
 
 - Existing biometric pattern:
-  `amethyst/src/main/java/com/vitorpamplona/amethyst/ui/note/UpdateZapAmountDialog.kt:428-479`
+  `apps/amethyst/src/main/java/com/vitorpamplona/amethyst/ui/note/UpdateZapAmountDialog.kt:428-479`
 - DM notification path:
-  `amethyst/src/main/java/com/vitorpamplona/amethyst/service/notifications/NotificationUtils.kt:370-510`
+  `apps/amethyst/src/main/java/com/vitorpamplona/amethyst/service/notifications/NotificationUtils.kt:370-510`
 - Existing JNA usage:
-  `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/service/media/MacOsVlcDiscoverer.kt`
+  `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/service/media/MacOsVlcDiscoverer.kt`
 - macOS window-chrome extension pattern:
-  `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/platform/PlatformTheme.kt:87`
+  `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/platform/PlatformTheme.kt:87`
 - Desktop window creation:
-  `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/Main.kt:316`
+  `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/Main.kt:316`
 - Settings storage on desktop (java.util.prefs precedent):
-  `commons/src/jvmMain/kotlin/com/vitorpamplona/amethyst/commons/keystorage/SecureKeyStorage.kt`
+  `core/commons/src/jvmMain/kotlin/com/vitorpamplona/amethyst/commons/keystorage/SecureKeyStorage.kt`
 - DM messaging UI (commons + Android + Desktop) — surveyed in brainstorm research.
 
 ### External References
@@ -901,9 +901,9 @@ shows.
 
 ### Related Work
 
-- Embedded local relay plan (precedent for `commons/jvmMain` state
+- Embedded local relay plan (precedent for `core/commons/jvmMain` state
   holder + StateFlow + `LocalXyzStore` pattern):
-  `desktopApp/plans/2026-05-09-embedded-local-relay-plan.md`
+  `apps/desktopApp/plans/2026-05-09-embedded-local-relay-plan.md`
 - Account security hardening (concurrent, deals with nsec storage and
   forced logout): `docs/plans/2026-05-14-fix-account-security-hardening-plan.md`
 - Hashtag spam filter (precedent for global preferences node):
@@ -931,8 +931,8 @@ questions reordered + deepen-review additions integrated:
    (commons), `AdvancedSearchPanel.kt` (desktop). Filter aggregation
    on kinds 4 / 14 / 1059 / 443 when `MessagesLockState.state == Locked`.
    Phase 5 deliverable, gated by an acceptance criterion below.
-4. **`commons/jvmAndroid` source set name** — verify the exact name
-   `commons/ARCHITECTURE.md` uses (could be `jvmAndroidMain` or
+4. **`core/commons/jvmAndroid` source set name** — verify the exact name
+   `core/commons/ARCHITECTURE.md` uses (could be `jvmAndroidMain` or
    `desktopAndroidMain`). Source set must exist already (used by
    shared StateFlow / persistence patterns); confirm during Phase 1.
 5. **`CredentialPrompter` interface vs `expect class`** — per pattern

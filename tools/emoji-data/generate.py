@@ -19,7 +19,7 @@ combination is left out. The Component group (bare skin tones, hair) is dropped.
 Usage:
     curl -sSO https://unicode.org/Public/emoji/latest/emoji-test.txt
     python3 tools/emoji-data/generate.py emoji-test.txt \
-        commonsUI/src/commonMain/composeResources/files/emoji/emoji.tsv
+        core/commonsUI/src/commonMain/composeResources/files/emoji/emoji.tsv
 """
 
 import argparse

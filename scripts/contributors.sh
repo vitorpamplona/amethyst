@@ -10,8 +10,8 @@
 #   scripts/contributors.sh                          # since the last release tag
 #   scripts/contributors.sh --from v1.18.0 --to v1.19.0
 #   scripts/contributors.sh --title Translations -- \
-#     'commonsUI/src/commonMain/composeResources/values-*/strings.xml' \
-#     'amethyst/src/main/res/values-*/strings.xml'   # translators only
+#     'core/commonsUI/src/commonMain/composeResources/values-*/strings.xml' \
+#     'apps/amethyst/src/main/res/values-*/strings.xml'   # translators only
 #
 # Flags:
 #   --from REF      Start of the range (exclusive). Defaults to the most recent

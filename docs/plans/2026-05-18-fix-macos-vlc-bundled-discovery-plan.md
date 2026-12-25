@@ -174,7 +174,7 @@ if (pluginPath != null && !envVarSetSuccessfully) {
 MediaPlayerFactory(*audioArgs.toTypedArray()).also { audioFactory = it }
 ```
 
-### File 3: `desktopApp/build.gradle.kts`
+### File 3: `apps/desktopApp/build.gradle.kts`
 
 Add JVM property as ultimate fallback:
 ```kotlin

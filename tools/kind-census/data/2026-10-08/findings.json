@@ -1041,7 +1041,7 @@
    "confidence": "high",
    "amethyst_relevance": "render-worthy",
    "suggested_quartz_package": "dittoThemes/ (36767 + 16767)",
-   "notes": "Already mentioned in Amethyst's commons/feeds/RepostRenderability.kt as a known untyped kind. Used by 3 clients. Could theme profile pages, or at least render the 36767 definitions as shareable theme cards.",
+   "notes": "Already mentioned in Amethyst's core/commons/feeds/RepostRenderability.kt as a known untyped kind. Used by 3 clients. Could theme profile pages, or at least render the 36767 definitions as shareable theme cards.",
    "events": 14,
    "authors": 10,
    "class": "replaceable"
@@ -2464,7 +2464,7 @@
    "confidence": "high",
    "amethyst_relevance": "render-worthy",
    "suggested_quartz_package": "nip34Git/ (CoverNoteEvent)",
-   "notes": "Amethyst's cli/ROADMAP.md already lists it as missing ('NIP-34 cover notes (1624, no quartz builder yet)'). An ngit invention, not yet in NIP-34 (related open PR nips#2324). Amethyst's NIP-34 issue/PR screens should show it in place of the original description.",
+   "notes": "Amethyst's apps/cli/ROADMAP.md already lists it as missing ('NIP-34 cover notes (1624, no quartz builder yet)'). An ngit invention, not yet in NIP-34 (related open PR nips#2324). Amethyst's NIP-34 issue/PR screens should show it in place of the original description.",
    "events": 6,
    "authors": 3,
    "class": "regular"

@@ -193,18 +193,18 @@ suspend fun switchRelays(): List<String>? {
 ### 0F. [COMMONS/BLOCKER] Extract QrCodeDrawer to commons
 
 **Files:**
-- **Source:** `amethyst/src/main/java/.../ui/screen/loggedIn/qrcode/QrCodeDrawer.kt`
-- **Target:** `commons/src/commonMain/.../commons/ui/qrcode/QrCodeDrawer.kt`
+- **Source:** `apps/amethyst/src/main/java/.../ui/screen/loggedIn/qrcode/QrCodeDrawer.kt`
+- **Target:** `core/commons/src/commonMain/.../commons/ui/qrcode/QrCodeDrawer.kt`
 
 **Problem:** QR code display needed for nostrconnect:// tab. Existing `QrCodeDrawer` in amethyst is pure Compose Canvas + ZXing core — **zero Android dependencies**. 90% extract-as-is.
 
 **Gap:** References `QuoteBorder` from amethyst theme (just `RoundedCornerShape(15.dp)`). Replace with inline shape.
 
 **Action:**
-1. Copy `QrCodeDrawer.kt` to `commons/src/commonMain/.../commons/ui/qrcode/`
+1. Copy `QrCodeDrawer.kt` to `core/commons/src/commonMain/.../commons/ui/qrcode/`
 2. Replace `QuoteBorder` reference with `RoundedCornerShape(15.dp)`
 3. Add typealias in amethyst to maintain backward compat
-4. Add `libs.zxing` dependency to `commons/build.gradle.kts` (see 0G)
+4. Add `libs.zxing` dependency to `core/commons/build.gradle.kts` (see 0G)
 
 **Blocks:** Step 7 (nostrconnect QR display)
 
@@ -212,9 +212,9 @@ suspend fun switchRelays(): List<String>? {
 
 ### 0G. [COMMONS/BLOCKER] Add ZXing core dependency to commons module
 
-**File:** `commons/build.gradle.kts`
+**File:** `core/commons/build.gradle.kts`
 
-**Problem:** ZXing core 3.5.4 is in `gradle/libs.versions.toml` but NOT imported in `commons/build.gradle.kts`. QrCodeDrawer needs it.
+**Problem:** ZXing core 3.5.4 is in `gradle/libs.versions.toml` but NOT imported in `core/commons/build.gradle.kts`. QrCodeDrawer needs it.
 
 **Action:** Add to `commonMain` dependencies (ZXing core is pure Java, works on JVM + Android):
 ```kotlin
@@ -231,7 +231,7 @@ commonMain.dependencies {
 
 ### 0H. [COMMONS/NEW] Create HeartbeatIndicator composable
 
-**File:** `commons/src/commonMain/.../commons/ui/components/HeartbeatIndicator.kt` (new)
+**File:** `core/commons/src/commonMain/.../commons/ui/components/HeartbeatIndicator.kt` (new)
 
 **Problem:** No animated pulsing dot composable exists in commons. Needed for sidebar signer connection health indicator.
 
@@ -289,7 +289,7 @@ Phase 3 (nostrconnect + heartbeat):
 
 ### Step 1: AccountState + SignerType
 
-**File:** `desktopApp/src/jvmMain/.../desktop/account/AccountManager.kt`
+**File:** `apps/desktopApp/src/jvmMain/.../desktop/account/AccountManager.kt`
 
 Add `SignerType` sealed class:
 ```kotlin
@@ -323,7 +323,7 @@ sealed class AccountState {
 
 ### Step 2: AccountManager — bunker login + persistence + heartbeat
 
-**File:** `desktopApp/src/jvmMain/.../desktop/account/AccountManager.kt`
+**File:** `apps/desktopApp/src/jvmMain/.../desktop/account/AccountManager.kt`
 
 #### `loginWithBunker(bunkerUri: String, client: INostrClient): Result<LoggedIn>`
 
@@ -439,7 +439,7 @@ fun startHeartbeat(scope: CoroutineScope) {
 
 ### Step 3: LoginCard — validation + connecting state
 
-**File:** `desktopApp/src/jvmMain/.../desktop/ui/auth/LoginCard.kt`
+**File:** `apps/desktopApp/src/jvmMain/.../desktop/ui/auth/LoginCard.kt`
 
 Add `LoginState` enum: `IDLE`, `CONNECTING`, `ERROR`
 
@@ -473,7 +473,7 @@ Consider: add subtle help text below input when bunker:// detected: "This URI co
 
 ### Step 4: LoginScreen + ConnectingRelays screen
 
-**File:** `desktopApp/src/jvmMain/.../desktop/ui/LoginScreen.kt`
+**File:** `apps/desktopApp/src/jvmMain/.../desktop/ui/LoginScreen.kt`
 
 Add parameter: `relayClient: INostrClient`
 
@@ -510,7 +510,7 @@ DisposableEffect(Unit) {
 
 ### Step 5: Main.kt — relay state, pass client, heartbeat
 
-**File:** `desktopApp/src/jvmMain/.../desktop/Main.kt`
+**File:** `apps/desktopApp/src/jvmMain/.../desktop/Main.kt`
 
 **Updated startup flow:**
 ```kotlin
@@ -562,7 +562,7 @@ forceLogoutReason?.let { reason ->
 
 ### Step 6: ForceLogoutDialog
 
-**File:** `desktopApp/src/jvmMain/.../desktop/ui/auth/ForceLogoutDialog.kt` (new)
+**File:** `apps/desktopApp/src/jvmMain/.../desktop/ui/auth/ForceLogoutDialog.kt` (new)
 
 Simple `AlertDialog`:
 - Title: "Session Terminated"
@@ -733,16 +733,16 @@ nostrconnect://<client-pubkey>?relay=wss://relay1.example.com&relay=wss://relay2
 
 ### QR Code Generation
 
-**ZXing `core` 3.5.4 already in `gradle/libs.versions.toml`!** And there's an existing `QrCodeDrawer.kt` in the Android app (`amethyst/src/main/java/.../ui/screen/loggedIn/qrcode/QrCodeDrawer.kt`) that uses:
+**ZXing `core` 3.5.4 already in `gradle/libs.versions.toml`!** And there's an existing `QrCodeDrawer.kt` in the Android app (`apps/amethyst/src/main/java/.../ui/screen/loggedIn/qrcode/QrCodeDrawer.kt`) that uses:
 - `com.google.zxing.qrcode.encoder.Encoder` (pure Java, in `zxing:core`)
 - Compose Canvas APIs (multiplatform)
 - **Zero Android dependencies** — fully portable to desktop
 
-**Action:** Extract `QrCodeDrawer.kt` to `commons/commonMain/` and add `libs.zxing` dependency to `commons` module. No new libraries needed.
+**Action:** Extract `QrCodeDrawer.kt` to `core/commons/commonMain/` and add `libs.zxing` dependency to `commons` module. No new libraries needed.
 
 **Gradle addition (commons module):**
 ```kotlin
-// commons/build.gradle.kts - commonMain sourceSets
+// core/commons/build.gradle.kts - commonMain sourceSets
 implementation(libs.zxing)  // already in version catalog
 ```
 
@@ -870,8 +870,8 @@ Heartbeat updates this state on each ping result. UI observes via `collectAsStat
 | `HeartbeatIndicator.kt` | **New** — pulsing dot + tooltip composable |
 | `DeckSidebar.kt` | Add HeartbeatIndicator between spacer and Settings |
 | `SinglePaneLayout.kt` | Add HeartbeatIndicator in nav rail |
-| `QrCodeDrawer.kt` | **Extract** from `amethyst/.../qrcode/` → `commons/commonMain/` (zero Android deps) |
-| `commons/build.gradle.kts` | Add `libs.zxing` (core) dependency |
+| `QrCodeDrawer.kt` | **Extract** from `apps/amethyst/.../qrcode/` → `core/commons/commonMain/` (zero Android deps) |
+| `core/commons/build.gradle.kts` | Add `libs.zxing` (core) dependency |
 
 ## Answered Questions (Round 2)
 

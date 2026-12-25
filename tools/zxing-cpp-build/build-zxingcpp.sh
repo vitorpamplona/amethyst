@@ -41,7 +41,7 @@ NDK_VERSION="$(tr -d '[:space:]' < "$PROJECT_ROOT/tools/arti-build/ANDROID_NDK_V
 # do not care about matching the published .so.
 BUILD_ROOT="${ZXING_REPRO_DIR:-/tmp/amethyst-zxingcpp-build}"
 SOURCE_DIR="$BUILD_ROOT/.zxing-cpp-source"
-OUTPUT_DIR="$PROJECT_ROOT/amethyst/src/main/jniLibs"
+OUTPUT_DIR="$PROJECT_ROOT/apps/amethyst/src/main/jniLibs"
 LIB_NAME="libzxingcpp_android.so"
 MIN_SDK_VERSION=26
 

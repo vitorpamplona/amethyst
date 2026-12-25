@@ -2,7 +2,7 @@
 
 A single-file web page (`index.html`) for exercising and profiling the embedded
 WebView IME + text-selection relay (see
-`amethyst/plans/2026-06-25-embed-text-selection-native-parity.md`). It has a
+`apps/amethyst/plans/2026-06-25-embed-text-selection-native-parity.md`). It has a
 plain `<input>` and a `<textarea>` plus an on-page green log that records, with
 millisecond timestamps:
 
@@ -56,7 +56,7 @@ live only under `tools/`.
 ## `shim-events.mjs` — automated regression test for the IME protocol
 
 `index.html` and `perf.html` are manual probes; this one is a real test. It loads
-the shipped shim (`commons/.../napplet/shim.js`) into headless Chromium with the
+the shipped shim (`core/commons/.../napplet/shim.js`) into headless Chromium with the
 embedded-surface flags set, drives genuine focus/tap/blur gestures, and asserts
 the `ime.*` envelopes it emits — the doorbell fires on a tap in an
 already-focused field, the doorbell stays payload-free, a host `ime.resync` is

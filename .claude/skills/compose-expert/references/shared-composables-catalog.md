@@ -1,7 +1,7 @@
 # Shared composables catalog
 
 A starting map of reusable composables in
-`commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/` (paths below are relative
+`core/commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/` (paths below are relative
 to it). It is not exhaustive: `ui/components/` alone has ~85 files. Before writing a new
 component, `ls` the folder and grep for the concept.
 

@@ -5,7 +5,7 @@ markdown) is parsed headlessly into segments, then rendered by shared composable
 
 ## Parser (headless, `commons`)
 
-All under `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/richtext/`:
+All under `core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/richtext/`:
 
 - **`RichTextParser.kt`**: `class RichTextParser`, `parseText(content, tags, callbackUri, authorPubKey)`
   returns a `RichTextViewerState`.
@@ -28,13 +28,13 @@ All under `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/rich
 
 ## Renderer (`commonsUI`)
 
-- `commonsUI/.../commons/ui/components/RichTextViewer.kt`: `RichTextViewer(content, ...)`, the
+- `core/commonsUI/.../commons/ui/components/RichTextViewer.kt`: `RichTextViewer(content, ...)`, the
   entry point screens call. It checks `CachedRichTextParser.isMarkdown`, parses through
   `CachedRichTextParser.parseText` inside `remember(content, tags)`, and hands the state to the
   core below.
-- `commonsUI/.../commons/ui/richtext/RichTextViewer.kt`: the shared core that takes a parsed
+- `core/commonsUI/.../commons/ui/richtext/RichTextViewer.kt`: the shared core that takes a parsed
   `RichTextViewerState`: paragraphs, RTL, word flow, plain text, custom emoji, hashtags.
-- `commonsUI/.../commons/ui/richtext/RichTextSegmentRenderer.kt`: the seam for segments whose
+- `core/commonsUI/.../commons/ui/richtext/RichTextSegmentRenderer.kt`: the seam for segments whose
   look and action differ per platform (media, gallery, equation, nostr entity, quoted event,
   user mention, payment, ...), installed through `LocalRichTextSegmentRenderer`;
   `DefaultRichTextSegmentRenderer.kt` is the default. See the `README.md` in that folder.

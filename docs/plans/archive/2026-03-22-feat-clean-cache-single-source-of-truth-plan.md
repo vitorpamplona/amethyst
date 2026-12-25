@@ -63,11 +63,11 @@ System B infrastructure already exists but is not wired to any screen:
 
 | Component | Status | Location |
 |-----------|--------|----------|
-| `DesktopFeedViewModel` | Built | `desktopApp/.../viewmodels/` |
-| 8 `FeedFilter` implementations | Built | `desktopApp/.../feeds/DesktopFeedFilters.kt` |
-| `FeedContentState` | Built | `commons/.../ui/feeds/FeedContentState.kt` |
-| `DesktopRelaySubscriptionsCoordinator.consumeEvent()` | Built | `desktopApp/.../subscriptions/` |
-| `DesktopLocalCache` + `eventStream` | Built | `desktopApp/.../cache/` |
+| `DesktopFeedViewModel` | Built | `apps/desktopApp/.../viewmodels/` |
+| 8 `FeedFilter` implementations | Built | `apps/desktopApp/.../feeds/DesktopFeedFilters.kt` |
+| `FeedContentState` | Built | `core/commons/.../ui/feeds/FeedContentState.kt` |
+| `DesktopRelaySubscriptionsCoordinator.consumeEvent()` | Built | `apps/desktopApp/.../subscriptions/` |
+| `DesktopLocalCache` + `eventStream` | Built | `apps/desktopApp/.../cache/` |
 
 ## Proposed Solution
 
@@ -177,7 +177,7 @@ Currently handles: MetadataEvent, TextNoteEvent, ReactionEvent, ZapRequestEvent,
 | `LongFormContentEvent` | 30023 | `consumeLongFormContent()` | Creates Note like TextNote |
 | `BookmarkListEvent` | 30001 | `consumeBookmarkList()` | Stores on `addressableNotes` or dedicated field |
 
-**File:** `desktopApp/.../cache/DesktopLocalCache.kt`
+**File:** `apps/desktopApp/.../cache/DesktopLocalCache.kt`
 
 Each `consume*()` method follows existing pattern:
 1. `getOrCreateNote(event.id)` — deduplicate
@@ -224,7 +224,7 @@ fun updateFollowedUsers(users: Set<HexKey>) {
 
 Move home feed + contact list subscriptions from FeedScreen into Coordinator.
 
-**File:** `desktopApp/.../subscriptions/DesktopRelaySubscriptionsCoordinator.kt`
+**File:** `apps/desktopApp/.../subscriptions/DesktopRelaySubscriptionsCoordinator.kt`
 
 ```kotlin
 // New methods on Coordinator
@@ -305,7 +305,7 @@ fun consumeEvent(event: Event, relay: NormalizedRelayUrl?) {
 
 ##### 1c. Rewrite FeedScreen to use DesktopFeedViewModel
 
-**File:** `desktopApp/.../ui/FeedScreen.kt`
+**File:** `apps/desktopApp/.../ui/FeedScreen.kt`
 
 **Remove:**
 - `EventCollectionState<Event>` and all `remember` state maps
@@ -359,7 +359,7 @@ DisposableEffect(loadedNoteIds) {
 
 ##### 1d. Rewrite FeedNoteCard to accept Note
 
-**File:** `desktopApp/.../ui/FeedScreen.kt` (FeedNoteCard composable)
+**File:** `apps/desktopApp/.../ui/FeedScreen.kt` (FeedNoteCard composable)
 
 **Before:**
 ```kotlin
@@ -492,7 +492,7 @@ Apply the proven pattern from Phase 1 to all other screens. Each screen gets at 
 - Tab switching (Notes/Replies/Gallery) → different FeedFilter per tab, keyed on `remember(tab)`
 - **DisposableEffect cleanup** for ViewModel on tab switch and screen exit
 
-**File:** `desktopApp/.../ui/UserProfileScreen.kt`
+**File:** `apps/desktopApp/.../ui/UserProfileScreen.kt`
 
 ##### 2b. ThreadScreen
 
@@ -501,21 +501,21 @@ Apply the proven pattern from Phase 1 to all other screens. Each screen gets at 
 - On new event bundle → full `refreshSuspended()` (re-walks graph from cache). Acceptable because thread size is bounded and `BoundedLargeCache` iteration is lock-free.
 - Thread level tracking: `DesktopThreadFilter.feed()` returns flattened list with depth info.
 
-**File:** `desktopApp/.../ui/ThreadScreen.kt`
+**File:** `apps/desktopApp/.../ui/ThreadScreen.kt`
 
 ##### 2c. BookmarksScreen
 
 - `DesktopBookmarkFeedFilter(cache) { bookmarkedIds() }` — lambda provides current bookmark IDs
 - Bookmark change propagation: After publishing BookmarkListEvent, call `viewModel.feedState.checkKeysInvalidateDataAndSendToTop()` since `feedKey` hash changes with bookmark set.
 
-**File:** `desktopApp/.../ui/BookmarksScreen.kt`
+**File:** `apps/desktopApp/.../ui/BookmarksScreen.kt`
 
 ##### 2d. ReadsScreen
 
 - `DesktopFeedViewModel(DesktopReadsFeedFilter(cache), cache)`
 - **Card rendering:** ReadsScreen needs `LongFormNoteCard` that extracts title/summary/topics from `Note.event as? LongFormContentEvent`. Separate composable, not FeedNoteCard.
 
-**File:** `desktopApp/.../ui/ReadsScreen.kt`
+**File:** `apps/desktopApp/.../ui/ReadsScreen.kt`
 
 ##### 2e. NotificationsScreen
 
@@ -529,7 +529,7 @@ Apply the proven pattern from Phase 1 to all other screens. Each screen gets at 
   }
   ```
 
-**File:** `desktopApp/.../ui/NotificationsScreen.kt`
+**File:** `apps/desktopApp/.../ui/NotificationsScreen.kt`
 
 ##### 2f. SearchScreen (Cache-Backed + AdvancedSearchBarState)
 
@@ -539,7 +539,7 @@ Apply the proven pattern from Phase 1 to all other screens. Each screen gets at 
 - AdvancedSearchBarState triggers relay subscription via Coordinator; ViewModel reads cache
 - Search results persist across navigation (in cache)
 
-**File:** `desktopApp/.../ui/SearchScreen.kt`
+**File:** `apps/desktopApp/.../ui/SearchScreen.kt`
 
 ##### Phase 2 Acceptance Criteria
 
@@ -753,14 +753,14 @@ User leaves screen
 - Prior cache plan: `docs/plans/2026-03-18-feat-desktop-cache-navigation-persistence-plan.md`
 - Relay subscription stability: `docs/brainstorms/2026-03-09-feedscreen-relay-subscription-strategy-brainstorm.md`
 - Cache architecture rationale: `docs/brainstorms/2026-03-17-desktop-cache-architecture-brainstorm.md`
-- FeedContentState: `commons/.../ui/feeds/FeedContentState.kt`
-- FeedViewModel: `commons/.../viewmodels/FeedViewModel.kt`
-- DesktopFeedFilters: `desktopApp/.../feeds/DesktopFeedFilters.kt`
-- DesktopFeedViewModel: `desktopApp/.../viewmodels/DesktopFeedViewModel.kt`
-- Note model: `commons/.../model/Note.kt`
-- DesktopLocalCache: `desktopApp/.../cache/DesktopLocalCache.kt`
-- Coordinator: `desktopApp/.../subscriptions/DesktopRelaySubscriptionsCoordinator.kt`
-- SinglePaneLayout: `desktopApp/.../ui/deck/SinglePaneLayout.kt` (NavigationRail, BunkerHeartbeatIndicator pattern)
+- FeedContentState: `core/commons/.../ui/feeds/FeedContentState.kt`
+- FeedViewModel: `core/commons/.../viewmodels/FeedViewModel.kt`
+- DesktopFeedFilters: `apps/desktopApp/.../feeds/DesktopFeedFilters.kt`
+- DesktopFeedViewModel: `apps/desktopApp/.../viewmodels/DesktopFeedViewModel.kt`
+- Note model: `core/commons/.../model/Note.kt`
+- DesktopLocalCache: `apps/desktopApp/.../cache/DesktopLocalCache.kt`
+- Coordinator: `apps/desktopApp/.../subscriptions/DesktopRelaySubscriptionsCoordinator.kt`
+- SinglePaneLayout: `apps/desktopApp/.../ui/deck/SinglePaneLayout.kt` (NavigationRail, BunkerHeartbeatIndicator pattern)
 
 ### Research Insights Applied
 

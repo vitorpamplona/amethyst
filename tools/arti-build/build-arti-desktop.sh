@@ -3,7 +3,7 @@
 # Build the Arti JNI shim for the desktop app, for the machine this runs on, and stage it in
 # the desktop's per-platform resources:
 #
-#   desktopApp/src/jvmMain/appResources/<os>-<arch>/<library>
+#   apps/desktopApp/src/jvmMain/appResources/<os>-<arch>/<library>
 #
 #   linux-x64      libarti_android.so      (x86_64-unknown-linux-gnu)
 #   linux-arm64    libarti_android.so      (aarch64-unknown-linux-gnu)
@@ -12,12 +12,12 @@
 #   windows-arm64  arti_android.dll        (aarch64-pc-windows-msvc, from Git Bash)
 #
 # Compose packages <os>-<arch>/ into that platform's app only, and `ArtiNative` loads the file
-# from there (commons/src/jvmMain/.../ui/tor/ArtiLibrary.jvm.kt). Same wrapper crate, lib.rs and
+# from there (core/commons/src/jvmMain/.../ui/tor/ArtiLibrary.jvm.kt). Same wrapper crate, lib.rs and
 # Cargo.lock as the Android build (build-arti.sh): only the cargo target differs. The library
 # keeps the Android name (`arti_android`) because the JNI symbols it exports are the same.
 #
 # The linux-x64 library is also the one Android's JVM unit tests load
-# (TorArtiNativeIntegrationTest; amethyst/build.gradle.kts points java.library.path at it).
+# (TorArtiNativeIntegrationTest; apps/amethyst/build.gradle.kts points java.library.path at it).
 #
 # Each library is built natively on its own OS (Rust cross-compiles, but the C code inside it —
 # ring, sqlite, zstd — then takes the cross compiler's bytes). .github/workflows/
@@ -185,7 +185,7 @@ esac
 # macOS has shasum but not always sha256sum.
 sha256() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1; }
 
-COMMITTED="$PROJECT_ROOT/desktopApp/src/jvmMain/appResources/$DEST_TAG/$LIB_FILE"
+COMMITTED="$PROJECT_ROOT/apps/desktopApp/src/jvmMain/appResources/$DEST_TAG/$LIB_FILE"
 
 # The Arti source at the pinned tag (the wrapper builds against its crates, as on Android).
 mkdir -p "$ARTI_BUILD_ROOT"

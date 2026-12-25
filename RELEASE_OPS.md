@@ -74,8 +74,8 @@ already be on Nostr when you tag.
    For the `## Translations` section, run the same script over the locale files:
    ```bash
    scripts/contributors.sh --title Translations -- \
-     'commonsUI/src/commonMain/composeResources/values-*/strings.xml' \
-     'amethyst/src/main/res/values-*/strings.xml'
+     'core/commonsUI/src/commonMain/composeResources/values-*/strings.xml' \
+     'apps/amethyst/src/main/res/values-*/strings.xml'
    ```
    Add each person's languages by hand, and drop commits that only moved or
    removed keys. Someone who translated through Crowdin, before it was retired,
@@ -84,7 +84,7 @@ already be on Nostr when you tag.
 3. **Publish the release-notes note on Nostr** — *minor releases only.* In
    practice this id has only ever been bumped on `x.y.0` (1.11.0, 1.12.0,
    1.13.0); patch releases leave it pointing at their minor's note. Publish with
-   Amethyst's account and paste the event id into `amethyst/build.gradle.kts`:
+   Amethyst's account and paste the event id into `apps/amethyst/build.gradle.kts`:
    ```kotlin
    buildConfigField("String", "RELEASE_NOTES_ID", "\"<new-event-id-hex>\"")
    ```
@@ -97,7 +97,7 @@ already be on Nostr when you tag.
         release-notes note (which signer, which relays). -->
 
 4. **Add the release to the Linux metainfo**: a new first entry in `<releases>`
-   of `desktopApp/packaging/flatpak/com.vitorpamplona.amethyst.Amethyst.metainfo.xml`
+   of `apps/desktopApp/packaging/flatpak/com.vitorpamplona.amethyst.Amethyst.metainfo.xml`
    (`<release version="1.12.1" date="YYYY-MM-DD">` with a `details` URL to the
    GitHub release, as the existing entries do). If you forget, release CI
    prints a warning and injects a bare entry, but only into the bundle it
@@ -208,7 +208,7 @@ AmethystKit with a 24 GB heap, archives unsigned, exports signed for App Store d
 uploads with `altool`. The build number is `appCode.<MMDDHHMM>` (UTC), so rerunning the same tag
 uploads a newer build. The archive, the `.ipa` and the dSYMs stay in
 `build/ios-testflight/<tag>/`. App Store Connect emails once it has processed the build (10 to 30
-minutes); then follow `iosApp/store/README.md`, "Each release": try it on TestFlight, set What's
+minutes); then follow `apps/iosApp/store/README.md`, "Each release": try it on TestFlight, set What's
 New and submit for review.
 
 Traps the script already handles, in case one comes back:
@@ -221,7 +221,7 @@ Traps the script already handles, in case one comes back:
   account, and Xcode's own upload depends on it. The script exports an `.ipa` and uploads with
   `altool --upload-package --apple-id 6843478709`.
 - **Error 90592, "Invalid Export Compliance Code"**: the build declared non-exempt encryption
-  without a code. `ITSAppUsesNonExemptEncryption` is `false` (`iosApp/store/README.md`, "Export
+  without a code. `ITSAppUsesNonExemptEncryption` is `false` (`apps/iosApp/store/README.md`, "Export
   compliance").
 
 ### F-Droid — pull / build-from-source
@@ -233,7 +233,7 @@ source (reproducibly) per the recipe in the separate
 F-Droid repo on its own cadence.
 
 What we own to keep that working:
-- The **`fdroid` flavor** (`amethyst/src/fdroid/…`) must stay free of
+- The **`fdroid` flavor** (`apps/amethyst/src/fdroid/…`) must stay free of
   proprietary deps — it swaps Firebase/Google services for UnifiedPush and
   no-op/open implementations (ML Kit, writing assistant, push). Google-only
   libraries live behind the `play` flavor.
@@ -261,7 +261,7 @@ One command announces the release on Nostr (NIP-82) for three readers, each unde
 - **The desktop app** updates itself from events under `com.vitorpamplona.amethyst.desktop`.
   Until they are out, a desktop user only hears about the new version from GitHub, with a link to
   the download page; the app never installs a file a signed release does not name
-  (`desktopApp/plans/2026-10-15-desktop-self-update-study.md`).
+  (`apps/desktopApp/plans/2026-10-15-desktop-self-update-study.md`).
 
 The three share the key and the event kinds, so they must never share an app id: one publish would
 replace another's release.
@@ -269,7 +269,7 @@ replace another's release.
 **Each release**, after the GH Release assets exist, publish from the repo root (for
 `zapstore.yaml`) with an `amy` at least as new as the release. The Homebrew `amy` lags until
 BrewTestBot merges its bump, so build it from the tag (`./gradlew :cli:installDist`, then
-`cli/build/install/amy/bin/amy`) or take `amy-X.Y.Z-*` from the release. Older builds miss what the
+`apps/cli/build/install/amy/bin/amy`) or take `amy-X.Y.Z-*` from the release. Older builds miss what the
 readers now require: the release's `f` (platform) tags, which relay.zapstore.dev refuses a release
 without, and the `Content-Digest` header cdn.zapstore.dev refuses an upload without.
 
@@ -376,8 +376,8 @@ default branch to show the repository link as verified. Update it if the signing
 
 Amethyst is not on Flathub. The source-build manifest that a submission would
 use lives in
-[`desktopApp/packaging/flatpak/flathub/`](desktopApp/packaging/flatpak/flathub/),
-and [its README section](desktopApp/packaging/flatpak/README.md#flathub) lists
+[`apps/desktopApp/packaging/flatpak/flathub/`](apps/desktopApp/packaging/flatpak/flathub/),
+and [its README section](apps/desktopApp/packaging/flatpak/README.md#flathub) lists
 what is still missing (AI disclosure, domain verification, a tag whose metainfo
 has the screenshot). Until then there is nothing to ship here; the steps below
 are for once Flathub has created `flathub/com.vitorpamplona.amethyst.Amethyst`.
@@ -392,7 +392,7 @@ answers the review. An agent may prepare the files in this repo.
 1. Regenerate the Maven list from a real online build of the tag, both arches
    in Docker (about 35 minutes; work files go to `build/flathub-regen/`):
    ```bash
-   desktopApp/packaging/flatpak/flathub/tools/regenerate-gradle-sources.sh vX.Y.Z
+   apps/desktopApp/packaging/flatpak/flathub/tools/regenerate-gradle-sources.sh vX.Y.Z
    ```
    It rewrites `gradle-sources.json` and prints the tag tarball's sha256.
 2. In `flathub/com.vitorpamplona.amethyst.Amethyst.yml`, point the `archive`
@@ -585,7 +585,7 @@ If anything ships broken, see [`BUILDING.md` § Incident response](BUILDING.md#i
 
 Release builds are minified **and obfuscated** (they have to be: Play Console
 drops apps whose DEX is under 25% optimized or obfuscated out of store surfaces
-— see `amethyst/proguard-rules.pro` for the whole story). So a raw stack trace
+— see `apps/amethyst/proguard-rules.pro` for the whole story). So a raw stack trace
 from a release build looks like this:
 
 ```
@@ -641,7 +641,7 @@ the two flavors are separate R8 runs with different mappings.)
 |---|---|
 | Play Console / Android vitals | Nothing. AGP embeds the mapping in the `.aab` (`BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map`), so Play deobfuscates automatically. |
 | A NIP-17 DM from the in-app crash reporter, a GitHub issue, F-Droid, Zapstore, Accrescent | `scripts/retrace.sh <report>` — it reads the build off line 1 and fetches the mapping. |
-| A build you made locally | `scripts/retrace.sh amethyst/build/outputs/mapping/<variant>/mapping.txt report.txt` |
+| A build you made locally | `scripts/retrace.sh apps/amethyst/build/outputs/mapping/<variant>/mapping.txt report.txt` |
 
 `scripts/retrace.sh` downloads the R8 version named in the mapping's own header
 from Google's Maven and caches it, so it needs no pinned tooling and keeps
@@ -673,7 +673,7 @@ for both flavors, before any asset is collected:
 
 ```bash
 python3 tools/r8-verify/verify_reflection_contract.py \
-    amethyst/build/outputs/mapping/playRelease/
+    apps/amethyst/build/outputs/mapping/playRelease/
 ```
 
 Run it on any local minified build too. It takes under a second and needs no

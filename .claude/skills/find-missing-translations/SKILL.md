@@ -1,6 +1,6 @@
 ---
 name: find-missing-translations
-description: Translations of `strings.xml` locales in `commonsUI/.../composeResources` and `amethyst/src/main/res`: a new string in every locale, missing keys, CLDR plural categories, regional folders, lint gates. Use when adding a string or before translating locale files.
+description: Translations of `strings.xml` locales in `core/commonsUI/.../composeResources` and `apps/amethyst/src/main/res`: a new string in every locale, missing keys, CLDR plural categories, regional folders, lint gates. Use when adding a string or before translating locale files.
 ---
 
 # Find missing translations
@@ -16,11 +16,11 @@ Each catalog's counts are its own; report them separately.
 
 | Catalog | Default file | Holds |
 |--|--|--|
-| **commonsUI** (Compose resources, Android + Desktop) | `commonsUI/src/commonMain/composeResources/values/strings.xml` | Every feature string: the large catalog, where nearly all gaps are |
-| **amethyst** (Android `res/`) | `amethyst/src/main/res/values/strings.xml` | The synchronous-platform tier only: small, and shrinking as keys move out |
-| **feature UI modules** (Compose resources) | `feature/chessUI/src/commonMain/composeResources/values/strings.xml` (one per `feature/<x>UI`) | The strings only that feature uses; its own `Res` (`…commons.<x>.resources`) |
+| **commonsUI** (Compose resources, Android + Desktop) | `core/commonsUI/src/commonMain/composeResources/values/strings.xml` | Every feature string: the large catalog, where nearly all gaps are |
+| **amethyst** (Android `res/`) | `apps/amethyst/src/main/res/values/strings.xml` | The synchronous-platform tier only: small, and shrinking as keys move out |
+| **feature UI modules** (Compose resources) | `features/chessUI/src/commonMain/composeResources/values/strings.xml` (one per `features/<x>UI`) | The strings only that feature uses; its own `Res` (`…commons.<x>.resources`) |
 
-- New keys always go in commonsUI, or in the catalog of the `feature/<x>UI` module that alone uses them. A feature key found in the amethyst tree belongs in commonsUI: move it with `tools/strings-migrate/migrate.py <keys…>` (moves every locale byte-for-byte), don't translate it in place.
+- New keys always go in commonsUI, or in the catalog of the `features/<x>UI` module that alone uses them. A feature key found in the amethyst tree belongs in commonsUI: move it with `tools/strings-migrate/migrate.py <keys…>` (moves every locale byte-for-byte), don't translate it in place.
 - The two trees' locale dirs need not match: enumerate `values-*` under each base, don't assume.
 - A key name present in both trees does **not** mean the same English. Copy an existing translation across trees only when the two English values are byte-identical; otherwise translate fresh (or copy from the key whose *value* matches).
 - The trees escape differently. commonsUI authors edge whitespace raw, never quote-wrapped, and `\'` renders literally there; copying Android-style `"replying to "` or `\'` into commonsUI is a bug. `tools/agent-hooks/compose_escaping_check.py` catches it (CI and pre-push).
@@ -81,7 +81,7 @@ Translations live only in this repo; Crowdin is retired, so nothing overwrites a
   missing. **Never for `<plurals>`** (English `one`/`other` in cs/pl fails `MissingQuantity`), and **not
   for words the locale really translates** (German "Arbeitsbereich", "Training"): list those for a human
   translator instead.
-- **`tools:ignore` goes on the source entry in `amethyst/src/main/res/values/strings.xml`, never on a locale file.** Never add `tools:` attributes to the commonsUI catalog at all: its root doesn't declare the namespace, so the XML becomes malformed (the escaping check flags it). Before suppressing, `grep -rn "<key>" --include='*.kt'`: an unused key should be deleted instead.
+- **`tools:ignore` goes on the source entry in `apps/amethyst/src/main/res/values/strings.xml`, never on a locale file.** Never add `tools:` attributes to the commonsUI catalog at all: its root doesn't declare the namespace, so the XML becomes malformed (the escaping check flags it). Before suppressing, `grep -rn "<key>" --include='*.kt'`: an unused key should be deleted instead.
 
 ## 1. Diff each locale, both resource types
 
@@ -89,7 +89,7 @@ Diff `<string>` **and** `<plurals>` separately (a missing `<plurals>` never show
 
 ```bash
 keys() { grep "<$2 name=" "$1" | grep -v 'translatable="false"' | sed 's/.*name="\([^"]*\)".*/\1/' | sort -u; }
-for base in commonsUI/src/commonMain/composeResources feature/*/src/commonMain/composeResources amethyst/src/main/res; do
+for base in core/commonsUI/src/commonMain/composeResources features/*/src/commonMain/composeResources apps/amethyst/src/main/res; do
   echo "## $base"
   for l in cs de sv pt; do
     for t in string plurals; do
@@ -176,7 +176,7 @@ def one_is_exactly_1(d):   # values-es-rES -> es_ES; `in` is the old code for In
     else: return False
     return [n for n in range(1000) if r(n) == 'one'] == [1]
 
-for base in ['commonsUI/src/commonMain/composeResources', *glob.glob('feature/*/src/commonMain/composeResources'), 'amethyst/src/main/res']:
+for base in ['core/commonsUI/src/commonMain/composeResources', *glob.glob('features/*/src/commonMain/composeResources'), 'apps/amethyst/src/main/res']:
     d = io.open(f'{base}/values/strings.xml', encoding='utf-8').read()
     ds = {m[1]: sig(m[2]) for m in S.finditer(d)}
     dp = {m[1]: {it[1]: sig(it[2]) for it in I.finditer(m[2])} for m in P.finditer(d)}
@@ -193,7 +193,7 @@ for base in ['commonsUI/src/commonMain/composeResources', *glob.glob('feature/*/
                 if it[1] == 'one' and exact1 and got <= want and all(x.endswith('d') for x in want - got): continue
                 if got != want: print(p, f'{m[1]}[{it[1]}]', sorted(want), sorted(got))
 PY
-grep -rn '<item quantity="[a-z]*"></item>' amethyst/src/main/res/values*/strings.xml commonsUI/src/commonMain/composeResources/values*/strings.xml
+grep -rn '<item quantity="[a-z]*"></item>' apps/amethyst/src/main/res/values*/strings.xml core/commonsUI/src/commonMain/composeResources/values*/strings.xml
 ```
 
 Compare placeholder *sets*: a repeated index (German repeating `%1$s` where English says "They") is legitimate.
@@ -226,7 +226,7 @@ for c in ['lv','ar','cs','pl','ru','de','pt_BR']:   # fractions too: Czech many 
 Recent CLDR also gives pt, fr, es and it a `many` that only whole millions reach ("1 milhão de"). It
 falls back to `other` and lint doesn't ask for it, so leave it out; the snippet above doesn't list it.
 
-Call-site patterns for plurals: `amethyst/src/main/res/AGENTS.md` "Plural call-site patterns".
+Call-site patterns for plurals: `apps/amethyst/src/main/res/AGENTS.md` "Plural call-site patterns".
 
 ### Fixing existing plurals
 
@@ -283,14 +283,14 @@ repo:
    done
    ```
 
-2. **`tools/agent-hooks/orphan_strings_check.py`** — sub-second; fails on any locale key the default no longer has (both catalogs). Renaming or removing a source key means deleting it from every locale in the same commit; nothing cleans up later. Details: `amethyst/src/main/res/AGENTS.md` "Renaming or removing a string key".
+2. **`tools/agent-hooks/orphan_strings_check.py`** — sub-second; fails on any locale key the default no longer has (both catalogs). Renaming or removing a source key means deleting it from every locale in the same commit; nothing cleans up later. Details: `apps/amethyst/src/main/res/AGENTS.md` "Renaming or removing a string key".
 3. **`tools/agent-hooks/locale_layout_check.py`** — a regional value identical to its base folder's (`--fix` removes them).
 4. **`tools/agent-hooks/compose_escaping_check.py`** — Android-only escaping or `tools:` attributes in the commonsUI catalog.
 5. **commonsUI edits: `./gradlew :commonsUI:convertXmlValueResourcesForCommonMain`** — the build step
    that parses the catalog, the one that fails on a duplicate key. Android lint never reads
    composeResources, so this is the only build check a commonsUI-only pass gets. The plural categories
    are on you (step 3, or `batch.py validate`).
-6. **Android `res/` edits: `./gradlew :amethyst:lintPlayBenchmark`** — the task CI runs (`.github/workflows/build.yml`, beside `lintFdroidBenchmark`; the pre-push hook runs its debug twin, `lintPlayDebug`, on every push). Run it when you changed `amethyst/src/main/res`; for a commonsUI-only change it proves nothing about your strings. There is **no lint baseline** and only `MissingTranslation` is disabled (`amethyst/build.gradle.kts`), so any error fails CI:
+6. **Android `res/` edits: `./gradlew :amethyst:lintPlayBenchmark`** — the task CI runs (`.github/workflows/build.yml`, beside `lintFdroidBenchmark`; the pre-push hook runs its debug twin, `lintPlayDebug`, on every push). Run it when you changed `apps/amethyst/src/main/res`; for a commonsUI-only change it proves nothing about your strings. There is **no lint baseline** and only `MissingTranslation` is disabled (`apps/amethyst/build.gradle.kts`), so any error fails CI:
 
    | Rule | Fires when | Severity |
    |--|--|--|
@@ -304,7 +304,7 @@ repo:
    ```bash
    python3 -c "
    import json,collections
-   r=json.load(open('amethyst/build/reports/lint-results-playBenchmark.sarif',encoding='utf-8'))['runs'][0]['results']
+   r=json.load(open('apps/amethyst/build/reports/lint-results-playBenchmark.sarif',encoding='utf-8'))['runs'][0]['results']
    print(dict(collections.Counter(x.get('level','warning') for x in r)))
    [print('ERROR',x['ruleId'],x['locations'][0]['physicalLocation']['artifactLocation']['uri']) for x in r if x.get('level')=='error']"
    ```

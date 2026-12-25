@@ -63,7 +63,7 @@ Move from feed column header to MainSidebar's FEEDS section — always accessibl
 
 #### Phase 1: SearchSpotlight Composable
 
-New file: `desktopApp/.../ui/search/SearchSpotlight.kt`
+New file: `apps/desktopApp/.../ui/search/SearchSpotlight.kt`
 
 **Architecture:**
 - `Dialog` with custom `Surface` (not `AlertDialog` — need full layout control)
@@ -103,7 +103,7 @@ fun SearchSpotlight(
 
 #### Phase 2: SearchPill Composable
 
-New file: `desktopApp/.../ui/search/SearchPill.kt`
+New file: `apps/desktopApp/.../ui/search/SearchPill.kt`
 
 Small reusable pill:
 ```kotlin
@@ -125,7 +125,7 @@ fun SearchPill(
 
 #### Phase 3: FeedHeaderBar Composable
 
-New file: `desktopApp/.../ui/search/FeedHeaderBar.kt`
+New file: `apps/desktopApp/.../ui/search/FeedHeaderBar.kt`
 
 Unified header for feed columns:
 ```kotlin
@@ -214,10 +214,10 @@ data class FeedTab(
 
 ## Dependencies
 
-- `AdvancedSearchBarState` (commons/) — reuse, no changes needed
+- `AdvancedSearchBarState` (core/commons/) — reuse, no changes needed
 - `SearchHistoryStore` (desktop) — reuse, no changes needed
 - `SearchFilterFactory` (desktop) — reuse for relay subscriptions
-- `FeedDefinitionRepository` (commons/) — read pinned feeds for tabs
+- `FeedDefinitionRepository` (core/commons/) — read pinned feeds for tabs
 - `MainSidebar` — add "+ Add Feed" item
 - `hoverHighlight()` modifier — already created in visual personality PR
 
@@ -225,14 +225,14 @@ data class FeedTab(
 
 | File | Action |
 |------|--------|
-| New: `desktopApp/.../ui/search/SearchSpotlight.kt` | Spotlight overlay |
-| New: `desktopApp/.../ui/search/SearchPill.kt` | Compact pill component |
-| New: `desktopApp/.../ui/search/FeedHeaderBar.kt` | Unified feed tabs + search |
-| `desktopApp/.../Main.kt` | Cmd+F shortcut, spotlight state, render, result callbacks |
-| `desktopApp/.../ui/deck/DeckColumnContainer.kt` | Use FeedHeaderBar for feed columns |
-| `desktopApp/.../ui/deck/DeckSidebar.kt` | Add "+ Add Feed" to FEEDS section |
-| `desktopApp/.../ui/FeedScreen.kt` | Remove "+ Add more" if present, adapt header |
-| `desktopApp/.../ui/deck/ColumnHeader.kt` | May need trailing slot for non-feed columns |
+| New: `apps/desktopApp/.../ui/search/SearchSpotlight.kt` | Spotlight overlay |
+| New: `apps/desktopApp/.../ui/search/SearchPill.kt` | Compact pill component |
+| New: `apps/desktopApp/.../ui/search/FeedHeaderBar.kt` | Unified feed tabs + search |
+| `apps/desktopApp/.../Main.kt` | Cmd+F shortcut, spotlight state, render, result callbacks |
+| `apps/desktopApp/.../ui/deck/DeckColumnContainer.kt` | Use FeedHeaderBar for feed columns |
+| `apps/desktopApp/.../ui/deck/DeckSidebar.kt` | Add "+ Add Feed" to FEEDS section |
+| `apps/desktopApp/.../ui/FeedScreen.kt` | Remove "+ Add more" if present, adapt header |
+| `apps/desktopApp/.../ui/deck/ColumnHeader.kt` | May need trailing slot for non-feed columns |
 
 ## Sources & References
 

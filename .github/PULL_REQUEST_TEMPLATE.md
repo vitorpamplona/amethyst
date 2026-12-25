@@ -46,12 +46,12 @@ screens, etc.), tick "N/A". -->
 
 - [ ] N/A — change can't affect wire bytes / decoded audio / MLS state / DM envelopes
 - [ ] Checked the last nightly interop run on `main`: <!-- link -->
-- [ ] Marmot / MLS — `cli/tests/marmot/marmot-interop-headless.sh` (Marmot / MDK `wn`) — nightly suite `marmot`
-- [ ] NIP-17 DM — `cli/tests/dm/dm-interop-headless.sh` — nightly suite `dm`
-- [ ] Concord — `cli/tests/concord/armada-interop.sh` (Armada) — nightly suite `concord`
-- [ ] NIP-29 / Buzz — `cli/tests/buzz/buzz-relay-interop.sh`, `cli/tests/relaygroup/relaygroup-headless.sh` — nightly suites `buzz`, `relaygroup`
-- [ ] cordn — `cli/tests/cordn/tier-b.sh`, `interop-client.sh`, `migrate.sh` (by hand only: unlicensed reference coordinator)
-- [ ] Audio rooms manual — `cli/tests/nests/nests-interop.sh` (Amethyst ↔ nostrnests.com)
+- [ ] Marmot / MLS — `apps/cli/tests/marmot/marmot-interop-headless.sh` (Marmot / MDK `wn`) — nightly suite `marmot`
+- [ ] NIP-17 DM — `apps/cli/tests/dm/dm-interop-headless.sh` — nightly suite `dm`
+- [ ] Concord — `apps/cli/tests/concord/armada-interop.sh` (Armada) — nightly suite `concord`
+- [ ] NIP-29 / Buzz — `apps/cli/tests/buzz/buzz-relay-interop.sh`, `apps/cli/tests/relaygroup/relaygroup-headless.sh` — nightly suites `buzz`, `relaygroup`
+- [ ] cordn — `apps/cli/tests/cordn/tier-b.sh`, `interop-client.sh`, `migrate.sh` (by hand only: unlicensed reference coordinator)
+- [ ] Audio rooms manual — `apps/cli/tests/nests/nests-interop.sh` (Amethyst ↔ nostrnests.com)
 - [ ] MoQ-lite hang-tier — `:nestsClient:jvmTest -DnestsHangInterop=true`
 - [ ] MoQ-lite browser-tier — `:nestsClient:jvmTest -DnestsBrowserInterop=true`
 

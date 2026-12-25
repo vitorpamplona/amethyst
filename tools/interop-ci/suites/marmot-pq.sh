@@ -1,10 +1,10 @@
 # shellcheck shell=bash
 # shellcheck disable=SC2034  # REF and VERSION are read by run-suite.sh, which sources this
 #
-# Marmot / MLS, post-quantum: tests 120-141 of cli/tests/marmot/marmot-interop-headless.sh
+# Marmot / MLS, post-quantum: tests 120-141 of apps/cli/tests/marmot/marmot-interop-headless.sh
 # (the 0x0020 ciphersuite, the account key transfer of kind 478) against an MDK wn/wnd that
 # runs 0x0020 by default (#4310) and the harness's one local patch
-# (cli/tests/marmot/patches/mdk-wn-ciphersuites-env.patch), which lets wn/wnd read
+# (apps/cli/tests/marmot/patches/mdk-wn-ciphersuites-env.patch), which lets wn/wnd read
 # WN_SUPPORTED_CIPHERSUITES and WN_REINIT_AUTO_UPGRADE. Sourced by tools/interop-ci/run-suite.sh.
 #
 # pinned  MDK master on 2026-12-18 (073d7a32), past v0.24.0, the first release with PQ on by default
@@ -15,7 +15,7 @@
 MDK_URL="https://github.com/marmot-protocol/mdk.git"
 MDK_DIR="$SUITE_CACHE/mdk"
 MDK_PQ_PIN="073d7a32d339da9728af47c6c1059fd097a41af0"
-WN_PQ_PATCH="$REPO_ROOT/cli/tests/marmot/patches/mdk-wn-ciphersuites-env.patch"
+WN_PQ_PATCH="$REPO_ROOT/apps/cli/tests/marmot/patches/mdk-wn-ciphersuites-env.patch"
 
 suite_resolve() {
   [[ "$1" == pinned ]] || return 1
@@ -61,7 +61,7 @@ suite_prepare() {
 suite_run() {
   local tests
   tests=$(grep -ho '^test_1[2-4][0-9]_[a-z0-9_]*' \
-    "$REPO_ROOT/cli/tests/marmot/tests-pq-suite.sh" "$REPO_ROOT/cli/tests/marmot/tests-pq-seed.sh" | tr '\n' ' ')
+    "$REPO_ROOT/apps/cli/tests/marmot/tests-pq-suite.sh" "$REPO_ROOT/apps/cli/tests/marmot/tests-pq-seed.sh" | tr '\n' ' ')
   MDK_PIN="$REF" WN_REPO="$MDK_DIR" \
-    "$REPO_ROOT/cli/tests/marmot/marmot-interop-headless.sh" --no-build --tests "$tests"
+    "$REPO_ROOT/apps/cli/tests/marmot/marmot-interop-headless.sh" --no-build --tests "$tests"
 }

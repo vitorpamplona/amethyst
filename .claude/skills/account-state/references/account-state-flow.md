@@ -1,7 +1,7 @@
 # Account State-Object Catalog
 
-`commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/model/Account.kt` composes ~50
-feature state objects. Packages below are relative to `commons/…/commons/model/`. Names were checked
+`core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/model/Account.kt` composes ~50
+feature state objects. Packages below are relative to `core/commons/…/commons/model/`. Names were checked
 against `Account.kt`; if one has moved, grep `Account.kt` for the class name — the import tells you
 where it lives.
 

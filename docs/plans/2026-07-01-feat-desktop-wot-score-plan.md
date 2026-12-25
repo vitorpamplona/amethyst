@@ -89,8 +89,8 @@ Compose tooltip patterns) and a code-verification sweep.
 - Simplicity review argued for dropping `WoTScore`, `isReady`, and
   `perFollowerSnapshot`. Kept the last two (correctness vs churn) but
   agreed on dropping `WoTScore`.
-- Pattern review pushed for `commons/moderation/wot/` (sibling to
-  hashtag-spam). Kept **`commons/wot/`** — v1 is display-only, not
+- Pattern review pushed for `core/commons/moderation/wot/` (sibling to
+  hashtag-spam). Kept **`core/commons/wot/`** — v1 is display-only, not
   moderation. If v2 adds filtering we relocate then.
 - Security review confirmed: follow-list leak via batch REQ is
   **pre-existing** (metadata coordinator already sends the same
@@ -170,7 +170,7 @@ Introduce a per-account **`WoTService`** attached to
    fires first.
 
 Desktop UI uses a sibling composable **`WoTBadgedAvatar`** (in
-`desktopApp/.../ui/note/`) that composes the shared `UserAvatar` with a
+`apps/desktopApp/.../ui/note/`) that composes the shared `UserAvatar` with a
 badge slot. The slot renders a `WoTBadge` when four gates pass:
 
 - `LocalWoTReady.current == true`
@@ -207,14 +207,14 @@ badge slot. The slot renders a `WoTBadge` when four gates pass:
   republish frequently). Full recompute on every event would drop the
   reverse index and lose recomposition isolation. Diff keeps
   per-target changes minimal.
-- **Amy parity in v1.** Service is a plain class in `commons/`; the
+- **Amy parity in v1.** Service is a plain class in `core/commons/`; the
   three verbs are ~150 LOC total. Skipping them trains the wrong habit.
 
 ### Architecture
 
 ```
 ┌──────────────────────────────────────────────────────────────────┐
-│ commons/  (platform-agnostic; callable by Desktop, amy, Android) │
+│ core/commons/  (platform-agnostic; callable by Desktop, amy, Android) │
 │ ┌──────────────────────────────────────────────────────────────┐ │
 │ │ commonMain/                                                  │ │
 │ │   wot/WoTService.kt          Snapshot map + reverse index    │ │
@@ -229,7 +229,7 @@ badge slot. The slot renders a `WoTBadge` when four gates pass:
                               ▲
                               │
 ┌─────────────────────────────┴────────────────────────────────────┐
-│ desktopApp/                                                      │
+│ apps/desktopApp/                                                      │
 │   cache/DesktopLocalCache.kt (PREREQUISITE FIX)                  │
 │     - lastContactListByAuthor: MutableMap<HexKey, Long>          │
 │     - contactListEvents: SharedFlow<ContactListEvent>            │
@@ -259,7 +259,7 @@ badge slot. The slot renders a `WoTBadge` when four gates pass:
 └──────────────────────────────────────────────────────────────────┘
 
 ┌──────────────────────────────────────────────────────────────────┐
-│ cli/  (amy — v1 verbs)                                            │
+│ apps/cli/  (amy — v1 verbs)                                            │
 │   commands/WotCommand.kt                                          │
 │     amy wot get <pubkey|npub> [--json]                           │
 │     amy wot list [--threshold N] [--limit K] [--json]            │
@@ -274,7 +274,7 @@ badge slot. The slot renders a `WoTBadge` when four gates pass:
 This must land before or in the same PR as the WoT service. Otherwise
 the batch REQ we introduce will trigger the corruption bug.
 
-**File:** `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/cache/DesktopLocalCache.kt:447-453`
+**File:** `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/cache/DesktopLocalCache.kt:447-453`
 
 Change:
 
@@ -315,7 +315,7 @@ private fun consumeContactList(event: ContactListEvent): Boolean {
 
 ### Core algorithm (updated)
 
-`commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/wot/WoTService.kt`:
+`core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/wot/WoTService.kt`:
 
 ```kotlin
 @Stable
@@ -462,7 +462,7 @@ Notes:
 
 ### Batch kind-3 loader (with explicit EOSE hook + chunking)
 
-Add to `FeedMetadataCoordinator` in `commons/.../relayClient/assemblers/`:
+Add to `FeedMetadataCoordinator` in `core/commons/.../relayClient/assemblers/`:
 
 ```kotlin
 private val queuedKind3Pubkeys = mutableSetOf<HexKey>()
@@ -542,7 +542,7 @@ fun UserAvatar(
 
 ### `WoTBadgedAvatar` (Desktop-only, drop-in replacement at v1 call sites)
 
-`desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/note/WoTBadgedAvatar.kt`:
+`apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/note/WoTBadgedAvatar.kt`:
 
 ```kotlin
 @Composable
@@ -574,7 +574,7 @@ fun WoTBadgedAvatar(
 
 ### `WoTBadge` (Material3 `TooltipBox`, Desktop-only)
 
-`desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/note/WoTBadge.kt`:
+`apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/note/WoTBadge.kt`:
 
 ```kotlin
 @OptIn(ExperimentalMaterial3Api::class)
@@ -654,7 +654,7 @@ class DesktopIAccount(
 
 ### Amy verbs (v1)
 
-`cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/WotCommand.kt`:
+`apps/cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/WotCommand.kt`:
 
 ```
 amy wot get <pubkey|npub> [--json]
@@ -894,7 +894,7 @@ Kind-3 events return → route back through consume() path above
       `event.pubKey == accountPubkey`. Also emits every kind-3 to a new
       `contactListEvents: SharedFlow<ContactListEvent>`.
 - [ ] `WoTService` in
-      `commons/commonMain/.../wot/WoTService.kt` — sparse
+      `core/commons/commonMain/.../wot/WoTService.kt` — sparse
       `SnapshotStateMap<HexKey, Int>`, single-writer coroutine actor,
       `Snapshot.withMutableSnapshot { }` for atomic frames,
       `onFollowSetChange`, `applyKind3` (with `MAX_FOLLOWS_PER_EVENT`
@@ -902,14 +902,14 @@ Kind-3 events return → route back through consume() path above
       `hydrateFromStore`, `isReady: StateFlow<Boolean>`.
 - [ ] `LocalWoTService`, `LocalWoTReady`, `LocalWoTSelfKey`,
       `LocalWoTFollowedKeys` CompositionLocals in
-      `commons/commonMain/.../wot/`.
-- [ ] `UserAvatar` in `commons/commonMain/.../ui/components/UserAvatar.kt`
+      `core/commons/commonMain/.../wot/`.
+- [ ] `UserAvatar` in `core/commons/commonMain/.../ui/components/UserAvatar.kt`
       gains optional `badge: @Composable (BoxScope.() -> Unit)? = null`
       parameter. Backward compatible — default null.
-- [ ] `WoTBadge` in `desktopApp/src/jvmMain/.../ui/note/WoTBadge.kt` —
+- [ ] `WoTBadge` in `apps/desktopApp/src/jvmMain/.../ui/note/WoTBadge.kt` —
       Material3 `TooltipBox` with `isPersistent = true`, `PlainTooltip`,
       `Box` overlay chip, `contentDescription` for a11y, 99+ clamp.
-- [ ] `WoTBadgedAvatar` in `desktopApp/src/jvmMain/.../ui/note/WoTBadgedAvatar.kt` —
+- [ ] `WoTBadgedAvatar` in `apps/desktopApp/src/jvmMain/.../ui/note/WoTBadgedAvatar.kt` —
       composes `UserAvatar` with a `WoTBadge` slot lambda; reads gates
       from CompositionLocals.
 - [ ] `FeedMetadataCoordinator.loadKind3Batched(pubkeys, timeoutMs = 5s, onEose)` —
@@ -973,11 +973,11 @@ Kind-3 events return → route back through consume() path above
 - [ ] Unit test for `loadKind3Batched` filter shape — 300 authors
       chunked into 3 Filters, one subscription, aggregated EOSE,
       onEose callback fired.
-- [ ] Amy verb integration tests (in `cli/tests/wot/`):
+- [ ] Amy verb integration tests (in `apps/cli/tests/wot/`):
       `wot get`, `wot list`, `wot sync` produce correct output and
       JSON schemas.
 - [ ] Manual testing sheet at
-      `desktopApp/plans/2026-07-01-wot-score-manual-testing-sheet.md`
+      `apps/desktopApp/plans/2026-07-01-wot-score-manual-testing-sheet.md`
       covering the 14 integration scenarios above.
 
 ## Success Metrics
@@ -1027,25 +1027,25 @@ Kind-3 events return → route back through consume() path above
 
 ### Internal references
 
-- `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/cache/DesktopLocalCache.kt:447-453`
+- `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/cache/DesktopLocalCache.kt:447-453`
   — **prerequisite fix target** — `consumeContactList` scope corruption.
-- `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/cache/DesktopLocalCache.kt:191`
+- `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/cache/DesktopLocalCache.kt:191`
   — `event.verify()` gate confirms signature integrity.
-- `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/relayClient/assemblers/FeedMetadataCoordinator.kt:255-301`
+- `core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/relayClient/assemblers/FeedMetadataCoordinator.kt:255-301`
   — `loadMetadataBatched` blueprint; note the `.take(100)` on line 267
   (we chunk explicitly instead).
-- `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/model/nip02FollowList/Kind3FollowListState.kt`
+- `core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/model/nip02FollowList/Kind3FollowListState.kt`
   — service-on-account pattern; `signer`-scoped, `Kind3Follows.authors`.
-- `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/model/DesktopIAccount.kt`
+- `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/model/DesktopIAccount.kt`
   — attach point for `wotService`.
-- `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/components/UserAvatar.kt`
+- `core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/components/UserAvatar.kt`
   — add optional `badge` slot.
-- `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/tor/TorStatusIndicator.kt:75-95`
+- `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/tor/TorStatusIndicator.kt:75-95`
   — prior tooltip pattern (upgrading to Material3 `TooltipBox` in
   `WoTBadge`).
-- `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/Main.kt:979-982,1424-1427`
+- `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/Main.kt:979-982,1424-1427`
   — CompositionLocalProvider wiring sites.
-- `cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/Context.kt`
+- `apps/cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/Context.kt`
   — `FsEventStore` at `~/.amy/shared/events-store/` for amy hydration.
 - `quartz/src/commonMain/kotlin/com/vitorpamplona/quartz/nip02FollowList/ContactListEvent.kt:56`
   — `verifiedFollowKeySet()` — not cached, bounded at parse time.
@@ -1086,5 +1086,5 @@ Kind-3 events return → route back through consume() path above
 - Hashtag-spam PR: https://github.com/vitorpamplona/amethyst/pull/3431
   — same CompositionLocal pattern; same "Content Filters" area for v2
   threshold UI when filtering ships.
-- Feature backlog: `desktopApp/plans/_desktop-feature-backlog.md` item
+- Feature backlog: `apps/desktopApp/plans/_desktop-feature-backlog.md` item
   #2 (this plan).

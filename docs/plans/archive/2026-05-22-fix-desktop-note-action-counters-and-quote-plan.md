@@ -37,7 +37,7 @@ Repost icon has no `onLongClick` handler — long-press does nothing. Should sho
 
 **Step 1.1: Add kind 1 (replies) to interaction subscriptions**
 
-File: `desktopApp/src/jvmMain/.../subscriptions/DesktopRelaySubscriptionsCoordinator.kt`
+File: `apps/desktopApp/src/jvmMain/.../subscriptions/DesktopRelaySubscriptionsCoordinator.kt`
 
 In `requestInteractions()`, add kind 1 to the filter list:
 ```kotlin
@@ -62,13 +62,13 @@ val reactionCount = remember(reactionsState) { note.countReactions() }
 
 **Step 2.1: Add `quoteOf` parameter to ComposeNoteDialog**
 
-File: `desktopApp/src/jvmMain/.../ui/ComposeNoteDialog.kt`
+File: `apps/desktopApp/src/jvmMain/.../ui/ComposeNoteDialog.kt`
 
 Add `quoteOf: Event? = null` parameter. When set, embed `nostr:${NEvent.create(event.id, event.pubKey, event.kind, relays)}` in the initial text and add "q" tag.
 
 **Step 2.2: Wire Quote menu item to compose dialog**
 
-File: `desktopApp/src/jvmMain/.../ui/NoteActions.kt`
+File: `apps/desktopApp/src/jvmMain/.../ui/NoteActions.kt`
 
 Replace clipboard copy with opening ComposeNoteDialog:
 ```kotlin

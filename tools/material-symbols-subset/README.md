@@ -1,11 +1,11 @@
 # Material Symbols Subset
 
 The font shipped at
-`commonsUI/src/commonMain/composeResources/font/material_symbols_outlined.ttf`
+`core/commonsUI/src/commonMain/composeResources/font/material_symbols_outlined.ttf`
 is a **subset** of Google's [Material Symbols
 Outlined](https://github.com/google/material-design-icons) variable font,
 trimmed to only the codepoints referenced from
-`commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/icons/symbols/MaterialSymbols.kt`,
+`core/commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/icons/symbols/MaterialSymbols.kt`,
 and to only the variation the app draws.
 
 | | Full upstream | Subset |

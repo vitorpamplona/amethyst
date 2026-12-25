@@ -10,7 +10,7 @@
 # mapping.txt, so a keep rule that silently stops matching (a moved class, a
 # renamed package, a deleted rule) fails the release instead of the user.
 #
-# Adding reflection? Add the keep rule in amethyst/proguard-rules.pro AND a line
+# Adding reflection? Add the keep rule in apps/amethyst/proguard-rules.pro AND a line
 # here. A rule with no line here is unverified; a line here with no rule fails.
 #
 # CAN THE REFLECTION ITSELF BE REMOVED?
@@ -79,7 +79,7 @@ method com.vitorpamplona.amethyst.ui.tor.ArtiLogCallback onLogLine
 # Rust calls back by name: onBootstrapStatus(II)V in tools/arti-build/src/lib.rs
 method com.vitorpamplona.amethyst.ui.tor.ArtiStatusCallback onBootstrapStatus
 
-# zxing-cpp's JNI half, vendored into amethyst/src/main/java/zxingcpp. The .so
+# zxing-cpp's JNI half, vendored into apps/amethyst/src/main/java/zxingcpp. The .so
 # exports Java_zxingcpp_BarcodeReader_readYBuffer, so the class name and both
 # native method names are the lookup. AGP's default
 # `-keepclasseswithmembernames class * { native <methods>; }` should cover this on

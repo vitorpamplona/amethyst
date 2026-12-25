@@ -631,7 +631,7 @@ Record:
 
 ```bash
 # Simplest: read the desktop subscription code directly
-grep -n "FilterDMs.giftWrapsToMe\|since" desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/subscriptions/FilterDMs.kt
+grep -n "FilterDMs.giftWrapsToMe\|since" apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/subscriptions/FilterDMs.kt
 ```
 
 - **Expected:** signature `fun giftWrapsToMe(userPubKeyHex: HexKey)` — **NO `since` parameter**.

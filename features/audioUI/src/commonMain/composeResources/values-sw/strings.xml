@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_to_music_playlist_empty">Bado huna orodha za kucheza unazomiliki. Tumia sehemu hapo juu kuunda moja.</string>
+    <string name="add_to_music_playlist_manage_all">Simamia orodha zote za kucheza</string>
+    <string name="add_to_music_playlist_title">Ongeza kwenye orodha ya kucheza</string>
+    <string name="edit_music_playlist">Hariri orodha ya nyimbo</string>
+    <string name="music_playlist_collaborative">Shirikishi</string>
+    <string name="music_playlist_collaborative_hint">Ruhusu wengine kuongeza nyimbo kwenye orodha hii.</string>
+    <string name="music_playlist_cover_upload_cta">Pakia picha ya jalada</string>
+    <string name="music_playlist_cover_upload_hint">Chagua picha ya mraba kuwa sanaa ya orodha hii ya nyimbo.</string>
+    <string name="music_playlist_create_action">Unda</string>
+    <string name="music_playlist_delete">Futa orodha hii ya nyimbo</string>
+    <string name="music_playlist_delete_confirm">Chapisha ufutaji wa NIP-09 kwa orodha hii ya nyimbo?</string>
+    <string name="music_playlist_description_label">Maelezo (si lazima)</string>
+    <string name="music_playlist_edit_action">Hariri orodha ya nyimbo</string>
+    <string name="music_playlist_loading_track">Inapakia wimbo…</string>
+    <plurals name="music_playlist_more_tracks">
+        <item quantity="one">+%1$d wimbo zaidi</item>
+        <item quantity="other">+%1$d nyimbo zaidi</item>
+    </plurals>
+    <string name="music_playlist_move_track_down">Hamisha wimbo chini</string>
+    <string name="music_playlist_move_track_up">Hamisha wimbo juu</string>
+    <string name="music_playlist_new_title_placeholder">Jina la orodha ya kucheza</string>
+    <string name="music_playlist_no_tracks_hint">Hakuna nyimbo bado. Ongeza nyimbo kutoka kwenye menyu ya wimbo ukitumia "Ongeza kwenye orodha".</string>
+    <string name="music_playlist_notes_label">Maelezo ya ziada (si lazima)</string>
+    <string name="music_playlist_private">Binafsi</string>
+    <string name="music_playlist_private_hint">Ficha orodha hii ya nyimbo kutoka kwenye wasifu wako wa umma.</string>
+    <string name="music_playlist_remove_track">Ondoa wimbo kutoka kwenye orodha</string>
+    <string name="music_playlist_title_label">Kichwa</string>
+    <plurals name="music_playlist_track_count">
+        <item quantity="one">wimbo %1$d</item>
+        <item quantity="other">nyimbo %1$d</item>
+    </plurals>
+    <plurals name="music_playlist_track_count_short">
+        <item quantity="one">wimbo %1$d</item>
+        <item quantity="other">nyimbo %1$d</item>
+    </plurals>
+    <string name="music_playlist_unknown_track">Wimbo usiojulikana</string>
+    <string name="music_playlist_untitled">(orodha ya kucheza bila jina)</string>
+    <string name="music_playlist_uploading_banner">Inapakia jalada na kuchapisha. Hii itaendelea hata ukiacha skrini.</string>
+    <string name="music_track_album_label">Albamu (si lazima)</string>
+    <string name="music_track_artist_label">Msanii</string>
+    <string name="music_track_artist_placeholder">Jina la msanii</string>
+    <string name="music_track_audio_picked">Faili la sauti liko tayari kupakiwa</string>
+    <string name="music_track_audio_upload_cta">Pakia faili la sauti</string>
+    <string name="music_track_audio_upload_hint">Chagua MP3, WAV, au FLAC. Itapakiwa kwenye seva yako ya media ukihifadhi.</string>
+    <string name="music_track_cover_upload_cta">Pakia picha ya jalada</string>
+    <string name="music_track_cover_upload_hint">Chagua picha ya mraba kuwa sanaa ya wimbo huu.</string>
+    <string name="music_track_delete">Futa wimbo huu</string>
+    <string name="music_track_delete_confirm">Chapisha ufutaji wa NIP-09 kwa wimbo huu wa muziki?</string>
+    <string name="music_track_description_label">Maneno au mikopo (si lazima)</string>
+    <string name="music_track_duration_label">Muda kwa sekunde (si lazima)</string>
+    <string name="music_track_title_label">Kichwa</string>
+    <string name="music_track_title_placeholder">Kichwa cha wimbo</string>
+    <string name="music_track_uploading_banner">Inapakia jalada na sauti na kuchapisha. Hii itaendelea hata ukiacha skrini.</string>
+    <string name="new_music_playlist">Orodha mpya ya kucheza</string>
+    <string name="new_music_track">Wimbo mpya wa muziki</string>
+    <plurals name="podcast_episode_count">
+        <item quantity="one">kipindi %1$d</item>
+        <item quantity="other">vipindi %1$d</item>
+    </plurals>
+    <string name="podcast_no_episodes">Bado hakuna vipindi vilivyopatikana</string>
+</resources>

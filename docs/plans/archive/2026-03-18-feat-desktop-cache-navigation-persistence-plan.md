@@ -58,7 +58,7 @@ Relays ──→ DesktopLocalCache.consume(event)
 
 #### 1.1 Switch cache backing to `LargeCache` with size enforcement
 
-**File:** `desktopApp/.../cache/DesktopLocalCache.kt`
+**File:** `apps/desktopApp/.../cache/DesktopLocalCache.kt`
 
 Replace `ConcurrentHashMap` with `LargeCache` from quartz — same backing store Android uses (`ConcurrentSkipListMap` on JVM), lock-free reads (CAS-based), rich query APIs (`filterIntoSet`, `mapNotNull`, range queries). Desktop keeps strong references (no `WeakReference` wrapper — that's Android-only `LargeSoftCache` for mobile memory pressure).
 
@@ -115,7 +115,7 @@ Note: `ConcurrentSkipListMap` keys are sorted, so `keys().take(N)` removes the l
 
 #### 1.2 Port consume methods from Android LocalCache
 
-**File:** `desktopApp/.../cache/DesktopLocalCache.kt`
+**File:** `apps/desktopApp/.../cache/DesktopLocalCache.kt`
 
 Start with 4 new event kinds (kind 9734 required for zap processing). Add remaining kinds per-screen in Phase 3.
 
@@ -163,7 +163,7 @@ fun consume(event: ReactionEvent, relay: NormalizedRelayUrl?): Boolean {
 
 **Solution:** Use `BasicBundledInsert` from commons (already exists, battle-tested in Android) with 250ms delay (snappier than Android's 1000ms — desktop has mains power, users expect faster updates).
 
-**File:** `desktopApp/.../subscriptions/DesktopRelaySubscriptionsCoordinator.kt`
+**File:** `apps/desktopApp/.../subscriptions/DesktopRelaySubscriptionsCoordinator.kt`
 
 ```kotlin
 private val eventBundler = BasicBundledInsert<Note>(
@@ -199,7 +199,7 @@ onEvent = { event, _, relay, _ -> coordinator.consumeEvent(event, relay) }
 
 **Problem:** `MutableSharedFlow(replay = 0)` with no buffer drops events and blocks emitters on slow collectors. Android uses `extraBufferCapacity=100, DROP_OLDEST`.
 
-**File:** `desktopApp/.../cache/DesktopLocalCache.kt` (DesktopCacheEventStream)
+**File:** `apps/desktopApp/.../cache/DesktopLocalCache.kt` (DesktopCacheEventStream)
 
 ```kotlin
 class DesktopCacheEventStream : ICacheEventStream {
@@ -221,7 +221,7 @@ Dropped emissions are fine — events are already in the cache. The flow signals
 
 #### 1.5 Set JVM memory limit
 
-**File:** `desktopApp/build.gradle.kts`
+**File:** `apps/desktopApp/build.gradle.kts`
 
 ```kotlin
 compose.desktop.application {
@@ -235,7 +235,7 @@ Size enforcement is handled by `BoundedLargeCache` (section 1.1). `-Xmx2g` is a 
 
 #### 1.6 Add cache clear on logout
 
-**File:** `desktopApp/.../account/AccountManager.kt`
+**File:** `apps/desktopApp/.../account/AccountManager.kt`
 
 Cancel coordinator scope BEFORE clearing cache to prevent race between in-flight `consume()` calls and `clear()`.
 
@@ -269,7 +269,7 @@ fun logout() {
 
 #### 2.1 Desktop feed filters
 
-**Directory:** `desktopApp/.../feeds/`
+**Directory:** `apps/desktopApp/.../feeds/`
 
 | Filter | Query Strategy | Base Class | Limit |
 |--------|---------------|------------|-------|
@@ -330,7 +330,7 @@ class DesktopGlobalFeedFilter(
 
 `FeedViewModel.init` in commons only sets up stream collectors — it doesn't load existing cache data. Navigation back would show `Loading` forever until a new relay event arrives. Fix by calling `refreshSuspended()` on init. Consider upstreaming to base `FeedViewModel` in commons.
 
-**File:** `desktopApp/.../viewmodels/DesktopFeedViewModel.kt`
+**File:** `apps/desktopApp/.../viewmodels/DesktopFeedViewModel.kt`
 
 ```kotlin
 class DesktopFeedViewModel(
@@ -349,7 +349,7 @@ class DesktopFeedViewModel(
 
 **Singleton feeds** — created in `Main.kt` alongside other app-level state (`relayManager`, `localCache`, `accountState`). Standard Kotlin JVM pattern: create at app startup, pass down as parameters.
 
-**File:** `desktopApp/.../Main.kt`
+**File:** `apps/desktopApp/.../Main.kt`
 
 ```kotlin
 // App-level state (created once)
@@ -564,10 +564,10 @@ User navigates away and back
 ## Sources & References
 
 - **Origin:** [docs/brainstorms/2026-03-17-desktop-cache-architecture-brainstorm.md](docs/brainstorms/2026-03-17-desktop-cache-architecture-brainstorm.md)
-- `commons/.../ui/feeds/FeedFilter.kt`, `AdditiveFeedFilter.kt`, `FeedContentState.kt`
-- `commons/.../viewmodels/FeedViewModel.kt`
-- `commons/.../model/cache/ICacheProvider.kt`, `ICacheEventStream.kt`
-- `commons/.../model/Note.kt` — `loadEvent()`, `addReply()`, reactions, zaps
-- `desktopApp/.../cache/DesktopLocalCache.kt`
-- `amethyst/.../model/LocalCache.kt` — Android reference
+- `core/commons/.../ui/feeds/FeedFilter.kt`, `AdditiveFeedFilter.kt`, `FeedContentState.kt`
+- `core/commons/.../viewmodels/FeedViewModel.kt`
+- `core/commons/.../model/cache/ICacheProvider.kt`, `ICacheEventStream.kt`
+- `core/commons/.../model/Note.kt` — `loadEvent()`, `addReply()`, reactions, zaps
+- `apps/desktopApp/.../cache/DesktopLocalCache.kt`
+- `apps/amethyst/.../model/LocalCache.kt` — Android reference
 - `docs/brainstorms/2026-03-09-feedscreen-relay-subscription-strategy-brainstorm.md` — subscription stability

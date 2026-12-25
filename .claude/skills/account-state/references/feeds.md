@@ -4,7 +4,7 @@ Every scrollable list of notes (home, profile, hashtag, bookmarks, notifications
 communities) is a **filter** that decides membership over `LocalCache`, plus a **state holder** that
 keeps the result current as events arrive. All of it is headless and shared by Android and Desktop.
 
-Paths are relative to `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/`.
+Paths are relative to `core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/`.
 
 ## Where things live
 
@@ -19,10 +19,10 @@ Paths are relative to `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/
 | Universe and candidates: `UniverseFeedFilter`, `OwnedUniverseFeedFilter`, `rebuildFeed` | `feeds/UniverseFeedFilter.kt`; `CandidateSet` in `model/observables/` |
 | Notes nothing else holds (an account's drafts, a community's rules): `HeldNotes` | `relayClient/eoseManagers/HeldNotes.kt` |
 | Concrete filters + per-screen ViewModels | `<feature>/dal/` — `home/dal/`, `hashtag/dal/`, `notifications/dal/`, `music/dal/`, … (~55 folders) |
-| Rendering | `commonsUI/…/commons/ui/screen/FeedView.kt` (`RefresheableFeedView`, `RenderFeedState`), `commonsUI/…/commons/ui/feeds/` (`FeedLoaded`, `WatchLifecycleAndUpdateModel`) |
+| Rendering | `core/commonsUI/…/commons/ui/screen/FeedView.kt` (`RefresheableFeedView`, `RenderFeedState`), `core/commonsUI/…/commons/ui/feeds/` (`FeedLoaded`, `WatchLifecycleAndUpdateModel`) |
 
 There is no Android-only or Desktop-only feed layer any more: write a new filter in
-`commons/…/<feature>/dal/` and both apps get it.
+`core/commons/…/<feature>/dal/` and both apps get it.
 
 ## Choosing a base
 
@@ -36,7 +36,7 @@ There is no Android-only or Desktop-only feed layer any more: write a new filter
 ## Recipe
 
 Model it on `url/dal/` (`UrlFeedFilter`: universe, candidates, `rebuildFeed`) and
-`commonsUI/…/commons/ui/screen/loggedIn/url/UrlScreen.kt` (screen and subscription), or on
+`core/commonsUI/…/commons/ui/screen/loggedIn/url/UrlScreen.kt` (screen and subscription), or on
 `hashtag/dal/` for the same shape with a ViewModel factory.
 
 1. **Filter** (`hashtag/dal/HashtagFeedFilter.kt`, abridged):
@@ -101,10 +101,10 @@ Model it on `url/dal/` (`UrlFeedFilter`: universe, candidates, `rebuildFeed`) an
    the feed is loaded, full refresh otherwise) and `deletedEventBundles` → `deleteFromFeed(...)`.
    When an **account input** of the filter changes (top-nav list, mutes), call
    `checkKeysInvalidateDataAndSendToTop()` — it re-runs only if `feedKey()` changed. Real use:
-   `WatchAccountForHomeScreen` in `commonsUI/…/ui/screen/loggedIn/home/HomeScreen.kt` keys a
+   `WatchAccountForHomeScreen` in `core/commonsUI/…/ui/screen/loggedIn/home/HomeScreen.kt` keys a
    `LaunchedEffect` on `account.liveHomeFollowLists`. `invalidateData()` forces a full re-run.
 
-5. **Tests.** Existing filter tests are JVM unit tests in `amethyst/src/test/java/…/ui/dal/` and
+5. **Tests.** Existing filter tests are JVM unit tests in `apps/amethyst/src/test/java/…/ui/dal/` and
    `…/ui/screen/loggedIn/notifications/dal/` (e.g. `NotificationTagsAnEventByUserTest.kt`), which
    exercise filter predicates directly.
 

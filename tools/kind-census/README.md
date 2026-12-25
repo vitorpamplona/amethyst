@@ -55,7 +55,7 @@ Ordered by how directly each gap affects Amethyst.
    case: it is a replaceable KeyPackage that requires the old NIP-EE extension `0xF233`, not
    `0xF2EE`, so a reader alone would not make it interoperate.
 2. **NIP-34 git additions.**
-   - **1624 cover note**: overrides a PR or issue description. `cli/ROADMAP.md` already lists it
+   - **1624 cover note**: overrides a PR or issue description. `apps/cli/ROADMAP.md` already lists it
      as missing.
    - **NIP-C1 CI family**: 9841 job result, 9842 workflow result, 39842 progress, 19843
      coordinator advert, 19844 runner watch list, 39844 repository status. Used by ngit /
@@ -130,12 +130,12 @@ Any typed parser for these kinds has to check the shape before trusting it.
 
 ```bash
 ./gradlew :cli:installDist
-AMY=cli/build/install/amy/bin/amy
+AMY=apps/cli/build/install/amy/bin/amy
 export HOME=/some/scratch/home              # keep the crawl out of your real ~/.amy
 SINCE=$(date -u -d 'today 00:00' +%s)
 
 # 1. Kinds Quartz has typed classes for (one TSV line per kind).
-java -cp "$(ls cli/build/install/amy/lib/*.jar | tr '\n' ':')" \
+java -cp "$(ls apps/cli/build/install/amy/lib/*.jar | tr '\n' ':')" \
   tools/kind-census/KnownKinds.java known_kinds.tsv
 
 # 2. Relay universe: NIP-66 monitor reports + NIP-65 lists land in amy's store.

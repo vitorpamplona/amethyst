@@ -3,7 +3,7 @@ name: Build Arti (desktop)
 # Builds the desktop's Arti library (tools/arti-build/build-arti-desktop.sh) natively on one runner
 # per platform the desktop release ships, the platforms of create-release.yml's build-desktop
 # matrix. Each leg uploads its library as an artifact, to commit under
-# desktopApp/src/jvmMain/appResources/<os>-<arch>/ (tools/arti-build/README.md, "Desktop"). A leg
+# apps/desktopApp/src/jvmMain/appResources/<os>-<arch>/ (tools/arti-build/README.md, "Desktop"). A leg
 # whose library is already committed fails when this source no longer builds those exact bytes:
 # the committed binary must be what the pinned source and toolchain produce.
 #
@@ -22,8 +22,8 @@ on:
   pull_request:
     paths:
       - 'tools/arti-build/**'
-      - 'desktopApp/src/jvmMain/appResources/*/libarti_android.*'
-      - 'desktopApp/src/jvmMain/appResources/*/arti_android.dll'
+      - 'apps/desktopApp/src/jvmMain/appResources/*/libarti_android.*'
+      - 'apps/desktopApp/src/jvmMain/appResources/*/arti_android.dll'
       - '.github/workflows/build-arti-desktop.yml'
 
 permissions:
@@ -76,7 +76,7 @@ jobs:
       - name: Was a library committed?
         id: committed
         run: |
-          if git ls-files --error-unmatch "desktopApp/src/jvmMain/appResources/${{ matrix.tag }}/${{ matrix.lib }}" >/dev/null 2>&1; then
+          if git ls-files --error-unmatch "apps/desktopApp/src/jvmMain/appResources/${{ matrix.tag }}/${{ matrix.lib }}" >/dev/null 2>&1; then
             echo "present=true" >> "$GITHUB_OUTPUT"
           else
             echo "present=false" >> "$GITHUB_OUTPUT"
@@ -139,7 +139,7 @@ jobs:
       - name: Same bytes as the committed library
         if: steps.committed.outputs.present == 'true'
         run: |
-          if git diff --quiet -- "desktopApp/src/jvmMain/appResources/${{ matrix.tag }}/${{ matrix.lib }}"; then
+          if git diff --quiet -- "apps/desktopApp/src/jvmMain/appResources/${{ matrix.tag }}/${{ matrix.lib }}"; then
             echo "Reproduced the committed ${{ matrix.tag }} library."
           else
             echo "::error::The committed ${{ matrix.tag }} library is not what this source builds. Commit the artifact of this run, or find what changed (tools/arti-build/README.md, \"Reproducible builds\")."
@@ -150,5 +150,5 @@ jobs:
         if: always()
         with:
           name: arti-desktop-${{ matrix.tag }}
-          path: desktopApp/src/jvmMain/appResources/${{ matrix.tag }}/${{ matrix.lib }}
+          path: apps/desktopApp/src/jvmMain/appResources/${{ matrix.tag }}/${{ matrix.lib }}
           if-no-files-found: warn

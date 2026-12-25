@@ -40,7 +40,7 @@ Add step after "Build Desktop Distribution" for the `packageDeb` matrix leg:
   run: |
     set -euo pipefail
     chmod +x scripts/relax-deb-libicu.sh
-    scripts/relax-deb-libicu.sh desktopApp/build/compose/binaries/main/deb/*.deb
+    scripts/relax-deb-libicu.sh apps/desktopApp/build/compose/binaries/main/deb/*.deb
 ```
 
 Insert between "Build Desktop Distribution" (line 160) and "Stop Gradle Daemon" (line 162).
@@ -55,7 +55,7 @@ Add step after "Build desktop artifacts" for the `linux` family leg:
   run: |
     set -euo pipefail
     chmod +x scripts/relax-deb-libicu.sh
-    scripts/relax-deb-libicu.sh desktopApp/build/compose/binaries/main-release/deb/*.deb
+    scripts/relax-deb-libicu.sh apps/desktopApp/build/compose/binaries/main-release/deb/*.deb
 ```
 
 Insert between "Build desktop artifacts" (line 99-104) and "Build portable archives" (line 106).

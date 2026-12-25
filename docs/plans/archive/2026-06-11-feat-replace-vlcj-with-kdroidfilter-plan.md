@@ -73,8 +73,8 @@ These supersede the corresponding sections below — implementer should use the 
 ### Key plan-level changes derived from research
 
 - Drop the `OpenSourceLicensesScreen.kt` hand-rolled file (replaced by AboutLibraries plugin).
-- Add `app.cash.licensee` + allow-list in `desktopApp/build.gradle.kts`.
-- Add `gradle/spdx-allowlist.txt` (or `desktopApp/licensee.gradle`) configuration.
+- Add `app.cash.licensee` + allow-list in `apps/desktopApp/build.gradle.kts`.
+- Add `gradle/spdx-allowlist.txt` (or `apps/desktopApp/licensee.gradle`) configuration.
 - macOS entitlements file overrides `entitlementsFile.set(...)` and `runtimeEntitlementsFile.set(...)` with `allow-jit`, `allow-unsigned-executable-memory`, `disable-library-validation`.
 - `stateSyncJob` uses `snapshotFlow {}` not `combine(StateFlow, ...)`.
 - `VideoPlayerSurface` JVM uses Compose Canvas → fullscreen handoff is **simpler** than expected (risk #7 in original risk table is downgraded from M-M to L-L).
@@ -111,14 +111,14 @@ Today's `desktopApp` integration:
 
 1. Builds Amethyst Desktop's binary by linking GPL-3.0 vlcj into the JVM.
 2. Bundles LGPL-2.1 libvlc + a mixed-license VLC 3.0.20 plugin tree (~95 MB on macOS, ~90 MB on Windows, ~70 MB on Linux uncompressed) via the `ir.mahozad.vlc-setup` Gradle plugin.
-3. Declares `rpmLicenseType = "MIT"` (`desktopApp/build.gradle.kts:141`) — **wrong** for the produced binary.
+3. Declares `rpmLicenseType = "MIT"` (`apps/desktopApp/build.gradle.kts:141`) — **wrong** for the produced binary.
 4. Ships no NOTICE, no per-component LICENSE files, no written GPL source offer, and no About-screen license listing.
 
 Consequences (full catalog in
 [licensing brainstorm](../brainstorms/2026-06-11-vlcj-licensing-brainstorm.md)):
 
 - The MIT badge on the repo + RPM is incorrect for distributed binaries.
-- Forks of `desktopApp/` silently inherit GPL.
+- Forks of `apps/desktopApp/` silently inherit GPL.
 - Mac/MS App Store distribution is structurally blocked (anti-Tivoization conflict).
 - Linux distros (Fedora, Debian) would fail license review with the current metadata.
 - The bundled VLC plugin tree contains GPL-only plugins (`libdvdcss`, `x264`-built swscale) that drag GPL regardless of the Java binding.
@@ -127,7 +127,7 @@ User-resolved priorities (from brainstorm 2026-06-11):
 - Keep **MIT branding on the binary** — non-negotiable.
 - Mac/MS App Store: **not** on roadmap; not the migration driver.
 - **Hard cut** (no feature flag), single PR, Flathub manifest in scope.
-- Android (`amethyst/`) out of scope — already uses `media3-exoplayer`, no vlcj.
+- Android (`apps/amethyst/`) out of scope — already uses `media3-exoplayer`, no vlcj.
 
 ## Proposed Solution
 
@@ -186,10 +186,10 @@ Headline:
 
 ### Architecture
 
-**Module boundary:** Migration stays inside `desktopApp/`. `quartz/`,
-`commons/`, and `amethyst/` are untouched. No new shared abstractions in
-`commons/` — the player layer is desktop-specific and has no Android
-counterpart in scope (`amethyst/` runs `media3-exoplayer`).
+**Module boundary:** Migration stays inside `apps/desktopApp/`. `quartz/`,
+`core/commons/`, and `apps/amethyst/` are untouched. No new shared abstractions in
+`core/commons/` — the player layer is desktop-specific and has no Android
+counterpart in scope (`apps/amethyst/` runs `media3-exoplayer`).
 
 **Concurrency:** kdroidFilter manages its own threading. We continue to
 adapt its callbacks into the existing `MediaPlaybackState` StateFlow inside
@@ -217,19 +217,19 @@ ever mislabeled.
 
 **File changes:**
 
-1. **`desktopApp/build.gradle.kts:141`**
+1. **`apps/desktopApp/build.gradle.kts:141`**
    - `rpmLicenseType = "MIT"` → `rpmLicenseType = "MIT AND LGPL-2.1-or-later AND BSD-2-Clause"`
    - (jpackage forwards verbatim into the .rpm `License:` field. SPDX
      expression form is accepted by `rpm --query`; Fedora packagers parse it
      as a compound license.)
 
-2. **New: `desktopApp/src/jvmMain/appResources/common/NOTICE.md`**
+2. **New: `apps/desktopApp/src/jvmMain/appResources/common/NOTICE.md`**
    - Lists every third-party component shipping in the binary with version + SPDX + upstream URL.
    - Includes FFmpeg LGPL build provenance + binary download URL.
    - References JCodec, kdroidFilter, GStreamer (Linux runtime dep).
    - Contains the GPLv3 source-availability written offer for the *interim* commit (the bridge commit lands while the migration is in flight; the same NOTICE is updated in Phase 3 to drop the vlcj/VLC lines once those are deleted).
 
-3. **New: `desktopApp/src/jvmMain/appResources/common/licenses/`**
+3. **New: `apps/desktopApp/src/jvmMain/appResources/common/licenses/`**
    - `LICENSE-MIT.txt` — Amethyst's MIT
    - `LICENSE-MIT-kdroidfilter.txt` — verbatim from upstream
    - `LICENSE-BSD-2-JCodec.txt` — verbatim
@@ -238,7 +238,7 @@ ever mislabeled.
    - `LICENSE-GPL-3.0.txt` — vlcj (interim, deleted in Phase 3)
    - `WRITTEN-OFFER.txt` — GPL source-offer pointing to https://github.com/vitorpamplona/amethyst (valid for 3 years per GPLv3 §6c). Removed in Phase 3 once vlcj is gone.
 
-4. **New: `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/about/OpenSourceLicensesScreen.kt`**
+4. **New: `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/about/OpenSourceLicensesScreen.kt`**
    - Scrollable list of bundled components → name, version, license SPDX, "View license" expander.
    - Reachable from existing settings (look up + wire into nav during implementation; flagged as plan question in brainstorm).
    - Pure data-driven: a `LicenseEntry` data class list defined inline; no resource loader complexity.
@@ -265,7 +265,7 @@ composemediaplayer = "0.10.1"
 composemediaplayer = { group = "io.github.kdroidfilter", name = "composemediaplayer", version.ref = "composemediaplayer" }
 ```
 
-**`desktopApp/build.gradle.kts`** — add `implementation(libs.composemediaplayer)`. Leave `implementation(libs.vlcj)` in place until Phase 3.
+**`apps/desktopApp/build.gradle.kts`** — add `implementation(libs.composemediaplayer)`. Leave `implementation(libs.vlcj)` in place until Phase 3.
 
 ##### 1.2 GlobalMediaPlayer refactor
 
@@ -402,7 +402,7 @@ in `docs/decisions/` and update this plan's "Status" frontmatter.
 
 ##### 1.7 Tests
 
-Unit tests in `desktopApp/src/jvmTest/`:
+Unit tests in `apps/desktopApp/src/jvmTest/`:
 - `GlobalMediaPlayerStateTest.kt` — drives `MediaPlaybackState` derivations from a fake `VideoPlayerState` (build via constructor / setters). Verifies pause/play/seek transitions emit correctly.
 - `DesktopVideoPlayerActiveDispatchTest.kt` (compose test) — given two `DesktopVideoPlayer` instances mounted with different URLs, asserts that only the active URL renders `VideoPlayerSurface` (use semantic test tags).
 - No instrumented test that actually decodes a network video (too flaky for CI; covered in manual test sheet).
@@ -422,7 +422,7 @@ jcodec = { group = "org.jcodec", name = "jcodec", version.ref = "jcodec" }
 jaffree = { group = "com.github.kokorin.jaffree", name = "jaffree", version.ref = "jaffree" }
 ```
 
-**`desktopApp/build.gradle.kts`** — add both.
+**`apps/desktopApp/build.gradle.kts`** — add both.
 
 ##### 2.2 LGPL FFmpeg per-OS bundling
 
@@ -440,7 +440,7 @@ doesn't shell out to it. Bundle one binary per OS in
 
 We do not invoke a per-build *download* step (no extra Gradle download
 plugin). Binaries are checked into the repo under
-`desktopApp/src/jvmMain/appResources/<os>/ffmpeg/` (~10 MB per OS,
+`apps/desktopApp/src/jvmMain/appResources/<os>/ffmpeg/` (~10 MB per OS,
 acceptable for git LFS or direct check-in). The Phase 3 cleanup removes
 the `ir.mahozad.vlc-setup` plugin, which was the big downloader.
 
@@ -498,16 +498,16 @@ Unit tests:
 
 ##### 3.1 Code deletions
 
-- `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/service/media/VlcjPlayerPool.kt` — delete
-- `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/service/media/BundledVlcDiscoverer.kt` — delete
-- `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/service/media/MacOsVlcDiscoverer.kt` — delete
-- `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/service/media/VlcResourceResolver.kt` — delete (referenced by both discoverers)
+- `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/service/media/VlcjPlayerPool.kt` — delete
+- `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/service/media/BundledVlcDiscoverer.kt` — delete
+- `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/service/media/MacOsVlcDiscoverer.kt` — delete
+- `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/service/media/VlcResourceResolver.kt` — delete (referenced by both discoverers)
 - Any `import uk.co.caprica.vlcj.*` remaining in `GlobalMediaPlayer.kt` or `VideoThumbnailCache.kt` — delete
 - Tests that exercise vlcj integration (if any) — delete
 
 ##### 3.2 Gradle deletions
 
-`desktopApp/build.gradle.kts`:
+`apps/desktopApp/build.gradle.kts`:
 - Remove `id("ir.mahozad.vlc-setup") version "0.1.0"` from plugins block
 - Remove `implementation(libs.vlcj)`
 - Remove the entire `vlcSetup { ... }` block
@@ -524,9 +524,9 @@ Unit tests:
 ##### 3.3 Bundled VLC tree deletion
 
 ```bash
-git rm -r desktopApp/src/jvmMain/appResources/macos/vlc
-git rm -r desktopApp/src/jvmMain/appResources/windows/vlc
-git rm -r desktopApp/src/jvmMain/appResources/linux/vlc
+git rm -r apps/desktopApp/src/jvmMain/appResources/macos/vlc
+git rm -r apps/desktopApp/src/jvmMain/appResources/windows/vlc
+git rm -r apps/desktopApp/src/jvmMain/appResources/linux/vlc
 ```
 
 (Equivalent to the `ir.mahozad.vlc-setup` copy targets. If the directories
@@ -546,7 +546,7 @@ plugin removal stops emitting them.)
 
 ##### 3.6 Acceptance for Phase 3
 
-- `grep -r "vlcj\|caprica\|libvlc" desktopApp/` returns no source code matches (only doc/license mentions).
+- `grep -r "vlcj\|caprica\|libvlc" apps/desktopApp/` returns no source code matches (only doc/license mentions).
 - `./gradlew :desktopApp:packageDistributionForCurrentOS` produces installers that contain no `vlc/`, `libvlc.dylib`, `libvlccore.dylib`, or `plugins/*.dylib`.
 - Built DMG is < 80 MB compressed (down from ~140 MB today; the FFmpeg LGPL binary is ~12-20 MB compressed).
 - App launches and plays a sample MP4 with no log line containing "VLC", "vlcj", or "libvlc".
@@ -555,7 +555,7 @@ plugin removal stops emitting them.)
 
 ##### 4.1 Flathub manifest
 
-New file: `desktopApp/packaging/flatpak/com.vitorpamplona.amethyst.Desktop.yml`
+New file: `apps/desktopApp/packaging/flatpak/com.vitorpamplona.amethyst.Desktop.yml`
 
 Sketch (planner to refine during implementation):
 
@@ -754,7 +754,7 @@ Manual (also captured in the testing sheet handed to the user post-implementatio
 - [ ] `./gradlew :desktopApp:compileKotlin` green.
 - [ ] `./gradlew :desktopApp:test` green.
 - [ ] `./gradlew spotlessApply` clean.
-- [ ] `grep -r "vlcj\|caprica\|libvlc" desktopApp/src/` finds zero hits.
+- [ ] `grep -r "vlcj\|caprica\|libvlc" apps/desktopApp/src/` finds zero hits.
 - [ ] `./gradlew :desktopApp:packageDistributionForCurrentOS` succeeds on macOS arm64 (local) and produces a DMG; smoke-launches.
 - [ ] NOTICE / licenses / About-screen-licenses-listing accurate and accessible from the running app.
 - [ ] Manual test sheet completed by user (provided post-implementation).
@@ -770,7 +770,7 @@ Manual (also captured in the testing sheet handed to the user post-implementatio
 ## Dependencies & Prerequisites
 
 - Maven Central artifacts: `io.github.kdroidfilter:composemediaplayer:0.10.1`, `org.jcodec:jcodec:0.2.5`, `com.github.kokorin.jaffree:jaffree:2024.08.29`.
-- LGPL FFmpeg binaries to commit into `desktopApp/src/jvmMain/appResources/<os>/ffmpeg/` (planner to fetch + verify checksums during Phase 2).
+- LGPL FFmpeg binaries to commit into `apps/desktopApp/src/jvmMain/appResources/<os>/ffmpeg/` (planner to fetch + verify checksums during Phase 2).
 - Linux runtime: GStreamer 1.20+ with `gst-plugins-good` and `gst-libav`. Already installed by default on Fedora 39+, Ubuntu 22.04+, Debian 12+. Documented as a `recommends`/`depends` line in the .deb/.rpm control files.
 - Flathub: `org.freedesktop.Platform 24.08` runtime (Phase 4).
 - JDK 21 (already in use).
@@ -799,7 +799,7 @@ Manual (also captured in the testing sheet handed to the user post-implementatio
 
 ## Future Considerations
 
-- Once kdroidFilter / `gst1-java-core` matures, consider lifting the player abstraction into `commons/commonMain/` so iOS desktop (if ever) can share. Out of scope for this PR.
+- Once kdroidFilter / `gst1-java-core` matures, consider lifting the player abstraction into `core/commons/commonMain/` so iOS desktop (if ever) can share. Out of scope for this PR.
 - If Compose Multiplatform 1.9+ ships an official `VideoPlayer` composable backed by `androidx.media3` on desktop, evaluate migrating to that — but only if the codec story is at least equivalent. Likely 12-18 months out.
 - DASH support — kdroidFilter doesn't list it. If we want it later, GStreamer fallback is the path.
 
@@ -808,7 +808,7 @@ Manual (also captured in the testing sheet handed to the user post-implementatio
 - `NOTICE.md` (new, in app bundle).
 - `LICENSES.md` (root) — add "Distributed binary" section.
 - `README.md` (root) — interim disclaimer added in Phase 0, removed in Phase 3.
-- `desktopApp/packaging/flatpak/README.md` — explains the Flathub manifest, build steps, deps.
+- `apps/desktopApp/packaging/flatpak/README.md` — explains the Flathub manifest, build steps, deps.
 - About-dialog "Open source licenses" screen (in-app).
 - Update `docs/plans/2026-03-16-feat-desktop-media-full-parity-plan.md` to add "superseded by 2026-06-11 plan" front-matter note (if appropriate — verify during execution).
 
@@ -827,12 +827,12 @@ Manual (also captured in the testing sheet handed to the user post-implementatio
 
 ### Internal References
 
-- `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/service/media/VlcjPlayerPool.kt` — pool architecture being deleted
-- `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/service/media/GlobalMediaPlayer.kt` — engine swap target
-- `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/service/media/VideoThumbnailCache.kt` — engine swap target
-- `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/media/DesktopVideoPlayer.kt:62-172` — UI rewire target
-- `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/media/AudioPlayer.kt` — minor changes
-- `desktopApp/build.gradle.kts:9, 60-61, 97-98, 117, 141, 166-176` — build wiring to swap
+- `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/service/media/VlcjPlayerPool.kt` — pool architecture being deleted
+- `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/service/media/GlobalMediaPlayer.kt` — engine swap target
+- `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/service/media/VideoThumbnailCache.kt` — engine swap target
+- `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/media/DesktopVideoPlayer.kt:62-172` — UI rewire target
+- `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/media/AudioPlayer.kt` — minor changes
+- `apps/desktopApp/build.gradle.kts:9, 60-61, 97-98, 117, 141, 166-176` — build wiring to swap
 - `gradle/libs.versions.toml` — `vlcj = "4.8.3"` to remove
 - `LICENSE` (root) — Amethyst MIT
 - `docs/plans/2026-05-18-fix-macos-vlc-bundled-discovery-plan.md` — recent VLC native-loading work that gets superseded

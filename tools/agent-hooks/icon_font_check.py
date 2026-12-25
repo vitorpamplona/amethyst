@@ -5,7 +5,7 @@ Two fonts back the shared UI's icons, and nothing in the Gradle build notices wh
 goes stale: the glyph just draws wrong, or as tofu.
 
 Amethyst's own icons:
-The ImageVector icons in commonsUI's `commons/icons/*.kt` are also compiled into
+The ImageVector icons in commonsUI's `core/commons/icons/*.kt` are also compiled into
 `amethyst_icons.ttf` and drawn as glyphs through `AmethystIcons.kt`, by
 tools/icon-font/build_icon_font.py. Codepoints follow filename order, so adding an icon
 renumbers the ones after it: a stale `AmethystIcons.kt` points at the wrong glyph, and a
@@ -29,11 +29,11 @@ import re
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-ICONS_DIR = "commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/icons"
-FONT = "commonsUI/src/commonMain/composeResources/font/amethyst_icons.ttf"
+ICONS_DIR = "core/commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/icons"
+FONT = "core/commonsUI/src/commonMain/composeResources/font/amethyst_icons.ttf"
 TABLE = ICONS_DIR + "/symbols/AmethystIcons.kt"
 SYMBOLS = ICONS_DIR + "/symbols/MaterialSymbols.kt"
-SYMBOLS_FONT = "commonsUI/src/commonMain/composeResources/font/material_symbols_outlined.ttf"
+SYMBOLS_FONT = "core/commonsUI/src/commonMain/composeResources/font/material_symbols_outlined.ttf"
 ENTRY = re.compile(r'val (\w+) = MaterialSymbol\("\\u([0-9A-Fa-f]{4})"\)')
 
 sys.path.insert(0, os.path.join(ROOT, "tools", "icon-font"))
@@ -89,7 +89,7 @@ def main():
             problems.append(f"{SYMBOLS_FONT} lacks {listed}: run tools/material-symbols-subset/subset.sh")
 
     if problems:
-        print("An icon font is out of step with commons/icons:")
+        print("An icon font is out of step with core/commons/icons:")
         for problem in problems:
             print("  " + problem)
         if any(not problem.startswith(SYMBOLS_FONT) for problem in problems):

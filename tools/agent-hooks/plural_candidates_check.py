@@ -41,20 +41,14 @@ import subprocess
 import sys
 
 CATALOGS = {
-    "commonsUI": "commonsUI/src/commonMain/composeResources/values/strings.xml",
-    "amethyst": "amethyst/src/main/res/values/strings.xml",
-    "feature:chessUI": "feature/chessUI/src/commonMain/composeResources/values/strings.xml",
-    "feature:workoutsUI": "feature/workoutsUI/src/commonMain/composeResources/values/strings.xml",
-    "feature:geocachesUI": "feature/geocachesUI/src/commonMain/composeResources/values/strings.xml",
-    "feature:calendarsUI": "feature/calendarsUI/src/commonMain/composeResources/values/strings.xml",
-    "feature:marketplaceUI": "feature/marketplaceUI/src/commonMain/composeResources/values/strings.xml",
-    "feature:gitUI": "feature/gitUI/src/commonMain/composeResources/values/strings.xml",
-    "feature:musicUI": "feature/musicUI/src/commonMain/composeResources/values/strings.xml",
-    "feature:podcastsUI": "feature/podcastsUI/src/commonMain/composeResources/values/strings.xml",
-    "feature:communitiesUI": "feature/communitiesUI/src/commonMain/composeResources/values/strings.xml",
-    "feature:nestsUI": "feature/nestsUI/src/commonMain/composeResources/values/strings.xml",
-    "feature:buzzUI": "feature/buzzUI/src/commonMain/composeResources/values/strings.xml",
-    "feature:drssUI": "feature/drssUI/src/commonMain/composeResources/values/strings.xml",
+    "commonsUI": "core/commonsUI/src/commonMain/composeResources/values/strings.xml",
+    "amethyst": "apps/amethyst/src/main/res/values/strings.xml",
+    "features:gitUI": "features/gitUI/src/commonMain/composeResources/values/strings.xml",
+    "features:chessUI": "features/chessUI/src/commonMain/composeResources/values/strings.xml",
+    "features:audioUI": "features/audioUI/src/commonMain/composeResources/values/strings.xml",
+    "features:nestsUI": "features/nestsUI/src/commonMain/composeResources/values/strings.xml",
+    "features:groupsUI": "features/groupsUI/src/commonMain/composeResources/values/strings.xml",
+    "features:activityUI": "features/activityUI/src/commonMain/composeResources/values/strings.xml",
 }
 
 # Same as the find-missing-translations skill's scan: raw text, no XML parser.
@@ -165,7 +159,7 @@ def scan_new(heads, base):
         f"Plural candidates: {len(found)} new string(s) look like they count something.",
         "A string that counts things should be a <plurals> before it is translated:",
         *found,
-        'Judge each by meaning, at its call site: see amethyst/src/main/res/AGENTS.md "Plural anti-patterns'
+        'Judge each by meaning, at its call site: see apps/amethyst/src/main/res/AGENTS.md "Plural anti-patterns'
         ' to flag" and .claude/skills/find-missing-translations/SKILL.md, step 2.',
         "This is a warning; the push is not blocked.",
         *skipped,

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Subset commonsUI/.../material_symbols_outlined.ttf to only the codepoints
+# Subset core/commonsUI/.../material_symbols_outlined.ttf to only the codepoints
 # referenced from MaterialSymbols.kt, and to only the variation the app draws.
 # The full Google variable font is ~11 MB (≈3500 glyphs); the subset is ~125 KB.
 #
@@ -23,13 +23,13 @@
 #                   font from Google Fonts.
 #
 # Output:
-#   Overwrites commonsUI/src/commonMain/composeResources/font/material_symbols_outlined.ttf
+#   Overwrites core/commonsUI/src/commonMain/composeResources/font/material_symbols_outlined.ttf
 
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-SYMBOLS_KT="$REPO_ROOT/commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/icons/symbols/MaterialSymbols.kt"
-TARGET="$REPO_ROOT/commonsUI/src/commonMain/composeResources/font/material_symbols_outlined.ttf"
+SYMBOLS_KT="$REPO_ROOT/core/commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/icons/symbols/MaterialSymbols.kt"
+TARGET="$REPO_ROOT/core/commonsUI/src/commonMain/composeResources/font/material_symbols_outlined.ttf"
 
 WGHT_RANGE="200:400"
 GRAD=0

@@ -54,7 +54,7 @@ Platform-specific:
   Nothing extra for `.deb`; `rpm` + `fakeroot` for `.rpm`;
   `appimagetool` + `desktop-file-utils` for AppImage; `flatpak` +
   `flatpak-builder` for the Flatpak bundle (see
-  [`desktopApp/packaging/flatpak/README.md`](desktopApp/packaging/flatpak/README.md))
+  [`apps/desktopApp/packaging/flatpak/README.md`](apps/desktopApp/packaging/flatpak/README.md))
 
 Install Linux RPM tooling:
 
@@ -75,9 +75,9 @@ sudo apt-get install -y desktop-file-utils
 # createReleaseAppImage picks appimagetool-<arch>.AppImage matching the JVM's
 # os.arch — fetch the one for your host (x86_64 on Intel/AMD, aarch64 on ARM).
 ARCH="$(uname -m)"
-curl -fsSL -o "desktopApp/packaging/appimage/appimagetool-${ARCH}.AppImage" \
+curl -fsSL -o "apps/desktopApp/packaging/appimage/appimagetool-${ARCH}.AppImage" \
   "https://github.com/AppImage/appimagetool/releases/download/1.9.0/appimagetool-${ARCH}.AppImage"
-chmod +x "desktopApp/packaging/appimage/appimagetool-${ARCH}.AppImage"
+chmod +x "apps/desktopApp/packaging/appimage/appimagetool-${ARCH}.AppImage"
 ```
 
 ---
@@ -106,9 +106,9 @@ and each has its own guide:
 
 | Artifact | Committed at | Regenerate when | Guide |
 |---|---|---|---|
-| **Material Symbols subset font** | `commonsUI/src/commonMain/composeResources/font/material_symbols_outlined.ttf` | You add/remove a `MaterialSymbol("\uXXXX")` codepoint in `MaterialSymbols.kt`, or bump the upstream font | [`tools/material-symbols-subset/README.md`](tools/material-symbols-subset/README.md) — run `./tools/material-symbols-subset/subset.sh` |
-| **Arti (Tor) native libs** | `amethyst/src/main/jniLibs/*.so` | You update the pinned Arti version, change the JNI wrapper, or want to reproduce the binaries | [`tools/arti-build/README.md`](tools/arti-build/README.md) |
-| **zxing-cpp (QR decoder) native libs** | `amethyst/src/main/jniLibs/*/libzxingcpp_android.so` | You bump `ZXING_CPP_VERSION`, change the JNI wrapper, or want to reproduce the binaries | [`tools/zxing-cpp-build/README.md`](tools/zxing-cpp-build/README.md) |
+| **Material Symbols subset font** | `core/commonsUI/src/commonMain/composeResources/font/material_symbols_outlined.ttf` | You add/remove a `MaterialSymbol("\uXXXX")` codepoint in `MaterialSymbols.kt`, or bump the upstream font | [`tools/material-symbols-subset/README.md`](tools/material-symbols-subset/README.md) — run `./tools/material-symbols-subset/subset.sh` |
+| **Arti (Tor) native libs** | `apps/amethyst/src/main/jniLibs/*.so` | You update the pinned Arti version, change the JNI wrapper, or want to reproduce the binaries | [`tools/arti-build/README.md`](tools/arti-build/README.md) |
+| **zxing-cpp (QR decoder) native libs** | `apps/amethyst/src/main/jniLibs/*/libzxingcpp_android.so` | You bump `ZXING_CPP_VERSION`, change the JNI wrapper, or want to reproduce the binaries | [`tools/zxing-cpp-build/README.md`](tools/zxing-cpp-build/README.md) |
 
 > **Material Symbols is mandatory after icon changes.** The bundled font is a
 > ~210-glyph subset; a new codepoint that isn't in it renders as tofu (□) at
@@ -153,12 +153,12 @@ either way; Studio/AGP fetches the pinned NDK on demand, or pre-install it with
 
 | Artifact | Command | Output |
 |---|---|---|
-| macOS DMG (host arch) | `./gradlew :desktopApp:packageReleaseDmg` | `desktopApp/build/compose/binaries/main-release/dmg/Amethyst-*.dmg` |
-| Windows MSI | `./gradlew :desktopApp:packageReleaseMsi` | `desktopApp/build/compose/binaries/main-release/msi/Amethyst-*.msi` |
-| Linux `.deb` | `./gradlew :desktopApp:packageReleaseDeb` | `desktopApp/build/compose/binaries/main-release/deb/amethyst_*.deb` |
-| Linux `.rpm` | `./gradlew :desktopApp:packageReleaseRpm` | `desktopApp/build/compose/binaries/main-release/rpm/amethyst-*.rpm` |
-| Linux AppImage | `./gradlew :desktopApp:createReleaseAppImage` | `desktopApp/build/appimage/amethyst-desktop-*-<arch>.AppImage` (x86_64 or aarch64, from host), plus its `.zsync` when `zsyncmake` is installed |
-| Linux Flatpak | `flatpak-builder` over `createReleaseDistributable` output — see [`desktopApp/packaging/flatpak/README.md`](desktopApp/packaging/flatpak/README.md) | `desktopApp/build/flatpak/Amethyst-*-<arch>.flatpak` (CI; x86_64 or aarch64) |
+| macOS DMG (host arch) | `./gradlew :desktopApp:packageReleaseDmg` | `apps/desktopApp/build/compose/binaries/main-release/dmg/Amethyst-*.dmg` |
+| Windows MSI | `./gradlew :desktopApp:packageReleaseMsi` | `apps/desktopApp/build/compose/binaries/main-release/msi/Amethyst-*.msi` |
+| Linux `.deb` | `./gradlew :desktopApp:packageReleaseDeb` | `apps/desktopApp/build/compose/binaries/main-release/deb/amethyst_*.deb` |
+| Linux `.rpm` | `./gradlew :desktopApp:packageReleaseRpm` | `apps/desktopApp/build/compose/binaries/main-release/rpm/amethyst-*.rpm` |
+| Linux AppImage | `./gradlew :desktopApp:createReleaseAppImage` | `apps/desktopApp/build/appimage/amethyst-desktop-*-<arch>.AppImage` (x86_64 or aarch64, from host), plus its `.zsync` when `zsyncmake` is installed |
+| Linux Flatpak | `flatpak-builder` over `createReleaseDistributable` output — see [`apps/desktopApp/packaging/flatpak/README.md`](apps/desktopApp/packaging/flatpak/README.md) | `apps/desktopApp/build/flatpak/Amethyst-*-<arch>.flatpak` (CI; x86_64 or aarch64) |
 | Windows `.zip` portable | See below (inline `7z`) | — |
 | Linux `.tar.gz` portable | See below (inline `tar`) | — |
 
@@ -169,7 +169,7 @@ either way; Studio/AGP fetches the pinned NDK on demand, or pre-install it with
 
 # Linux tar.gz
 VER=$(grep -E '^app\s*=' gradle/libs.versions.toml | head -1 | cut -d'"' -f2)
-( cd desktopApp/build/compose/binaries/main-release/app \
+( cd apps/desktopApp/build/compose/binaries/main-release/app \
   && tar czf "../../../../portable/amethyst-desktop-${VER}-linux-x64.tar.gz" Amethyst/ )
 
 # Windows .zip (PowerShell)
@@ -238,7 +238,7 @@ else. What makes that hold:
   suffix off feature branches; a release tag builds in detached-`HEAD` (or from a
   source tarball with no `.git`) resolve to the bare `app` version.
 - **No dependency-metadata blob.** `dependenciesInfo { includeInApk = false;
-  includeInBundle = false }` in `amethyst/build.gradle.kts` stops AGP from
+  includeInBundle = false }` in `apps/amethyst/build.gradle.kts` stops AGP from
   embedding the Google-encrypted dependency protobuf in the signing block — that
   ciphertext is non-deterministic.
 - **Reproducible native library.** The bundled Tor (Arti) `.so` is the one
@@ -259,7 +259,7 @@ git checkout v1.12.1
 #    signature (META-INF/*). apksigner + a zip-aware diff is the simplest check;
 #    diffoscope gives a human-readable breakdown of any remaining delta.
 diffoscope \
-  amethyst/build/outputs/apk/fdroid/release/amethyst-fdroid-arm64-v8a-release-unsigned.apk \
+  apps/amethyst/build/outputs/apk/fdroid/release/amethyst-fdroid-arm64-v8a-release-unsigned.apk \
   amethyst-fdroid-arm64-v8a-1.12.1.apk
 ```
 
@@ -364,7 +364,7 @@ one pipeline. The Quartz library releases from its own repo
    appCode = "449" # Android versionCode
    ```
 
-   `amethyst/build.gradle.kts` reads both from the catalog
+   `apps/amethyst/build.gradle.kts` reads both from the catalog
    (`versionCode = libs.versions.appCode.get().toInt()`), so there is nothing
    else to edit.
 
@@ -445,7 +445,7 @@ If they drift, the workflow fails fast. Always bump the TOML first, then tag.
 
 ### NEVER change Windows `upgradeUuid`
 
-`desktopApp/build.gradle.kts:upgradeUuid` is the MSI product family GUID.
+`apps/desktopApp/build.gradle.kts:upgradeUuid` is the MSI product family GUID.
 Changing it breaks in-place upgrades for existing Windows users — they must
 uninstall before a new release. Leave it alone forever.
 
@@ -486,7 +486,7 @@ membership ($99/yr). The same one certificate signs both artifacts.
 
 The macOS `amy` tarball is the jlink image (bundled JRE), so signing it means
 codesigning every Mach-O binary in that runtime with hardened-runtime
-entitlements (`cli/packaging/macos/amy.entitlements` — needed so the JVM can
+entitlements (`apps/cli/packaging/macos/amy.entitlements` — needed so the JVM can
 load the secp256k1 native library it extracts at runtime). A loose `.tar.gz`
 cannot be **stapled** (Apple's `stapler` only handles `.app`/`.dmg`/`.pkg`), so
 Gatekeeper verifies notarization **online** on first run — fine for a CLI.
@@ -553,12 +553,12 @@ distributes; the official Amethyst rollout for each is in
 | **Homebrew + Winget** | `bump-homebrew.yml` / `bump-winget.yml` open version-bump PRs on stable tags — **currently no-ops**: neither package has been bootstrapped upstream yet (§ Bootstrap) | Automatic (CI), inactive |
 
 Two channels need the build to stay split into product flavors (see
-`amethyst/build.gradle.kts` → `productFlavors`):
+`apps/amethyst/build.gradle.kts` → `productFlavors`):
 
 - **`play`** carries Firebase / Google Play Services (push notifications, ML
   Kit, etc.) → the Google Play AAB.
 - **`fdroid`** swaps those for UnifiedPush and no-op/open-source
-  implementations (`amethyst/src/fdroid/…`) so the build is free of proprietary
+  implementations (`apps/amethyst/src/fdroid/…`) so the build is free of proprietary
   dependencies → what F-Droid builds and what Zapstore distributes.
 
 **F-Droid is pull, not push.** We never upload to F-Droid; its server builds our
@@ -614,7 +614,7 @@ So the split is:
 - **CI** (`bump-homebrew.yml`, `GITHUB_TOKEN` only) does the error-prone
   bookkeeping: downloads the DMG, asserts it is notarized + stapled, computes
   the sha256, and opens an in-repo PR syncing
-  `desktopApp/packaging/homebrew/amethyst-nostr.rb`.
+  `apps/desktopApp/packaging/homebrew/amethyst-nostr.rb`.
 - **BrewTestBot** opens the `homebrew-cask` version PR, because the cask is
   autobumped (`autobump: true` in `formulae.brew.sh/api/cask/amethyst-nostr.json`).
   `brew bump-cask-pr` refuses to open a competing PR for an autobumped cask.
@@ -655,7 +655,7 @@ scripts/bump-winget.sh v1.20.0
 CI (`bump-winget.yml`, `GITHUB_TOKEN` only) does the bookkeeping: downloads the
 MSI, computes the sha256, reads the `ProductCode` out of the MSI Property table
 with `msitools`, and opens an in-repo PR syncing
-`desktopApp/packaging/winget/*.yaml`. The script re-verifies the sha256 against
+`apps/desktopApp/packaging/winget/*.yaml`. The script re-verifies the sha256 against
 the live asset, then forks `microsoft/winget-pkgs`, commits the three manifests
 to `manifests/v/VitorPamplona/Amethyst/<version>/`, and opens the PR.
 
@@ -708,7 +708,7 @@ environment, so a from-source Gradle build can't resolve its Maven
 dependencies there. Instead the formula downloads the pre-built **no-JRE jar
 bundle** `amy-<version>-jvm.tar.gz` (published by `create-release.yml`) and
 `depends_on "openjdk"`. The reference formula lives at
-[`cli/packaging/homebrew/amy.rb`](cli/packaging/homebrew/amy.rb).
+[`apps/cli/packaging/homebrew/amy.rb`](apps/cli/packaging/homebrew/amy.rb).
 
 To submit:
 
@@ -718,7 +718,7 @@ curl -fsSL -o amy-jvm.tar.gz \
   https://github.com/vitorpamplona/amethyst/releases/download/v1.12.1/amy-1.12.1-jvm.tar.gz
 shasum -a 256 amy-jvm.tar.gz
 
-# 2. Fill the url + sha256 into cli/packaging/homebrew/amy.rb, then open the PR
+# 2. Fill the url + sha256 into apps/cli/packaging/homebrew/amy.rb, then open the PR
 brew create --set-name amy --tap homebrew/core \
   https://github.com/vitorpamplona/amethyst/releases/download/v1.12.1/amy-1.12.1-jvm.tar.gz
 #    (paste the reference formula body, run `brew audit --new amy`,
@@ -808,7 +808,7 @@ make that work:
   build whose runtime lacks `lib/libawt_wlawt.so`.
 - **The window.** On a Wayland session (`$WAYLAND_DISPLAY` names a live
   socket) the app starts AWT on `WLToolkit` before anything else
-  (`desktopApp/.../platform/WaylandDisplay.kt`). Compose's own window can't
+  (`apps/desktopApp/.../platform/WaylandDisplay.kt`). Compose's own window can't
   draw there (Skiko's window surface needs an X11 handle), so the windows are
   Swing frames with a Compose panel that draws through Swing, with Skiko's CPU
   renderer (`AppWindow.kt`). On X11, macOS and Windows nothing changes.
@@ -850,7 +850,7 @@ Wayland. Where the kernel lists a touchscreen (`InputDevices.kt`, from `/sys/cla
 reads it itself: `WaylandTouchscreen.kt` asks the compositor for touch on JBR's own connection, through
 JNA and an event queue of its own, and `WaylandTouch.kt` hands each finger to the Compose scene under
 it, or to the title bar as a click. Both sides are private: JBR's needs
-`--add-opens java.desktop/sun.awt.wl` (set in `desktopApp/build.gradle.kts`), Compose's is read by
+`--add-opens java.desktop/sun.awt.wl` (set in `apps/desktopApp/build.gradle.kts`), Compose's is read by
 reflection, and `ComposeScenesTest` fails if an update of Compose moves it. Once JBR reads `wl_touch`,
 drop these.
 
@@ -859,7 +859,7 @@ corrects them. There a swipe has no inertia and nothing can be dragged.
 
 The in-app browser and napplets need an X display even natively on Wayland, because JCEF opens an X
 window of its own: install the distribution's `xwayland` package. The Flatpak's sandbox has none
-(`desktopApp/packaging/flatpak/README.md`, "Sandbox notes").
+(`apps/desktopApp/packaging/flatpak/README.md`, "Sandbox notes").
 
 ---
 
@@ -881,7 +881,7 @@ Every package has the first, and each has one of the other two:
 
 - **The runtime's archive** (`lib/server/classes.jsa` in the bundled runtime, JDK
   classes only). jlink makes it only with `bin/java`, which the packages strip,
-  so a step after jlink dumps it (`desktopApp/build.gradle.kts`, "The runtime's
+  so a step after jlink dumps it (`apps/desktopApp/build.gradle.kts`, "The runtime's
   own class archive"), with the app's `--add-opens`/`--add-exports`: a mismatch
   costs the archived module graph and an error line at every start.
 - **The per-user archive**, in the `.deb`, `.rpm`, `.dmg`, `.msi` and the Windows
@@ -903,7 +903,7 @@ Every package has the first, and each has one of the other two:
   again (`ScrollBenchmark`), and builds the cache from that run: the classes it
   loaded and the method profiles of both the start and the scroll, so the first
   scroll of a start doesn't wait on the JIT (37.0 fps on the first pass against 32.8
-  for a cache trained on the start alone; `desktopApp/plans/2026-11-20-desktop-scroll-benchmark.md`).
+  for a cache trained on the start alone; `apps/desktopApp/plans/2026-11-20-desktop-scroll-benchmark.md`).
   It is valid wherever the image is copied as long as every jar keeps its size and
   modification time, so its jars are stamped to time 0 (as OSTree stores them), and
   the AppImage step stamps its copy again. jpackage's installers rewrite those
@@ -1092,7 +1092,7 @@ Homebrew has committed to disabling unsigned casks in `Homebrew/homebrew-cask`
 on 2026-09-01. Before that date:
 
 **Option A (wiring done — needs Apple creds)**: The `signing { sign.set(true) }`
-+ `notarization {}` blocks are already in `desktopApp/build.gradle.kts` (gated on
++ `notarization {}` blocks are already in `apps/desktopApp/build.gradle.kts` (gated on
 the `AMETHYST_MAC_SIGN_IDENTITY` env var), and the macOS leg of
 `create-release.yml` imports a Developer ID cert into a throwaway keychain and
 exports the signing/notary env. It all stays a **no-op until the six
@@ -1123,4 +1123,4 @@ internal policy.
 
 - **AUR** (`amethyst-desktop-bin`) — blocked on AUR account ownership decision
 - **Scoop** (Windows) — blocked on bucket strategy (own vs Extras)
-- **Flathub** — source-build manifest in `desktopApp/packaging/flatpak/flathub/`, not submitted (see its README section for what is left)
+- **Flathub** — source-build manifest in `apps/desktopApp/packaging/flatpak/flathub/`, not submitted (see its README section for what is left)

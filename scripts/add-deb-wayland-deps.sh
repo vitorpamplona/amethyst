@@ -4,7 +4,7 @@
 #
 # Why this is needed: the Linux packages bundle the JetBrains Runtime so the
 # app can draw natively on Wayland (WLToolkit, lib/runtime/lib/libawt_wlawt.so;
-# see desktopApp/.../platform/WaylandDisplay.kt). jpackage's dpkg-shlibdeps
+# see apps/desktopApp/.../platform/WaylandDisplay.kt). jpackage's dpkg-shlibdeps
 # pass picks up what that library links (libwayland-client0,
 # libwayland-cursor0), but libxkbcommon is opened with dlopen at runtime, so it
 # never makes it into Depends. Every Wayland desktop already has it (GTK and

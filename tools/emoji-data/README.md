@@ -1,8 +1,8 @@
 # Unicode emoji palette
 
 `generate.py` builds
-`commonsUI/src/commonMain/composeResources/files/emoji/emoji.tsv`, the palette the
-shared emoji picker (`commonsUI/.../commons/unicodeEmoji/ui/EmojiPicker.kt`) shows.
+`core/commonsUI/src/commonMain/composeResources/files/emoji/emoji.tsv`, the palette the
+shared emoji picker (`core/commonsUI/.../commons/unicodeEmoji/ui/EmojiPicker.kt`) shows.
 Desktop has no system emoji keyboard, so this picker is the only way to type an
 emoji there.
 
@@ -13,7 +13,7 @@ generated file keeps its copyright notice in its header.
 ```bash
 curl -sSO https://unicode.org/Public/emoji/latest/emoji-test.txt
 python3 tools/emoji-data/generate.py emoji-test.txt \
-    commonsUI/src/commonMain/composeResources/files/emoji/emoji.tsv
+    core/commonsUI/src/commonMain/composeResources/files/emoji/emoji.tsv
 ```
 
 `--max-version` (default `15.0`) caps the Emoji version offered: newer glyphs

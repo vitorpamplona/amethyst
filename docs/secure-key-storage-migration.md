@@ -40,7 +40,7 @@ suspend fun hasPrivateKey(npub: String): Boolean
 
 ### Current Implementation
 
-**File:** `amethyst/src/main/java/com/vitorpamplona/amethyst/LocalPreferences.kt`
+**File:** `apps/amethyst/src/main/java/com/vitorpamplona/amethyst/LocalPreferences.kt`
 
 - Uses `EncryptedSharedPreferences` directly
 - Private keys stored in per-account encrypted prefs: `secret_keeper_$npub`

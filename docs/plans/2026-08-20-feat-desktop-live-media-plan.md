@@ -50,7 +50,7 @@ Bring NIP-53 Live Streaming to Amethyst **Desktop** as a **consumption + discove
 find who/what is live, open a stream, watch the HLS video, read + post live chat, and zap.
 **Broadcasting is out of scope.**
 
-Quartz has the full NIP-53 protocol; `commons/` has the `LiveActivitiesChannel` model +
+Quartz has the full NIP-53 protocol; `core/commons/` has the `LiveActivitiesChannel` model +
 top-zappers aggregation; Desktop ships an HLS-capable player (kdroidFilter, MIT); Android has a
 complete consumer UX to copy. This plan is **wiring + Desktop-native layouts + closing real gaps**
 (cache/channel routing for 30311/1311; live-vs-VOD player handling + stall recovery; online-probe
@@ -79,7 +79,7 @@ side-by-side watch+chat layout mobile can't match. Clear parity gap with heavy r
 ## Proposed Solution (high level)
 
 - **Reuse** Quartz protocol + `commons` model/aggregator/player/zap infra.
-- **Extract pure ranking/status/freshness logic** to `commons/.../nip53LiveActivities/`
+- **Extract pure ranking/status/freshness logic** to `core/commons/.../nip53LiveActivities/`
   (shared by Android + Desktop); keep each platform's filter thin over its own cache.
 - **Close the gaps:** stand up Desktop's first channel cache + route 30311/1311; extract the
   online-probe to a shared source set; add a live-vs-VOD player mode + stall/reconnect watchdog;
@@ -105,16 +105,16 @@ feed DAL (`ui/feeds/`), `viewmodels/FeedViewModel.kt` + `ListChangeFeedViewModel
 
 **Extract Android → commons (pure logic only):** `convertStatusToOrder` + the
 `compareBy(status, participantCount, allParticipants, startTime, idHex).reversed()` comparator from
-`amethyst/.../discover/nip53LiveActivities/DiscoverLiveFeedFilter.kt:116-134` → new
-`commons/.../nip53LiveActivities/LiveActivitySorting.kt`. Freshness cutoff + viewer/follow ranking
+`apps/amethyst/.../discover/nip53LiveActivities/DiscoverLiveFeedFilter.kt:116-134` → new
+`core/commons/.../nip53LiveActivities/LiveActivitySorting.kt`. Freshness cutoff + viewer/follow ranking
 from `HomeLiveFilter.kt`. **Keep the `MeetingRoom`/`MeetingSpace` branches intact** (Android
 audio-rooms callers depend on the same helper) or provide a `LiveActivitiesEvent`-only overload.
 `HomeLiveFilter` (extends amethyst-only `AdditiveComplexFeedFilter<Channel,Note>`) is **not**
 portable — extract only its helpers.
 
 > ⚠️ **Correction 1 — `OnlineChecker` is an extraction, not a reuse.** It lives only in
-> `amethyst/src/main/.../service/OnlineCheck.kt` and hard-depends on **`android.util.LruCache`**
-> (won't compile in `jvmAndroid`). Task: **move it to `commons/jvmAndroid`, swapping `LruCache`
+> `apps/amethyst/src/main/.../service/OnlineCheck.kt` and hard-depends on **`android.util.LruCache`**
+> (won't compile in `jvmAndroid`). Task: **move it to `core/commons/jvmAndroid`, swapping `LruCache`
 > for a KMP-safe bounded cache** (existing `LargeCache`/`KmpLock` primitives). It already exposes
 > a `(String) -> OkHttpClient` factory + a **5-min TTL, 100-URL LRU** with same-URL dedup — reuse
 > those. Confirm Desktop supplies an OkHttp client factory (route it through the **proxy-aware**
@@ -211,10 +211,10 @@ key=id, @Immutable rows)` → auto-scroll**.
 > - (c) Single-pane overlay + max-width column — not chosen.
 
 ### State-holder placement
-Per `commons/ARCHITECTURE.md`: the watch/chat **state holder** (chat list assembly, status,
-zapper wiring) goes in **`commons/viewmodels`** (reuse `LiveStreamTopZappersViewModel`); only the
+Per `core/commons/ARCHITECTURE.md`: the watch/chat **state holder** (chat list assembly, status,
+zapper wiring) goes in **`core/commons/viewmodels`** (reuse `LiveStreamTopZappersViewModel`); only the
 Compose screen + subscription wiring live in `desktopApp`. `LiveActivitySorting.kt` (CLI-safe pure
-logic) sits beside `LiveActivityTopZappersAggregator.kt` in `commons/.../nip53LiveActivities/`.
+logic) sits beside `LiveActivityTopZappersAggregator.kt` in `core/commons/.../nip53LiveActivities/`.
 
 ### Sort stability
 `LiveActivitySorting` must take a **pre-snapshotted** `Map<Note,Int>` of comparator keys (status
@@ -226,16 +226,16 @@ violates its general contract"`). Unit-test with concurrent mutation during sort
 
 | Surface | File:location | Change |
 |---|---|---|
-| Column type | `desktopApp/.../ui/deck/DeckColumnType.kt:25-145` | *(no new Lives destination — folded into Discover)* |
-| Per-column live bar | `desktopApp/.../ui/FeedScreen.kt` (above feed `LazyColumn`; `feedMode` @~649) | insert `LiveNowBar(scope=feedMode)` pinned header (Following/Global; see scope note) |
-| Discover Lives + search | `desktopApp/.../followpacks/ui/DiscoverScreen.kt:79-265` | add Lives section + client-side search box |
-| Profile Streams tab | `desktopApp/.../ui/UserProfileScreen.kt` (tabs ~1191, `when` ~1249) | add "Streams" tab #11 |
+| Column type | `apps/desktopApp/.../ui/deck/DeckColumnType.kt:25-145` | *(no new Lives destination — folded into Discover)* |
+| Per-column live bar | `apps/desktopApp/.../ui/FeedScreen.kt` (above feed `LazyColumn`; `feedMode` @~649) | insert `LiveNowBar(scope=feedMode)` pinned header (Following/Global; see scope note) |
+| Discover Lives + search | `apps/desktopApp/.../followpacks/ui/DiscoverScreen.kt:79-265` | add Lives section + client-side search box |
+| Profile Streams tab | `apps/desktopApp/.../ui/UserProfileScreen.kt` (tabs ~1191, `when` ~1249) | add "Streams" tab #11 |
 | Watch host | `Main.kt` App root / new window | per Correction 3 |
-| Cache routing | `desktopApp/.../cache/DesktopLocalCache.kt` `route()` | 30311/1311 + `liveChatChannels` + prune trigger |
-| Player | `desktopApp/.../ui/media/{DesktopVideoPlayer,VideoControls}.kt`, `service/media/GlobalMediaPlayer.kt` | live mode + watchdog + `Mutex` + position split |
-| Zap | `desktopApp/.../ui/NoteActions.kt` (`zapNote`, `ZapAmountDialog`) | target 30311 addr + 1311 |
-| Subscriptions | `desktopApp/.../subscriptions/SubscriptionUtils.kt` (`rememberSubscription`) | `{kinds:[30311]}` discovery, `{kinds:[1311],#a}` watch |
-| Online probe | extract → `commons/jvmAndroid` | per Correction 1 |
+| Cache routing | `apps/desktopApp/.../cache/DesktopLocalCache.kt` `route()` | 30311/1311 + `liveChatChannels` + prune trigger |
+| Player | `apps/desktopApp/.../ui/media/{DesktopVideoPlayer,VideoControls}.kt`, `service/media/GlobalMediaPlayer.kt` | live mode + watchdog + `Mutex` + position split |
+| Zap | `apps/desktopApp/.../ui/NoteActions.kt` (`zapNote`, `ZapAmountDialog`) | target 30311 addr + 1311 |
+| Subscriptions | `apps/desktopApp/.../subscriptions/SubscriptionUtils.kt` (`rememberSubscription`) | `{kinds:[30311]}` discovery, `{kinds:[1311],#a}` watch |
+| Online probe | extract → `core/commons/jvmAndroid` | per Correction 1 |
 
 ### Implementation Phases
 
@@ -244,12 +244,12 @@ violates its general contract"`). Unit-test with concurrent mutation during sort
   `duration==0.0` on live, seek no-op, error surface on a dead stream; prototype the stall watchdog
   + `stop()`+`openUri` reconnect. Validate on macOS at minimum; note Win/Mac lack a native stall flag.
 - **Watch host decision** (Correction 3): choose (a)/(b)/(c) — **blocks Phase 3**.
-- **`OnlineChecker` extraction** (Correction 1): move to `commons/jvmAndroid`, swap `LruCache`,
+- **`OnlineChecker` extraction** (Correction 1): move to `core/commons/jvmAndroid`, swap `LruCache`,
   confirm Desktop OkHttp factory + proxy-aware routing.
-- **Deliverable:** spike note in `desktopApp/plans/`.
+- **Deliverable:** spike note in `apps/desktopApp/plans/`.
 
 #### Phase 1 — Data layer (commons + desktop cache)
-- `commons/.../nip53LiveActivities/LiveActivitySorting.kt` — pure status-order + freshness +
+- `core/commons/.../nip53LiveActivities/LiveActivitySorting.kt` — pure status-order + freshness +
   viewer/follow ranking, **snapshot-map API** (+ unit tests incl. overdue-planned, zombie-live→ended,
   latest-per-address dedupe, host-I-follow vs participant, concurrent-mutation). Refactor Android
   filters to call it (hard AC — prevents drift).
@@ -292,7 +292,7 @@ violates its general contract"`). Unit-test with concurrent mutation during sort
   dot + text.
 - Unit tests (see Phase 1). `./gradlew spotlessApply`; compile `commons` (JVM+iOS purity),
   `desktopApp`, `amethyst`, `cli`.
-- Manual testing sheet `desktopApp/plans/2026-08-20-live-media-manual-testing.md` (Linux GStreamer note).
+- Manual testing sheet `apps/desktopApp/plans/2026-08-20-live-media-manual-testing.md` (Linux GStreamer note).
 
 ### Optional v1 trim (simplicity review — user decision)
 
@@ -407,7 +407,7 @@ Discover/bar → subscribe `{kinds:[30311]}` → `DesktopLocalCache.consume` bui
 - **Watch host** — no window-level host exists; pick (a)/(b)/(c) in Phase 0.
 - **Mute/block in chat** — known Desktop silent-no-op gap; must not regress.
 - **No OS scheduler** — "Remind me" is in-app/event-driven only.
-- **Linux runtime** — GStreamer required (documented in `desktopApp/build.gradle.kts`).
+- **Linux runtime** — GStreamer required (documented in `apps/desktopApp/build.gradle.kts`).
 
 ---
 

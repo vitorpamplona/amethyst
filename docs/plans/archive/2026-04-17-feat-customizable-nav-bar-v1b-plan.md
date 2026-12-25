@@ -56,7 +56,7 @@ AppDrawer
 
 | File | Purpose |
 |------|---------|
-| `desktopApp/.../ui/deck/PinnedNavBarState.kt` | State + persistence for pinned items |
+| `apps/desktopApp/.../ui/deck/PinnedNavBarState.kt` | State + persistence for pinned items |
 
 ### Modified Files
 

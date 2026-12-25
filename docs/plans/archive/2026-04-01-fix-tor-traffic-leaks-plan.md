@@ -47,7 +47,7 @@ Instead, `lsof` shows 9+ direct external TCP connections from Java to Cloudflare
 
 ### Phase 1: Add fail-closed global accessor to DesktopHttpClient
 
-**File:** `desktopApp/.../network/DesktopHttpClient.kt`
+**File:** `apps/desktopApp/.../network/DesktopHttpClient.kt`
 
 Add to companion object:
 ```kotlin
@@ -86,7 +86,7 @@ Add `isTorExpected()` to `DesktopHttpClient` instance:
 fun isTorExpected(): Boolean = torTypeFlow.value != TorType.OFF
 ```
 
-**File:** `desktopApp/.../Main.kt`
+**File:** `apps/desktopApp/.../Main.kt`
 
 After `httpClient` creation in `App`:
 ```kotlin
@@ -111,7 +111,7 @@ DesktopHttpClient.setInstance(httpClient)
 
 ### Phase 3: Wire Coil image loader through Tor
 
-**File:** `desktopApp/.../service/images/DesktopImageLoaderSetup.kt`
+**File:** `apps/desktopApp/.../service/images/DesktopImageLoaderSetup.kt`
 
 ```kotlin
 import coil3.network.okhttp.OkHttpNetworkFetcher
@@ -127,7 +127,7 @@ Confirmed API: `OkHttpNetworkFetcher.factory(callFactory: () -> Call.Factory)` â
 
 ### Phase 4: Staggered relay reconnection on Tor Active
 
-**File:** `desktopApp/.../Main.kt`
+**File:** `apps/desktopApp/.../Main.kt`
 
 ```kotlin
 LaunchedEffect(torManager) {
@@ -150,7 +150,7 @@ Performance oracle recommends staggering inside `NostrClient.reconnect()`, but t
 
 ### Phase 5: Tests
 
-**New unit tests** (`desktopApp/src/jvmTest/.../network/DesktopHttpClientTest.kt`):
+**New unit tests** (`apps/desktopApp/src/jvmTest/.../network/DesktopHttpClientTest.kt`):
 
 ```
 // Add to existing DesktopHttpClientTest:
@@ -180,7 +180,7 @@ lsof -i TCP -P -n | grep "^java" | grep ESTABLISHED | grep -v "127.0.0.1"
 **Grep CI check (prevent regressions):**
 ```bash
 # Should return ZERO matches outside DesktopHttpClient.kt:
-grep -r "OkHttpClient()" desktopApp/src/jvmMain/ --include="*.kt" | grep -v "DesktopHttpClient.kt" | grep -v "Test"
+grep -r "OkHttpClient()" apps/desktopApp/src/jvmMain/ --include="*.kt" | grep -v "DesktopHttpClient.kt" | grep -v "Test"
 ```
 
 ## Acceptance Criteria

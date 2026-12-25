@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <plurals name="podcast_episode_count">
-        <item quantity="one">%1$d επεισόδιο</item>
-        <item quantity="other">%1$d επεισόδια</item>
-    </plurals>
-    <string name="podcast_no_episodes">Δεν βρέθηκαν ακόμη επεισόδια</string>
-</resources>

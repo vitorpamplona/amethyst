@@ -7,9 +7,9 @@
 # is behind the `ffi` feature, which only this script turns on (README.md -> "iOS").
 #
 # Output, COMMITTED, like Android's jniLibs (README.md -> "iOS"):
-#   iosApp/libs/arti/aarch64-apple-ios/libarti.a        device
-#   iosApp/libs/arti/aarch64-apple-ios-sim/libarti.a    Apple-silicon simulator
-#   iosApp/libs/arti/BUILD_INFO                         toolchain, Xcode, sha256 of each archive,
+#   apps/iosApp/libs/arti/aarch64-apple-ios/libarti.a        device
+#   apps/iosApp/libs/arti/aarch64-apple-ios-sim/libarti.a    Apple-silicon simulator
+#   apps/iosApp/libs/arti/BUILD_INFO                         toolchain, Xcode, sha256 of each archive,
 #                                                       digest of the inputs it was built from
 # Debug info is stripped (strip -S), which takes each archive from ~18.9 MB to ~12.7 MB.
 #
@@ -44,7 +44,7 @@ say() { echo "→ $*"; }
 die() { echo "✗ $*" >&2; exit 1; }
 
 # The digest of everything that decides the archives' bytes, recorded in BUILD_INFO
-# (`<triple>.inputs`). :iosApp:verifyArtiIosArchives (iosApp/build.gradle.kts) computes the same
+# (`<triple>.inputs`). :iosApp:verifyArtiIosArchives (apps/iosApp/build.gradle.kts) computes the same
 # digest and fails when the committed archives were built from other sources. Both sides must
 # stay identical, so the definition is spelled out (README.md -> "iOS", same text):
 #   files:  ARTI_VERSION Cargo.lock Cargo.toml IOS_XCODE_VERSION build-arti-ios.sh
@@ -74,10 +74,10 @@ ARTI_VERSION=$(tr -d '[:space:]' < "$SCRIPT_DIR/ARTI_VERSION")
 XCODE_PIN=$(tr -d '[:space:]' < "$SCRIPT_DIR/IOS_XCODE_VERSION")
 RUST_CHANNEL=$(sed -n 's/^channel *= *"\([^"]*\)".*/\1/p' "$SCRIPT_DIR/rust-toolchain.toml")
 [ -n "$RUST_CHANNEL" ] || die "no channel in rust-toolchain.toml"
-# Keep in step with deploymentTarget in iosApp/xcode/project.yml.
+# Keep in step with deploymentTarget in apps/iosApp/xcode/project.yml.
 DEPLOYMENT_TARGET=16.0
 # The system libraries the archive needs at the final link (rustc's native-static-libs). The test
-# executables in iosApp/build.gradle.kts and iosApp/xcode/project.yml pass the same list.
+# executables in apps/iosApp/build.gradle.kts and apps/iosApp/xcode/project.yml pass the same list.
 NATIVE_LIBS="-liconv -lSystem -lc -lm"
 
 # Same canonical path as build-arti.sh (see there, and README.md -> "Reproducible builds").
@@ -90,7 +90,7 @@ SHADOW_CARGO_HOME="$ARTI_BUILD_ROOT/cargo-home"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 # verify-reproducible-ios.sh points its builds elsewhere; everyone else writes the committed
 # location.
-OUT_DIR="${ARTI_IOS_OUT_DIR:-$PROJECT_ROOT/iosApp/libs/arti}"
+OUT_DIR="${ARTI_IOS_OUT_DIR:-$PROJECT_ROOT/apps/iosApp/libs/arti}"
 LOG_DIR="$SCRIPT_DIR/out/ios-logs"
 HEADER="$SCRIPT_DIR/include/arti_ffi.h"
 
@@ -372,8 +372,8 @@ for target in "${TARGETS[@]}"; do
     fi
     [ -n "$native" ] || die "$target: rustc printed no native-static-libs (see $log)"
     printf '%s\n' "$native" > "$saved"
-    # A change here means iosApp/build.gradle.kts and iosApp/xcode/project.yml need the new list.
-    [ "$native" = "$NATIVE_LIBS" ] || die "$target needs native libs '$native', not '$NATIVE_LIBS': update the list in this script, iosApp/build.gradle.kts and iosApp/xcode/project.yml"
+    # A change here means apps/iosApp/build.gradle.kts and apps/iosApp/xcode/project.yml need the new list.
+    [ "$native" = "$NATIVE_LIBS" ] || die "$target needs native libs '$native', not '$NATIVE_LIBS': update the list in this script, apps/iosApp/build.gradle.kts and apps/iosApp/xcode/project.yml"
 
     mkdir -p "$STAGING/$target"
     # Strip debug info: a third of the archive (Rust's prebuilt std and ring's -gfull objects

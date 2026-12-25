@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # shellcheck disable=SC2034  # REF and VERSION are read by run-suite.sh, which sources this
 #
-# Concord: amy against Armada (cli/tests/concord/armada-interop.sh).
+# Concord: amy against Armada (apps/cli/tests/concord/armada-interop.sh).
 # Sourced by tools/interop-ci/run-suite.sh.
 #
 # Armada is AGPL-3.0. It is fetched here as a separate program and run on its
@@ -70,5 +70,5 @@ suite_run() {
   [[ "$CHANNEL" == pinned ]] && expect="$ARMADA_PIN"
   ARMADA_DIR="$ARMADA_DIR_CI" STATE_DIR="$STATE_OUT/state" RELAY_IP="${RELAY_IP:-192.0.2.2}" \
     ARMADA_EXPECT_VECTORS="$expect" ARMADA_VECTOR_COMMIT="$(cat "$VECTOR_COMMIT_FILE" 2>/dev/null)" \
-    "$REPO_ROOT/cli/tests/concord/armada-interop.sh"
+    "$REPO_ROOT/apps/cli/tests/concord/armada-interop.sh"
 }

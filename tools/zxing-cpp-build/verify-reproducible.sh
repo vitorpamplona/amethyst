@@ -24,7 +24,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-JNILIBS="$PROJECT_ROOT/amethyst/src/main/jniLibs"
+JNILIBS="$PROJECT_ROOT/apps/amethyst/src/main/jniLibs"
 LIB_NAME="libzxingcpp_android.so"
 BUILD_ROOT="${ZXING_REPRO_DIR:-/tmp/amethyst-zxingcpp-build}"
 

@@ -187,6 +187,6 @@ if (showRelayPicker) {
 ## Sources
 
 - **Origin brainstorm:** [docs/brainstorms/2026-04-22-relay-config-persistence-and-per-screen-editing-brainstorm.md](docs/brainstorms/2026-04-22-relay-config-persistence-and-per-screen-editing-brainstorm.md) — Key decisions: persist raw event JSON, decrypt NIP-51 lazily, publish immediately from picker
-- Android persistence pattern: `amethyst/LocalPreferences.kt` lines 113-128
-- Android AccountSettings: `amethyst/model/AccountSettings.kt` lines 196-202
-- Desktop Preferences pattern: `desktopApp/.../DesktopPreferences.kt`
+- Android persistence pattern: `apps/amethyst/LocalPreferences.kt` lines 113-128
+- Android AccountSettings: `apps/amethyst/model/AccountSettings.kt` lines 196-202
+- Desktop Preferences pattern: `apps/desktopApp/.../DesktopPreferences.kt`

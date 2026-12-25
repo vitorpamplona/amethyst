@@ -60,66 +60,40 @@ TASKS=(
     :commons:verifyKmpPurity
     :commonsUI:verifyKmpPurity
     :commonsBase:verifyKmpPurity
-    :avatars:verifyKmpPurity
     :avatarsUI:verifyKmpPurity
-    :feature:chess:verifyKmpPurity
-    :feature:chessUI:verifyKmpPurity
-    :feature:workouts:verifyKmpPurity
-    :feature:workoutsUI:verifyKmpPurity
-    :feature:geocaches:verifyKmpPurity
-    :feature:geocachesUI:verifyKmpPurity
-    :feature:calendars:verifyKmpPurity
-    :feature:calendarsUI:verifyKmpPurity
-    :feature:marketplace:verifyKmpPurity
-    :feature:marketplaceUI:verifyKmpPurity
-    :feature:git:verifyKmpPurity
-    :feature:gitUI:verifyKmpPurity
-    :feature:music:verifyKmpPurity
-    :feature:musicUI:verifyKmpPurity
-    :feature:podcasts:verifyKmpPurity
-    :feature:podcastsUI:verifyKmpPurity
-    :feature:communities:verifyKmpPurity
-    :feature:communitiesUI:verifyKmpPurity
-    :feature:nests:verifyKmpPurity
-    :feature:nestsUI:verifyKmpPurity
-    :feature:buzz:verifyKmpPurity
-    :feature:buzzUI:verifyKmpPurity
-    :feature:drss:verifyKmpPurity
-    :feature:drssUI:verifyKmpPurity
+    :features:chess:verifyKmpPurity
+    :features:chessUI:verifyKmpPurity
+    :features:activity:verifyKmpPurity
+    :features:activityUI:verifyKmpPurity
+    :features:groups:verifyKmpPurity
+    :features:groupsUI:verifyKmpPurity
+    :features:git:verifyKmpPurity
+    :features:gitUI:verifyKmpPurity
+    :features:audio:verifyKmpPurity
+    :features:audioUI:verifyKmpPurity
+    :features:nests:verifyKmpPurity
+    :features:nestsUI:verifyKmpPurity
     :commons:jvmTest
     :commonsUI:jvmTest
     # The modules split out of :commons and :commonsUI: the leaves below the core and the feature
-    # pairs (feature/<x>, feature/<x>UI). Add a new feature module's pair here.
+    # pairs (features/<x>, features/<x>UI). Add a new feature module's pair here.
     :commonsBase:jvmTest
-    :avatars:jvmTest
     :avatarsUI:jvmTest
-    :feature:chess:jvmTest
-    :feature:chessUI:jvmTest
-    :feature:workouts:jvmTest
-    :feature:workoutsUI:jvmTest
-    :feature:geocaches:jvmTest
-    :feature:geocachesUI:jvmTest
-    :feature:calendars:jvmTest
-    :feature:calendarsUI:jvmTest
-    :feature:marketplace:jvmTest
-    :feature:marketplaceUI:jvmTest
-    :feature:git:jvmTest
-    :feature:gitUI:jvmTest
-    :feature:music:jvmTest
-    :feature:musicUI:jvmTest
-    :feature:podcasts:jvmTest
-    :feature:podcastsUI:jvmTest
-    :feature:communities:jvmTest
-    :feature:communitiesUI:jvmTest
-    :feature:nests:jvmTest
-    :feature:nestsUI:jvmTest
-    :feature:buzz:jvmTest
-    :feature:buzzUI:jvmTest
-    :feature:drss:jvmTest
-    :feature:drssUI:jvmTest
+    :features:chess:jvmTest
+    :features:chessUI:jvmTest
+    :features:activity:jvmTest
+    :features:activityUI:jvmTest
+    :features:groups:jvmTest
+    :features:groupsUI:jvmTest
+    :features:git:jvmTest
+    :features:gitUI:jvmTest
+    :features:audio:jvmTest
+    :features:audioUI:jvmTest
+    :features:nests:jvmTest
+    :features:nestsUI:jvmTest
     # The desktop's coding agents and devices, moved out of :commons and :commonsUI.
-    :codingAgents:test
-    :codingAgentsUI:test
+    :features:codingAgents:test
+    :features:codingAgentsUI:test
     # Android-only commonsUI code (e.g. SafeImeInsets) is tested here, not in jvmTest.
     :commonsUI:testAndroidHostTest
     :nestsClient:jvmTest
@@ -154,39 +128,26 @@ if [ "${PREPUSH_KMP_METADATA:-}" = "1" ]; then
         :commonsUI:compileCommonMainKotlinMetadata
         :commonsUI:compileSkikoMainKotlinMetadata
         :commonsBase:compileCommonMainKotlinMetadata
-        :avatars:compileCommonMainKotlinMetadata
         :avatarsUI:compileCommonMainKotlinMetadata
-        :feature:chess:compileCommonMainKotlinMetadata
-        :feature:chessUI:compileCommonMainKotlinMetadata
-        :feature:workouts:compileCommonMainKotlinMetadata
-        :feature:workoutsUI:compileCommonMainKotlinMetadata
-        :feature:geocaches:compileCommonMainKotlinMetadata
-        :feature:geocachesUI:compileCommonMainKotlinMetadata
-        :feature:calendars:compileCommonMainKotlinMetadata
-        :feature:calendarsUI:compileCommonMainKotlinMetadata
-        :feature:marketplace:compileCommonMainKotlinMetadata
-        :feature:marketplaceUI:compileCommonMainKotlinMetadata
-        :feature:git:compileCommonMainKotlinMetadata
-        :feature:gitUI:compileCommonMainKotlinMetadata
-        :feature:music:compileCommonMainKotlinMetadata
-        :feature:musicUI:compileCommonMainKotlinMetadata
-        :feature:podcasts:compileCommonMainKotlinMetadata
-        :feature:podcastsUI:compileCommonMainKotlinMetadata
-        :feature:communities:compileCommonMainKotlinMetadata
-        :feature:communitiesUI:compileCommonMainKotlinMetadata
-        :feature:nests:compileCommonMainKotlinMetadata
-        :feature:nestsUI:compileCommonMainKotlinMetadata
-        :feature:buzz:compileCommonMainKotlinMetadata
-        :feature:buzzUI:compileCommonMainKotlinMetadata
-        :feature:drss:compileCommonMainKotlinMetadata
-        :feature:drssUI:compileCommonMainKotlinMetadata
-        :feature:geocachesUI:compileSkikoMainKotlinMetadata
+        :features:chess:compileCommonMainKotlinMetadata
+        :features:chessUI:compileCommonMainKotlinMetadata
+        :features:activity:compileCommonMainKotlinMetadata
+        :features:activityUI:compileCommonMainKotlinMetadata
+        :features:groups:compileCommonMainKotlinMetadata
+        :features:groupsUI:compileCommonMainKotlinMetadata
+        :features:git:compileCommonMainKotlinMetadata
+        :features:gitUI:compileCommonMainKotlinMetadata
+        :features:audio:compileCommonMainKotlinMetadata
+        :features:audioUI:compileCommonMainKotlinMetadata
+        :features:nests:compileCommonMainKotlinMetadata
+        :features:nestsUI:compileCommonMainKotlinMetadata
+        :features:activityUI:compileSkikoMainKotlinMetadata
     )
 fi
 
 # --no-parallel: in October 2026 (Kotlin 2.4.21, a 6 GB Kotlin daemon heap) commonsUI's Android and
 # metadata compiles ran at once in one daemon and failed with OutOfMemoryError; each alone fit. The
-# limiter in commonsUI/build.gradle.kts now keeps those two apart, but the hook has not been measured
+# limiter in core/commonsUI/build.gradle.kts now keeps those two apart, but the hook has not been measured
 # without this flag at 10 GB. Builds outside the hook stay parallel.
 # Gradle's output is also kept, so a failure below can say what kind it is (a stale cache, a heap).
 GRADLE_LOG=$(mktemp -t amethyst-prepush.XXXXXX)
@@ -225,7 +186,7 @@ else
     echo "*********************************************************"
     echo 1>&2 "Failing check or test"
     printf "Fix the compile errors, failing tests or lint errors above and push again. Run ${GREEN}./gradlew test${NO_COLOR} for the full JVM suite.\n"
-    printf "Lint report: amethyst/build/reports/lint-results-playDebug.html\n"
+    printf "Lint report: apps/amethyst/build/reports/lint-results-playDebug.html\n"
     # Two failures that are not the change's fault, and whose usual remedy (./gradlew --stop) stops
     # every Gradle daemon on the machine: other checkouts' builds and a running :desktopApp:run too.
     if grep -q "Exception during IR lowering" "$GRADLE_LOG"; then

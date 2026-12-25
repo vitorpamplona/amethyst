@@ -29,4 +29,4 @@ Consequences — don't get caught assuming one process:
   `onTrimMemory`) must guard on the process and never reach for `instance`.
 - **Cross-process state goes over Messenger IPC**, never a shared singleton — this
   is why the broker (main) owns `NappletLaunchRegistry` and the sandbox only relays
-  an opaque token. See `amethyst/plans/archive/2026-06-22-napplet-nsite-security.md`.
+  an opaque token. See `apps/amethyst/plans/archive/2026-06-22-napplet-nsite-security.md`.

@@ -41,7 +41,7 @@ PRs: [#1802](https://github.com/vitorpamplona/amethyst/pull/1802) (superseded), 
 
 Query engine with operator syntax and NIP-50 relay search. Supports operators including `from:`, `kind:`, date ranges, hashtags, exclusions, and boolean `OR`. An advanced filter panel syncs bidirectionally with the text bar. Results are grouped into collapsible sections (users, notes, hashtags). Search state survives screen transitions and history is persisted locally.
 
-The shared search engine lives in `commons/search/` for reuse across platforms.
+The shared search engine lives in `core/commons/search/` for reuse across platforms.
 
 ### Media
 

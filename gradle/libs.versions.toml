@@ -1,6 +1,6 @@
 [versions]
-# Amethyst app version — single source of truth consumed by both Android (amethyst/)
-# and Desktop (desktopApp/). `appCode` is the Android versionCode: a monotonic
+# Amethyst app version — single source of truth consumed by both Android (apps/amethyst/)
+# and Desktop (apps/desktopApp/). `appCode` is the Android versionCode: a monotonic
 # integer that must increment on every release, even when `app` is unchanged.
 app = "1.22.2"
 appCode = "469"
@@ -13,7 +13,7 @@ accompanistAdaptive = "0.37.3"
 composeMultiplatform = "1.13.0"
 activityCompose = "1.13.0"
 # 9.4.0's PerModuleBundleTask rejects an AAB entry whose name contains a colon, which every
-# .kotlin_module named after a Gradle project path has. Worked around in amethyst/build.gradle.kts
+# .kotlin_module named after a Gradle project path has. Worked around in apps/amethyst/build.gradle.kts
 # (stripColonNamedEntries) rather than by pinning to 9.3.1; drop that block if AGP fixes it.
 agp = "9.5.3"
 android-compileSdk = "37"
@@ -93,7 +93,7 @@ kikoKmp = "0.2.6"
 # The Djot parser (vitorpamplona/djot-kmp), for NIP-54 wiki pages. Only the parser: Amethyst draws the
 # AST itself, so djot-html is not needed.
 djotKmp = "0.1.0"
-# The markdown parser behind the shared document model (commons/content). Apache-2.0 (its POM),
+# The markdown parser behind the shared document model (core/commons/content). Apache-2.0 (its POM),
 # multiplatform: JVM, Android (through the JVM artifact) and iOS.
 jetbrainsMarkdown = "0.7.18"
 mlsKmp = "1.7.0"
@@ -154,7 +154,7 @@ sqlite = "2.7.1"
 ktor = "3.6.2"
 fourkoma = "1.2.0"
 
-# Gemini App Functions, scoped to the play flavor only (see amethyst/build.gradle.kts)
+# Gemini App Functions, scoped to the play flavor only (see apps/amethyst/build.gradle.kts)
 # so the fdroid channel doesn't pull in Google AI dependencies. From 1.0.0 the app
 # declares its own service: AmethystAppFunctions is an @AppFunctionServiceEntryPoint on
 # AppFunctionService, which needs API 36, so Android 14-15 devices with the AppFunctions

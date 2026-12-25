@@ -1,6 +1,6 @@
 // Regression test for the embedded-WebView IME relay's page→host protocol.
 //
-// Loads the REAL shim (commonsUI/src/commonMain/composeResources/files/napplet/shim.js) into real Chromium
+// Loads the REAL shim (core/commonsUI/src/commonMain/composeResources/files/napplet/shim.js) into real Chromium
 // with the embedded-surface flags set, drives genuine focus/tap/blur gestures, and asserts the `ime.*`
 // envelopes it emits. This is the only honest automated coverage for this code: the half worth protecting
 // is the page↔host contract (real browser focus/gesture behavior), which no JVM unit test of the host-side

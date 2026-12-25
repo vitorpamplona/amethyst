@@ -7,7 +7,7 @@ run with `amy` as the app logging in through it. Everything here was used for PR
 
 ## JVM tests
 
-The signer's tests live in `commons/src/jvmTest/kotlin/com/vitorpamplona/amethyst/commons/model/nip46Signer/`:
+The signer's tests live in `core/commons/src/jvmTest/kotlin/com/vitorpamplona/amethyst/commons/model/nip46Signer/`:
 `Nip46SignerTestNet.kt` (an in-process relay, the account and its signer state),
 `Nip46NostrConnectPairingTest.kt` and `Nip46SignerSwitchRelaysTest.kt`.
 
@@ -38,7 +38,7 @@ The signer's tests live in `commons/src/jvmTest/kotlin/com/vitorpamplona/amethys
 ## Emulator rig
 
 **Build and install.** `./gradlew :cli:installDist :amethyst:assemblePlayDebug`, then
-`adb install -r amethyst/build/outputs/apk/play/debug/amethyst-play-arm64-v8a-debug.apk`. The
+`adb install -r apps/amethyst/build/outputs/apk/play/debug/amethyst-play-arm64-v8a-debug.apk`. The
 package is `com.vitorpamplona.amethyst.debug`. Start the AVD with
 `emulator -avd <name> -no-snapshot-save -no-boot-anim` and wait for
 `adb shell getprop sys.boot_completed` to print `1`.
@@ -55,7 +55,7 @@ plaintext secrets:
 #!/bin/bash
 # amyx: amy with a scratch HOME per role (AMYX_HOME=relay|client) and plaintext secrets.
 export HOME=$SCRATCH/amyhome-${AMYX_HOME:-default}; mkdir -p "$HOME"
-exec "$REPO/cli/build/install/amy/bin/amy" --secret-backend plaintext "$@"
+exec "$REPO/apps/cli/build/install/amy/bin/amy" --secret-backend plaintext "$@"
 ```
 
 **Local relay.** `AMYX_HOME=relay amyx --account relay serve --host 127.0.0.1 --port 7777`, run in
@@ -98,7 +98,7 @@ else:
 ## Pairing and signing
 
 **`nostrconnect://` (the app starts it).** Amethyst opens the link and asks first
-(`amethyst/src/main/AndroidManifest.xml` has the intent filter):
+(`apps/amethyst/src/main/AndroidManifest.xml` has the intent filter):
 
 ```bash
 AMYX_HOME=client amyx --account app1 login --nostrconnect --relay ws://127.0.0.1:7777 --name app1 --timeout 150 > app1.out 2>&1 &

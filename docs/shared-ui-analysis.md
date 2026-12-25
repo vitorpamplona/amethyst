@@ -2,7 +2,7 @@
 
 > **Superseded (2026-05-30).** This was the original feasibility analysis that
 > motivated the `commons` module (then called "shared-ui"). The module now
-> exists and is documented authoritatively in **`commons/ARCHITECTURE.md`**,
+> exists and is documented authoritatively in **`core/commons/ARCHITECTURE.md`**,
 > which defines the package taxonomy, the CLI-safe / UI boundary, and the
 > "where does my code go?" guide. Keep this file only as historical context.
 
@@ -23,22 +23,22 @@ These have **zero Android dependencies** and can be moved to a shared module tod
 
 ### Formatters (Pure Kotlin)
 ```
-amethyst/ui/note/PubKeyFormatter.kt     -> shared/ui/formatters/
-amethyst/ui/note/ZapFormatter.kt        -> shared/ui/formatters/
-amethyst/ui/note/ZapFormatterNoDecimals.kt -> shared/ui/formatters/
+apps/amethyst/ui/note/PubKeyFormatter.kt     -> shared/ui/formatters/
+apps/amethyst/ui/note/ZapFormatter.kt        -> shared/ui/formatters/
+apps/amethyst/ui/note/ZapFormatterNoDecimals.kt -> shared/ui/formatters/
 ```
 
 ### Theme (Pure Compose)
 ```
-amethyst/ui/theme/Color.kt   -> shared/ui/theme/
-amethyst/ui/theme/Shape.kt   -> shared/ui/theme/
-amethyst/ui/theme/Type.kt    -> shared/ui/theme/
+apps/amethyst/ui/theme/Color.kt   -> shared/ui/theme/
+apps/amethyst/ui/theme/Shape.kt   -> shared/ui/theme/
+apps/amethyst/ui/theme/Type.kt    -> shared/ui/theme/
 ```
 
 ### Layout Primitives
 ```
-amethyst/ui/theme/ButtonBorder (padding values)
-amethyst/ui/theme/Size* (dimension constants)
+apps/amethyst/ui/theme/ButtonBorder (padding values)
+apps/amethyst/ui/theme/Size* (dimension constants)
 ```
 
 ## Components Requiring Abstraction

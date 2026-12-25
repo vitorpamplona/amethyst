@@ -15,7 +15,7 @@ date: 2026-06-05
 
 Source-verified facts (carried into the final design):
 
-- **`isNewThread()` semantics** (`commons/.../model/Note.kt:775-783`): returns
+- **`isNewThread()` semantics** (`core/commons/.../model/Note.kt:775-783`): returns
   true when `(event is RepostEvent || event is GenericRepostEvent || replyTo == null || replyTo.size == 0)`
   AND `event !is ChannelMessageEvent` AND `event !is LiveActivitiesChatMessageEvent`.
   Important edge case: `!isNewThread()` would include channel/live messages,
@@ -86,20 +86,20 @@ kinds 1/6/16 from the user, which covers all NIP-10 replies. NIP-22 kind
 
 | Component | Status | Location | Action |
 |---|---|---|---|
-| `Note.isNewThread()` | ✅ Reuse | `commons/.../model/Note.kt:775` | Canonical reply-vs-root check |
-| `DesktopProfileFeedFilter` | 📦 Extend | `desktopApp/.../feeds/DesktopFeedFilters.kt:140-163` | Add `repliesOnly: Boolean = false` ctor param + branched predicate |
+| `Note.isNewThread()` | ✅ Reuse | `core/commons/.../model/Note.kt:775` | Canonical reply-vs-root check |
+| `DesktopProfileFeedFilter` | 📦 Extend | `apps/desktopApp/.../feeds/DesktopFeedFilters.kt:140-163` | Add `repliesOnly: Boolean = false` ctor param + branched predicate |
 | `DesktopFeedViewModel` | ✅ Reuse | existing | Instantiate a second VM with `repliesOnly = true` |
 | Profile relay subscription | ✅ Reuse | `UserProfileScreen.kt:174-195` | Already pulls kind 1; covers NIP-10 replies |
 | `PrimaryTabRow` + tab indices | 📦 Extend | `UserProfileScreen.kt:714-735` | Insert "Replies" tab; shift Reads/Gallery/Highlights indices |
 | Tab body render | 📦 Extend | `UserProfileScreen.kt:738+` | Add `when (selectedTab) { 1 -> ... }` branch mirroring index 0 |
-| Android equivalent | 📖 Reference | `amethyst/.../profile/conversations/dal/UserProfileConversationsFeedFilter.kt` | Pattern only (`acceptableEvent` with `!isNewThread()`) |
+| Android equivalent | 📖 Reference | `apps/amethyst/.../profile/conversations/dal/UserProfileConversationsFeedFilter.kt` | Pattern only (`acceptableEvent` with `!isNewThread()`) |
 
 ## Phases
 
 ### Phase 1 — Filter + Profile screen wiring
 
 Files:
-- `desktopApp/.../feeds/DesktopFeedFilters.kt`:
+- `apps/desktopApp/.../feeds/DesktopFeedFilters.kt`:
   - Add `repliesOnly: Boolean = false` constructor parameter to
     `DesktopProfileFeedFilter`.
   - Update `feedKey()` to include the mode so the two filter instances
@@ -110,7 +110,7 @@ Files:
   - The `event is TextNoteEvent` check (rather than `isFeedNote()`)
     excludes reposts AND `ChannelMessageEvent` / `LiveActivitiesChatMessageEvent`
     (which `!isNewThread()` would otherwise let through).
-- `desktopApp/.../ui/UserProfileScreen.kt`:
+- `apps/desktopApp/.../ui/UserProfileScreen.kt`:
   - Add a `repliesViewModel = remember(pubKeyHex) { DesktopFeedViewModel(DesktopProfileFeedFilter(pubKeyHex, localCache, repliesOnly = true), localCache) }`
     next to the existing `profileViewModel` (line 154). Add a matching
     `DisposableEffect` to destroy it.

@@ -53,7 +53,7 @@ the in-app feed — a cold push with no cached channel won't notify.
 - A device/emulator on `adb` with the **debug** app installed and an account
   logged in — this is identity **A**, the receiver.
 - `amy` built: `./gradlew :cli:installDist` (binary at
-  `cli/build/install/amy/bin/amy`).
+  `apps/cli/build/install/amy/bin/amy`).
 - `jq` on `PATH`.
 - **A relay both sides use.** It must be in A's inbox/read relays **and** A's
   always-on notification service must be enabled, so events arrive while the app
@@ -83,7 +83,7 @@ coverage.
 | `RELAY` | *(required)* | relay both sides use |
 | `APP_PKG` | `com.vitorpamplona.amethyst.debug` | app id |
 | `ADB_SERIAL` | first device | `adb -s` target |
-| `AMY` | `cli/build/install/amy/bin/amy` | amy binary |
+| `AMY` | `apps/cli/build/install/amy/bin/amy` | amy binary |
 | `TIMEOUT` | `40` | seconds to wait for a notification |
 | `IMG_URL` | a small public jpg | image for the media test |
 

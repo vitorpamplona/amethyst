@@ -7,28 +7,28 @@ stack as plain snapshot state and `NavDisplay` renders it. There is no `NavContr
 
 ## Files
 
-`commons/…` = `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/`,
-`commonsUI/…` = `commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/`.
+`core/commons/…` = `core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/`,
+`core/commonsUI/…` = `core/commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/`.
 
 | File | Role |
 |------|------|
-| `commons/…/model/navigation/Routes.kt` | `@Serializable sealed class Route`: every destination and its arguments |
-| `commons/…/model/navigation/NavBackStacks.kt` | `NavBackStacks`: the window's current `NavModel`, layout switches, saving (headless) |
-| `commons/…/model/navigation/NavModel.kt` | `NavModel` (one per `NavArrangement`), `SingleScreenModel` (tabs and windows: openers, close, reopen) |
-| `commons/…/model/navigation/StackModel.kt`, `TabsModel.kt`, `WindowsModel.kt` | The stack, the tabs layout, the windows layout |
-| `commons/…/model/navigation/NavRequest.kt`, `NavStackEntry.kt` | `NavRequest` (route, kind, origin, background); `NavStackEntry`, `EntryIds` |
-| `commonsUI/…/ui/navigation/navs/Nav.kt` | `Nav`, the shared `INav` over `NavBackStacks`; `Nav.forEntry` (one screen's `INav`, its requests carry the screen as origin); `LocalNavStackEntry` |
-| `commonsUI/…/ui/navigation/shell/LayoutChrome.kt` | `rememberLayoutChrome`: what the layout adds around the main screen (tab strip, screen windows) |
-| `commonsUI/…/ui/navigation/navs/RememberNavs.kt` | `rememberNav()`: saves the back stack across config changes and process death |
-| `commonsUI/…/ui/navigation/navs/ImeSettler.kt` | Waits for the keyboard to close before every navigation |
-| `commonsUI/…/ui/navigation/host/NavDestinations.kt` | `NavDestinations` registry, the builders, `NavFamily`, the transitions, `canOpen` |
-| `commonsUI/…/ui/navigation/host/SharedDestinations.kt` | `NavDestinations.sharedDestinations`: every shared screen |
-| `commonsUI/…/ui/navigation/host/NavigationHost.kt` | `NavigationHost`: the `NavDisplay` every front end shows |
-| `commonsUI/…/ui/navigation/routes/RouteNavController.kt` | `isBaseRoute<T>(nav)`, `getRouteWithArguments`, `consumesSharesInPlace` |
-| `commonsUI/…/ui/app/AmethystApp.kt` | Builds the one `NavDestinations` (shared + `AppRoot.registerDestinations`) that the main pane, the dock's screen columns and the screen windows all draw from |
-| `amethyst/src/main/java/com/vitorpamplona/amethyst/ui/navigation/AppNavigation.kt` | Android: `androidDestinations` (Android-only screens), `NavigateIfIntentRequested` |
-| `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/app/DesktopAppRoot.kt` | Desktop: `desktopOnlyDestinations`, the web/napplet screens + `unavailable { UnavailableScreen(nav) }` |
-| `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/app/DesktopWindowManager.kt` | Desktop: the OS windows (main one hides while screen windows stay), focus, placement, sizes |
+| `core/commons/…/model/navigation/Routes.kt` | `@Serializable sealed class Route`: every destination and its arguments |
+| `core/commons/…/model/navigation/NavBackStacks.kt` | `NavBackStacks`: the window's current `NavModel`, layout switches, saving (headless) |
+| `core/commons/…/model/navigation/NavModel.kt` | `NavModel` (one per `NavArrangement`), `SingleScreenModel` (tabs and windows: openers, close, reopen) |
+| `core/commons/…/model/navigation/StackModel.kt`, `TabsModel.kt`, `WindowsModel.kt` | The stack, the tabs layout, the windows layout |
+| `core/commons/…/model/navigation/NavRequest.kt`, `NavStackEntry.kt` | `NavRequest` (route, kind, origin, background); `NavStackEntry`, `EntryIds` |
+| `core/commonsUI/…/ui/navigation/navs/Nav.kt` | `Nav`, the shared `INav` over `NavBackStacks`; `Nav.forEntry` (one screen's `INav`, its requests carry the screen as origin); `LocalNavStackEntry` |
+| `core/commonsUI/…/ui/navigation/shell/LayoutChrome.kt` | `rememberLayoutChrome`: what the layout adds around the main screen (tab strip, screen windows) |
+| `core/commonsUI/…/ui/navigation/navs/RememberNavs.kt` | `rememberNav()`: saves the back stack across config changes and process death |
+| `core/commonsUI/…/ui/navigation/navs/ImeSettler.kt` | Waits for the keyboard to close before every navigation |
+| `core/commonsUI/…/ui/navigation/host/NavDestinations.kt` | `NavDestinations` registry, the builders, `NavFamily`, the transitions, `canOpen` |
+| `core/commonsUI/…/ui/navigation/host/SharedDestinations.kt` | `NavDestinations.sharedDestinations`: every shared screen |
+| `core/commonsUI/…/ui/navigation/host/NavigationHost.kt` | `NavigationHost`: the `NavDisplay` every front end shows |
+| `core/commonsUI/…/ui/navigation/routes/RouteNavController.kt` | `isBaseRoute<T>(nav)`, `getRouteWithArguments`, `consumesSharesInPlace` |
+| `core/commonsUI/…/ui/app/AmethystApp.kt` | Builds the one `NavDestinations` (shared + `AppRoot.registerDestinations`) that the main pane, the dock's screen columns and the screen windows all draw from |
+| `apps/amethyst/src/main/java/com/vitorpamplona/amethyst/ui/navigation/AppNavigation.kt` | Android: `androidDestinations` (Android-only screens), `NavigateIfIntentRequested` |
+| `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/app/DesktopAppRoot.kt` | Desktop: `desktopOnlyDestinations`, the web/napplet screens + `unavailable { UnavailableScreen(nav) }` |
+| `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/app/DesktopWindowManager.kt` | Desktop: the OS windows (main one hides while screen windows stay), focus, placement, sizes |
 
 ## The back stack
 
@@ -101,7 +101,7 @@ of its own under it. Two ways to get there:
   returns false outside a dock panel and when the slot shows tabs, and the bar then draws itself as
   usual. Claim in the **bar composable**, not in each panel, so every screen using that bar gets it:
   `TopBarWithBackButton` (most screens, so most pinned columns), `ChatTopBar`
-  (`codingAgentsUI/…/claudecode/ClaudeCodeChatScreen.kt`) and `DevicePanel`'s bar do.
+  (`features/codingAgentsUI/…/claudecode/ClaudeCodeChatScreen.kt`) and `DevicePanel`'s bar do.
   Pass the overflow menu as `menu` rows (`TopBarWithBackButton(…, menu = { close -> … })`), not as
   a ⋮ `IconButton` in `actions`, or the header gets a second ⋮.
 - **One claimant per screen.** Claims stack: the header shows the newest bar and hands it back to

@@ -1,7 +1,7 @@
 # Amethyst icon font
 
 Builds `amethyst_icons.ttf` from the Kotlin `ImageVector` icons in
-`commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/icons/`.
+`core/commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/icons/`.
 
 ## Why
 

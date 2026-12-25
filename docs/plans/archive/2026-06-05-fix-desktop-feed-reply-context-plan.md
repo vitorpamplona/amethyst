@@ -23,8 +23,8 @@ Source-verified facts (carried into the final design):
 - **`QuotedNoteEmbed` is reusable as-is** — signature `(noteId: String, localCache, onMentionClick?, onNavigateToThread?)`. Already handles cache lookup, loading-state, and async parent arrival.
 - **Addressable parents** — v1 renders label-only. `QuotedNoteEmbed` doesn't accept `Address`; embed is follow-up.
 - **Existing styling** — `MaterialTheme.colorScheme.outlineVariant` (1.dp border, used in `ThreadScreen.kt:283`). No new theme keys.
-- **FlowRow** — available in `commons/commonMain/` (live precedent: `commons/.../nip23LongContent/ui/editor/MetadataPanel.kt:26`).
-- **Strings location** — `commons/src/commonMain/composeResources/values/strings.xml`. Package `com.vitorpamplona.amethyst.commons.resources`. Domain-grouped, NOT alphabetized — add new `<!-- Notes & Replies -->` section.
+- **FlowRow** — available in `core/commons/commonMain/` (live precedent: `core/commons/.../nip23LongContent/ui/editor/MetadataPanel.kt:26`).
+- **Strings location** — `core/commons/src/commonMain/composeResources/values/strings.xml`. Package `com.vitorpamplona.amethyst.commons.resources`. Domain-grouped, NOT alphabetized — add new `<!-- Notes & Replies -->` section.
 - **Reposted-reply** — FeedScreen.kt:131 extracts inner note via `note.replyTo?.lastOrNull()` then calls `NoteCard` on it. Phase 3 wiring passes a fresh `replyContext` for the inner note — reply context engages naturally on the reposted reply.
 - **Cache parent observation pattern** — `note.flow().metadata.stateFlow.collectAsState()` drives recomposition on parent arrival.
 
@@ -34,7 +34,7 @@ After deepen-plan, three parallel reviewers (architecture-strategist,
 code-simplicity-reviewer, pattern-recognition-specialist) flagged structural
 issues. Applied revisions:
 
-1. **`ReplyContext` moves to `commons/commonMain/`** (architect's blocker).
+1. **`ReplyContext` moves to `core/commons/commonMain/`** (architect's blocker).
    Pure protocol→display data with no platform deps; if left in desktopApp,
    Android re-implements when it extracts.
 2. **Drop the `withReplyContext: Boolean` flag** (simplicity). The flag
@@ -45,7 +45,7 @@ issues. Applied revisions:
    `toNoteDisplayData` callsite audit, no behavior surprise for bookmarks /
    search / quote-mentions.
 3. **Drop `ReplyRenderType` extraction** (simplicity). Desktop only uses
-   FULL; Android's LINE/NONE branches stay in `amethyst/`. Enum stays where
+   FULL; Android's LINE/NONE branches stay in `apps/amethyst/`. Enum stays where
    it is.
 4. **Simplify `parentAuthorHint()`** — drop the brittle last-`p`-tag
    heuristic. Use only:
@@ -81,14 +81,14 @@ Per brainstorm decisions (see brainstorm:
 `docs/brainstorms/2026-06-05-desktop-feed-reply-context-brainstorm.md`):
 
 - Render mode: **FULL** (label + embedded parent card)
-- Extraction: move shared composables into `commons/commonMain/` now
+- Extraction: move shared composables into `core/commons/commonMain/` now
 - Scope: NIP-10 (kind 1) **and** NIP-22 (kind 1111)
 - Quote depth: **1 level** (no recursive grandparent)
 - Data flow: pre-compute `ReplyContext` in `Event.toNoteDisplayData()`
 
 ## Problem Statement
 
-`desktopApp/.../FeedScreen.kt` currently special-cases reposts only (lines
+`apps/desktopApp/.../FeedScreen.kt` currently special-cases reposts only (lines
 128–197). Replies fall through and are rendered by `NoteCard` (NoteCard.kt:95+)
 as if they were thread-root posts. Three concrete user impacts:
 
@@ -108,7 +108,7 @@ Three discrete layers of work:
    `quartz/` (already KMP-common, already covers both NIP-10 and NIP-22).
    No new code needed in `quartz/`.
 2. **Shared UI** — extract `ReplyRenderType` enum and `ReplyToLabel`
-   composable from `amethyst/` to `commons/commonMain/`. Refactor away
+   composable from `apps/amethyst/` to `core/commons/commonMain/`. Refactor away
    Android-only deps (`R.string` → `Res.string`, `nav.nav(routeFor(...))` →
    click callback).
 3. **Desktop wiring** — extend `NoteDisplayData` with an optional
@@ -122,21 +122,21 @@ Three discrete layers of work:
 | Component | Status | Location | Action |
 |---|---|---|---|
 | `replyingToAddressOrEvent()` | ✅ Reuse | `quartz/.../nip10Notes/BaseThreadedEvent.kt` | Call as-is, no changes |
-| `ReplyRenderType` enum | ⚠️ Avoid | `amethyst/.../ui/note/types/Text.kt:59-63` | Leave in Android. Desktop only uses FULL; extracting is YAGNI |
-| `ReplyToLabel` composable | 📦 Extract | `amethyst/.../ui/note/ReplyInformation.kt:121-142` | Refactor + move to commons; Android switches to shared version |
-| `ReplyInfoMention` helper | ⚠️ Avoid | `amethyst/.../ui/note/ReplyInformation.kt:145-163` | Leave in Android. v1 ReplyToLabel takes plain `String`; emoji-in-name regression flagged |
-| `ReplyNoteComposition` | ⚠️ Avoid | `amethyst/.../ui/note/NoteCompose.kt:1491-1508` | Hard-coupled to `NoteCompose` (1100+ LOC). Desktop renders parent via its own `QuotedNoteEmbed`. |
-| `ReplyContext` data class | 🆕 New | `commons/commonMain/.../ui/note/ReplyContext.kt` | Pure protocol→display struct. Lives in commons so Android can adopt later. |
-| Desktop `QuotedNoteEmbed` | ✅ Reuse | `desktopApp/.../ui/note/NoteCard.kt:488-535` | Use unchanged. Recursion impossible because we pass `replyContext` as a separate param to `NoteCard`, not via `NoteDisplayData`. |
-| Desktop `NoteCard` | 📦 Extend | `desktopApp/.../ui/note/NoteCard.kt:81-88, 95+` | Add optional `replyContext: ReplyContext?` param, branch render |
-| Reply detection / `ReplyContext` build | 🆕 New | `commons/commonMain/.../ui/note/ReplyContext.kt` (companion `from(event, cache)`) | Pure function: `BaseThreadedEvent` + `ICacheProvider` → `ReplyContext?` |
-| `Event.toNoteDisplayData()` | ✅ Reuse | `desktopApp/.../ui/EventExtensions.kt:32-53` | UNCHANGED. Reply detection happens separately in FeedScreen's item render block. |
-| `DesktopLocalCache.getNoteIfExists` | ✅ Reuse | `desktopApp/.../cache/DesktopLocalCache.kt:564-571` | Call from converter for parent lookup |
-| `User.toBestDisplayName()` | ✅ Reuse | `commons/.../model/User.kt:90` | Author label for "Replying to @X" |
-| FeedScreen repost pattern | ✅ Mirror | `desktopApp/.../ui/FeedScreen.kt:128-197` | Apply same flow-observation pattern for parent recompose |
-| `Res.string.replying_to` | 🆕 New | `commons/src/commonMain/composeResources/values/strings.xml` | Add string key |
-| `Reply.kt` icon | ✅ Reuse | `commons/.../icons/Reply.kt` | Already extracted |
-| Reply embed visual border | 🆕 New | `desktopApp/.../ui/note/NoteCard.kt` | Add small subtle-border style; Android has `replyModifier` but desktop has none |
+| `ReplyRenderType` enum | ⚠️ Avoid | `apps/amethyst/.../ui/note/types/Text.kt:59-63` | Leave in Android. Desktop only uses FULL; extracting is YAGNI |
+| `ReplyToLabel` composable | 📦 Extract | `apps/amethyst/.../ui/note/ReplyInformation.kt:121-142` | Refactor + move to commons; Android switches to shared version |
+| `ReplyInfoMention` helper | ⚠️ Avoid | `apps/amethyst/.../ui/note/ReplyInformation.kt:145-163` | Leave in Android. v1 ReplyToLabel takes plain `String`; emoji-in-name regression flagged |
+| `ReplyNoteComposition` | ⚠️ Avoid | `apps/amethyst/.../ui/note/NoteCompose.kt:1491-1508` | Hard-coupled to `NoteCompose` (1100+ LOC). Desktop renders parent via its own `QuotedNoteEmbed`. |
+| `ReplyContext` data class | 🆕 New | `core/commons/commonMain/.../ui/note/ReplyContext.kt` | Pure protocol→display struct. Lives in commons so Android can adopt later. |
+| Desktop `QuotedNoteEmbed` | ✅ Reuse | `apps/desktopApp/.../ui/note/NoteCard.kt:488-535` | Use unchanged. Recursion impossible because we pass `replyContext` as a separate param to `NoteCard`, not via `NoteDisplayData`. |
+| Desktop `NoteCard` | 📦 Extend | `apps/desktopApp/.../ui/note/NoteCard.kt:81-88, 95+` | Add optional `replyContext: ReplyContext?` param, branch render |
+| Reply detection / `ReplyContext` build | 🆕 New | `core/commons/commonMain/.../ui/note/ReplyContext.kt` (companion `from(event, cache)`) | Pure function: `BaseThreadedEvent` + `ICacheProvider` → `ReplyContext?` |
+| `Event.toNoteDisplayData()` | ✅ Reuse | `apps/desktopApp/.../ui/EventExtensions.kt:32-53` | UNCHANGED. Reply detection happens separately in FeedScreen's item render block. |
+| `DesktopLocalCache.getNoteIfExists` | ✅ Reuse | `apps/desktopApp/.../cache/DesktopLocalCache.kt:564-571` | Call from converter for parent lookup |
+| `User.toBestDisplayName()` | ✅ Reuse | `core/commons/.../model/User.kt:90` | Author label for "Replying to @X" |
+| FeedScreen repost pattern | ✅ Mirror | `apps/desktopApp/.../ui/FeedScreen.kt:128-197` | Apply same flow-observation pattern for parent recompose |
+| `Res.string.replying_to` | 🆕 New | `core/commons/src/commonMain/composeResources/values/strings.xml` | Add string key |
+| `Reply.kt` icon | ✅ Reuse | `core/commons/.../icons/Reply.kt` | Already extracted |
+| Reply embed visual border | 🆕 New | `apps/desktopApp/.../ui/note/NoteCard.kt` | Add small subtle-border style; Android has `replyModifier` but desktop has none |
 
 **Legend:** ✅ Reuse · 📦 Extract / Extend · 🆕 New · ⚠️ Avoid (duplicate / blocked)
 
@@ -146,7 +146,7 @@ Three discrete layers of work:
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│  desktopApp/                                                │
+│  apps/desktopApp/                                                │
 │  ┌───────────────────────────────────────────────────────┐  │
 │  │ FeedScreen.kt — LazyColumn item block                 │  │
 │  │   observe note + parent flowSet.metadata              │  │
@@ -168,7 +168,7 @@ Three discrete layers of work:
                               │ depends on (shared)
                               ▼
 ┌─────────────────────────────────────────────────────────────┐
-│  commons/commonMain/                                        │
+│  core/commons/commonMain/                                        │
 │  ┌───────────────────────────────────────────────────────┐  │
 │  │ ui/note/ReplyToLabel.kt (NEW)                         │  │
 │  │   @Composable fun ReplyToLabel(                       │  │
@@ -183,7 +183,7 @@ Three discrete layers of work:
                               │ used by
                               ▼
 ┌─────────────────────────────────────────────────────────────┐
-│  amethyst/ (Android)                                        │
+│  apps/amethyst/ (Android)                                        │
 │  ReplyInformation.kt::ReplyToLabel — DELETED               │
 │  Callers updated: pass `onUserClick = { u → nav.nav(routeFor(u)) }`│
 └─────────────────────────────────────────────────────────────┘
@@ -191,7 +191,7 @@ Three discrete layers of work:
 
 ### Data Shape: `ReplyContext`
 
-Lives in `commons/commonMain/.../ui/note/ReplyContext.kt`:
+Lives in `core/commons/commonMain/.../ui/note/ReplyContext.kt`:
 
 ```kotlin
 package com.vitorpamplona.amethyst.commons.ui.note
@@ -281,7 +281,7 @@ addresses use `kind:pubkey:d-tag` format; event IDs are pure hex.
 
 Mirror the repost pattern at FeedScreen.kt:128–152, which uses
 `originalNote.flow()` → `NoteFlowSet` → `.metadata.stateFlow.collectAsState()`.
-The `Note.flow()` accessor lives at `commons/.../model/Note.kt:913-916` and
+The `Note.flow()` accessor lives at `core/commons/.../model/Note.kt:913-916` and
 returns a `NoteFlowSet` with `metadata`, `reactions`, `replies`, `zaps` —
 all `StateFlow<T>`.
 
@@ -413,7 +413,7 @@ existing card chrome of the `Loading quoted note...` placeholder.
 ### Shared Composable: `ReplyToLabel` (in commons)
 
 ```kotlin
-// commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/note/ReplyToLabel.kt
+// core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/note/ReplyToLabel.kt
 @Composable
 fun ReplyToLabel(
     parentAuthorDisplay: String,
@@ -439,7 +439,7 @@ fun ReplyToLabel(
 Key extraction refactor decisions:
 
 - **String:** `R.string.replying_to` → new `Res.string.replying_to` in
-  `commons/.../composeResources/values/strings.xml`. Localized strings already
+  `core/commons/.../composeResources/values/strings.xml`. Localized strings already
   in Android `res/values-*/strings.xml` will move to commons in a follow-up
   (out of scope for this fix — English-only commons string acceptable for v1
   per existing commons string practice).
@@ -466,7 +466,7 @@ follow-up.
 ### Shared: `ReplyRenderType` enum
 
 ```kotlin
-// commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/note/ReplyRenderType.kt
+// core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/note/ReplyRenderType.kt
 enum class ReplyRenderType { FULL, LINE, NONE }
 ```
 
@@ -484,7 +484,7 @@ previous phase compiles + (where applicable) `./gradlew test` passes.
 to commons + add the `replying_to` string. No behavior change yet.
 
 Files (exact paths confirmed against repo):
-- `commons/src/commonMain/composeResources/values/strings.xml` — add new
+- `core/commons/src/commonMain/composeResources/values/strings.xml` — add new
   section header and key. `strings.xml` is **domain-grouped** (see existing
   `<!-- Login & Auth -->`, `<!-- Common Actions -->`, `<!-- Errors -->`,
   `<!-- Loading & Empty States -->`, `<!-- Accessibility -->` sections).
@@ -495,9 +495,9 @@ Files (exact paths confirmed against repo):
   ```
   Trailing space matches Android original. Package for generated `Res` class
   is `com.vitorpamplona.amethyst.commons.resources` (confirmed at
-  `commons/build.gradle.kts:194`).
-- `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/note/ReplyContext.kt` — new file with the data class + companion `from()`.
-- `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/note/ReplyToLabel.kt` — new composable. Uses `androidx.compose.foundation.layout.FlowRow` (live precedent at `commons/.../nip23LongContent/ui/editor/MetadataPanel.kt:26`) and `org.jetbrains.compose.resources.stringResource`.
+  `core/commons/build.gradle.kts:194`).
+- `core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/note/ReplyContext.kt` — new file with the data class + companion `from()`.
+- `core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/note/ReplyToLabel.kt` — new composable. Uses `androidx.compose.foundation.layout.FlowRow` (live precedent at `core/commons/.../nip23LongContent/ui/editor/MetadataPanel.kt:26`) and `org.jetbrains.compose.resources.stringResource`.
 
 **Not extracted:** `ReplyRenderType` enum stays in Android. Desktop only
 uses one mode (FULL); extracting just to keep Android importing from
@@ -514,7 +514,7 @@ Verify:
 `toNoteDisplayData` are NOT touched.
 
 Files:
-- `desktopApp/.../ui/note/NoteCard.kt` —
+- `apps/desktopApp/.../ui/note/NoteCard.kt` —
   - Import `ReplyContext` and `ReplyToLabel` from commons.
   - Add `replyContext: ReplyContext? = null` and (if not already present)
     `localCache: DesktopLocalCache?` parameters to `NoteCard`.
@@ -543,7 +543,7 @@ metadata for async arrival, passes context to `NoteCard`. Replies render
 with embedded parent + label.
 
 Files:
-- `desktopApp/.../ui/FeedScreen.kt` —
+- `apps/desktopApp/.../ui/FeedScreen.kt` —
   - In each LazyColumn item (around lines 230-260, the normal note render
     path; mirror the repost pattern at lines 128-152 for the flow
     observation):
@@ -562,10 +562,10 @@ Manual check after this phase: see Testing section.
 shared commons version.
 
 Files:
-- `amethyst/.../ui/note/ReplyInformation.kt` — delete `ReplyToLabel`
+- `apps/amethyst/.../ui/note/ReplyInformation.kt` — delete `ReplyToLabel`
   function (lines 121–142). Keep `ReplyInfoMention` (lines 145–163) — it's
   still used elsewhere if any caller remains (grep first).
-- `amethyst/.../ui/note/types/Text.kt` —
+- `apps/amethyst/.../ui/note/types/Text.kt` —
   - In `RenderTextEvent`'s LINE branch (lines 117-121), replace the local
     `ReplyToLabel` call with the imported commons version. Resolve the
     parent author's display name at the call site (currently the Android
@@ -579,9 +579,9 @@ Files:
         onClick = { replyingDirectlyTo.author?.let { nav.nav(routeFor(it)) } },
     )
     ```
-- `amethyst/src/main/res/values/strings.xml` — remove `replying_to`
+- `apps/amethyst/src/main/res/values/strings.xml` — remove `replying_to`
   (now lives in commons).
-- `amethyst/src/main/res/values-*/strings.xml` — leave translations until
+- `apps/amethyst/src/main/res/values-*/strings.xml` — leave translations until
   follow-up that migrates to commons multi-locale resources.
 
 **Not changed in Phase 4:**
@@ -602,7 +602,7 @@ Verify:
 **Goal:** unit-test the new detection logic, run formatter, ready for review.
 
 Files:
-- `commons/src/jvmTest/.../ReplyContextTest.kt` — new test file with cases
+- `core/commons/src/jvmTest/.../ReplyContextTest.kt` — new test file with cases
   exercising `ReplyContext.from(event, cache)`:
   - kind 1 with reply marker → `parentNoteId` matches the marked tag.
   - kind 1 with root + reply markers → `parentNoteId` matches reply, not
@@ -616,7 +616,7 @@ Files:
   - Reply with parent in cache → `parentAuthorPubKey` matches parent's
     `pubKey`, `parentAuthorDisplay` from User metadata if loaded.
 
-Test placement rationale: lives in `commons/` because that's where
+Test placement rationale: lives in `core/commons/` because that's where
 `ReplyContext` and its `from()` function live. Pattern follows existing
 commons test conventions.
 
@@ -781,17 +781,17 @@ Run:
 ### Internal
 
 - Detection: `quartz/src/commonMain/kotlin/com/vitorpamplona/quartz/nip10Notes/BaseThreadedEvent.kt:73-84`
-- Android render: `amethyst/src/main/java/com/vitorpamplona/amethyst/ui/note/types/Text.kt:82-124`
-- Android `ReplyToLabel`: `amethyst/src/main/java/com/vitorpamplona/amethyst/ui/note/ReplyInformation.kt:121-142`
+- Android render: `apps/amethyst/src/main/java/com/vitorpamplona/amethyst/ui/note/types/Text.kt:82-124`
+- Android `ReplyToLabel`: `apps/amethyst/src/main/java/com/vitorpamplona/amethyst/ui/note/ReplyInformation.kt:121-142`
 - Android `ReplyNoteComposition` (NOT extracted — for reference only):
-  `amethyst/src/main/java/com/vitorpamplona/amethyst/ui/note/NoteCompose.kt:1491-1508`
+  `apps/amethyst/src/main/java/com/vitorpamplona/amethyst/ui/note/NoteCompose.kt:1491-1508`
 - Desktop `NoteCard` + `NoteDisplayData`:
-  `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/note/NoteCard.kt:81-88, 488-535`
-- Desktop converter: `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/EventExtensions.kt:32-53`
-- Desktop cache: `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/cache/DesktopLocalCache.kt:564-571`
-- Repost pattern (blueprint): `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/FeedScreen.kt:128-197`
-- Best-name resolution: `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/model/User.kt:90`
-- Compose Multiplatform string pattern: `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screens/PlaceholderScreens.kt:31-38`
+  `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/note/NoteCard.kt:81-88, 488-535`
+- Desktop converter: `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/EventExtensions.kt:32-53`
+- Desktop cache: `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/cache/DesktopLocalCache.kt:564-571`
+- Repost pattern (blueprint): `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/FeedScreen.kt:128-197`
+- Best-name resolution: `core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/model/User.kt:90`
+- Compose Multiplatform string pattern: `core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screens/PlaceholderScreens.kt:31-38`
 
 ### Worktree
 

@@ -2,7 +2,7 @@
 
 ## Files
 
-- `amethyst/proguard-rules.pro` — the app's rules. Read it before adding
+- `apps/amethyst/proguard-rules.pro` — the app's rules. Read it before adding
   anything: it is commented rule by rule.
 - `quartz/consumer-rules.pro` — merged into the R8 configuration of **every**
   app that depends on Quartz, this one included (wired via
@@ -11,10 +11,10 @@
 - The AGP default `proguard-android-optimize.txt`, which already contributes the
   Android-wide basics (Parcelable CREATOR fields, `native <methods>`, the enum
   `values()`/`valueOf()` pair, …). Don't restate its rules.
-- `commons/consumer-rules.pro` and `commonsUI/consumer-rules.pro` exist but are
+- `core/commons/consumer-rules.pro` and `core/commonsUI/consumer-rules.pro` exist but are
   empty, and neither module's `build.gradle.kts` wires them. These modules are not
   minified on their own, so a rule written there is dead configuration. Put it in
-  `amethyst/proguard-rules.pro`.
+  `apps/amethyst/proguard-rules.pro`.
 
 ### The policy: keep only what is reached BY NAME
 
@@ -116,7 +116,7 @@ at runtime**. Before changing them:
 ./gradlew :amethyst:assemblePlayRelease -PdisableAbiSplits=true -PdisableUniversalApk=true
 ```
 
-then read `amethyst/build/outputs/mapping/playRelease/`:
+then read `apps/amethyst/build/outputs/mapping/playRelease/`:
 
 - `configuration.txt` — every rule R8 actually saw, including each AAR's
   consumer rules. This is the file that answers "does library X already keep
@@ -135,7 +135,7 @@ the DEX, and the verifier asserts each against what R8 actually emitted:
 
 ```bash
 python3 tools/r8-verify/verify_reflection_contract.py \
-    amethyst/build/outputs/mapping/playRelease/
+    apps/amethyst/build/outputs/mapping/playRelease/
 ```
 
 Under a second, no device. The release workflow runs it for both flavors before

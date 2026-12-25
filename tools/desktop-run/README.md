@@ -109,9 +109,9 @@ closed port, so only `127.0.0.1` and the hosts named in `AMETHYST_LOCAL_RELAYS` 
 `--signup` too, the new account's relay lists (NIP-65, DM, key package, search, indexer, favorites)
 name only `AMETHYST_LOCAL_RELAYS` instead of Amethyst's defaults, and it publishes only there
 (`AMETHYST_SIGNUP_RELAYS`, which the script sets; `--local-only --signup` refuses to start without
-`AMETHYST_LOCAL_RELAYS`). `cli/tests/chess/chess-ui.sh` sets this up for chess, and
-`cli/tests/git/git-grasp-e2e.sh --keep` leaves a local GRASP server and its repositories running for
-the app (log in with `--login-file cli/tests/git/state-git-grasp/m.nsec`).
+`AMETHYST_LOCAL_RELAYS`). `apps/cli/tests/chess/chess-ui.sh` sets this up for chess, and
+`apps/cli/tests/git/git-grasp-e2e.sh --keep` leaves a local GRASP server and its repositories running for
+the app (log in with `--login-file apps/cli/tests/git/state-git-grasp/m.nsec`).
 
 `./gradlew :desktopApp:run -Damethyst.debug=true -Damethyst.videoTimeline=true` logs each video's
 start step by step, stamped with the milliseconds since its card came on screen: the held open, the
@@ -196,7 +196,7 @@ Images load and decode off the UI thread, so a cache miss shows up as an image a
 (the `img_*` columns), not as a slow frame.
 
 `--app <image>` benchmarks a packaged image instead of the dev `run`, through its own launcher:
-`desktopApp/build/compose/binaries/main-release/app/Amethyst` after `createReleaseDistributable`
+`apps/desktopApp/build/compose/binaries/main-release/app/Amethyst` after `createReleaseDistributable`
 (and `trainReleaseAotCache` for its AOT cache). Arguments after `--` then reach its JVM through
 `_JAVA_OPTIONS`; `-- -XX:AOTMode=on` makes a boot fail rather than run without the image's AOT
 cache. Each report's `startup_cache` line names the archive or cache the JVM started with
@@ -225,13 +225,13 @@ those to check that each pass moved the feed and did not run out of posts. The f
 relays, so its posts differ from boot to boot: compare medians of several boots, and run before and
 after on the same machine close together. Under Xvfb, Skia draws in software, so absolute numbers
 are far from a GPU desktop's; the changes between builds are what this measures. The app itself
-runs the scroll (`ScrollBenchmark` in `desktopApp/.../service/bench/`), so it also works on a real
+runs the scroll (`ScrollBenchmark` in `apps/desktopApp/.../service/bench/`), so it also works on a real
 display: `./gradlew :desktopApp:run -Damethyst.scrollBench=/tmp/bench` (macOS asks for screen
 recording permission for the screenshots, and the report is written without them).
 
 ## Automated alternative
 
 For a check that should keep passing, write a Compose UI test instead
-(`createComposeRule()`, see `desktopApp/src/jvmTest/.../desktop/ui/BlockInteractionsUiTest.kt`) and
+(`createComposeRule()`, see `apps/desktopApp/src/jvmTest/.../desktop/ui/BlockInteractionsUiTest.kt`) and
 run `xvfb-run --auto-servernum ./gradlew :desktopApp:test`, which is what
 `.github/workflows/smoke-test-desktop.yml` does in CI.

@@ -1,10 +1,10 @@
 # shellcheck shell=bash
 # shellcheck disable=SC2034  # REF and VERSION are read by run-suite.sh, which sources this
 #
-# Marmot / MLS: amy against MDK's wn/wnd (cli/tests/marmot/marmot-interop-headless.sh).
+# Marmot / MLS: amy against MDK's wn/wnd (apps/cli/tests/marmot/marmot-interop-headless.sh).
 # Sourced by tools/interop-ci/run-suite.sh.
 #
-# pinned  the MDK commit cli/tests/marmot/setup.sh pins (MDK_PIN), so the harness
+# pinned  the MDK commit apps/cli/tests/marmot/setup.sh pins (MDK_PIN), so the harness
 #         and CI never disagree. Bump it there, by the rule written next to it.
 # latest  MDK's default branch.
 #
@@ -16,7 +16,7 @@ MDK_DIR="$SUITE_CACHE/mdk"
 suite_resolve() {
   if [[ "$1" == pinned ]]; then
     # shellcheck disable=SC2016  # the pattern matches a literal ${MDK_PIN:-…}
-    REF=$(sed -n 's/^ *MDK_PIN="\${MDK_PIN:-\([0-9a-f]\{40\}\)}".*/\1/p' "$REPO_ROOT/cli/tests/marmot/setup.sh")
+    REF=$(sed -n 's/^ *MDK_PIN="\${MDK_PIN:-\([0-9a-f]\{40\}\)}".*/\1/p' "$REPO_ROOT/apps/cli/tests/marmot/setup.sh")
   else
     REF=$(git_head "$MDK_URL")
   fi
@@ -64,5 +64,5 @@ suite_prepare() {
 
 suite_run() {
   MDK_PIN="$REF" WN_REPO="$MDK_DIR" \
-    "$REPO_ROOT/cli/tests/marmot/marmot-interop-headless.sh" --no-build
+    "$REPO_ROOT/apps/cli/tests/marmot/marmot-interop-headless.sh" --no-build
 }

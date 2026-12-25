@@ -79,7 +79,7 @@ Pass `since = TimeUtils.now() - 60` in the `Filter` constructor inside `NostrSig
 
 #### Step 1: Update AccountManager — add dedicated client
 
-**File:** `desktopApp/src/jvmMain/.../desktop/account/AccountManager.kt`
+**File:** `apps/desktopApp/src/jvmMain/.../desktop/account/AccountManager.kt`
 
 No constructor changes needed (YAGNI — WebsocketBuilder injection removed).
 
@@ -121,7 +121,7 @@ class AccountManager internal constructor(
 
 #### Step 2: Update login methods to use dedicated client
 
-**File:** `desktopApp/src/jvmMain/.../desktop/account/AccountManager.kt`
+**File:** `apps/desktopApp/src/jvmMain/.../desktop/account/AccountManager.kt`
 
 Remove `client: INostrClient` parameter from all NIP-46 methods. Use `getOrCreateNip46Client()` internally.
 
@@ -142,7 +142,7 @@ Same for:
 
 #### Step 3: Add NIP-46 client cleanup to logout
 
-**File:** `desktopApp/src/jvmMain/.../desktop/account/AccountManager.kt`
+**File:** `apps/desktopApp/src/jvmMain/.../desktop/account/AccountManager.kt`
 
 ```kotlin
 suspend fun logout(deleteKey: Boolean = false) {
@@ -161,7 +161,7 @@ suspend fun logout(deleteKey: Boolean = false) {
 
 #### Step 4: Update Main.kt wiring
 
-**File:** `desktopApp/src/jvmMain/.../desktop/Main.kt`
+**File:** `apps/desktopApp/src/jvmMain/.../desktop/Main.kt`
 
 Remove `relayManager.client` from all AccountManager calls:
 
@@ -212,14 +212,14 @@ LoginScreen(accountManager = accountManager, ...)
 
 #### Step 5: Update LoginScreen and LoginCard
 
-**File:** `desktopApp/src/jvmMain/.../desktop/ui/LoginScreen.kt`
-**File:** `desktopApp/src/jvmMain/.../desktop/ui/auth/LoginCard.kt`
+**File:** `apps/desktopApp/src/jvmMain/.../desktop/ui/LoginScreen.kt`
+**File:** `apps/desktopApp/src/jvmMain/.../desktop/ui/auth/LoginCard.kt`
 
 Remove `relayClient: INostrClient` parameter from both composables. The `AccountManager` now handles NIP-46 client internally.
 
 #### Step 6: Clean up RelayConnectionManager NIP-46 logging
 
-**File:** `desktopApp/src/jvmMain/.../desktop/network/RelayConnectionManager.kt`
+**File:** `apps/desktopApp/src/jvmMain/.../desktop/network/RelayConnectionManager.kt`
 
 Remove all signer-relay-specific logging from relay listener callbacks (lines 180-231). After relay isolation, the general `RelayConnectionManager` will never see NIP-46 traffic. Simplify each callback to just the `updateRelayStatus()` call.
 
@@ -227,7 +227,7 @@ Remove all signer-relay-specific logging from relay listener callbacks (lines 18
 
 #### Step 7: Defer subscriptionsCoordinator creation
 
-**File:** `desktopApp/src/jvmMain/.../desktop/Main.kt`
+**File:** `apps/desktopApp/src/jvmMain/.../desktop/Main.kt`
 
 > **RESOLVED**: `indexRelays` is `private val` (immutable). Must use nullable coordinator — create inside `LaunchedEffect` after relays connect.
 
@@ -305,11 +305,11 @@ val subscription = client.req(
 
 | File | Change | Phase |
 |------|--------|-------|
-| `desktopApp/.../account/AccountManager.kt` | Add dedicated `NostrClient` with `Mutex`, remove `client` params from login methods, cleanup on logout | 1 |
-| `desktopApp/.../Main.kt` | Remove `relayManager.client` from AccountManager calls, defer coordinator start until `connectedRelays` non-empty | 1, 2 |
-| `desktopApp/.../ui/LoginScreen.kt` | Remove `relayClient` param | 1 |
-| `desktopApp/.../ui/auth/LoginCard.kt` | Remove `relayClient` param, use AccountManager directly | 1 |
-| `desktopApp/.../network/RelayConnectionManager.kt` | Remove NIP-46 signer-relay debug logging from all callbacks | 1 |
+| `apps/desktopApp/.../account/AccountManager.kt` | Add dedicated `NostrClient` with `Mutex`, remove `client` params from login methods, cleanup on logout | 1 |
+| `apps/desktopApp/.../Main.kt` | Remove `relayManager.client` from AccountManager calls, defer coordinator start until `connectedRelays` non-empty | 1, 2 |
+| `apps/desktopApp/.../ui/LoginScreen.kt` | Remove `relayClient` param | 1 |
+| `apps/desktopApp/.../ui/auth/LoginCard.kt` | Remove `relayClient` param, use AccountManager directly | 1 |
+| `apps/desktopApp/.../network/RelayConnectionManager.kt` | Remove NIP-46 signer-relay debug logging from all callbacks | 1 |
 | `quartz/.../nip46RemoteSigner/signer/NostrSignerRemote.kt` | Add `since = TimeUtils.now() - 60` to subscription filter | 3 |
 
 ## Acceptance Criteria

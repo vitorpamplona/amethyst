@@ -6,7 +6,7 @@ name: Bump Homebrew Formula (amy CLI)
 #
 # What it does today: after a stable release, download the published
 # `amy-<version>-jvm.tar.gz` bundle, compute its sha256, and open a PR that
-# syncs `cli/packaging/homebrew/amy.rb`'s url + sha256 to that release. That is
+# syncs `apps/cli/packaging/homebrew/amy.rb`'s url + sha256 to that release. That is
 # exactly the manual step the formula header calls out ("replace the version in
 # the url and the sha256 with the values for the actual published release
 # asset"), so keeping the in-repo reference formula accurate makes the eventual
@@ -103,7 +103,7 @@ jobs:
       - name: Update reference formula
         run: |
           set -euo pipefail
-          FORMULA=cli/packaging/homebrew/amy.rb
+          FORMULA=apps/cli/packaging/homebrew/amy.rb
           URL="${{ steps.asset.outputs.url }}"
           SHA="${{ steps.asset.outputs.sha256 }}"
           # Rewrite the two indented lines in the formula block. Anchoring on the
@@ -121,11 +121,11 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
           base: main
           branch: chore/bump-amy-formula-${{ steps.rel.outputs.tag }}
-          add-paths: cli/packaging/homebrew/amy.rb
+          add-paths: apps/cli/packaging/homebrew/amy.rb
           commit-message: 'chore: sync amy Homebrew formula to ${{ steps.rel.outputs.tag }}'
           title: 'chore: sync amy Homebrew formula to ${{ steps.rel.outputs.tag }}'
           body: |
-            Auto-synced `cli/packaging/homebrew/amy.rb` to the
+            Auto-synced `apps/cli/packaging/homebrew/amy.rb` to the
             `${{ steps.rel.outputs.tag }}` release:
 
             - `url`    -> `${{ steps.asset.outputs.url }}`
@@ -161,7 +161,7 @@ jobs:
                 ``,
                 `Recovery options:`,
                 `1. Re-run the workflow once the underlying issue is fixed`,
-                `2. Manually update \`cli/packaging/homebrew/amy.rb\` (url + sha256) from the release asset`,
+                `2. Manually update \`apps/cli/packaging/homebrew/amy.rb\` (url + sha256) from the release asset`,
                 `3. Check the release actually published \`amy-${tag.replace(/^v/, '')}-jvm.tar.gz\``
               ].join('\n'),
               labels: ['release-ops', 'bug']

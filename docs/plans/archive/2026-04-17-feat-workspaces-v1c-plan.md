@@ -65,7 +65,7 @@ Main.kt (Window level)
 ### Data Model
 
 ```kotlin
-// desktopApp/.../ui/deck/Workspace.kt
+// apps/desktopApp/.../ui/deck/Workspace.kt
 
 data class Workspace(
     val id: String = java.util.UUID.randomUUID().toString(),
@@ -110,7 +110,7 @@ object WorkspaceIcons {
 ### WorkspaceManager
 
 ```kotlin
-// desktopApp/.../ui/deck/WorkspaceManager.kt
+// apps/desktopApp/.../ui/deck/WorkspaceManager.kt
 
 class WorkspaceManager(
     private val saveScope: CoroutineScope,
@@ -692,10 +692,10 @@ Number keys only fire when the search field is empty (check `state.searchQuery.i
 #### Phase 1: Data Model + WorkspaceManager + Persistence
 
 **Files:**
-- **New:** `desktopApp/.../ui/deck/Workspace.kt` — `Workspace` data class, `WorkspaceIcons` object
-- **New:** `desktopApp/.../ui/deck/WorkspaceManager.kt` — state management, save/load
-- **Modify:** `desktopApp/.../DesktopPreferences.kt` — add `workspaces` key
-- **Modify:** `desktopApp/.../ui/deck/DeckState.kt` — add `loadFromWorkspace()`, expose `parseTypeKey()`
+- **New:** `apps/desktopApp/.../ui/deck/Workspace.kt` — `Workspace` data class, `WorkspaceIcons` object
+- **New:** `apps/desktopApp/.../ui/deck/WorkspaceManager.kt` — state management, save/load
+- **Modify:** `apps/desktopApp/.../DesktopPreferences.kt` — add `workspaces` key
+- **Modify:** `apps/desktopApp/.../ui/deck/DeckState.kt` — add `loadFromWorkspace()`, expose `parseTypeKey()`
 
 **Tests:**
 - WorkspaceManager save/load round-trip
@@ -707,7 +707,7 @@ Number keys only fire when the search field is empty (check `state.searchQuery.i
 #### Phase 2: Workspace Bar UI in App Drawer
 
 **Files:**
-- **Modify:** `desktopApp/.../ui/deck/AppDrawer.kt` — add WorkspaceBar footer, WorkspaceChip, WorkspaceEditorDialog
+- **Modify:** `apps/desktopApp/.../ui/deck/AppDrawer.kt` — add WorkspaceBar footer, WorkspaceChip, WorkspaceEditorDialog
 - **Modify:** `AppDrawer` signature — add `workspaceManager` + `onSwitchWorkspace` params
 
 **Tests:**
@@ -718,8 +718,8 @@ Number keys only fire when the search field is empty (check `state.searchQuery.i
 #### Phase 3: Wire into Main.kt + Keyboard Shortcuts
 
 **Files:**
-- **Modify:** `desktopApp/.../Main.kt` — create WorkspaceManager, pass to AppDrawer, handle switchTo
-- **Modify:** `desktopApp/.../ui/deck/AppDrawer.kt` — add 1-9 key handling in onPreviewKeyEvent
+- **Modify:** `apps/desktopApp/.../Main.kt` — create WorkspaceManager, pass to AppDrawer, handle switchTo
+- **Modify:** `apps/desktopApp/.../ui/deck/AppDrawer.kt` — add 1-9 key handling in onPreviewKeyEvent
 
 **Tests:**
 - Manual: Cmd+K opens drawer, pressing 1/2/3 switches workspace
@@ -730,8 +730,8 @@ Number keys only fire when the search field is empty (check `state.searchQuery.i
 #### Phase 4: Auto-save Current Workspace on Column Changes
 
 **Files:**
-- **Modify:** `desktopApp/.../Main.kt` — LaunchedEffect on deckState.columns to auto-save active workspace
-- **Modify:** `desktopApp/.../ui/deck/WorkspaceManager.kt` — add `updateCurrentColumns()` for live tracking
+- **Modify:** `apps/desktopApp/.../Main.kt` — LaunchedEffect on deckState.columns to auto-save active workspace
+- **Modify:** `apps/desktopApp/.../ui/deck/WorkspaceManager.kt` — add `updateCurrentColumns()` for live tracking
 
 ```kotlin
 // Main.kt — auto-save column changes to active workspace

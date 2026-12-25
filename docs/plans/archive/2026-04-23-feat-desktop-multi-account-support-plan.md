@@ -26,7 +26,7 @@ origin: docs/brainstorms/2026-04-23-desktop-multi-account-brainstorm.md
 6. **Desktop API patterns grounded** — Compose `Tray` dynamic menus, custom `Painter` for badge overlay, `DialogWindow` for add-account, `DropdownMenu` with offset for sidebar
 
 ### Critical Corrections Found
-- `AccountSessionManager` and `AccountCacheState` **cannot** go to `commons/commonMain` as written (Android-only deps: ContentResolver, MLS stores, Route class)
+- `AccountSessionManager` and `AccountCacheState` **cannot** go to `core/commons/commonMain` as written (Android-only deps: ContentResolver, MLS stores, Route class)
 - `java.security.KeyStore` on JVM desktop provides **no real security** (file-based, no TPM) — use OS keychain instead
 - `AccountState.LoggedIn` has mutable `var route` — breaks `@Stable` contract; must be `val`
 - `nwc_connection.txt` stored in **plaintext** — high-severity, must migrate to encrypted storage
@@ -44,7 +44,7 @@ Desktop currently supports only a single account with file-based storage (`last_
 
 ## Proposed Solution
 
-Extract account **types and interfaces** to `commons/commonMain/`, build platform-specific session managers for both Android and Desktop, build desktop-specific UI (sidebar dropdown, add-account dialog), encrypted account metadata storage, background relay subscriptions for inactive account notification counts, system tray integration, and silent migration from single-account.
+Extract account **types and interfaces** to `core/commons/commonMain/`, build platform-specific session managers for both Android and Desktop, build desktop-specific UI (sidebar dropdown, add-account dialog), encrypted account metadata storage, background relay subscriptions for inactive account notification counts, system tray integration, and silent migration from single-account.
 
 (see brainstorm: `docs/brainstorms/2026-04-23-desktop-multi-account-brainstorm.md`)
 
@@ -53,13 +53,13 @@ Extract account **types and interfaces** to `commons/commonMain/`, build platfor
 ### Architecture
 
 ```
-commons/commonMain/
+core/commons/commonMain/
   model/
     AccountInfo.kt                    # npub, signerType sealed class, isTransient
     AccountState.kt                   # Sealed: Loading, LoggedIn(IAccount), LoggedOff
     AccountStorage.kt                 # Interface only — injected, NOT expect/actual
 
-desktopApp/
+apps/desktopApp/
   account/
     AccountManager.kt                 # MODIFY — multi-account lifecycle (platform-specific)
     DesktopAccountStorage.kt          # NEW — encrypted JSON + SecureKeyStorage for nsecs
@@ -71,23 +71,23 @@ desktopApp/
   tray/
     DesktopTrayIntegration.kt         # NEW — Compose Tray with custom badge Painter
 
-amethyst/
+apps/amethyst/
   AccountSessionManager.kt           # MODIFY — use commons AccountState/AccountInfo types
   LocalPreferences.kt                # MODIFY — implement AccountStorage interface
 ```
 
 ### Research Insight: What Goes Where
 
-The KMP expert found that `AccountSessionManager` and `AccountCacheState` **cannot** be extracted to `commons/commonMain` as originally planned — they depend on Android-only types (`ContentResolver`, `AndroidMlsGroupStateStore`, `Route`). Only the **types and interface** go to commons:
+The KMP expert found that `AccountSessionManager` and `AccountCacheState` **cannot** be extracted to `core/commons/commonMain` as originally planned — they depend on Android-only types (`ContentResolver`, `AndroidMlsGroupStateStore`, `Route`). Only the **types and interface** go to commons:
 
 | Component | Source Set | Reason |
 |-----------|-----------|--------|
-| `AccountInfo` data class | `commons/commonMain` | Pure Kotlin, no platform APIs |
-| `AccountState` sealed class | `commons/commonMain` | Uses `IAccount` (already in commonMain), `String?` route |
-| `AccountStorage` interface | `commons/commonMain` | Pure interface, domain types only |
+| `AccountInfo` data class | `core/commons/commonMain` | Pure Kotlin, no platform APIs |
+| `AccountState` sealed class | `core/commons/commonMain` | Uses `IAccount` (already in commonMain), `String?` route |
+| `AccountStorage` interface | `core/commons/commonMain` | Pure interface, domain types only |
 | `AccountSessionManager` | **Platform-specific** | Android: NIP-55/ContentResolver; Desktop: file-based signers |
 | `AccountCacheState` equivalent | **Platform-specific** | Android: MLS/Marmot stores; Desktop: different signer types |
-| `DesktopAccountStorage` | `desktopApp/jvmMain` | `javax.crypto`, file I/O, OS keychain |
+| `DesktopAccountStorage` | `apps/desktopApp/jvmMain` | `javax.crypto`, file I/O, OS keychain |
 
 ### Key Design Decisions (from brainstorm)
 
@@ -119,7 +119,7 @@ The KMP expert found that `AccountSessionManager` and `AccountCacheState` **cann
 **Goal:** Share account data types and storage interface across platforms.
 
 **Tasks:**
-- [x] Create `SignerType` as **sealed class** (not enum) in `commons/commonMain`:
+- [x] Create `SignerType` as **sealed class** (not enum) in `core/commons/commonMain`:
   ```kotlin
   @Immutable
   sealed class SignerType {
@@ -128,7 +128,7 @@ The KMP expert found that `AccountSessionManager` and `AccountCacheState` **cann
       data object ViewOnly : SignerType()
   }
   ```
-- [x] Create `AccountInfo` in `commons/commonMain`:
+- [x] Create `AccountInfo` in `core/commons/commonMain`:
   ```kotlin
   @Immutable
   data class AccountInfo(
@@ -137,7 +137,7 @@ The KMP expert found that `AccountSessionManager` and `AccountCacheState` **cann
       val isTransient: Boolean = false,
   )
   ```
-- [x] Create `AccountState` sealed class in `commons/commonMain`:
+- [x] Create `AccountState` sealed class in `core/commons/commonMain`:
   ```kotlin
   sealed class AccountState {
       data object Loading : AccountState()
@@ -149,7 +149,7 @@ The KMP expert found that `AccountSessionManager` and `AccountCacheState` **cann
       ) : AccountState()
   }
   ```
-- [x] Create `AccountStorage` interface in `commons/commonMain` (constructor-injected, NOT expect/actual):
+- [x] Create `AccountStorage` interface in `core/commons/commonMain` (constructor-injected, NOT expect/actual):
   ```kotlin
   interface AccountStorage {
       suspend fun loadAccounts(): List<AccountInfo>
@@ -161,7 +161,7 @@ The KMP expert found that `AccountSessionManager` and `AccountCacheState` **cann
   ```
 - [ ] Update Android `AccountSessionManager` to use commons `AccountInfo`, `AccountState` (future PR)
 - [ ] Update Android `LocalPreferences` to implement `AccountStorage` (future PR)
-- [ ] Tests: unit tests for `AccountInfo`/`AccountState` in `commons/jvmTest` (deferred — type tests trivial)
+- [ ] Tests: unit tests for `AccountInfo`/`AccountState` in `core/commons/jvmTest` (deferred — type tests trivial)
 
 **Research Insights:**
 
@@ -176,12 +176,12 @@ The KMP expert found that `AccountSessionManager` and `AccountCacheState` **cann
 - `SecureKeyStorage` uses expect/actual because the mechanism (Android Keystore vs macOS Keychain) is fundamentally different — `AccountStorage` doesn't need that
 
 **Files modified:**
-- `commons/commonMain/kotlin/.../model/AccountInfo.kt` (NEW)
-- `commons/commonMain/kotlin/.../model/AccountState.kt` (NEW)
-- `commons/commonMain/kotlin/.../model/AccountStorage.kt` (NEW)
-- `commons/commonMain/kotlin/.../model/SignerType.kt` (NEW)
-- `amethyst/.../AccountSessionManager.kt` (MODIFY — use commons types)
-- `amethyst/.../LocalPreferences.kt` (MODIFY — implement AccountStorage)
+- `core/commons/commonMain/kotlin/.../model/AccountInfo.kt` (NEW)
+- `core/commons/commonMain/kotlin/.../model/AccountState.kt` (NEW)
+- `core/commons/commonMain/kotlin/.../model/AccountStorage.kt` (NEW)
+- `core/commons/commonMain/kotlin/.../model/SignerType.kt` (NEW)
+- `apps/amethyst/.../AccountSessionManager.kt` (MODIFY — use commons types)
+- `apps/amethyst/.../LocalPreferences.kt` (MODIFY — implement AccountStorage)
 
 #### Phase 2: Desktop Account Storage
 
@@ -242,9 +242,9 @@ The KMP expert found that `AccountSessionManager` and `AccountCacheState` **cann
 - Cancel scope (not just job) on logout — kills any pending auth flows
 
 **Files modified:**
-- `desktopApp/.../account/DesktopAccountStorage.kt` (NEW)
-- `desktopApp/.../account/AccountManager.kt` (MODIFY)
-- `desktopApp/.../DesktopPreferences.kt` (MODIFY — add per-account scoping)
+- `apps/desktopApp/.../account/DesktopAccountStorage.kt` (NEW)
+- `apps/desktopApp/.../account/AccountManager.kt` (MODIFY)
+- `apps/desktopApp/.../DesktopPreferences.kt` (MODIFY — add per-account scoping)
 
 #### Phase 3: Account Switching Integration
 
@@ -304,12 +304,12 @@ The KMP expert found that `AccountSessionManager` and `AccountCacheState` **cann
 - The `DeckState` and `WorkspaceManager` should be keyed per-account or reset on switch
 
 **Files modified:**
-- `desktopApp/.../account/AccountManager.kt` (MODIFY)
-- `desktopApp/.../account/DesktopAccountCacheState.kt` (NEW)
-- `desktopApp/.../Main.kt` (MODIFY)
-- `desktopApp/.../model/DesktopIAccount.kt` (MODIFY)
-- `desktopApp/.../network/RelayConnectionManager.kt` (MODIFY)
-- `desktopApp/.../subscriptions/DesktopRelaySubscriptionsCoordinator.kt` (MODIFY)
+- `apps/desktopApp/.../account/AccountManager.kt` (MODIFY)
+- `apps/desktopApp/.../account/DesktopAccountCacheState.kt` (NEW)
+- `apps/desktopApp/.../Main.kt` (MODIFY)
+- `apps/desktopApp/.../model/DesktopIAccount.kt` (MODIFY)
+- `apps/desktopApp/.../network/RelayConnectionManager.kt` (MODIFY)
+- `apps/desktopApp/.../subscriptions/DesktopRelaySubscriptionsCoordinator.kt` (MODIFY)
 
 #### Phase 4: Account Switcher UI
 
@@ -357,10 +357,10 @@ The KMP expert found that `AccountSessionManager` and `AccountCacheState` **cann
 - `onPreviewKeyEvent` on Window for shortcuts (intercepts before children)
 
 **Files modified:**
-- `desktopApp/.../ui/AccountSwitcherDropdown.kt` (NEW)
-- `desktopApp/.../ui/AddAccountDialog.kt` (NEW)
-- `desktopApp/.../ui/deck/DeckSidebar.kt` (MODIFY)
-- `desktopApp/.../Main.kt` (MODIFY — MenuBar "Accounts" menu)
+- `apps/desktopApp/.../ui/AccountSwitcherDropdown.kt` (NEW)
+- `apps/desktopApp/.../ui/AddAccountDialog.kt` (NEW)
+- `apps/desktopApp/.../ui/deck/DeckSidebar.kt` (MODIFY)
+- `apps/desktopApp/.../Main.kt` (MODIFY — MenuBar "Accounts" menu)
 
 #### Phase 5: Background Notification Subscriptions
 
@@ -411,8 +411,8 @@ The KMP expert found that `AccountSessionManager` and `AccountCacheState` **cann
 - `stopTracking(npub)` removes and cancels the job
 
 **Files modified:**
-- `desktopApp/.../account/BackgroundNotificationManager.kt` (NEW)
-- `desktopApp/.../ui/AccountSwitcherDropdown.kt` (MODIFY — add badges)
+- `apps/desktopApp/.../account/BackgroundNotificationManager.kt` (NEW)
+- `apps/desktopApp/.../ui/AccountSwitcherDropdown.kt` (MODIFY — add badges)
 
 #### Phase 6: System Tray Integration
 
@@ -463,8 +463,8 @@ The KMP expert found that `AccountSessionManager` and `AccountCacheState` **cann
 | Linux | Varies by DE | `displayMessage()` works | Monochrome |
 
 **Files modified:**
-- `desktopApp/.../tray/DesktopTrayIntegration.kt` (NEW)
-- `desktopApp/.../Main.kt` (MODIFY — add `Tray` in `application {}` scope)
+- `apps/desktopApp/.../tray/DesktopTrayIntegration.kt` (NEW)
+- `apps/desktopApp/.../Main.kt` (MODIFY — add `Tray` in `application {}` scope)
 
 **Dependencies to add:**
 - `com.sshtools:two-slices:0.9.6` (cross-platform desktop notifications with click callbacks)
@@ -492,8 +492,8 @@ The KMP expert found that `AccountSessionManager` and `AccountCacheState` **cann
   - User sees no change
 
 **Files modified:**
-- `desktopApp/.../Main.kt` (MODIFY)
-- `desktopApp/.../DesktopPreferences.kt` (MODIFY — add lock setting)
+- `apps/desktopApp/.../Main.kt` (MODIFY)
+- `apps/desktopApp/.../DesktopPreferences.kt` (MODIFY — add lock setting)
 
 ## System-Wide Impact
 
@@ -610,14 +610,14 @@ The KMP expert found that `AccountSessionManager` and `AccountCacheState` **cann
 
 ### Internal References
 
-- Android AccountSessionManager: `amethyst/src/main/java/.../ui/screen/AccountSessionManager.kt`
-- Android AccountCacheState: `amethyst/src/main/java/.../model/accountsCache/AccountCacheState.kt`
-- Android LocalPreferences: `amethyst/src/main/java/.../LocalPreferences.kt`
-- Desktop AccountManager: `desktopApp/src/jvmMain/.../desktop/account/AccountManager.kt`
-- Desktop DeckSidebar: `desktopApp/src/jvmMain/.../desktop/ui/deck/DeckSidebar.kt`
-- Desktop LoginCard: `desktopApp/src/jvmMain/.../desktop/ui/auth/LoginCard.kt`
-- SecureKeyStorage: `commons/src/commonMain/.../commons/keystorage/SecureKeyStorage.kt`
-- IAccount: `commons/src/commonMain/.../commons/model/IAccount.kt`
+- Android AccountSessionManager: `apps/amethyst/src/main/java/.../ui/screen/AccountSessionManager.kt`
+- Android AccountCacheState: `apps/amethyst/src/main/java/.../model/accountsCache/AccountCacheState.kt`
+- Android LocalPreferences: `apps/amethyst/src/main/java/.../LocalPreferences.kt`
+- Desktop AccountManager: `apps/desktopApp/src/jvmMain/.../desktop/account/AccountManager.kt`
+- Desktop DeckSidebar: `apps/desktopApp/src/jvmMain/.../desktop/ui/deck/DeckSidebar.kt`
+- Desktop LoginCard: `apps/desktopApp/src/jvmMain/.../desktop/ui/auth/LoginCard.kt`
+- SecureKeyStorage: `core/commons/src/commonMain/.../commons/keystorage/SecureKeyStorage.kt`
+- IAccount: `core/commons/src/commonMain/.../commons/model/IAccount.kt`
 - NIP-46 relay isolation: `docs/plans/2026-03-05-fix-nip46-relay-isolation-and-init-plan.md`
 - Workspace persistence pattern: `docs/plans/2026-04-17-feat-workspaces-v1c-plan.md`
 - Cache state extraction pattern: `docs/plans/2026-03-24-feat-weakref-cache-state-extraction-plan.md`

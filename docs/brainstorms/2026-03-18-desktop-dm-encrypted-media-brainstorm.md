@@ -55,11 +55,11 @@ Receive GiftWrap → unwrap → ChatMessageEncryptedFileHeaderEvent
 | AESGCM cipher | `quartz/utils/ciphers/AESGCM.kt` | Reuse as-is |
 | ChatMessageEncryptedFileHeaderEvent | `quartz/nip17Dm/files/` | Reuse as-is |
 | NIP17Factory (GiftWrap) | `quartz/nip17Dm/NIP17Factory.kt` | Reuse as-is |
-| EncryptedMediaService | `desktopApp/service/media/EncryptedMediaService.kt` | Extend for UI integration |
-| DesktopUploadOrchestrator | `desktopApp/service/upload/DesktopUploadOrchestrator.kt` | Add `uploadEncrypted()` |
-| ChatPane | `desktopApp/ui/chats/ChatPane.kt` | Add attach button, thumbnails, drag-drop |
-| ChatMessageCompose | `commons/ui/chat/ChatMessageCompose.kt` | Add encrypted media display |
-| Android ChatFileUploader | `amethyst/chats/privateDM/send/upload/` | Reference pattern |
+| EncryptedMediaService | `apps/desktopApp/service/media/EncryptedMediaService.kt` | Extend for UI integration |
+| DesktopUploadOrchestrator | `apps/desktopApp/service/upload/DesktopUploadOrchestrator.kt` | Add `uploadEncrypted()` |
+| ChatPane | `apps/desktopApp/ui/chats/ChatPane.kt` | Add attach button, thumbnails, drag-drop |
+| ChatMessageCompose | `core/commons/ui/chat/ChatMessageCompose.kt` | Add encrypted media display |
+| Android ChatFileUploader | `apps/amethyst/chats/privateDM/send/upload/` | Reference pattern |
 
 ## New Code Needed
 

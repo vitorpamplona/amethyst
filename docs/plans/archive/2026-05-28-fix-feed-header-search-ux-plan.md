@@ -167,10 +167,10 @@ fun SearchPill(
 
 | File | Action |
 |------|--------|
-| `desktopApp/.../ui/FeedScreen.kt` | Rewrite `FeedTabsHeader` — layout, card design, tab fix |
-| `desktopApp/.../ui/search/SearchPill.kt` | Add expanded state, inline BasicTextField, dropdown |
-| `desktopApp/.../ui/search/SearchSpotlight.kt` | Delete (replaced by inline expansion) |
-| `desktopApp/.../Main.kt` | Remove SearchSpotlight rendering, wire Cmd+F to feed search expansion |
+| `apps/desktopApp/.../ui/FeedScreen.kt` | Rewrite `FeedTabsHeader` — layout, card design, tab fix |
+| `apps/desktopApp/.../ui/search/SearchPill.kt` | Add expanded state, inline BasicTextField, dropdown |
+| `apps/desktopApp/.../ui/search/SearchSpotlight.kt` | Delete (replaced by inline expansion) |
+| `apps/desktopApp/.../Main.kt` | Remove SearchSpotlight rendering, wire Cmd+F to feed search expansion |
 
 ## Sources
 

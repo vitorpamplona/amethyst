@@ -9,7 +9,7 @@ its icon to that button. A direct Material import skips both, so on desktop that
 button is back to 48 dp and its icon to 24 dp.
 
 Scans commonsUI and desktopApp sources. The wrappers themselves import Material's
-under an alias and are exempt. Android-only (`amethyst/`) and iOS code keep
+under an alias and are exempt. Android-only (`apps/amethyst/`) and iOS code keep
 Material's sizes and are not scanned.
 
 Run by hand, or from the git pre-push hook and CI. Exits 0 when clean, 2 with a
@@ -20,13 +20,13 @@ import glob
 import re
 import sys
 
-ROOTS = ("commonsUI/src/**/*.kt", "desktopApp/src/**/*.kt")
+ROOTS = ("core/commonsUI/src/**/*.kt", "apps/desktopApp/src/**/*.kt")
 IMPORT = re.compile(r"^import androidx\.compose\.material3\.(IconButton|Icon)(?:\s+as\s+\w+)?\s*$", re.M)
 WRAPPERS = {
-    "IconButton": "commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/components/IconButton.kt",
+    "IconButton": "core/commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/components/IconButton.kt",
     "Icon": (
-        "commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/icons/symbols/Icon.kt",
-        "commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/icons/symbols/AmethystIconsFont.kt",
+        "core/commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/icons/symbols/Icon.kt",
+        "core/commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/icons/symbols/AmethystIconsFont.kt",
     ),
 }
 REPLACEMENT = {

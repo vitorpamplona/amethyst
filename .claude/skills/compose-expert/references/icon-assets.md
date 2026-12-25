@@ -6,7 +6,7 @@ into `amethyst_icons.ttf` and draw through `AmethystIconGlyph`; Material icons a
 
 ## Files
 
-Under `avatarsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/robohash/` (the
+Under `core/avatarsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/robohash/` (the
 `:avatarsUI` module, which `:commonsUI` exposes with `api`):
 
 - `RobohashAssembler.kt`: `class RobohashAssembler` with `build(msg, isLightTheme): ImageVector`,
@@ -29,7 +29,7 @@ Under `avatarsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/roboha
 
 ## Composables
 
-In `commonsUI/.../commons/ui/components/`:
+In `core/commonsUI/.../commons/ui/components/`:
 
 - `RobohashImage(robot, modifier, contentDescription, loadRobohash)` and an overload with
   `alignment`, `contentScale`, `colorFilter`. When `loadRobohash` is false it draws the
@@ -40,5 +40,5 @@ In `commonsUI/.../commons/ui/components/`:
   (`UserAvatar.kt`), which reads the display settings and draws through a platform
   `expect fun AvatarImage`.
 
-Benchmarks: `benchmark/src/androidTest/java/com/vitorpamplona/amethyst/benchmark/RobohashBenchmark.kt`
+Benchmarks: `bench/benchmark/src/androidTest/java/com/vitorpamplona/amethyst/benchmark/RobohashBenchmark.kt`
 and `RobohashPartsBenchmark.kt`.

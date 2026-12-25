@@ -1,6 +1,6 @@
 # NIP-XX — Interactive Audio Rooms Join Protocol
 
-> **Status:** shipped — Audio-rooms join protocol (moq-lite Lite-03) implemented in :nestsClient; draft spec mirrored in nestsClient/specs/.
+> **Status:** shipped — Audio-rooms join protocol (moq-lite Lite-03) implemented in :nestsClient; draft spec mirrored in clients/nestsClient/specs/.
 > _Audited 2026-06-30._
 
 
@@ -9,7 +9,7 @@
 > **Revision 2026-04-26.** Replaces the IETF MoQ-transport / `GET <service>/<room-d-tag>`
 > sketch from the original draft. The wire described here matches the
 > `nostrnests/nests` + `kixelated/moq` reference deployment running in
-> production today, and is what `amethyst/nestsClient` implements.
+> production today, and is what `apps/amethyst/nestsClient` implements.
 > See "Reconciliation with previous spec drafts" near the bottom.
 
 ## Abstract
@@ -377,7 +377,7 @@ A client claiming this NIP MUST:
 ## Reference implementation
 
 A compliant Kotlin/Android reference client ships in
-[`amethyst/nestsClient`](../..). The reference server is the
+[`apps/amethyst/nestsClient`](../..). The reference server is the
 nostrnests stack:
 [`nostrnests/nests`](https://github.com/nostrnests/nests) (auth
 sidecar) +

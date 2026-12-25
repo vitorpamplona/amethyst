@@ -32,7 +32,7 @@ Per brainstorm: subscription `since` tuning and hydration window changes are exp
 
 ## Proposed Solution
 
-A reusable Compose Multiplatform composable + state holder in `commons/`, integrated into Desktop `FeedScreen`. Three components:
+A reusable Compose Multiplatform composable + state holder in `core/commons/`, integrated into Desktop `FeedScreen`. Three components:
 
 1. **`NewPostsChip`** — a stateless visual pill (`Surface(shape = RoundedCornerShape(999.dp))`) wrapped in `AnimatedVisibility` with vertical slide-in/slide-out + fade.
 2. **`rememberNewPostsChipState(feedContentState, listState)`** — derives chip visibility by observing the feed's top-item id and the `LazyListState`. Exposes `visible: State<Boolean>` and `dismiss()`.
@@ -71,7 +71,7 @@ Predicate matches the inverse of `StickToTopOnPrepend`'s "at top" check (`WatchS
 
 - **Reuse, don't reinvent.** The chip subscribes to `FeedContentState.feedContent` (existing) and `LazyListState` (existing). No new reactive infrastructure.
 - **No changes to `FeedContentState`.** Top-item tracking lives in the state holder, not on ContentState — keeps ContentState focused on data.
-- **Common module placement.** Composable lives in `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/feeds/NewPostsChip.kt`. Android can adopt it later — out of scope today.
+- **Common module placement.** Composable lives in `core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/feeds/NewPostsChip.kt`. Android can adopt it later — out of scope today.
 - **Each deck column gets its own independent chip** because each column has its own `viewModel = remember(feedMode, activeFeedId)` and its own `lazyListState` (`FeedScreen.kt:433, 654`).
 
 ### Performance implications
@@ -96,7 +96,7 @@ None. This is presentational.
 - **Interaction graph:** New events from relays → `DesktopRelaySubscriptionsCoordinator.consumeEvent` → 250ms bundler → `cacheEventStream.emitNewNotes` → `FeedViewModel` collector → `FeedContentState.updateFeedWith` → `feedContent` StateFlow emits new `LoadedFeedState`. **Chip state holder observes the StateFlow** and re-evaluates visibility predicate. Existing `StickToTopOnPrepend` continues to observe `scrollToTop` counter unchanged.
 - **Error propagation:** None — chip only renders when `FeedState.Loaded`. `FeedState.FeedError` / `Loading` / `Empty` → chip hidden.
 - **State lifecycle:** Chip state is `remember`ed inside `FeedScreen`. When `feedMode` or `activeFeedId` changes, the parent composable's `remember(feedMode, activeFeedId)` causes ViewModel recreation, which resets ContentState, which resets chip state. Per-column scope verified — no cross-column leakage.
-- **API surface parity:** Composable is in `commons/` so Android could adopt later. Currently only Desktop wires it. Android continues to use existing `StickToTopOnPrepend` + bottom-nav dot pattern.
+- **API surface parity:** Composable is in `core/commons/` so Android could adopt later. Currently only Desktop wires it. Android continues to use existing `StickToTopOnPrepend` + bottom-nav dot pattern.
 - **Integration test scenarios:**
   1. Cold launch with stale cache: chip should appear when fresh events arrive after subscription EOSE, only if user has scrolled below position 0.
   2. User scrolls down → events arrive → chip appears → user scrolls back to top manually → chip disappears.
@@ -142,21 +142,21 @@ None. This is presentational.
 ### File-level changes
 
 ```
-commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/feeds/
+core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/feeds/
 ├── NewPostsChip.kt               # NEW — stateless visual composable
 └── NewPostsChipState.kt          # NEW — state holder + rememberNewPostsChipState()
 
-commons/src/jvmTest/kotlin/com/vitorpamplona/amethyst/commons/ui/feeds/
+core/commons/src/jvmTest/kotlin/com/vitorpamplona/amethyst/commons/ui/feeds/
 └── NewPostsChipStateTest.kt      # NEW — unit tests for visibility predicate
 
-desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/
+apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/
 └── FeedScreen.kt                 # MODIFY — wire chip into outer Box
 ```
 
 ### Step 1 — `NewPostsChipState.kt`
 
 ```kotlin
-// commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/feeds/NewPostsChipState.kt
+// core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/feeds/NewPostsChipState.kt
 
 class NewPostsChipState internal constructor(
     private val lastSeenTopId: MutableState<String?>,
@@ -226,7 +226,7 @@ fun rememberNewPostsChipState(
 ### Step 2 — `NewPostsChip.kt`
 
 ```kotlin
-// commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/feeds/NewPostsChip.kt
+// core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/feeds/NewPostsChip.kt
 
 @Composable
 fun NewPostsChip(
@@ -330,7 +330,7 @@ Box(modifier = Modifier.fillMaxSize()) {
 
 ### Step 4 — Test plan
 
-**Unit test** (`commons/src/jvmTest/kotlin/.../NewPostsChipStateTest.kt`):
+**Unit test** (`core/commons/src/jvmTest/kotlin/.../NewPostsChipStateTest.kt`):
 
 Extract the pure predicate into a testable helper:
 
@@ -390,12 +390,12 @@ Cases to cover:
 
 ### Internal references
 
-- `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/feeds/FeedContentState.kt:44-231` — feed state holder, `scrollToTop` counter, `updateFeedWith` entry point
-- `amethyst/src/main/java/com/vitorpamplona/amethyst/ui/feeds/WatchScrollToTop.kt:45-52,141,145` — existing scroll-to-top pattern and "at top" predicate to mirror
-- `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/FeedScreen.kt:604,610-614,654,683,770` — outer `Box`, animated `headerSpacerHeight`, `lazyListState` creation, `LazyColumn`, `FeedTabsHeader`
-- `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/deck/DeckColumnContainer.kt:117-202,234-318` — per-column FeedScreen instances confirm per-column chip scope
-- `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/search/SearchPill.kt:48-78` — existing pill pattern (`Surface(shape = RoundedCornerShape(999.dp), color = surfaceContainerHigh, height = 36.dp)`) — reuse the visual conventions
-- `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/icons/symbols/MaterialSymbols.kt:36` — `ArrowUpward = MaterialSymbol("")` (already in subset font)
+- `core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/feeds/FeedContentState.kt:44-231` — feed state holder, `scrollToTop` counter, `updateFeedWith` entry point
+- `apps/amethyst/src/main/java/com/vitorpamplona/amethyst/ui/feeds/WatchScrollToTop.kt:45-52,141,145` — existing scroll-to-top pattern and "at top" predicate to mirror
+- `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/FeedScreen.kt:604,610-614,654,683,770` — outer `Box`, animated `headerSpacerHeight`, `lazyListState` creation, `LazyColumn`, `FeedTabsHeader`
+- `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/deck/DeckColumnContainer.kt:117-202,234-318` — per-column FeedScreen instances confirm per-column chip scope
+- `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/search/SearchPill.kt:48-78` — existing pill pattern (`Surface(shape = RoundedCornerShape(999.dp), color = surfaceContainerHigh, height = 36.dp)`) — reuse the visual conventions
+- `core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/icons/symbols/MaterialSymbols.kt:36` — `ArrowUpward = MaterialSymbol("")` (already in subset font)
 
 ### External references
 

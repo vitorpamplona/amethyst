@@ -1,13 +1,13 @@
 ---
 name: compose-expert
-description: Shared Compose UI in `commonsUI/`: screens, components, the nav shell (`ScreenLayoutSpec`, `AppShellLayout`, Navigation 3 back stacks), component catalog, `RichTextParser`, Compose API/perf review. Use when writing or reviewing shared UI.
+description: Shared Compose UI in `core/commonsUI/`: screens, components, the nav shell (`ScreenLayoutSpec`, `AppShellLayout`, Navigation 3 back stacks), component catalog, `RichTextParser`, Compose API/perf review. Use when writing or reviewing shared UI.
 ---
 
 # compose-expert
 
 Where shared Compose UI lives in Amethyst and the house rules for it. What goes in
 `commons` vs `commonsUI` vs a platform shim is in `AGENTS.md` ("Where code goes") and
-`commonsUI/ARCHITECTURE.md`; this skill does not repeat it.
+`core/commonsUI/ARCHITECTURE.md`; this skill does not repeat it.
 
 Delegate: Activity / manifest / flavors -> `android-expert`; Window, tray, menu bar ->
 `desktop-expert`; source-set placement, expect/actual, extracting an Android composable ->
@@ -17,7 +17,7 @@ scopes -> `kotlin-coroutines`.
 ## Where things live
 
 All paths below are under
-`commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/`.
+`core/commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/`.
 
 | What | Where |
 |------|-------|
@@ -31,10 +31,10 @@ All paths below are under
 | Platform ports for UI | `ui/platform/AppPlatform.kt` (`LocalAppPlatform`), `ui/components/PlatformPermission.kt` |
 | Icons | `icons/` (Amethyst glyph font) and `icons/symbols/` (`MaterialSymbols`, `AmethystIcons`) |
 | Robohash avatars | `robohash/` in the `:avatarsUI` module (`CachedRobohash`, `RobohashAssembler`, `parts/`) |
-| Strings | `commonsUI/src/commonMain/composeResources/values/strings.xml` -> `Res.string.*` (rules: `AGENTS.md` "Strings") |
+| Strings | `core/commonsUI/src/commonMain/composeResources/values/strings.xml` -> `Res.string.*` (rules: `AGENTS.md` "Strings") |
 
 The Android app's `AmethystTheme` wrapper is still in
-`amethyst/src/main/java/com/vitorpamplona/amethyst/ui/theme/Theme.kt`; the palettes it
+`apps/amethyst/src/main/java/com/vitorpamplona/amethyst/ui/theme/Theme.kt`; the palettes it
 applies are shared.
 
 ## The shell and window tiers
@@ -55,7 +55,7 @@ One shell for every window and every platform, chosen by window size, not by pla
   `AppBottomBar` and `AppNavigationRail`. Everything right of the main screen is the dock
   (`ui/navigation/dock/`, `DockController`): built-in panels (`DockPanelSpec`) and any screen
   added as a column (`DockController.addColumn`), with no column limit (it scrolls). There is no
-  separate deck. Plan: `commonsUI/plans/2026-12-09-one-dock.md`.
+  separate deck. Plan: `core/commonsUI/plans/2026-12-09-one-dock.md`.
 
 ## Navigation 3
 
@@ -63,7 +63,7 @@ The app owns its back stack as snapshot state; `NavDisplay` only renders it. No
 `NavController`, no graph. Full rules in `references/navigation.md`.
 
 - Routes: `@Serializable sealed class Route` in
-  `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/model/navigation/Routes.kt`.
+  `core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/model/navigation/Routes.kt`.
   The back stack is saved through kotlinx-serialization, so every route argument must be
   serializable.
 - `NavBackStacks` (same package) holds the window's `NavModel`: `StackModel` (`stack`, never
@@ -75,7 +75,7 @@ The app owns its back stack as snapshot state; `NavDisplay` only renders it. No
 - Register a screen once with a builder from `ui/navigation/host/NavDestinations.kt`. Shared
   screens go in `NavDestinations.sharedDestinations` (`ui/navigation/host/SharedDestinations.kt`);
   Android-only ones in `androidDestinations` in
-  `amethyst/src/main/java/com/vitorpamplona/amethyst/ui/navigation/AppNavigation.kt`. The builder
+  `apps/amethyst/src/main/java/com/vitorpamplona/amethyst/ui/navigation/AppNavigation.kt`. The builder
   picks the motion and the reading-column cap:
 
 ```kotlin
@@ -96,7 +96,7 @@ A route nobody registered fails the first time it is opened (the desktop install
   `R.string`. Import `com.vitorpamplona.amethyst.commons.resources.Res` **and** the per-key
   accessor (`…commons.resources.my_key`: each key is a generated extension property). Read it
   with `stringRes(Res.string.x)` / `pluralStringRes(Res.plurals.x, n, …)` in composition (the
-  app's `ui.stringRes` overloads delegate to `commons/ui/StringRes.kt`). Outside composition
+  app's `ui.stringRes` overloads delegate to `core/commons/ui/StringRes.kt`). Outside composition
   there is no blocking accessor: `loadStringRes(…)` from a coroutine, or resolve the label in
   composition and pass a `String` down; never a `runBlocking` bridge. Hold a reference as
   `StringResource` / `PluralStringResource`, not a `@StringRes Int`; default label parameters
@@ -140,14 +140,14 @@ For slot parameters, `modifier` placement, and the other API-shape checks, use
 Feed jank in this app has been measured as GC-bound and RenderThread-bound, with composition a
 small share of frame time. Stability annotations, `derivedStateOf` and deferred reads only help
 when a trace shows composition is the cost. Profile a release-like build (the `benchmark`
-build type in `amethyst/build.gradle.kts` is minified and profileable) before you apply them, and
+build type in `apps/amethyst/build.gradle.kts` is minified and profileable) before you apply them, and
 measure again afterwards.
 
 Compose compiler reports are configured only for `:amethyst` (`composeCompiler { reportsDestination
-... }` near line 551 of `amethyst/build.gradle.kts`, written to `amethyst/build/compose_compiler/`).
+... }` near line 551 of `apps/amethyst/build.gradle.kts`, written to `apps/amethyst/build/compose_compiler/`).
 They cover only composables compiled in that module. Shared composables are compiled in
 `:commonsUI`, which has no such block. To inspect their skippability, add the block to
-`commonsUI/build.gradle.kts` temporarily, and don't commit it.
+`core/commonsUI/build.gradle.kts` temporarily, and don't commit it.
 
 ## See it running
 

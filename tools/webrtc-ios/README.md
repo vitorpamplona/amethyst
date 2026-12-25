@@ -1,6 +1,6 @@
 # WebRTC for iOS
 
-The iOS app's calls (`iosApp/src/iosWebRtcMain`) run on Google's WebRTC, prebuilt for iOS. It is
+The iOS app's calls (`apps/iosApp/src/iosWebRtcMain`) run on Google's WebRTC, prebuilt for iOS. It is
 downloaded, not built and not committed: `fetch-webrtc-ios.sh` fetches the pinned release, checks
 its SHA-256 and unpacks `WebRTC.xcframework` into `out/` (git ignores it).
 
@@ -17,7 +17,7 @@ library Android uses) was not taken: its repository carries a proprietary Stream
 license agreement, not a permissive license.
 
 Who runs the script: `:iosApp:fetchWebRtcIos` (the `webrtc` cinterop depends on it, Mac only),
-XcodeGen's `preGenCommand` in `iosApp/xcode/project.yml`, and CI's `build-ios-app` job.
+XcodeGen's `preGenCommand` in `apps/iosApp/xcode/project.yml`, and CI's `build-ios-app` job.
 
 To move to a newer release, change `VERSION`, `URL` and `SHA256` in the script together, taking
 the checksum from that release's `Package.swift` and checking it against the downloaded file.

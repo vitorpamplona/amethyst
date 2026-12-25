@@ -2,8 +2,8 @@
 
 Thanks for your interest in improving Amethyst. This document captures the
 expectations, conventions, and review rules for code, documentation, and
-translation contributions across all modules in this repository (`amethyst/`,
-`desktopApp/`, `commons/`, `commonsUI/`, `cli/`, `nestsClient/`). The Quartz library has its own
+translation contributions across all modules in this repository (`apps/amethyst/`,
+`apps/desktopApp/`, `core/commons/`, `core/commonsUI/`, `apps/cli/`, `clients/nestsClient/`). The Quartz library has its own
 repo and its own contributing rules: [vitorpamplona/quartz](https://github.com/vitorpamplona/quartz).
 
 By contributing, you agree to license your work under the MIT license. Any
@@ -66,8 +66,8 @@ description must include proof that you actually ran the change:
 - **Code/logic changes:** paste the test output, CLI command, or log lines
   that show the new path executing. CI green is necessary but not
   sufficient.
-- **UI changes** (`amethyst/`, `desktopApp/`, or `@Composable` code in
-  `commons/`): attach screenshots or a short recording from a real device or
+- **UI changes** (`apps/amethyst/`, `apps/desktopApp/`, or `@Composable` code in
+  `core/commons/`): attach screenshots or a short recording from a real device or
   emulator. See the PR template for the exact checklist (light + dark,
   device / OS info, empty / loading / error states).
 - **Build / Gradle / packaging changes:** paste the `./gradlew` command and
@@ -162,14 +162,14 @@ Modules:
 
 - Quartz — Nostr KMP library (protocol, crypto, models), in its own repo
   ([vitorpamplona/quartz](https://github.com/vitorpamplona/quartz)) and on Maven Central. **No UI.**
-- `commons/` — Shared headless layer: models, ViewModels, flows, relay client. **No Compose UI** (the CLI depends on it).
-- `commonsUI/` — Shared Compose Multiplatform UI, icons, theme, Compose resources, on top of `commons`.
-- `nestsClient/` — Audio-rooms client (NIP-53) built on quic-kmp and
+- `core/commons/` — Shared headless layer: models, ViewModels, flows, relay client. **No Compose UI** (the CLI depends on it).
+- `core/commonsUI/` — Shared Compose Multiplatform UI, icons, theme, Compose resources, on top of `commons`.
+- `clients/nestsClient/` — Audio-rooms client (NIP-53) built on quic-kmp and
   quartz. The pure-Kotlin QUIC v1 + HTTP/3 + WebTransport stack lives in
   its own repo, [quic-kmp](https://github.com/vitorpamplona/quic-kmp), and comes from Maven Central.
-- `amethyst/` — Android app: Activity, layouts, navigation.
-- `desktopApp/` — Desktop JVM app: Window, sidebar, keyboard shortcuts.
-- `cli/` — `amy`, a non-interactive JVM CLI over `quartz` + `commons`.
+- `apps/amethyst/` — Android app: Activity, layouts, navigation.
+- `apps/desktopApp/` — Desktop JVM app: Window, sidebar, keyboard shortcuts.
+- `apps/cli/` — `amy`, a non-interactive JVM CLI over `quartz` + `commons`.
 
 Per-module design docs live in `<module>/plans/YYYY-MM-DD-<slug>.md`. The
 global `docs/plans/` folder is frozen.
@@ -181,27 +181,27 @@ of PR churn. Place new code by purpose:
 | What you're adding | Goes in |
 |---|---|
 | Nostr event types, NIPs, tags, signing, crypto, Bech32 | [quartz](https://github.com/vitorpamplona/quartz) (its own repo) |
-| Shared ViewModels, StateFlows, relay subscriptions | `commons/commonMain/viewmodels/` or `commons/commonMain/` |
-| Shared Composables, icons, theme | `commonsUI/commonMain/` (same packages as `commons`) |
-| Android-only screen, navigation, system integration | `amethyst/` |
-| Desktop-only window, sidebar, menu bar, shortcut | `desktopApp/` |
-| `amy <verb>` subcommand (thin assembly only) | `cli/src/main/kotlin/.../cli/` |
+| Shared ViewModels, StateFlows, relay subscriptions | `core/commons/commonMain/viewmodels/` or `core/commons/commonMain/` |
+| Shared Composables, icons, theme | `core/commonsUI/commonMain/` (same packages as `commons`) |
+| Android-only screen, navigation, system integration | `apps/amethyst/` |
+| Desktop-only window, sidebar, menu bar, shortcut | `apps/desktopApp/` |
+| `amy <verb>` subcommand (thin assembly only) | `apps/cli/src/main/kotlin/.../cli/` |
 | Hashes, ciphers, KDFs, curves, secure random | [crypto-kmp](https://github.com/vitorpamplona/crypto-kmp) (its own repo) |
 | The RFC 9420 MLS engine | [mls-kmp](https://github.com/vitorpamplona/mls-kmp) (its own repo) |
 | Marmot group logic that needs MLS state, `MarmotManager`, the QUIC agent-stream transport | [marmot-kmp](https://github.com/vitorpamplona/marmot-kmp) (its own repo; Marmot's event classes are in Quartz) |
 | cordn group logic, `CordnGroupManager`, the coordinator client | [cordn-kmp](https://github.com/vitorpamplona/cordn-kmp) (its own repo) |
-| Encrypted-at-rest store implementations, account wiring for Marmot/cordn | `commons/` |
+| Encrypted-at-rest store implementations, account wiring for Marmot/cordn | `core/commons/` |
 | QUIC / HTTP/3 / WebTransport protocol code | [quic-kmp](https://github.com/vitorpamplona/quic-kmp) (its own repo) |
-| MoQ session / audio-room logic | `nestsClient/` |
+| MoQ session / audio-room logic | `clients/nestsClient/` |
 
 Hard rules:
 
 - Quartz has **no UI**.
-- `cli/` has **no Nostr protocol or business logic** — it's a thin assembly
+- `apps/cli/` has **no Nostr protocol or business logic** — it's a thin assembly
   layer over `quartz` + `commons`. If your CLI command needs new behavior,
-  extract it into `commons/` first.
-- ViewModels belong in `commons/commonMain/`; shared composables in
-  `commonsUI/commonMain/`. Only screens (the Composable that wires layout +
+  extract it into `core/commons/` first.
+- ViewModels belong in `core/commons/commonMain/`; shared composables in
+  `core/commonsUI/commonMain/`. Only screens (the Composable that wires layout +
   navigation) stay in the platform module.
 - For platform-specific behavior in a shared file, use `expect`/`actual`.
 
@@ -243,7 +243,7 @@ Add tests when:
   after.
 - You add new protocol code in quartz — Nostr event parsing, NIP
   implementations, and crypto paths should have unit coverage there.
-- You add anything to `commons/` with non-trivial state transitions.
+- You add anything to `core/commons/` with non-trivial state transitions.
 
 UI changes don't need automated UI tests, but they do need the screenshots
 described in the proof-of-testing section.
@@ -267,20 +267,20 @@ naming suites) on your branch.
 If your change touches a covered area, check the last nightly run on `main` and either run
 the relevant suite locally or start the workflow on your branch, and paste the result into
 the PR description. Reviewers may ask if you didn't. The nightly's suites, their pins and how
-to add one live in `tools/interop-ci/` (see [`cli/tests/README.md`](cli/tests/README.md),
+to add one live in `tools/interop-ci/` (see [`apps/cli/tests/README.md`](apps/cli/tests/README.md),
 "Nightly CI").
 
 | Suite | Path | What it covers | When you must run it | Nightly |
 |---|---|---|---|---|
-| **Marmot / MLS (White Noise)** | `cli/tests/marmot/` | Marmot MLS groups: KeyPackage publish, group create/invite/remove, admin promote/demote, leave, replay, KP rotation, agent-stream previews — Amethyst (or `amy`) ↔ MDK's `wn`/`wnd` Rust reference | A marmot-kmp or mls-kmp version bump, Marmot wiring in `commons/`, or the Marmot UI / group-chat flow | pinned MDK + MDK `master` |
-| **cordn** | `cli/tests/cordn/` | `amy` against the reference coordinator (`tier-b.sh`), against the reference client in one group (`interop-client.sh`), and a device handoff (`migrate.sh`), over a local geode relay. The coordinator image has no license: pull it by hand | A cordn-kmp or mls-kmp version bump, or cordn wiring in `commons/` (`CordnRuntime`, the file stores, `CordnMigration`) | no: the reference coordinator is unlicensed |
-| **NIP-17 DMs (amy ↔ amy)** | `cli/tests/dm/` | Text + file DM round-trip, strict kind:10050, `--allow-fallback` NIP-65 chain, `dm list --since` window slide | Changes to DM, gift-wrap (NIP-59), or NIP-17 code paths in `quartz/` or `commons/` | yes |
-| **Concord (Armada)** | `cli/tests/concord/armada-interop.sh` | Communities, Direct Invites and links, messages, Roles v2 and legacy roles, kicks / bans / Refounding, private channels, pins, timers — `amy` ↔ Armada (soapbox.pub, AGPL, fetched as a separate program, never vendored) | Concord code in `quartz/` or `commons/` | pinned Armada + Armada `main` |
-| **Buzz relay** | `cli/tests/buzz/buzz-relay-interop.sh` | `amy`'s NIP-29 + Buzz verbs (AUTH, channels, roles, DMs, jobs, pins, invites) against upstream `buzz-relay` on Postgres / Redis / MinIO (Docker) | NIP-29 or Buzz code in `quartz/`, `commons/` or the `amy relaygroup` / `buzz` verbs | pinned Buzz + Buzz `main` |
-| **NIP-29 (amy ↔ geode)** | `cli/tests/relaygroup/relaygroup-headless.sh` | `amy relaygroup` create / message / join / list / browse against geode | NIP-29 client code | yes |
-| **Audio rooms (manual)** | `cli/tests/nests/` | 47-test manual harness: Amethyst Android ↔ nostrnests.com reference web client. Host/listener flows, hand-raise, role promotion, kicks, schedule, reconnect, JWT refresh, PIP | Changes to NIP-53 audio rooms (`amethyst/` UI) or `nestsClient/` that affect host/listener UX | no: manual |
-| **MoQ-lite hang-tier** | `nestsClient/tests/hang-interop/` | Rust `hang-listen` / `hang-publish` ↔ Amethyst Kotlin through a real `moq-relay` 0.10.x subprocess. Wire-byte capture, FFT-on-PCM, mute / hot-swap / packet-loss / late-join / 60s broadcast / multi-listener fan-out | Changes to `nestsClient/.../moq/lite/`, `nestsClient/.../audio/`, `MoqLite*Speaker.kt` / `*Listener.kt`, `ReconnectingNests*.kt`, or `quartz/.../nip53` | no |
-| **MoQ-lite browser-tier** | `nestsClient/tests/browser-interop/` | Headless Chromium with `@moq/lite` + `@moq/hang` via Playwright ↔ Amethyst Kotlin (forward + reverse). WebCodecs encode/decode, ALPN negotiation, browser-side reconnect | Same as hang-tier, plus any quic-kmp version bump (WebTransport, packet header protection, key updates, stream demux) | no |
+| **Marmot / MLS (White Noise)** | `apps/cli/tests/marmot/` | Marmot MLS groups: KeyPackage publish, group create/invite/remove, admin promote/demote, leave, replay, KP rotation, agent-stream previews — Amethyst (or `amy`) ↔ MDK's `wn`/`wnd` Rust reference | A marmot-kmp or mls-kmp version bump, Marmot wiring in `core/commons/`, or the Marmot UI / group-chat flow | pinned MDK + MDK `master` |
+| **cordn** | `apps/cli/tests/cordn/` | `amy` against the reference coordinator (`tier-b.sh`), against the reference client in one group (`interop-client.sh`), and a device handoff (`migrate.sh`), over a local geode relay. The coordinator image has no license: pull it by hand | A cordn-kmp or mls-kmp version bump, or cordn wiring in `core/commons/` (`CordnRuntime`, the file stores, `CordnMigration`) | no: the reference coordinator is unlicensed |
+| **NIP-17 DMs (amy ↔ amy)** | `apps/cli/tests/dm/` | Text + file DM round-trip, strict kind:10050, `--allow-fallback` NIP-65 chain, `dm list --since` window slide | Changes to DM, gift-wrap (NIP-59), or NIP-17 code paths in `quartz/` or `core/commons/` | yes |
+| **Concord (Armada)** | `apps/cli/tests/concord/armada-interop.sh` | Communities, Direct Invites and links, messages, Roles v2 and legacy roles, kicks / bans / Refounding, private channels, pins, timers — `amy` ↔ Armada (soapbox.pub, AGPL, fetched as a separate program, never vendored) | Concord code in `quartz/` or `core/commons/` | pinned Armada + Armada `main` |
+| **Buzz relay** | `apps/cli/tests/buzz/buzz-relay-interop.sh` | `amy`'s NIP-29 + Buzz verbs (AUTH, channels, roles, DMs, jobs, pins, invites) against upstream `buzz-relay` on Postgres / Redis / MinIO (Docker) | NIP-29 or Buzz code in `quartz/`, `core/commons/` or the `amy relaygroup` / `buzz` verbs | pinned Buzz + Buzz `main` |
+| **NIP-29 (amy ↔ geode)** | `apps/cli/tests/relaygroup/relaygroup-headless.sh` | `amy relaygroup` create / message / join / list / browse against geode | NIP-29 client code | yes |
+| **Audio rooms (manual)** | `apps/cli/tests/nests/` | 47-test manual harness: Amethyst Android ↔ nostrnests.com reference web client. Host/listener flows, hand-raise, role promotion, kicks, schedule, reconnect, JWT refresh, PIP | Changes to NIP-53 audio rooms (`apps/amethyst/` UI) or `clients/nestsClient/` that affect host/listener UX | no: manual |
+| **MoQ-lite hang-tier** | `clients/nestsClient/tests/hang-interop/` | Rust `hang-listen` / `hang-publish` ↔ Amethyst Kotlin through a real `moq-relay` 0.10.x subprocess. Wire-byte capture, FFT-on-PCM, mute / hot-swap / packet-loss / late-join / 60s broadcast / multi-listener fan-out | Changes to `clients/nestsClient/.../moq/lite/`, `clients/nestsClient/.../audio/`, `MoqLite*Speaker.kt` / `*Listener.kt`, `ReconnectingNests*.kt`, or `quartz/.../nip53` | no |
+| **MoQ-lite browser-tier** | `clients/nestsClient/tests/browser-interop/` | Headless Chromium with `@moq/lite` + `@moq/hang` via Playwright ↔ Amethyst Kotlin (forward + reverse). WebCodecs encode/decode, ALPN negotiation, browser-side reconnect | Same as hang-tier, plus any quic-kmp version bump (WebTransport, packet header protection, key updates, stream demux) | no |
 
 ### Running them
 
@@ -292,7 +292,7 @@ front:
   ~10–13 min per tier; cached runs ~3–7 min.
 - **The QUIC interop-runner matrix** moved with the QUIC stack to
   [quic-kmp](https://github.com/vitorpamplona/quic-kmp) (`quic/interop/` there).
-- **CLI suites** ([`cli/tests/README.md`](cli/tests/README.md)): every
+- **CLI suites** ([`apps/cli/tests/README.md`](apps/cli/tests/README.md)): every
   relay-backed suite boots the embedded `amy serve` relay (geode) — no
   external relay binary except Buzz's; the Marmot and Buzz suites additionally
   need `cargo` (MDK's `wn`/`wnd`, `buzz-relay`). The interactive Marmot variant prompts a human to
@@ -333,8 +333,8 @@ window.
 ## Translations
 
 - Submit translations as pull requests to
-  `commonsUI/src/commonMain/composeResources/values-<language>/strings.xml`
-  (nearly every string) or `amethyst/src/main/res/values-<language>/strings.xml`
+  `core/commonsUI/src/commonMain/composeResources/values-<language>/strings.xml`
+  (nearly every string) or `apps/amethyst/src/main/res/values-<language>/strings.xml`
   (the few Android-only ones).
 - Translate the language's base folder (`values-es`, `values-pt`). A regional
   folder (`values-es-rES`) holds only what that region says differently;

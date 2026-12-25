@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Interop results -> feature x counterpart x direction matrix (markdown) and JUnit XML.
 
-Reads the per-scenario JSON lines cli/tests/lib.sh writes (one file per suite,
+Reads the per-scenario JSON lines apps/cli/tests/lib.sh writes (one file per suite,
 <results>/<channel>/<suite>.jsonl, with <suite>.meta.json beside it from
 tools/interop-ci/run-suite.sh) and the suite registry, tools/interop-ci/suites.json.
 

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_to_music_playlist_empty">Sinulla ei ole vielä omia soittolistoja. Käytä yllä olevaa kenttää luodaksesi sellaisen.</string>
+    <string name="add_to_music_playlist_manage_all">Hallitse kaikkia soittolistoja</string>
+    <string name="add_to_music_playlist_title">Lisää soittolistalle</string>
+    <string name="edit_music_playlist">Muokkaa soittolistaa</string>
+    <string name="music_playlist_collaborative">Yhteistyö</string>
+    <string name="music_playlist_collaborative_hint">Anna muiden lisätä kappaleita tähän soittolistaan.</string>
+    <string name="music_playlist_cover_upload_cta">Lataa kansikuva</string>
+    <string name="music_playlist_cover_upload_hint">Valitse neliönmuotoinen kuva tämän soittolistan kansitaiteeksi.</string>
+    <string name="music_playlist_create_action">Luo</string>
+    <string name="music_playlist_delete">Poista tämä soittolista</string>
+    <string name="music_playlist_delete_confirm">Julkaistaanko NIP-09-poisto tälle soittolistalle?</string>
+    <string name="music_playlist_description_label">Kuvaus (valinnainen)</string>
+    <string name="music_playlist_edit_action">Muokkaa soittolistaa</string>
+    <string name="music_playlist_loading_track">Ladataan kappaletta…</string>
+    <plurals name="music_playlist_more_tracks">
+        <item quantity="one">+%1$d kappale lisää</item>
+        <item quantity="other">+%1$d kappaletta lisää</item>
+    </plurals>
+    <string name="music_playlist_move_track_down">Siirrä kappale alaspäin</string>
+    <string name="music_playlist_move_track_up">Siirrä kappale ylöspäin</string>
+    <string name="music_playlist_new_title_placeholder">Soittolistan nimi</string>
+    <string name="music_playlist_no_tracks_hint">Ei kappaleita vielä. Lisää kappaleita kappaleen valikosta valitsemalla "Lisää soittolistalle".</string>
+    <string name="music_playlist_notes_label">Muistiinpanot (valinnainen)</string>
+    <string name="music_playlist_private">Yksityinen</string>
+    <string name="music_playlist_private_hint">Piilota tämä soittolista julkisesta profiilista.</string>
+    <string name="music_playlist_remove_track">Poista kappale soittolistalta</string>
+    <string name="music_playlist_title_label">Otsikko</string>
+    <plurals name="music_playlist_track_count">
+        <item quantity="one">%1$d kappale</item>
+        <item quantity="other">%1$d kappaletta</item>
+    </plurals>
+    <plurals name="music_playlist_track_count_short">
+        <item quantity="one">%1$d kappale</item>
+        <item quantity="other">%1$d kappaletta</item>
+    </plurals>
+    <string name="music_playlist_unknown_track">Tuntematon kappale</string>
+    <string name="music_playlist_untitled">(nimetön soittolista)</string>
+    <string name="music_playlist_uploading_banner">Ladataan kansikuvaa ja julkaistaan. Tämä jatkuu, vaikka poistuisit näytöltä.</string>
+    <string name="music_track_album_label">Albumi (valinnainen)</string>
+    <string name="music_track_artist_label">Artisti</string>
+    <string name="music_track_artist_placeholder">Artistin nimi</string>
+    <string name="music_track_audio_picked">Äänitiedosto valmis ladattavaksi</string>
+    <string name="music_track_audio_upload_cta">Lataa äänitiedosto</string>
+    <string name="music_track_audio_upload_hint">Valitse MP3, WAV tai FLAC. Se ladataan mediapalvelimellesi tallennuksen yhteydessä.</string>
+    <string name="music_track_cover_upload_cta">Lataa kansikuva</string>
+    <string name="music_track_cover_upload_hint">Valitse neliönmuotoinen kuva tämän kappaleen kansitaiteeksi.</string>
+    <string name="music_track_delete">Poista tämä kappale</string>
+    <string name="music_track_delete_confirm">Julkaistanko NIP-09-poisto tälle musiikkikappaleelle?</string>
+    <string name="music_track_description_label">Sanoitukset tai tekijätiedot (valinnainen)</string>
+    <string name="music_track_duration_label">Kesto sekunteina (valinnainen)</string>
+    <string name="music_track_title_label">Otsikko</string>
+    <string name="music_track_title_placeholder">Kappaleen otsikko</string>
+    <string name="music_track_uploading_banner">Ladataan kansikuvaa ja ääntä sekä julkaistaan. Tämä jatkuu, vaikka poistuisit näytöltä.</string>
+    <string name="new_music_playlist">Uusi soittolista</string>
+    <string name="new_music_track">Uusi musiikkikappale</string>
+    <plurals name="podcast_episode_count">
+        <item quantity="one">%1$d jakso</item>
+        <item quantity="other">%1$d jaksoa</item>
+    </plurals>
+    <string name="podcast_no_episodes">Jaksoja ei löytynyt vielä</string>
+</resources>

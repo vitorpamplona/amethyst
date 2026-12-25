@@ -1,6 +1,6 @@
 # LocalCache: the in-memory event store
 
-`commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/model/cache/`:
+`core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/model/cache/`:
 
 - `LocalCache.kt` — `object LocalCache : EventCache()`, the process-wide instance both app modules use.
 - `EventCache.kt` — all the logic (`open class EventCache : ILocalCache, ICacheProvider, Dao`).
@@ -33,7 +33,7 @@ quartz's `nostr-expert` skill).
 
 ```
 relay EVENT
-  └─ CacheClientConnector (commons/src/jvmAndroid/.../relayClient/) → cache.justConsume(event, relay, false)
+  └─ CacheClientConnector (core/commons/src/jvmAndroid/.../relayClient/) → cache.justConsume(event, relay, false)
        ├─ already deleted? → re-send the deletion to that relay, drop the event
        ├─ addressable and we hold a newer version? → re-send ours to that relay
        └─ justConsumeAndUpdateIndexes

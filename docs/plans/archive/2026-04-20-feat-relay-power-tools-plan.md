@@ -62,7 +62,7 @@ Dashboard-first build order (see brainstorm: Key Decisions). Dashboard establish
 
 ```
 New/Modified Files:
-├── desktopApp/src/jvmMain/.../
+├── apps/desktopApp/src/jvmMain/.../
 │   ├── network/
 │   │   ├── RelayStatus.kt              # UNCHANGED — connection state only
 │   │   ├── RelayConnectionManager.kt   # MODIFY: add relayMetrics flow, 1Hz snapshot
@@ -584,16 +584,16 @@ Default relay population per action type:
 
 ### Internal References
 
-- `RelayConnectionManager`: `desktopApp/.../network/RelayConnectionManager.kt`
-- `RelayStatus`: `desktopApp/.../network/RelayStatus.kt`
-- `DesktopHttpClient.currentClient()`: `desktopApp/.../network/DesktopHttpClient.kt:168`
-- `publish(event, relays)`: `desktopApp/.../network/RelayConnectionManager.kt` (already accepts relay set)
+- `RelayConnectionManager`: `apps/desktopApp/.../network/RelayConnectionManager.kt`
+- `RelayStatus`: `apps/desktopApp/.../network/RelayStatus.kt`
+- `DesktopHttpClient.currentClient()`: `apps/desktopApp/.../network/DesktopHttpClient.kt:168`
+- `publish(event, relays)`: `apps/desktopApp/.../network/RelayConnectionManager.kt` (already accepts relay set)
 - `Note.addRelay()`: relay source tracking already in cache consume methods
-- `RelayStatusCard`: `desktopApp/.../ui/relay/RelayStatusCard.kt`
-- `ComposeNoteDialog`: `desktopApp/.../ui/ComposeNoteDialog.kt`
-- `DeckColumnType`: `desktopApp/.../ui/deck/DeckColumnType.kt`
-- `AppDrawer`: `desktopApp/.../ui/deck/AppDrawer.kt`
-- `PinnedNavBarState`: `desktopApp/.../ui/deck/PinnedNavBarState.kt`
+- `RelayStatusCard`: `apps/desktopApp/.../ui/relay/RelayStatusCard.kt`
+- `ComposeNoteDialog`: `apps/desktopApp/.../ui/ComposeNoteDialog.kt`
+- `DeckColumnType`: `apps/desktopApp/.../ui/deck/DeckColumnType.kt`
+- `AppDrawer`: `apps/desktopApp/.../ui/deck/AppDrawer.kt`
+- `PinnedNavBarState`: `apps/desktopApp/.../ui/deck/PinnedNavBarState.kt`
 - `Nip11RelayInformation`: `quartz/.../nip11RelayInfo/Nip11RelayInformation.kt`
 - FeedScreen relay subscription strategy: `docs/brainstorms/2026-03-09-feedscreen-relay-subscription-strategy-brainstorm.md`
 

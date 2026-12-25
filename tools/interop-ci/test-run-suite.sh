@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # test-run-suite.sh — self-test of run-suite.sh's verdict and results_matrix.py's report,
-# against fake suites whose harness records results through the real cli/tests/lib.sh and
+# against fake suites whose harness records results through the real apps/cli/tests/lib.sh and
 # then ends one way or another. Offline, no Gradle, no amy: a stub stands in for the
 # launcher. Needs bash, jq and python3.
 #
@@ -19,11 +19,11 @@ T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT
 
 # A repo-shaped tree: the runner, the matrix, lib.sh, a stub amy and the fake suites.
-mkdir -p "$T/tools/interop-ci/suites" "$T/cli/tests" "$T/cli/build/install/amy/bin"
+mkdir -p "$T/tools/interop-ci/suites" "$T/apps/cli/tests" "$T/apps/cli/build/install/amy/bin"
 cp "$HERE/run-suite.sh" "$HERE/results_matrix.py" "$T/tools/interop-ci/"
-cp "$REPO_ROOT/cli/tests/lib.sh" "$T/cli/tests/"
-printf '#!/bin/sh\nexit 0\n' >"$T/cli/build/install/amy/bin/amy"
-chmod +x "$T/cli/build/install/amy/bin/amy"
+cp "$REPO_ROOT/apps/cli/tests/lib.sh" "$T/apps/cli/tests/"
+printf '#!/bin/sh\nexit 0\n' >"$T/apps/cli/build/install/amy/bin/amy"
+chmod +x "$T/apps/cli/build/install/amy/bin/amy"
 
 # fake_<how>: passes three scenarios, then ends as <how> says.
 #   ok        exits 0                  -> pass
@@ -48,11 +48,11 @@ for c in "${cases[@]}"; do
 # shellcheck shell=bash
 suite_resolve() { REF="-"; VERSION="test"; }
 suite_prepare() { :; }
-suite_run() { bash "\$REPO_ROOT/cli/tests/fake-harness.sh" $c; }
+suite_run() { bash "\$REPO_ROOT/apps/cli/tests/fake-harness.sh" $c; }
 EOF
 done
 
-cat >"$T/cli/tests/fake-harness.sh" <<'EOF'
+cat >"$T/apps/cli/tests/fake-harness.sh" <<'EOF'
 # The harness the fake suites run: lib.sh's record_result, then the ending asked for.
 how="$1"
 STATE_DIR="$(mktemp -d)"

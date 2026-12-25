@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <plurals name="podcast_episode_count">
-        <item quantity="one">%1$d அத்தியாயம்</item>
-        <item quantity="other">%1$d அத்தியாயங்கள்</item>
-    </plurals>
-    <string name="podcast_no_episodes">இன்னும் அத்தியாயங்கள் எதுவும் கிடைக்கவில்லை</string>
-</resources>

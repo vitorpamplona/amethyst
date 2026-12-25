@@ -39,13 +39,13 @@ jobs:
       - name: No raw bidi or zero-width characters in sources (write them as \uXXXX)
         run: tools/agent-hooks/unicode_controls_check.py
 
-      - name: The import cycle in commons / commonsUI does not grow (commons/plans/2026-12-12-split-commons-into-repos.md)
+      - name: The import cycle in commons / commonsUI does not grow (core/commons/plans/2026-12-12-split-commons-into-repos.md)
         run: tools/agent-hooks/package_cycle_check.py
 
       - name: commonsBase and every feature module are in the test and lint gates
         run: tools/agent-hooks/split_module_gates_check.py
 
-      - name: Icon fonts in step with commons/icons (Amethyst glyphs, Material Symbols subset)
+      - name: Icon fonts in step with core/commons/icons (Amethyst glyphs, Material Symbols subset)
         # fontTools pinned: the Amethyst outlines are compared point for point, and the committed font
         # was built with this version. A venv, since the runner's Python is externally managed.
         run: |
@@ -85,35 +85,22 @@ jobs:
             :commons:compileCommonMainKotlinMetadata \
             :commonsUI:compileCommonMainKotlinMetadata \
             :commonsUI:compileSkikoMainKotlinMetadata \
-            :commonsBase:verifyKmpPurity :avatars:verifyKmpPurity :avatarsUI:verifyKmpPurity :feature:chess:verifyKmpPurity :feature:chessUI:verifyKmpPurity :feature:workouts:verifyKmpPurity :feature:workoutsUI:verifyKmpPurity :feature:geocaches:verifyKmpPurity :feature:geocachesUI:verifyKmpPurity :feature:calendars:verifyKmpPurity :feature:calendarsUI:verifyKmpPurity :feature:marketplace:verifyKmpPurity :feature:marketplaceUI:verifyKmpPurity :feature:git:verifyKmpPurity :feature:gitUI:verifyKmpPurity :feature:music:verifyKmpPurity :feature:musicUI:verifyKmpPurity :feature:podcasts:verifyKmpPurity :feature:podcastsUI:verifyKmpPurity :feature:communities:verifyKmpPurity :feature:communitiesUI:verifyKmpPurity :feature:nests:verifyKmpPurity :feature:nestsUI:verifyKmpPurity :feature:buzz:verifyKmpPurity :feature:buzzUI:verifyKmpPurity :feature:drss:verifyKmpPurity :feature:drssUI:verifyKmpPurity \
+            :commonsBase:verifyKmpPurity :avatarsUI:verifyKmpPurity :features:chess:verifyKmpPurity :features:chessUI:verifyKmpPurity :features:activity:verifyKmpPurity :features:activityUI:verifyKmpPurity :features:groups:verifyKmpPurity :features:groupsUI:verifyKmpPurity :features:git:verifyKmpPurity :features:gitUI:verifyKmpPurity :features:audio:verifyKmpPurity :features:audioUI:verifyKmpPurity :features:nests:verifyKmpPurity :features:nestsUI:verifyKmpPurity \
             :commonsBase:compileCommonMainKotlinMetadata \
-            :avatars:compileCommonMainKotlinMetadata \
             :avatarsUI:compileCommonMainKotlinMetadata \
-            :feature:chess:compileCommonMainKotlinMetadata \
-            :feature:chessUI:compileCommonMainKotlinMetadata \
-            :feature:workouts:compileCommonMainKotlinMetadata \
-            :feature:workoutsUI:compileCommonMainKotlinMetadata \
-            :feature:geocaches:compileCommonMainKotlinMetadata \
-            :feature:geocachesUI:compileCommonMainKotlinMetadata \
-            :feature:calendars:compileCommonMainKotlinMetadata \
-            :feature:calendarsUI:compileCommonMainKotlinMetadata \
-            :feature:marketplace:compileCommonMainKotlinMetadata \
-            :feature:marketplaceUI:compileCommonMainKotlinMetadata \
-            :feature:git:compileCommonMainKotlinMetadata \
-            :feature:gitUI:compileCommonMainKotlinMetadata \
-            :feature:music:compileCommonMainKotlinMetadata \
-            :feature:musicUI:compileCommonMainKotlinMetadata \
-            :feature:podcasts:compileCommonMainKotlinMetadata \
-            :feature:podcastsUI:compileCommonMainKotlinMetadata \
-            :feature:communities:compileCommonMainKotlinMetadata \
-            :feature:communitiesUI:compileCommonMainKotlinMetadata \
-            :feature:nests:compileCommonMainKotlinMetadata \
-            :feature:nestsUI:compileCommonMainKotlinMetadata \
-            :feature:buzz:compileCommonMainKotlinMetadata \
-            :feature:buzzUI:compileCommonMainKotlinMetadata \
-            :feature:drss:compileCommonMainKotlinMetadata \
-            :feature:drssUI:compileCommonMainKotlinMetadata \
-            :feature:geocachesUI:compileSkikoMainKotlinMetadata
+            :features:chess:compileCommonMainKotlinMetadata \
+            :features:chessUI:compileCommonMainKotlinMetadata \
+            :features:activity:compileCommonMainKotlinMetadata \
+            :features:activityUI:compileCommonMainKotlinMetadata \
+            :features:groups:compileCommonMainKotlinMetadata \
+            :features:groupsUI:compileCommonMainKotlinMetadata \
+            :features:git:compileCommonMainKotlinMetadata \
+            :features:gitUI:compileCommonMainKotlinMetadata \
+            :features:audio:compileCommonMainKotlinMetadata \
+            :features:audioUI:compileCommonMainKotlinMetadata \
+            :features:nests:compileCommonMainKotlinMetadata \
+            :features:nestsUI:compileCommonMainKotlinMetadata \
+            :features:activityUI:compileSkikoMainKotlinMetadata
 
   # No job waits for `lint` (they used to `needs: lint`): that put its ~3.5 minutes in front of
   # every run's critical path. A lint failure still fails the run.
@@ -126,22 +113,22 @@ jobs:
             desktop-task: packageDeb
             # Every shared JVM suite runs on this leg. Running all of them on all three legs is
             # what made the macOS leg the slowest job (~32 min against ~5 on Linux), and only
-            # :commons and :codingAgents have tests that take an OS-specific path (ffmpeg lookup,
+            # :commons and :features:codingAgents have tests that take an OS-specific path (ffmpeg lookup,
             # file permissions, the keystore, processes and git hooks), so the other legs run those
             # beside the desktop shim's.
-            jvm-tests: ':commons:jvmTest :commonsUI:jvmTest :commonsBase:jvmTest :avatars:jvmTest :avatarsUI:jvmTest :feature:chess:jvmTest :feature:chessUI:jvmTest :feature:workouts:jvmTest :feature:workoutsUI:jvmTest :feature:geocaches:jvmTest :feature:geocachesUI:jvmTest :feature:calendars:jvmTest :feature:calendarsUI:jvmTest :feature:marketplace:jvmTest :feature:marketplaceUI:jvmTest :feature:git:jvmTest :feature:gitUI:jvmTest :feature:music:jvmTest :feature:musicUI:jvmTest :feature:podcasts:jvmTest :feature:podcastsUI:jvmTest :codingAgents:test :codingAgentsUI:test :nestsClient:jvmTest :cli:test :feature:communities:jvmTest :feature:communitiesUI:jvmTest :feature:nests:jvmTest :feature:nestsUI:jvmTest :feature:buzz:jvmTest :feature:buzzUI:jvmTest :feature:drss:jvmTest :feature:drssUI:jvmTest'
+            jvm-tests: ':commons:jvmTest :commonsUI:jvmTest :commonsBase:jvmTest :avatarsUI:jvmTest :features:chess:jvmTest :features:chessUI:jvmTest :features:activity:jvmTest :features:activityUI:jvmTest :features:groups:jvmTest :features:groupsUI:jvmTest :features:git:jvmTest :features:gitUI:jvmTest :features:audio:jvmTest :features:audioUI:jvmTest :features:codingAgents:test :features:codingAgentsUI:test :nestsClient:jvmTest :cli:test :features:nests:jvmTest :features:nestsUI:jvmTest :features:audioUI:jvmTest'
             desktop-artifact-name: Desktop Linux DEB
-            desktop-artifact-path: desktopApp/build/compose/binaries/main/deb/*.deb
+            desktop-artifact-path: apps/desktopApp/build/compose/binaries/main/deb/*.deb
           - os: macos-latest
             desktop-task: packageDmg
-            jvm-tests: ':commons:jvmTest :codingAgents:test'
+            jvm-tests: ':commons:jvmTest :features:codingAgents:test'
             desktop-artifact-name: Desktop macOS DMG
-            desktop-artifact-path: desktopApp/build/compose/binaries/main/dmg/*.dmg
+            desktop-artifact-path: apps/desktopApp/build/compose/binaries/main/dmg/*.dmg
           - os: windows-latest
             desktop-task: packageMsi
-            jvm-tests: ':commons:jvmTest :codingAgents:test'
+            jvm-tests: ':commons:jvmTest :features:codingAgents:test'
             desktop-artifact-name: Desktop Windows MSI
-            desktop-artifact-path: desktopApp/build/compose/binaries/main/msi/*.msi
+            desktop-artifact-path: apps/desktopApp/build/compose/binaries/main/msi/*.msi
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     defaults:
@@ -227,13 +214,13 @@ jobs:
         with:
           name: Desktop Test Reports (${{ matrix.os }})
           path: |
-            commons/build/reports/tests
-            commonsUI/build/reports/tests
-            codingAgents/build/reports/tests
-            codingAgentsUI/build/reports/tests
-            nestsClient/build/reports/tests
-            cli/build/reports/tests
-            desktopApp/build/reports/tests
+            core/commons/build/reports/tests
+            core/commonsUI/build/reports/tests
+            features/codingAgents/build/reports/tests
+            features/codingAgentsUI/build/reports/tests
+            clients/nestsClient/build/reports/tests
+            apps/cli/build/reports/tests
+            apps/desktopApp/build/reports/tests
 
       # jpackage pins libicu and the t64-renamed libs (libasound2t64, ...) to the
       # build host (ubuntu-24.04). Rewrite the .deb so testers on other Debian/Ubuntu
@@ -243,7 +230,7 @@ jobs:
         run: |
           set -euo pipefail
           chmod +x scripts/relax-deb-libicu.sh
-          scripts/relax-deb-libicu.sh desktopApp/build/compose/binaries/main/deb/*.deb
+          scripts/relax-deb-libicu.sh apps/desktopApp/build/compose/binaries/main/deb/*.deb
 
       # The media player drives the system GStreamer from a native library jpackage
       # never sees, so the .deb has to be told to depend on it.
@@ -252,7 +239,7 @@ jobs:
         run: |
           set -euo pipefail
           chmod +x scripts/add-deb-gstreamer-deps.sh
-          scripts/add-deb-gstreamer-deps.sh desktopApp/build/compose/binaries/main/deb/*.deb
+          scripts/add-deb-gstreamer-deps.sh apps/desktopApp/build/compose/binaries/main/deb/*.deb
 
       # The bundled JBR opens libxkbcommon (the keyboard on Wayland) with dlopen.
       - name: Add Wayland deps to .deb
@@ -260,7 +247,7 @@ jobs:
         run: |
           set -euo pipefail
           chmod +x scripts/add-deb-wayland-deps.sh
-          scripts/add-deb-wayland-deps.sh desktopApp/build/compose/binaries/main/deb/*.deb
+          scripts/add-deb-wayland-deps.sh apps/desktopApp/build/compose/binaries/main/deb/*.deb
 
       # Ships the menu entry in /usr/share/applications with StartupWMClass (docks match the
       # window's WM_CLASS to it) instead of registering it from postinst with xdg-desktop-menu,
@@ -270,7 +257,7 @@ jobs:
         run: |
           set -euo pipefail
           chmod +x scripts/fix-deb-desktop-entry.sh
-          scripts/fix-deb-desktop-entry.sh desktopApp/build/compose/binaries/main/deb/*.deb
+          scripts/fix-deb-desktop-entry.sh apps/desktopApp/build/compose/binaries/main/deb/*.deb
 
       # The package runs on a trimmed runtime that :desktopApp:test never sees: start it and fail on
       # a crash in its log (#5052). Installed with apt, as release-deb-launch in
@@ -279,7 +266,7 @@ jobs:
         if: matrix.desktop-task == 'packageDeb'
         run: |
           set -euo pipefail
-          sudo apt-get install -y ./desktopApp/build/compose/binaries/main/deb/*.deb
+          sudo apt-get install -y ./apps/desktopApp/build/compose/binaries/main/deb/*.deb
           LAUNCHER=$(dpkg -L amethyst | grep -E '/bin/[Aa]methyst$' | head -1)
           [[ -n "$LAUNCHER" ]] || { echo "FAIL: could not find the Amethyst launcher"; dpkg -L amethyst; exit 1; }
           xvfb-run --auto-servernum bash scripts/desktop-launch-smoke-test.sh "$LAUNCHER"
@@ -327,7 +314,7 @@ jobs:
       #
       # Only CI is shrunk: -DsyncN is unset everywhere else, so a local or manual run
       # still measures the full 1M — the number written up in
-      # relayBench/plans/2026-07-04-sync-throughput-1m.md.
+      # bench/relayBench/plans/2026-07-04-sync-throughput-1m.md.
       - name: Test geode (gradle)
         run: ./gradlew :geode:test -DsyncN=100000
 
@@ -336,7 +323,7 @@ jobs:
         if: failure()
         with:
           name: geode Test Reports
-          path: geode/build/reports
+          path: apps/geode/build/reports
 
   # The two iOS jobs run on macos-latest, the smallest hosted runner there
   # is: 3 M1 cores and 7 GB of RAM, and 5 to 10x slower than a current laptop
@@ -404,14 +391,14 @@ jobs:
           ./gradlew \
             -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8" \
             :commons:iosSimulatorArm64Test \
-            :avatars:iosSimulatorArm64Test \
+            :commonsBase:iosSimulatorArm64Test \
             :commons:compileTestKotlinIosArm64
 
       - name: Commons iOS Test Report
         uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce # v6.7.1
         if: always()
         with:
-          report_paths: 'commons/build/test-results/iosSimulatorArm64Test/TEST-*.xml'
+          report_paths: 'core/commons/build/test-results/iosSimulatorArm64Test/TEST-*.xml'
           annotate_only: true
           detailed_summary: true
           fail_on_failure: true
@@ -421,7 +408,7 @@ jobs:
         if: failure()
         with:
           name: Commons iOS Test Reports
-          path: commons/build/reports
+          path: core/commons/build/reports
 
   test-commonsui-ios:
     # :commonsUI (the Compose half split out of :commons) gets the same
@@ -483,7 +470,7 @@ jobs:
         uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce # v6.7.1
         if: always()
         with:
-          report_paths: 'commonsUI/build/test-results/iosSimulatorArm64Test/TEST-*.xml'
+          report_paths: 'core/commonsUI/build/test-results/iosSimulatorArm64Test/TEST-*.xml'
           annotate_only: true
           detailed_summary: true
           fail_on_failure: true
@@ -493,12 +480,12 @@ jobs:
         if: failure()
         with:
           name: CommonsUI iOS Test Reports
-          path: commonsUI/build/reports
+          path: core/commonsUI/build/reports
 
   build-ios-app:
     # The iOS app shell (:iosApp, plans/2026-10-09-ios-app.md B0): links the AmethystKit framework
     # for the simulator, the step no Linux host can run, then generates the Xcode project from
-    # iosApp/xcode/project.yml and builds it unsigned, Arti (the committed iosApp/libs/arti archives)
+    # apps/iosApp/xcode/project.yml and builds it unsigned, Arti (the committed apps/iosApp/libs/arti archives)
     # and the prebuilt WebRTC framework (the calls, whose cinterop only runs on a Mac) linked in; no
     # Rust toolchain is needed, as for Android's committed .so. It
     # compiles :commons and :commonsUI for iOS again on its own runner, so it gets more time than
@@ -577,11 +564,11 @@ jobs:
             :iosApp:linkDebugFrameworkIosSimulatorArm64
 
       # The pre-build step's embedAndSignAppleFrameworkForXcode checks the committed Arti archives
-      # (:iosApp:verifyArtiIosArchives), and the link takes -larti from iosApp/libs/arti.
+      # (:iosApp:verifyArtiIosArchives), and the link takes -larti from apps/iosApp/libs/arti.
       - name: Build the Xcode project (unsigned, simulator)
         run: |
           brew install xcodegen
-          cd iosApp/xcode
+          cd apps/iosApp/xcode
           xcodegen
           xcodebuild \
             -project Amethyst.xcodeproj \
@@ -659,7 +646,7 @@ jobs:
         if: always()
         with:
           name: Android Lint Reports
-          path: amethyst/build/reports/lint-results-*.html
+          path: apps/amethyst/build/reports/lint-results-*.html
 
   test-and-build-android:
     runs-on: ubuntu-latest
@@ -795,7 +782,7 @@ jobs:
         if: failure()
         with:
           name: Test Reports
-          path: amethyst/build/reports
+          path: apps/amethyst/build/reports
 
       # With -PdisableAbiSplits=true the APK is named without the ABI/universal
       # suffix: amethyst-<flavor>-benchmark.apk. Glob both forms so this still
@@ -805,19 +792,19 @@ jobs:
         with:
           name: Play Benchmark APK
           path: |
-            amethyst/build/outputs/apk/play/benchmark/amethyst-play-benchmark.apk
-            amethyst/build/outputs/apk/play/benchmark/amethyst-play-universal-benchmark.apk
+            apps/amethyst/build/outputs/apk/play/benchmark/amethyst-play-benchmark.apk
+            apps/amethyst/build/outputs/apk/play/benchmark/amethyst-play-universal-benchmark.apk
 
       - name: Upload FDroid APK Benchmark
         uses: actions/upload-artifact@v7
         with:
           name: FDroid Benchmark APK
           path: |
-            amethyst/build/outputs/apk/fdroid/benchmark/amethyst-fdroid-benchmark.apk
-            amethyst/build/outputs/apk/fdroid/benchmark/amethyst-fdroid-universal-benchmark.apk
+            apps/amethyst/build/outputs/apk/fdroid/benchmark/amethyst-fdroid-benchmark.apk
+            apps/amethyst/build/outputs/apk/fdroid/benchmark/amethyst-fdroid-universal-benchmark.apk
 
       - name: Upload Compose Reports
         uses: actions/upload-artifact@v7
         with:
           name: Compose Reports
-          path: amethyst/build/compose_compiler
+          path: apps/amethyst/build/compose_compiler

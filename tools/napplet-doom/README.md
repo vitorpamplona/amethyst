@@ -40,7 +40,7 @@ that session).
 
 ```bash
 ./gradlew :cli:installDist
-cli/build/install/amy/bin/amy napplet publish tools/napplet-doom/build/index.html \
+apps/cli/build/install/amy/bin/amy napplet publish tools/napplet-doom/build/index.html \
   --server https://blossom.primal.net \
   --optional storage,resource \
   --d freedoom --title "Freedoom" \
@@ -100,7 +100,7 @@ The engine imports 14 WASI calls (files, `proc_exit`) and 10 page functions (`dr
   hardware keyboards through `NappletKeyActions`, and whether the Gamepad API reaches the iframe.
 - **Desktop runs it in Chromium** (JCEF), with the same shell, shim and CSP:
   `CefNappletSessionTest` boots it when `AMETHYST_DOOM_HTML` points at the build
-  (`desktopApp/plans/2026-06-21-napplet-desktop-host.md`).
+  (`apps/desktopApp/plans/2026-06-21-napplet-desktop-host.md`).
 - **Size is the real constraint.** A bigger IWAD (Phase 2 is the same size, a PWAD on top is more)
   would not fit in one artifact. Splitting the WAD into a Blossom blob fetched through
   `resource.bytes` hits the 10 MiB `RESOURCE_MAX_BYTES` cap and a base64 hop over IPC.

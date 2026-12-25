@@ -16,7 +16,7 @@
 #
 # Everything error-prone (version, sha256, ProductCode) is already done in CI by
 # .github/workflows/bump-winget.yml, which opens a PR syncing
-# desktopApp/packaging/winget/. Merge that PR first; this script reads the merged
+# apps/desktopApp/packaging/winget/. Merge that PR first; this script reads the merged
 # values so the two can never disagree.
 #
 # Usage:
@@ -27,7 +27,7 @@
 set -euo pipefail
 
 REPO_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-SRC="$REPO_ROOT/desktopApp/packaging/winget"
+SRC="$REPO_ROOT/apps/desktopApp/packaging/winget"
 PKG_ID="VitorPamplona.Amethyst"
 UPSTREAM="microsoft/winget-pkgs"
 EXPECTED_TAG="${1:-}"
@@ -153,7 +153,7 @@ gh pr create --repo "$UPSTREAM" \
 - SHA256 verified against the published asset
 - ProductCode read from the MSI Property table
 
-Manifests are generated from \`desktopApp/packaging/winget/\` in the upstream repo."
+Manifests are generated from \`apps/desktopApp/packaging/winget/\` in the upstream repo."
 
 echo
 echo "Done. Watch the PR at https://github.com/$UPSTREAM/pulls"

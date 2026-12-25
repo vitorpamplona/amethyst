@@ -29,7 +29,7 @@ deepened: 2026-07-01
    about where profile-metadata lookups go, and users have a single
    preferred set regardless of which account they're logged into.
    App-global halves the API surface and matches user mental model.
-3. **`PreferencesIndexRelays` in `commons/jvmMain/`, not extending
+3. **`PreferencesIndexRelays` in `core/commons/jvmMain/`, not extending
    `DesktopAccountRelays`.** Verification found `DesktopAccountRelays`
    uses `Preferences.userNodeForPackage(DesktopAccountRelays::class.java)`,
    which is a per-class node — **not visible to amy** running from a
@@ -63,7 +63,7 @@ deepened: 2026-07-01
    Compression, Tor, Namecoin, Local Relay, Content Filters). Index
    Relays fits between Local Relay and Content Filters (both have
    dividers).
-10. **Adopt-not-in-this-PR discovery: `commons/AmethystDefaults.kt`
+10. **Adopt-not-in-this-PR discovery: `core/commons/AmethystDefaults.kt`
     already has `DefaultIndexerRelayList`** (Purple Pages, Coracle,
     etc). Desktop today uses the wrong list (`DefaultRelays.RELAYS` =
     general-purpose relays) for its index REQs. That's a real
@@ -96,7 +96,7 @@ Three small follow-ups to the just-shipped Web-of-Trust score feature
   addition, two Desktop call-site inline changes. Independent of the
   other work. Ships first.
 - **PR B — Shared index relays (Items 2 + 3).** Introduces a small
-  Preferences-backed class in `commons/jvmMain/`, wires the coordinator
+  Preferences-backed class in `core/commons/jvmMain/`, wires the coordinator
   to read from it, adds a settings-screen section, and updates
   `amy wot sync` to read the same node. ~300 LOC. Ships second.
 
@@ -127,7 +127,7 @@ PR:
 ### PR A — Item 1: Badge slot on `UserSearchCard`
 
 `UserSearchCard` in
-`commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/components/UserSearchCard.kt`
+`core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/components/UserSearchCard.kt`
 gets an optional `badge` slot that forwards to its embedded
 `UserAvatar` (which already has the slot from the WoT PR):
 
@@ -158,7 +158,7 @@ right corner, and the `ArrowForward` icon at the row's trailing edge
 doesn't collide with it.
 
 Two Desktop call sites in
-`desktopApp/.../ui/search/SearchResultsList.kt:116,126` inline the score
+`apps/desktopApp/.../ui/search/SearchResultsList.kt:116,126` inline the score
 computation directly at the call:
 
 ```kotlin
@@ -184,7 +184,7 @@ required).
 
 **Not migrated in PR A:**
 
-- `desktopApp/.../ui/chats/NewDmDialog.kt` (three sites) — the DM
+- `apps/desktopApp/.../ui/chats/NewDmDialog.kt` (three sites) — the DM
   recipient picker. Same rationale as before: when picking a DM
   recipient you're already committing to messaging that person; a
   trust badge is more noise than signal. Add later if testing calls
@@ -206,13 +206,13 @@ overlay later on demand — YAGNI now.
 
 **Not persisted via `DesktopAccountRelays`.** That class uses
 `Preferences.userNodeForPackage(DesktopAccountRelays::class.java)`,
-which resolves to a per-class node that `cli/` running from a different
+which resolves to a per-class node that `apps/cli/` running from a different
 classpath **would not see**. Extending it would give us Desktop-local
 config with no amy visibility — the opposite of what we want.
 
 #### New shared class
 
-`commons/src/jvmMain/kotlin/com/vitorpamplona/amethyst/commons/relays/index/PreferencesIndexRelays.kt`
+`core/commons/src/jvmMain/kotlin/com/vitorpamplona/amethyst/commons/relays/index/PreferencesIndexRelays.kt`
 (new file, mirrors `PreferencesHashtagSpamSettings` shape):
 
 ```kotlin
@@ -239,10 +239,10 @@ class PreferencesIndexRelays(
 
         /**
          * Byte-for-byte identical to `DefaultRelays.RELAYS` at
-         * `desktopApp/.../network/RelayStatus.kt`. Preserves current
+         * `apps/desktopApp/.../network/RelayStatus.kt`. Preserves current
          * behaviour for users who never open the settings UI.
          *
-         * Note: `commons/AmethystDefaults.kt` also has
+         * Note: `core/commons/AmethystDefaults.kt` also has
          * `DefaultIndexerRelayList` (Purple Pages, Coracle, …) which
          * is more purpose-built. Adopting it is a separate ticket —
          * see Out of Scope.
@@ -290,7 +290,7 @@ class DesktopRelayCategories(
 ```
 
 `Main.kt` — the constructor at
-`desktopApp/.../Main.kt:847-859` swaps the hard-coded literal for the
+`apps/desktopApp/.../Main.kt:847-859` swaps the hard-coded literal for the
 current effective set:
 
 ```kotlin
@@ -313,7 +313,7 @@ expect to restart anyway.
 
 #### amy wiring
 
-New helper on `cli/.../Context.kt`:
+New helper on `apps/cli/.../Context.kt`:
 
 ```kotlin
 fun indexRelays(): Set<NormalizedRelayUrl> {
@@ -346,7 +346,7 @@ val relays = ctx.indexRelays()
 The 4-URL duplication is fine per the simplicity review — the list
 changes ~never; a single shared commons constant would be architectural
 neatness with no material win. Adding a whole
-`commons/defaults/DefaultIndexRelays.kt` for a 4-line constant fails
+`core/commons/defaults/DefaultIndexRelays.kt` for a 4-line constant fails
 YAGNI on a plan we're specifically told to keep small.
 
 #### Optional: `amy relay index …` verbs — deferred
@@ -364,7 +364,7 @@ CLI verbs are a follow-up ticket if demand appears.
 ### PR B — Item 3: Index Relays section in `RelaySettingsScreen`
 
 Insert a new section in `RelaySettingsScreen`
-(`desktopApp/.../Main.kt` line 1797 onward). Current sections in order:
+(`apps/desktopApp/.../Main.kt` line 1797 onward). Current sections in order:
 
 1. Wallet Connect (NWC)
 2. Media Server Settings
@@ -440,7 +440,7 @@ persisted CSV never contains an invalid URL.
 
 ### Default list ergonomics (deferred)
 
-Verification surfaced a real bug: `commons/AmethystDefaults.kt`
+Verification surfaced a real bug: `core/commons/AmethystDefaults.kt`
 already contains `DefaultIndexerRelayList` (Purple Pages, Coracle,
 etc.) — a purpose-built index-relay set — but Desktop currently uses
 `DefaultRelays.RELAYS` (nos.lol, nostr.wine, relay.noswhere.com,
@@ -507,13 +507,13 @@ PR B (Items 2+3):
 - **PR A:** `UserSearchCard` badge slot — commonMain, backward-
   compatible. Android call sites (if any exist post-merge) unchanged;
   badge slot stays null.
-- **PR B, new:** `PreferencesIndexRelays` class in `commons/jvmMain/`.
+- **PR B, new:** `PreferencesIndexRelays` class in `core/commons/jvmMain/`.
 - **PR B, modified:** `DesktopRelayCategories` gains an `indexRelays`
   StateFlow + `setIndexRelays(...)`. `Main.kt` coordinator
   construction. `Context.kt` gains `indexRelays()`.
   `WotCommand.sync` swaps its relay source. `RelaySettingsScreen`
   gains an "Index Relays" section.
-- **Nothing** in `amethyst/` (Android) is touched — this is Desktop +
+- **Nothing** in `apps/amethyst/` (Android) is touched — this is Desktop +
   amy only.
 
 ### Integration test scenarios
@@ -542,7 +542,7 @@ PR B (Items 2+3):
       `badge: @Composable (BoxScope.() -> Unit)? = null` and forwards
       it to its `UserAvatar` call.
 - [ ] Both call sites in
-      `desktopApp/.../ui/search/SearchResultsList.kt` (currently at
+      `apps/desktopApp/.../ui/search/SearchResultsList.kt` (currently at
       lines ~116 and ~126) inline the WoT-score computation and pass a
       `WoTBadge` lambda when score > 0 and pubkey not in
       `LocalSpamExemptKeys`.
@@ -551,7 +551,7 @@ PR B (Items 2+3):
 ### PR B — Functional (Items 2+3)
 
 - [ ] `PreferencesIndexRelays` created at
-      `commons/src/jvmMain/kotlin/com/vitorpamplona/amethyst/commons/relays/index/PreferencesIndexRelays.kt`.
+      `core/commons/src/jvmMain/kotlin/com/vitorpamplona/amethyst/commons/relays/index/PreferencesIndexRelays.kt`.
       Persists to `Preferences.userRoot().node("com/vitorpamplona/amethyst/relays/index")`
       key `urls` as CSV. Exposes
       `relays: StateFlow<Set<NormalizedRelayUrl>>`,
@@ -566,7 +566,7 @@ PR B (Items 2+3):
       `indexRelays = indexRelaysStore.effective()` instead of the
       hard-coded `DefaultRelays.RELAYS.mapNotNull { … }.toSet()`.
       Behaviour on fresh install identical to today.
-- [ ] `cli/.../Context.kt` gains `indexRelays(): Set<NormalizedRelayUrl>`
+- [ ] `apps/cli/.../Context.kt` gains `indexRelays(): Set<NormalizedRelayUrl>`
       reading the same Preferences node, falling back to the same 4
       defaults inline.
 - [ ] `WotCommand.sync` uses `ctx.indexRelays()` instead of
@@ -622,7 +622,7 @@ PR B (Items 2+3):
 | Empty override silently kills WoT | medium | Fallback-to-defaults guard at *both* `indexRelaysStore.effective()` and `ctx.indexRelays()`. Unit-tested. |
 | CSV serialisation confuses a user who hand-edits the prefs file | low | Documented as internal; users are expected to use the UI. Hand-edit path stays functional as long as URLs don't contain commas (they can't per RFC). |
 | Two Desktop and cli defaults drift out of sync (4 URLs duplicated in two places) | low | Comment in both files pointing to each other. If the list ever needs to change, both places must update. Realistically the list changes ~never. |
-| `commons/AmethystDefaults.DefaultIndexerRelayList` continues to be the "correct" index-relay set while we're shipping the "general-purpose" defaults | ok (deferred) | Out-of-scope. Separate ticket to adopt as default. |
+| `core/commons/AmethystDefaults.DefaultIndexerRelayList` continues to be the "correct" index-relay set while we're shipping the "general-purpose" defaults | ok (deferred) | Out-of-scope. Separate ticket to adopt as default. |
 
 ## Out of Scope (deferred)
 
@@ -634,7 +634,7 @@ PR B (Items 2+3):
   portability.
 - **DM-recipient-picker badges** in `NewDmDialog`. Ship only if manual
   testing complains.
-- **Adopting `commons/AmethystDefaults.DefaultIndexerRelayList` as the
+- **Adopting `core/commons/AmethystDefaults.DefaultIndexerRelayList` as the
   Desktop / amy default.** Real improvement, but a user-visible
   behavioural change. Standalone ticket + review.
 - **Per-account index-relay overrides.** YAGNI now — single-user
@@ -646,38 +646,38 @@ PR B (Items 2+3):
 
 - **WoT PR plan:** `docs/plans/2026-07-01-feat-desktop-wot-score-plan.md`
 - **Manual testing sheet:**
-  `desktopApp/plans/2026-07-01-wot-score-manual-testing-sheet.md`
+  `apps/desktopApp/plans/2026-07-01-wot-score-manual-testing-sheet.md`
 
 ### Internal references
 
-- `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/components/UserSearchCard.kt:51-108`
+- `core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/components/UserSearchCard.kt:51-108`
   — target for badge slot (Item 1).
-- `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/components/UserAvatar.kt:82`
+- `core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/components/UserAvatar.kt:82`
   — badge slot already exists here (from the WoT PR).
-- `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/search/SearchResultsList.kt:116,126`
+- `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/search/SearchResultsList.kt:116,126`
   — the two person-result call sites to migrate.
-- `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/Main.kt:847-859`
+- `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/Main.kt:847-859`
   — where the hard-coded `indexRelays` is passed to the coordinator.
-- `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/network/RelayStatus.kt:40-47`
+- `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/network/RelayStatus.kt:40-47`
   — `DefaultRelays.RELAYS` (byte-parity target for
   `DEFAULT_INDEX_RELAYS`).
-- `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/model/DesktopRelayCategories.kt:80-89`
+- `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/model/DesktopRelayCategories.kt:80-89`
   — `searchRelays` pattern (reference; index relays uses a *simpler*
   shape).
-- `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/model/DesktopAccountRelays.kt`
+- `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/model/DesktopAccountRelays.kt`
   — per-class Preferences node pattern **we're deliberately not
   reusing** (would not be visible to amy).
-- `commons/src/jvmMain/kotlin/com/vitorpamplona/amethyst/commons/moderation/PreferencesHashtagSpamSettings.kt`
+- `core/commons/src/jvmMain/kotlin/com/vitorpamplona/amethyst/commons/moderation/PreferencesHashtagSpamSettings.kt`
   — pattern for shared Preferences node used across Desktop + amy;
   `PreferencesIndexRelays` mirrors this shape.
-- `cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/Context.kt:329-362`
+- `apps/cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/Context.kt:329-362`
   — where `outboxRelays()` / `inboxRelays()` live.
-- `cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/WotCommand.kt`
+- `apps/cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/WotCommand.kt`
   — swap `sync` to `ctx.indexRelays()`.
-- `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/AmethystDefaults.kt:62-63`
+- `core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/AmethystDefaults.kt:62-63`
   — `DefaultIndexerRelayList` (Purple Pages, Coracle …) — flagged as
   future default adoption, **not touched** in this plan.
-- `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/relayClient/assemblers/FeedMetadataCoordinator.kt`
+- `core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/relayClient/assemblers/FeedMetadataCoordinator.kt`
   — `indexRelays` constructor param (already exists, no change needed).
 
 ### Skill references
@@ -697,5 +697,5 @@ PR B (Items 2+3):
   (merged) — the `java.util.prefs` shared-node pattern
   `PreferencesIndexRelays` mirrors.
 - Feature backlog:
-  `desktopApp/plans/_desktop-feature-backlog.md` item #2 (parent WoT
+  `apps/desktopApp/plans/_desktop-feature-backlog.md` item #2 (parent WoT
   feature).

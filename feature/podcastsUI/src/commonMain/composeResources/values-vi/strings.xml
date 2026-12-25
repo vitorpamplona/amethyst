@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <plurals name="podcast_episode_count">
-        <item quantity="other">%1$d tập</item>
-    </plurals>
-    <string name="podcast_no_episodes">Chưa tìm thấy tập nào</string>
-</resources>

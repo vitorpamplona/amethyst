@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_to_music_playlist_empty">Henüz bir çalma listeniz yok. Yukarıdaki alanı kullanarak bir tane oluşturun.</string>
+    <string name="add_to_music_playlist_manage_all">Tüm çalma listelerini yönet</string>
+    <string name="add_to_music_playlist_title">Çalma listesine ekle</string>
+    <string name="edit_music_playlist">Çalma listesini düzenle</string>
+    <string name="music_playlist_collaborative">İşbirlikçi</string>
+    <string name="music_playlist_collaborative_hint">Başkalarının bu çalma listesine parça eklemesine izin ver.</string>
+    <string name="music_playlist_cover_upload_cta">Kapak görseli yükle</string>
+    <string name="music_playlist_cover_upload_hint">Bu çalma listesi için kapak resmi olarak kare bir görsel seçin.</string>
+    <string name="music_playlist_create_action">Oluştur</string>
+    <string name="music_playlist_delete">Bu çalma listesini sil</string>
+    <string name="music_playlist_delete_confirm">Bu çalma listesi için NIP-09 silme isteği yayınlansın mı?</string>
+    <string name="music_playlist_description_label">Açıklama (isteğe bağlı)</string>
+    <string name="music_playlist_edit_action">Çalma listesini düzenle</string>
+    <string name="music_playlist_loading_track">Parça yükleniyor…</string>
+    <plurals name="music_playlist_more_tracks">
+        <item quantity="one">+%1$d daha fazla parça</item>
+        <item quantity="other">+%1$d daha fazla parça</item>
+    </plurals>
+    <string name="music_playlist_move_track_down">Parçayı aşağı taşı</string>
+    <string name="music_playlist_move_track_up">Parçayı yukarı taşı</string>
+    <string name="music_playlist_new_title_placeholder">Çalma listesi adı</string>
+    <string name="music_playlist_no_tracks_hint">Henüz parça yok. Bir şarkının menüsünden "Çalma listesine ekle" seçeneğini kullanarak parça ekleyin.</string>
+    <string name="music_playlist_notes_label">Notlar (isteğe bağlı)</string>
+    <string name="music_playlist_private">Gizli</string>
+    <string name="music_playlist_private_hint">Bu çalma listesini herkese açık profilinden gizle.</string>
+    <string name="music_playlist_remove_track">Parçayı çalma listesinden kaldır</string>
+    <string name="music_playlist_title_label">Başlık</string>
+    <plurals name="music_playlist_track_count">
+        <item quantity="one">%1$d parça</item>
+        <item quantity="other">%1$d parça</item>
+    </plurals>
+    <plurals name="music_playlist_track_count_short">
+        <item quantity="one">%1$d parça</item>
+        <item quantity="other">%1$d parça</item>
+    </plurals>
+    <string name="music_playlist_unknown_track">Bilinmeyen parça</string>
+    <string name="music_playlist_untitled">(isimsiz çalma listesi)</string>
+    <string name="music_playlist_uploading_banner">Kapak yükleniyor ve yayınlanıyor. Ekrandan ayrılsanız bile bu işlem devam edecektir.</string>
+    <string name="music_track_album_label">Albüm (isteğe bağlı)</string>
+    <string name="music_track_artist_label">Sanatçı</string>
+    <string name="music_track_artist_placeholder">Sanatçı adı</string>
+    <string name="music_track_audio_picked">Ses dosyası yüklenmeye hazır</string>
+    <string name="music_track_audio_upload_cta">Ses dosyası yükle</string>
+    <string name="music_track_audio_upload_hint">MP3, WAV veya FLAC seçin. Kaydettiğinizde medya sunucunuza yüklenecektir.</string>
+    <string name="music_track_cover_upload_cta">Kapak görseli yükle</string>
+    <string name="music_track_cover_upload_hint">Bu parça için kapak resmi olarak kare bir görsel seçin.</string>
+    <string name="music_track_delete">Bu parçayı sil</string>
+    <string name="music_track_delete_confirm">Bu müzik parçası için NIP-09 silme isteği yayımlanacak?</string>
+    <string name="music_track_description_label">Sözler veya krediler (isteğe bağlı)</string>
+    <string name="music_track_duration_label">Süre (saniye cinsinden, isteğe bağlı)</string>
+    <string name="music_track_title_label">Başlık</string>
+    <string name="music_track_title_placeholder">Parça başlığı</string>
+    <string name="music_track_uploading_banner">Kapak ve ses yükleniyor, yayınlanıyor. Ekrandan ayrılsanız bile bu işlem devam edecektir.</string>
+    <string name="new_music_playlist">Yeni çalma listesi</string>
+    <string name="new_music_track">Yeni müzik parçası</string>
+    <plurals name="podcast_episode_count">
+        <item quantity="one">%1$d bölüm</item>
+        <item quantity="other">%1$d bölüm</item>
+    </plurals>
+    <string name="podcast_no_episodes">Henüz bölüm bulunamadı</string>
+</resources>

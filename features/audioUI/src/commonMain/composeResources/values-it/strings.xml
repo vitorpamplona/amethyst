@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_to_music_playlist_empty">Non possiedi ancora nessuna playlist. Usa il campo qui sopra per crearne una.</string>
+    <string name="add_to_music_playlist_manage_all">Gestisci tutte le playlist</string>
+    <string name="add_to_music_playlist_title">Aggiungi alla playlist</string>
+    <string name="edit_music_playlist">Modifica playlist</string>
+    <string name="music_playlist_collaborative">Collaborativa</string>
+    <string name="music_playlist_collaborative_hint">Consenti ad altri di aggiungere tracce a questa playlist.</string>
+    <string name="music_playlist_cover_upload_cta">Carica un'immagine di copertina</string>
+    <string name="music_playlist_cover_upload_hint">Scegli un'immagine quadrata come artwork per questa playlist.</string>
+    <string name="music_playlist_create_action">Crea</string>
+    <string name="music_playlist_delete">Elimina questa playlist</string>
+    <string name="music_playlist_delete_confirm">Pubblicare una cancellazione NIP-09 per questa playlist?</string>
+    <string name="music_playlist_description_label">Descrizione (opzionale)</string>
+    <string name="music_playlist_edit_action">Modifica playlist</string>
+    <string name="music_playlist_loading_track">Caricamento traccia…</string>
+    <plurals name="music_playlist_more_tracks">
+        <item quantity="one">+%1$d altra traccia</item>
+        <item quantity="other">+%1$d altre tracce</item>
+    </plurals>
+    <string name="music_playlist_move_track_down">Sposta traccia giù</string>
+    <string name="music_playlist_move_track_up">Sposta traccia su</string>
+    <string name="music_playlist_new_title_placeholder">Nome della playlist</string>
+    <string name="music_playlist_no_tracks_hint">Nessuna traccia ancora. Aggiungi tracce dal menu di un brano usando "Aggiungi alla playlist".</string>
+    <string name="music_playlist_notes_label">Note (opzionale)</string>
+    <string name="music_playlist_private">Privata</string>
+    <string name="music_playlist_private_hint">Nascondi questa playlist dal tuo profilo pubblico.</string>
+    <string name="music_playlist_remove_track">Rimuovi traccia dalla playlist</string>
+    <string name="music_playlist_title_label">Titolo</string>
+    <plurals name="music_playlist_track_count">
+        <item quantity="one">%1$d traccia</item>
+        <item quantity="other">%1$d tracce</item>
+    </plurals>
+    <plurals name="music_playlist_track_count_short">
+        <item quantity="one">%1$d traccia</item>
+        <item quantity="other">%1$d tracce</item>
+    </plurals>
+    <string name="music_playlist_unknown_track">Traccia sconosciuta</string>
+    <string name="music_playlist_untitled">(playlist senza titolo)</string>
+    <string name="music_playlist_uploading_banner">Caricamento copertina e pubblicazione in corso. Continuerà anche se esci dalla schermata.</string>
+    <string name="music_track_album_label">Album (opzionale)</string>
+    <string name="music_track_artist_label">Artista</string>
+    <string name="music_track_artist_placeholder">Nome artista</string>
+    <string name="music_track_audio_picked">File audio pronto per il caricamento</string>
+    <string name="music_track_audio_upload_cta">Carica un file audio</string>
+    <string name="music_track_audio_upload_hint">Scegli un MP3, WAV o FLAC. Verrà caricato sul tuo server multimediale al salvataggio.</string>
+    <string name="music_track_cover_upload_cta">Carica un'immagine di copertina</string>
+    <string name="music_track_cover_upload_hint">Scegli un'immagine quadrata come artwork per questa traccia.</string>
+    <string name="music_track_delete">Elimina questa traccia</string>
+    <string name="music_track_delete_confirm">Pubblicare una cancellazione NIP-09 per questa traccia musicale?</string>
+    <string name="music_track_description_label">Testo o crediti (opzionale)</string>
+    <string name="music_track_duration_label">Durata in secondi (opzionale)</string>
+    <string name="music_track_title_label">Titolo</string>
+    <string name="music_track_title_placeholder">Titolo della traccia</string>
+    <string name="music_track_uploading_banner">Caricamento copertina + audio e pubblicazione in corso. Continuerà anche se esci dalla schermata.</string>
+    <string name="new_music_playlist">Nuova playlist</string>
+    <string name="new_music_track">Nuova traccia musicale</string>
+    <plurals name="podcast_episode_count">
+        <item quantity="one">%1$d episodio</item>
+        <item quantity="other">%1$d episodi</item>
+    </plurals>
+    <string name="podcast_no_episodes">Nessun episodio trovato ancora</string>
+</resources>

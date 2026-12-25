@@ -92,60 +92,78 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Amethyst"
+// The folders group the modules by role: apps/ (the front ends, amy and geode), core/ (the shared
+// layer every app builds on), features/ (above the core, which never imports them), clients/
+// (protocol and tool clients with no app state) and bench/. Outside features/ a module keeps its
+// short Gradle path (`:commons`, `:amethyst`), so `./gradlew :commons:jvmTest` stays the same; its
+// folder is set below.
 include(":amethyst")
 include(":nappletHost")
-include(":benchmark")
-include(":baselineprofile")
+include(":desktopApp")
+include(":iosApp")
+include(":cli")
 include(":geode")
 include(":commonsBase")
-include(":avatars")
 include(":avatarsUI")
 include(":commons")
 include(":commonsUI")
-// Feature modules: each sits above the core (:commons / :commonsUI) and plugs into it through
-// AmethystFeature / AmethystUiFeature; the core never imports one. commons/plans/2026-12-12-split-commons-into-repos.md
-include(":feature:chess")
-include(":feature:chessUI")
-include(":feature:workouts")
-include(":feature:workoutsUI")
-include(":feature:geocaches")
-include(":feature:geocachesUI")
-include(":feature:calendars")
-include(":feature:calendarsUI")
-include(":feature:marketplace")
-include(":feature:marketplaceUI")
-include(":feature:git")
-include(":feature:gitUI")
-include(":feature:music")
-include(":feature:musicUI")
-include(":feature:podcasts")
-include(":feature:podcastsUI")
-include(":feature:communities")
-include(":feature:communitiesUI")
-include(":feature:nests")
-include(":feature:nestsUI")
-include(":feature:buzz")
-include(":feature:buzzUI")
-include(":feature:drss")
-include(":feature:drssUI")
-include(":feature:all")
-// The desktop's coding-agent and device screens: headless, then Compose. Out of :commons and
-// :commonsUI so the rest of the shared code (and amy) doesn't compile them.
-include(":assistant")
-include(":assistantUI")
-include(":codingAgents")
-include(":codingAgentsUI")
-include(":iosApp")
 include(":nestsClient")
-include(":desktopApp")
-include(":cli")
-include(":relayBench")
 include(":agentCore")
 include(":claudeCodeClient")
 include(":codexClient")
 include(":deviceClientCore")
 include(":androidDeviceClient")
 include(":iosSimulatorClient")
+include(":benchmark")
+include(":baselineprofile")
+include(":relayBench")
+
+// Features: each pair is a headless module and its Compose half, above the core (:commons /
+// :commonsUI), plugged in through AmethystFeature / AmethystUiFeature. A pair holds one domain:
+// git, chess, audio (music, podcasts, drss), nests, groups (communities, buzz, marketplace),
+// activity (calendars, geocaches, workouts). :features:all installs them in every front end.
+// core/commons/plans/2026-12-12-split-commons-into-repos.md
+include(":features:git")
+include(":features:gitUI")
+include(":features:chess")
+include(":features:chessUI")
+include(":features:audio")
+include(":features:audioUI")
+include(":features:nests")
+include(":features:nestsUI")
+include(":features:groups")
+include(":features:groupsUI")
+include(":features:activity")
+include(":features:activityUI")
+include(":features:all")
+// The assistant, and the desktop's coding-agent and device screens: headless, then Compose. Out of
+// the core so the rest of the shared code (and amy) doesn't compile them.
+include(":features:assistant")
+include(":features:assistantUI")
+include(":features:codingAgents")
+include(":features:codingAgentsUI")
+
+// Where the modules outside features/ live.
+project(":amethyst").projectDir = file("apps/amethyst")
+project(":nappletHost").projectDir = file("apps/nappletHost")
+project(":desktopApp").projectDir = file("apps/desktopApp")
+project(":iosApp").projectDir = file("apps/iosApp")
+project(":cli").projectDir = file("apps/cli")
+project(":geode").projectDir = file("apps/geode")
+project(":commonsBase").projectDir = file("core/commonsBase")
+project(":avatarsUI").projectDir = file("core/avatarsUI")
+project(":commons").projectDir = file("core/commons")
+project(":commonsUI").projectDir = file("core/commonsUI")
+project(":nestsClient").projectDir = file("clients/nestsClient")
+project(":agentCore").projectDir = file("clients/agentCore")
+project(":claudeCodeClient").projectDir = file("clients/claudeCodeClient")
+project(":codexClient").projectDir = file("clients/codexClient")
+project(":deviceClientCore").projectDir = file("clients/deviceClientCore")
+project(":androidDeviceClient").projectDir = file("clients/androidDeviceClient")
+project(":iosSimulatorClient").projectDir = file("clients/iosSimulatorClient")
+project(":benchmark").projectDir = file("bench/benchmark")
+project(":baselineprofile").projectDir = file("bench/baselineprofile")
+project(":relayBench").projectDir = file("bench/relayBench")
 
 // quartz lives in its own repo (vitorpamplona/quartz) and comes from Nostr + Blossom through Magpie
 // (above), like every library below. To change it alongside the app, point Gradle at a local

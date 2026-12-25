@@ -36,7 +36,7 @@ website: https://amethyst.social/
 # ═══════════════════════════════════════════════════════════════════
 
 # App icon (local path or URL). 512x512 Play Store launcher icon.
-icon: ./amethyst/src/main/ic_launcher-playstore.png
+icon: ./apps/amethyst/src/main/ic_launcher-playstore.png
 
 # Screenshots (local paths or URLs)
 images:

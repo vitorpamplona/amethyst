@@ -17,7 +17,7 @@
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-AMY="${AMY:-$ROOT/cli/build/install/amy/bin/amy}"
+AMY="${AMY:-$ROOT/apps/cli/build/install/amy/bin/amy}"
 if [[ ! -x "$AMY" ]]; then
     echo "no amy binary at $AMY — build one with:  ./gradlew :cli:installDist" >&2
     echo "(or set AMY=/path/to/amy)" >&2

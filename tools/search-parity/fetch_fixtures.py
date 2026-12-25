@@ -19,7 +19,7 @@ import subprocess
 import sys
 
 RELAY = os.environ.get("RELAY", "wss://search.brainstorm.world")
-AMY = os.environ.get("AMY", os.path.join(os.getcwd(), "cli/build/install/amy/bin/amy"))
+AMY = os.environ.get("AMY", os.path.join(os.getcwd(), "apps/cli/build/install/amy/bin/amy"))
 # The relay gates and ranks results through the searcher's web of trust, and answers an
 # anonymous query with nothing at all. `include:spam` waives that gate, which is what makes
 # this fixture reproducible: the alternative, `observer:<pubkey>`, ties every recorded answer

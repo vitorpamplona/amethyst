@@ -18,7 +18,7 @@ fully closed. A single sidebar destination lists Drafts and Scheduled notes with
 manage actions.
 
 Amethyst **Android already ships full scheduling + NIP-37 drafts** — this is a
-Desktop port that **extracts** Android's pure logic into `commons/`, replaces
+Desktop port that **extracts** Android's pure logic into `core/commons/`, replaces
 Android's WorkManager background layer with an OS-scheduler + `amy` publisher, and
 adds Desktop-native UI. (see brainstorm: `docs/brainstorms/2026-07-09-feat-desktop-note-scheduling-brainstorm.md`)
 
@@ -37,7 +37,7 @@ an OS-level "publish even when app is closed" mechanism safe and small.
 
 1. **Extract** Android's pure scheduling code (`ScheduledPost`, `ScheduledPostStore`,
    the drain/publish loop, time-preset utils, `ScheduleAtButton/Picker` logic) into
-   `commons/` so Desktop, Android, and `amy` share one implementation.
+   `core/commons/` so Desktop, Android, and `amy` share one implementation.
 2. **Compose integration** (Desktop): add a clock icon + `ScheduleAtPicker` to
    `ComposeNoteDialog`. On "schedule", pre-sign the event (block if a bunker signer
    is offline), store it locally.
@@ -113,7 +113,7 @@ risky, over-engineered pillar.** Key changes below; details in "Research Insight
    must be fixed in Phase 0.
 4. **KMP placement corrected** — Jackson + `java.io.File` are **gate-forbidden in
    `commonMain`** (`verifyKmpPurity`). Store/publisher go in `jvmAndroid`, not
-   commonMain. `OsScheduler` `expect` in `jvmAndroid`, not commons/jvmMain.
+   commonMain. `OsScheduler` `expect` in `jvmAndroid`, not core/commons/jvmMain.
 5. **Security hardening added** to acceptance criteria (0600 perms, absolute/canonical
    trigger path, argv-arrays not `sh -c`, strict plist/unit escaping, key-free path).
 
@@ -134,22 +134,22 @@ risky, over-engineered pillar.** Key changes below; details in "Research Insight
 
 | File/Component | Status | Location | Action |
 |----------------|--------|----------|--------|
-| `ScheduledPost` model + `ScheduledPostStatus` | 📦 Extract (PURE) | `amethyst/.../service/scheduledposts/` | Move to `commons/commonMain` |
-| `ScheduledPostStore` (Jackson+Mutex+atomic, StateFlow) | 📦 Extract | same | Move to **`commons/jvmAndroid`** (Jackson+File gate-forbidden in commonMain); inject `File`, NO expect/actual. Add `CLAIM_TTL` recovery + account-scoped claim. |
-| Drain/publish loop (from `ScheduledPostWorker`) | 📦 Extract logic | same | New `ScheduledPostPublisher` in **`commons/jvmAndroid`**; call quartz `publishAndConfirmDetailed` (drop `waitForOk`) |
+| `ScheduledPost` model + `ScheduledPostStatus` | 📦 Extract (PURE) | `apps/amethyst/.../service/scheduledposts/` | Move to `core/commons/commonMain` |
+| `ScheduledPostStore` (Jackson+Mutex+atomic, StateFlow) | 📦 Extract | same | Move to **`core/commons/jvmAndroid`** (Jackson+File gate-forbidden in commonMain); inject `File`, NO expect/actual. Add `CLAIM_TTL` recovery + account-scoped claim. |
+| Drain/publish loop (from `ScheduledPostWorker`) | 📦 Extract logic | same | New `ScheduledPostPublisher` in **`core/commons/jvmAndroid`**; call quartz `publishAndConfirmDetailed` (drop `waitForOk`) |
 | `INostrClient.publishAndConfirmDetailed()` | ✅ Reuse | `quartz/.../accessories/NostrClientPublishExt.kt` | Key-free publish+confirm (commonMain) |
-| `ScheduleAtButton` / `ScheduleAtPicker` | 📦 Extract UI + presets | `amethyst/.../creators/scheduling/` | Presets/rounding → commons; picker to commons Compose |
+| `ScheduleAtButton` / `ScheduleAtPicker` | 📦 Extract UI + presets | `apps/amethyst/.../creators/scheduling/` | Presets/rounding → commons; picker to commons Compose |
 | `roundUpToNextQuarterHour`, preset fns | 📦 Extract (PURE) | `ScheduleAtPicker.kt` | Move to `commons` util |
 | `DraftWrapEvent` (NIP-37, kind 31234) | ✅ Reuse | `quartz/.../nip37Drafts/` | commonMain; usable from Desktop as-is |
-| `ScheduledPostWorker` (WorkManager) | ⚠️ Android-only | `amethyst/...` | Keep Android; Desktop uses OS scheduler |
-| `ScheduledPostNotifier` | ⚠️ Android-only | `amethyst/...` | `expect/actual` notifier; Desktop = tray/log |
-| `ComposeNoteDialog` (composer) | 🆕 Extend | `desktopApp/.../ui/ComposeNoteDialog.kt` | Add clock icon + picker + schedule path |
-| `DeckColumnType` (nav) | 🆕 Extend | `desktopApp/.../ui/deck/DeckColumnType.kt` | Add/rename destination for Drafts & Scheduled |
-| `DesktopDraftStore` (local, article-oriented) | ⚠️ Reconcile | `desktopApp/.../service/drafts/` | Reuse pattern; add short-note drafts + opt-in NIP-37 |
-| `DesktopHighlightStore` (JSON+Mutex+atomic) | ✅ Reuse pattern | `desktopApp/.../service/highlights/` | Template for `DesktopScheduledPostStore` wiring |
-| `iAccount.nip65RelayList.outboxFlow` | ✅ Reuse | `desktopApp/.../model/DesktopIAccount.kt` | Write-relay re-resolution (in-app path) |
-| OS scheduler (launchd/schtasks/systemd) | 🆕 New (PR2) | `expect` in `commons/jvmAndroid`, actual `jvmMain` (or `desktopApp`) | NOT commonMain (no iOS stub); Desktop-only registration; macOS-first |
-| `amy publish-scheduled` subcommand | 🆕 New (PR2, **optional**) | `cli/.../commands/` + `Main.kt` dispatch | Verb group `scheduled run\|list\|publish-now\|cancel` + `--scheduled-file`; optional CLI parity, not the production path |
+| `ScheduledPostWorker` (WorkManager) | ⚠️ Android-only | `apps/amethyst/...` | Keep Android; Desktop uses OS scheduler |
+| `ScheduledPostNotifier` | ⚠️ Android-only | `apps/amethyst/...` | `expect/actual` notifier; Desktop = tray/log |
+| `ComposeNoteDialog` (composer) | 🆕 Extend | `apps/desktopApp/.../ui/ComposeNoteDialog.kt` | Add clock icon + picker + schedule path |
+| `DeckColumnType` (nav) | 🆕 Extend | `apps/desktopApp/.../ui/deck/DeckColumnType.kt` | Add/rename destination for Drafts & Scheduled |
+| `DesktopDraftStore` (local, article-oriented) | ⚠️ Reconcile | `apps/desktopApp/.../service/drafts/` | Reuse pattern; add short-note drafts + opt-in NIP-37 |
+| `DesktopHighlightStore` (JSON+Mutex+atomic) | ✅ Reuse pattern | `apps/desktopApp/.../service/highlights/` | Template for `DesktopScheduledPostStore` wiring |
+| `iAccount.nip65RelayList.outboxFlow` | ✅ Reuse | `apps/desktopApp/.../model/DesktopIAccount.kt` | Write-relay re-resolution (in-app path) |
+| OS scheduler (launchd/schtasks/systemd) | 🆕 New (PR2) | `expect` in `core/commons/jvmAndroid`, actual `jvmMain` (or `desktopApp`) | NOT commonMain (no iOS stub); Desktop-only registration; macOS-first |
+| `amy publish-scheduled` subcommand | 🆕 New (PR2, **optional**) | `apps/cli/.../commands/` + `Main.kt` dispatch | Verb group `scheduled run\|list\|publish-now\|cancel` + `--scheduled-file`; optional CLI parity, not the production path |
 
 ## Research Insights & Revised Plan (deepen-plan)
 
@@ -199,20 +199,20 @@ which matters doubly for a first upstream FOSS PR.
 ### KMP placement — corrected (kotlin-multiplatform skill, verified against `verifyKmpPurity`)
 
 Jackson and `java.io.File` are **forbidden in `commonMain`** by the live purity gate
-(`commons/build.gradle.kts:223-232`). Jackson reaches `commons` only transitively via
+(`core/commons/build.gradle.kts:223-232`). Jackson reaches `commons` only transitively via
 quartz's `jvmAndroid` `api`. Corrected layout:
 
 ```
-commons/src/commonMain/.../scheduledposts/
+core/commons/src/commonMain/.../scheduledposts/
     ScheduledPost.kt          (model + enum + file DTO)          — PURE, commonMain OK
     ScheduleTimePresets.kt    (roundUpToNextQuarterHour, presets) — PURE (use TimeUtils.now, NOT System.currentTimeMillis)
-commons/src/jvmAndroid/.../scheduledposts/
+core/commons/src/jvmAndroid/.../scheduledposts/
     ScheduledPostStore.kt     (Jackson + File + Mutex + StateFlow) — inject the File, NO expect/actual
     ScheduledPostPublisher.kt (drain → INostrClient.publishAndConfirmDetailed)
     ScheduledPostNotifier.kt  (expect class — declared in jvmAndroid so iOS needs no stub)
     OsScheduler.kt            (expect class — declared in jvmAndroid)
-commons/src/androidMain/.../scheduledposts/  ScheduledPostNotifier.kt (WorkManager), OsScheduler.kt
-commons/src/jvmMain/.../scheduledposts/      ScheduledPostNotifier.kt (tray/log), OsScheduler.kt (launchd/schtasks/systemd)
+core/commons/src/androidMain/.../scheduledposts/  ScheduledPostNotifier.kt (WorkManager), OsScheduler.kt
+core/commons/src/jvmMain/.../scheduledposts/      ScheduledPostNotifier.kt (tray/log), OsScheduler.kt (launchd/schtasks/systemd)
 ```
 
 - Store + publisher live in **`jvmAndroid`** (both JVM Desktop & Android share it
@@ -229,10 +229,10 @@ commons/src/jvmMain/.../scheduledposts/      ScheduledPostNotifier.kt (tray/log)
 ### OsScheduler placement (arch H2)
 
 `OsScheduler` writes plist/unit/task files and shells out — it must NOT sit in
-`commons/jvmMain` if that would put OS-orchestration on amy's CLI-safe classpath. Per
+`core/commons/jvmMain` if that would put OS-orchestration on amy's CLI-safe classpath. Per
 the KMP finding, declare the `expect` in **`jvmAndroid`** (actual in `jvmMain` for
 Desktop OS-switch, `androidMain` = WorkManager). The Desktop-only registration logic
-itself may equally live in `desktopApp/jvmMain` if it consumes only Desktop types —
+itself may equally live in `apps/desktopApp/jvmMain` if it consumes only Desktop types —
 decide by whether Android reuses the abstraction (it has WorkManager, so a `desktopApp`
 home is also defensible). Either way: **not commonMain, no iOS stub.**
 
@@ -309,9 +309,9 @@ one file, filtered by account — mirrors Android's single-file store).
 
 ### Implementation Phases
 
-#### Phase 0 — Extract shared scheduling core to `commons/`
+#### Phase 0 — Extract shared scheduling core to `core/commons/`
 - Move `ScheduledPost.kt` (model + enum + `ScheduledPostFile`) to
-  `commons/commonMain/.../scheduledposts/`. PURE — no changes.
+  `core/commons/commonMain/.../scheduledposts/`. PURE — no changes.
 - Move `ScheduledPostStore.kt` to commons. Replace `java.io.File` constructor arg
   with a KMP-friendly path/IO abstraction:
   - `expect` a storage-path/file-writer, `actual` for `jvmAndroid` (both JVM &
@@ -320,7 +320,7 @@ one file, filtered by account — mirrors Android's single-file store).
 - Extract the drain/publish/`waitForOk` loop from `ScheduledPostWorker` into a pure
   `ScheduledPostPublisher` (commons):
   ```kotlin
-  // commons/commonMain/.../scheduledposts/ScheduledPostPublisher.kt
+  // core/commons/commonMain/.../scheduledposts/ScheduledPostPublisher.kt
   class ScheduledPostPublisher(
       private val store: ScheduledPostStore,
       private val client: INostrClient,
@@ -371,7 +371,7 @@ extracted commons code. `:commons:jvmTest` + `:commons:compileKotlinJvm` pass.
 overdue post publishes on relaunch.
 
 #### Phase 3 — OS-level scheduler + `amy publish-scheduled`
-- `amy publish-scheduled` subcommand (`cli/.../commands/`, wired into `Main.kt`
+- `amy publish-scheduled` subcommand (`apps/cli/.../commands/`, wired into `Main.kt`
   `when(head)` dispatch): resolves the shared store path, `drainDue(now)`, publishes
   via `publishAndConfirmDetailed`, marks status, exits 0/1. Honors `--json`.
   - Key-free: reads `signedEventJson` — no signer needed. Uses `Context.publish()`
@@ -555,15 +555,15 @@ rows via the same atomic `claimDuePosts`, so only one path publishes each post.
   publisher, local+opt-in-NIP-37 drafts, one-screen-two-tabs, cancel+recompose edit.
 
 ### Internal References
-- Desktop composer: `desktopApp/.../ui/ComposeNoteDialog.kt` (`publishNote`, ~636–673)
-- Desktop nav: `desktopApp/.../ui/deck/DeckColumnType.kt`, `DeckSidebar.kt` (`NAV_ITEMS`)
-- Desktop publish + write relays: `desktopApp/.../network/RelayConnectionManager.kt`,
-  `desktopApp/.../model/DesktopIAccount.kt` (`nip65RelayList.outboxFlow`)
-- Desktop store pattern: `desktopApp/.../service/drafts/DesktopDraftStore.kt`,
+- Desktop composer: `apps/desktopApp/.../ui/ComposeNoteDialog.kt` (`publishNote`, ~636–673)
+- Desktop nav: `apps/desktopApp/.../ui/deck/DeckColumnType.kt`, `DeckSidebar.kt` (`NAV_ITEMS`)
+- Desktop publish + write relays: `apps/desktopApp/.../network/RelayConnectionManager.kt`,
+  `apps/desktopApp/.../model/DesktopIAccount.kt` (`nip65RelayList.outboxFlow`)
+- Desktop store pattern: `apps/desktopApp/.../service/drafts/DesktopDraftStore.kt`,
   `.../highlights/DesktopHighlightStore.kt`
-- Android scheduling: `amethyst/.../service/scheduledposts/{ScheduledPost,ScheduledPostStore,ScheduledPostWorker,ScheduledPostNotifier}.kt`
-- Android composer scheduling block: `amethyst/.../home/ShortNotePostViewModel.kt` `sendPostSync()` (~812–906)
-- Scheduling UI: `amethyst/.../creators/scheduling/{ScheduleAtButton,ScheduleAtPicker}.kt`
+- Android scheduling: `apps/amethyst/.../service/scheduledposts/{ScheduledPost,ScheduledPostStore,ScheduledPostWorker,ScheduledPostNotifier}.kt`
+- Android composer scheduling block: `apps/amethyst/.../home/ShortNotePostViewModel.kt` `sendPostSync()` (~812–906)
+- Scheduling UI: `apps/amethyst/.../creators/scheduling/{ScheduleAtButton,ScheduleAtPicker}.kt`
 - Publish primitive: `quartz/.../nip01Core/relay/client/accessories/NostrClientPublishExt.kt` (`publishAndConfirmDetailed`)
 - NIP-37: `quartz/.../nip37Drafts/DraftWrapEvent.kt` (kind 31234)
-- amy dispatch: `cli/src/main/kotlin/.../cli/Main.kt` (`dispatch` `when(head)`), `cli/build.gradle.kts` (application + jpackage)
+- amy dispatch: `apps/cli/src/main/kotlin/.../cli/Main.kt` (`dispatch` `when(head)`), `apps/cli/build.gradle.kts` (application + jpackage)

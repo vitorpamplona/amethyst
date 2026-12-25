@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <plurals name="podcast_episode_count">
-        <item quantity="zero">%1$d epizodes</item>
-        <item quantity="one">%1$d epizode</item>
-        <item quantity="other">%1$d epizodes</item>
-    </plurals>
-    <string name="podcast_no_episodes">Epizodes vēl nav atrastas</string>
-</resources>

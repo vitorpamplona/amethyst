@@ -49,7 +49,7 @@ Three-phase implementation:
 ### Architecture
 
 ```
-desktopApp/
+apps/desktopApp/
 ├── service/highlights/
 │   └── DesktopHighlightStore.kt    # Preferences-based storage (like DraftStore)
 ├── ui/
@@ -64,7 +64,7 @@ desktopApp/
 │       ├── DeckColumnContainer.kt  # Route MyHighlights
 │       └── SinglePaneLayout.kt     # Add nav item
 
-commons/
+core/commons/
 ├── compose/markdown/
 │   └── RenderMarkdown.kt          # Modified: accept highlight ranges, render yellow bg
 ├── model/highlights/
@@ -78,8 +78,8 @@ commons/
 **Goal:** DesktopHighlightStore + highlight data classes, no UI yet.
 
 **Files:**
-- `desktopApp/service/highlights/DesktopHighlightStore.kt` — follows DesktopDraftStore pattern (Jackson + Preferences)
-- `commons/model/highlights/HighlightData.kt` — shared data class
+- `apps/desktopApp/service/highlights/DesktopHighlightStore.kt` — follows DesktopDraftStore pattern (Jackson + Preferences)
+- `core/commons/model/highlights/HighlightData.kt` — shared data class
 
 **Data model:**
 ```kotlin
@@ -243,10 +243,10 @@ class MousePositionProvider(private val offset: IntOffset) : PopupPositionProvid
 Track mouse via `Modifier.pointerInput` + `awaitPointerEventScope` (pattern from `VideoControls.kt:89`). Dismiss on scroll via `LaunchedEffect(scrollState.isScrollInProgress)`.
 
 **Files:**
-- `desktopApp/ui/highlights/FloatingHighlightToolbar.kt` — Popup with Highlight/Annotate buttons
-- `desktopApp/ui/highlights/HighlightAnnotationDialog.kt` — AlertDialog for note text
-- `desktopApp/ui/ArticleReaderScreen.kt` — Add context menu override, highlight state, inline rendering
-- `commons/compose/markdown/RenderMarkdown.kt` — Add `highlights: List<HighlightData>` param
+- `apps/desktopApp/ui/highlights/FloatingHighlightToolbar.kt` — Popup with Highlight/Annotate buttons
+- `apps/desktopApp/ui/highlights/HighlightAnnotationDialog.kt` — AlertDialog for note text
+- `apps/desktopApp/ui/ArticleReaderScreen.kt` — Add context menu override, highlight state, inline rendering
+- `core/commons/compose/markdown/RenderMarkdown.kt` — Add `highlights: List<HighlightData>` param
 
 **UX flow (revised):**
 1. User reads article, selects text by click-dragging
@@ -270,13 +270,13 @@ Track mouse via `Modifier.pointerInput` + `awaitPointerEventScope` (pattern from
 **Goal:** Aggregation screen showing all highlights grouped by article. Public/private toggle per highlight.
 
 **Files:**
-- `desktopApp/ui/highlights/MyHighlightsScreen.kt`
-- `desktopApp/ui/highlights/HighlightPublishAction.kt` — tag assembly + publish
-- `desktopApp/ui/deck/DeckColumnType.kt` — Add `object MyHighlights`
-- `desktopApp/ui/deck/DeckColumnContainer.kt` — Route MyHighlights
-- `desktopApp/ui/deck/SinglePaneLayout.kt` — Add nav item
-- `desktopApp/ui/deck/AddColumnDialog.kt` — Add to column options
-- `desktopApp/ui/deck/ColumnHeader.kt` — Add icon
+- `apps/desktopApp/ui/highlights/MyHighlightsScreen.kt`
+- `apps/desktopApp/ui/highlights/HighlightPublishAction.kt` — tag assembly + publish
+- `apps/desktopApp/ui/deck/DeckColumnType.kt` — Add `object MyHighlights`
+- `apps/desktopApp/ui/deck/DeckColumnContainer.kt` — Route MyHighlights
+- `apps/desktopApp/ui/deck/SinglePaneLayout.kt` — Add nav item
+- `apps/desktopApp/ui/deck/AddColumnDialog.kt` — Add to column options
+- `apps/desktopApp/ui/deck/ColumnHeader.kt` — Add icon
 
 ##### NIP-84 Publishing (REVISED)
 
@@ -398,13 +398,13 @@ Click ╳ → delete (+ NIP-09 if published)
 ### Internal References
 
 - HighlightEvent protocol: `quartz/nip84Highlights/HighlightEvent.kt:137-141`
-- DraftStore pattern: `desktopApp/service/drafts/DesktopDraftStore.kt`
-- Event publishing: `desktopApp/ui/ArticleEditorScreen.kt:161-187`
-- SelectionContainer: `desktopApp/ui/ArticleEditorScreen.kt:304`
+- DraftStore pattern: `apps/desktopApp/service/drafts/DesktopDraftStore.kt`
+- Event publishing: `apps/desktopApp/ui/ArticleEditorScreen.kt:161-187`
+- SelectionContainer: `apps/desktopApp/ui/ArticleEditorScreen.kt:304`
 - Context menu override: `LocalTextContextMenu` (Compose Desktop API)
-- Popup pattern: `desktopApp/ui/chats/ChatPane.kt:584`
-- Mouse tracking: `desktopApp/ui/media/VideoControls.kt:89`
-- Android highlight rendering: `amethyst/ui/note/types/Highlight.kt:179-198`
+- Popup pattern: `apps/desktopApp/ui/chats/ChatPane.kt:584`
+- Mouse tracking: `apps/desktopApp/ui/media/VideoControls.kt:89`
+- Android highlight rendering: `apps/amethyst/ui/note/types/Highlight.kt:179-198`
 
 ### External References
 

@@ -6,7 +6,7 @@ name: Sync Homebrew Cask Reference
 #
 # What it does: after a stable release, download the published macOS DMG, assert
 # it is notarized + stapled, compute its sha256, and open a PR syncing
-# `desktopApp/packaging/homebrew/amethyst-nostr.rb` to that release.
+# `apps/desktopApp/packaging/homebrew/amethyst-nostr.rb` to that release.
 #
 # What it does NOT do: open a PR against Homebrew/homebrew-cask. The cask is on
 # Homebrew's autobump list, so BrewTestBot opens that PR itself (and
@@ -114,7 +114,7 @@ jobs:
       - name: Update reference cask
         run: |
           set -euo pipefail
-          CASK=desktopApp/packaging/homebrew/amethyst-nostr.rb
+          CASK=apps/desktopApp/packaging/homebrew/amethyst-nostr.rb
           VER="${{ steps.rel.outputs.ver }}"
           SHA="${{ steps.asset.outputs.sha256 }}"
           # Anchor on the 2-space indent so the header comment's example lines
@@ -132,11 +132,11 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
           base: main
           branch: chore/bump-amethyst-cask-${{ steps.rel.outputs.tag }}
-          add-paths: desktopApp/packaging/homebrew/amethyst-nostr.rb
+          add-paths: apps/desktopApp/packaging/homebrew/amethyst-nostr.rb
           commit-message: 'chore: sync amethyst-nostr cask to ${{ steps.rel.outputs.tag }}'
           title: 'chore: sync amethyst-nostr cask to ${{ steps.rel.outputs.tag }}'
           body: |
-            Auto-synced `desktopApp/packaging/homebrew/amethyst-nostr.rb` to the
+            Auto-synced `apps/desktopApp/packaging/homebrew/amethyst-nostr.rb` to the
             `${{ steps.rel.outputs.tag }}` release:
 
             - `version` -> `${{ steps.rel.outputs.ver }}`
@@ -175,7 +175,7 @@ jobs:
                 `Recovery options:`,
                 `1. Re-run the workflow once the underlying issue is fixed`,
                 `2. Check the DMG is notarized: \`xcrun stapler validate\` on the release asset`,
-                `3. Manually update \`desktopApp/packaging/homebrew/amethyst-nostr.rb\` (version + sha256)`
+                `3. Manually update \`apps/desktopApp/packaging/homebrew/amethyst-nostr.rb\` (version + sha256)`
               ].join('\n'),
               labels: ['release-ops', 'bug']
             });

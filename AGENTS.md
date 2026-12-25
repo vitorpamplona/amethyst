@@ -8,20 +8,26 @@ The protocol code is **not** in this repo: Nostr, MLS, the two MLS bindings, QUI
 repos, consumed via Magpie (see [Libraries](#libraries-their-own-repos)). Android now
 also ships on laptops, so the direction is **one UI**: every screen and the navigation shell at every
 window size move to `commonsUI`, `amethyst` shrinks to an Android shim, and `desktopApp` is a JVM
-shim that renders the same UI (`desktopApp/…/desktop/app/`, see
-`commons/plans/2026-09-27-one-ui-android-desktop.md`). `iosApp` is the iOS shim (`iosApp/README.md`). The legacy desktop app (its own screens,
+shim that renders the same UI (`apps/desktopApp/…/desktop/app/`, see
+`core/commons/plans/2026-09-27-one-ui-android-desktop.md`). `iosApp` is the iOS shim (`apps/iosApp/README.md`). The legacy desktop app (its own screens,
 deck and navigation) is gone: its desktop-only features were rebuilt in the shared UI or dropped
-(`commons/plans/2026-10-09-legacy-desktop-retirement.md`). `cli` ships `amy`,
+(`core/commons/plans/2026-10-09-legacy-desktop-retirement.md`). `cli` ships `amy`,
 a non-interactive JVM command-line client that drives the same `quartz` + `commons` code — used by
 humans, agents, and interop tests. `geode` is a standalone JVM Nostr relay (Ktor) built on quartz's
 relay-server code; smaller modules are `benchmark` (Android macrobenchmarks) and
 `relayBench` (geode vs strfry and other relays on one corpus: ingest, query, NIP-77 sync;
-`relayBench/README.md`), plus `codingAgents`/`codingAgentsUI` (the desktop's coding-agent and device
+`bench/relayBench/README.md`), plus `codingAgents`/`codingAgentsUI` (the desktop's coding-agent and device
 features, JVM only, out of `commons*`) on `claudeCodeClient`, `codexClient` (clients for the user's
 Claude Code and Codex CLIs; no Nostr deps; see READMEs), `agentCore` and `androidDeviceClient`. `nestsClient` runs
 NIP-53 audio rooms on quic-kmp: listener and speaker speak **moq-lite Lite-03** (`moq/lite/`) to
 interop with the nostrnests relay; IETF `draft-ietf-moq-transport-17` (`moq/`) stays as a
-reference (`nestsClient/plans/2026-04-26-moq-lite-gap.md`).
+reference (`clients/nestsClient/plans/2026-04-26-moq-lite-gap.md`).
+
+**Layout.** Folders group the modules by role: `apps/` (amethyst, desktopApp, iosApp, nappletHost,
+cli, geode), `core/` (commonsBase, avatarsUI, commons, commonsUI), `features/` (the domain pairs,
+`all`, assistant, codingAgents), `clients/` (nestsClient, agentCore, the agent and device clients)
+and `bench/`. Outside `features/` a module keeps its short Gradle path (`:commons`, `:amethyst`);
+`settings.gradle.kts` maps each to its folder.
 
 ## Libraries (their own repos)
 
@@ -116,7 +122,7 @@ would:
 
 - Android: an emulator or device (`./gradlew :amethyst:installPlayDebug`, `adb`; instrumented
   tests: `:amethyst:connectedPlayDebugAndroidTest`).
-- iOS: the simulator or a device, on a Mac with Xcode (`iosApp/README.md`).
+- iOS: the simulator or a device, on a Mac with Xcode (`apps/iosApp/README.md`).
 - Desktop: every change, the run below (headless, or `./gradlew :desktopApp:run` with a display).
 
 Lower a platform's bar only for what the machine lacks (no Android SDK or emulator; no Mac for
@@ -154,43 +160,43 @@ noise and traps; `desktop-expert` has the rest.
 
 Survey before you write: most logic already exists. Grep every module for the manager, cache,
 filter, ViewModel or composable that does the job, and say in your plan, per component, whether
-you reuse it, extract it from `amethyst/` (`kotlin-multiplatform`, `compose-expert`) or write it
+you reuse it, extract it from `apps/amethyst/` (`kotlin-multiplatform`, `compose-expert`) or write it
 new. Relay operations (fetch a set or one, page past the relay cap, publish-and-confirm, NIP-45
 count, NIP-77 sync) already exist as `INostrClient` extension functions in
 `quartz/…/nip01Core/relay/client/accessories/` (+ `…/reqs/`, catalogued in its `README.md`).
 Extensions don't show up as members, so grep there before writing a subscribe/collect loop.
 
 - **The libraries** (above): protocol, crypto, headless group clients. No UI, app state or storage.
-- **`commonsBase/`, `feature/<x>`, `feature/<x>UI`**: `commons` and `commonsUI` split further,
-  same packages: `commonsBase` holds the leaves (`util`, `notices`, `defaults`, …) under the core,
-  `avatars` / `avatarsUI` the image generators and hash codecs (sno, blurhash, thumbhash, robohash);
-  a feature (today chess, git, workouts, marketplace, calendars, geocaches, music, podcasts, communities, nests, buzz, drss) lives in its own
-  pair and plugs in through `AmethystFeature` / `AmethystUiFeature`; the core never imports it
-  (`commons/ARCHITECTURE.md`, "The modules under `commons`"). A new module goes into the
+- **`core/commonsBase/`, `features/<x>`, `features/<x>UI`**: `commons` and `commonsUI` split further,
+  same packages: `commonsBase` holds the leaves (`util`, `notices`, `defaults`, the sno, blurhash
+  and thumbhash codecs, …) under the core, `avatarsUI` robohash; a domain (git, chess, audio, nests,
+  groups, activity) lives in its own pair and plugs in through `AmethystFeature` /
+  `AmethystUiFeature`; the core never imports it
+  (`core/commons/ARCHITECTURE.md`, "The modules under `commons`"). A new module goes into the
   pre-push hook's and CI's test lists (`split_module_gates_check.py` says which).
-- **`commons/`**: shared **headless** code for every front end and `cli`: models, state holders,
+- **`core/commons/`**: shared **headless** code for every front end and `cli`: models, state holders,
   **ViewModels** (never under a `ui.*` package), the relay client, services. Compose *runtime*
   only (`@Stable`, snapshot state); no Compose UI, Coil or `Res`, which the build enforces.
   Headless code tells the user something as a typed `UserNotice`, never a `Res` string.
-- **`commonsUI/`**: shared **Compose UI**: every screen, the nav host and the bar / rail /
+- **`core/commonsUI/`**: shared **Compose UI**: every screen, the nav host and the bar / rail /
   drawer, components, theme, icons, `composeResources`. Same `…amethyst.commons.*` packages as
   `commons` (a module boundary, not a rename). A ViewModel lives here only when it can't compile
   headless. Adapt to the window with `ScreenLayoutSpec` / `LocalScreenLayout`, never with a
   per-platform screen.
-- **`amethyst/`, `desktopApp/`, `iosApp/`**: shims holding only the platform itself: entry points
+- **`apps/amethyst/`, `apps/desktopApp/`, `apps/iosApp/`**: shims holding only the platform itself: entry points
   (`Activity`/`Service`, window, tray, menu bar), system integrations (notifications, file
   pickers, share sheets, camera, media3, WebView, keyring/Keystore) and the actuals of shared
-  ports. A screen that still needs an Android-only helper may wait in `amethyst/`, its Android
+  ports. A screen that still needs an Android-only helper may wait in `apps/amethyst/`, its Android
   APIs behind a port or slot.
-- **`nestsClient/`**: MoQ audio rooms on quic-kmp. **`cli/`**: thin assembly over quartz and
+- **`clients/nestsClient/`**: MoQ audio rooms on quic-kmp. **`apps/cli/`**: thin assembly over quartz and
   `commons`, no new logic; may use `:geode`, never `:commonsUI` or an app module.
 
 The package taxonomy, the ViewModel rules and the "where does my code go?" guide are in
-`commons/ARCHITECTURE.md` and `commonsUI/ARCHITECTURE.md`: read them before adding a package or
+`core/commons/ARCHITECTURE.md` and `core/commonsUI/ARCHITECTURE.md`: read them before adding a package or
 a file to either module.
 
 **Plans per module:** design docs for new subsystems live in the owning
-module's `plans/YYYY-MM-DD-<slug>.md` (e.g. `cli/plans/`).
+module's `plans/YYYY-MM-DD-<slug>.md` (e.g. `apps/cli/plans/`).
 The global `docs/plans/` folder is frozen — don't add new plans there.
 
 ## Android Runtime Processes (IMPORTANT — the app runs in TWO processes)
@@ -251,14 +257,14 @@ replaced with an in-house pitch shifter for exactly this reason.)
 
 App modules declare the secp256k1 JNI variant they ship (`-jni-android`, `-jni-jvm`), at quartz's
 version or ahead of it when a native-library fix can't wait for a quartz release. Quartz client
-tests needing a socket relay (`KtorRelay`) live in `geode/src/test`.
+tests needing a socket relay (`KtorRelay`) live in `apps/geode/src/test`.
 
 ## Strings
 
 **MANDATORY: every new user-visible string goes in `commonsUI` Compose resources**,
-`commonsUI/src/commonMain/composeResources/values/strings.xml` (or, for a feature in its own
-module, `feature/<x>UI`'s catalog, read through its own `Res`) — **never** in
-`amethyst/src/main/res/values/strings.xml`, even for an Android-only screen. A
+`core/commonsUI/src/commonMain/composeResources/values/strings.xml` (or, for a feature in its own
+module, `features/<x>UI`'s catalog, read through its own `Res`) — **never** in
+`apps/amethyst/src/main/res/values/strings.xml`, even for an Android-only screen. A
 screen cannot move to `commonsUI` (or be rendered by Desktop) while its labels
 live in Android `res/`, and every key added there has to be migrated back out
 later.
@@ -268,7 +274,7 @@ later.
 - A string with a count whose noun changes form (`%1$d wallet(s)`, a hardcoded
   `1 reply`) must be a `<plurals>`, never a `<string>` with an `(s)` hedge. No lint
   checks plurals in the commonsUI catalog, so this is on you. CLDR categories and
-  anti-patterns: `amethyst/src/main/res/AGENTS.md` "Plural rules".
+  anti-patterns: `apps/amethyst/src/main/res/AGENTS.md` "Plural rules".
 - **MANDATORY: translate every new or reworded English string into every existing
   locale** in the same change (each `values-*` of the catalog, each CLDR plural category):
   `find-missing-translations`, "New keys". Crowdin is retired; no one fills gaps later.
@@ -284,7 +290,7 @@ foreground service's `startForeground` notification, a notification channel
 created during service startup, PiP `RemoteAction`s, napplet capability labels
 read in the sandbox process, and `AndroidManifest.xml` / `res/xml` references.
 Most of those are *copies* of a key that also lives in `commonsUI`. See
-`commons/plans/2026-09-22-strings-to-compose-resources.md` ("the
+`core/commons/plans/2026-09-22-strings-to-compose-resources.md` ("the
 synchronous-platform tier"). If you think a new string belongs in that tier,
 say why in the PR.
 

@@ -463,4 +463,4 @@ corruption?.let { c ->
 - `AccountManager.kt` — cold boot (233-247), save (460-492), logout (561-589), NWC (788-844), legacy files (846-872)
 - `DesktopAccountStorage.kt` — corruption (114-126), AccountInfoDto (223-258)
 - `Main.kt` — startup (831-853)
-- `SecureKeyStorage.kt` — savePrivateKey/getPrivateKey/deletePrivateKey (commons/jvmMain)
+- `SecureKeyStorage.kt` — savePrivateKey/getPrivateKey/deletePrivateKey (core/commons/jvmMain)

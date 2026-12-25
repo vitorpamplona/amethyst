@@ -59,10 +59,10 @@ Port Android's NIP-17 encrypted file flow to desktop, reusing existing protocol 
 **Goal:** `DesktopUploadOrchestrator` gains `uploadEncrypted()` method.
 
 **Files:**
-- `desktopApp/.../service/upload/DesktopUploadOrchestrator.kt` — add `uploadEncrypted()`
-- `desktopApp/.../service/upload/DesktopBlossomClient.kt` — add `ByteArray` upload overload
-- `desktopApp/.../service/upload/DesktopBlossomAuth.kt` — no changes needed (already takes hash + size)
-- `desktopApp/.../service/upload/DesktopMediaMetadata.kt` — no changes needed
+- `apps/desktopApp/.../service/upload/DesktopUploadOrchestrator.kt` — add `uploadEncrypted()`
+- `apps/desktopApp/.../service/upload/DesktopBlossomClient.kt` — add `ByteArray` upload overload
+- `apps/desktopApp/.../service/upload/DesktopBlossomAuth.kt` — no changes needed (already takes hash + size)
+- `apps/desktopApp/.../service/upload/DesktopMediaMetadata.kt` — no changes needed
 
 **Implementation:**
 
@@ -173,7 +173,7 @@ suspend fun upload(
 **Goal:** Paperclip button, thumbnail row, drag-and-drop in `ChatPane.kt`.
 
 **Files:**
-- `desktopApp/.../ui/chats/ChatPane.kt` — modify `MessageInput()` composable and `ChatPane()` for drag-drop
+- `apps/desktopApp/.../ui/chats/ChatPane.kt` — modify `MessageInput()` composable and `ChatPane()` for drag-drop
 
 **Implementation:**
 
@@ -359,14 +359,14 @@ Column(
 **Goal:** Build and dispatch `ChatMessageEncryptedFileHeaderEvent` (kind 15) from upload results.
 
 **Files:**
-- `desktopApp/.../ui/chats/ChatPane.kt` — send logic in `ChatPane()` scope
-- `desktopApp/.../model/DesktopIAccount.kt` — add `sendNip17EncryptedFile()`
-- `commons/.../model/IAccount.kt` — add interface method
+- `apps/desktopApp/.../ui/chats/ChatPane.kt` — send logic in `ChatPane()` scope
+- `apps/desktopApp/.../model/DesktopIAccount.kt` — add `sendNip17EncryptedFile()`
+- `core/commons/.../model/IAccount.kt` — add interface method
 
 **Implementation:**
 
 ```kotlin
-// IAccount.kt — add to interface (commons/commonMain)
+// IAccount.kt — add to interface (core/commons/commonMain)
 /** Send a NIP-17 gift-wrapped encrypted file header */
 suspend fun sendNip17EncryptedFile(template: EventTemplate<ChatMessageEncryptedFileHeaderEvent>)
 ```
@@ -490,8 +490,8 @@ scope.launch {
 **Goal:** Encrypted media in received DMs renders inline with lock icon.
 
 **Files:**
-- `desktopApp/.../ui/chats/ChatPane.kt` — enhance `ChatFileAttachment()` (line 442)
-- `desktopApp/.../service/media/EncryptedMediaService.kt` — already exists, enhance with caching
+- `apps/desktopApp/.../ui/chats/ChatPane.kt` — enhance `ChatFileAttachment()` (line 442)
+- `apps/desktopApp/.../service/media/EncryptedMediaService.kt` — already exists, enhance with caching
 
 **Current state:** `ChatFileAttachment` is called at line 442 but its implementation is minimal or placeholder. The event is already detected as `ChatMessageEncryptedFileHeaderEvent`.
 
@@ -776,18 +776,18 @@ object EncryptedMediaService {
 - **Brainstorm document:** [docs/brainstorms/2026-03-18-desktop-dm-encrypted-media-brainstorm.md](docs/brainstorms/2026-03-18-desktop-dm-encrypted-media-brainstorm.md) — Key decisions: inline attach button UX, drag-drop support, lock icon overlay, full send+receive scope
 
 ### Internal References (verified from source code)
-- Android `ChatFileUploader.justUploadNIP17()`: `amethyst/.../upload/ChatFileUploader.kt:39-80`
-- Android `ChatFileSender.sendNIP17()`: `amethyst/.../upload/ChatFileSender.kt:46-71`
-- Android `Account.sendNip17EncryptedFile()`: `amethyst/.../model/Account.kt:1612-1617`
-- Desktop `ChatPane.kt`: `desktopApp/.../ui/chats/ChatPane.kt` (628 lines)
-- Desktop `DesktopUploadOrchestrator`: `desktopApp/.../service/upload/DesktopUploadOrchestrator.kt` (78 lines)
-- Desktop `DesktopBlossomClient`: `desktopApp/.../service/upload/DesktopBlossomClient.kt` (74 lines)
-- Desktop `DesktopBlossomAuth`: `desktopApp/.../service/upload/DesktopBlossomAuth.kt` (43 lines)
-- Desktop `DesktopMediaMetadata`: `desktopApp/.../service/upload/DesktopMediaMetadata.kt` (89 lines)
-- Desktop `EncryptedMediaService`: `desktopApp/.../service/media/EncryptedMediaService.kt` (57 lines)
-- Desktop `DesktopIAccount`: `desktopApp/.../model/DesktopIAccount.kt`
-- Desktop `ComposeNoteDialog` (drag-drop pattern): `desktopApp/.../ui/ComposeNoteDialog.kt`
-- Commons `IAccount` interface: `commons/.../model/IAccount.kt:106-113`
+- Android `ChatFileUploader.justUploadNIP17()`: `apps/amethyst/.../upload/ChatFileUploader.kt:39-80`
+- Android `ChatFileSender.sendNIP17()`: `apps/amethyst/.../upload/ChatFileSender.kt:46-71`
+- Android `Account.sendNip17EncryptedFile()`: `apps/amethyst/.../model/Account.kt:1612-1617`
+- Desktop `ChatPane.kt`: `apps/desktopApp/.../ui/chats/ChatPane.kt` (628 lines)
+- Desktop `DesktopUploadOrchestrator`: `apps/desktopApp/.../service/upload/DesktopUploadOrchestrator.kt` (78 lines)
+- Desktop `DesktopBlossomClient`: `apps/desktopApp/.../service/upload/DesktopBlossomClient.kt` (74 lines)
+- Desktop `DesktopBlossomAuth`: `apps/desktopApp/.../service/upload/DesktopBlossomAuth.kt` (43 lines)
+- Desktop `DesktopMediaMetadata`: `apps/desktopApp/.../service/upload/DesktopMediaMetadata.kt` (89 lines)
+- Desktop `EncryptedMediaService`: `apps/desktopApp/.../service/media/EncryptedMediaService.kt` (57 lines)
+- Desktop `DesktopIAccount`: `apps/desktopApp/.../model/DesktopIAccount.kt`
+- Desktop `ComposeNoteDialog` (drag-drop pattern): `apps/desktopApp/.../ui/ComposeNoteDialog.kt`
+- Commons `IAccount` interface: `core/commons/.../model/IAccount.kt:106-113`
 - Quartz `ChatMessageEncryptedFileHeaderEvent.build()`: `quartz/.../nip17Dm/files/ChatMessageEncryptedFileHeaderEvent.kt:80-110`
 - Quartz `NIP17Factory.createEncryptedFileNIP17()`: `quartz/.../nip17Dm/NIP17Factory.kt:86-97`
 - Quartz `AESGCM`: `quartz/.../utils/ciphers/AESGCM.kt`

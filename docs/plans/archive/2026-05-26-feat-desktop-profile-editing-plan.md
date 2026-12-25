@@ -54,18 +54,18 @@ quartz/commonMain/
 ├── Nip05Id / Nip05Client  ✅ Reuse (verification)
 └── UserMetadata           ✅ Reuse (data model)
 
-commons/jvmMain/
+core/commons/jvmMain/
 ├── UploadOrchestrator     ✅ Reuse (Blossom upload, File-based)
 ├── BlossomClient          ✅ Reuse (HTTP upload)
 ├── BlossomAuth            ✅ Reuse (auth headers)
 └── MediaCompressor        ✅ Reuse (EXIF stripping)
 
-commons/commonMain/
+core/commons/commonMain/
 ├── ProfileBroadcastStatus ✅ Reuse
 ├── ProfileBroadcastBanner ✅ Reuse
 └── EditProfileFields      🆕 NEW — @Stable state holder (13 fields, load/isDirty)
 
-desktopApp/jvmMain/
+apps/desktopApp/jvmMain/
 ├── EditProfileScreen      🆕 NEW — Dialog+Card form + wiring composable
 ├── DesktopFilePicker      ✅ Reuse (already exists)
 └── UserProfileScreen      📦 MODIFY — replace AlertDialog, open EditProfileScreen
@@ -73,14 +73,14 @@ desktopApp/jvmMain/
 
 ### Implementation Phases
 
-#### Phase 1: Shared State Holder (commons/commonMain)
+#### Phase 1: Shared State Holder (core/commons/commonMain)
 
 **Insight from skills:** Use `MutableStateFlow` (not `mutableStateOf`) to match codebase convention.
 Every shared state holder in commons uses `MutableStateFlow` (`ChatNewMessageState`,
 `AdvancedSearchBarState`, `FeedContentState`). Annotate `@Stable` for Compose skipping.
 Separate pure state from infra wiring (compose-state-holder-ui-split skill).
 
-**New file:** `commons/src/commonMain/kotlin/.../commons/profile/EditProfileFields.kt`
+**New file:** `core/commons/src/commonMain/kotlin/.../commons/profile/EditProfileFields.kt`
 
 ```kotlin
 @Stable
@@ -124,7 +124,7 @@ class EditProfileFields {
 - `loadFrom()` accepts events directly + takes snapshot for dirty tracking
 
 **Files:**
-- `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/profile/EditProfileFields.kt` — NEW
+- `core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/profile/EditProfileFields.kt` — NEW
 
 #### Phase 2: Desktop Edit Profile Screen
 
@@ -132,7 +132,7 @@ class EditProfileFields {
 for rich forms (`ComposeNoteDialog`, `ImportFollowListDialog`). NOT `AlertDialog` (too simple) or
 full screen (reserved for editors like `ArticleEditorScreen`).
 
-**New file:** `desktopApp/src/jvmMain/kotlin/.../desktop/ui/profile/EditProfileScreen.kt`
+**New file:** `apps/desktopApp/src/jvmMain/kotlin/.../desktop/ui/profile/EditProfileScreen.kt`
 
 **Structure — two composables (state-holder/UI split):**
 
@@ -220,7 +220,7 @@ Modifier.onPreviewKeyEvent { event ->
 ```
 
 **Files:**
-- `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/profile/EditProfileScreen.kt` — NEW
+- `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/profile/EditProfileScreen.kt` — NEW
 
 #### Phase 3: Image Upload Integration
 
@@ -342,14 +342,14 @@ LaunchedEffect(Unit) {
 | `MetadataEvent` | ✅ Exists | `quartz/commonMain/` | Reuse |
 | `ExternalIdentitiesEvent` | ✅ Exists | `quartz/commonMain/` | Reuse |
 | `Nip05Id` / `Nip05Client` | ✅ Exists | `quartz/commonMain/` | Reuse |
-| `ProfileBroadcastStatus` | ✅ Exists | `commons/commonMain/` | Reuse |
-| `ProfileBroadcastBanner` | ✅ Exists | `commons/commonMain/` | Reuse |
-| `UploadOrchestrator` | ✅ Exists | `commons/jvmMain/` | Reuse |
-| `BlossomClient` | ✅ Exists | `commons/jvmMain/` | Reuse |
-| `DesktopFilePicker` | ✅ Exists | `desktopApp/jvmMain/` | Reuse |
-| `EditProfileFields` | 🆕 New | `commons/commonMain/` | Create — `@Stable`, `MutableStateFlow` |
-| `EditProfileScreen` | 🆕 New | `desktopApp/jvmMain/` | Create — Dialog+Card, state-holder/UI split |
-| `NewUserMetadataViewModel` | ⚠️ Android | `amethyst/` | Reference only |
+| `ProfileBroadcastStatus` | ✅ Exists | `core/commons/commonMain/` | Reuse |
+| `ProfileBroadcastBanner` | ✅ Exists | `core/commons/commonMain/` | Reuse |
+| `UploadOrchestrator` | ✅ Exists | `core/commons/jvmMain/` | Reuse |
+| `BlossomClient` | ✅ Exists | `core/commons/jvmMain/` | Reuse |
+| `DesktopFilePicker` | ✅ Exists | `apps/desktopApp/jvmMain/` | Reuse |
+| `EditProfileFields` | 🆕 New | `core/commons/commonMain/` | Create — `@Stable`, `MutableStateFlow` |
+| `EditProfileScreen` | 🆕 New | `apps/desktopApp/jvmMain/` | Create — Dialog+Card, state-holder/UI split |
+| `NewUserMetadataViewModel` | ⚠️ Android | `apps/amethyst/` | Reference only |
 
 ## Acceptance Criteria
 
@@ -366,7 +366,7 @@ LaunchedEffect(Unit) {
 - [x] Auto-focus on display name field
 
 ### Non-Functional
-- [x] `EditProfileFields` in commons/commonMain using `MutableStateFlow`
+- [x] `EditProfileFields` in core/commons/commonMain using `MutableStateFlow`
 - [x] No Android dependencies in shared code
 - [x] Desktop file picker (not Android gallery)
 - [x] Upload via existing `UploadOrchestrator` (Blossom)
@@ -385,18 +385,18 @@ LaunchedEffect(Unit) {
 - **compose-side-effects**: `snapshotFlow`+debounce for NIP-05, `rememberCoroutineScope` for upload/save
 - **desktop-expert**: Dialog+Card(600dp) container, OS-aware shortcuts
 - **nostr-expert**: `updateFromPast()` correct, broadcast metadata+identities separately
-- **kotlin-multiplatform**: commons/commonMain correct placement for `EditProfileFields`
+- **kotlin-multiplatform**: core/commons/commonMain correct placement for `EditProfileFields`
 
 ### Internal References
-- Android ViewModel: `amethyst/.../ui/actions/NewUserMetadataViewModel.kt`
-- Desktop current edit: `desktopApp/.../ui/UserProfileScreen.kt:960-1114`
-- Upload orchestrator: `commons/jvmMain/.../service/upload/UploadOrchestrator.kt`
-- File picker: `desktopApp/.../ui/media/DesktopFilePicker.kt`
-- Drag-and-drop pattern: `desktopApp/.../ui/ComposeNoteDialog.kt:136-149`
-- Keyboard shortcut pattern: `desktopApp/.../ui/ArticleEditorScreen.kt:198-200`
-- Dialog pattern: `desktopApp/.../ui/account/AddAccountDialog.kt:56-127`
-- Collapsible section: `desktopApp/.../ui/settings/LocalRelaySettingsScreen.kt:115-146`
-- Chat state holder pattern: `commons/commonMain/.../chats/ChatNewMessageState.kt`
+- Android ViewModel: `apps/amethyst/.../ui/actions/NewUserMetadataViewModel.kt`
+- Desktop current edit: `apps/desktopApp/.../ui/UserProfileScreen.kt:960-1114`
+- Upload orchestrator: `core/commons/jvmMain/.../service/upload/UploadOrchestrator.kt`
+- File picker: `apps/desktopApp/.../ui/media/DesktopFilePicker.kt`
+- Drag-and-drop pattern: `apps/desktopApp/.../ui/ComposeNoteDialog.kt:136-149`
+- Keyboard shortcut pattern: `apps/desktopApp/.../ui/ArticleEditorScreen.kt:198-200`
+- Dialog pattern: `apps/desktopApp/.../ui/account/AddAccountDialog.kt:56-127`
+- Collapsible section: `apps/desktopApp/.../ui/settings/LocalRelaySettingsScreen.kt:115-146`
+- Chat state holder pattern: `core/commons/commonMain/.../chats/ChatNewMessageState.kt`
 - NIP-05 client: `quartz/commonMain/.../nip05DnsIdentifiers/Nip05Client.kt`
 - MetadataEvent: `quartz/commonMain/.../nip01Core/metadata/MetadataEvent.kt:116-222`
 - ExternalIdentitiesEvent: `quartz/commonMain/.../nip39ExtIdentities/ExternalIdentitiesEvent.kt:52-84`

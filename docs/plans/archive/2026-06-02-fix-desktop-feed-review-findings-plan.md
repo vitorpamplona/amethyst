@@ -47,8 +47,8 @@ Eight parallel agents resolved all 5 open questions and surfaced 3 plan revision
 
 **Plan revisions:**
 - **Phase 1 path flattening:** move `ReplyActions` from
-  `commons/.../actions/nip10Notes/ReplyActions.kt` to flat
-  `commons/.../actions/ReplyActions.kt`. Sister actions (`FollowActions`,
+  `core/commons/.../actions/nip10Notes/ReplyActions.kt` to flat
+  `core/commons/.../actions/ReplyActions.kt`. Sister actions (`FollowActions`,
   `ZapActions`, `DmActions`, `SearchActions`) are all flat under `actions/`;
   no `nipNN/` subpackage convention. (Architecture review)
 - **Phase 5 simplification:** drop the explicit `requestFocus()` in the Esc
@@ -84,7 +84,7 @@ helpers (`TextNoteEvent.build(replyingTo=…)`, `ReactionAction`, `FollowAction`
 
 ### #3 — Inline reply emits lower-fidelity NIP-10 tag set [PROTOCOL BUG]
 
-**File:** `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/FeedScreen.kt:1554`
+**File:** `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/FeedScreen.kt:1554`
 
 **Current code:**
 ```kotlin
@@ -140,7 +140,7 @@ parent root/p-tag carry** correctly. The inline path was bypassing it.
   (commons). Same couplet inlined.
 - **Reply** does NOT use a shared builder (see #3).
 
-**CLAUDE.md rule (`commons/ARCHITECTURE.md:73-88`):** "actions package (CLI-safe):
+**CLAUDE.md rule (`core/commons/ARCHITECTURE.md:73-88`):** "actions package (CLI-safe):
 Event builders for user actions (follow, zap…). The canonical entry point for
 non-UI callers."
 
@@ -149,7 +149,7 @@ replies. The consume+broadcast couplet stays inline (2 lines, platform-specific
 relay/cache wiring), but the *protocol-touching* build moves out:
 
 ```kotlin
-// commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/actions/nip10Notes/ReplyActions.kt
+// core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/actions/nip10Notes/ReplyActions.kt
 object ReplyActions {
     suspend fun replyTo(
         parent: EventHintBundle<TextNoteEvent>,
@@ -176,7 +176,7 @@ Android paths is bounded to a 3-line couplet that won't grow.
 
 ### #1 — Related content stale after one scan
 
-**File:** `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/thread/RelatedContentRow.kt:83`
+**File:** `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/thread/RelatedContentRow.kt:83`
 
 **Current code:**
 ```kotlin
@@ -216,7 +216,7 @@ val relatedItems by produceState<List<CompactNoteData>>(emptyList(), noteId, aut
 ```
 
 **Option B (matches FeedViewModel family):** new `RelatedContentViewModel` in
-`commons/src/commonMain/.../viewmodels/related/`, taking a `FeedFilter` style
+`core/commons/src/commonMain/.../viewmodels/related/`, taking a `FeedFilter` style
 "by hashtag OR by author" predicate and exposing
 `StateFlow<List<CompactNoteData>>`. Heavier but consistent with the rest of the
 feed system.
@@ -227,7 +227,7 @@ Deepen-plan agent may overrule.
 
 ### #2 — Deck columns steal focus from each other
 
-**File:** `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/deck/DeckColumnContainer.kt:150`
+**File:** `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/deck/DeckColumnContainer.kt:150`
 
 **Current code:**
 ```kotlin
@@ -264,13 +264,13 @@ This contains focus stealing to the column the user actually interacted with.
 - `CommentItem.kt:155` — `text = formatZapAmount(zapAmount)` calling local helper
 - `CommentItem.kt:166-171` — private `formatZapAmount(sats: Long)` hand-rolled k/M
 
-**Shared formatter (`commons/src/jvmAndroid/kotlin/com/vitorpamplona/amethyst/commons/util/ZapFormatter.kt`):**
+**Shared formatter (`core/commons/src/jvmAndroid/kotlin/com/vitorpamplona/amethyst/commons/util/ZapFormatter.kt`):**
 - `fun showAmount(amount: BigDecimal?): String` — G/M/k suffixes, `""` for null/<0.01
 - `fun showAmountWithZero(amount: BigDecimal?): String` — same, `"0"` instead of `""`
 - `fun Long.toZapAmount(): String`
 - `fun Int.toZapAmount(): String`
 
-`Note.zapsAmount` is `BigDecimal` (`commons/src/commonMain/.../model/Note.kt:183`),
+`Note.zapsAmount` is `BigDecimal` (`core/commons/src/commonMain/.../model/Note.kt:183`),
 so use `showAmount(note.zapsAmount)` directly in `RelatedContentRow`. `CommentItem`
 takes a `Long`, so use `zapAmount.toZapAmount()` and delete the local helper.
 
@@ -287,7 +287,7 @@ Phases ordered so each compiles + tests cleanly without depending on later work.
 
 ### Phase 1 — Shared `ReplyActions` (fixes #3, completes #4 reply)
 
-**Create:** `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/actions/ReplyActions.kt` *(flat — matches `FollowActions.kt`, `ZapActions.kt`, `DmActions.kt`; no `nip10Notes/` subpackage)*
+**Create:** `core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/actions/ReplyActions.kt` *(flat — matches `FollowActions.kt`, `ZapActions.kt`, `DmActions.kt`; no `nip10Notes/` subpackage)*
 
 ```kotlin
 object ReplyActions {
@@ -302,9 +302,9 @@ object ReplyActions {
 }
 ```
 
-Mirror `FollowActions.buildFollow` shape (`commons/.../actions/FollowActions.kt:69`).
+Mirror `FollowActions.buildFollow` shape (`core/commons/.../actions/FollowActions.kt:69`).
 
-**Test:** `commons/src/commonTest/kotlin/com/vitorpamplona/amethyst/commons/actions/ReplyActionsTest.kt`
+**Test:** `core/commons/src/commonTest/kotlin/com/vitorpamplona/amethyst/commons/actions/ReplyActionsTest.kt`
 — assert the signed event has:
 - A marked e-tag with `marker=reply` pointing at the parent id.
 - A marked e-tag with `marker=root` (pointing at parent's root if parent had one,
@@ -314,7 +314,7 @@ Mirror `FollowActions.buildFollow` shape (`commons/.../actions/FollowActions.kt:
 Use `runTest { … }` from `kotlinx-coroutines-test`, in-test signer is
 `NostrSignerInternal(KeyPair(privHex.hexToByteArray()))` — match `FollowActionsTest.kt:25-37`.
 
-**Edit:** `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/FeedScreen.kt` (~ line 1554) — replace inline build with `ReplyActions.replyTo(EventHintBundle(parentText, null), content, account.signer)`. Guard parent kind with `event as? TextNoteEvent`; if not a kind-1, skip / log (replies to non-kind-1 from the feed inline path were never well-defined and are out of scope; matches Android's `NotificationReplyReceiver.kt:136-156` routing).
+**Edit:** `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/FeedScreen.kt` (~ line 1554) — replace inline build with `ReplyActions.replyTo(EventHintBundle(parentText, null), content, account.signer)`. Guard parent kind with `event as? TextNoteEvent`; if not a kind-1, skip / log (replies to non-kind-1 from the feed inline path were never well-defined and are out of scope; matches Android's `NotificationReplyReceiver.kt:136-156` routing).
 
 **Acceptance:**
 - [ ] `./gradlew :commons:jvmTest --tests "*ReplyActionsTest*"` green.
@@ -336,7 +336,7 @@ inconsistency between them:
 
 No site has inline extra work (snackbars, retries) entangled with the couplet.
 
-**Create:** `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/cache/EventDispatch.kt`
+**Create:** `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/cache/EventDispatch.kt`
 
 ```kotlin
 /**
@@ -362,7 +362,7 @@ Fixes the ordering drift (everyone goes local-first) and shrinks call sites
 to one line.
 
 **Acceptance:**
-- [ ] `grep -rn "broadcastToAll" desktopApp/` shows only the call inside `EventDispatch.kt` + any non-couplet uses.
+- [ ] `grep -rn "broadcastToAll" apps/desktopApp/` shows only the call inside `EventDispatch.kt` + any non-couplet uses.
 - [ ] No remaining call sites do consume + broadcast inline (other than the helper).
 - [ ] Reactions, follows, and replies all still round-trip correctly in a manual sanity test.
 
@@ -380,7 +380,7 @@ zapCount = if (note.zapsAmount > BigDecimal.ZERO) showAmount(note.zapsAmount) el
 sats (not msats): inputs are `ZAP_AMOUNTS = listOf(21L, 100L, 500L, 1000L, 5000L, 10000L)`
 at line 111 + `ZapReceiptEvent.amount` which is sats per `ZapReceiptEvent.kt:69`.
 **Delete the private `formatSats` fun if no remaining references** (run
-`grep -n formatSats desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/NoteActions.kt` after swap).
+`grep -n formatSats apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/NoteActions.kt` after swap).
 
 **Skip:** `WalletColumnScreen.kt:979` `formatSats` is **intentional** — wallet
 balance display uses locale-aware grouping (`NumberFormat.getNumberInstance().format`)
@@ -492,7 +492,7 @@ re-fires the effect for the wrong column instance.
 ### API surface parity
 
 - `ReplyActions` is JVM-only consumer today (desktop), but lives in
-  `commons/commonMain` so Android can adopt it (and should — `NewPostViewModel`
+  `core/commons/commonMain` so Android can adopt it (and should — `NewPostViewModel`
   on Android currently inlines a similar `TextNoteEvent.build` call). Tracked as
   follow-up, **not in this PR**.
 
@@ -536,7 +536,7 @@ re-fires the effect for the wrong column instance.
 ### Quality gates
 
 - [ ] `ReplyActionsTest` covers root-marker, reply-marker, p-tag carry.
-- [ ] Hand-rolled `formatZapAmount` deleted (grep returns 0 in `desktopApp/`).
+- [ ] Hand-rolled `formatZapAmount` deleted (grep returns 0 in `apps/desktopApp/`).
 
 ## Dependencies & risks
 
@@ -557,11 +557,11 @@ All Q1–Q5 resolved — see "Enhancement summary" at top for verdicts + evidenc
 - **Android kind-1 reply migration.** Four Android sites inline
   `TextNoteEvent.build` and should migrate to the new `ReplyActions.replyTo`
   (single source of truth across platforms):
-  - `amethyst/.../ShortNotePostViewModel.kt:1037`
-  - `amethyst/.../VoiceReplyViewModel.kt:265`
-  - `amethyst/.../NotificationReplyReceiver.kt:203`
-  - `amethyst/.../AmethystAppFunctions.kt:1051`
-- **CLI `amy reply` verb.** `ReplyActions` lives in `commons/commonMain` and
+  - `apps/amethyst/.../ShortNotePostViewModel.kt:1037`
+  - `apps/amethyst/.../VoiceReplyViewModel.kt:265`
+  - `apps/amethyst/.../NotificationReplyReceiver.kt:203`
+  - `apps/amethyst/.../AmethystAppFunctions.kt:1051`
+- **CLI `amy reply` verb.** `ReplyActions` lives in `core/commons/commonMain` and
   is CLI-safe — a future Amy reply verb wires straight to it.
 - **Wallet vs Zap formatter consolidation.** `WalletColumnScreen.kt:979`
   intentionally diverges (locale-aware full-precision). Revisit if/when a
@@ -573,16 +573,16 @@ All Q1–Q5 resolved — see "Enhancement summary" at top for verdicts + evidenc
 
 - Review comment: https://github.com/vitorpamplona/amethyst/pull/3124#issuecomment-4599816576
 - PR: https://github.com/vitorpamplona/amethyst/pull/3124
-- `commons/ARCHITECTURE.md:73-88` — actions package boundary
+- `core/commons/ARCHITECTURE.md:73-88` — actions package boundary
 - `quartz/.../nip10Notes/TextNoteEvent.kt:142` — reply-aware build overload
 - `quartz/.../nip10Notes/tags/MarkedETag.kt:44-60` — NIP-10 marker enum + tag-array
 - `quartz/.../nip10Notes/tags/prepareETagsAsReplyTo.kt` — root/reply tag-carry helper
-- `commons/.../actions/FollowActions.kt:69` — pattern to mirror for `ReplyActions`
-- `commons/.../model/nip25Reactions/ReactionAction.kt:50` — sister action
-- `commons/.../util/ZapFormatter.kt` — shared zap-amount formatter
-- `desktopApp/.../cache/DesktopLocalCache.kt:719-743` — `eventStream.newEventBundles`
-- `desktopApp/.../ui/EditProfileScreen.kt:380` — `LaunchedEffect(Unit)` focus pattern to mirror
-- `amethyst/.../ui/note/nip22Comments/CommentPostViewModel.kt:128, 447-571` — Android reply path (NIP-22 reference, not directly reused)
+- `core/commons/.../actions/FollowActions.kt:69` — pattern to mirror for `ReplyActions`
+- `core/commons/.../model/nip25Reactions/ReactionAction.kt:50` — sister action
+- `core/commons/.../util/ZapFormatter.kt` — shared zap-amount formatter
+- `apps/desktopApp/.../cache/DesktopLocalCache.kt:719-743` — `eventStream.newEventBundles`
+- `apps/desktopApp/.../ui/EditProfileScreen.kt:380` — `LaunchedEffect(Unit)` focus pattern to mirror
+- `apps/amethyst/.../ui/note/nip22Comments/CommentPostViewModel.kt:128, 447-571` — Android reply path (NIP-22 reference, not directly reused)
 
 ### CLAUDE.md conventions
 

@@ -21,7 +21,7 @@ The layout this enforces (see "Agent Configuration" in AGENTS.md):
 - Every path a skill cites resolves: a `references/`, `scripts/` or `assets/`
   path must exist in that skill (or in another skill, for a cross-reference), a
   `.claude/skills/<name>/…` path must exist, and so must any full repo path (one
-  that contains `/src/`). Shorthand like `commons/ui/StringRes.kt` is not checked.
+  that contains `/src/`). Shorthand like `core/commons/ui/StringRes.kt` is not checked.
   A `quartz/…` path names a file in vitorpamplona/quartz (its library module is
   `quartz/` there too): it is checked against a checkout next to this one
   (`../quartz`, or `$QUARTZ_DIR`) when there is one, and skipped otherwise.

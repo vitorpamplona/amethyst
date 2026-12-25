@@ -50,7 +50,7 @@ plugins {
 
 // Shared app version for all subprojects — read from gradle/libs.versions.toml.
 // Android versionCode is the `appCode` entry in the same catalog (must be monotonic int).
-// Desktop packageVersion inherits via project.version in desktopApp/build.gradle.kts.
+// Desktop packageVersion inherits via project.version in apps/desktopApp/build.gradle.kts.
 val appVersion = libs.versions.app.get()
 
 // The version name every app shows (Android's versionName, the iOS drawer footer): the catalog's

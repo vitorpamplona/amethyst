@@ -34,7 +34,7 @@
 # Neither jpackage nor the Compose Multiplatform DSL can change any of this
 # (Compose empties jpackage's --resource-dir right before it runs), so we
 # rewrite the .deb after the fact. The .rpm gets StartupWMClass from
-# desktopApp/build.gradle.kts; rpm treats a failed %post as a warning, so the
+# apps/desktopApp/build.gradle.kts; rpm treats a failed %post as a warning, so the
 # .rpm keeps jpackage's registration.
 #
 # Usage: fix-deb-desktop-entry.sh <path-to-deb> [<path-to-deb> ...]

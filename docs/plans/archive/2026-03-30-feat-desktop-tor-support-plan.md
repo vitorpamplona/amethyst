@@ -33,17 +33,17 @@ The simplicity reviewer recommended presets-only for v1 (~400 LOC vs ~1200), def
 
 ## Overview
 
-Add embedded Tor support to Amethyst Desktop with full granular routing parity with Android. Extract Android's platform-agnostic Tor logic to `commons/`, add `kmp-tor` (Apache 2.0) as desktop Tor runtime, build desktop settings UI with quick toggle + "Advanced..." dialog.
+Add embedded Tor support to Amethyst Desktop with full granular routing parity with Android. Extract Android's platform-agnostic Tor logic to `core/commons/`, add `kmp-tor` (Apache 2.0) as desktop Tor runtime, build desktop settings UI with quick toggle + "Advanced..." dialog.
 
 ## Problem Statement / Motivation
 
-Desktop has zero Tor/proxy awareness. `DesktopHttpClient` returns the same `OkHttpClient` for all URLs. Users connecting to .onion relays or wanting privacy routing have no options. Android has a production-grade Tor implementation that's mostly platform-agnostic but trapped in the `amethyst/` module.
+Desktop has zero Tor/proxy awareness. `DesktopHttpClient` returns the same `OkHttpClient` for all URLs. Users connecting to .onion relays or wanting privacy routing have no options. Android has a production-grade Tor implementation that's mostly platform-agnostic but trapped in the `apps/amethyst/` module.
 
 ## Proposed Solution
 
 **Extract-first approach** (see brainstorm: `docs/brainstorms/2026-03-30-desktop-tor-support-brainstorm.md`):
 
-1. Extract platform-agnostic Tor logic from `amethyst/` → `commons/commonMain/` and `commons/jvmAndroid/`
+1. Extract platform-agnostic Tor logic from `apps/amethyst/` → `core/commons/commonMain/` and `core/commons/jvmAndroid/`
 2. Create interfaces for Tor daemon management and settings persistence (NOT expect/actual — implementations have fundamentally different constructors)
 3. Android impl: keep `tor-android` + `jtorctl`
 4. Desktop impl: `kmp-tor` + `kmp-tor-resource` (Apache 2.0, `resource-exec-tor`)
@@ -55,7 +55,7 @@ Desktop has zero Tor/proxy awareness. `DesktopHttpClient` returns the same `OkHt
 ### Architecture
 
 ```
-commons/commonMain/kotlin/com/vitorpamplona/amethyst/commons/tor/
+core/commons/commonMain/kotlin/com/vitorpamplona/amethyst/commons/tor/
 ├── TorType.kt                    # Enum: OFF, INTERNAL, EXTERNAL (no R.string)
 ├── TorSettings.kt                # Data class + presets
 ├── TorSettingsFlow.kt            # MutableStateFlow per setting
@@ -67,7 +67,7 @@ commons/commonMain/kotlin/com/vitorpamplona/amethyst/commons/tor/
 ├── ITorManager.kt                # Interface: reactive status flow
 └── ITorSettingsPersistence.kt    # Interface: load/save/observe
 
-commons/jvmAndroid/kotlin/com/vitorpamplona/amethyst/commons/
+core/commons/jvmAndroid/kotlin/com/vitorpamplona/amethyst/commons/
 ├── okhttp/
 │   ├── IOkHttpClientFactory.kt   # Interface: buildHttpClient(proxy, timeout)
 │   ├── DualHttpClientManager.kt  # Proxy + clear clients (takes IOkHttpClientFactory)
@@ -81,7 +81,7 @@ commons/jvmAndroid/kotlin/com/vitorpamplona/amethyst/commons/
 └── tor/
     └── TorRelayState.kt          # Combines evaluator + client manager
 
-amethyst/src/main/java/.../
+apps/amethyst/src/main/java/.../
 ├── tor/
 │   ├── AndroidTorManager.kt      # Impl: tor-android + jtorctl (reactive, settings-driven)
 │   └── TorSharedPreferences.kt   # Impl: Android DataStore persistence
@@ -89,7 +89,7 @@ amethyst/src/main/java/.../
     ├── AndroidOkHttpClientFactory.kt   # Impl: IOkHttpClientFactory + EncryptedBlobInterceptor
     └── OkHttpClientFactoryForRelays.kt # Android-specific (Build.FINGERPRINT check)
 
-desktopApp/src/jvmMain/.../
+apps/desktopApp/src/jvmMain/.../
 ├── tor/
 │   ├── DesktopTorManager.kt      # Impl: kmp-tor TorRuntime (reactive, settings-driven)
 │   └── DesktopTorPreferences.kt  # Impl: java.util.prefs.Preferences
@@ -122,32 +122,32 @@ desktopApp/src/jvmMain/.../
 
 #### Phase 1: Extract Shared Models & Logic + Security Fixes
 
-Move platform-agnostic code from `amethyst/` → `commons/commonMain/`:
+Move platform-agnostic code from `apps/amethyst/` → `core/commons/commonMain/`:
 
 | File (source) | Destination | Changes Needed |
 |---------------|-------------|----------------|
-| `ui/tor/TorSettings.kt` | `commons/.../tor/TorSettings.kt` | Strip `R.string` from `TorType` + `TorPresetType`. Use string keys, map to resources via `when` at platform UI layer |
-| `ui/tor/TorSettingsFlow.kt` | `commons/.../tor/TorSettingsFlow.kt` | `@Stable` is fine (Compose MP in commons). Add `distinctUntilChanged()` after combine |
-| `ui/tor/TorServiceStatus.kt` | `commons/.../tor/TorServiceStatus.kt` | **Remove `TorControlConnection`** from `Active`. Add `data class Error(val message: String)`. Use `data object Off`, `data object Connecting` |
-| `model/torState/TorRelaySettings.kt` | `commons/.../tor/TorRelaySettings.kt` | No changes |
-| `model/torState/TorRelayEvaluation.kt` | `commons/.../tor/TorRelayEvaluation.kt` | No changes — pure logic using `NormalizedRelayUrl` from quartz |
+| `ui/tor/TorSettings.kt` | `core/commons/.../tor/TorSettings.kt` | Strip `R.string` from `TorType` + `TorPresetType`. Use string keys, map to resources via `when` at platform UI layer |
+| `ui/tor/TorSettingsFlow.kt` | `core/commons/.../tor/TorSettingsFlow.kt` | `@Stable` is fine (Compose MP in commons). Add `distinctUntilChanged()` after combine |
+| `ui/tor/TorServiceStatus.kt` | `core/commons/.../tor/TorServiceStatus.kt` | **Remove `TorControlConnection`** from `Active`. Add `data class Error(val message: String)`. Use `data object Off`, `data object Connecting` |
+| `model/torState/TorRelaySettings.kt` | `core/commons/.../tor/TorRelaySettings.kt` | No changes |
+| `model/torState/TorRelayEvaluation.kt` | `core/commons/.../tor/TorRelayEvaluation.kt` | No changes — pure logic using `NormalizedRelayUrl` from quartz |
 | `model/torState/TorRelayState.kt` | **Split** → `TorRelayEvaluator` (commonMain) + `TorRelayHttpClientProvider` (jvmAndroid) | Separate pure routing logic from OkHttpClient selection |
 
-Move JVM-shared code from `amethyst/` → `commons/jvmAndroid/`:
+Move JVM-shared code from `apps/amethyst/` → `core/commons/jvmAndroid/`:
 
 | File (source) | Destination | Changes Needed |
 |---------------|-------------|----------------|
-| `service/okhttp/DualHttpClientManager.kt` | `commons/.../okhttp/DualHttpClientManager.kt` | Take `IOkHttpClientFactory` interface instead of concrete factory. Remove `isMobileDataProvider` (optional param, desktop passes null). **Share a single `ConnectionPool` across rebuilt clients; evict old pool on rebuild** |
-| `service/okhttp/IHttpClientManager.kt` | `commons/.../okhttp/IHttpClientManager.kt` | No changes |
-| `service/okhttp/OkHttpWebSocket.kt` | `commons/.../okhttp/OkHttpWebSocket.kt` | No changes |
-| `model/privacyOptions/IRoleBasedHttpClientBuilder.kt` | `commons/.../privacyOptions/IRoleBasedHttpClientBuilder.kt` | No changes |
-| `model/privacyOptions/RoleBasedHttpClientBuilder.kt` | `commons/.../privacyOptions/RoleBasedHttpClientBuilder.kt` | Use `IHttpClientManager` interface, not concrete `DualHttpClientManager` |
-| `model/privacyOptions/ProxiedSocketFactory.kt` | `commons/.../privacyOptions/ProxiedSocketFactory.kt` | **SECURITY FIX: Replace `InetSocketAddress(host, port)` with `InetSocketAddress.createUnresolved(host, port)` to prevent DNS leak** |
+| `service/okhttp/DualHttpClientManager.kt` | `core/commons/.../okhttp/DualHttpClientManager.kt` | Take `IOkHttpClientFactory` interface instead of concrete factory. Remove `isMobileDataProvider` (optional param, desktop passes null). **Share a single `ConnectionPool` across rebuilt clients; evict old pool on rebuild** |
+| `service/okhttp/IHttpClientManager.kt` | `core/commons/.../okhttp/IHttpClientManager.kt` | No changes |
+| `service/okhttp/OkHttpWebSocket.kt` | `core/commons/.../okhttp/OkHttpWebSocket.kt` | No changes |
+| `model/privacyOptions/IRoleBasedHttpClientBuilder.kt` | `core/commons/.../privacyOptions/IRoleBasedHttpClientBuilder.kt` | No changes |
+| `model/privacyOptions/RoleBasedHttpClientBuilder.kt` | `core/commons/.../privacyOptions/RoleBasedHttpClientBuilder.kt` | Use `IHttpClientManager` interface, not concrete `DualHttpClientManager` |
+| `model/privacyOptions/ProxiedSocketFactory.kt` | `core/commons/.../privacyOptions/ProxiedSocketFactory.kt` | **SECURITY FIX: Replace `InetSocketAddress(host, port)` with `InetSocketAddress.createUnresolved(host, port)` to prevent DNS leak** |
 
-Create new interfaces in `commons/commonMain/`:
+Create new interfaces in `core/commons/commonMain/`:
 
 ```kotlin
-// commons/.../tor/ITorManager.kt
+// core/commons/.../tor/ITorManager.kt
 // REACTIVE pattern — matches Android's TorManager which derives status from settings
 interface ITorManager {
     val status: StateFlow<TorServiceStatus>
@@ -157,17 +157,17 @@ interface ITorManager {
     suspend fun newIdentity()   // SIGNAL_NEWNYM — new Tor circuit
 }
 
-// commons/.../tor/ITorSettingsPersistence.kt
+// core/commons/.../tor/ITorSettingsPersistence.kt
 interface ITorSettingsPersistence {
     fun load(): TorSettings
     fun save(settings: TorSettings)
 }
 ```
 
-Create new interface in `commons/jvmAndroid/`:
+Create new interface in `core/commons/jvmAndroid/`:
 
 ```kotlin
-// commons/.../okhttp/IOkHttpClientFactory.kt
+// core/commons/.../okhttp/IOkHttpClientFactory.kt
 interface IOkHttpClientFactory {
     fun buildHttpClient(proxy: Proxy?, timeoutSeconds: Long): OkHttpClient
     fun buildLocalSocksProxy(port: Int?): Proxy?  // Returns NULL when port is null (not 9050 fallback!)
@@ -176,10 +176,10 @@ interface IOkHttpClientFactory {
 
 **SECURITY FIX: `buildLocalSocksProxy(null)` must return `null`** — not fall back to port 9050. The current Android code falls back to `DEFAULT_SOCKS_PORT` when port is null, which can route through an uncontrolled system Tor daemon during bootstrap.
 
-**Gradle: Add OkHttp to commons/jvmAndroid deps:**
+**Gradle: Add OkHttp to core/commons/jvmAndroid deps:**
 
 ```kotlin
-// commons/build.gradle.kts — jvmAndroid source set
+// core/commons/build.gradle.kts — jvmAndroid source set
 dependencies {
     implementation(libs.okhttp)
     implementation(libs.okhttpCoroutines)
@@ -207,7 +207,7 @@ kmp-tor-resource-exec-tor = { group = "io.matthewnelson.kmp-tor", name = "resour
 ```
 
 ```kotlin
-// desktopApp/build.gradle.kts
+// apps/desktopApp/build.gradle.kts
 dependencies {
     implementation(libs.kmp.tor.runtime)
     implementation(libs.kmp.tor.resource.exec.tor)
@@ -588,7 +588,7 @@ okhttp-mockwebserver = { group = "com.squareup.okhttp3", name = "mockwebserver3"
 ```
 
 ```kotlin
-# commons/build.gradle.kts — jvmAndroid test deps
+# core/commons/build.gradle.kts — jvmAndroid test deps
 val jvmAndroidTest = create("jvmAndroidTest") {
     dependsOn(commonTest.get())
     dependencies {
@@ -596,15 +596,15 @@ val jvmAndroidTest = create("jvmAndroidTest") {
     }
 }
 
-# desktopApp/build.gradle.kts
+# apps/desktopApp/build.gradle.kts
 testImplementation(libs.okhttp.mockwebserver)
 ```
 
 ---
 
-### Unit Tests (commons/commonTest) — Pure Logic
+### Unit Tests (core/commons/commonTest) — Pure Logic
 
-**File: `commons/src/commonTest/.../tor/TorRelayEvaluationTest.kt`**
+**File: `core/commons/src/commonTest/.../tor/TorRelayEvaluationTest.kt`**
 
 ```kotlin
 class TorRelayEvaluationTest {
@@ -638,7 +638,7 @@ class TorRelayEvaluationTest {
 }
 ```
 
-**File: `commons/src/commonTest/.../tor/TorSettingsTest.kt`**
+**File: `core/commons/src/commonTest/.../tor/TorSettingsTest.kt`**
 
 ```kotlin
 class TorSettingsTest {
@@ -667,7 +667,7 @@ class TorSettingsTest {
 }
 ```
 
-**File: `commons/src/commonTest/.../tor/TorServiceStatusTest.kt`**
+**File: `core/commons/src/commonTest/.../tor/TorServiceStatusTest.kt`**
 
 ```kotlin
 class TorServiceStatusTest {
@@ -681,9 +681,9 @@ class TorServiceStatusTest {
 
 ---
 
-### Unit Tests (commons/jvmAndroidTest) — OkHttp Logic
+### Unit Tests (core/commons/jvmAndroidTest) — OkHttp Logic
 
-**File: `commons/src/jvmAndroidTest/.../okhttp/IOkHttpClientFactoryTest.kt`**
+**File: `core/commons/src/jvmAndroidTest/.../okhttp/IOkHttpClientFactoryTest.kt`**
 
 ```kotlin
 class IOkHttpClientFactoryTest {
@@ -710,7 +710,7 @@ class IOkHttpClientFactoryTest {
 }
 ```
 
-**File: `commons/src/jvmAndroidTest/.../okhttp/DualHttpClientManagerTest.kt`**
+**File: `core/commons/src/jvmAndroidTest/.../okhttp/DualHttpClientManagerTest.kt`**
 
 ```kotlin
 class DualHttpClientManagerTest {
@@ -723,7 +723,7 @@ class DualHttpClientManagerTest {
 }
 ```
 
-**File: `commons/src/jvmAndroidTest/.../privacyOptions/ProxiedSocketFactoryTest.kt`**
+**File: `core/commons/src/jvmAndroidTest/.../privacyOptions/ProxiedSocketFactoryTest.kt`**
 
 ```kotlin
 class ProxiedSocketFactoryTest {
@@ -740,7 +740,7 @@ class ProxiedSocketFactoryTest {
 }
 ```
 
-**File: `commons/src/jvmAndroidTest/.../privacyOptions/RoleBasedHttpClientBuilderTest.kt`**
+**File: `core/commons/src/jvmAndroidTest/.../privacyOptions/RoleBasedHttpClientBuilderTest.kt`**
 
 ```kotlin
 class RoleBasedHttpClientBuilderTest {
@@ -763,9 +763,9 @@ class RoleBasedHttpClientBuilderTest {
 
 ---
 
-### Unit Tests (desktopApp/jvmTest) — Desktop-Specific
+### Unit Tests (apps/desktopApp/jvmTest) — Desktop-Specific
 
-**File: `desktopApp/src/jvmTest/.../tor/DesktopTorPreferencesTest.kt`**
+**File: `apps/desktopApp/src/jvmTest/.../tor/DesktopTorPreferencesTest.kt`**
 
 ```kotlin
 class DesktopTorPreferencesTest {
@@ -780,7 +780,7 @@ class DesktopTorPreferencesTest {
 }
 ```
 
-**File: `desktopApp/src/jvmTest/.../network/DesktopOkHttpClientFactoryTest.kt`**
+**File: `apps/desktopApp/src/jvmTest/.../network/DesktopOkHttpClientFactoryTest.kt`**
 
 ```kotlin
 class DesktopOkHttpClientFactoryTest {
@@ -791,7 +791,7 @@ class DesktopOkHttpClientFactoryTest {
 }
 ```
 
-**File: `desktopApp/src/jvmTest/.../tor/DesktopTorManagerTest.kt`**
+**File: `apps/desktopApp/src/jvmTest/.../tor/DesktopTorManagerTest.kt`**
 
 ```kotlin
 class DesktopTorManagerTest {
@@ -814,11 +814,11 @@ class DesktopTorManagerTest {
 
 ---
 
-### Integration Tests (desktopApp/jvmTest) — Real Tor
+### Integration Tests (apps/desktopApp/jvmTest) — Real Tor
 
 **Requires:** System Tor running (`brew install tor && brew services start tor`) or kmp-tor embedded bootstrap.
 
-**File: `desktopApp/src/jvmTest/.../tor/TorRoutingVerificationTest.kt`**
+**File: `apps/desktopApp/src/jvmTest/.../tor/TorRoutingVerificationTest.kt`**
 
 Tag with `@Tag("integration")` to exclude from CI unless Tor is available.
 
@@ -910,7 +910,7 @@ class TorRoutingVerificationTest {
 }
 ```
 
-**File: `desktopApp/src/jvmTest/.../tor/TorSettingsIntegrationTest.kt`**
+**File: `apps/desktopApp/src/jvmTest/.../tor/TorSettingsIntegrationTest.kt`**
 
 ```kotlin
 @Tag("integration")
@@ -936,9 +936,9 @@ class TorSettingsIntegrationTest {
 
 ---
 
-### Security Tests (desktopApp/jvmTest)
+### Security Tests (apps/desktopApp/jvmTest)
 
-**File: `desktopApp/src/jvmTest/.../tor/TorSecurityTest.kt`**
+**File: `apps/desktopApp/src/jvmTest/.../tor/TorSecurityTest.kt`**
 
 ```kotlin
 class TorSecurityTest {
@@ -1172,14 +1172,14 @@ sudo pfctl -d
 
 ### Internal References
 
-- Android Tor implementation: `amethyst/src/main/java/com/vitorpamplona/amethyst/ui/tor/`
-- OkHttp factories: `amethyst/src/main/java/com/vitorpamplona/amethyst/service/okhttp/`
-- Privacy options: `amethyst/src/main/java/com/vitorpamplona/amethyst/model/privacyOptions/`
-- Desktop network: `desktopApp/src/jvmMain/.../network/`
-- Desktop preferences pattern: `desktopApp/src/jvmMain/.../DesktopPreferences.kt`
-- Existing expect/actual: `commons/src/commonMain/.../SecureKeyStorage.kt`
-- Sidebar footer: `desktopApp/src/jvmMain/.../ui/deck/DeckSidebar.kt` (BunkerHeartbeatIndicator pattern)
-- Shutdown hook: `desktopApp/src/jvmMain/.../Main.kt:165-171`
+- Android Tor implementation: `apps/amethyst/src/main/java/com/vitorpamplona/amethyst/ui/tor/`
+- OkHttp factories: `apps/amethyst/src/main/java/com/vitorpamplona/amethyst/service/okhttp/`
+- Privacy options: `apps/amethyst/src/main/java/com/vitorpamplona/amethyst/model/privacyOptions/`
+- Desktop network: `apps/desktopApp/src/jvmMain/.../network/`
+- Desktop preferences pattern: `apps/desktopApp/src/jvmMain/.../DesktopPreferences.kt`
+- Existing expect/actual: `core/commons/src/commonMain/.../SecureKeyStorage.kt`
+- Sidebar footer: `apps/desktopApp/src/jvmMain/.../ui/deck/DeckSidebar.kt` (BunkerHeartbeatIndicator pattern)
+- Shutdown hook: `apps/desktopApp/src/jvmMain/.../Main.kt:165-171`
 
 ### External References
 

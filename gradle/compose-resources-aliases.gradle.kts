@@ -6,7 +6,7 @@
 // missing folder is skipped. Android's own `res/` needs nothing: the framework hands the resource
 // system the legacy code whatever Locale reports.
 //
-// Applied by every module with a string catalog (`:commonsUI`, each `:feature:<name>UI`). The module
+// Applied by every module with a string catalog (`:commonsUI`, each `:features:<name>UI`). The module
 // then points Compose resources at the result:
 //   compose.resources { customDirectory("commonMain", layout.dir(tasks.named<Sync>("aliasLegacyLanguageFolders").map { it.destinationDir })) }
 val legacyLanguageAliases = mapOf("in" to "id", "iw" to "he", "ji" to "yi")

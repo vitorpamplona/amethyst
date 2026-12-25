@@ -6,7 +6,7 @@ task inside the job's isolated git worktree, then commits, pushes the job branch
 PR — printing the PR URL as the job result. **It never touches the default branch and never
 force-pushes; the merge is a human action on GitHub.**
 
-See the design in [`cli/plans/2026-07-25-buzz-agent-support-channel.md`](../../cli/plans/2026-07-25-buzz-agent-support-channel.md).
+See the design in [`apps/cli/plans/2026-07-25-buzz-agent-support-channel.md`](../../cli/plans/2026-07-25-buzz-agent-support-channel.md).
 
 ## The contract (how the scheduler calls it)
 
@@ -58,7 +58,7 @@ amy buzz agent serve wss://your-buzz-relay <channel-uuid> \
   --parallel 2
 ```
 
-The bundled copies `agent up` extracts live in `cli/src/main/resources/buzz-agent/`; the copies here
+The bundled copies `agent up` extracts live in `apps/cli/src/main/resources/buzz-agent/`; the copies here
 in `tools/buzz-agent/` are the readable, customizable reference (same content).
 
 `--worktree` is **required** (the wrapper needs `BUZZ_BRANCH`/`BUZZ_WORKTREE`). `--parallel N`

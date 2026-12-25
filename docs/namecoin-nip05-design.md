@@ -66,11 +66,11 @@ This is censorship-resistant identity verification: no web server to seize, no D
   - `NamecoinLookupCache` — LRU cache with TTL.
   - `NamecoinNameResolverTest`, `CompositeNamecoinBackendTest`, `NamecoinImportTest`, `NamecoinCoreRpcClientTest` — JVM unit tests.
 
-- **`commons/` (Kotlin multiplatform)** — Settings schema shared by Android and Desktop.
+- **`core/commons/` (Kotlin multiplatform)** — Settings schema shared by Android and Desktop.
   - `NamecoinSettings` — Serializable config (backend choice, custom servers, Core RPC URL/creds, fallback toggles) used by both platforms' persistence layers.
   - `NamecoinResolveState` — UI state model surfaced by search / on-chain zap rows.
 
-- **`amethyst/` (Android app)** — Android integration and Tor-aware wiring.
+- **`apps/amethyst/` (Android app)** — Android integration and Tor-aware wiring.
   - `NamecoinNameService` — Application singleton, initialized with a proxy-aware `ElectrumXClient` and (optionally) a `NamecoinCoreRpcClient` via `CompositeNamecoinBackend`.
   - `NamecoinSharedPreferences` — DataStore-backed persistence for `NamecoinSettings`, including TOFU-pinned PEM certs.
   - `ProxiedSocketFactory` — `SocketFactory` implementation that routes through a SOCKS5 proxy (Tor).
@@ -78,7 +78,7 @@ This is censorship-resistant identity verification: no web server to seize, no D
   - `NamecoinSettingsScreen` / `NamecoinSettingsSection` — Backend picker, custom-server editor, Test Connection diagnostics, TOFU pin prompts.
   - `NamecoinResolutionRow` — Inline indicator that surfaces a `NamecoinResolveState` in search results, on-chain zap dialogs, etc.
 
-- **`desktopApp/` (JVM desktop)** — Mirrors the Android wiring for Compose Desktop.
+- **`apps/desktopApp/` (JVM desktop)** — Mirrors the Android wiring for Compose Desktop.
   - `DesktopNamecoinNameService`, `DesktopNamecoinPreferences`, `LocalNamecoin` — lazy-initialized service stack so Namecoin code is not loaded until the user resolves a `.bit` name.
   - `desktop/ui/settings/NamecoinSettingsSection.kt` — desktop equivalent of the Android settings UI.
 
@@ -221,7 +221,7 @@ This means typing `alice@example.bit`, `example.bit`, `d/example`, or `id/alice`
 
 ## Default ElectrumX Servers
 
-Defined in `commons/.../model/nip05DnsIdentifiers/namecoin/NamecoinDefaults.kt` as `DEFAULT_ELECTRUMX_SERVERS` (clearnet) and `TOR_ELECTRUMX_SERVERS` (Tor-preferred). Quartz ships no server list since 2.10.1: picking servers, and the certificate to trust for each, is the app's job.
+Defined in `core/commons/.../model/nip05DnsIdentifiers/namecoin/NamecoinDefaults.kt` as `DEFAULT_ELECTRUMX_SERVERS` (clearnet) and `TOR_ELECTRUMX_SERVERS` (Tor-preferred). Quartz ships no server list since 2.10.1: picking servers, and the certificate to trust for each, is the app's job.
 
 ### Clearnet (`DEFAULT_ELECTRUMX_SERVERS`)
 | Server | Port | TLS | Trust path | Notes |
@@ -360,12 +360,12 @@ Layout reflects the current `main` branch. Paths under `quartz` moved from the o
 Tests under `quartz/src/jvmTest/.../nip05/namecoin/`:
 - `NamecoinNameResolverTest`, `CompositeNamecoinBackendTest`, `NamecoinImportTest`, `NamecoinCoreRpcClientTest`
 
-### Commons (`commons/`)
+### Commons (`core/commons/`)
 - `commonMain/.../nip05DnsIdentifiers/namecoin/NamecoinSettings.kt` — serializable config shared by Android + desktop
 - `commonMain/.../nip05DnsIdentifiers/namecoin/NamecoinResolveState.kt` — UI state model used by search and on-chain zap rows
 - Companion `commonTest/.../NamecoinSettingsTest.kt`
 
-### Amethyst Android app (`amethyst/`)
+### Amethyst Android app (`apps/amethyst/`)
 - `service/namecoin/NamecoinNameService.kt` — singleton tying together `CompositeNamecoinBackend`, the proxy-aware socket factory, server list provider, and the cache
 - `model/preferences/NamecoinSharedPreferences.kt` — DataStore persistence for `NamecoinSettings` + TOFU PEM store
 - `model/privacyOptions/ProxiedSocketFactory.kt` — `SocketFactory` routed through SOCKS5
@@ -376,7 +376,7 @@ Tests under `quartz/src/jvmTest/.../nip05/namecoin/`:
 - `AppModules.kt` — wires resolver, cache, settings flow, and lazy backend construction
 - Quartz integration point: `quartz/.../nip05DnsIdentifiers/Nip05Client.kt` — routes `.bit` identifiers to the Namecoin resolver
 
-### Desktop app (`desktopApp/`)
+### Desktop app (`apps/desktopApp/`)
 - `service/namecoin/DesktopNamecoinNameService.kt`, `DesktopNamecoinPreferences.kt`, `LocalNamecoin.kt` — lazy-initialised desktop equivalent (Namecoin code is not loaded until needed)
 - `ui/settings/NamecoinSettingsSection.kt` — desktop settings UI mirroring the Android section
 - Unit test: `service/namecoin/DesktopNamecoinPreferencesTest.kt`
@@ -393,7 +393,7 @@ Tests under `quartz/src/jvmTest/.../nip05/namecoin/`:
 Build and install the debug APK:
 ```bash
 ./gradlew assemblePlayDebug
-adb install -r amethyst/build/outputs/apk/play/debug/amethyst-play-universal-debug.apk
+adb install -r apps/amethyst/build/outputs/apk/play/debug/amethyst-play-universal-debug.apk
 ```
 
 **Search bar tests** — open the search bar and enter each of these:

@@ -63,11 +63,11 @@ CARGO_NDK_VERSION=$(cat "$SCRIPT_DIR/CARGO_NDK_VERSION" | tr -d '[:space:]')
 # you don't care about matching the published .so.
 ARTI_BUILD_ROOT="${ARTI_REPRO_DIR:-/tmp/amethyst-arti-build}"
 ARTI_SOURCE_DIR="$ARTI_BUILD_ROOT/.arti-source"
-OUTPUT_DIR="$PROJECT_ROOT/amethyst/src/main/jniLibs"
+OUTPUT_DIR="$PROJECT_ROOT/apps/amethyst/src/main/jniLibs"
 LIB_NAME="libarti_android.so"
 MIN_SDK_VERSION=26
 
-# Default targets: one per ABI the APK is split for (amethyst/build.gradle.kts ->
+# Default targets: one per ABI the APK is split for (apps/amethyst/build.gradle.kts ->
 # splits.abi). They must stay in sync — an ABI that gets an APK split but no
 # libarti_android.so produces an install where every other native library is
 # present, so the app looks healthy right up to the moment it tries to reach Tor,

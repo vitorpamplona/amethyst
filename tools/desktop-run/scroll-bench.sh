@@ -14,7 +14,7 @@
 #                   key only, as run-headless.sh --login
 #   --out <dir>     where the reports go (default: $AMETHYST_RUN_DIR/scroll-bench/<time>)
 #   --app <dir>     benchmark a packaged image instead of the dev `run`: the folder holding
-#                   bin/Amethyst, e.g. desktopApp/build/compose/binaries/main-release/app/Amethyst
+#                   bin/Amethyst, e.g. apps/desktopApp/build/compose/binaries/main-release/app/Amethyst
 #                   (createReleaseDistributable, trainReleaseAotCache). Arguments after `--` then go
 #                   to its JVM through _JAVA_OPTIONS, e.g. -XX:AOTMode=on to require its AOT cache
 #

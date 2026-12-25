@@ -1,7 +1,7 @@
 # Filter assemblers and EOSE managers
 
-Paths are under `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/relayClient/`
-unless they start with `commonsUI/`.
+Paths are under `core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/relayClient/`
+unless they start with `core/commonsUI/`.
 
 ## The layers of one feature (a chess board as the example)
 
@@ -12,7 +12,7 @@ unless they start with `commonsUI/`.
 | Sub-assembler | `ChessGameSubAssembler(cache, client, allKeys) : PerUniqueIdEoseManager<ChessGameQueryState, HexKey>` | owns the REQ, overrides `updateFilter(key, since)`, `id(key)`, optionally `newSub(key)` to hook events/EOSE |
 | Filter assembler | `chess/ChessGameFilterAssembler.kt` — `: ComposeSubscriptionManager<ChessGameQueryState>()` | holds the live states, fans `invalidateFilters`/`destroy` to its `group` of sub-assemblers |
 | Registration | `reqCommand/RelaySubscriptionsCoordinator.kt` — `val chessGame = ChessGameFilterAssembler(cache, client)` | one instance per account session |
-| Composable | `commonsUI/.../ui/screen/loggedIn/chess/datasource/ChessGameFilterAssemblerSubscription.kt` | builds the state, subscribes via `accountViewModel.dataSources().chessGame` |
+| Composable | `core/commonsUI/.../ui/screen/loggedIn/chess/datasource/ChessGameFilterAssemblerSubscription.kt` | builds the state, subscribes via `accountViewModel.dataSources().chessGame` |
 
 A top-nav feed (the chess lobby's `chess/ChessFilterAssembler.kt`) needs none of that by hand:
 a `TopNavFeedFilterAssembler` over a `SingleTopNavFeedSubAssembler` and a pure
@@ -21,7 +21,7 @@ a `TopNavFeedFilterAssembler` over a `SingleTopNavFeedSubAssembler` and a pure
 ## Recipe for a new screen
 
 The URL screen is the worked example of every step: `url/UrlFilterAssembler.kt`,
-`url/UrlFeedFilterSubAssembler.kt`, and `commonsUI/.../ui/screen/loggedIn/url/UrlScreen.kt`.
+`url/UrlFeedFilterSubAssembler.kt`, and `core/commonsUI/.../ui/screen/loggedIn/url/UrlScreen.kt`.
 
 1. **Decide what holds the notes the subscription loads.** Usually the screen's feed
    (`feedViewModel.feedState`), which keeps what it shows. Otherwise a `Channel`, a `User`, a
@@ -45,11 +45,11 @@ The URL screen is the worked example of every step: `url/UrlFilterAssembler.kt`,
 5. **Assembler:** `class XxxFilterAssembler(client) : ComposeSubscriptionManager<XxxQueryState>()`
    grouping the sub-assemblers (copy `ChessGameFilterAssembler`), added to
    `RelaySubscriptionsCoordinator`.
-6. **Composable:** in `commonsUI/.../relayClient/<feature>/`, a `@Composable XxxFilterAssemblerSubscription`
+6. **Composable:** in `core/commonsUI/.../relayClient/<feature>/`, a `@Composable XxxFilterAssemblerSubscription`
    taking the holder (`feeds = listOf(feedViewModel.feedState)`) and calling
    `LifecycleAwareKeyDataSourceSubscription(state, assembler)` (or `KeyDataSourceSubscription` for
    light, always-on data).
-7. **`CursorHolderCoverageTest`** (`commons/src/jvmTest/.../eoseManagers/`) fails when a manager
+7. **`CursorHolderCoverageTest`** (`core/commons/src/jvmTest/.../eoseManagers/`) fails when a manager
    names no holder. If yours never reads a cursor (a history pager bounded by `until`, a tail from
    a fixed floor, a request that ignores `since`), add it to that test's `NEEDS_NO_HOLDER` with
    the reason.
@@ -92,5 +92,5 @@ A key that names none is asked from scratch, with nothing recorded.
 - Build filters with the `since` you are given (null when holders window them); `limit` large
   author sets.
 - `ExplainedFilter.copy(since = …)` keeps the purpose; constructing a plain `Filter` loses it.
-- Tests: `commons/src/jvmTest/.../relayClient/` (`eoseManagers/CursorPlannerTest`, `eoseManagers/SingleSubPerEntityCursorTest`,
+- Tests: `core/commons/src/jvmTest/.../relayClient/` (`eoseManagers/CursorPlannerTest`, `eoseManagers/SingleSubPerEntityCursorTest`,
   `assemblers/FeedMetadataCoordinatorTest`, …).

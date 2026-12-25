@@ -29,7 +29,7 @@ NAMED = re.compile(r'<(?:string|plurals|string-array)\s+[^>]*name="([^"]+)"')
 ROOTS = (
     ("*/src/*/res/values", "Android lint [ExtraTranslation] error — aborts the build"),
     ("*/src/*/composeResources/values", "dead translation — key no longer exists in the default catalog"),
-    ("feature/*/src/*/composeResources/values", "dead translation — key no longer exists in the default catalog"),
+    ("features/*/src/*/composeResources/values", "dead translation — key no longer exists in the default catalog"),
 )
 
 
@@ -78,7 +78,7 @@ def main():
         "A key removed or renamed in a default values/strings.xml must be deleted\n"
         "from every values-*/strings.xml in the SAME commit. No later sync cleans\n"
         "up after you — lint runs on the tree you push.\n"
-        "See amethyst/src/main/res/AGENTS.md, 'Renaming or removing a string key'.",
+        "See apps/amethyst/src/main/res/AGENTS.md, 'Renaming or removing a string key'.",
         file=out,
     )
     return 2

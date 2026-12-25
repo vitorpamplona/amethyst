@@ -17,8 +17,8 @@ Usage (from the repo root; LOCALE is the values-* suffix, e.g. cs de sv pt):
       Validates, re-diffs the live locale file, and appends only the keys it still lacks before
       </resources>. Never touches existing entries.
 
-BASE defaults to the commonsUI catalog (commonsUI/src/commonMain/composeResources); pass
-amethyst/src/main/res for the Android one.
+BASE defaults to the commonsUI catalog (core/commonsUI/src/commonMain/composeResources); pass
+apps/amethyst/src/main/res for the Android one.
 
 Translate into a language's base folder (values-es, not values-es-rES): a regional folder only holds
 that region's differences, so "every key it lacks" is nearly the whole catalog. The tool refuses a
@@ -32,7 +32,7 @@ import re
 import sys
 import xml.dom.minidom
 
-COMMONS = "commonsUI/src/commonMain/composeResources"
+COMMONS = "core/commonsUI/src/commonMain/composeResources"
 ELEMENT = re.compile(r'[ \t]*<(string|plurals) name="([^"]+)"([^>]*)>.*?</\1>', re.S)
 ITEM = re.compile(r'<item quantity="([^"]+)"[^>]*>(.*?)</item>', re.S)
 PLACEHOLDER = re.compile(r"(?<!\\)%(?:\d+\$)?[sdf]")  # (?<!\\): \%2$d is a literal

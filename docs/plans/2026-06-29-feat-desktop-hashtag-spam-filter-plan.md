@@ -27,7 +27,7 @@ patterns) and a Quartz/NoteCard-variant verification sweep.
    not `Note`. Spam check is hoisted to the **caller** (`FeedScreen`,
    `QuotedNoteEmbed`, thread renderer); `NoteCard` itself stays untouched, the
    caller chooses between `NoteCard(...)` and `CollapsedSpamNote(...)`.
-3. **Persistence moves to `commons/jvmMain/`** with a stable
+3. **Persistence moves to `core/commons/jvmMain/`** with a stable
    `java.util.prefs` node name shared between Desktop and the `amy` CLI —
    closes the agent-native parity gap from day one.
 4. **Settings UI gets its own "Content Filters" section** in `Main.kt`'s
@@ -42,7 +42,7 @@ patterns) and a Quartz/NoteCard-variant verification sweep.
    `prefs.flush()` thrash, no recomposition storm during drag.
 7. **`collectAsState` hoisted to column scope** (or higher) and scalars
    pushed down to leaf items — not collected per-card.
-8. **`HashtagSpamCheck` placed in `commons/.../hashtags/`** (existing
+8. **`HashtagSpamCheck` placed in `core/commons/.../hashtags/`** (existing
    package), not a new `filters/` package.
 9. **Self + follow exemption** merged into a single `exemptKeys: Set<HexKey>`
    parameter.
@@ -60,9 +60,9 @@ patterns) and a Quartz/NoteCard-variant verification sweep.
 ### New considerations discovered
 
 - `note.replyTo` is precomputed by `DesktopLocalCache.consumeRepost`
-  (`desktopApp/.../cache/DesktopLocalCache.kt:401-416`). Use it.
+  (`apps/desktopApp/.../cache/DesktopLocalCache.kt:401-416`). Use it.
 - `Kind3Follows.authors` is a `val` on an `@Immutable` data class
-  (`commons/.../nip02FollowList/Kind3FollowListState.kt:100-104`), so
+  (`core/commons/.../nip02FollowList/Kind3FollowListState.kt:100-104`), so
   `account.followingKeySet()` returns a stable reference — no extra caching
   needed. The plan's earlier reactivity hedge was unnecessary.
 - `containedPost()` already returns `null` on parse failure
@@ -77,7 +77,7 @@ patterns) and a Quartz/NoteCard-variant verification sweep.
 
 Detect notes that abuse `t` (hashtag) tags as a visibility trick and render
 them as a compact reveal-on-click placeholder instead of the normal note
-card. Logic in `commons/` (callable by Desktop, future Android, and the
+card. Logic in `core/commons/` (callable by Desktop, future Android, and the
 `amy` CLI). UI + settings shipped on Desktop first. Reuses Quartz's
 `hasMoreHashtagsThan` primitive.
 
@@ -91,7 +91,7 @@ authors · persisted via `java.util.prefs.Preferences`.
 checks the inner wrapped event's tags (via pre-resolved `note.replyTo`) ·
 thread root auto-expands but replies stay collapsed · hashtag-feed columns
 still filter · reveal state is session-scoped via `rememberSaveable` keyed
-by note id · settings persisted under a `commons/jvmMain` `java.util.prefs`
+by note id · settings persisted under a `core/commons/jvmMain` `java.util.prefs`
 node shared with `amy`.
 
 ## Problem Statement
@@ -106,7 +106,7 @@ visibility-bombs.
 
 ### High-level approach
 
-A pure check function in `commons/` (`HashtagSpamCheck.isHashtagSpam(...)`)
+A pure check function in `core/commons/` (`HashtagSpamCheck.isHashtagSpam(...)`)
 called by the **callers** of each note-card composable (feed `LazyColumn`
 item lambdas, embedded-quote renderer, thread item renderer). When the check
 returns `true`, the caller renders a `CollapsedSpamNote` placeholder
@@ -114,14 +114,14 @@ instead of the normal note card. The placeholder takes primitive scalars
 so the same composable is reusable across Desktop and (later) Android.
 
 Settings (enabled flag + integer threshold) live behind a
-`HashtagSpamSettings` interface in `commons/`, with a
+`HashtagSpamSettings` interface in `core/commons/`, with a
 `PreferencesHashtagSpamSettings` JVM implementation backing
 `java.util.prefs.Preferences.userRoot().node("com/vitorpamplona/amethyst/filters")`
 — shared with `amy` CLI for agent-native parity.
 
 ### Why **not** a FeedFilter
 
-`commons/.../ui/feeds/AdditiveFeedFilter.kt` is **exclusionary** —
+`core/commons/.../ui/feeds/AdditiveFeedFilter.kt` is **exclusionary** —
 `applyFilter()` returns a `Set<Note>` and items not in the set vanish.
 Collapse-with-reveal needs to keep the item and render it differently, so
 the decision belongs at render time, not in the feed pipeline. The
@@ -132,7 +132,7 @@ brainstorm doc named the unit `HashtagSpamFilter`; renamed to
 
 ```
 ┌──────────────────────────────────────────────────────────────────┐
-│ commons/  (platform-agnostic, callable by Desktop / amy / Android)│
+│ core/commons/  (platform-agnostic, callable by Desktop / amy / Android)│
 │ ┌──────────────────────────────────────────────────────────────┐ │
 │ │ commonMain/                                                  │ │
 │ │   hashtags/HashtagSpamCheck.kt        (pure function)        │ │
@@ -149,7 +149,7 @@ brainstorm doc named the unit `HashtagSpamFilter`; renamed to
                               ▲
                               │
 ┌─────────────────────────────┴────────────────────────────────────┐
-│ desktopApp/  (only the UI wire-up + caller-side check)           │
+│ apps/desktopApp/  (only the UI wire-up + caller-side check)           │
 │   Main.kt                                                        │
 │     CompositionLocalProvider(LocalHashtagSpamSettings provides   │
 │                              PreferencesHashtagSpamSettings()) { │
@@ -166,7 +166,7 @@ brainstorm doc named the unit `HashtagSpamFilter`; renamed to
 └──────────────────────────────────────────────────────────────────┘
 
 ┌──────────────────────────────────────────────────────────────────┐
-│ cli/  (amy — v2 subcommands, plan-out only)                      │
+│ apps/cli/  (amy — v2 subcommands, plan-out only)                      │
 │   amy filter hashtag-spam get / set                              │
 │   amy notes is-spam <neventid|hex>                               │
 │   amy notes feed --include-spam=false (default)                  │
@@ -175,7 +175,7 @@ brainstorm doc named the unit `HashtagSpamFilter`; renamed to
 
 ### Pure check function
 
-`commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/hashtags/HashtagSpamCheck.kt`:
+`core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/hashtags/HashtagSpamCheck.kt`:
 
 ```kotlin
 object HashtagSpamCheck {
@@ -210,7 +210,7 @@ object HashtagSpamCheck {
 
 ### Displayed-event resolver
 
-`commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/hashtags/displayedEvent.kt`:
+`core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/hashtags/displayedEvent.kt`:
 
 ```kotlin
 /**
@@ -237,7 +237,7 @@ try/catch returning null.
 
 ### Settings interface
 
-`commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/hashtags/HashtagSpamSettings.kt`:
+`core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/hashtags/HashtagSpamSettings.kt`:
 
 ```kotlin
 @Stable
@@ -260,9 +260,9 @@ No `NoOpHashtagSpamSettings` — caller (`Main.kt` `App()`) is always required
 to provide the real impl. Compose idiom for "must provide" via `error { ... }`
 default, mirroring how Material3 enforces theme provision.
 
-### Persistence (commons/jvmMain — shared with `amy`)
+### Persistence (core/commons/jvmMain — shared with `amy`)
 
-`commons/src/jvmMain/kotlin/com/vitorpamplona/amethyst/commons/hashtags/PreferencesHashtagSpamSettings.kt`:
+`core/commons/src/jvmMain/kotlin/com/vitorpamplona/amethyst/commons/hashtags/PreferencesHashtagSpamSettings.kt`:
 
 ```kotlin
 class PreferencesHashtagSpamSettings(
@@ -302,7 +302,7 @@ class PreferencesHashtagSpamSettings(
 
 ### Collapsed-note placeholder
 
-`commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/note/CollapsedSpamNote.kt`:
+`core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/note/CollapsedSpamNote.kt`:
 
 ```kotlin
 @Composable
@@ -358,7 +358,7 @@ a `NoteDisplayData` that doesn't carry the raw `Note`/`Event` we need. Each
 caller resolves `Note → displayed event → spam decision` and renders
 `CollapsedSpamNote` or `NoteCard`.
 
-`desktopApp/.../ui/FeedScreen.kt` (representative):
+`apps/desktopApp/.../ui/FeedScreen.kt` (representative):
 
 ```kotlin
 @Composable
@@ -416,13 +416,13 @@ Important specifics from research:
 
 #### Other caller sites that need the same pattern
 
-1. **`QuotedNoteEmbed`** at `desktopApp/.../ui/note/NoteCard.kt:470-535` — when
+1. **`QuotedNoteEmbed`** at `apps/desktopApp/.../ui/note/NoteCard.kt:470-535` — when
    a note body contains `nostr:nevent…` and the rich-text renderer recurses
    into `NoteCard`. Patch this entry to apply the same check.
-2. **Thread replies** in `desktopApp/.../ui/ThreadScreen.kt` — replies use
+2. **Thread replies** in `apps/desktopApp/.../ui/ThreadScreen.kt` — replies use
    `NoteCard` too. The **root** note auto-expands (caller passes
    `forceReveal = true`); replies use the normal collapse rule.
-3. **Search results** at `desktopApp/.../ui/search/SearchResultsList.kt:156+`
+3. **Search results** at `apps/desktopApp/.../ui/search/SearchResultsList.kt:156+`
    — same call-site change.
 4. **Notifications-tab compact 56 dp card** at `NotificationsScreen.kt:271-366`
    does NOT funnel through `NoteCard` (it's a bespoke compact composable).
@@ -440,7 +440,7 @@ draft).
 
 ### Settings UI (Desktop)
 
-`desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/settings/HashtagSpamSettingsSection.kt`:
+`apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/settings/HashtagSpamSettingsSection.kt`:
 
 ```kotlin
 @Composable
@@ -683,24 +683,24 @@ CollapsedSpamNote(scalars, onReveal)
 ### Functional
 
 - [x] `HashtagSpamCheck.isHashtagSpam` in
-      `commons/commonMain/.../moderation/HashtagSpamCheck.kt`. Compiles for
+      `core/commons/commonMain/.../moderation/HashtagSpamCheck.kt`. Compiles for
       `:commons:compileKotlinJvm`. *(Note: filed under `moderation/` not
       `hashtags/` — `hashtags/` is the existing icon-only package.)*
 - [x] `HashtagSpamSettings` (`@Stable` interface) in
-      `commons/commonMain/.../moderation/HashtagSpamSettings.kt`.
+      `core/commons/commonMain/.../moderation/HashtagSpamSettings.kt`.
 - [x] `LocalHashtagSpamSettings` CompositionLocal with `error(...)`
       default. `LocalSpamExemptKeys` CompositionLocal added for the
       account-derived exempt set.
-- [x] `PreferencesHashtagSpamSettings` JVM impl in `commons/jvmMain`
+- [x] `PreferencesHashtagSpamSettings` JVM impl in `core/commons/jvmMain`
       bound to `Preferences.userRoot().node("com/vitorpamplona/amethyst/filters")`
       with keys `hashtag_spam_enabled` (default `true`) and
       `hashtag_spam_threshold` (default `5`, range 1–20).
 - [x] `CollapsedSpamNote` composable in
-      `commons/commonMain/.../ui/note/CollapsedSpamNote.kt` taking scalar
+      `core/commons/commonMain/.../ui/note/CollapsedSpamNote.kt` taking scalar
       params only (no `Note`, no `NoteDisplayData`, no `Event`); includes
       a11y `contentDescription`.
 - [x] `Note.displayedEvent()` extension in
-      `commons/commonMain/.../moderation/DisplayedEvent.kt` returning the
+      `core/commons/commonMain/.../moderation/DisplayedEvent.kt` returning the
       wrapped event for kind 6 / 16 via `replyTo` (precomputed), falling
       back to `containedPost()` and finally null.
 - [x] Desktop `FeedNoteCard` (covers FeedScreen + ThreadScreen +
@@ -749,7 +749,7 @@ CollapsedSpamNote(scalars, onReveal)
       instance recreation (test-specific node suffix). **5 tests, all
       green.**
 - [x] Manual testing sheet at
-      `desktopApp/plans/2026-06-29-hashtag-spam-filter-manual-testing-sheet.md`
+      `apps/desktopApp/plans/2026-06-29-hashtag-spam-filter-manual-testing-sheet.md`
       covering 16 integration scenarios.
 
 ## Success Metrics
@@ -803,29 +803,29 @@ CollapsedSpamNote(scalars, onReveal)
   — `hasMoreHashtagsThan(limit)` primitive.
 - `quartz/src/commonMain/kotlin/com/vitorpamplona/quartz/nip18Reposts/RepostEvent.kt:87`
   + `.../GenericRepostEvent.kt:87` — `containedPost()` (null-safe).
-- `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/cache/DesktopLocalCache.kt:401-416`
+- `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/cache/DesktopLocalCache.kt:401-416`
   — `consumeRepost()` precomputes `note.replyTo` (use this, not JSON
   decode).
-- `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/model/nip02FollowList/Kind3FollowListState.kt:100-104`
+- `core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/model/nip02FollowList/Kind3FollowListState.kt:100-104`
   — `@Immutable Kind3Follows.authors: Set<HexKey>` (stable ref).
-- `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/model/IAccount.kt:101`
+- `core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/model/IAccount.kt:101`
   — `followingKeySet(): Set<String>`.
-- `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/note/NoteCard.kt:96-112`
+- `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/note/NoteCard.kt:96-112`
   — `NoteCard(note: NoteDisplayData, …)` signature (caller-side check).
-- `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/note/NoteCard.kt:470-535`
+- `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/note/NoteCard.kt:470-535`
   — `QuotedNoteEmbed` recursion site (also needs caller-side check).
-- `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/search/SearchResultsList.kt:156+`
+- `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/search/SearchResultsList.kt:156+`
   — search-result call sites.
-- `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/DesktopPreferences.kt`
+- `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/DesktopPreferences.kt`
   — existing `java.util.prefs` pattern (referenced; settings live in
-  commons/jvmMain instead).
-- `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/settings/LocalRelaySettingsScreen.kt`
+  core/commons/jvmMain instead).
+- `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/settings/LocalRelaySettingsScreen.kt`
   — Switch + Slider settings UI pattern.
-- `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/deck/LocalFeedProvider.kt:64-87`
+- `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/deck/LocalFeedProvider.kt:64-87`
   — existing `Local*` CompositionLocal pattern.
-- `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/feeds/AdditiveFeedFilter.kt`
+- `core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/feeds/AdditiveFeedFilter.kt`
   — why we don't extend `FeedFilter` (exclusionary contract).
-- `commons/ARCHITECTURE.md` — module taxonomy / `commons/jvmMain` placement
+- `core/commons/ARCHITECTURE.md` — module taxonomy / `core/commons/jvmMain` placement
   for JVM-only helpers.
 
 ### External references
@@ -858,10 +858,10 @@ CollapsedSpamNote(scalars, onReveal)
   semantics.
 - `amy-expert` — shared `java.util.prefs` node so `amy` reads the same
   setting users configure in Desktop.
-- `kotlin-multiplatform` — `commons/jvmMain` placement for JVM-only
+- `kotlin-multiplatform` — `core/commons/jvmMain` placement for JVM-only
   persistence impls.
 
 ### Backlog reference
 
-- `desktopApp/plans/_desktop-feature-backlog.md` priority item #1; WoT
+- `apps/desktopApp/plans/_desktop-feature-backlog.md` priority item #1; WoT
   score on avatars is the next item.

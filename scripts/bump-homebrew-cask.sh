@@ -17,7 +17,7 @@
 #
 # Everything error-prone (version, sha256, notarization check) is already done
 # in CI by .github/workflows/bump-homebrew.yml, which opens a PR syncing
-# desktopApp/packaging/homebrew/amethyst-nostr.rb. Merge that PR first; this
+# apps/desktopApp/packaging/homebrew/amethyst-nostr.rb. Merge that PR first; this
 # script reads the merged values so the two can never disagree.
 #
 # Usage:
@@ -34,7 +34,7 @@
 set -euo pipefail
 
 REPO_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-CASK="$REPO_ROOT/desktopApp/packaging/homebrew/amethyst-nostr.rb"
+CASK="$REPO_ROOT/apps/desktopApp/packaging/homebrew/amethyst-nostr.rb"
 EXPECTED_TAG="${1:-}"
 DRY_RUN="${DRY_RUN:-}"
 

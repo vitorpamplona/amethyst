@@ -381,7 +381,7 @@ and relay-selection guidance, not code.
 
 
 **High, external.** *Verified (that we are safe):*
-`geode/…/ConcordPlaneKeyDeletionTest.kt` (3 tests).
+`apps/geode/…/ConcordPlaneKeyDeletionTest.kt` (3 tests).
 
 CORD-01 signs every wrap with the shared stream key, so on the wire a Concord channel is one author
 publishing everything — and every member holds that author's secret. NIP-09 and NIP-62 authorize on

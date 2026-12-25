@@ -19,7 +19,7 @@
 #   - A device/emulator on `adb` with the DEBUG app installed and an account
 #     logged in (this is identity A, the receiver).
 #   - `amy` built:  ./gradlew :cli:installDist   (binary at
-#     cli/build/install/amy/bin/amy)
+#     apps/cli/build/install/amy/bin/amy)
 #   - `jq` on PATH.
 #   - A relay BOTH sides use: it must be in A's inbox/read relays AND A's
 #     always-on notification service must be enabled, so backgrounded events
@@ -34,7 +34,7 @@
 #   RELAY       (required) ws/wss relay URL both sides use
 #   APP_PKG     app id             (default com.vitorpamplona.amethyst.debug)
 #   ADB_SERIAL  adb -s target      (default: the only connected device)
-#   AMY         amy binary path    (default cli/build/install/amy/bin/amy)
+#   AMY         amy binary path    (default apps/cli/build/install/amy/bin/amy)
 #   SENDER_HOME amy data dir for B  (default /tmp/amy-e2e-sender)
 #   FRESH_HOME  amy data dir for C  (default /tmp/amy-e2e-fresh)
 #   IMG_URL     image for the media test (default a small public jpg)

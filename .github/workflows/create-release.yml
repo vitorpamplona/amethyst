@@ -79,7 +79,7 @@ jobs:
 
       # jlink/jpackage bundle the JDK Gradle runs on: JDK 25. Linux legs build on the JetBrains
       # Runtime, since only JBR's AWT can draw natively on Wayland (WLToolkit; see
-      # desktopApp/.../platform/WaylandDisplay.kt). macOS and Windows use
+      # apps/desktopApp/.../platform/WaylandDisplay.kt). macOS and Windows use
       # Microsoft's OpenJDK (see the step below). JDK 25 also lets
       # a class-data archive made at build time load wherever the app is installed (JDK 21 checks
       # the jars' absolute paths).
@@ -140,7 +140,7 @@ jobs:
             *)     echo "::error::unsupported arch for AppImage: ${{ matrix.arch }}"; exit 1 ;;
           esac
           URL="https://github.com/AppImage/appimagetool/releases/download/${APPIMAGETOOL_VERSION}/appimagetool-${TOOL_ARCH}.AppImage"
-          DEST="desktopApp/packaging/appimage/appimagetool-${TOOL_ARCH}.AppImage"
+          DEST="apps/desktopApp/packaging/appimage/appimagetool-${TOOL_ARCH}.AppImage"
           curl -fsSL --retry 3 "$URL" -o "$DEST"
           actual=$(sha256sum "$DEST" | awk '{print $1}')
           if [[ "$actual" != "$EXPECTED_SHA" ]]; then
@@ -165,7 +165,7 @@ jobs:
             # skiko links libEGL.so.1 (see the .deb step below), without which that start fails.
             sudo apt-get update && sudo apt-get install -y flatpak flatpak-builder xvfb libegl1
             flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-            FDO_VER=$(grep -E "^runtime-version:" desktopApp/packaging/flatpak/com.vitorpamplona.amethyst.Amethyst.yml | cut -d"'" -f2)
+            FDO_VER=$(grep -E "^runtime-version:" apps/desktopApp/packaging/flatpak/com.vitorpamplona.amethyst.Amethyst.yml | cut -d"'" -f2)
             flatpak install --user --noninteractive flathub \
               "org.freedesktop.Platform//${FDO_VER}" \
               "org.freedesktop.Sdk//${FDO_VER}"
@@ -249,7 +249,7 @@ jobs:
           EXPECT_NOTARIZED: ${{ (steps.mac_keychain.outputs.signing == 'true' && secrets.MAC_NOTARY_APPLE_ID != '' && secrets.MAC_NOTARY_PASSWORD != '' && secrets.MAC_NOTARY_TEAM_ID != '') && 'true' || 'false' }}
         run: |
           set -euo pipefail
-          DMG=$(find desktopApp/build/compose/binaries -name "*.dmg" -print -quit)
+          DMG=$(find apps/desktopApp/build/compose/binaries -name "*.dmg" -print -quit)
           [[ -n "$DMG" ]] || { echo "::error::no DMG produced"; exit 1; }
           echo "Checking $DMG"
 
@@ -270,7 +270,7 @@ jobs:
         if: startsWith(matrix.family, 'linux')
         run: |
           set -euo pipefail
-          found=$(find desktopApp/build/compose/binaries/main-release -path '*/lib/runtime/lib/libawt_wlawt.so' -print -quit)
+          found=$(find apps/desktopApp/build/compose/binaries/main-release -path '*/lib/runtime/lib/libawt_wlawt.so' -print -quit)
           [[ -n "$found" ]] || { echo "::error::the bundled runtime has no Wayland toolkit (libawt_wlawt.so); build on the JetBrains Runtime"; exit 1; }
           echo "Wayland toolkit bundled: $found"
 
@@ -281,7 +281,7 @@ jobs:
         run: |
           set -euo pipefail
           chmod +x scripts/relax-deb-libicu.sh
-          scripts/relax-deb-libicu.sh desktopApp/build/compose/binaries/main-release/deb/*.deb
+          scripts/relax-deb-libicu.sh apps/desktopApp/build/compose/binaries/main-release/deb/*.deb
 
       # jpackage --type deb only auto-generates Depends from dpkg-shlibdeps
       # against the bundled JRE under lib/runtime/, NOT the app payload under
@@ -295,18 +295,18 @@ jobs:
         run: |
           set -euo pipefail
           chmod +x scripts/add-deb-libegl-dep.sh
-          scripts/add-deb-libegl-dep.sh desktopApp/build/compose/binaries/main-release/deb/*.deb
+          scripts/add-deb-libegl-dep.sh apps/desktopApp/build/compose/binaries/main-release/deb/*.deb
 
       # The media player (kdroidFilter) drives the system GStreamer from a native library
       # it unpacks at runtime, which jpackage's dependency scan never sees. Without the
       # plugins every video fails with "Failed to create native player". The .rpm gets the
-      # same from desktopApp/build.gradle.kts.
+      # same from apps/desktopApp/build.gradle.kts.
       - name: Add GStreamer deps to .deb
         if: matrix.family == 'linux'
         run: |
           set -euo pipefail
           chmod +x scripts/add-deb-gstreamer-deps.sh
-          scripts/add-deb-gstreamer-deps.sh desktopApp/build/compose/binaries/main-release/deb/*.deb
+          scripts/add-deb-gstreamer-deps.sh apps/desktopApp/build/compose/binaries/main-release/deb/*.deb
 
       # The bundled JBR loads libxkbcommon (the keyboard on Wayland) with dlopen, which jpackage's
       # dependency scan never sees. See scripts/add-deb-wayland-deps.sh.
@@ -315,7 +315,7 @@ jobs:
         run: |
           set -euo pipefail
           chmod +x scripts/add-deb-wayland-deps.sh
-          scripts/add-deb-wayland-deps.sh desktopApp/build/compose/binaries/main-release/deb/*.deb
+          scripts/add-deb-wayland-deps.sh apps/desktopApp/build/compose/binaries/main-release/deb/*.deb
 
       # Ships the menu entry in /usr/share/applications with StartupWMClass (docks match the
       # window's WM_CLASS to it) instead of registering it from postinst with xdg-desktop-menu,
@@ -325,7 +325,7 @@ jobs:
         run: |
           set -euo pipefail
           chmod +x scripts/fix-deb-desktop-entry.sh
-          scripts/fix-deb-desktop-entry.sh desktopApp/build/compose/binaries/main-release/deb/*.deb
+          scripts/fix-deb-desktop-entry.sh apps/desktopApp/build/compose/binaries/main-release/deb/*.deb
 
       - name: Build portable archives (windows + linux-portable)
         if: matrix.family == 'windows' || matrix.family == 'linux-portable'
@@ -333,8 +333,8 @@ jobs:
           set -euo pipefail
           VER="${{ steps.ver.outputs.version }}"
           ARCH="${{ matrix.arch }}"
-          APP="desktopApp/build/compose/binaries/main-release/app"
-          mkdir -p desktopApp/build/portable
+          APP="apps/desktopApp/build/compose/binaries/main-release/app"
+          mkdir -p apps/desktopApp/build/portable
           if [[ "${{ matrix.family }}" == "windows" ]]; then
             ( cd "$APP" && 7z a -tzip "../../../../portable/amethyst-desktop-${VER}-windows-${ARCH}.zip" Amethyst/ )
           else
@@ -342,7 +342,7 @@ jobs:
           fi
 
       # Flatpak bundle: wraps the same createReleaseDistributable tree the
-      # AppImage uses. The manifest (desktopApp/packaging/flatpak/) copies the
+      # AppImage uses. The manifest (apps/desktopApp/packaging/flatpak/) copies the
       # prebuilt jpackage tree into /app — no Gradle runs inside the sandbox.
       # build-bundle emits a single-file .flatpak whose baked-in runtime-repo
       # lets the user's flatpak fetch the freedesktop runtime from Flathub on
@@ -352,9 +352,9 @@ jobs:
         run: |
           set -euo pipefail
           VER="${{ steps.ver.outputs.version }}"
-          PKG="desktopApp/packaging/flatpak"
+          PKG="apps/desktopApp/packaging/flatpak"
           APP_ID="com.vitorpamplona.amethyst.Amethyst"
-          OUT="desktopApp/build/flatpak"
+          OUT="apps/desktopApp/build/flatpak"
           # AppImage-style arch names for the bundle filename.
           case "${{ matrix.arch }}" in
             x64)   BUNDLE_ARCH=x86_64  ;;
@@ -388,7 +388,7 @@ jobs:
 
       # Every packaged build proves the OS keyring works in what ships, not only in development:
       # ProGuard stripping a class, a jar signature it broke, a sandbox permission the Flatpak lacks
-      # all showed up only here. See commons/plans/2026-10-12-desktop-key-storage.md.
+      # all showed up only here. See core/commons/plans/2026-10-12-desktop-key-storage.md.
       - name: Install a keyring session (Linux legs)
         if: startsWith(matrix.family, 'linux')
         run: sudo apt-get update && sudo apt-get install -y gnome-keyring dbus
@@ -396,7 +396,7 @@ jobs:
       - name: Keyring self-test (packaged app)
         run: |
           set -euo pipefail
-          APP=desktopApp/build/compose/binaries/main-release/app
+          APP=apps/desktopApp/build/compose/binaries/main-release/app
           case "${{ matrix.family }}" in
             macos)   BIN="$APP/Amethyst.app/Contents/MacOS/Amethyst" ;;
             windows) BIN="$APP/Amethyst/Amethyst.exe" ;;
@@ -409,7 +409,7 @@ jobs:
         if: matrix.family == 'linux-portable'
         run: |
           set -euo pipefail
-          flatpak install --user -y --noninteractive desktopApp/build/flatpak/*.flatpak
+          flatpak install --user -y --noninteractive apps/desktopApp/build/flatpak/*.flatpak
           bash scripts/keyring-self-test.sh flatpak run com.vitorpamplona.amethyst.Amethyst
 
       - name: Collect + rename assets
@@ -473,14 +473,14 @@ jobs:
   # Amy CLI build matrix. Each leg produces a self-contained amy bundle with a
   # minimal jlink'd JRE — no system Java required on the user's machine.
   #
-  # amyImage task (all legs):  cli/build/amy-image/amy/ → amy-*.tar.gz
-  # jpackageDeb / jpackageRpm: cli/build/jpackage/amy_*.deb + amy-*.rpm
+  # amyImage task (all legs):  apps/cli/build/amy-image/amy/ → amy-*.tar.gz
+  # jpackageDeb / jpackageRpm: apps/cli/build/jpackage/amy_*.deb + amy-*.rpm
   #
   # macOS legs ship only the tarball. We deliberately avoid jpackage --type
   # app-image on macOS because it produces an .app bundle (burying the binary
   # at Contents/MacOS/amy) — wrong UX for a CLI.
   #
-  # Windows is intentionally deferred — cli/ has not been validated on Windows
+  # Windows is intentionally deferred — apps/cli/ has not been validated on Windows
   # yet (data-dir path handling, file locking on groups/<gid>.mls, line endings
   # in identity.json).
   #
@@ -556,18 +556,18 @@ jobs:
 
       # amy is headless: the Compose UI render stack (skiko + its native dylibs,
       # foundation/material/material3/ui/animation) must never reach the CLI
-      # image. cli/build.gradle.kts excludes it from runtimeClasspath; this
+      # image. apps/cli/build.gradle.kts excludes it from runtimeClasspath; this
       # guards against a transitive dep silently dragging it back (size + macOS
       # notarization-surface regression). compose.runtime is CLI-safe and stays.
       - name: Assert no Compose UI in the amy image
         run: |
           set -euo pipefail
-          LIB="cli/build/install/amy/lib"
+          LIB="apps/cli/build/install/amy/lib"
           leak="$(ls "$LIB" | grep -iE 'skiko|foundation(-layout)?-desktop|material3?-desktop|material-ripple|ui-desktop|animation(-core)?-desktop' || true)"
           if [ -n "$leak" ]; then
             echo "::error::Compose UI render stack leaked into the amy CLI image:"
             echo "$leak" | sed 's/^/  /'
-            echo "Exclude it in cli/build.gradle.kts (configurations.runtimeClasspath)."
+            echo "Exclude it in apps/cli/build.gradle.kts (configurations.runtimeClasspath)."
             exit 1
           fi
           echo "OK: no skiko / Compose UI render jars in the amy image ($(du -sh "$LIB" | cut -f1))."
@@ -596,8 +596,8 @@ jobs:
           NOTARY_TEAM_ID: ${{ secrets.MAC_NOTARY_TEAM_ID }}
         run: |
           set -euo pipefail
-          IMG="cli/build/amy-image/amy"
-          ENTITLEMENTS="cli/packaging/macos/amy.entitlements"
+          IMG="apps/cli/build/amy-image/amy"
+          ENTITLEMENTS="apps/cli/packaging/macos/amy.entitlements"
           # First sign the macOS Mach-O natives buried INSIDE the bundled jars
           # (secp256k1/jna/sqlite/skiko/jkeychain/mediaplayer). The loose-file
           # loop below can't see them, but Apple's notary recurses into jars and
@@ -651,7 +651,7 @@ jobs:
         run: |
           set -euo pipefail
           chmod +x scripts/relax-deb-libicu.sh
-          scripts/relax-deb-libicu.sh cli/build/jpackage/*.deb
+          scripts/relax-deb-libicu.sh apps/cli/build/jpackage/*.deb
 
       - name: Collect + rename assets
         run: |
@@ -666,13 +666,13 @@ jobs:
       # (bin/amy + lib/*.jar, no runtime/) is exactly that bundle. It is pure
       # JVM bytecode, so one platform-independent asset serves every OS; we cut
       # it on the linux leg only. amyImage depends on installDist, so the
-      # cli/build/install/amy tree already exists here.
+      # apps/cli/build/install/amy tree already exists here.
       - name: Package no-JRE jvm bundle for Homebrew (linux leg only)
         if: matrix.family == 'linux'
         run: |
           set -euo pipefail
           VER="${{ steps.ver.outputs.version }}"
-          SRC="cli/build/install/amy"
+          SRC="apps/cli/build/install/amy"
           test -x "$SRC/bin/amy"
           ( cd "$SRC" && tar czf "$OLDPWD/dist/amy-${VER}-jvm.tar.gz" bin lib )
           echo "Collected: dist/amy-${VER}-jvm.tar.gz"
@@ -736,8 +736,8 @@ jobs:
   # of `application`-plugin JVM module — producing a self-contained bundle with a
   # minimal jlink'd JRE (no system Java required) plus native Linux packages.
   #
-  # geodeImage task (all legs):  geode/build/geode-image/geode/ → geode-*.tar.gz
-  # jpackageDeb / jpackageRpm:   geode/build/jpackage/geode_*.deb + geode-*.rpm
+  # geodeImage task (all legs):  apps/geode/build/geode-image/geode/ → geode-*.tar.gz
+  # jpackageDeb / jpackageRpm:   apps/geode/build/jpackage/geode_*.deb + geode-*.rpm
   # no-JRE jvm bundle (linux):   geode-<ver>-jvm.tar.gz for the Homebrew formula
   #
   # Unlike build-cli there is no "no Compose UI" assertion — geode depends only on
@@ -826,7 +826,7 @@ jobs:
       - name: Smoke-test the geode image
         run: |
           set -euo pipefail
-          IMG="geode/build/geode-image/geode"
+          IMG="apps/geode/build/geode-image/geode"
           if [[ "${{ matrix.family }}" == "windows" ]]; then
             LAUNCHER="$IMG/bin/geode.bat"
           else
@@ -870,8 +870,8 @@ jobs:
           NOTARY_TEAM_ID: ${{ secrets.MAC_NOTARY_TEAM_ID }}
         run: |
           set -euo pipefail
-          IMG="geode/build/geode-image/geode"
-          ENTITLEMENTS="geode/packaging/macos/geode.entitlements"
+          IMG="apps/geode/build/geode-image/geode"
+          ENTITLEMENTS="apps/geode/packaging/macos/geode.entitlements"
           # Sign the macOS Mach-O natives buried INSIDE the bundled jars
           # (secp256k1/sqlite) first — Apple's notary recurses into jars and
           # rejects any unsigned Mach-O, so this must run before notarize.
@@ -919,7 +919,7 @@ jobs:
         run: |
           set -euo pipefail
           chmod +x scripts/relax-deb-libicu.sh
-          scripts/relax-deb-libicu.sh geode/build/jpackage/*.deb
+          scripts/relax-deb-libicu.sh apps/geode/build/jpackage/*.deb
 
       - name: Collect + rename assets
         run: |
@@ -934,13 +934,13 @@ jobs:
       # (bin/geode + lib/*.jar, no runtime/) is exactly that bundle. It is pure
       # JVM bytecode, so one platform-independent asset serves every OS; we cut
       # it on the linux leg only. geodeImage depends on installDist, so the
-      # geode/build/install/geode tree already exists here.
+      # apps/geode/build/install/geode tree already exists here.
       - name: Package no-JRE jvm bundle for Homebrew (linux leg only)
         if: matrix.family == 'linux'
         run: |
           set -euo pipefail
           VER="${{ steps.ver.outputs.version }}"
-          SRC="geode/build/install/geode"
+          SRC="apps/geode/build/install/geode"
           test -x "$SRC/bin/geode"
           ( cd "$SRC" && tar czf "$OLDPWD/dist/geode-${VER}-jvm.tar.gz" bin lib )
           echo "Collected: dist/geode-${VER}-jvm.tar.gz"
@@ -996,7 +996,7 @@ jobs:
   # ---------------------------------------------------------------------------
   # geode Docker image → GitHub Container Registry (GHCR). A relay is most often
   # deployed as a container, so this is geode's primary distribution channel.
-  # Builds geode/Dockerfile (multi-stage: gradle installDist → temurin JRE) and
+  # Builds apps/geode/Dockerfile (multi-stage: gradle installDist → temurin JRE) and
   # pushes ghcr.io/<owner>/geode:<version> (+ :latest on a stable release).
   # Tag-push only — skipped on the workflow_dispatch dry-run.
   # ---------------------------------------------------------------------------
@@ -1042,7 +1042,7 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: .
-          file: geode/Dockerfile
+          file: apps/geode/Dockerfile
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: |
@@ -1094,7 +1094,7 @@ jobs:
       - name: Sign AAB (Google Play)
         uses: r0adkll/sign-android-release@349ebdef58775b1e0d8099458af0816dc79b6407  # v1
         with:
-          releaseDirectory: amethyst/build/outputs/bundle/playRelease
+          releaseDirectory: apps/amethyst/build/outputs/bundle/playRelease
           signingKeyBase64: ${{ secrets.SIGNING_KEY }}
           alias: ${{ secrets.KEY_ALIAS }}
           keyStorePassword: ${{ secrets.KEY_STORE_PASSWORD }}
@@ -1105,7 +1105,7 @@ jobs:
       - name: Sign AAB (F-Droid)
         uses: r0adkll/sign-android-release@349ebdef58775b1e0d8099458af0816dc79b6407  # v1
         with:
-          releaseDirectory: amethyst/build/outputs/bundle/fdroidRelease
+          releaseDirectory: apps/amethyst/build/outputs/bundle/fdroidRelease
           signingKeyBase64: ${{ secrets.SIGNING_KEY }}
           alias: ${{ secrets.KEY_ALIAS }}
           keyStorePassword: ${{ secrets.KEY_STORE_PASSWORD }}
@@ -1119,7 +1119,7 @@ jobs:
       - name: Sign APK (Google Play)
         uses: r0adkll/sign-android-release@349ebdef58775b1e0d8099458af0816dc79b6407  # v1
         with:
-          releaseDirectory: amethyst/build/outputs/apk/play/release
+          releaseDirectory: apps/amethyst/build/outputs/apk/play/release
           signingKeyBase64: ${{ secrets.SIGNING_KEY }}
           alias: ${{ secrets.KEY_ALIAS }}
           keyStorePassword: ${{ secrets.KEY_STORE_PASSWORD }}
@@ -1130,7 +1130,7 @@ jobs:
       - name: Sign APK (F-Droid)
         uses: r0adkll/sign-android-release@349ebdef58775b1e0d8099458af0816dc79b6407  # v1
         with:
-          releaseDirectory: amethyst/build/outputs/apk/fdroid/release
+          releaseDirectory: apps/amethyst/build/outputs/apk/fdroid/release
           signingKeyBase64: ${{ secrets.SIGNING_KEY }}
           alias: ${{ secrets.KEY_ALIAS }}
           keyStorePassword: ${{ secrets.KEY_STORE_PASSWORD }}
@@ -1152,7 +1152,7 @@ jobs:
           for variant in playRelease fdroidRelease; do
             echo "== $variant"
             python3 tools/r8-verify/verify_reflection_contract.py \
-              "amethyst/build/outputs/mapping/${variant}/"
+              "apps/amethyst/build/outputs/mapping/${variant}/"
           done
 
       - name: Collect Android assets (rename to canonical scheme)
@@ -1163,20 +1163,20 @@ jobs:
 
           # Play APKs (5 variants)
           for variant in universal x86 x86_64 arm64-v8a armeabi-v7a; do
-            cp "amethyst/build/outputs/apk/play/release/amethyst-play-${variant}-release-unsigned-signed.apk" \
+            cp "apps/amethyst/build/outputs/apk/play/release/amethyst-play-${variant}-release-unsigned-signed.apk" \
                "dist/amethyst-googleplay-${variant}-${TAG}.apk"
           done
 
           # F-Droid APKs (5 variants)
           for variant in universal x86 x86_64 arm64-v8a armeabi-v7a; do
-            cp "amethyst/build/outputs/apk/fdroid/release/amethyst-fdroid-${variant}-release-unsigned-signed.apk" \
+            cp "apps/amethyst/build/outputs/apk/fdroid/release/amethyst-fdroid-${variant}-release-unsigned-signed.apk" \
                "dist/amethyst-fdroid-${variant}-${TAG}.apk"
           done
 
           # AABs
-          cp "amethyst/build/outputs/bundle/playRelease/amethyst-play-release.aab" \
+          cp "apps/amethyst/build/outputs/bundle/playRelease/amethyst-play-release.aab" \
              "dist/amethyst-googleplay-${TAG}.aab"
-          cp "amethyst/build/outputs/bundle/fdroidRelease/amethyst-fdroid-release.aab" \
+          cp "apps/amethyst/build/outputs/bundle/fdroidRelease/amethyst-fdroid-release.aab" \
              "dist/amethyst-fdroid-${TAG}.aab"
 
           # R8 mapping files — the ONLY way a crash report from this build is
@@ -1199,7 +1199,7 @@ jobs:
               play)   name=googleplay ;;
               fdroid) name=fdroid ;;
             esac
-            src="amethyst/build/outputs/mapping/${flavor}Release/mapping.txt"
+            src="apps/amethyst/build/outputs/mapping/${flavor}Release/mapping.txt"
             if [ ! -f "$src" ]; then
               echo "::error::$src is missing — the release would ship with no way to read its crash reports."
               exit 1

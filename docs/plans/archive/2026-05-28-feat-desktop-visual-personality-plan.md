@@ -30,7 +30,7 @@ origin: docs/brainstorms/2026-05-27-desktop-visual-personality-brainstorm.md
 - Add keyboard shortcuts: `Cmd/Ctrl+B` (sidebar toggle), `Cmd/Ctrl+K` (search focus)
 - Gate SegmentedButton on column width > 400dp
 - `remember` BorderStroke to avoid instance churn defeating skip optimization
-- ShimmerPlaceholder in `commons/commonMain` (pure M3, no platform APIs)
+- ShimmerPlaceholder in `core/commons/commonMain` (pure M3, no platform APIs)
 - Use `LocalScrollbarStyle` for scrollbar customization (built-in API)
 - Add `LocalIsDarkTheme` CompositionLocal alongside `LocalSpacing`
 - SegmentedButton confirmed available and stable (already used in AppDrawer.kt)
@@ -61,9 +61,9 @@ A 6-phase implementation that progresses from theme foundation → spacing → s
 
 The overhaul touches 3 layers:
 
-1. **Theme layer** (`desktopApp/.../platform/`) — ColorScheme, Typography, Shapes
-2. **Layout layer** (`desktopApp/.../ui/deck/`) — Sidebar, ColumnHeader, DeckLayout
-3. **Component layer** (`desktopApp/.../ui/note/`, shared composables) — NoteCard, action bar, dialogs
+1. **Theme layer** (`apps/desktopApp/.../platform/`) — ColorScheme, Typography, Shapes
+2. **Layout layer** (`apps/desktopApp/.../ui/deck/`) — Sidebar, ColumnHeader, DeckLayout
+3. **Component layer** (`apps/desktopApp/.../ui/note/`, shared composables) — NoteCard, action bar, dialogs
 
 New additions:
 - `AmethystSpacing` CompositionLocal for design tokens
@@ -82,15 +82,15 @@ New additions:
 
 | File | Action |
 |------|--------|
-| `desktopApp/.../platform/PlatformColorScheme.kt` | Replace 10 per-OS functions with `amethystLight()` + `amethystDark()` |
-| `desktopApp/.../platform/PlatformShapes.kt` | Replace per-OS shapes with unified tokens |
-| `desktopApp/.../platform/PlatformTypography.kt` | Standardize weight scale across all OS |
-| `commons/.../ui/theme/Colors.kt` | Add cyan/blue brand constants |
+| `apps/desktopApp/.../platform/PlatformColorScheme.kt` | Replace 10 per-OS functions with `amethystLight()` + `amethystDark()` |
+| `apps/desktopApp/.../platform/PlatformShapes.kt` | Replace per-OS shapes with unified tokens |
+| `apps/desktopApp/.../platform/PlatformTypography.kt` | Standardize weight scale across all OS |
+| `core/commons/.../ui/theme/Colors.kt` | Add cyan/blue brand constants |
 
 **Color Scheme (see brainstorm: Layer 1):**
 
 ```kotlin
-// commons/ui/theme/Colors.kt — new constants
+// core/commons/ui/theme/Colors.kt — new constants
 val AmethystBlue = Color(0xFF0096FF)      // light primary
 val AmethystBlueDark = Color(0xFF4DB8FF)  // dark primary
 val AmethystPurple = Color(0xFF9A82DB)    // tertiary (heritage)
@@ -189,7 +189,7 @@ Keep per-OS font family detection — fonts ARE platform-specific.
 - Simplify to `PlatformColorScheme.resolve(isDark)` (no accent param)
 - Keep `titleBarInsetTop` and `applyNativeWindowChrome()`
 
-**Migration:** Grep `desktopApp/` for inline `Color(0xFF...)` constructors and replace with `MaterialTheme.colorScheme.*` references where possible.
+**Migration:** Grep `apps/desktopApp/` for inline `Color(0xFF...)` constructors and replace with `MaterialTheme.colorScheme.*` references where possible.
 
 **Success criteria:**
 - [ ] App compiles with unified color scheme on all OS
@@ -207,8 +207,8 @@ Keep per-OS font family detection — fonts ARE platform-specific.
 
 | File | Action |
 |------|--------|
-| New: `desktopApp/.../ui/theme/AmethystSpacing.kt` | Create spacing tokens + CompositionLocal |
-| `desktopApp/.../platform/PlatformTheme.kt` | Provide `LocalSpacing` |
+| New: `apps/desktopApp/.../ui/theme/AmethystSpacing.kt` | Create spacing tokens + CompositionLocal |
+| `apps/desktopApp/.../platform/PlatformTheme.kt` | Provide `LocalSpacing` |
 
 **Implementation:**
 
@@ -267,9 +267,9 @@ CompositionLocalProvider(
 
 | File | Action |
 |------|--------|
-| `desktopApp/.../ui/deck/DeckSidebar.kt` | Major rewrite — wide layout, labels, sections |
-| `desktopApp/.../ui/account/AccountSwitcherDropdown.kt` | Move avatar to sidebar top, restyle |
-| `desktopApp/.../ui/deck/DeckLayout.kt` | Adjust sidebar width to use animated state |
+| `apps/desktopApp/.../ui/deck/DeckSidebar.kt` | Major rewrite — wide layout, labels, sections |
+| `apps/desktopApp/.../ui/account/AccountSwitcherDropdown.kt` | Move avatar to sidebar top, restyle |
+| `apps/desktopApp/.../ui/deck/DeckLayout.kt` | Adjust sidebar width to use animated state |
 
 **Current sidebar structure (DeckSidebar.kt):**
 - 56.dp wide Column
@@ -345,7 +345,7 @@ AnimatedVisibility(
 
 | File | Action |
 |------|--------|
-| `desktopApp/.../ui/note/NoteCard.kt` | Flat + border, 16dp padding, action bar, image corners |
+| `apps/desktopApp/.../ui/note/NoteCard.kt` | Flat + border, 16dp padding, action bar, image corners |
 
 **Card changes:**
 
@@ -406,8 +406,8 @@ fun NoteCard(
 
 | File | Action |
 |------|--------|
-| `desktopApp/.../ui/deck/ColumnHeader.kt` | Restyle: height, background, typography |
-| `desktopApp/.../ui/deck/FeedScreen.kt` (or equivalent) | Add SegmentedButton for My Feed / Global toggle |
+| `apps/desktopApp/.../ui/deck/ColumnHeader.kt` | Restyle: height, background, typography |
+| `apps/desktopApp/.../ui/deck/FeedScreen.kt` (or equivalent) | Add SegmentedButton for My Feed / Global toggle |
 | Search composable | Rounded pill styling |
 
 **ColumnHeader changes:**
@@ -476,10 +476,10 @@ SingleChoiceSegmentedButtonRow {
 
 | File | Action |
 |------|--------|
-| New: `desktopApp/.../ui/theme/HoverModifiers.kt` | `Modifier.hoverHighlight()` (desktop-only, `onPointerEvent`) |
-| New: `commons/.../ui/components/ShimmerPlaceholder.kt` | Skeleton shimmer (pure M3, shared) |
-| `desktopApp/.../ui/note/NoteCard.kt` | Add hover effect |
-| `desktopApp/.../ui/deck/DeckSidebar.kt` | Add hover to nav items |
+| New: `apps/desktopApp/.../ui/theme/HoverModifiers.kt` | `Modifier.hoverHighlight()` (desktop-only, `onPointerEvent`) |
+| New: `core/commons/.../ui/components/ShimmerPlaceholder.kt` | Skeleton shimmer (pure M3, shared) |
+| `apps/desktopApp/.../ui/note/NoteCard.kt` | Add hover effect |
+| `apps/desktopApp/.../ui/deck/DeckSidebar.kt` | Add hover to nav items |
 | Dialog composables | Surface color in dark mode |
 | DropdownMenu usages | Styled corners + border |
 
@@ -488,7 +488,7 @@ SingleChoiceSegmentedButtonRow {
 > **Research fix:** Original plan used `composed{}` + `@Composable` lambda in `drawBehind` — won't compile. `shape.topStart` is invalid on generic `Shape`. Rewritten to match project patterns.
 
 ```kotlin
-// HoverModifiers.kt (desktopApp/jvmMain — desktop-only, uses ExperimentalComposeUiApi)
+// HoverModifiers.kt (apps/desktopApp/jvmMain — desktop-only, uses ExperimentalComposeUiApi)
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun Modifier.hoverHighlight(
@@ -597,7 +597,7 @@ TooltipBox(
 
 **Snackbar (extract shared composable — two SnackbarHost instances exist: Main.kt and ChatPane.kt):**
 ```kotlin
-// commons/commonMain — pure M3, no platform APIs
+// core/commons/commonMain — pure M3, no platform APIs
 @Composable
 fun AmethystSnackbarHost(
     hostState: SnackbarHostState,
@@ -727,7 +727,7 @@ No external API changes. All changes are internal UI.
 - [ ] Remove per-OS color scheme functions (macOsLight, gnomeDark, etc.)
 - [ ] Remove `PlatformAccent` accent resolution (no longer needed)
 - [ ] Remove per-OS shape variants
-- [ ] Grep for `Color(0xFF` in `desktopApp/` — replace with theme references
+- [ ] Grep for `Color(0xFF` in `apps/desktopApp/` — replace with theme references
 - [ ] Remove `darkenForLight()` helper
 - [ ] Update any tests referencing old color values
 

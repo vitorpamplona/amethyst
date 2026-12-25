@@ -231,30 +231,30 @@ keys.
 
 | Component | Status | Location | Action |
 |---|---|---|---|
-| `PrivacyLockSettings` interface | ♻️ Evolve | `commons/.../privacylock/` | Split enabled+seen into scope-accessor fns |
-| `PreferencesPrivacyLockSettings` | ♻️ Evolve | `commons/jvmAndroid/.../privacylock/` | Add scope-suffixed prefs keys + legacy migration |
-| `MessagesLockState` | 📦 Rename | `commons/.../privacylock/` | Rename → `PrivacyLockState`, add `scope: LockScope` |
+| `PrivacyLockSettings` interface | ♻️ Evolve | `core/commons/.../privacylock/` | Split enabled+seen into scope-accessor fns |
+| `PreferencesPrivacyLockSettings` | ♻️ Evolve | `core/commons/jvmAndroid/.../privacylock/` | Add scope-suffixed prefs keys + legacy migration |
+| `MessagesLockState` | 📦 Rename | `core/commons/.../privacylock/` | Rename → `PrivacyLockState`, add `scope: LockScope` |
 | `LocalMessagesLockState` | 📦 Rename | (companion) | → `LocalPrivacyLockState: Map<LockScope, PrivacyLockState>` |
-| `LockState` sealed hierarchy | ✅ Reuse | `commons/.../privacylock/` | Unchanged |
-| `InactivityTimer` enum | ✅ Reuse | `commons/.../privacylock/` | Unchanged |
-| `DmRedactionLevel` | ✅ Reuse | `commons/.../privacylock/` | Optional rename → `DmRedactionLevel` stays, semantics scoped-out to Messages |
-| `CredentialPrompter` interface | ✅ Reuse | `commons/.../ui/privacylock/` | Unchanged |
-| `PasswordHasher` | ✅ Reuse | `commons/.../privacylock/` | Unchanged |
-| `IdleTimerModifier` | ✅ Reuse | `commons/.../ui/privacylock/` | Unchanged (Modifier already scope-agnostic) |
-| `MessagesLockGate` composable | ♻️ Shrink | `commons/.../ui/privacylock/` | ~15 LOC wrapper reading `scope=Messages` |
-| `WalletLockGate` composable | 🆕 New | `commons/.../ui/privacylock/` | ~15 LOC mirror |
-| Shared `LockScreen(scope,title,subtitle,unlockLabel)` | 🆕 Extract | `commons/.../ui/privacylock/` | Extracted from MessagesLockGate |
-| `DesktopMessagesLockGate` | ♻️ Consume | `desktopApp/.../security/` | Point at new shared `LockScreen` |
-| `DesktopWalletLockGate` | 🆕 New | `desktopApp/.../security/` | ~60 LOC mirror of `DesktopMessagesLockGate` |
-| `MessagesFirstRunBanner` | ♻️ Adjust | `desktopApp/.../security/` | Reads `firstRunCardSeen(Messages)` |
-| `WalletFirstRunBanner` | 🆕 New | `desktopApp/.../security/` | Mirror; reads `firstRunCardSeen(Wallet)` |
-| `SetPasswordDialog` | ✅ Reuse | `desktopApp/.../security/` | Unchanged (password stays shared) |
-| `PrivacyLockSettingsScreen` | ♻️ Two toggles | `desktopApp/.../ui/settings/` | Add Wallet toggle card + section headers |
-| `DeckColumnContainer` — Wallet branch | ♻️ Wrap | `desktopApp/.../ui/deck/` | 3-line change — wrap `WalletColumnScreen` with `DesktopWalletLockGate` |
-| `WindowCaptureBlock` route set | ♻️ Extend | `desktopApp/.../platform/` | Set expanded to `{Messages, Wallet}` |
-| `WalletColumnScreen` | ⚠️ Avoid rewriting | `desktopApp/.../ui/wallet/` | Only insert `WalletFirstRunBanner` at top of column; body unchanged |
-| Android `AmethystApp` — provide both scopes | ♻️ Provider | `amethyst/` | 4-line change — `LocalPrivacyLockState` map with 2 entries |
-| `Main.kt` App root — provide both scopes | ♻️ Provider | `desktopApp/jvmMain/` | 4-line change |
+| `LockState` sealed hierarchy | ✅ Reuse | `core/commons/.../privacylock/` | Unchanged |
+| `InactivityTimer` enum | ✅ Reuse | `core/commons/.../privacylock/` | Unchanged |
+| `DmRedactionLevel` | ✅ Reuse | `core/commons/.../privacylock/` | Optional rename → `DmRedactionLevel` stays, semantics scoped-out to Messages |
+| `CredentialPrompter` interface | ✅ Reuse | `core/commons/.../ui/privacylock/` | Unchanged |
+| `PasswordHasher` | ✅ Reuse | `core/commons/.../privacylock/` | Unchanged |
+| `IdleTimerModifier` | ✅ Reuse | `core/commons/.../ui/privacylock/` | Unchanged (Modifier already scope-agnostic) |
+| `MessagesLockGate` composable | ♻️ Shrink | `core/commons/.../ui/privacylock/` | ~15 LOC wrapper reading `scope=Messages` |
+| `WalletLockGate` composable | 🆕 New | `core/commons/.../ui/privacylock/` | ~15 LOC mirror |
+| Shared `LockScreen(scope,title,subtitle,unlockLabel)` | 🆕 Extract | `core/commons/.../ui/privacylock/` | Extracted from MessagesLockGate |
+| `DesktopMessagesLockGate` | ♻️ Consume | `apps/desktopApp/.../security/` | Point at new shared `LockScreen` |
+| `DesktopWalletLockGate` | 🆕 New | `apps/desktopApp/.../security/` | ~60 LOC mirror of `DesktopMessagesLockGate` |
+| `MessagesFirstRunBanner` | ♻️ Adjust | `apps/desktopApp/.../security/` | Reads `firstRunCardSeen(Messages)` |
+| `WalletFirstRunBanner` | 🆕 New | `apps/desktopApp/.../security/` | Mirror; reads `firstRunCardSeen(Wallet)` |
+| `SetPasswordDialog` | ✅ Reuse | `apps/desktopApp/.../security/` | Unchanged (password stays shared) |
+| `PrivacyLockSettingsScreen` | ♻️ Two toggles | `apps/desktopApp/.../ui/settings/` | Add Wallet toggle card + section headers |
+| `DeckColumnContainer` — Wallet branch | ♻️ Wrap | `apps/desktopApp/.../ui/deck/` | 3-line change — wrap `WalletColumnScreen` with `DesktopWalletLockGate` |
+| `WindowCaptureBlock` route set | ♻️ Extend | `apps/desktopApp/.../platform/` | Set expanded to `{Messages, Wallet}` |
+| `WalletColumnScreen` | ⚠️ Avoid rewriting | `apps/desktopApp/.../ui/wallet/` | Only insert `WalletFirstRunBanner` at top of column; body unchanged |
+| Android `AmethystApp` — provide both scopes | ♻️ Provider | `apps/amethyst/` | 4-line change — `LocalPrivacyLockState` map with 2 entries |
+| `Main.kt` App root — provide both scopes | ♻️ Provider | `apps/desktopApp/jvmMain/` | 4-line change |
 | Strings — new `wallet_*` keys, rename shared `messages_lock_*` → `privacy_lock_*` | ♻️ | Android + Desktop | +6 keys, ~4 renames |
 
 **Legend:** ✅ Reuse · 📦 Rename · ♻️ Evolve · 🆕 New · ⚠️ Avoid
@@ -291,13 +291,13 @@ Rename + parametrise **without** changing wire behaviour yet. Both
 
 Files to create / modify:
 
-- **NEW** `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/privacylock/LockScope.kt`
+- **NEW** `core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/privacylock/LockScope.kt`
   ```kotlin
   package com.vitorpamplona.amethyst.commons.privacylock
 
   enum class LockScope { Messages, Wallet }
   ```
-- **RENAME** `commons/.../privacylock/MessagesLockState.kt` →
+- **RENAME** `core/commons/.../privacylock/MessagesLockState.kt` →
   `PrivacyLockState.kt`
   - Rename class → `PrivacyLockState`, add constructor
     `scope: LockScope`.
@@ -311,7 +311,7 @@ Files to create / modify:
   - Add extension:
     `@Composable fun lockStateFor(scope: LockScope) =
     LocalPrivacyLockState.current.getValue(scope)`.
-- **MODIFY** `commons/.../privacylock/PrivacyLockSettings.kt` interface:
+- **MODIFY** `core/commons/.../privacylock/PrivacyLockSettings.kt` interface:
   - Replace `val lockEnabled: StateFlow<Boolean>` with
     `fun lockEnabled(scope: LockScope): StateFlow<Boolean>`.
   - Same for `firstRunCardSeen`.
@@ -324,14 +324,14 @@ Files to create / modify:
     - `KEY_FIRST_RUN_CARD_SEEN = "first_run_card_seen_"` (prefix)
     - `KEY_SCHEMA_VERSION = "schema_version"`
     - `CURRENT_SCHEMA_VERSION = 2`
-- **MODIFY** `commons/jvmAndroid/.../privacylock/PreferencesPrivacyLockSettings.kt`:
+- **MODIFY** `core/commons/jvmAndroid/.../privacylock/PreferencesPrivacyLockSettings.kt`:
   - Add per-scope `MutableStateFlow<Boolean>` maps:
     `Map<LockScope, MutableStateFlow<Boolean>>` for enabled and seen.
   - Seed each entry synchronously from prefs (respecting the deep-link
     race fix in the messaging-privacy-lock plan H1).
   - Add legacy-key migration in `init` block (see §Data Migration).
   - Setters write to the scope-suffixed key.
-- **RENAME + EXTEND** `commons/commonTest/.../privacylock/MessagesLockStateTest.kt`
+- **RENAME + EXTEND** `core/commons/commonTest/.../privacylock/MessagesLockStateTest.kt`
   → `PrivacyLockStateTest.kt`. Add tests:
   - `test_two_scopes_have_independent_state` — Messages Locked, Wallet
     Disabled, no cross-talk.
@@ -352,17 +352,17 @@ useful.
 
 #### Phase 2 — Extract `LockScreen`, add `WalletLockGate`
 
-- **NEW** `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/privacylock/LockScreen.kt`
+- **NEW** `core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/privacylock/LockScreen.kt`
   - Extract `@Composable private fun LockScreen()` currently inline in
     `MessagesLockGate.kt`.
   - Make `internal`, take
     `scope: LockScope, title: String, subtitle: String, unlockLabel: String`.
   - No behaviour change beyond parameterisation.
-- **SHRINK** `commons/.../ui/privacylock/MessagesLockGate.kt` to a
+- **SHRINK** `core/commons/.../ui/privacylock/MessagesLockGate.kt` to a
   ~15-line wrapper that fetches `lockStateFor(LockScope.Messages)`,
   `DisposableEffect(onLeaveRoute)`, and delegates the locked branch to
   `LockScreen(LockScope.Messages, stringRes(R.string.privacy_lock_messages_title), …)`.
-- **NEW** `commons/.../ui/privacylock/WalletLockGate.kt` — 15-line mirror.
+- **NEW** `core/commons/.../ui/privacylock/WalletLockGate.kt` — 15-line mirror.
   Scope = `Wallet`. Strings from
   `R.string.privacy_lock_wallet_title` /
   `R.string.privacy_lock_wallet_subtitle`.
@@ -379,7 +379,7 @@ the manual sheet.
 
 #### Phase 3 — Desktop: `DesktopWalletLockGate` + first-run banner + capture-block
 
-- **NEW** `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/security/DesktopWalletLockGate.kt`
+- **NEW** `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/security/DesktopWalletLockGate.kt`
   — mirror `DesktopMessagesLockGate.kt`. Only differences from Messages
   version:
   - Reads `lockStateFor(LockScope.Wallet)` instead of Messages.
@@ -393,7 +393,7 @@ the manual sheet.
     no anchor available (Q5 deep-link).
   - No independent password-hashing / lockout math — those come from
     shared `PrivacyLockSettings`.
-- **NEW** `desktopApp/.../security/WalletFirstRunBanner.kt` — mirror
+- **NEW** `apps/desktopApp/.../security/WalletFirstRunBanner.kt` — mirror
   `MessagesFirstRunBanner.kt`. Only differences:
   - Reads `firstRunCardSeen(LockScope.Wallet)`.
   - Enable button writes `setLockEnabled(LockScope.Wallet, true)` and
@@ -408,7 +408,7 @@ the manual sheet.
 - **Wallet blur mode** — per user decision Q4, blur only sensitive text
   nodes, not the whole column. Implementation:
   - New `Modifier.privacyLockBlurWhenUnfocused()` extension in
-    `desktopApp/.../platform/` that reads `LocalWindowFocus.current` and
+    `apps/desktopApp/.../platform/` that reads `LocalWindowFocus.current` and
     applies `Modifier.blur(radius = 16.dp)` only when unfocused AND
     `lockEnabled == true`.
   - Apply this Modifier to Text composables that display: balance sats
@@ -453,7 +453,7 @@ entry).
 
 #### Phase 4 — Settings screen: two toggles, shared subtree
 
-Refactor `desktopApp/.../ui/settings/PrivacyLockSettingsScreen.kt`
+Refactor `apps/desktopApp/.../ui/settings/PrivacyLockSettingsScreen.kt`
 minimally — with the single-master-lock design, the shipped screen
 already has the right shape. Only cosmetic + copy changes:
 
@@ -516,7 +516,7 @@ Scope-specific (Messages keys stay verbatim; Wallet keys mirror them):
 Other tasks:
 
 - Run legacy-key migration (Phase 1) on first startup after upgrade.
-- Update `commons/ARCHITECTURE.md` — mention `LockScope` under the
+- Update `core/commons/ARCHITECTURE.md` — mention `LockScope` under the
   `privacylock/` package entry.
 - Update `MEMORY.md` — add pointer to this plan alongside the
   messaging-privacy-lock pointer.
@@ -633,7 +633,7 @@ in the shipped code:
 
 ### Functional
 
-- [x] `LockScope` enum shipped in `commons/commonMain`
+- [x] `LockScope` enum shipped in `core/commons/commonMain`
 - [x] `PrivacyLockState` replaces `MessagesLockState`; each scope has an
       independent `state: StateFlow<LockState>` and idle-timer Job
 - [x] `PrivacyLockSettings.lockEnabled` and `firstRunCardSeen` stay single
@@ -643,7 +643,7 @@ in the shipped code:
 - [x] `MessagesLockGate` public signature unchanged; wired to
       `lockStateFor(Messages)`
 - [x] `WalletLockGate` composable shipped in
-      `commons/.../ui/privacylock/`
+      `core/commons/.../ui/privacylock/`
 - [x] Shared `LockScreen(scope, title, subtitle, unlockLabel)` composable
       replaces the inlined lock screen inside MessagesLockGate; both
       gates render it
@@ -751,14 +751,14 @@ in the shipped code:
 
 ## Documentation Plan
 
-- `commons/ARCHITECTURE.md` — update the `privacylock/` package entry:
+- `core/commons/ARCHITECTURE.md` — update the `privacylock/` package entry:
   mention the `LockScope` enum and the "one settings, many scopes"
   contract.
 - `docs/plans/2026-07-07-wallet-lock-manual-testing.md` — new manual
   testing sheet mirroring
   `docs/plans/2026-06-30-privacy-lock-manual-testing.md`. Include the 7
   integration test scenarios above as concrete steps.
-- No changes needed to `desktopApp/CLAUDE.md` — no new native shim.
+- No changes needed to `apps/desktopApp/CLAUDE.md` — no new native shim.
 - `MEMORY.md` — index entry alongside the messaging-privacy-lock work.
 - Release notes: extend the "Privacy & Security" section from
   messaging-privacy-lock with a one-line Wallet addition.
@@ -781,22 +781,22 @@ in the shipped code:
 ### Internal References
 
 - Extracted from:
-  `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/privacylock/MessagesLockState.kt`
+  `core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/privacylock/MessagesLockState.kt`
   (on branch `feat/desktop-privacy-lock`)
 - Extracted from:
-  `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/privacylock/MessagesLockGate.kt`
+  `core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/privacylock/MessagesLockGate.kt`
   (on branch `feat/desktop-privacy-lock`)
 - Extracted from:
-  `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/security/DesktopMessagesLockGate.kt`
+  `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/security/DesktopMessagesLockGate.kt`
 - Wallet column entry:
-  `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/wallet/WalletColumnScreen.kt:88`
+  `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/wallet/WalletColumnScreen.kt:88`
 - Deck integration site:
-  `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/deck/DeckColumnContainer.kt:469-479`
+  `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/deck/DeckColumnContainer.kt:469-479`
 - Settings screen:
-  `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/settings/PrivacyLockSettingsScreen.kt`
+  `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/settings/PrivacyLockSettingsScreen.kt`
 - OS-credential biometric precedent:
-  `amethyst/src/main/java/com/vitorpamplona/amethyst/ui/note/UpdateZapAmountDialog.kt:394-490`
-- CLAUDE.md — `commons/ARCHITECTURE.md` governs package taxonomy
+  `apps/amethyst/src/main/java/com/vitorpamplona/amethyst/ui/note/UpdateZapAmountDialog.kt:394-490`
+- CLAUDE.md — `core/commons/ARCHITECTURE.md` governs package taxonomy
 
 ### External References
 

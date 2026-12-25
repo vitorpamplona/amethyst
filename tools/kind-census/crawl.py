@@ -10,7 +10,7 @@ popular events and their FTS indexes, so keeping them fills the disk within the 
 hundred relays.
 
 Resumable: every finished relay is appended to WORKDIR/crawl_log.jsonl and skipped on restart.
-Set AMY to the launcher (default: cli/build/install/amy/bin/amy from `./gradlew :cli:installDist`).
+Set AMY to the launcher (default: apps/cli/build/install/amy/bin/amy from `./gradlew :cli:installDist`).
 """
 import json, os, queue, re, shutil, subprocess, sys, threading, time
 
@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from harvest import harvest, load_known, open_census  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-AMY = os.environ.get("AMY", os.path.join(REPO, "cli/build/install/amy/bin/amy"))
+AMY = os.environ.get("AMY", os.path.join(REPO, "apps/cli/build/install/amy/bin/amy"))
 
 relays_file, workdir, since, known_tsv = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
 workers = int(sys.argv[5]) if len(sys.argv) > 5 else 16

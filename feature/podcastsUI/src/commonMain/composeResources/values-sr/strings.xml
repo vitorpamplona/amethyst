@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <plurals name="podcast_episode_count">
-        <item quantity="one">%1$d epizoda</item>
-        <item quantity="few">%1$d epizode</item>
-        <item quantity="other">%1$d epizoda</item>
-    </plurals>
-    <string name="podcast_no_episodes">Još uvek nisu pronađene epizode</string>
-</resources>

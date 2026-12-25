@@ -6,7 +6,7 @@
 #
 # Usage: desktop-launch-smoke-test.sh <command that starts the app> [args...]
 #   e.g. xvfb-run --auto-servernum scripts/desktop-launch-smoke-test.sh /opt/amethyst/bin/Amethyst
-#        scripts/desktop-launch-smoke-test.sh desktopApp/build/compose/binaries/main/app/Amethyst.app/Contents/MacOS/Amethyst
+#        scripts/desktop-launch-smoke-test.sh apps/desktopApp/build/compose/binaries/main/app/Amethyst.app/Contents/MacOS/Amethyst
 # WAIT_SECS (default 20) is how long it must run clean.
 set -euo pipefail
 

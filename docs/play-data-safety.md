@@ -97,7 +97,7 @@ publishing to relays is a user-initiated transfer the user reasonably expects.
 ## 4. Encrypted in transit — answer **No**, deliberately
 
 Amethyst's own traffic is encrypted: relays are `wss://`, media uploads are HTTPS, and private DMs
-are NIP-44 on top of that. But `amethyst/src/main/res/xml/network_security_config.xml` sets
+are NIP-44 on top of that. But `apps/amethyst/src/main/res/xml/network_security_config.xml` sets
 `cleartextTrafficPermitted="true"` on the global `base-config`, because **a user must be able to
 connect to any relay they choose, including a `ws://` one.** That is a deliberate product
 decision, not an oversight: narrowing it to loopback and `.onion` would let this answer be "Yes",

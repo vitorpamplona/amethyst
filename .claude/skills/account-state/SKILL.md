@@ -1,12 +1,12 @@
 ---
 name: account-state
-description: Account, LocalCache, User/Note and feeds in commons/model + commons/feeds: per-user XState objects (.flow), FeedFilter/AdditiveFeedFilter, UniverseFeedFilter/CandidateSet, FeedViewModel, AccountFeeds. Use when adding an account setting or list, a feed, or choosing LocalCache vs account flows.
+description: Account, LocalCache, User/Note and feeds in core/commons model + feeds: per-user XState objects (.flow), FeedFilter/AdditiveFeedFilter, UniverseFeedFilter/CandidateSet, FeedViewModel, AccountFeeds. Use when adding an account setting or list, a feed, or choosing LocalCache vs account flows.
 ---
 
 # Account, LocalCache and Feeds
 
-The client state backbone, all headless in `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/`
-(abbreviated `commons/…/` below):
+The client state backbone, all headless in `core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/`
+(abbreviated `core/commons/…/` below):
 
 - `model/cache/LocalCache.kt` — `object LocalCache : EventCache()`. Every `Note` / `User` the client has
   seen. All logic is in `model/cache/EventCache.kt` (an open class so tests can build their own);
@@ -50,7 +50,7 @@ Full catalog of properties, classes, kinds and packages: `references/account-sta
 1. Persisted as a Nostr event? Pick the kind (NIP-51 list, NIP-78 app data, a relay list) and make
    sure quartz has the event class (see quartz's `nostr-expert` skill; a new one is a quartz
    change, built here with `-PquartzDir=../quartz`).
-2. Add `commons/…/model/nipXX…/XState.kt` modeled on `MuteListState` (encrypted) or
+2. Add `core/commons/…/model/nipXX…/XState.kt` modeled on `MuteListState` (encrypted) or
    `nip51Lists/BookmarkListState.kt` (plain): pin, flow, suspend mutation helpers that build the
    event with the quartz class and sign it.
 3. Instantiate it as a `val` in `Account.kt` (plus its `DecryptionCache` if private) and add an
@@ -61,7 +61,7 @@ Full catalog of properties, classes, kinds and packages: `references/account-sta
    `EventFactory` parses it. Replaceable kinds without custom logic go in the
    `consumeBaseReplaceable` group.
 5. Relay subscription: `relay-client`. UI: settings screens are shared in
-   `commonsUI/…/commons/ui/screen/loggedIn/settings/`; strings follow the AGENTS.md *Strings* rules.
+   `core/commonsUI/…/commons/ui/screen/loggedIn/settings/`; strings follow the AGENTS.md *Strings* rules.
 
 ## LocalCache vs Account flow vs feed
 
@@ -76,12 +76,12 @@ Never scan `LocalCache.notes` inside a composable.
 
 ## Feeds in one paragraph
 
-Bases are in `commons/…/feeds/`: `IFeedFilter` / `FeedFilter<T>` (`feed()`, `feedKey()`, `limit()`
+Bases are in `core/commons/…/feeds/`: `IFeedFilter` / `FeedFilter<T>` (`feed()`, `feedKey()`, `limit()`
 default 500, `showHiddenKey()`), `AdditiveFeedFilter<T>` (adds `applyFilter` + `sort` for
 incremental merges), `AdditiveComplexFeedFilter<T, U>` (incoming type differs from row type, e.g.
 `home/dal/HomeLiveFilter.kt`), `ChangesFlowFilter<T>`, `FilterByListParams`, `DefaultFeedOrder` /
 `sortedByDefaultFeedOrder()`, `FeedContentState`, `FeedState`. Concrete filters are **shared**, in
-`commons/…/<feature>/dal/` (`home/dal/`, `hashtag/dal/`, `notifications/dal/`, ~55 of them). The
+`core/commons/…/<feature>/dal/` (`home/dal/`, `hashtag/dal/`, `notifications/dal/`, ~55 of them). The
 account's main-tab feeds are long-lived `FeedContentState`s in `viewmodels/AccountFeedContentStates.kt`
 (owned by `BaseAccountViewModel.feedStates`, kept warm by `AccountFeeds` across account switches);
 per-screen feeds use a `FeedViewModel` subclass. A feed showing a small part of the cache splits its

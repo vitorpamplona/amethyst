@@ -216,7 +216,7 @@ No `since` → relay reconnection replays old events. This is GOOD for our retry
 
 ### Research Insight: Desktop shows raw ciphertext
 
-**File:** `desktopApp/src/jvmMain/.../desktop/ui/chats/ChatPane.kt` (lines 447-466)
+**File:** `apps/desktopApp/src/jvmMain/.../desktop/ui/chats/ChatPane.kt` (lines 447-466)
 
 Current code:
 ```kotlin
@@ -355,7 +355,7 @@ fun `retry succeeds on second attempt`() = runTest {
 | `quartz/.../signer/Nip04EncryptResponse.kt` | Fallback to `response.result` | 1 |
 | `quartz/.../signer/Nip44EncryptResponse.kt` | Fallback to `response.result` | 1 |
 | `quartz/.../signer/RemoteSignerManager.kt` | Timeout 65s, retry with same request | 2 |
-| `desktopApp/.../ui/chats/ChatPane.kt` | Error placeholder instead of raw ciphertext | 3 |
+| `apps/desktopApp/.../ui/chats/ChatPane.kt` | Error placeholder instead of raw ciphertext | 3 |
 | `quartz/src/commonTest/.../ResponseParserFallbackTest.kt` | New test file | 5 |
 | `quartz/src/commonTest/.../RemoteSignerManagerRetryTest.kt` | New test file | 5 |
 

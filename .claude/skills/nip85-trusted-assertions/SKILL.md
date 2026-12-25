@@ -67,7 +67,7 @@ There is **no fixed tag name**: `tag[0]` *is* the service string.
 
 - **A 30382 (or 30383/…) is meaningful to an observer only if its author is listed in the
   observer's 10040 for a matching service type.** Quartz does not enforce this; the consuming
-  code does. The in-repo pattern is `commons/.../model/nip85TrustedAssertions/UserCardsCache.kt`:
+  code does. The in-repo pattern is `core/commons/.../model/nip85TrustedAssertions/UserCardsCache.kt`:
   `rankFlow(trustProviderList)` picks the received card whose **author pubkey equals the
   provider entry's pubkey** and reads `rank()` from it. Assertions from unlisted signers are
   simply ignored for trust purposes (they may still be stored; dropping them — as an external
@@ -75,13 +75,13 @@ There is **no fixed tag name**: `tag[0]` *is* the service string.
 - What an entry authorizes is scoped by its `ServiceType`: `30382:rank` authorizes that
   provider's user-rank cards, nothing else. Amethyst models this as one provider slot per
   metric (`liveUserRankProvider`, `liveUserFollowerCount`: the interface is
-  `commons/.../model/nip85TrustedAssertions/TrustProviderListState.kt`, the account's
-  implementation `commons/.../model/trustedAssertions/TrustProviderListState.kt`).
+  `core/commons/.../model/nip85TrustedAssertions/TrustProviderListState.kt`, the account's
+  implementation `core/commons/.../model/trustedAssertions/TrustProviderListState.kt`).
 - **Multi-provider combination is unprescribed.** When two listed providers assert different
   ranks, there is no spec'd merge; Amethyst avoids the question by selecting one provider per
   metric slot. Consumers choose their own policy — document it.
 - The relay URL in the entry is a **fetch hint, and it is honored**:
-  `commons/.../relayClient/user/watchers/UserCardsSubAssembler.kt` subscribes for cards at the
+  `core/commons/.../relayClient/user/watchers/UserCardsSubAssembler.kt` subscribes for cards at the
   provider's declared relay via `filterUserAssertionsToTargetKeysFromTrustedAccountsInTheRelay`
   (`relayClient/assemblers/ContactCardFilters.kt`: user-assertion kinds, `authors=[providers]`,
   `#d=[targets]`).
@@ -96,7 +96,7 @@ The same kind serves two roles, distinguished **by author**:
    one per target user. The petname, summary, and their NIP-30 emoji mappings **always live in
    the NIP-44 encrypted content, never in public tags** (`UserAssertionEvent.build`/
    `updatePetNameAndSummary` strip stray public copies; asserted by `UserAssertionPetNameTest`).
-   `commons/.../UserAssertionsState.kt` keys everything on `author == account` and ignores
+   `core/commons/.../UserAssertionsState.kt` keys everything on `author == account` and ignores
    provider cards.
 
 ## Tag vocabulary and value semantics
@@ -229,10 +229,10 @@ card's `a`-tag (`30382:<provider>:<target>`).
 ## Where it's consumed (reading list)
 
 - **Publisher**: `quartz/.../experimental/graperank/GrapeRankPublisher.kt` (canonical 30382
-  writer), `cli/.../graperank/` (`amy graperank register|unregister|providers|publish`).
-- **Client model**: `commons/.../model/nip85TrustedAssertions/` (`UserAssertionsState`,
+  writer), `apps/cli/.../graperank/` (`amy graperank register|unregister|providers|publish`).
+- **Client model**: `core/commons/.../model/nip85TrustedAssertions/` (`UserAssertionsState`,
   `UserCardsCache`, `UserAssertionDecryptionCache`, `TrustProviderListDecryptionCache`, the
-  `TrustProviderListState` interface), `commons/.../model/trustedAssertions/`
+  `TrustProviderListState` interface), `core/commons/.../model/trustedAssertions/`
   (`TrustProviderListState` implementation, `ScoreProviderEdits`).
-- **Relay plumbing**: `commons/.../relayClient/assemblers/ContactCardFilters.kt`,
-  `commons/.../relayClient/user/watchers/UserCardsSubAssembler.kt`.
+- **Relay plumbing**: `core/commons/.../relayClient/assemblers/ContactCardFilters.kt`,
+  `core/commons/.../relayClient/user/watchers/UserCardsSubAssembler.kt`.

@@ -24,9 +24,9 @@ Seven parallel review agents critiqued the original plan. The implementation bel
 5. **Visual — `tertiaryContainer` is purple in this theme** (`PlatformColorScheme.kt:50-53,88-91`): use `MaterialTheme.colorScheme.errorContainer.copy(alpha=0.5f)` (matches `ChessSyncBanner`, `ProfileBroadcastBanner` precedent for soft warnings).
 
 ### Architecture changes
-6. **Drop `expect class RelayHealthStore`**: replace with a single `class RelayHealthStore(persistence: RelayHealthPersistence, …)` in `commonMain`. Persistence interface lives in commonMain; platform impls (`AccountSettingsRelayHealthPersistence`, `PreferencesRelayHealthPersistence`) live in `amethyst/` and `desktopApp/` respectively.
-7. **Drop `RelayListMutator` expect/actual**: define `interface RelayListMutator` in commons with `suspend fun removeFromAllUserLists(url): RemovalResult`. Android impl in `amethyst/` (delegates to `Account.send*RelayList`); Desktop impl in `desktopApp/` (delegates to `*State.saveRelayList` + `broadcastToAll`). Multi-list sign requests run in parallel via `async { … }.awaitAll()`.
-8. **Package placement**: move `commons/.../relayhealth/` → `commons/.../relays/health/` per `ARCHITECTURE.md`. Files: `commons/.../relays/health/` (non-UI) + `commons/.../relays/health/ui/` (banner, row).
+6. **Drop `expect class RelayHealthStore`**: replace with a single `class RelayHealthStore(persistence: RelayHealthPersistence, …)` in `commonMain`. Persistence interface lives in commonMain; platform impls (`AccountSettingsRelayHealthPersistence`, `PreferencesRelayHealthPersistence`) live in `apps/amethyst/` and `apps/desktopApp/` respectively.
+7. **Drop `RelayListMutator` expect/actual**: define `interface RelayListMutator` in commons with `suspend fun removeFromAllUserLists(url): RemovalResult`. Android impl in `apps/amethyst/` (delegates to `Account.send*RelayList`); Desktop impl in `apps/desktopApp/` (delegates to `*State.saveRelayList` + `broadcastToAll`). Multi-list sign requests run in parallel via `async { … }.awaitAll()`.
+8. **Package placement**: move `core/commons/.../relayhealth/` → `core/commons/.../relays/health/` per `ARCHITECTURE.md`. Files: `core/commons/.../relays/health/` (non-UI) + `core/commons/.../relays/health/ui/` (banner, row).
 9. **Tor mode gap**: `TorRelayEvaluation` exists; v1 conservative behavior is to skip classification entirely whenever `TorSettings.torType != OFF`. Documented as a Risk row; v2 can be smarter.
 
 ### Simplifications (YAGNI)
@@ -59,7 +59,7 @@ A non-modal banner that appears whenever any relay in the user's monitored lists
 ### Architecture
 
 ```
-quartz/             commons/                              amethyst/                desktopApp/
+quartz/             core/commons/                              apps/amethyst/                apps/desktopApp/
 ─────────           ──────────────────────────            ──────────────           ──────────────
 RelayStat (extend)  RelayHealthStore (new, expect/actual) HomeScaffold (wire)      DeckColumnContainer (wire)
   ↓ updates from    ├── classify(): UnhealthyRelay set    ├── UnhealthyBanner      ├── UnhealthyBanner
@@ -75,7 +75,7 @@ Three layers:
 
 1. **Tracking layer (quartz)** — extend `RelayStat` with `lastEventAt` and `lastConnectAt`. Wire from existing `RelayStats` listener (already has `onConnected` + `onIncomingMessage` taps).
 2. **Health state layer (commons)** — new `RelayHealthStore` (`expect class` with `actual` on Android via `AccountSettings`, on Desktop via `java.util.prefs.Preferences`). Owns persistence, classification (`classify(relayList): Set<UnhealthyRelay>`), and snooze map. Exposes `StateFlow<UnhealthyRelaysSnapshot>`.
-3. **UI layer** — banner shared in `commons/`, sheet/popover platform-specific, wired into the existing scaffold slots.
+3. **UI layer** — banner shared in `core/commons/`, sheet/popover platform-specific, wired into the existing scaffold slots.
 
 ### Detection algorithm (v1)
 
@@ -109,16 +109,16 @@ Plus a single global `lastSeenAny: Long` for offline-grace.
 
 **Desktop** (`actual` in jvmMain): `java.util.prefs.Preferences.userNodeForPackage(RelayHealthStore::class)`, key `"health_${pubKeyHex.take(16)}_${fieldName}"`. Map serialized as `url|lastEvent|lastConnect|firstSeen|snoozedUntil` lines joined with `\n` (8KB Preferences limit → ~150 relays at 50B/row; if hit, fall back to a `.dat` file under `~/.amethyst/accounts/<pubkey8>/relay_health.dat`).
 
-**Android** (`actual` in androidMain): `AccountSettings.relayHealth: MutableStateFlow<Map<NormalizedRelayUrl, RelayHealthRecord>>` mirroring the `viewedPollResultNoteIds: Map<String, Long>` precedent (`amethyst/.../model/AccountSettings.kt:1135-1155`). Persisted via existing `EncryptedSharedPreferences`-backed `LocalPreferences` flow.
+**Android** (`actual` in androidMain): `AccountSettings.relayHealth: MutableStateFlow<Map<NormalizedRelayUrl, RelayHealthRecord>>` mirroring the `viewedPollResultNoteIds: Map<String, Long>` precedent (`apps/amethyst/.../model/AccountSettings.kt:1135-1155`). Persisted via existing `EncryptedSharedPreferences`-backed `LocalPreferences` flow.
 
 Writes are **debounced 1s** in commons to avoid disk thrash from a noisy `onIncomingMessage` storm. Pattern: same `BasicBundledInsert` already used by `LocalRelayStore`.
 
 ### "Remove from all lists" helper
 
-Lives in `commons/` as `RelayListMutator` (new). Inputs: `NormalizedRelayUrl`, the set of lists it's in. Outputs: a `RemovalPlan` listing the signed events that need publishing.
+Lives in `core/commons/` as `RelayListMutator` (new). Inputs: `NormalizedRelayUrl`, the set of lists it's in. Outputs: a `RemovalPlan` listing the signed events that need publishing.
 
 Per platform:
-- **Android**: `RelayListMutator.execute()` delegates to `Account.sendNip65RelayList` / `saveDMRelayList` / `saveSearchRelayList` / `saveBlockedRelayList` (`amethyst/.../model/Account.kt:3274/3294/3349/3424`).
+- **Android**: `RelayListMutator.execute()` delegates to `Account.sendNip65RelayList` / `saveDMRelayList` / `saveSearchRelayList` / `saveBlockedRelayList` (`apps/amethyst/.../model/Account.kt:3274/3294/3349/3424`).
 - **Desktop**: calls the relevant commons `*State.saveRelayList(...)` and forwards each signed event to `relayManager.broadcastToAll(event)` (mirrors `DeckColumnContainer.kt:476` pattern).
 
 Hidden behind a single `suspend fun removeRelayFromAllUserLists(url, account, accountRelays): RemovalResult` so the sheet/popover doesn't branch on platform.
@@ -136,14 +136,14 @@ Pure-data extension; no behavior change.
     - `onIncomingMessage(msgStr, msg)` → on `msg is EventMessage` → `relayStat.lastEventAt = TimeUtils.nowInMs()`.
 - **Tests**: `quartz/src/commonTest/.../RelayStatTest.kt` — unit-cover both setters fire on simulated messages.
 
-#### Phase 2 — Health state (`commons/`)
+#### Phase 2 — Health state (`core/commons/`)
 
 - **New files**:
-  - `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/relayhealth/RelayHealthRecord.kt` — data class (4 timestamps).
-  - `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/relayhealth/UnhealthyRelay.kt` — { url, lastEventAt, lastConnectAt, lists: Set<RelayListKind> }.
-  - `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/relayhealth/UnhealthyRelaysSnapshot.kt` — { unhealthy: List<UnhealthyRelay>, slowCount: Int }.
-  - `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/relayhealth/RelayHealthClassifier.kt` — pure function `classify(records, userLists, now): UnhealthyRelaysSnapshot`.
-  - `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/relayhealth/RelayHealthStore.kt` — `expect class`, exposes:
+  - `core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/relayhealth/RelayHealthRecord.kt` — data class (4 timestamps).
+  - `core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/relayhealth/UnhealthyRelay.kt` — { url, lastEventAt, lastConnectAt, lists: Set<RelayListKind> }.
+  - `core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/relayhealth/UnhealthyRelaysSnapshot.kt` — { unhealthy: List<UnhealthyRelay>, slowCount: Int }.
+  - `core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/relayhealth/RelayHealthClassifier.kt` — pure function `classify(records, userLists, now): UnhealthyRelaysSnapshot`.
+  - `core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/relayhealth/RelayHealthStore.kt` — `expect class`, exposes:
     ```kotlin
     val snapshot: StateFlow<UnhealthyRelaysSnapshot>
     fun observeRelay(url: NormalizedRelayUrl)               // marks firstSeenAt
@@ -154,22 +154,22 @@ Pure-data extension; no behavior change.
     fun pruneRemovedRelays(currentUrls: Set<NormalizedRelayUrl>)
     suspend fun scanNow(): UnhealthyRelaysSnapshot          // recompute + emit
     ```
-  - `commons/src/androidMain/.../RelayHealthStore.kt` — actual, backed by `AccountSettings.relayHealth` JSON map (mirror `viewedPollResultNoteIds`).
-  - `commons/src/jvmMain/.../RelayHealthStore.kt` — actual, backed by `java.util.prefs.Preferences`.
-  - `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/relayhealth/RelayListMutator.kt` — `suspend fun removeRelayFromAllUserLists(url, account, accountRelays)` (expect/actual).
+  - `core/commons/src/androidMain/.../RelayHealthStore.kt` — actual, backed by `AccountSettings.relayHealth` JSON map (mirror `viewedPollResultNoteIds`).
+  - `core/commons/src/jvmMain/.../RelayHealthStore.kt` — actual, backed by `java.util.prefs.Preferences`.
+  - `core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/relayhealth/RelayListMutator.kt` — `suspend fun removeRelayFromAllUserLists(url, account, accountRelays)` (expect/actual).
 - **Wire-up**:
   - In `commons` ViewModel or service that already observes `RelayStats`, watch each `RelayStat` and forward `lastEventAt` / `lastConnectAt` changes into `RelayHealthStore`. Debounce 1s. Closest existing host: the place that already constructs `RelayStats` (cite during impl).
   - `observeRelay(url)` called from the place that adds a relay to any list (Android `Account.send*RelayList`, Desktop `DesktopAccountRelays` setters).
 - **Tests**:
-  - `commons/src/commonTest/.../RelayHealthClassifierTest.kt` — table-driven cases covering: dead relay, snoozed relay, newcomer (within 7d of firstSeenAt), offline-grace (lastSeenAny > 7d → nothing flagged), 10006-only relay (excluded), relay in multiple lists.
-  - `commons/src/jvmTest/.../RelayHealthStoreJvmTest.kt` — write → read round-trip via Preferences.
+  - `core/commons/src/commonTest/.../RelayHealthClassifierTest.kt` — table-driven cases covering: dead relay, snoozed relay, newcomer (within 7d of firstSeenAt), offline-grace (lastSeenAny > 7d → nothing flagged), 10006-only relay (excluded), relay in multiple lists.
+  - `core/commons/src/jvmTest/.../RelayHealthStoreJvmTest.kt` — write → read round-trip via Preferences.
 
-#### Phase 3 — Shared UI in `commons/`
+#### Phase 3 — Shared UI in `core/commons/`
 
 - **New files**:
-  - `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/relayhealth/ui/UnhealthyRelayBanner.kt` — visual twin of `OfflineBanner`. Yellow-amber (`tertiaryContainer`) to differentiate from `OfflineBanner`'s red. Copy via `pluralStringResource`.
-  - `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/relayhealth/ui/UnhealthyRelayRow.kt` — reusable row with `Remove`, `Open Dashboard`, `Snooze 7d` slots. Used by both Android sheet + Desktop popover.
-- **String resources**: add to `commons/src/commonMain/composeResources/values/strings.xml`:
+  - `core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/relayhealth/ui/UnhealthyRelayBanner.kt` — visual twin of `OfflineBanner`. Yellow-amber (`tertiaryContainer`) to differentiate from `OfflineBanner`'s red. Copy via `pluralStringResource`.
+  - `core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/relayhealth/ui/UnhealthyRelayRow.kt` — reusable row with `Remove`, `Open Dashboard`, `Snooze 7d` slots. Used by both Android sheet + Desktop popover.
+- **String resources**: add to `core/commons/src/commonMain/composeResources/values/strings.xml`:
   - `unhealthy_relays_banner_title` (plural)
   - `unhealthy_relays_review_action`
   - `unhealthy_relay_remove`
@@ -181,7 +181,7 @@ Pure-data extension; no behavior change.
 
 #### Phase 4 — Android wiring
 
-- **Sheet**: `amethyst/src/main/java/com/vitorpamplona/amethyst/ui/screen/loggedIn/relays/health/UnhealthyRelaysSheet.kt` — modeled on `AddToCalendarSheet.kt:64-80`. `ModalBottomSheet(skipPartiallyExpanded = true)` + scrollable `Column` of `UnhealthyRelayRow`s + footer `Snooze all 7d` button.
+- **Sheet**: `apps/amethyst/src/main/java/com/vitorpamplona/amethyst/ui/screen/loggedIn/relays/health/UnhealthyRelaysSheet.kt` — modeled on `AddToCalendarSheet.kt:64-80`. `ModalBottomSheet(skipPartiallyExpanded = true)` + scrollable `Column` of `UnhealthyRelayRow`s + footer `Snooze all 7d` button.
 - **Placement**: inside `DisappearingScaffold` content slot, above the feed content. Banner is sticky-top sibling to the feed `LazyColumn`. Concrete site: above the `LazyColumn` in `HomeScreen.kt:224`. Reuse for other top-level screens deferred (banner shown only on Home for v1; matches "review at app start" UX).
 - **App-start trigger**: `LaunchedEffect(accountViewModel.account)` inside `AppNavigation` near `AppNavigation.kt:220-239` — call `relayHealthStore.scanNow()` once per process (guard with `var didScan by remember`).
 - **Nav**: "Open Relay Dashboard" → `nav.nav(Route.EditRelays)` (existing route — `Routes.kt:366`).
@@ -189,7 +189,7 @@ Pure-data extension; no behavior change.
 
 #### Phase 5 — Desktop wiring
 
-- **Popup**: `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/relay/health/UnhealthyRelaysPopup.kt` — anchored under the banner via `androidx.compose.ui.window.Popup` with `PopupProperties(focusable = true)` (pattern from `NoteActions.kt:73-74` + `:492-496`). Scrollable column, max height `400.dp`, dismiss on outside click.
+- **Popup**: `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/relay/health/UnhealthyRelaysPopup.kt` — anchored under the banner via `androidx.compose.ui.window.Popup` with `PopupProperties(focusable = true)` (pattern from `NoteActions.kt:73-74` + `:492-496`). Scrollable column, max height `400.dp`, dismiss on outside click.
 - **Banner placement**: inside `DeckColumnContainer.kt` directly below the per-column header (above `OfflineBanner` if both present), and inside `SinglePaneLayout.kt:100-103` for the single-pane mode. Show only on home/feed columns to avoid noise on settings.
 - **App-start trigger**: `Main.kt:860 LaunchedEffect(accountState)` — inside the `is LoggedIn` branch already there, call `relayHealthStore.scanNow()` once. Guard with `var didScan by remember`.
 - **Nav**: "Open Relay Dashboard" → set the active sidebar item / column type to `DeckColumnType.Relays` (existing — see `DeckColumnContainer.kt:468-477`).
@@ -199,7 +199,7 @@ Pure-data extension; no behavior change.
 
 - Spotless + lint.
 - Manual smoke test matrix (see Quality Gates).
-- Update relay-related docs in `commons/ARCHITECTURE.md` if new package warrants it.
+- Update relay-related docs in `core/commons/ARCHITECTURE.md` if new package warrants it.
 
 ## Alternative Approaches Considered
 
@@ -344,7 +344,7 @@ No new exception classes. All existing relay-edit error paths re-used.
 
 ## Documentation Plan
 
-- Update `commons/ARCHITECTURE.md` to mention the new `commons/.../relayhealth/` package and its CLI-safe / UI split.
+- Update `core/commons/ARCHITECTURE.md` to mention the new `core/commons/.../relayhealth/` package and its CLI-safe / UI split.
 - Brief note in the CLAUDE.md "feed-patterns" / "account-state" sections if maintainers want it surfaced (optional).
 - No user-facing changelog beyond the standard release notes.
 
@@ -357,12 +357,12 @@ No new exception classes. All existing relay-edit error paths re-used.
 ### Internal References
 
 - Tracking: `quartz/src/commonMain/.../client/listeners/RelayConnectionListener.kt:27-73`, `quartz/.../stats/RelayStat.kt:27-86`, `quartz/.../stats/RelayStats.kt:37-127`, `quartz/.../commands/toClient/EventMessage.kt:25`.
-- Relay-list mutation: `commons/.../nip65RelayList/Nip65RelayListState.kt:127`, `amethyst/.../model/Account.kt:3274/3294/3349/3424`, `desktopApp/.../ui/relay/Nip65RelayEditor.kt:73,239`, `desktopApp/.../DeckColumnContainer.kt:476`.
-- Persistence: `desktopApp/.../model/DesktopAccountRelays.kt:38,61,92,108,237`, `amethyst/.../LocalPreferences.kt:169,296`, `amethyst/.../model/AccountSettings.kt:1135-1155` (snooze precedent: `viewedPollResultNoteIds`).
-- Banner: `desktopApp/.../ui/components/OfflineBanner.kt:44-101`, placement at `desktopApp/.../SinglePaneLayout.kt:100-103`, `desktopApp/.../DeckColumnContainer.kt:195-198`.
-- Sheet/Popup: `amethyst/.../calendars/detail/AddToCalendarSheet.kt:64-80`, `desktopApp/.../ui/NoteActions.kt:73-74,492-496`.
-- Nav: `amethyst/.../navigation/routes/Routes.kt:366,474`, `amethyst/.../AppNavigation.kt:391,412`, `desktopApp/.../DeckColumnContainer.kt:468-477`.
-- App-start hooks: `desktopApp/.../desktop/Main.kt:860-870`, `amethyst/.../AppNavigation.kt:220-239`.
+- Relay-list mutation: `core/commons/.../nip65RelayList/Nip65RelayListState.kt:127`, `apps/amethyst/.../model/Account.kt:3274/3294/3349/3424`, `apps/desktopApp/.../ui/relay/Nip65RelayEditor.kt:73,239`, `apps/desktopApp/.../DeckColumnContainer.kt:476`.
+- Persistence: `apps/desktopApp/.../model/DesktopAccountRelays.kt:38,61,92,108,237`, `apps/amethyst/.../LocalPreferences.kt:169,296`, `apps/amethyst/.../model/AccountSettings.kt:1135-1155` (snooze precedent: `viewedPollResultNoteIds`).
+- Banner: `apps/desktopApp/.../ui/components/OfflineBanner.kt:44-101`, placement at `apps/desktopApp/.../SinglePaneLayout.kt:100-103`, `apps/desktopApp/.../DeckColumnContainer.kt:195-198`.
+- Sheet/Popup: `apps/amethyst/.../calendars/detail/AddToCalendarSheet.kt:64-80`, `apps/desktopApp/.../ui/NoteActions.kt:73-74,492-496`.
+- Nav: `apps/amethyst/.../navigation/routes/Routes.kt:366,474`, `apps/amethyst/.../AppNavigation.kt:391,412`, `apps/desktopApp/.../DeckColumnContainer.kt:468-477`.
+- App-start hooks: `apps/desktopApp/.../desktop/Main.kt:860-870`, `apps/amethyst/.../AppNavigation.kt:220-239`.
 - Keys: `quartz/.../nip01Core/relay/normalizer/NormalizedRelayUrl.kt:25-30`.
 
 ### External References
@@ -373,5 +373,5 @@ No new exception classes. All existing relay-edit error paths re-used.
 
 ### Related Work
 
-- Embedded Local Relay plan: `desktopApp/plans/2026-05-09-embedded-local-relay-plan.md` — `OfflineBanner` and `BasicBundledInsert` debounce pattern come from this work.
+- Embedded Local Relay plan: `apps/desktopApp/plans/2026-05-09-embedded-local-relay-plan.md` — `OfflineBanner` and `BasicBundledInsert` debounce pattern come from this work.
 - User memory notes: `~/.claude-account1/projects/.../memory/MEMORY.md` — `java.util.prefs.Preferences` desktop persistence, `rememberSubscription`-inside-AlertDialog caveat, relay-callbacks-on-background-threads note (informs the debounce design).

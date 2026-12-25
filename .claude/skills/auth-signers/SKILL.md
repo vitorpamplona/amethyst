@@ -47,13 +47,13 @@ Failures are thrown as `SignerExceptions` (`nip01Core/signers/SignerExceptions.k
 
 ## Calling it from feature code
 
-Prefer an `Account` method (`commons/.../commons/model/Account.kt`) — e.g. `reactTo(...)`,
+Prefer an `Account` method (`core/commons/.../commons/model/Account.kt`) — e.g. `reactTo(...)`,
 `follow(user)` — which builds the template, signs with `account.signer`, updates local
 state and broadcasts (`sendMyPublicAndPrivateOutbox`, `sendAutomatic`). If none fits, build
 the template from the event class's `build(...)` and `account.signer.sign(template)`.
 
 From a ViewModel, run signer work through `BaseAccountViewModel.launchSigner { … }`
-(`commons/.../commons/viewmodels/BaseAccountViewModel.kt`): it runs on IO and turns
+(`core/commons/.../commons/viewmodels/BaseAccountViewModel.kt`): it runs on IO and turns
 `SignerExceptions` into user notices, so don't add your own catch-and-toast. Never retry a
 sign yourself: a timeout usually means the user didn't answer in time.
 
@@ -66,12 +66,12 @@ sign yourself: a timeout usually means the user didn't answer in time.
   `ExternalSignerLogin.parseResult(data)` for the pubkey and package; build
   `NostrSignerExternal(pubKey, packageName, contentResolver)`.
 
-The login form is shared: `commonsUI/.../commons/account/ui/login/` (`LoginScreen`,
+The login form is shared: `core/commonsUI/.../commons/account/ui/login/` (`LoginScreen`,
 `LoginViewModel`, `RemoteSignerLogin`, `KeyTextField`, …) driving
-`commons/.../commons/account/AccountSessionManager.kt`. The Android signer-app button,
-`amethyst/.../ui/screen/loggedOff/login/ExternalSignerButton.kt`, reaches the form through
-`AppPlatform.ExternalSignerLoginButton` (`commonsUI/.../commons/ui/platform/AppPlatform.kt`,
-implemented in `amethyst/.../ui/platform/AndroidAppPlatform.kt`).
+`core/commons/.../commons/account/AccountSessionManager.kt`. The Android signer-app button,
+`apps/amethyst/.../ui/screen/loggedOff/login/ExternalSignerButton.kt`, reaches the form through
+`AppPlatform.ExternalSignerLoginButton` (`core/commonsUI/.../commons/ui/platform/AppPlatform.kt`,
+implemented in `apps/amethyst/.../ui/platform/AndroidAppPlatform.kt`).
 
 ## Trade-offs
 

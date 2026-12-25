@@ -7,8 +7,8 @@ description: KMP placement and Gradle in Amethyst: which module or source set, e
 
 Module roles, the "share vs keep native" rule and the CLI-safe boundary are in
 `AGENTS.md` ("Where code goes"). Package placement inside `commons` /
-`commonsUI` is in `commons/ARCHITECTURE.md` ("Where does my code go?", "Source sets")
-and `commonsUI/ARCHITECTURE.md` ("Platform slots"). Read those first; this skill
+`commonsUI` is in `core/commons/ARCHITECTURE.md` ("Where does my code go?", "Source sets")
+and `core/commonsUI/ARCHITECTURE.md` ("Platform slots"). Read those first; this skill
 adds the source-set mechanics and the build traps.
 
 ## Modules
@@ -29,7 +29,7 @@ local checkout instead (an included build, so quic's own quartz dependency follo
 | `commonMain` | Pure Kotlin. Compiled for iOS/native too, so no JVM APIs | all |
 | `jvmAndroid` | JVM libraries shared by Android + Desktop: OkHttp, NWC/LNURL | android, jvm |
 | `androidMain` / `jvmMain` | Platform actuals (Keystore/DataStore vs keyring, Coil bridges) | one each |
-| `iosMain`, `appleMain`, `nativeMain`, `linuxMain`, `macosMain` | quartz only (plus `iosMain` in commons/commonsUI) | Apple / native |
+| `iosMain`, `appleMain`, `nativeMain`, `linuxMain`, `macosMain` | quartz only (plus `iosMain` in core/commons/commonsUI) | Apple / native |
 | `skikoMain` | commonsUI code shared by Desktop and iOS | jvm, ios |
 
 Targets: `quartz` builds android, jvm, iosArm64, iosSimulatorArm64, linuxX64,
@@ -39,7 +39,7 @@ iosSimulatorArm64; `nestsClient` builds android, jvm and the two iOS targets (co
 no `iosX64`.
 
 `jvmAndroid` is a custom intermediate set created with `create("jvmAndroid")`
-before `androidMain`/`jvmMain` depend on it (see `commons/build.gradle.kts`).
+before `androidMain`/`jvmMain` depend on it (see `core/commons/build.gradle.kts`).
 Prefer the most common set that compiles: `commonMain` → `jvmAndroid` → platform.
 
 kotlinx.serialization is the house JSON stack and OkHttp the house HTTP stack
@@ -95,7 +95,7 @@ after touching `commonMain`. Quartz has its own copy of the task and its own iOS
 - **R8:** library keep rules ship in `quartz/consumer-rules.pro`. Never add a blanket
   `-keep class com.vitorpamplona.quartz.** { *; }`. R8 can't see reflection, so a
   moved/renamed reflective class is a silent release break: before tagging, run
-  `python3 tools/r8-verify/verify_reflection_contract.py amethyst/build/outputs/mapping/<variant>/`
+  `python3 tools/r8-verify/verify_reflection_contract.py apps/amethyst/build/outputs/mapping/<variant>/`
   (the release workflow checks `playRelease` and `fdroidRelease`) and update
   `tools/r8-verify/reflection-contract.txt` when you move a listed class.
 - **Never `./gradlew --stop` to unstick a build.** It stops every Gradle daemon on the

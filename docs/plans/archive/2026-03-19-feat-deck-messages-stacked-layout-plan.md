@@ -41,7 +41,7 @@ In multi-deck mode, columns are 350-400dp wide. The current layout allocates 280
 
 ## Step 1: Make ConversationListPane width flexible
 
-**File:** `desktopApp/.../ui/chats/ConversationListPane.kt` (line 119-123)
+**File:** `apps/desktopApp/.../ui/chats/ConversationListPane.kt` (line 119-123)
 
 **Current code:**
 ```kotlin
@@ -75,7 +75,7 @@ Column(
 
 ## Step 2: Add `onBack` to ChatPane header
 
-**File:** `desktopApp/.../ui/chats/ChatPane.kt` (lines 136-144, 211-231)
+**File:** `apps/desktopApp/.../ui/chats/ChatPane.kt` (lines 136-144, 211-231)
 
 **Current signature:**
 ```kotlin
@@ -152,7 +152,7 @@ Row(
 
 ## Step 3: Refactor DesktopMessagesScreen layout
 
-**File:** `desktopApp/.../ui/chats/DesktopMessagesScreen.kt`
+**File:** `apps/desktopApp/.../ui/chats/DesktopMessagesScreen.kt`
 
 **Current:** Single `Row` layout (lines 92-168) with `ConversationListPane` + `VerticalDivider` + `ChatPane`/`EmptyState`.
 
@@ -285,7 +285,7 @@ private fun CompactMessagesContent(
 
 ## Step 4: Wire compactMode from deck
 
-**File:** `desktopApp/.../ui/deck/DeckColumnContainer.kt` (line 206-214)
+**File:** `apps/desktopApp/.../ui/deck/DeckColumnContainer.kt` (line 206-214)
 
 ```kotlin
 DeckColumnType.Messages -> {

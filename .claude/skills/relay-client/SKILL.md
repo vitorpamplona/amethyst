@@ -1,6 +1,6 @@
 ---
 name: relay-client
-description: Compose-scoped relay subscriptions in commons/relayClient: observeUser*/EventFinder, FilterAssemblers, EOSE managers, ComposeSubscriptionManager. Use when a screen must load events from relays while visible.
+description: Compose-scoped relay subscriptions in core/commons/relayClient: observeUser*/EventFinder, FilterAssemblers, EOSE managers, ComposeSubscriptionManager. Use when a screen must load events from relays while visible.
 ---
 
 # Relay client: screen-scoped subscriptions
@@ -11,7 +11,7 @@ extensions — see AGENTS.md › Where code goes.
 
 ## Where it lives
 
-- `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/relayClient/` — the
+- `core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/relayClient/` — the
   headless half: one package per feature (`chess/`, `communities/`, `home/`, `thread/`,
   `user/`, `event/`, …) holding query states, filter assemblers and sub-assemblers;
   `composeSubscriptionManagers/`, `eoseManagers/`, `subscriptions/` (`ExplainedFilter`,
@@ -20,7 +20,7 @@ extensions — see AGENTS.md › Where code goes.
 - `reqCommand/RelaySubscriptionsCoordinator.kt` — owns one instance of every assembler
   (`account`, `home`, `userFinder`, `eventFinder`, `chess`, `community`, …). Screens reach it
   as `accountViewModel.dataSources()` (`BaseAccountViewModel.dataSources`).
-- `commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/relayClient/` — the
+- `core/commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/relayClient/` — the
   `@Composable` entry points, same package names: `observeUser*`,
   `EventFinderFilterAssemblerSubscription`, `KeyDataSourceSubscription`,
   `LifecycleAwareKeyDataSourceSubscription`, and per-feature `*FilterAssemblerSubscription`s.
@@ -29,18 +29,18 @@ extensions — see AGENTS.md › Where code goes.
 
 Before writing any assembler, check whether these already load what you need:
 
-- **Users** (`commonsUI/.../relayClient/user/UserMetadataObservers.kt`):
+- **Users** (`core/commonsUI/.../relayClient/user/UserMetadataObservers.kt`):
   `observeUserInfo`, `observeUserPicture`, `observeUserBanner`, `observeUserAboutMe`,
   `observeUserName(user)` each open `UserFinderFilterAssemblerSubscription(user)` and return
   a `State`. Metadata, relay lists, reports and contact cards load for on-screen users only,
   batched into one REQ per relay for the whole visible set. A `LazyColumn` composes only the
   visible window, so this is "load what's on screen" for free.
-- **Notes** (`commonsUI/.../relayClient/event/EventFinderFilterAssemblerSubscription.kt`):
+- **Notes** (`core/commonsUI/.../relayClient/event/EventFinderFilterAssemblerSubscription.kt`):
   `EventFinderFilterAssemblerSubscription(note)` loads the note's reactions, zaps, reposts and
   replies while composed; the observers in `event/EventObservers.kt` /
   `AccountEventObservers.kt` sit on top of it.
 - Both read `LocalUserFinder`, `LocalUserFinderAccount` and `LocalEventFinder`, provided
-  once in `commonsUI/.../ui/app/AmethystApp.kt` from `dataSources()`. Their defaults are
+  once in `core/commonsUI/.../ui/app/AmethystApp.kt` from `dataSources()`. Their defaults are
   `error(...)`, so they must never be reached from a composition with no relay client (e.g.
   the Android `:napplet` process).
 
@@ -92,7 +92,7 @@ fails on it. Details and the new-screen recipe: `references/filter-assemblers.md
 ## Wiring a composable
 
 ```kotlin
-// feature/communitiesUI/.../relayClient/communities/CommunityFilterAssemblerSubscription.kt
+// features/groupsUI/.../relayClient/communities/CommunityFilterAssemblerSubscription.kt
 @Composable
 fun CommunityFilterAssemblerSubscription(channel: AddressableNote, filterAssembler: CommunityFilterAssembler) {
     val state = remember(channel) { CommunityQueryState(channel) }   // different screens get different states

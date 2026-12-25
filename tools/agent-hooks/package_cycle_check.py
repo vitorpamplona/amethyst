@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Fail if the import cycle inside `commons` or `commonsUI` takes in more packages than the baseline.
 
-A module can only move out of the core (into a `:feature:<name>` module above it, or a module
+A module can only move out of the core (into a `:features:<name>` module above it, or a module
 below it such as `:commonsBase`) once no core package imports it back. Today most packages of
 `commons` reach each other: one strongly connected component of the package import graph. This
 check keeps that component from growing while it is cut down
-(commons/plans/2026-12-12-split-commons-into-repos.md).
+(core/commons/plans/2026-12-12-split-commons-into-repos.md).
 
 Packages are the first segment under `com.vitorpamplona.amethyst.commons` (`model`, `cashu`, ...);
 in `commonsUI`, `ui.<x>` and `ui.screen.loggedIn.<x>` count as packages of their own, since `ui`
@@ -47,7 +47,7 @@ def package_of(segments, split_ui):
 def graph(module):
     split_ui = module == "commonsUI"
     sizes, edges = Counter(), defaultdict(set)
-    src = os.path.join(ROOT, module, "src")
+    src = os.path.join(ROOT, "core", module, "src")
     for source_set in sorted(os.listdir(src)):
         if "Main" not in source_set:
             continue

@@ -8,7 +8,7 @@ name: Sync Winget Manifest Reference
 #
 # What it does: after a stable release, download the published Windows MSI,
 # compute its sha256, read its ProductCode, and open a PR syncing
-# desktopApp/packaging/winget/*.yaml to that release.
+# apps/desktopApp/packaging/winget/*.yaml to that release.
 #
 # What it does NOT do: open a PR against microsoft/winget-pkgs. That step is
 # deliberately MANUAL and runs on a maintainer's machine —
@@ -123,7 +123,7 @@ jobs:
       - name: Update reference manifests
         run: |
           set -euo pipefail
-          DIR=desktopApp/packaging/winget
+          DIR=apps/desktopApp/packaging/winget
           TAG="${{ steps.rel.outputs.tag }}"
           VER="${{ steps.rel.outputs.ver }}"
           SHA="${{ steps.asset.outputs.sha256 }}"
@@ -151,7 +151,7 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           import glob, sys, yaml
-          for f in sorted(glob.glob('desktopApp/packaging/winget/*.yaml')):
+          for f in sorted(glob.glob('apps/desktopApp/packaging/winget/*.yaml')):
               d = yaml.safe_load(open(f))
               assert d['PackageIdentifier'] == 'VitorPamplona.Amethyst', f
               assert d['PackageVersion'], f
@@ -166,11 +166,11 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
           base: main
           branch: chore/bump-winget-manifest-${{ steps.rel.outputs.tag }}
-          add-paths: desktopApp/packaging/winget
+          add-paths: apps/desktopApp/packaging/winget
           commit-message: 'chore: sync winget manifests to ${{ steps.rel.outputs.tag }}'
           title: 'chore: sync winget manifests to ${{ steps.rel.outputs.tag }}'
           body: |
-            Auto-synced `desktopApp/packaging/winget/` to the
+            Auto-synced `apps/desktopApp/packaging/winget/` to the
             `${{ steps.rel.outputs.tag }}` release:
 
             - `PackageVersion`  -> `${{ steps.rel.outputs.ver }}`
@@ -208,7 +208,7 @@ jobs:
                 `Recovery options:`,
                 `1. Re-run the workflow once the underlying issue is fixed`,
                 `2. Check the release actually published \`amethyst-desktop-${tag.replace(/^v/, '')}-windows-x64.msi\``,
-                `3. Manually update \`desktopApp/packaging/winget/*.yaml\` (version, sha256, ProductCode)`
+                `3. Manually update \`apps/desktopApp/packaging/winget/*.yaml\` (version, sha256, ProductCode)`
               ].join('\n'),
               labels: ['release-ops', 'bug']
             });

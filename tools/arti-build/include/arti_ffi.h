@@ -1,6 +1,6 @@
 /*
  * C ABI of the Arti wrapper (tools/arti-build/src/ffi.rs), built for iOS by build-arti-ios.sh with
- * `--features ffi`. Kotlin/Native reads this header through iosApp/src/nativeInterop/cinterop/arti.def.
+ * `--features ffi`. Kotlin/Native reads this header through apps/iosApp/src/nativeInterop/cinterop/arti.def.
  *
  * Written by hand, not generated: it is nine functions, and build-arti-ios.sh fails when the
  * archive does not export every one declared here. Keep the two files in step.

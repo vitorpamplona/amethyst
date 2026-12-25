@@ -1,23 +1,23 @@
 ---
 name: amy-expert
-description: amy CLI in cli/: adding an `amy <verb>` command, Main.kt dispatch, Output.emit/--json contract, exit codes 0/1/2/124, ~/.amy layout, cli/tests harnesses. Use when touching cli/ or querying/debugging a relay (not nak). Logic goes to commons/quartz.
+description: amy CLI in apps/cli/: adding an `amy <verb>` command, Main.kt dispatch, Output.emit/--json contract, exit codes 0/1/2/124, ~/.amy layout, apps/cli/tests harnesses. Use when touching apps/cli/ or querying/debugging a relay (not nak). Logic goes to core/commons/quartz.
 ---
 
 # amy CLI
 
-`cli/` is a non-interactive JVM client over `quartz` + `commons`. Its `--json` output and exit
+`apps/cli/` is a non-interactive JVM client over `quartz` + `commons`. Its `--json` output and exit
 codes are a public API that the interop harnesses depend on. The long-form contract is
-`cli/DEVELOPMENT.md` ("Public contract", "How to add a command", "Output-shape conventions",
+`apps/cli/DEVELOPMENT.md` ("Public contract", "How to add a command", "Output-shape conventions",
 "Testing", "Full on-disk layout"); this skill is the short version plus the traps.
 
 ## Rules
 
-1. **Thin assembly layer.** No protocol, filter assembly, state machines or encryption in `cli/`.
-   Protocol goes to `quartz/`; business logic to `commons/`, extracted from `amethyst/` first in its
+1. **Thin assembly layer.** No protocol, filter assembly, state machines or encryption in `apps/cli/`.
+   Protocol goes to `quartz/`; business logic to `core/commons/`, extracted from `apps/amethyst/` first in its
    own commit if needed (`references/extraction-recipe.md`). A `commands/*.kt` file over ~200 lines
    is a smell. `cli` may depend on `:geode` (for `amy serve`), never on `:commonsUI`, `:amethyst` or
    `:desktopApp`.
-2. **Output goes through `Output`** (`cli/src/main/kotlin/…/cli/Output.kt`).
+2. **Output goes through `Output`** (`apps/cli/src/main/kotlin/…/cli/Output.kt`).
    - `Output.emit(mapOf(...))`: the map **is** the `--json` shape (one line, one object, stable
      snake_case keys); the default text render comes from the same map and has no contract.
    - `return Output.error("code", "detail")`: the return value is the exit code (`bad_args` 2,
@@ -27,10 +27,10 @@ codes are a public API that the interop harnesses depend on. The long-form contr
      maps a thrown `IllegalArgumentException` to 2 and `AwaitTimeout` to 124.
    - Never `println` results; `System.err.println` is for progress logs only.
    - Adding a `--json` key is safe. Renaming or removing one is breaking: say so in the commit, and
-     update `cli/README.md` and the fixtures under `cli/tests/`.
+     update `apps/cli/README.md` and the fixtures under `apps/cli/tests/`.
    - Publishes: `RawEventSupport.publishGuard(ack, id)` then `+ RawEventSupport.ackFields(ack)`
      (`published_to` + `rejected_by: [{relay, reason}]`). Don't hand-roll the projection.
-   - Reuse an error code from the canonical list in `cli/DEVELOPMENT.md` before minting one.
+   - Reuse an error code from the canonical list in `apps/cli/DEVELOPMENT.md` before minting one.
 3. **Non-interactive.** Everything is a flag; a network wait is an explicit `await` verb with
    `--timeout`. The only TTY fallback is `PassphraseProvider` (after `--passphrase-file` and
    `$AMY_PASSPHRASE`); don't add more.
@@ -49,13 +49,13 @@ codes are a public API that the interop harnesses depend on. The long-form contr
 
 Copy the shape of a real one, e.g. `commands/FollowCommand.kt`: a `USAGE` constant, parse with
 `Args` (`positional`, `flag`, `longFlag`, …, then `args.rejectUnknown()`),
-`Context.open(dataDir).use { ctx -> ctx.prepare(); … }`, call into commons/quartz, publish with
+`Context.open(dataDir).use { ctx -> ctx.prepare(); … }`, call into core/commons/quartz, publish with
 `ctx.publish` or read with `ctx.drain`, emit one map. Commands are `suspend fun`; `main` already
 runs `runBlocking`. Multi-verb groups dispatch through `route(...)` in `commands/Router.kt`.
 
 Wire-up: a branch in `Main.kt`'s `dispatch` (marmot sub-verbs go in `marmotDispatch`), lines in
-`printUsage()` and `printVerbList()`, a row in `cli/README.md`, the status in `cli/ROADMAP.md`, and
-a harness case under `cli/tests/` when wire behaviour changes.
+`printUsage()` and `printVerbList()`, a row in `apps/cli/README.md`, the status in `apps/cli/ROADMAP.md`, and
+a harness case under `apps/cli/tests/` when wire behaviour changes.
 
 Don't re-invent what exists: user identifiers via `ctx.requireUserHex` (or quartz
 `nip05DnsIdentifiers/resolveUserHexOrNull`); rendering via commons `rendering/`
@@ -67,7 +67,7 @@ over `OneShotRelayAccess`; amy's adapter is `NoteSupport.access(ctx)`); builders
 ## Relay checks
 
 Every relay query, publish or relay debugging step goes through the repo-built `amy`
-(`./gradlew :cli:installDist`, then `cli/build/install/amy/bin/amy`), never `nak`, `websocat`, a
+(`./gradlew :cli:installDist`, then `apps/cli/build/install/amy/bin/amy`), never `nak`, `websocat`, a
 WebSocket script or the Homebrew `amy` (stale, ignores `AMY_BOOTSTRAP_RELAYS`). `amy` runs the
 app's relay client, so its answer is the app's: nostr.wine refuses `nak` (Go's `Go-http-client`
 user agent gets HTTP 403) but serves Amethyst, and that once got a healthy relay called dead.
@@ -84,16 +84,16 @@ user agent gets HTTP 403) but serves Amethyst, and that once got a healthy relay
 
 ## Where things live
 
-- `cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/`: `Main.kt` (dispatch, global flags,
+- `apps/cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/`: `Main.kt` (dispatch, global flags,
   usage), `Args.kt`, `Output.kt`, `Config.kt` (`DataDir`, identity, state), `Context.kt` (per-run
   wiring), `stores/`, `secrets/`, and `commands/` (~110 files, one per verb or group, plus
   `cashu/`, `graperank/`, `trust/`). Run `ls` on `commands/` rather than trusting a list.
-- `cli/README.md` (user tour), `cli/DEVELOPMENT.md` (contract), `cli/ROADMAP.md`, `cli/plans/`.
-- Build: `./gradlew :cli:installDist` → `cli/build/install/amy/bin/amy`. JVM contract tests:
+- `apps/cli/README.md` (user tour), `apps/cli/DEVELOPMENT.md` (contract), `apps/cli/ROADMAP.md`, `apps/cli/plans/`.
+- Build: `./gradlew :cli:installDist` → `apps/cli/build/install/amy/bin/amy`. JVM contract tests:
   `./gradlew :cli:test` (`ArgsTest`, `ExitCodeContractTest`, `JsonContractTest`, harness in
   `CliResult.kt`).
-- `cli/tests/`: shell harnesses (`lib.sh`, `headless/helpers.sh`, one directory per suite: `dm/`,
+- `apps/cli/tests/`: shell harnesses (`lib.sh`, `headless/helpers.sh`, one directory per suite: `dm/`,
   `marmot/`, `notes/`, `cache/`, `git/`, …), most against an embedded `amy serve` relay with a fresh
-  `$HOME`. See `cli/tests/README.md`. Record every scenario with `record_result` (it also writes the
+  `$HOME`. See `apps/cli/tests/README.md`. Record every scenario with `record_result` (it also writes the
   JSON lines CI reads); the counterparty suites run nightly from `tools/interop-ci/suites.json`
   (`.github/workflows/interop-nightly.yml`), so a new one is a driver plus a registry entry there.

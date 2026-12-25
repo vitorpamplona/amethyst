@@ -16,7 +16,7 @@ older versions. Fixes also land on the `main` branch ahead of the next release.
 | Older          | ❌        |
 
 This covers all artifacts built from this repository: the Android app
-(`amethyst/`), the desktop app (`desktopApp/`), the `amy` CLI (`cli/`), and
+(`apps/amethyst/`), the desktop app (`apps/desktopApp/`), the `amy` CLI (`apps/cli/`), and
 the `quartz` / `commons` libraries.
 
 ## Reporting a Vulnerability

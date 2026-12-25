@@ -87,7 +87,7 @@ LaunchedEffect(lazyListState, feedNotes) {
 - `feedNotes` captured in `LaunchedEffect` key ensures re-launch when feed data changes
 
 **Files:**
-- `desktopApp/.../ui/FeedScreen.kt` — replace metadata LaunchedEffect
+- `apps/desktopApp/.../ui/FeedScreen.kt` — replace metadata LaunchedEffect
 
 ### Phase 2: Batched Author Subscription
 
@@ -146,7 +146,7 @@ fun loadMetadataBatched(pubkeys: List<HexKey>, timeoutMs: Long = 5_000L) {
 - Pattern matches existing `ChessRelayFetchHelper.fetchEvents()` idiom in codebase
 
 **Files:**
-- `commons/.../relayClient/assemblers/FeedMetadataCoordinator.kt` — add `loadMetadataBatched()`
+- `core/commons/.../relayClient/assemblers/FeedMetadataCoordinator.kt` — add `loadMetadataBatched()`
 
 ### Phase 3: Progressive Background Loading
 
@@ -157,7 +157,7 @@ fun loadMetadataBatched(pubkeys: List<HexKey>, timeoutMs: Long = 5_000L) {
 - [ ] This runs in background — no UI impact
 
 **Files:**
-- `desktopApp/.../ui/FeedScreen.kt` — secondary background pass after viewport pass
+- `apps/desktopApp/.../ui/FeedScreen.kt` — secondary background pass after viewport pass
 
 ## Acceptance Criteria
 
@@ -174,10 +174,10 @@ fun loadMetadataBatched(pubkeys: List<HexKey>, timeoutMs: Long = 5_000L) {
 
 | File | Purpose |
 |------|---------|
-| `desktopApp/.../ui/FeedScreen.kt:354` | LaunchedEffect trigger (replace) |
-| `commons/.../relayClient/assemblers/FeedMetadataCoordinator.kt` | Add `loadMetadataBatched()` |
-| `commons/.../relayClient/preload/MetadataRateLimiter.kt` | Bypassed for viewport path |
-| `commons/.../chess/ChessRelayFetchHelper.kt:82` | Reference pattern for one-shot fetch |
+| `apps/desktopApp/.../ui/FeedScreen.kt:354` | LaunchedEffect trigger (replace) |
+| `core/commons/.../relayClient/assemblers/FeedMetadataCoordinator.kt` | Add `loadMetadataBatched()` |
+| `core/commons/.../relayClient/preload/MetadataRateLimiter.kt` | Bypassed for viewport path |
+| `core/commons/.../chess/ChessRelayFetchHelper.kt:82` | Reference pattern for one-shot fetch |
 
 ## Sources & References
 
@@ -185,7 +185,7 @@ fun loadMetadataBatched(pubkeys: List<HexKey>, timeoutMs: Long = 5_000L) {
 - **Brainstorm:** [docs/brainstorms/2026-04-29-feed-metadata-loading-optimization-brainstorm.md](docs/brainstorms/2026-04-29-feed-metadata-loading-optimization-brainstorm.md)
 
 ### Internal References
-- ChessRelayFetchHelper (one-shot pattern): `commons/.../chess/ChessRelayFetchHelper.kt:82-131`
-- MetadataFilterAssembler (persistent sub): `commons/.../relayClient/assemblers/MetadataFilterAssembler.kt`
-- FeedContentState.visibleNotes: `commons/.../ui/feeds/FeedContentState.kt:77`
-- DefaultIndexerRelayList: `amethyst/.../model/Constants.kt`
+- ChessRelayFetchHelper (one-shot pattern): `core/commons/.../chess/ChessRelayFetchHelper.kt:82-131`
+- MetadataFilterAssembler (persistent sub): `core/commons/.../relayClient/assemblers/MetadataFilterAssembler.kt`
+- FeedContentState.visibleNotes: `core/commons/.../ui/feeds/FeedContentState.kt:77`
+- DefaultIndexerRelayList: `apps/amethyst/.../model/Constants.kt`

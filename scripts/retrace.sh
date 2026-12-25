@@ -19,7 +19,7 @@
 #
 # ... or point at a mapping yourself, e.g. for a build you made locally:
 #
-#   scripts/retrace.sh amethyst/build/outputs/mapping/playRelease/mapping.txt trace.txt
+#   scripts/retrace.sh apps/amethyst/build/outputs/mapping/playRelease/mapping.txt trace.txt
 #
 # Mappings are never guessed at. Every frame of an obfuscated trace carries
 # `r8-map-id-<hash>`, which is the `pg_map_id` of the one mapping that produced
@@ -156,7 +156,7 @@ if [ -z "$MAPPING" ]; then
         case "$version" in
             *[!0-9.]*) die "version '$version' carries a branch suffix, so this is a local/CI
        build, not a release — its mapping was never published. Retrace against
-       that build's own amethyst/build/outputs/mapping/<variant>/mapping.txt." ;;
+       that build's own apps/amethyst/build/outputs/mapping/<variant>/mapping.txt." ;;
         esac
         RELEASE="v$version"
     fi

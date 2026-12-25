@@ -207,14 +207,14 @@ SearchQuery (SSOT)
 
 ### Implementation Phases
 
-#### Phase 1: Query Engine (commons/commonMain) — Foundation
+#### Phase 1: Query Engine (core/commons/commonMain) — Foundation
 
 Pure Kotlin, no UI, exhaustively unit-tested.
 
 **Step 1.1: `SearchQuery` data class**
 
 ```kotlin
-// commons/src/commonMain/.../search/SearchQuery.kt
+// core/commons/src/commonMain/.../search/SearchQuery.kt
 @Immutable
 data class SearchQuery(
     val text: String = "",                                      // Free text for NIP-50 search field
@@ -250,7 +250,7 @@ The `SearchQuery` should track these separately or the `KindRegistry` should fla
 **Step 1.2: Kind alias registry**
 
 ```kotlin
-// commons/src/commonMain/.../search/KindRegistry.kt
+// core/commons/src/commonMain/.../search/KindRegistry.kt
 object KindRegistry {
     // Import quartz KIND constants instead of hardcoding numbers
     val aliases: Map<String, List<Int>> = mapOf(
@@ -303,7 +303,7 @@ object KindRegistry {
 - **Performance**: sub-microsecond parsing, not a concern
 
 ```kotlin
-// commons/src/commonMain/.../search/QueryParser.kt
+// core/commons/src/commonMain/.../search/QueryParser.kt
 object QueryParser {
     fun parse(input: String): SearchQuery {
         val tokens = tokenize(input)
@@ -340,7 +340,7 @@ Rules:
 **Step 1.4: `QuerySerializer`**
 
 ```kotlin
-// commons/src/commonMain/.../search/QuerySerializer.kt
+// core/commons/src/commonMain/.../search/QuerySerializer.kt
 object QuerySerializer {
     fun serialize(query: SearchQuery): String { ... }
 }
@@ -351,9 +351,9 @@ Regenerates the canonical text representation from `SearchQuery`. Used to update
 **Step 1.5: Unit tests**
 
 ```kotlin
-// commons/src/commonTest/.../search/QueryParserTest.kt
-// commons/src/commonTest/.../search/QuerySerializerTest.kt
-// commons/src/commonTest/.../search/KindRegistryTest.kt
+// core/commons/src/commonTest/.../search/QueryParserTest.kt
+// core/commons/src/commonTest/.../search/QuerySerializerTest.kt
+// core/commons/src/commonTest/.../search/KindRegistryTest.kt
 ```
 
 Test matrix:
@@ -378,7 +378,7 @@ Test matrix:
 **Step 2.1: `SearchFilterFactory`**
 
 ```kotlin
-// desktopApp/src/jvmMain/.../subscriptions/SearchFilterFactory.kt
+// apps/desktopApp/src/jvmMain/.../subscriptions/SearchFilterFactory.kt
 object SearchFilterFactory {
     fun createFilters(query: SearchQuery): List<Filter> { ... }
 }
@@ -398,7 +398,7 @@ object SearchFilterFactory {
 
 **SearchFilterFactory stays in desktopApp** — it depends on `SubscriptionConfig` and relay topology, which are desktop-specific. Correct as planned.
 
-**SearchResultFilter can move to commons/commonMain** — pure Kotlin, no platform dependencies. Android can reuse it later.
+**SearchResultFilter can move to core/commons/commonMain** — pure Kotlin, no platform dependencies. Android can reuse it later.
 
 **SearchHistoryStore can move to commons as expect/actual** — follows `SecureKeyStorage` pattern. `expect class SearchHistoryStore`, with `actual` implementations using `java.util.prefs.Preferences` on desktop and SharedPreferences/DataStore on Android.
 
@@ -417,7 +417,7 @@ Kind group splitting is relay-imposed (`max_filters` limits), not protocol. Use 
 **Step 2.3: Search subscription factory**
 
 ```kotlin
-// desktopApp/src/jvmMain/.../subscriptions/FeedSubscription.kt (extend)
+// apps/desktopApp/src/jvmMain/.../subscriptions/FeedSubscription.kt (extend)
 fun createAdvancedSearchSubscription(
     relays: Set<NormalizedRelayUrl>,
     query: SearchQuery,
@@ -457,7 +457,7 @@ val results: Flow<List<Event>> = debouncedQuery
 **Step 2.4: Client-side post-filter**
 
 ```kotlin
-// commons/src/commonMain/.../search/SearchResultFilter.kt
+// core/commons/src/commonMain/.../search/SearchResultFilter.kt
 object SearchResultFilter {
     fun filter(events: List<Event>, query: SearchQuery): List<Event>
 }
@@ -492,14 +492,14 @@ channelFlow {
 
 **Result ordering:** dedup by event ID, sort by `createdAt` descending (match Amethyst Android behavior).
 
-#### Phase 3: Advanced Search State (commons/commonMain)
+#### Phase 3: Advanced Search State (core/commons/commonMain)
 
 **Step 3.1: `AdvancedSearchBarState`**
 
 New state holder that extends/replaces `SearchBarState`. Manages the `SearchQuery` as SSOT.
 
 ```kotlin
-// commons/src/commonMain/.../viewmodels/AdvancedSearchBarState.kt
+// core/commons/src/commonMain/.../viewmodels/AdvancedSearchBarState.kt
 class AdvancedSearchBarState(
     private val cache: ICacheProvider,
     private val scope: CoroutineScope,
@@ -580,7 +580,7 @@ enum class ChangeSource { TEXT, FORM, INIT }
 **Step 4.1: Rewrite `SearchScreen.kt`**
 
 ```kotlin
-// desktopApp/src/jvmMain/.../ui/SearchScreen.kt
+// apps/desktopApp/src/jvmMain/.../ui/SearchScreen.kt
 @Composable
 fun SearchScreen(
     localCache: DesktopLocalCache,
@@ -655,7 +655,7 @@ KindRegistry.presets.forEach { (name, kinds) ->
 **Step 4.2: `AdvancedSearchPanel` composable**
 
 ```kotlin
-// desktopApp/src/jvmMain/.../ui/search/AdvancedSearchPanel.kt
+// apps/desktopApp/src/jvmMain/.../ui/search/AdvancedSearchPanel.kt
 @Composable
 fun AdvancedSearchPanel(
     query: SearchQuery,
@@ -678,7 +678,7 @@ Components:
 **Step 4.3: `SearchResultsList` composable**
 
 ```kotlin
-// desktopApp/src/jvmMain/.../ui/search/SearchResultsList.kt
+// apps/desktopApp/src/jvmMain/.../ui/search/SearchResultsList.kt
 @Composable
 fun SearchResultsList(state: AdvancedSearchBarState, ...)
 ```
@@ -726,7 +726,7 @@ val filters = remember(debouncedQuery) { SearchFilterFactory.createFilters(debou
 **Step 5.1: Local persistence**
 
 ```kotlin
-// desktopApp/src/jvmMain/.../storage/SearchHistoryStore.kt
+// apps/desktopApp/src/jvmMain/.../storage/SearchHistoryStore.kt
 class SearchHistoryStore(private val appDataDir: Path) {
     private val historyFile = appDataDir / "search_history.json"
     private val savedFile = appDataDir / "saved_searches.json"
@@ -864,10 +864,10 @@ bitcoin OR nostr  Either term
 |-----------|--------|-------|
 | `Filter.search` field | Exists | `quartz/.../Filter.kt` |
 | `SearchRelayListEvent` | Exists | `quartz/.../SearchRelayListEvent.kt` (kind 10007) |
-| `SearchBarState` | Exists | `commons/.../SearchBarState.kt` — will be extended |
-| `SearchParser` | Exists | `commons/.../SearchParser.kt` — bech32 parsing, kept as-is |
-| `FilterBuilders` | Exists | `desktopApp/.../FilterBuilders.kt` — extended |
-| `rememberSubscription()` | Exists | `desktopApp/.../SubscriptionUtils.kt` |
+| `SearchBarState` | Exists | `core/commons/.../SearchBarState.kt` — will be extended |
+| `SearchParser` | Exists | `core/commons/.../SearchParser.kt` — bech32 parsing, kept as-is |
+| `FilterBuilders` | Exists | `apps/desktopApp/.../FilterBuilders.kt` — extended |
+| `rememberSubscription()` | Exists | `apps/desktopApp/.../SubscriptionUtils.kt` |
 | `DesktopLocalCache` | Exists | Needs `findNotesStartingWith()` for local note search |
 | kotlinx.serialization | In project | For search history JSON persistence |
 | kotlinx.collections.immutable | **Add** | For `ImmutableList`/`persistentListOf()` in SearchQuery |
@@ -908,15 +908,15 @@ The full plan is comprehensive. If time-constrained, a minimal viable version ca
 
 | File | Status | Module | Action |
 |------|--------|--------|--------|
-| `SearchQuery.kt` | New | commons/commonMain | Create data class with `@Immutable` |
-| `QueryParser.kt` | New | commons/commonMain | Create recursive descent parser |
-| `QuerySerializer.kt` | New | commons/commonMain | Create serializer |
-| `KindRegistry.kt` | New | commons/commonMain | Create kind alias registry |
-| `AdvancedSearchBarState.kt` | New | commons/commonMain | Create state holder with `sourceOfChange` |
-| `SearchResultFilter.kt` | New | commons/commonMain | Create post-filter (reusable) |
-| `QueryParserTest.kt` | New | commons/commonTest | Create tests |
-| `QuerySerializerTest.kt` | New | commons/commonTest | Create tests |
-| `KindRegistryTest.kt` | New | commons/commonTest | Create tests |
+| `SearchQuery.kt` | New | core/commons/commonMain | Create data class with `@Immutable` |
+| `QueryParser.kt` | New | core/commons/commonMain | Create recursive descent parser |
+| `QuerySerializer.kt` | New | core/commons/commonMain | Create serializer |
+| `KindRegistry.kt` | New | core/commons/commonMain | Create kind alias registry |
+| `AdvancedSearchBarState.kt` | New | core/commons/commonMain | Create state holder with `sourceOfChange` |
+| `SearchResultFilter.kt` | New | core/commons/commonMain | Create post-filter (reusable) |
+| `QueryParserTest.kt` | New | core/commons/commonTest | Create tests |
+| `QuerySerializerTest.kt` | New | core/commons/commonTest | Create tests |
+| `KindRegistryTest.kt` | New | core/commons/commonTest | Create tests |
 | `SearchFilterFactory.kt` | New | desktopApp | Create filter factory |
 | `AdvancedSearchPanel.kt` | New | desktopApp | Create form panel composable |
 | `SearchResultsList.kt` | New | desktopApp | Create results list composable |
@@ -924,8 +924,8 @@ The full plan is comprehensive. If time-constrained, a minimal viable version ca
 | `SearchScreen.kt` | Rewrite | desktopApp | Integrate advanced search |
 | `FeedSubscription.kt` | Extend | desktopApp | Add `createAdvancedSearchSubscription()` |
 | `FilterBuilders.kt` | Extend | desktopApp | Add search filter methods |
-| `SearchBarState.kt` | Keep | commons/commonMain | Untouched (backward compat) |
-| `SearchParser.kt` | Keep | commons/commonMain | Untouched (bech32 parsing still used) |
+| `SearchBarState.kt` | Keep | core/commons/commonMain | Untouched (backward compat) |
+| `SearchParser.kt` | Keep | core/commons/commonMain | Untouched (bech32 parsing still used) |
 
 ## Future Considerations
 
@@ -945,15 +945,15 @@ The full plan is comprehensive. If time-constrained, a minimal viable version ca
 
 ### Internal References
 
-- Current search screen: `desktopApp/.../ui/SearchScreen.kt`
-- Search state: `commons/.../viewmodels/SearchBarState.kt`
-- Bech32 parser: `commons/.../search/SearchParser.kt`
+- Current search screen: `apps/desktopApp/.../ui/SearchScreen.kt`
+- Search state: `core/commons/.../viewmodels/SearchBarState.kt`
+- Bech32 parser: `core/commons/.../search/SearchParser.kt`
 - Filter class: `quartz/.../nip01Core/relay/filters/Filter.kt`
-- Android kind groups: `amethyst/.../searchCommand/subassemblies/SearchPostsByText.kt`
-- FilterBuilders: `desktopApp/.../subscriptions/FilterBuilders.kt`
-- Feed subscriptions: `desktopApp/.../subscriptions/FeedSubscription.kt`
-- Relay subscription utils: `desktopApp/.../subscriptions/SubscriptionUtils.kt`
-- Relay churn fix: `desktopApp/.../ui/FeedScreen.kt:163-167` (`distinctUntilChanged()` pattern)
+- Android kind groups: `apps/amethyst/.../searchCommand/subassemblies/SearchPostsByText.kt`
+- FilterBuilders: `apps/desktopApp/.../subscriptions/FilterBuilders.kt`
+- Feed subscriptions: `apps/desktopApp/.../subscriptions/FeedSubscription.kt`
+- Relay subscription utils: `apps/desktopApp/.../subscriptions/SubscriptionUtils.kt`
+- Relay churn fix: `apps/desktopApp/.../ui/FeedScreen.kt:163-167` (`distinctUntilChanged()` pattern)
 
 ### External References
 

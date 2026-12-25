@@ -23,7 +23,7 @@ tools/strings-translate/batch.py extract $W cs de sv pt
 - `insert` validates first and inserts nothing if any locale fails. It re-reads the live locale file
   and appends only the keys still missing, at the catalog's indentation, before `</resources>`.
   Re-running it is safe.
-- `--base amethyst/src/main/res` targets the Android catalog instead of commonsUI.
+- `--base apps/amethyst/src/main/res` targets the Android catalog instead of commonsUI.
 - Name a language's base folder (`es`, `pt`), not a region: a regional folder (`es-rES`) holds only
   that region's differences, and the tool refuses one. zh-rTW and zh-rHK are the exception: full
   Traditional-Chinese files.

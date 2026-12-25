@@ -50,7 +50,7 @@ Add complete media functionality to Amethyst Desktop: image display, video playb
 
 ## Problem Statement
 
-Desktop Amethyst is text-only. The `NoteCard` at `desktopApp/ui/note/NoteCard.kt:128-132` renders URLs as blue underlined text via `RichTextContent`. No `AsyncImage`, no Coil dependency, no ImageLoader setup. `UserAvatar` uses `coil3.compose.AsyncImage` from commons but likely fails silently — no `SingletonImageLoader` configured for desktop.
+Desktop Amethyst is text-only. The `NoteCard` at `apps/desktopApp/ui/note/NoteCard.kt:128-132` renders URLs as blue underlined text via `RichTextContent`. No `AsyncImage`, no Coil dependency, no ImageLoader setup. `UserAvatar` uses `coil3.compose.AsyncImage` from commons but likely fails silently — no `SingletonImageLoader` configured for desktop.
 
 Android has 40+ media-related files across upload, display, playback, and gallery. All are tightly coupled to Android APIs (`Context`, `Uri`, `ContentResolver`, `BitmapFactory`, `MediaMetadataRetriever`, `ExoPlayer`).
 
@@ -62,22 +62,22 @@ Extract platform-agnostic media logic to commons using a 4-layer architecture, t
 
 ### Simplicity Consideration
 
-The simplicity reviewer recommends a **desktop-only-first** approach: write desktop code in `desktopApp/` without extracting to commons. Extract later when Android migration happens. Rationale: desktop has zero users, so ship fast and iterate. This plan documents the full extraction architecture but **implementation should start desktop-only** for Phases 0-3, deferring commons extraction to a follow-up PR.
+The simplicity reviewer recommends a **desktop-only-first** approach: write desktop code in `apps/desktopApp/` without extracting to commons. Extract later when Android migration happens. Rationale: desktop has zero users, so ship fast and iterate. This plan documents the full extraction architecture but **implementation should start desktop-only** for Phases 0-3, deferring commons extraction to a follow-up PR.
 
 ## Technical Approach
 
 ### Architecture: 4-Layer Extraction
 
 ```
-Layer 1: commons/commonMain — Pure protocol (BlossomClient, auth, server discovery)
-Layer 2: commons/commonMain — expect/actual file operations
-Layer 3: commons/{androidMain,jvmMain} — Platform actuals
-Layer 4: desktopApp/ and amethyst/ — Platform UI
+Layer 1: core/commons/commonMain — Pure protocol (BlossomClient, auth, server discovery)
+Layer 2: core/commons/commonMain — expect/actual file operations
+Layer 3: core/commons/{androidMain,jvmMain} — Platform actuals
+Layer 4: apps/desktopApp/ and apps/amethyst/ — Platform UI
 ```
 
 ### Research Insight: jvmAndroid Source Set
 
-The codebase already has a `jvmAndroid` intermediate source set in `commons/build.gradle.kts` that bridges Android and Desktop JVM code. OkHttp-based HTTP clients work identically on both — place shared JVM code there, not in `commonMain` (which would try to compile for iOS/web targets).
+The codebase already has a `jvmAndroid` intermediate source set in `core/commons/build.gradle.kts` that bridges Android and Desktop JVM code. OkHttp-based HTTP clients work identically on both — place shared JVM code there, not in `commonMain` (which would try to compile for iOS/web targets).
 
 ### Key Architectural Decisions
 
@@ -99,13 +99,13 @@ The codebase already has a `jvmAndroid` intermediate source set in `commons/buil
 
 | Component | Location |
 |-----------|----------|
-| BlurHashDecoder/Encoder | `commons/blurhash/` |
-| PlatformImage expect/actual | `commons/blurhash/PlatformImage.kt` → `.android.kt` / `.jvm.kt` |
-| Base64ImagePlatform | `commons/base64Image/` (JVM uses ImageIO) |
-| RichTextParser (URL → media type) | `commons/richtext/RichTextParser.kt` |
-| MediaContentModels | `commons/richtext/MediaContentModels.kt` |
-| UserAvatar (AsyncImage) | `commons/ui/components/UserAvatar.kt` |
-| GalleryParser | `commons/richtext/GalleryParser.kt` |
+| BlurHashDecoder/Encoder | `core/commons/blurhash/` |
+| PlatformImage expect/actual | `core/commons/blurhash/PlatformImage.kt` → `.android.kt` / `.jvm.kt` |
+| Base64ImagePlatform | `core/commons/base64Image/` (JVM uses ImageIO) |
+| RichTextParser (URL → media type) | `core/commons/richtext/RichTextParser.kt` |
+| MediaContentModels | `core/commons/richtext/MediaContentModels.kt` |
+| UserAvatar (AsyncImage) | `core/commons/ui/components/UserAvatar.kt` |
+| GalleryParser | `core/commons/richtext/GalleryParser.kt` |
 | Blossom protocol events | `quartz/nipB7Blossom/` (kind 24242, 10063, URI, UploadResult) |
 | NIP-94 FileHeader | `quartz/nip94FileMetadata/` |
 | NIP-92 IMetaTag | `quartz/nip92IMeta/` |
@@ -118,26 +118,26 @@ The codebase already has a `jvmAndroid` intermediate source set in `commons/buil
 
 | Component | File | Android Deps | Action |
 |-----------|------|-------------|--------|
-| BlossomUploader | `amethyst/service/uploads/blossom/BlossomUploader.kt` | ContentResolver, Uri, Context, MimeTypeMap | **Rewrite** HTTP core for desktop |
-| UploadOrchestrator | `amethyst/service/uploads/UploadOrchestrator.kt` | Context, Uri, R.string, Account, ServerType | **Rewrite** — too coupled for extraction |
-| MultiOrchestrator | `amethyst/service/uploads/MultiOrchestrator.kt` | Context | Defer |
-| MediaUploadResult | `amethyst/service/uploads/MediaUploadResult.kt` | Hidden BlurhashWrapper dep | Fix dep chain first |
-| MediaCompressor | `amethyst/service/uploads/MediaCompressor.kt` | Context, Bitmap, Uri, Compressor | expect/actual |
-| BlurhashMetadataCalculator | `amethyst/service/uploads/BlurhashMetadataCalculator.kt` | Context, BitmapFactory, MediaMetadataRetriever | expect/actual |
-| BlossomServerResolver | `amethyst/service/uploads/blossom/bud10/BlossomServerResolver.kt` | LruCache (Android), IRoleBasedHttpClientBuilder | Replace LruCache with `androidx.collection.LruCache` (KMP) |
-| ServerHeadCache | `amethyst/service/uploads/blossom/bud10/ServerHeadCache.kt` | None | Move (safe) |
-| ImageLoaderSetup | `amethyst/service/images/ImageLoaderSetup.kt` | Android SingletonImageLoader, GIF decoder (API 28+) | Desktop equivalent |
-| ImageCacheFactory | `amethyst/service/images/ImageCacheFactory.kt` | Context for safeCacheDir | Desktop paths |
-| BlossomFetcher | `amethyst/service/images/BlossomFetcher.kt` | Depends on BlossomServerResolver (Android LruCache) | Abstract resolver interface first |
-| BlurHashFetcher | `amethyst/service/images/BlurHashFetcher.kt` | toAndroidBitmap() | JVM: toBufferedImage() |
-| Base64Fetcher | `amethyst/service/images/Base64Fetcher.kt` | toBitmap() | JVM: toBufferedImage() |
-| ZoomableContentView | `amethyst/ui/components/ZoomableContentView.kt` | Android zoom lib | Desktop equivalent |
-| ImageGallery | `amethyst/ui/components/ImageGallery.kt` | Pure Compose | Extract |
-| MediaAspectRatioCache | `amethyst/model/MediaAspectRatioCache.kt` | Android LruCache | `androidx.collection.LruCache` (KMP) |
+| BlossomUploader | `apps/amethyst/service/uploads/blossom/BlossomUploader.kt` | ContentResolver, Uri, Context, MimeTypeMap | **Rewrite** HTTP core for desktop |
+| UploadOrchestrator | `apps/amethyst/service/uploads/UploadOrchestrator.kt` | Context, Uri, R.string, Account, ServerType | **Rewrite** — too coupled for extraction |
+| MultiOrchestrator | `apps/amethyst/service/uploads/MultiOrchestrator.kt` | Context | Defer |
+| MediaUploadResult | `apps/amethyst/service/uploads/MediaUploadResult.kt` | Hidden BlurhashWrapper dep | Fix dep chain first |
+| MediaCompressor | `apps/amethyst/service/uploads/MediaCompressor.kt` | Context, Bitmap, Uri, Compressor | expect/actual |
+| BlurhashMetadataCalculator | `apps/amethyst/service/uploads/BlurhashMetadataCalculator.kt` | Context, BitmapFactory, MediaMetadataRetriever | expect/actual |
+| BlossomServerResolver | `apps/amethyst/service/uploads/blossom/bud10/BlossomServerResolver.kt` | LruCache (Android), IRoleBasedHttpClientBuilder | Replace LruCache with `androidx.collection.LruCache` (KMP) |
+| ServerHeadCache | `apps/amethyst/service/uploads/blossom/bud10/ServerHeadCache.kt` | None | Move (safe) |
+| ImageLoaderSetup | `apps/amethyst/service/images/ImageLoaderSetup.kt` | Android SingletonImageLoader, GIF decoder (API 28+) | Desktop equivalent |
+| ImageCacheFactory | `apps/amethyst/service/images/ImageCacheFactory.kt` | Context for safeCacheDir | Desktop paths |
+| BlossomFetcher | `apps/amethyst/service/images/BlossomFetcher.kt` | Depends on BlossomServerResolver (Android LruCache) | Abstract resolver interface first |
+| BlurHashFetcher | `apps/amethyst/service/images/BlurHashFetcher.kt` | toAndroidBitmap() | JVM: toBufferedImage() |
+| Base64Fetcher | `apps/amethyst/service/images/Base64Fetcher.kt` | toBitmap() | JVM: toBufferedImage() |
+| ZoomableContentView | `apps/amethyst/ui/components/ZoomableContentView.kt` | Android zoom lib | Desktop equivalent |
+| ImageGallery | `apps/amethyst/ui/components/ImageGallery.kt` | Pure Compose | Extract |
+| MediaAspectRatioCache | `apps/amethyst/model/MediaAspectRatioCache.kt` | Android LruCache | `androidx.collection.LruCache` (KMP) |
 
 ### Dependency Changes
 
-**desktopApp/build.gradle.kts — add:**
+**apps/desktopApp/build.gradle.kts — add:**
 ```kotlin
 // Image loading (Coil3)
 implementation(libs.coil.compose)
@@ -179,7 +179,7 @@ fun createDesktopImageLoader(): ImageLoader {
         }
         .diskCache {
             DiskCache.Builder()
-                .directory(getDesktopCacheDir().resolve("amethyst/image_cache").toOkioPath())
+                .directory(getDesktopCacheDir().resolve("apps/amethyst/image_cache").toOkioPath())
                 .maxSizeBytes(512L * 1024 * 1024) // 512 MB
                 .build()
         }
@@ -296,11 +296,11 @@ val dropTarget = remember {
 
 | # | Task | File | Details |
 |---|------|------|---------|
-| 0.1 | Coil3 spike | `desktopApp/spike/CoilSpike.kt` | `ImageLoader.Builder(PlatformContext.INSTANCE)` with DiskCache (persistent path), MemoryCache (explicit size), load HTTP image via AsyncImage |
-| 0.2 | VLCJ spike | `desktopApp/spike/VlcjSpike.kt` | DirectRendering via `CallbackVideoSurface` → Skia Bitmap → Compose `Image`. Test mp4 URL. **NO SwingPanel** |
+| 0.1 | Coil3 spike | `apps/desktopApp/spike/CoilSpike.kt` | `ImageLoader.Builder(PlatformContext.INSTANCE)` with DiskCache (persistent path), MemoryCache (explicit size), load HTTP image via AsyncImage |
+| 0.2 | VLCJ spike | `apps/desktopApp/spike/VlcjSpike.kt` | DirectRendering via `CallbackVideoSurface` → Skia Bitmap → Compose `Image`. Test mp4 URL. **NO SwingPanel** |
 | 0.3 | Validate SVG | spike | Test `coil-svg` + `SvgDecoder.Factory()` — confirmed KMP-compatible via Skia SVG |
 | 0.4 | Validate GIF (first frame) | spike | Test `Image.makeFromEncoded(bytes)` for static GIF. Optionally test `Codec` for frame count |
-| 0.5 | Add `kotlinx-coroutines-swing` | `desktopApp/build.gradle.kts` | Required for `Dispatchers.Main.immediate` |
+| 0.5 | Add `kotlinx-coroutines-swing` | `apps/desktopApp/build.gradle.kts` | Required for `Dispatchers.Main.immediate` |
 
 **Gate:** If VLCJ DirectRendering drops frames badly or Coil3 disk cache fails, evaluate alternatives (Klarity for video, OkHttp cache interceptor for images).
 **Deliverable:** Spike branch with working video + image rendering.
@@ -318,16 +318,16 @@ The simplicity reviewer notes Phase 0 can be a 20-line test in `main()` — no n
 
 | # | Task | Module | Details |
 |---|------|--------|---------|
-| 1.1 | Add Coil3 deps to desktopApp | `desktopApp/build.gradle.kts` | `coil-compose`, `coil-okhttp`, `coil-svg`, `kotlinx-coroutines-swing`. **NOT** `coil-gif` (Android-only) |
-| 1.2 | Create DesktopImageLoaderSetup | `desktopApp/service/images/DesktopImageLoaderSetup.kt` | `ImageLoader.Builder(PlatformContext.INSTANCE)` with explicit MemoryCache size (25% of JVM heap, max 512MB), DiskCache (OS-appropriate persistent path), OkHttp, SvgDecoder, custom fetchers. Package: `com.vitorpamplona.amethyst.desktop.service.images` |
-| 1.3 | Create DesktopImageCacheFactory | `desktopApp/service/images/DesktopImageCacheFactory.kt` | macOS: `~/Library/Caches/AmethystDesktop`, Linux: `$XDG_CACHE_HOME/AmethystDesktop`, Windows: `%LOCALAPPDATA%/AmethystDesktop/cache`. `maxSizeBytes(512MB)` |
-| 1.4 | Create desktop BlossomFetcher | `desktopApp/service/images/DesktopBlossomFetcher.kt` | **Desktop-only first** (don't extract to commons yet). Simplified version without `IRoleBasedHttpClientBuilder`. Uses single OkHttpClient for now. Resolves `blossom:` URIs via kind 10063 server list |
-| 1.5 | Create desktop BlurHashFetcher | `desktopApp/service/images/DesktopBlurHashFetcher.kt` | Uses `PlatformImage.toBufferedImage()` → `BitmapImage(toComposeImageBitmap())`. Implement stable `Keyer` to avoid recomposition flicker |
-| 1.6 | Create desktop Base64Fetcher | `desktopApp/service/images/DesktopBase64Fetcher.kt` | Uses existing `Base64ImagePlatform.jvm.kt` with ImageIO |
-| 1.7 | Create MediaAspectRatioCache | `desktopApp/model/MediaAspectRatioCache.kt` | Use `androidx.collection.LruCache(1000)` (already KMP dep). **NOT** `LinkedHashMap` (not thread-safe) |
-| 1.8 | Update NoteCard for inline images | `desktopApp/ui/note/NoteCard.kt` | Parse imeta tags from events. When URL matches image extension → `AsyncImage` with blurhash placeholder. Use `RichTextParser` media classification |
-| 1.9 | Initialize ImageLoader in Main.kt | `desktopApp/Main.kt` | Call `setSingletonImageLoaderFactory` at app startup. Use `@OptIn(DelicateCoilApi::class)` for eager init |
-| 1.10 | Add SkiaGifDecoder | `desktopApp/service/images/SkiaGifDecoder.kt` | Custom Coil3 `Decoder` using `org.jetbrains.skia.Codec` for GIF first-frame rendering |
+| 1.1 | Add Coil3 deps to desktopApp | `apps/desktopApp/build.gradle.kts` | `coil-compose`, `coil-okhttp`, `coil-svg`, `kotlinx-coroutines-swing`. **NOT** `coil-gif` (Android-only) |
+| 1.2 | Create DesktopImageLoaderSetup | `apps/desktopApp/service/images/DesktopImageLoaderSetup.kt` | `ImageLoader.Builder(PlatformContext.INSTANCE)` with explicit MemoryCache size (25% of JVM heap, max 512MB), DiskCache (OS-appropriate persistent path), OkHttp, SvgDecoder, custom fetchers. Package: `com.vitorpamplona.amethyst.desktop.service.images` |
+| 1.3 | Create DesktopImageCacheFactory | `apps/desktopApp/service/images/DesktopImageCacheFactory.kt` | macOS: `~/Library/Caches/AmethystDesktop`, Linux: `$XDG_CACHE_HOME/AmethystDesktop`, Windows: `%LOCALAPPDATA%/AmethystDesktop/cache`. `maxSizeBytes(512MB)` |
+| 1.4 | Create desktop BlossomFetcher | `apps/desktopApp/service/images/DesktopBlossomFetcher.kt` | **Desktop-only first** (don't extract to commons yet). Simplified version without `IRoleBasedHttpClientBuilder`. Uses single OkHttpClient for now. Resolves `blossom:` URIs via kind 10063 server list |
+| 1.5 | Create desktop BlurHashFetcher | `apps/desktopApp/service/images/DesktopBlurHashFetcher.kt` | Uses `PlatformImage.toBufferedImage()` → `BitmapImage(toComposeImageBitmap())`. Implement stable `Keyer` to avoid recomposition flicker |
+| 1.6 | Create desktop Base64Fetcher | `apps/desktopApp/service/images/DesktopBase64Fetcher.kt` | Uses existing `Base64ImagePlatform.jvm.kt` with ImageIO |
+| 1.7 | Create MediaAspectRatioCache | `apps/desktopApp/model/MediaAspectRatioCache.kt` | Use `androidx.collection.LruCache(1000)` (already KMP dep). **NOT** `LinkedHashMap` (not thread-safe) |
+| 1.8 | Update NoteCard for inline images | `apps/desktopApp/ui/note/NoteCard.kt` | Parse imeta tags from events. When URL matches image extension → `AsyncImage` with blurhash placeholder. Use `RichTextParser` media classification |
+| 1.9 | Initialize ImageLoader in Main.kt | `apps/desktopApp/Main.kt` | Call `setSingletonImageLoaderFactory` at app startup. Use `@OptIn(DelicateCoilApi::class)` for eager init |
+| 1.10 | Add SkiaGifDecoder | `apps/desktopApp/service/images/SkiaGifDecoder.kt` | Custom Coil3 `Decoder` using `org.jetbrains.skia.Codec` for GIF first-frame rendering |
 
 **Deliverable:** Notes with images show blurhash placeholder → full image. `UserAvatar` also starts working.
 
@@ -354,19 +354,19 @@ The simplicity reviewer notes Phase 0 can be a 20-line test in `main()` — no n
 
 **Goal:** Upload media from desktop to Blossom servers.
 
-**Approach:** Write a **desktop-only** upload client in `desktopApp/`. Don't extract to commons yet (simplicity-first). The Android upload path stays unchanged.
+**Approach:** Write a **desktop-only** upload client in `apps/desktopApp/`. Don't extract to commons yet (simplicity-first). The Android upload path stays unchanged.
 
 | # | Task | Module | Details |
 |---|------|--------|---------|
-| 2.1 | Create DesktopBlossomClient | `desktopApp/service/upload/DesktopBlossomClient.kt` | HTTP PUT `/upload`, `/mirror`, `/media`, DELETE. Takes `File` + metadata. Returns `BlossomUploadResult` (from quartz). Uses OkHttp. Package: `com.vitorpamplona.amethyst.desktop.service.upload` |
-| 2.2 | Create DesktopBlossomAuthHelper | `desktopApp/service/upload/DesktopBlossomAuthHelper.kt` | Creates kind 24242 auth events via quartz `BlossomAuthorizationEvent`, base64-encodes for `Authorization: Nostr <b64>` header. Include `t`, `x`, `expiration`, `server` tags per BUD-11 |
-| 2.3 | Create DesktopServerDiscovery | `desktopApp/service/upload/DesktopServerDiscovery.kt` | Queries kind 10063 from relays, resolves server list, caches with `androidx.collection.LruCache` |
-| 2.4 | Create DesktopMediaMetadata | `desktopApp/service/upload/DesktopMediaMetadata.kt` | `ImageIO.read(file)` for dimensions, `BlurHashEncoder` (from commons) for blurhash, file size + SHA-256 |
-| 2.5 | Create DesktopMediaCompressor | `desktopApp/service/upload/DesktopMediaCompressor.kt` | JPEG: `ImageWriteParam.compressionQuality`. EXIF strip: Apache Commons Imaging `ExifRewriter.removeExifMetadata()`. No re-encoding for EXIF removal |
-| 2.6 | Create DesktopUploadOrchestrator | `desktopApp/service/upload/DesktopUploadOrchestrator.kt` | Coordinate: strip EXIF → compute metadata → auth → upload. Accept `File` directly (not Uri). Blossom-only (no NIP-95/96) |
-| 2.7 | Create DesktopMediaUploadTracker | `desktopApp/service/upload/DesktopMediaUploadTracker.kt` | Simple `mutableStateOf(isUploading: Boolean)` for MVP (matches existing Android's 47-line tracker). StateFlow upgrade later |
-| 2.8 | BUD-06 preflight check | `desktopApp/service/upload/ServerHeadCache.kt` | HEAD `/upload` with `X-Content-Type`, `X-Content-Length`, `X-SHA-256` headers. Cache results |
-| 2.9 | Unit tests | `desktopApp/src/jvmTest/` | Mock OkHttp responses. Test upload, auth header format (base64 of kind 24242), SHA-256 computation, EXIF stripping |
+| 2.1 | Create DesktopBlossomClient | `apps/desktopApp/service/upload/DesktopBlossomClient.kt` | HTTP PUT `/upload`, `/mirror`, `/media`, DELETE. Takes `File` + metadata. Returns `BlossomUploadResult` (from quartz). Uses OkHttp. Package: `com.vitorpamplona.amethyst.desktop.service.upload` |
+| 2.2 | Create DesktopBlossomAuthHelper | `apps/desktopApp/service/upload/DesktopBlossomAuthHelper.kt` | Creates kind 24242 auth events via quartz `BlossomAuthorizationEvent`, base64-encodes for `Authorization: Nostr <b64>` header. Include `t`, `x`, `expiration`, `server` tags per BUD-11 |
+| 2.3 | Create DesktopServerDiscovery | `apps/desktopApp/service/upload/DesktopServerDiscovery.kt` | Queries kind 10063 from relays, resolves server list, caches with `androidx.collection.LruCache` |
+| 2.4 | Create DesktopMediaMetadata | `apps/desktopApp/service/upload/DesktopMediaMetadata.kt` | `ImageIO.read(file)` for dimensions, `BlurHashEncoder` (from commons) for blurhash, file size + SHA-256 |
+| 2.5 | Create DesktopMediaCompressor | `apps/desktopApp/service/upload/DesktopMediaCompressor.kt` | JPEG: `ImageWriteParam.compressionQuality`. EXIF strip: Apache Commons Imaging `ExifRewriter.removeExifMetadata()`. No re-encoding for EXIF removal |
+| 2.6 | Create DesktopUploadOrchestrator | `apps/desktopApp/service/upload/DesktopUploadOrchestrator.kt` | Coordinate: strip EXIF → compute metadata → auth → upload. Accept `File` directly (not Uri). Blossom-only (no NIP-95/96) |
+| 2.7 | Create DesktopMediaUploadTracker | `apps/desktopApp/service/upload/DesktopMediaUploadTracker.kt` | Simple `mutableStateOf(isUploading: Boolean)` for MVP (matches existing Android's 47-line tracker). StateFlow upgrade later |
+| 2.8 | BUD-06 preflight check | `apps/desktopApp/service/upload/ServerHeadCache.kt` | HEAD `/upload` with `X-Content-Type`, `X-Content-Length`, `X-SHA-256` headers. Cache results |
+| 2.9 | Unit tests | `apps/desktopApp/src/jvmTest/` | Mock OkHttp responses. Test upload, auth header format (base64 of kind 24242), SHA-256 computation, EXIF stripping |
 
 **Deliverable:** `./gradlew :desktopApp:jvmTest` passes. Desktop can upload files to Blossom.
 
@@ -411,13 +411,13 @@ The simplicity reviewer notes Phase 0 can be a 20-line test in `main()` — no n
 
 | # | Task | Module | Details |
 |---|------|--------|---------|
-| 3.1 | Desktop file picker | `desktopApp/ui/media/DesktopFilePicker.kt` | `java.awt.FileDialog` (native look) or `JFileChooser` with media type filters. Multi-select support |
-| 3.2 | Drag-and-drop handler | `desktopApp/ui/media/DragDropHandler.kt` | `Modifier.dragAndDropTarget` (modern API, 1.8+). `event.awtTransferable` + `DataFlavor.javaFileListFlavor`. Include `text/uri-list` fallback for Linux. Visual drop zone indicator via `onEntered`/`onExited` callbacks |
-| 3.3 | Clipboard paste handler | `desktopApp/ui/media/ClipboardPasteHandler.kt` | AWT `Toolkit.getDefaultToolkit().systemClipboard`. Check `DataFlavor.imageFlavor` (→ save BufferedImage to temp file → upload) and `DataFlavor.javaFileListFlavor` (→ direct file upload) |
-| 3.4 | Upload dialog composable | `desktopApp/ui/media/UploadDialog.kt` | Progress bar per file, server selector (kind 10063 list), alt text input, cancel button |
-| 3.5 | Upload preview thumbnails | `desktopApp/ui/media/UploadPreview.kt` | Thumbnail generation from local file using ImageIO |
-| 3.6 | Wire upload to ComposeNoteDialog | `desktopApp/ui/ComposeNoteDialog.kt` | Add "Attach media" button. Connect to file picker + drag-drop. On upload complete → insert imeta tag + URL into note |
-| 3.7 | Media button in note composer | `desktopApp/ui/ComposeNoteDialog.kt` | IconButton (Attach) → opens file picker. Shows attached files with remove option |
+| 3.1 | Desktop file picker | `apps/desktopApp/ui/media/DesktopFilePicker.kt` | `java.awt.FileDialog` (native look) or `JFileChooser` with media type filters. Multi-select support |
+| 3.2 | Drag-and-drop handler | `apps/desktopApp/ui/media/DragDropHandler.kt` | `Modifier.dragAndDropTarget` (modern API, 1.8+). `event.awtTransferable` + `DataFlavor.javaFileListFlavor`. Include `text/uri-list` fallback for Linux. Visual drop zone indicator via `onEntered`/`onExited` callbacks |
+| 3.3 | Clipboard paste handler | `apps/desktopApp/ui/media/ClipboardPasteHandler.kt` | AWT `Toolkit.getDefaultToolkit().systemClipboard`. Check `DataFlavor.imageFlavor` (→ save BufferedImage to temp file → upload) and `DataFlavor.javaFileListFlavor` (→ direct file upload) |
+| 3.4 | Upload dialog composable | `apps/desktopApp/ui/media/UploadDialog.kt` | Progress bar per file, server selector (kind 10063 list), alt text input, cancel button |
+| 3.5 | Upload preview thumbnails | `apps/desktopApp/ui/media/UploadPreview.kt` | Thumbnail generation from local file using ImageIO |
+| 3.6 | Wire upload to ComposeNoteDialog | `apps/desktopApp/ui/ComposeNoteDialog.kt` | Add "Attach media" button. Connect to file picker + drag-drop. On upload complete → insert imeta tag + URL into note |
+| 3.7 | Media button in note composer | `apps/desktopApp/ui/ComposeNoteDialog.kt` | IconButton (Attach) → opens file picker. Shows attached files with remove option |
 
 **Deliverable:** Drop/paste/pick file → preview → upload → note publishes with embedded image.
 
@@ -449,13 +449,13 @@ The simplicity reviewer notes Phase 0 can be a 20-line test in `main()` — no n
 
 | # | Task | Module | Details |
 |---|------|--------|---------|
-| 4.1 | Add VLCJ deps | `desktopApp/build.gradle.kts` | `uk.co.caprica:vlcj:4.8.3`. **No vlc-setup plugin** — require system VLC for now (arm64 macOS not confirmed for plugin) |
-| 4.2 | DesktopVideoPlayer composable | `desktopApp/ui/media/DesktopVideoPlayer.kt` | DirectRendering: `CallbackVideoSurface` → `RV32BufferFormat` → `ByteBuffer.get(byteArray)` → `Skia Bitmap.installPixels()` → `asComposeImageBitmap()` → Compose `Image`. Lazy init player |
-| 4.3 | Video controls overlay | `desktopApp/ui/media/VideoControls.kt` | Play/pause, seek bar, volume slider, fullscreen toggle, time display. Auto-hide after 2s. Compose overlay on top of Compose Image (no z-order issues since no SwingPanel) |
-| 4.4 | Video in note rendering | `desktopApp/ui/note/NoteCard.kt` | When URL matches video extension → show thumbnail + play button. On click → load VLCJ player |
-| 4.5 | Video upload support | `desktopApp/ui/media/UploadDialog.kt` | Accept video files in upload flow. No transcoding — upload as-is |
-| 4.6 | Video thumbnail generation | `desktopApp/service/media/VideoThumbnailGenerator.kt` | Use VLCJ `snapshots().get(320, 0)` on a dedicated player. Play → seek to 2s → pause → snapshot → stop |
-| 4.7 | VLCJ player pool | `desktopApp/service/media/VlcjPlayerPool.kt` | Single `MediaPlayerFactory`, pool of 2-3 reusable `EmbeddedMediaPlayer` instances. Reuse players (`media().play(newMrl)`) instead of create/destroy. Strong references to prevent GC crash |
+| 4.1 | Add VLCJ deps | `apps/desktopApp/build.gradle.kts` | `uk.co.caprica:vlcj:4.8.3`. **No vlc-setup plugin** — require system VLC for now (arm64 macOS not confirmed for plugin) |
+| 4.2 | DesktopVideoPlayer composable | `apps/desktopApp/ui/media/DesktopVideoPlayer.kt` | DirectRendering: `CallbackVideoSurface` → `RV32BufferFormat` → `ByteBuffer.get(byteArray)` → `Skia Bitmap.installPixels()` → `asComposeImageBitmap()` → Compose `Image`. Lazy init player |
+| 4.3 | Video controls overlay | `apps/desktopApp/ui/media/VideoControls.kt` | Play/pause, seek bar, volume slider, fullscreen toggle, time display. Auto-hide after 2s. Compose overlay on top of Compose Image (no z-order issues since no SwingPanel) |
+| 4.4 | Video in note rendering | `apps/desktopApp/ui/note/NoteCard.kt` | When URL matches video extension → show thumbnail + play button. On click → load VLCJ player |
+| 4.5 | Video upload support | `apps/desktopApp/ui/media/UploadDialog.kt` | Accept video files in upload flow. No transcoding — upload as-is |
+| 4.6 | Video thumbnail generation | `apps/desktopApp/service/media/VideoThumbnailGenerator.kt` | Use VLCJ `snapshots().get(320, 0)` on a dedicated player. Play → seek to 2s → pause → snapshot → stop |
+| 4.7 | VLCJ player pool | `apps/desktopApp/service/media/VlcjPlayerPool.kt` | Single `MediaPlayerFactory`, pool of 2-3 reusable `EmbeddedMediaPlayer` instances. Reuse players (`media().play(newMrl)`) instead of create/destroy. Strong references to prevent GC crash |
 
 **Deliverable:** Video posts play inline. Controls work. Resource-efficient.
 
@@ -491,12 +491,12 @@ The simplicity reviewer notes Phase 0 can be a 20-line test in `main()` — no n
 
 | # | Task | Module | Details |
 |---|------|--------|---------|
-| 5.1 | Lightbox overlay | `desktopApp/ui/media/LightboxOverlay.kt` | Full-window overlay with semi-transparent backdrop. Click outside to close |
-| 5.2 | Zoom + pan | `desktopApp/ui/media/ZoomableImage.kt` | Mouse wheel zoom, click-drag pan. `graphicsLayer` with `scaleX/Y` + `translationX/Y`. Double-click to reset |
-| 5.3 | Gallery carousel | `desktopApp/ui/media/GalleryCarousel.kt` | Multi-image navigation with left/right buttons and indicator dots |
-| 5.4 | Save to disk | `desktopApp/ui/media/SaveMediaAction.kt` | Button → `JFileChooser` save dialog. Download URL → write to chosen path |
-| 5.5 | Keyboard shortcuts | `desktopApp/ui/media/LightboxOverlay.kt` | Esc=close, Left/Right=navigate, +/-=zoom, Ctrl+S=save, Space=play/pause (video) |
-| 5.6 | Extract ImageGallery layout logic | `amethyst/ui/components/ImageGallery.kt` → `commons/` | The 1-5+ image grid layout is pure Compose — extract to commons for reuse |
+| 5.1 | Lightbox overlay | `apps/desktopApp/ui/media/LightboxOverlay.kt` | Full-window overlay with semi-transparent backdrop. Click outside to close |
+| 5.2 | Zoom + pan | `apps/desktopApp/ui/media/ZoomableImage.kt` | Mouse wheel zoom, click-drag pan. `graphicsLayer` with `scaleX/Y` + `translationX/Y`. Double-click to reset |
+| 5.3 | Gallery carousel | `apps/desktopApp/ui/media/GalleryCarousel.kt` | Multi-image navigation with left/right buttons and indicator dots |
+| 5.4 | Save to disk | `apps/desktopApp/ui/media/SaveMediaAction.kt` | Button → `JFileChooser` save dialog. Download URL → write to chosen path |
+| 5.5 | Keyboard shortcuts | `apps/desktopApp/ui/media/LightboxOverlay.kt` | Esc=close, Left/Right=navigate, +/-=zoom, Ctrl+S=save, Space=play/pause (video) |
+| 5.6 | Extract ImageGallery layout logic | `apps/amethyst/ui/components/ImageGallery.kt` → `core/commons/` | The 1-5+ image grid layout is pure Compose — extract to commons for reuse |
 
 **Deliverable:** Click image → fullscreen lightbox with zoom. Multi-image carousel. Keyboard navigation.
 
@@ -522,9 +522,9 @@ The simplicity reviewer notes Phase 0 can be a 20-line test in `main()` — no n
 | # | Task | Module | Details |
 |---|------|--------|---------|
 | 6.1 | Verify encryption is shared | `quartz/nip17Dm/files/` | `ChatMessageEncryptedFileHeaderEvent` (kind 15) already in commonMain with AESGCM cipher from quartz utils. Should work on desktop as-is |
-| 6.2 | Encrypted upload flow | `desktopApp/ui/chat/` | Pick file → encrypt with NIP-44 → Blossom upload → create ChatMessageEncryptedFileHeaderEvent |
-| 6.3 | Encrypted download + display | `desktopApp/ui/chat/` | Receive encrypted file event → download from Blossom → decrypt → display/save |
-| 6.4 | Chat file upload UI | `desktopApp/ui/chat/ChatFileUploader.kt` | Similar to Phase 3 upload dialog but in DM context. Show encryption indicator |
+| 6.2 | Encrypted upload flow | `apps/desktopApp/ui/chat/` | Pick file → encrypt with NIP-44 → Blossom upload → create ChatMessageEncryptedFileHeaderEvent |
+| 6.3 | Encrypted download + display | `apps/desktopApp/ui/chat/` | Receive encrypted file event → download from Blossom → decrypt → display/save |
+| 6.4 | Chat file upload UI | `apps/desktopApp/ui/chat/ChatFileUploader.kt` | Similar to Phase 3 upload dialog but in DM context. Show encryption indicator |
 
 **Deliverable:** Desktop DM users can send/receive encrypted images and files.
 
@@ -542,10 +542,10 @@ The simplicity reviewer notes Phase 0 can be a 20-line test in `main()` — no n
 
 | # | Task | Module | Details |
 |---|------|--------|---------|
-| 7.1 | Picture event display | `desktopApp/ui/note/PictureDisplay.kt` | Kind 20 renderer. Image-first layout with title + description below. Uses imeta tags for multi-image |
-| 7.2 | Profile gallery tab | `desktopApp/ui/profile/GalleryTab.kt` | Grid layout of user's picture posts. Lazy grid with thumbnails |
-| 7.3 | Picture post composer | `desktopApp/ui/media/PicturePostComposer.kt` | Create kind 20 events. Multi-image upload + imeta + title + description |
-| 7.4 | Gallery entry event support | `desktopApp/ui/profile/GalleryTab.kt` | Read `ProfileGalleryEntryEvent` (kind 1163) for curated galleries |
+| 7.1 | Picture event display | `apps/desktopApp/ui/note/PictureDisplay.kt` | Kind 20 renderer. Image-first layout with title + description below. Uses imeta tags for multi-image |
+| 7.2 | Profile gallery tab | `apps/desktopApp/ui/profile/GalleryTab.kt` | Grid layout of user's picture posts. Lazy grid with thumbnails |
+| 7.3 | Picture post composer | `apps/desktopApp/ui/media/PicturePostComposer.kt` | Create kind 20 events. Multi-image upload + imeta + title + description |
+| 7.4 | Gallery entry event support | `apps/desktopApp/ui/profile/GalleryTab.kt` | Read `ProfileGalleryEntryEvent` (kind 1163) for curated galleries |
 
 **Deliverable:** Profile shows gallery tab with image grid. Users can create picture posts.
 
@@ -564,8 +564,8 @@ The simplicity reviewer notes Phase 0 can be a 20-line test in `main()` — no n
 
 | # | Task | Module | Details |
 |---|------|--------|---------|
-| 8.1 | Server list settings screen | `desktopApp/ui/settings/MediaServerSettings.kt` | View/add/remove servers. Drag to reorder |
-| 8.2 | Server status checking | `desktopApp/service/media/ServerHealthCheck.kt` | HEAD request to verify availability. Show green/red indicator |
+| 8.1 | Server list settings screen | `apps/desktopApp/ui/settings/MediaServerSettings.kt` | View/add/remove servers. Drag to reorder |
+| 8.2 | Server status checking | `apps/desktopApp/service/media/ServerHealthCheck.kt` | HEAD request to verify availability. Show green/red indicator |
 | 8.3 | Default server selection | settings UI | Mark preferred upload server. Persist in Preferences |
 | 8.4 | Publish kind 10063 | Uses quartz `BlossomServersEvent` | Update on relays when user modifies list |
 
@@ -586,9 +586,9 @@ The simplicity reviewer notes Phase 0 can be a 20-line test in `main()` — no n
 
 | # | Task | Module | Details |
 |---|------|--------|---------|
-| 9.1 | Audio player composable | `desktopApp/ui/media/AudioPlayer.kt` | VLCJ with `MediaPlayerFactory("--no-video")`. Play/pause + progress bar + time. No video surface needed |
-| 9.2 | Audio in note rendering | `desktopApp/ui/note/NoteCard.kt` | URL matches audio extension → show inline audio player |
-| 9.3 | Waveform visualization (optional) | `desktopApp/ui/media/AudioWaveform.kt` | Simple amplitude bars. Low priority — skip if VLCJ doesn't expose PCM |
+| 9.1 | Audio player composable | `apps/desktopApp/ui/media/AudioPlayer.kt` | VLCJ with `MediaPlayerFactory("--no-video")`. Play/pause + progress bar + time. No video surface needed |
+| 9.2 | Audio in note rendering | `apps/desktopApp/ui/note/NoteCard.kt` | URL matches audio extension → show inline audio player |
+| 9.3 | Waveform visualization (optional) | `apps/desktopApp/ui/media/AudioWaveform.kt` | Simple amplitude bars. Low priority — skip if VLCJ doesn't expose PCM |
 
 **Deliverable:** Audio files play inline in notes.
 
@@ -743,43 +743,43 @@ Ship Phases 0-3 as first PR. Phases 4-9 are incremental follow-ups.
 
 | File | Phase |
 |------|-------|
-| `desktopApp/.../service/images/DesktopImageLoaderSetup.kt` | 1 |
-| `desktopApp/.../service/images/DesktopImageCacheFactory.kt` | 1 |
-| `desktopApp/.../service/images/DesktopBlossomFetcher.kt` | 1 |
-| `desktopApp/.../service/images/DesktopBlurHashFetcher.kt` | 1 |
-| `desktopApp/.../service/images/DesktopBase64Fetcher.kt` | 1 |
-| `desktopApp/.../service/images/SkiaGifDecoder.kt` | 1 |
-| `desktopApp/.../model/MediaAspectRatioCache.kt` | 1 |
-| `desktopApp/.../service/upload/DesktopBlossomClient.kt` | 2 |
-| `desktopApp/.../service/upload/DesktopBlossomAuthHelper.kt` | 2 |
-| `desktopApp/.../service/upload/DesktopServerDiscovery.kt` | 2 |
-| `desktopApp/.../service/upload/DesktopMediaMetadata.kt` | 2 |
-| `desktopApp/.../service/upload/DesktopMediaCompressor.kt` | 2 |
-| `desktopApp/.../service/upload/DesktopUploadOrchestrator.kt` | 2 |
-| `desktopApp/.../service/upload/DesktopMediaUploadTracker.kt` | 2 |
-| `desktopApp/.../ui/media/DesktopFilePicker.kt` | 3 |
-| `desktopApp/.../ui/media/DragDropHandler.kt` | 3 |
-| `desktopApp/.../ui/media/ClipboardPasteHandler.kt` | 3 |
-| `desktopApp/.../ui/media/UploadDialog.kt` | 3 |
-| `desktopApp/.../ui/media/UploadPreview.kt` | 3 |
-| `desktopApp/.../ui/media/DesktopVideoPlayer.kt` | 4 |
-| `desktopApp/.../ui/media/VideoControls.kt` | 4 |
-| `desktopApp/.../service/media/VlcjPlayerPool.kt` | 4 |
-| `desktopApp/.../service/media/VideoThumbnailGenerator.kt` | 4 |
-| `desktopApp/.../ui/media/LightboxOverlay.kt` | 5 |
-| `desktopApp/.../ui/media/ZoomableImage.kt` | 5 |
-| `desktopApp/.../ui/media/GalleryCarousel.kt` | 5 |
-| `desktopApp/.../ui/media/AudioPlayer.kt` | 9 |
+| `apps/desktopApp/.../service/images/DesktopImageLoaderSetup.kt` | 1 |
+| `apps/desktopApp/.../service/images/DesktopImageCacheFactory.kt` | 1 |
+| `apps/desktopApp/.../service/images/DesktopBlossomFetcher.kt` | 1 |
+| `apps/desktopApp/.../service/images/DesktopBlurHashFetcher.kt` | 1 |
+| `apps/desktopApp/.../service/images/DesktopBase64Fetcher.kt` | 1 |
+| `apps/desktopApp/.../service/images/SkiaGifDecoder.kt` | 1 |
+| `apps/desktopApp/.../model/MediaAspectRatioCache.kt` | 1 |
+| `apps/desktopApp/.../service/upload/DesktopBlossomClient.kt` | 2 |
+| `apps/desktopApp/.../service/upload/DesktopBlossomAuthHelper.kt` | 2 |
+| `apps/desktopApp/.../service/upload/DesktopServerDiscovery.kt` | 2 |
+| `apps/desktopApp/.../service/upload/DesktopMediaMetadata.kt` | 2 |
+| `apps/desktopApp/.../service/upload/DesktopMediaCompressor.kt` | 2 |
+| `apps/desktopApp/.../service/upload/DesktopUploadOrchestrator.kt` | 2 |
+| `apps/desktopApp/.../service/upload/DesktopMediaUploadTracker.kt` | 2 |
+| `apps/desktopApp/.../ui/media/DesktopFilePicker.kt` | 3 |
+| `apps/desktopApp/.../ui/media/DragDropHandler.kt` | 3 |
+| `apps/desktopApp/.../ui/media/ClipboardPasteHandler.kt` | 3 |
+| `apps/desktopApp/.../ui/media/UploadDialog.kt` | 3 |
+| `apps/desktopApp/.../ui/media/UploadPreview.kt` | 3 |
+| `apps/desktopApp/.../ui/media/DesktopVideoPlayer.kt` | 4 |
+| `apps/desktopApp/.../ui/media/VideoControls.kt` | 4 |
+| `apps/desktopApp/.../service/media/VlcjPlayerPool.kt` | 4 |
+| `apps/desktopApp/.../service/media/VideoThumbnailGenerator.kt` | 4 |
+| `apps/desktopApp/.../ui/media/LightboxOverlay.kt` | 5 |
+| `apps/desktopApp/.../ui/media/ZoomableImage.kt` | 5 |
+| `apps/desktopApp/.../ui/media/GalleryCarousel.kt` | 5 |
+| `apps/desktopApp/.../ui/media/AudioPlayer.kt` | 9 |
 
 ### Modified Files
 
 | File | Phase | Change |
 |------|-------|--------|
-| `desktopApp/build.gradle.kts` | 0,1,4 | Add Coil3, kotlinx-coroutines-swing, VLCJ, Commons Imaging deps |
+| `apps/desktopApp/build.gradle.kts` | 0,1,4 | Add Coil3, kotlinx-coroutines-swing, VLCJ, Commons Imaging deps |
 | `gradle/libs.versions.toml` | 0,1,4 | Add new version entries |
-| `desktopApp/ui/note/NoteCard.kt` | 1,4,9 | Add inline media rendering |
-| `desktopApp/ui/ComposeNoteDialog.kt` | 3 | Add media attach button + upload flow |
-| `desktopApp/Main.kt` | 1 | Initialize ImageLoader |
+| `apps/desktopApp/ui/note/NoteCard.kt` | 1,4,9 | Add inline media rendering |
+| `apps/desktopApp/ui/ComposeNoteDialog.kt` | 3 | Add media attach button + upload flow |
+| `apps/desktopApp/Main.kt` | 1 | Initialize ImageLoader |
 
 ## Sources & References
 
@@ -791,11 +791,11 @@ Ship Phases 0-3 as first PR. Phases 4-9 are incremental follow-ups.
 ### Internal References
 
 - Existing shared UI analysis: `docs/shared-ui-analysis.md`
-- PlatformImage expect/actual pattern: `commons/blurhash/PlatformImage.kt`
-- Android ImageLoader setup: `amethyst/service/images/ImageLoaderSetup.kt:25-91`
-- Android BlossomUploader: `amethyst/service/uploads/blossom/BlossomUploader.kt`
-- NoteCard (current text-only): `desktopApp/ui/note/NoteCard.kt:128-132`
-- ComposeNoteDialog (current text-only): `desktopApp/ui/ComposeNoteDialog.kt`
+- PlatformImage expect/actual pattern: `core/commons/blurhash/PlatformImage.kt`
+- Android ImageLoader setup: `apps/amethyst/service/images/ImageLoaderSetup.kt:25-91`
+- Android BlossomUploader: `apps/amethyst/service/uploads/blossom/BlossomUploader.kt`
+- NoteCard (current text-only): `apps/desktopApp/ui/note/NoteCard.kt:128-132`
+- ComposeNoteDialog (current text-only): `apps/desktopApp/ui/ComposeNoteDialog.kt`
 - Blossom protocol research: `docs/brainstorms/2026-03-16-blossom-protocol-research.md`
 
 ### External References

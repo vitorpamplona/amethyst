@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Verify that the iOS Arti archives (build-arti-ios.sh) build reproducibly, and that the ones
-# committed in iosApp/libs/arti are those bytes. The iOS counterpart of verify-reproducible.sh.
+# committed in apps/iosApp/libs/arti are those bytes. The iOS counterpart of verify-reproducible.sh.
 #
 # Builds twice from clean. The second build runs from a copy of tools/arti-build at another path,
 # with a fresh, empty CARGO_HOME (its path has a space), another HOME and another TMPDIR, so it
@@ -12,7 +12,7 @@
 # (/tmp/amethyst-arti-build), as build-arti.sh does for Android.
 #
 # Build 1 writes the committed location (build-arti-ios.sh stages its output and moves it into
-# place only when the build succeeded), so after a run `git diff iosApp/libs/arti` shows whether
+# place only when the build succeeded), so after a run `git diff apps/iosApp/libs/arti` shows whether
 # the committed archives are the reproducible ones. With --any-xcode it writes a scratch
 # directory instead, since its bytes cannot be the committed ones.
 #
@@ -20,14 +20,14 @@
 #   ./verify-reproducible-ios.sh                   # both slices
 #   ./verify-reproducible-ios.sh --target=aarch64-apple-ios
 #   ./verify-reproducible-ios.sh --any-xcode       # another Xcode than IOS_XCODE_VERSION: checks
-#                                                  # reproducibility only, leaves iosApp/libs/arti
+#                                                  # reproducibility only, leaves apps/iosApp/libs/arti
 #
 # Exit 0 = reproducible, 1 = not (or the wrong Xcode).
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-LIBS="$PROJECT_ROOT/iosApp/libs/arti"
+LIBS="$PROJECT_ROOT/apps/iosApp/libs/arti"
 XCODE_PIN=$(tr -d '[:space:]' < "$SCRIPT_DIR/IOS_XCODE_VERSION")
 
 BUILD_ARGS=(--clean)
@@ -82,7 +82,7 @@ if [ "$ANY_XCODE" = true ]; then
     echo "### Build 1 of 2 (clean, this checkout, into a scratch dir: --any-xcode)…"
 else
     OUT1="$LIBS"
-    echo "### Build 1 of 2 (clean, this checkout, into iosApp/libs/arti)…"
+    echo "### Build 1 of 2 (clean, this checkout, into apps/iosApp/libs/arti)…"
 fi
 CARGO_HOME_ENV=()
 if [ -n "${CARGO_HOME:-}" ]; then CARGO_HOME_ENV=("CARGO_HOME=$CARGO_HOME"); fi
@@ -126,19 +126,19 @@ fi
 
 echo
 if [ "$ANY_XCODE" = true ]; then
-    echo "### --any-xcode: iosApp/libs/arti left as it is (another Xcode gives other bytes)."
+    echo "### --any-xcode: apps/iosApp/libs/arti left as it is (another Xcode gives other bytes)."
     exit 0
 fi
 echo "### vs. the committed archives:"
-if ! git -C "$PROJECT_ROOT" ls-files --error-unmatch iosApp/libs/arti/aarch64-apple-ios/libarti.a \
-    iosApp/libs/arti/aarch64-apple-ios-sim/libarti.a >/dev/null 2>&1; then
-    echo "⚠ No committed archives yet: git -C \"$PROJECT_ROOT\" add iosApp/libs/arti && git commit"
-elif git -C "$PROJECT_ROOT" diff --quiet -- iosApp/libs/arti; then
+if ! git -C "$PROJECT_ROOT" ls-files --error-unmatch apps/iosApp/libs/arti/aarch64-apple-ios/libarti.a \
+    apps/iosApp/libs/arti/aarch64-apple-ios-sim/libarti.a >/dev/null 2>&1; then
+    echo "⚠ No committed archives yet: git -C \"$PROJECT_ROOT\" add apps/iosApp/libs/arti && git commit"
+elif git -C "$PROJECT_ROOT" diff --quiet -- apps/iosApp/libs/arti; then
     echo "✓ The reproducible build matches what's committed (archives and BUILD_INFO)."
 else
-    git -C "$PROJECT_ROOT" diff --stat -- iosApp/libs/arti
+    git -C "$PROJECT_ROOT" diff --stat -- apps/iosApp/libs/arti
     echo "⚠ The reproducible build differs from what's committed."
     echo "  If src/, Cargo.*, a pin or build-arti-ios.sh changed, commit the rebuilt archives and"
     echo "  BUILD_INFO with that change:"
-    echo "      git -C \"$PROJECT_ROOT\" add iosApp/libs/arti && git commit"
+    echo "      git -C \"$PROJECT_ROOT\" add apps/iosApp/libs/arti && git commit"
 fi

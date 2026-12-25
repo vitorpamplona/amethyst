@@ -20,7 +20,7 @@ has to catch it.
 Repair with:
 
     python3 tools/strings-migrate/fix_escapes.py --no-unwrap-quotes \\
-        commonsUI/src/commonMain/composeResources
+        core/commonsUI/src/commonMain/composeResources
 
 `--no-unwrap-quotes` is mandatory on already-migrated files: escape conversion is
 idempotent, quote-unwrapping is not, and a second unwrap strips the real display
@@ -51,7 +51,7 @@ LAYOUT_WS = re.compile(r"[\r\n\t]")
 
 def find_violations(root: Path):
     found = defaultdict(lambda: defaultdict(int))
-    for path in sorted([*root.glob(CATALOG), *root.glob("feature/" + CATALOG)]):
+    for path in sorted([*root.glob(CATALOG), *root.glob("features/" + CATALOG)]):
         text = path.read_text(encoding="utf-8", errors="replace")
         for esc in ANDROID_ESCAPE.findall(text):
             found[path][f"\\{esc}"] += 1
@@ -95,7 +95,7 @@ def main() -> int:
     print(
         "\nRepair:\n"
         "  python3 tools/strings-migrate/fix_escapes.py --no-unwrap-quotes \\\n"
-        "      commonsUI/src/commonMain/composeResources\n"
+        "      core/commonsUI/src/commonMain/composeResources\n"
         "(--no-unwrap-quotes is mandatory on already-migrated files.)",
         file=out,
     )

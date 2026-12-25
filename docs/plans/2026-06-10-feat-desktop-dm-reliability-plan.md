@@ -21,7 +21,7 @@ Carried forward from brainstorm:
 - Bunker SEND latency shown as live progress (brainstorm Q3) — see Deepening §6
 - Tier-2 AUTH consent = inline chat-column banner `[Once] [Always] [Never]` (brainstorm Q5)
 - Self-copy wrap → remote DM relays only, not local relay (brainstorm Q7)
-- Desktop-first; Android inherits `commons/` changes (brainstorm Q8)
+- Desktop-first; Android inherits `core/commons/` changes (brainstorm Q8)
 
 ## Deepening Synthesis (2026-06-10)
 
@@ -29,14 +29,14 @@ Eleven parallel review passes (skills + reviewers) revealed substantial correcti
 
 ### Desktop-only scope (2026-06-10 amendment)
 
-**This plan ships desktop-only.** Android may incidentally benefit from `commons/` and `quartz/` changes (it shares those modules), but no Android-specific code changes, no Android UI work, no Android-side audits, no Android tests in acceptance. If a `commons/` change has Android-visible behavior change, that's a side effect — not a goal — and we don't gate this plan on Android validation.
+**This plan ships desktop-only.** Android may incidentally benefit from `core/commons/` and `quartz/` changes (it shares those modules), but no Android-specific code changes, no Android UI work, no Android-side audits, no Android tests in acceptance. If a `core/commons/` change has Android-visible behavior change, that's a side effect — not a goal — and we don't gate this plan on Android validation.
 
 **Removed from scope:**
 - ~~Android `AccountGiftWrapsEoseManager.kt:55-61` `since` fix~~ — defer to Android pass
 - ~~Android `Account.kt:1156-1167` security-fix audit~~ — same Android pass
 - "Android inherits" framing in acceptance criteria
 - Cross-platform `User.dmInboxRelays()` audit beyond desktop callers (still touch the commons helper; just don't validate Android consumers)
-- Splitting `RetryQueueCoordinator` into commons-interface + desktop-impl — desktop-only, single file in `desktopApp/`
+- Splitting `RetryQueueCoordinator` into commons-interface + desktop-impl — desktop-only, single file in `apps/desktopApp/`
 - Splitting `AccountAuthApprovals` for Android inheritance — keep desktop-side if simpler; if natural to put in commons it stays there but no Android UI ships
 
 ### Phase restructure (simplicity + scope)
@@ -65,12 +65,12 @@ Eleven parallel review passes (skills + reviewers) revealed substantial correcti
 
 | Subject | Plan says | Correct |
 |---|---|---|
-| Indexer-relay set | `commons/.../relayClient/dm/` | `commons/defaults/` |
+| Indexer-relay set | `core/commons/.../relayClient/dm/` | `core/commons/defaults/` |
 | `relayClient/dm/` package | `dm/` | `nip17Dm/` (match siblings) |
-| `AccountAuthApprovals` ViewModel | `commons/.../viewmodels/` | `commons/.../relayClient/auth/` (colocated with feature) |
-| `ConversationKeyCache` | `commons/.../service/cache/` (path doesn't exist) | `quartz/.../nip46RemoteSigner/cache/` |
-| `shouldAutoAuth` tier classifier | Quartz `RelayAuthenticator` | `commons/.../relayClient/auth/AuthApprovalPolicy.kt`; Quartz takes a `Set<RelayUrl>` of pre-approved relays via existing `signWithAllLoggedInUsers` lambda seam |
-| `RetryQueueCoordinator` | `desktopApp/...` only | Split: `commons/.../service/RetryQueueCoordinator` (interface + no-op default for Android) + `desktopApp/.../SqliteRetryQueueCoordinator` (impl) |
+| `AccountAuthApprovals` ViewModel | `core/commons/.../viewmodels/` | `core/commons/.../relayClient/auth/` (colocated with feature) |
+| `ConversationKeyCache` | `core/commons/.../service/cache/` (path doesn't exist) | `quartz/.../nip46RemoteSigner/cache/` |
+| `shouldAutoAuth` tier classifier | Quartz `RelayAuthenticator` | `core/commons/.../relayClient/auth/AuthApprovalPolicy.kt`; Quartz takes a `Set<RelayUrl>` of pre-approved relays via existing `signWithAllLoggedInUsers` lambda seam |
+| `RetryQueueCoordinator` | `apps/desktopApp/...` only | Split: `core/commons/.../service/RetryQueueCoordinator` (interface + no-op default for Android) + `apps/desktopApp/.../SqliteRetryQueueCoordinator` (impl) |
 | AUTH state shape | `MutableStateFlow<Map<RelayUrl, RelayAuthStatus>>` (status is a mutable holder — won't emit on inner change) | `MutableStateFlow<PersistentMap<NormalizedRelayUrl, RelayAuthSnapshot>>` (immutable snapshot, identity changes on update) |
 | `authCompleted` event | New `SharedFlow`/`Channel` | Derive from `authStatusFlow.scan` transitions; no new primitive needed |
 | Path key | `pubkey8` (8-hex prefix, collision risk) | Full 64-hex pubkey; one-time rename migration |
@@ -133,7 +133,7 @@ CREATE INDEX retry_queue_due ON retry_queue(account_pubkey, next_attempt_at) WHE
 
 **NIP-17 protocol corrections:**
 
-- `User.dmInboxRelays()` at `commons/.../model/User.kt:115` **silently falls back to `inboxRelays()` (NIP-65 read marker)** when kind:10050 missing. This is the FIRST silent leak layer (before `DesktopIAccount.connectedRelays` fallback). Cross-platform bug. Fix: add `dmInboxRelaysStrict()` returning null on missing; audit all 4 callers. **Android `Account.kt:1156-1167` has the same fallback bug** — security fix applies cross-platform, NOT desktop-only.
+- `User.dmInboxRelays()` at `core/commons/.../model/User.kt:115` **silently falls back to `inboxRelays()` (NIP-65 read marker)** when kind:10050 missing. This is the FIRST silent leak layer (before `DesktopIAccount.connectedRelays` fallback). Cross-platform bug. Fix: add `dmInboxRelaysStrict()` returning null on missing; audit all 4 callers. **Android `Account.kt:1156-1167` has the same fallback bug** — security fix applies cross-platform, NOT desktop-only.
 - `RecipientRelayFetcher.fetchRelayLists` returns kind:10050 + 10051 + 10002. `DmInboxRelayResolver` must use **`lists.dmInbox` only**, NOT `dmInboxOrFallback` (which falls through to NIP-65 read).
 - Shared `rumor.created_at` applies to rumor (kind 14) ONLY; seal (13) and wrap (1059) `created_at` MUST stay independently randomized per NIP-17 §"randomized up to 2 days back."
 - Drop `purplepag.es` from indexer set (not authoritative for kind:10050); add `purplerelay.com`. Curated set: `relay.nos.social`, `relay.damus.io`, `nos.lol`, `relay.nostr.band`, `purplerelay.com`.
@@ -193,7 +193,7 @@ Phase 6 — NIP-46 batch RPC (spec + impl)     — Track B (parallel)
 
 ### Architecture
 
-The bulk of the change lives in `quartz/.../nip01Core/relay/client/` (publish path, AUTH state) and `commons/.../relayClient/` (filter assemblers, subscriptions). UI hooks are in `desktopApp/` (window focus listener, AUTH banner, bubble delivery indicator). Persistence lands in `desktopApp/.../desktop/relay/LocalRelayStore.kt` (existing SQLite, add tables).
+The bulk of the change lives in `quartz/.../nip01Core/relay/client/` (publish path, AUTH state) and `core/commons/.../relayClient/` (filter assemblers, subscriptions). UI hooks are in `apps/desktopApp/` (window focus listener, AUTH banner, bubble delivery indicator). Persistence lands in `apps/desktopApp/.../desktop/relay/LocalRelayStore.kt` (existing SQLite, add tables).
 
 **Key reusable existing infrastructure** (survey-discovered):
 - `RelayAuthenticator.kt` already calls `syncFilters` on AUTH success — re-publishes pending outbox + re-sends REQs. The path exists; we extend it.
@@ -201,7 +201,7 @@ The bulk of the change lives in `quartz/.../nip01Core/relay/client/` (publish pa
 - `LocalRelayStore` (`~/.amethyst/accounts/<pubkey8>/events.db`) + `BasicBundledInsert` (250ms batching) — host the retry queue table.
 - `SigningState` pattern (shipped 2026-03-20) — reuse for bunker SEND progress UI.
 - `RelayInsertConfirmationCollector` — pattern for per-OK aggregation; lift into a per-message delivery `StateFlow`.
-- `geode/.../KtorRelayTest.kt:208,254` — mock Ktor relay with real `auth-required:` round-trip support. Reusable test infra.
+- `apps/geode/.../KtorRelayTest.kt:208,254` — mock Ktor relay with real `auth-required:` round-trip support. Reusable test infra.
 
 ### Phase 1 — Receive resilience (R1)
 
@@ -209,14 +209,14 @@ The bulk of the change lives in `quartz/.../nip01Core/relay/client/` (publish pa
 
 **Scope:**
 - Verify desktop kind:1059 sub does not pass `since` (already true — `DesktopRelaySubscriptionsCoordinator.kt:345` passes nothing → `FilterDMs.giftWrapsToMe(userPubKeyHex)` default `since=null`).
-- Fix Android: `amethyst/.../AccountGiftWrapsEoseManager.kt:55-61` currently passes `since?.get(relay)?.time`. Replace with `since=null` (or relax to a wide window — e.g. `since - 30 days` for users that want bounded backfill).
+- Fix Android: `apps/amethyst/.../AccountGiftWrapsEoseManager.kt:55-61` currently passes `since?.get(relay)?.time`. Replace with `since=null` (or relax to a wide window — e.g. `since - 30 days` for users that want bounded backfill).
 - Document the invariant in code: add a KDoc on `FilterDMs.giftWrapsToMe` explaining that seal timestamps are randomized up to 2 days back per NIP-17, so `since` is unsafe.
 - **Belt-and-braces**: change `FilterDMs.giftWrapsToMe` signature to drop the `since` parameter entirely. Forces all callers to be explicit.
 
 **Files:**
-- `desktopApp/.../desktop/subscriptions/FilterDMs.kt:125-133` — remove `since` param
-- `amethyst/.../service/relayClient/reqCommand/account/nip59GiftWraps/AccountGiftWrapsEoseManager.kt:55-61` — drop `since` arg
-- `commons/.../relayClient/nip17Dm/FilterGiftWrapsToPubkey.kt:31-49` — same
+- `apps/desktopApp/.../desktop/subscriptions/FilterDMs.kt:125-133` — remove `since` param
+- `apps/amethyst/.../service/relayClient/reqCommand/account/nip59GiftWraps/AccountGiftWrapsEoseManager.kt:55-61` — drop `since` arg
+- `core/commons/.../relayClient/nip17Dm/FilterGiftWrapsToPubkey.kt:31-49` — same
 
 **Acceptance:**
 - [ ] `FilterDMs.giftWrapsToMe` has no `since` parameter
@@ -248,23 +248,23 @@ The bulk of the change lives in `quartz/.../nip01Core/relay/client/` (publish pa
 
 5. **Re-subscribe to kind:1059 on `authCompleted`** (R3):
    - Wire `RelayAuthenticator.checkAuthResults` to emit `authCompleted(relayUrl)` after a successful AUTH-OK.
-   - The desktop `DesktopRelaySubscriptionsCoordinator` already calls `syncFilters` indirectly via outbox sync. Verify the kind:1059 REQ is re-sent on that relay specifically. Add an integration test using `geode/KtorRelayTest.kt` pattern: client connects → relay sends `AUTH challenge` → client sends `AUTH event` → relay OKs → relay sends gift wrap → client receives it.
+   - The desktop `DesktopRelaySubscriptionsCoordinator` already calls `syncFilters` indirectly via outbox sync. Verify the kind:1059 REQ is re-sent on that relay specifically. Add an integration test using `apps/geode/KtorRelayTest.kt` pattern: client connects → relay sends `AUTH challenge` → client sends `AUTH event` → relay OKs → relay sends gift wrap → client receives it.
 
 6. **Proactive re-AUTH on window focus** (R6 desktop-only):
-   - Register `WindowFocusListener` on the `ComposeWindow` in `desktopApp/.../Main.kt:316`.
+   - Register `WindowFocusListener` on the `ComposeWindow` in `apps/desktopApp/.../Main.kt:316`.
    - On `windowGainedFocus`, push to `MutableStateFlow<Boolean>(focused)`.
-   - A coordinator (e.g. `DesktopFocusReAuthCoordinator` under `desktopApp/.../desktop/coordinators/`) collects this flow; on `false → true` transition, calls `relayManager.client.reconnect(true)` (forces reconnect of dead sockets) AND for each AUTHENTICATED relay older than 5 min, triggers a no-op AUTH challenge (subscribe to a benign `kind:0` filter on that relay — relays re-issue AUTH challenges on subsequent REQs).
+   - A coordinator (e.g. `DesktopFocusReAuthCoordinator` under `apps/desktopApp/.../desktop/coordinators/`) collects this flow; on `false → true` transition, calls `relayManager.client.reconnect(true)` (forces reconnect of dead sockets) AND for each AUTHENTICATED relay older than 5 min, triggers a no-op AUTH challenge (subscribe to a benign `kind:0` filter on that relay — relays re-issue AUTH challenges on subsequent REQs).
 
 **Files (touch list):**
 - `quartz/.../nip01Core/relay/client/pool/PoolEventOutboxState.kt` — `newResponse` skip `auth-required:` from try budget
 - `quartz/.../nip01Core/relay/client/auth/RelayAuthenticator.kt` — convert cache to StateFlow, add `authCompleted` event, add `shouldAutoAuth` tier logic
 - `quartz/.../nip01Core/relay/client/auth/RelayAuthStatus.kt` — extend with `lastAuthSuccessAt`
-- `desktopApp/.../desktop/relay/LocalRelayStore.kt` — new `auth_approvals` table + helpers
-- `desktopApp/.../desktop/Main.kt` — wire `WindowFocusListener`
-- `desktopApp/.../desktop/coordinators/DesktopFocusReAuthCoordinator.kt` — new file
-- `desktopApp/.../ui/chats/ChatPane.kt` — inline AUTH banner
-- `commons/.../viewmodels/AccountAuthApprovals.kt` — new ViewModel (commons, so Android inherits later)
-- `desktopApp/.../desktop/model/DesktopIAccount.kt:179-208` — call `relayPool.markDmDeliveryTarget(url)` before publish
+- `apps/desktopApp/.../desktop/relay/LocalRelayStore.kt` — new `auth_approvals` table + helpers
+- `apps/desktopApp/.../desktop/Main.kt` — wire `WindowFocusListener`
+- `apps/desktopApp/.../desktop/coordinators/DesktopFocusReAuthCoordinator.kt` — new file
+- `apps/desktopApp/.../ui/chats/ChatPane.kt` — inline AUTH banner
+- `core/commons/.../viewmodels/AccountAuthApprovals.kt` — new ViewModel (commons, so Android inherits later)
+- `apps/desktopApp/.../desktop/model/DesktopIAccount.kt:179-208` — call `relayPool.markDmDeliveryTarget(url)` before publish
 
 **Acceptance:**
 - [ ] Test: mock relay returns `auth-required:` → client signs AUTH → publishes → message accepted on retry. Outbox tries counter not incremented by `auth-required:`.
@@ -302,7 +302,7 @@ The bulk of the change lives in `quartz/.../nip01Core/relay/client/` (publish pa
      );
      CREATE INDEX retry_queue_next_attempt ON retry_queue(next_attempt_at);
      ```
-   - `RetryQueueCoordinator` (new, `desktopApp/.../desktop/relay/RetryQueueCoordinator.kt`): on app start, scan retry_queue for `next_attempt_at < now`; for each, attempt `client.publish(event, listOf(relayUrl))`. On OK → delete row. On AUTH-required → wait for AUTH (Phase 2's flow already handles). On other rejection → exp-backoff `next_attempt_at = now + min(30s, 2^attempt seconds)`, `attempt++`. On `attempt >= max_attempts` → delete row, surface to UI as permanent failure.
+   - `RetryQueueCoordinator` (new, `apps/desktopApp/.../desktop/relay/RetryQueueCoordinator.kt`): on app start, scan retry_queue for `next_attempt_at < now`; for each, attempt `client.publish(event, listOf(relayUrl))`. On OK → delete row. On AUTH-required → wait for AUTH (Phase 2's flow already handles). On other rejection → exp-backoff `next_attempt_at = now + min(30s, 2^attempt seconds)`, `attempt++`. On `attempt >= max_attempts` → delete row, surface to UI as permanent failure.
    - Enqueue path: `DesktopIAccount.sendNip17PrivateMessage` calls `retryQueue.enqueue(wrap, relays)` BEFORE `client.publish` so we don't lose anything if the app dies between send and confirmation.
    - On OK from publish path → `retryQueue.confirm(wrapId, relayUrl)`.
 
@@ -314,12 +314,12 @@ The bulk of the change lives in `quartz/.../nip01Core/relay/client/` (publish pa
 
 **Files:**
 - `quartz/.../accessories/RelayInsertConfirmationCollector.kt` — add `collectByRumor`
-- `commons/.../viewmodels/DmConversationViewModel.kt` — expose `messageBubbleState(rumorId)`
-- `desktopApp/.../desktop/relay/LocalRelayStore.kt` — `retry_queue` table + DAO methods
-- `desktopApp/.../desktop/relay/RetryQueueCoordinator.kt` — new
-- `desktopApp/.../desktop/model/DesktopIAccount.kt` — enqueue → publish → confirm pattern, signing-state emission
-- `desktopApp/.../ui/chats/ChatMessageBubble.kt` — render delivery indicators
-- `desktopApp/.../ui/chats/MessageComposer.kt` — bunker progress
+- `core/commons/.../viewmodels/DmConversationViewModel.kt` — expose `messageBubbleState(rumorId)`
+- `apps/desktopApp/.../desktop/relay/LocalRelayStore.kt` — `retry_queue` table + DAO methods
+- `apps/desktopApp/.../desktop/relay/RetryQueueCoordinator.kt` — new
+- `apps/desktopApp/.../desktop/model/DesktopIAccount.kt` — enqueue → publish → confirm pattern, signing-state emission
+- `apps/desktopApp/.../ui/chats/ChatMessageBubble.kt` — render delivery indicators
+- `apps/desktopApp/.../ui/chats/MessageComposer.kt` — bunker progress
 
 **Acceptance:**
 - [ ] Send DM, kill app mid-publish (during bunker sign). Restart → retry queue drains → message lands.
@@ -346,7 +346,7 @@ The bulk of the change lives in `quartz/.../nip01Core/relay/client/` (publish pa
    - The "[Enter manually]" path is a one-shot dialog with relay-URL chips; user-entered relays are NOT persisted to recipient's 10050 (we don't publish on their behalf), only used for this send.
 
 3. **Indexer-relay set** (open question Q2 in brainstorm — decided here):
-   - Hardcoded curated list in `commons/.../relayClient/dm/DefaultIndexerRelays.kt`:
+   - Hardcoded curated list in `core/commons/.../relayClient/dm/DefaultIndexerRelays.kt`:
      - `wss://purplepag.es`
      - `wss://relay.nos.social`
      - `wss://relay.damus.io`
@@ -359,12 +359,12 @@ The bulk of the change lives in `quartz/.../nip01Core/relay/client/` (publish pa
    - "Primary" = first relay from `resolveDmInboxRelays(recipient)` result. Empty string if unknown.
 
 **Files:**
-- `commons/.../relayClient/dm/DmInboxRelayResolver.kt` — new
-- `commons/.../relayClient/dm/DefaultIndexerRelays.kt` — new
-- `desktopApp/.../desktop/model/DesktopIAccount.kt:179-261` — three send methods updated
-- `desktopApp/.../ui/chats/DmInboxRelayMissingDialog.kt` — new
+- `core/commons/.../relayClient/dm/DmInboxRelayResolver.kt` — new
+- `core/commons/.../relayClient/dm/DefaultIndexerRelays.kt` — new
+- `apps/desktopApp/.../desktop/model/DesktopIAccount.kt:179-261` — three send methods updated
+- `apps/desktopApp/.../ui/chats/DmInboxRelayMissingDialog.kt` — new
 - `quartz/.../nip17Dm/NIP17Factory.kt` — relay hint on `p` tag
-- `desktopApp/.../ui/settings/DmSettingsScreen.kt` — new (indexer-relay config)
+- `apps/desktopApp/.../ui/settings/DmSettingsScreen.kt` — new (indexer-relay config)
 
 **Acceptance:**
 - [ ] Recipient has no kind:10050 in our cache and indexers return nothing → user sees "Enter manually" dialog. No silent send to non-inbox relays.
@@ -395,9 +395,9 @@ The bulk of the change lives in `quartz/.../nip01Core/relay/client/` (publish pa
 
 **Files:**
 - `quartz/.../nip17Dm/NIP17Factory.kt:43-78` — shared rumor created_at
-- `desktopApp/.../desktop/model/DesktopIAccount.kt` — add self-copy in three send methods
-- `commons/.../service/LocalCache.kt` (or `desktopApp/.../desktop/cache/DesktopLocalCache.kt`) — pre-mark seenGiftWraps if not already supported
-- Tests in `desktopApp/.../jvmTest/` and `quartz/.../commonTest/`
+- `apps/desktopApp/.../desktop/model/DesktopIAccount.kt` — add self-copy in three send methods
+- `core/commons/.../service/LocalCache.kt` (or `apps/desktopApp/.../desktop/cache/DesktopLocalCache.kt`) — pre-mark seenGiftWraps if not already supported
+- Tests in `apps/desktopApp/.../jvmTest/` and `quartz/.../commonTest/`
 
 **Acceptance:**
 - [ ] Group DM to 4 recipients: all seals share one rumor.id. Reaction event targeting that rumor.id by recipient #2 is correctly received by sender and other recipients.
@@ -440,8 +440,8 @@ The bulk of the change lives in `quartz/.../nip01Core/relay/client/` (publish pa
 - `quartz/.../nip46RemoteSigner/dto/` — new request/response DTOs
 - `quartz/.../nip46RemoteSigner/signer/NostrSignerRemote.kt` — expose batch path
 - `quartz/.../nip17Dm/NIP17Factory.kt` — switch to batch path when signer is remote and capability available
-- `quartz/.../nip17Dm/Nip17Receiver.kt` or wherever wraps are decrypted (likely under `commons/.../service/`) — batch-decrypt path
-- `commons/.../service/cache/ConversationKeyCache.kt` — new LRU
+- `quartz/.../nip17Dm/Nip17Receiver.kt` or wherever wraps are decrypted (likely under `core/commons/.../service/`) — batch-decrypt path
+- `core/commons/.../service/cache/ConversationKeyCache.kt` — new LRU
 - `quartz/.../commonTest/.../GetConversationKeysTest.kt` — round-trip test with mock bunker
 
 **Acceptance (gated on spec PR being open at least; impl can land behind capability flag):**
@@ -530,8 +530,8 @@ RelayConnection.onIncomingMessage(EventMessage(kind=1059))
 | Surface | Effect |
 |---|---|
 | Desktop NIP-17 send | full plan |
-| Android NIP-17 send | inherits all `commons/` + `quartz/` changes. Android-specific UI (AUTH banner) NOT in this plan — separate Android pass. Android keeps current AUTH-prompt-less behavior until then; the underlying classifier still works (silent drops for tier-3, auto for tier-1, **silent drop for tier-2** — Android users with bunker won't see banner; safer than current). |
-| CLI (`amy`) | `commons/` changes apply. CLI doesn't render banners. Tier-2 AUTH approvals via a config file (out of scope, file follow-up). |
+| Android NIP-17 send | inherits all `core/commons/` + `quartz/` changes. Android-specific UI (AUTH banner) NOT in this plan — separate Android pass. Android keeps current AUTH-prompt-less behavior until then; the underlying classifier still works (silent drops for tier-3, auto for tier-1, **silent drop for tier-2** — Android users with bunker won't see banner; safer than current). |
+| CLI (`amy`) | `core/commons/` changes apply. CLI doesn't render banners. Tier-2 AUTH approvals via a config file (out of scope, file follow-up). |
 | Marmot/MLS DMs | unaffected (separate event kinds + path) |
 | NIP-04 legacy DMs | unaffected (no AUTH retry, no retry queue — legacy path stays as-is per brainstorm Q1) |
 
@@ -567,7 +567,7 @@ RelayConnection.onIncomingMessage(EventMessage(kind=1059))
 
 - [ ] All new code passes `./gradlew spotlessApply` + `./gradlew test`.
 - [ ] Integration test count: ≥1 per phase, ≥7 total.
-- [ ] Mock relay infra (`geode/.../KtorRelayTest.kt` pattern) reused where possible; new mock-bunker for Phase 6.
+- [ ] Mock relay infra (`apps/geode/.../KtorRelayTest.kt` pattern) reused where possible; new mock-bunker for Phase 6.
 - [ ] No new uses of `runBlocking` in publish path.
 - [ ] Code-review pass with `compose-expert`, `relay-client`, `auth-signers`, `nostr-expert` skills before merge per phase.
 
@@ -600,7 +600,7 @@ RelayConnection.onIncomingMessage(EventMessage(kind=1059))
 | Window-focus listener leaks on close | L | L | Standard `addWindowFocusListener` / `removeWindowFocusListener` pairing; unit-test via headless ComposeWindow. |
 | Conversation-key cache (Phase 6) leaks across account switch | L | High (cross-account decryption) | Wipe `ConversationKeyCache` in `AccountStateHolder.onAccountChanged`. Unit test. |
 | Persistent AUTH approvals get out of sync with relay's actual AUTH state | L | L | TTL of 30 days on `auth_approvals.expires_at`; re-prompt after expiry. |
-| Android inheriting `commons/` changes regresses Android DM screens | M | M | Run full Android test suite after each phase; manual smoke test on Android emulator before merge. |
+| Android inheriting `core/commons/` changes regresses Android DM screens | M | M | Run full Android test suite after each phase; manual smoke test on Android emulator before merge. |
 | Spec change in NIP-46 mid-implementation | M | M | Capability negotiation isolates Amethyst from spec churn; fallback path always works. |
 
 ## Resource Requirements
@@ -620,9 +620,9 @@ RelayConnection.onIncomingMessage(EventMessage(kind=1059))
 
 ## Documentation Plan
 
-- Update `desktopApp/.../README.md` (if any) with new DM reliability features.
+- Update `apps/desktopApp/.../README.md` (if any) with new DM reliability features.
 - Update `MEMORY.md` summary at end of work.
-- Add `commons/ARCHITECTURE.md` entries for `DmInboxRelayResolver` and `RetryQueueCoordinator`.
+- Add `core/commons/ARCHITECTURE.md` entries for `DmInboxRelayResolver` and `RetryQueueCoordinator`.
 - KDoc on new public surfaces: `RelayAuthenticator.authCompleted`, `DesktopIAccount.messageBubbleState`, `RemoteSignerManager.getConversationKeys`.
 - Release-notes entries per phase (`docs/release-notes/`?). User-facing: "DMs now show per-relay delivery status", "AUTH-walled relays handled automatically", "Bunker users can open large inboxes much faster".
 
@@ -637,10 +637,10 @@ RelayConnection.onIncomingMessage(EventMessage(kind=1059))
 
 | Concern | File:line |
 |---|---|
-| Desktop kind:1059 sub site | `desktopApp/.../subscriptions/DesktopRelaySubscriptionsCoordinator.kt:338-349` |
-| Android kind:1059 sub site (needs fix) | `amethyst/.../AccountGiftWrapsEoseManager.kt:55-61` |
-| Filter assembler (commons) | `commons/.../relayClient/nip17Dm/FilterGiftWrapsToPubkey.kt:31-49` |
-| Filter assembler (desktop) | `desktopApp/.../subscriptions/FilterDMs.kt:125-133` |
+| Desktop kind:1059 sub site | `apps/desktopApp/.../subscriptions/DesktopRelaySubscriptionsCoordinator.kt:338-349` |
+| Android kind:1059 sub site (needs fix) | `apps/amethyst/.../AccountGiftWrapsEoseManager.kt:55-61` |
+| Filter assembler (commons) | `core/commons/.../relayClient/nip17Dm/FilterGiftWrapsToPubkey.kt:31-49` |
+| Filter assembler (desktop) | `apps/desktopApp/.../subscriptions/FilterDMs.kt:125-133` |
 | Publish path entry | `quartz/.../nip01Core/relay/client/NostrClient.kt:233-245` |
 | Per-event outbox | `quartz/.../nip01Core/relay/client/pool/PoolEventOutboxState.kt:64-108` |
 | AUTH state cache | `quartz/.../nip01Core/relay/client/auth/RelayAuthenticator.kt:57-104` |
@@ -648,18 +648,18 @@ RelayConnection.onIncomingMessage(EventMessage(kind=1059))
 | Bunker signer manager | `quartz/.../nip46RemoteSigner/signer/RemoteSignerManager.kt:44-102` |
 | NIP-17 factory | `quartz/.../nip17Dm/NIP17Factory.kt:43-78` |
 | Recipient-relay fetcher | `quartz/.../marmot/RecipientRelayFetcher.kt:38-114` |
-| Desktop send path (security bug) | `desktopApp/.../model/DesktopIAccount.kt:179-261` |
-| DmSendTracker (to replace) | `desktopApp/.../ui/chats/DmSendTracker.kt:32-86` |
-| Window state on desktop | `desktopApp/.../Main.kt:250-316` |
-| LocalRelayStore (retry queue host) | `desktopApp/.../desktop/relay/LocalRelayStore.kt` |
-| Mock-relay AUTH test infra | `geode/.../KtorRelayTest.kt:208,254` |
+| Desktop send path (security bug) | `apps/desktopApp/.../model/DesktopIAccount.kt:179-261` |
+| DmSendTracker (to replace) | `apps/desktopApp/.../ui/chats/DmSendTracker.kt:32-86` |
+| Window state on desktop | `apps/desktopApp/.../Main.kt:250-316` |
+| LocalRelayStore (retry queue host) | `apps/desktopApp/.../desktop/relay/LocalRelayStore.kt` |
+| Mock-relay AUTH test infra | `apps/geode/.../KtorRelayTest.kt:208,254` |
 | Server-side AUTH test | `quartz/.../commonTest/.../nip01Core/relay/server/NostrServerAuthTest.kt` |
 
 ### Related prior plans (carry constraints / reuse infra)
 
-- **2026-04-20 Relay Power Tools** — shipped "block DM fallback to all relays" decision (Phase 4 enforces). `desktopApp/.../docs/plans/2026-04-20-feat-relay-power-tools-plan.md`.
+- **2026-04-20 Relay Power Tools** — shipped "block DM fallback to all relays" decision (Phase 4 enforces). `apps/desktopApp/.../docs/plans/2026-04-20-feat-relay-power-tools-plan.md`.
 - **2026-05-04 Bunker Timeouts & Decryption** — shipped DecryptCache poisoning fix. Retry queue (Phase 3) inherits the lesson: persist request state across timeouts. `docs/plans/2026-05-04-fix-bunker-timeouts-and-decryption-plan.md`.
-- **2026-05-09 Embedded Local Relay** — shipped `LocalRelayStore` SQLite + `BasicBundledInsert`. Phase 3 retry queue uses the same store. `desktopApp/plans/2026-05-09-embedded-local-relay-plan.md`.
+- **2026-05-09 Embedded Local Relay** — shipped `LocalRelayStore` SQLite + `BasicBundledInsert`. Phase 3 retry queue uses the same store. `apps/desktopApp/plans/2026-05-09-embedded-local-relay-plan.md`.
 - **2026-03-20 Remote Signer Loading & Error UX** — shipped `SigningState` pattern. Phase 3 bunker progress UI reuses. `docs/plans/2026-03-20-feat-remote-signer-loading-error-ux-plan.md`.
 
 ### External references

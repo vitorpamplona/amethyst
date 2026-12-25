@@ -30,7 +30,7 @@ A cache-centric data architecture for Amethyst Desktop that mirrors Android Amet
 **Mirror Android Amethyst's cache-centric design** rather than inventing a new repository pattern:
 
 1. **Proven pattern** — Android Amethyst handles millions of events this way
-2. **Shared code** — `FeedFilter`, `FeedViewModel`, `FeedContentState` already exist in `commons/`
+2. **Shared code** — `FeedFilter`, `FeedViewModel`, `FeedContentState` already exist in `core/commons/`
 3. **Future merge safety** — staying aligned with upstream means less divergence
 4. **Natural fit** — `DesktopLocalCache` already implements `ICacheProvider` and `ICacheEventStream`
 
@@ -128,13 +128,13 @@ Relays → DesktopLocalCache (stores ALL events) → DesktopCacheEventStream
 
 | Component | Location | Status |
 |-----------|----------|--------|
-| `ICacheProvider` | `commons/model/cache/ICacheProvider.kt` | ✅ Already implemented by DesktopLocalCache |
-| `ICacheEventStream` | `commons/model/cache/ICacheEventStream.kt` | ✅ Already implemented by DesktopCacheEventStream |
-| `FeedFilter<T>` | `commons/ui/feeds/FeedFilter.kt` | ✅ Ready to subclass |
-| `AdditiveFeedFilter<T>` | `commons/ui/feeds/AdditiveFeedFilter.kt` | ✅ Optimized for incremental updates |
-| `FeedViewModel` | `commons/viewmodels/FeedViewModel.kt` | ⚠️ May need adaptation for desktop lifecycle |
-| `FeedContentState` | `commons/ui/feeds/FeedContentState.kt` | ✅ Ready to use |
-| `User` / `Note` models | `commons/model/` | ✅ Already used by DesktopLocalCache |
+| `ICacheProvider` | `core/commons/model/cache/ICacheProvider.kt` | ✅ Already implemented by DesktopLocalCache |
+| `ICacheEventStream` | `core/commons/model/cache/ICacheEventStream.kt` | ✅ Already implemented by DesktopCacheEventStream |
+| `FeedFilter<T>` | `core/commons/ui/feeds/FeedFilter.kt` | ✅ Ready to subclass |
+| `AdditiveFeedFilter<T>` | `core/commons/ui/feeds/AdditiveFeedFilter.kt` | ✅ Optimized for incremental updates |
+| `FeedViewModel` | `core/commons/viewmodels/FeedViewModel.kt` | ⚠️ May need adaptation for desktop lifecycle |
+| `FeedContentState` | `core/commons/ui/feeds/FeedContentState.kt` | ✅ Ready to use |
+| `User` / `Note` models | `core/commons/model/` | ✅ Already used by DesktopLocalCache |
 
 ## Resolved Questions
 

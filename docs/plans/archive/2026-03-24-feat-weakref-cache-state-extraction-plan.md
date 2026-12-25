@@ -18,7 +18,7 @@ origin: docs/brainstorms/2026-03-24-weakref-cache-architecture-brainstorm.md
 **Agents used:** kotlin-expert, kotlin-multiplatform, kotlin-coroutines, gradle-expert, architecture-strategist, performance-oracle, code-simplicity-reviewer, pattern-recognition-specialist
 
 ### Key Improvements from Deepening
-1. **Source set correction:** `commons/jvmAndroid` not `jvmMain` — both KMP + Gradle agents confirmed
+1. **Source set correction:** `core/commons/jvmAndroid` not `jvmMain` — both KMP + Gradle agents confirmed
 2. **Massive simplification:** Extract 5 State classes now (not 22) — only what Desktop needs today
 3. **Per-feature repositories** instead of single `IAccountSettings` — matches existing commons pattern (`EphemeralChatRepository`, `PublicChatListRepository`)
 4. **Fix ICacheProvider `Any?` returns directly** — `User`/`Note` already in commons, no new methods needed
@@ -37,7 +37,7 @@ origin: docs/brainstorms/2026-03-24-weakref-cache-architecture-brainstorm.md
 
 ## Overview
 
-Replace `BoundedLargeCache` (strong refs, 50k cap, arbitrary eviction) with Android's `LargeSoftCache` (WeakReference-based, GC-driven). Extract 5 critical note-pinning State classes from `amethyst/` to `commons/` so Desktop gets the same retention logic. All in existing PR #1905 on branch `feat/desktop-cache-v2`.
+Replace `BoundedLargeCache` (strong refs, 50k cap, arbitrary eviction) with Android's `LargeSoftCache` (WeakReference-based, GC-driven). Extract 5 critical note-pinning State classes from `apps/amethyst/` to `core/commons/` so Desktop gets the same retention logic. All in existing PR #1905 on branch `feat/desktop-cache-v2`.
 
 (see brainstorm: `docs/brainstorms/2026-03-24-weakref-cache-architecture-brainstorm.md`)
 
@@ -51,8 +51,8 @@ Desktop's `DesktopIAccount` has **zero State objects** — it stubs everything. 
 
 Two-phase approach (simplified from original 4 phases):
 
-1. **Phase 1: Cache swap** — Move `LargeSoftCache` to `commons/jvmAndroid`, fix `ICacheProvider` types, replace `BoundedLargeCache`, add cleanup loop
-2. **Phase 2: Pin critical notes** — Extract 5 State classes to `commons/commonMain`, wire in `DesktopIAccount`
+1. **Phase 1: Cache swap** — Move `LargeSoftCache` to `core/commons/jvmAndroid`, fix `ICacheProvider` types, replace `BoundedLargeCache`, add cleanup loop
+2. **Phase 2: Pin critical notes** — Extract 5 State classes to `core/commons/commonMain`, wire in `DesktopIAccount`
 
 Remaining 17 State classes extracted incrementally as Desktop builds features that need them.
 
@@ -63,7 +63,7 @@ Remaining 17 State classes extracted incrementally as Desktop builds features th
 ```
 ┌──────────────────────────────────────────────────────┐
 │              LargeSoftCache<K, WeakRef<V>>            │
-│              (commons/jvmAndroid/ — shared)           │
+│              (core/commons/jvmAndroid/ — shared)           │
 │                                                      │
 │  notes: LargeSoftCache<HexKey, Note>                 │
 │  users: LargeSoftCache<HexKey, User>                 │
@@ -81,7 +81,7 @@ Remaining 17 State classes extracted incrementally as Desktop builds features th
     └───────────────────┬───────────────────┘
                         │ strong refs (pinning)
     ┌───────────────────▼───────────────────┐
-    │      State Classes (commons/)          │
+    │      State Classes (core/commons/)          │
     │  (hold strong refs to important notes) │
     │                                        │
     │  BookmarkListState → bookmarkList note │
@@ -106,9 +106,9 @@ Remaining 17 State classes extracted incrementally as Desktop builds features th
 
 ##### 1a. Fix ICacheProvider return types (prerequisite)
 
-**File:** `commons/src/commonMain/kotlin/.../model/cache/ICacheProvider.kt`
+**File:** `core/commons/src/commonMain/kotlin/.../model/cache/ICacheProvider.kt`
 
-`User`, `Note`, `AddressableNote` all live in `commons/commonMain/` already. The `Any?` returns are a legacy artifact. Change directly:
+`User`, `Note`, `AddressableNote` all live in `core/commons/commonMain/` already. The `Any?` returns are a legacy artifact. Change directly:
 
 ```kotlin
 interface ICacheProvider {
@@ -130,12 +130,12 @@ Callers that currently cast `as? User` just drop the cast. No breakage.
 
 **Research Insight (kotlin-expert):** `User`/`Note` are already in commons — the `Any?` returns were from an earlier extraction. Safe to fix now.
 
-##### 1b. Move LargeSoftCache to commons/jvmAndroid
+##### 1b. Move LargeSoftCache to core/commons/jvmAndroid
 
-**From:** `amethyst/src/main/java/.../model/LargeSoftCache.kt`
-**To:** `commons/src/jvmAndroid/kotlin/.../model/cache/LargeSoftCache.kt`
+**From:** `apps/amethyst/src/main/java/.../model/LargeSoftCache.kt`
+**To:** `core/commons/src/jvmAndroid/kotlin/.../model/cache/LargeSoftCache.kt`
 
-**Research Insight (KMP + Gradle agents):** Must be `jvmAndroid`, NOT `jvmMain`. The `jvmAndroid` source set in commons already exists (line 85-90 of `commons/build.gradle.kts`). Both `jvmMain` and `androidMain` depend on it. Zero Gradle changes needed. `CacheOperations` from `quartz/jvmAndroid` is visible transitively.
+**Research Insight (KMP + Gradle agents):** Must be `jvmAndroid`, NOT `jvmMain`. The `jvmAndroid` source set in commons already exists (line 85-90 of `core/commons/build.gradle.kts`). Both `jvmMain` and `androidMain` depend on it. Zero Gradle changes needed. `CacheOperations` from `quartz/jvmAndroid` is visible transitively.
 
 **Changes:**
 - Move file, update package to `com.vitorpamplona.amethyst.commons.model.cache`
@@ -173,7 +173,7 @@ class LargeSoftCache<K : Any, V : Any> : CacheOperations<K, V> {
 
 ##### 1c. Replace BoundedLargeCache on Desktop
 
-**File:** `desktopApp/.../cache/DesktopLocalCache.kt`
+**File:** `apps/desktopApp/.../cache/DesktopLocalCache.kt`
 
 ```kotlin
 // Before
@@ -262,7 +262,7 @@ private suspend fun cleanObserversWithYield() {
 ##### Phase 1 Acceptance Criteria
 
 - [ ] `ICacheProvider` methods return typed `User?`/`Note?` (not `Any?`)
-- [ ] `LargeSoftCache` in `commons/src/jvmAndroid/kotlin/.../model/cache/`
+- [ ] `LargeSoftCache` in `core/commons/src/jvmAndroid/kotlin/.../model/cache/`
 - [ ] `LargeSoftCache` has `AtomicInteger` size tracker + single-pass `cleanUp()`
 - [ ] Android's `LocalCache` imports from commons (one import change)
 - [ ] Desktop's `DesktopLocalCache` uses `LargeSoftCache`
@@ -301,7 +301,7 @@ The other 17 (GeohashList, ProxyRelay, IndexerRelay, etc.) pin notes for feature
 Follow the same pattern. Each State class gets a narrow repository interface:
 
 ```kotlin
-// commons/commonMain — one per State class that uses settings
+// core/commons/commonMain — one per State class that uses settings
 interface Kind3FollowListRepository {
     val backupContactList: ContactListEvent?
     fun updateContactListTo(event: ContactListEvent)
@@ -328,7 +328,7 @@ Android's `AccountSettings` implements all 5 interfaces. Desktop implements with
 **Research Insight (kotlin-expert):** DecryptionCaches are pure Kotlin wrappers around `PrivateTagArrayEventCache<T>` from `quartz/commonMain`. No interfaces needed, no Android deps:
 
 ```kotlin
-// Already works in commons/commonMain — no changes needed
+// Already works in core/commons/commonMain — no changes needed
 class MuteListDecryptionCache(val signer: NostrSigner) {
     val cachedPrivateLists = PrivateTagArrayEventCache<MuteListEvent>(signer)
 }
@@ -378,7 +378,7 @@ class DesktopIAccount(
 
 ##### Phase 2 Acceptance Criteria
 
-- [ ] 5 State classes in `commons/commonMain/`
+- [ ] 5 State classes in `core/commons/commonMain/`
 - [ ] Per-feature repository interfaces (not single IAccountSettings)
 - [ ] `MuteListDecryptionCache` moved alongside `MuteListState`
 - [ ] All static `LocalCache.` calls changed to `cache.` (injected)
@@ -457,7 +457,7 @@ Periodic cleanup (every 5 min or heap > 75%)
 - [ ] `BoundedLargeCache` deleted
 - [ ] 5 critical State classes in commons
 - [ ] Periodic + heap-triggered cleanup on Desktop
-- [ ] `LargeSoftCache` shared from `commons/jvmAndroid/`
+- [ ] `LargeSoftCache` shared from `core/commons/jvmAndroid/`
 - [ ] `ICacheProvider` returns typed `User?`/`Note?`
 - [ ] `./gradlew spotlessApply` + compile on all modules
 
@@ -496,22 +496,22 @@ Periodic cleanup (every 5 min or heap > 75%)
 
 - Prior clean-cache plan: `docs/plans/2026-03-22-feat-clean-cache-single-source-of-truth-plan.md`
 - Cache architecture brainstorm: `docs/brainstorms/2026-03-17-desktop-cache-architecture-brainstorm.md`
-- Android LargeSoftCache: `amethyst/src/main/java/.../model/LargeSoftCache.kt`
-- Android LocalCache: `amethyst/src/main/java/.../model/LocalCache.kt`
-- Android Account (State objects): `amethyst/src/main/java/.../model/Account.kt`
-- Android MemoryTrimmingService: `amethyst/src/main/java/.../service/eventCache/MemoryTrimmingService.kt`
-- Desktop DesktopLocalCache: `desktopApp/.../cache/DesktopLocalCache.kt`
-- Desktop BoundedLargeCache: `desktopApp/.../cache/BoundedLargeCache.kt`
-- Desktop DesktopIAccount: `desktopApp/.../model/DesktopIAccount.kt`
-- ICacheProvider: `commons/.../model/cache/ICacheProvider.kt`
+- Android LargeSoftCache: `apps/amethyst/src/main/java/.../model/LargeSoftCache.kt`
+- Android LocalCache: `apps/amethyst/src/main/java/.../model/LocalCache.kt`
+- Android Account (State objects): `apps/amethyst/src/main/java/.../model/Account.kt`
+- Android MemoryTrimmingService: `apps/amethyst/src/main/java/.../service/eventCache/MemoryTrimmingService.kt`
+- Desktop DesktopLocalCache: `apps/desktopApp/.../cache/DesktopLocalCache.kt`
+- Desktop BoundedLargeCache: `apps/desktopApp/.../cache/BoundedLargeCache.kt`
+- Desktop DesktopIAccount: `apps/desktopApp/.../model/DesktopIAccount.kt`
+- ICacheProvider: `core/commons/.../model/cache/ICacheProvider.kt`
 - CacheOperations: `quartz/src/jvmAndroid/.../utils/cache/CacheOperations.kt`
-- Note model: `commons/.../model/Note.kt`
+- Note model: `core/commons/.../model/Note.kt`
 - Existing pattern: `EphemeralChatRepository` / `PublicChatListRepository` in commons
 
 ### Research Insights Applied
 
 - **kotlin-expert:** DecryptionCaches are pure Kotlin (move as-is), fix `Any?` returns directly, normalize static LocalCache calls, only 3 files use `@Stable`/`@Immutable`
-- **kotlin-multiplatform:** `commons/jvmAndroid` (not `jvmMain`), zero Gradle changes, `CacheOperations` visible transitively
+- **kotlin-multiplatform:** `core/commons/jvmAndroid` (not `jvmMain`), zero Gradle changes, `CacheOperations` visible transitively
 - **kotlin-coroutines:** `SupervisorJob` + `Dispatchers.Default`, `Mutex.tryLock()` for heap trigger, `yield()` every 1000 items, 2-min startup grace period
 - **gradle-expert:** Zero build.gradle.kts changes needed, no circular deps introduced
 - **architecture-strategist:** Fix ICacheProvider types as Phase 0 prerequisite, `pruneRepliesAndReactions` is NOT optional for Desktop, consider `SharingStarted.WhileSubscribed` for non-critical states

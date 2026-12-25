@@ -3,7 +3,7 @@
 
     python3 tools/r8-verify/verify_reflection_contract.py <mapping-dir> [contract]
 
-<mapping-dir> is amethyst/build/outputs/mapping/<variant>/ — BOTH mapping.txt
+<mapping-dir> is apps/amethyst/build/outputs/mapping/<variant>/ — BOTH mapping.txt
 and usage.txt are read, because neither is sufficient alone:
 
   * mapping.txt records only what CHANGED. A class kept intact by
@@ -179,7 +179,7 @@ def main():
             open(required).close()
         except OSError as exc:
             sys.exit(f"cannot read {required}: {exc}\n"
-                     "Point this at amethyst/build/outputs/mapping/<variant>/ from a "
+                     "Point this at apps/amethyst/build/outputs/mapping/<variant>/ from a "
                      "minified build.")
     contract_path = (
         sys.argv[2]
@@ -269,7 +269,7 @@ def main():
     if failures:
         print(f"R8 reflection contract: {len(failures)} of {checked} checks FAILED\n", file=sys.stderr)
         print("\n".join(failures), file=sys.stderr)
-        print("\nFix the keep rule in amethyst/proguard-rules.pro (or quartz/consumer-rules.pro),"
+        print("\nFix the keep rule in apps/amethyst/proguard-rules.pro (or quartz/consumer-rules.pro),"
               "\nor update the contract if the code genuinely moved.", file=sys.stderr)
         return 1
     note = f" ({skipped} skipped: not in the {flavor} flavor)" if skipped else ""

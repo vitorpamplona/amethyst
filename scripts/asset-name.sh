@@ -3,8 +3,8 @@
 #
 # Three product lines share this contract:
 #   amethyst-desktop-<version>-<family>-<arch>.<ext>   (Compose Desktop app)
-#   amy-<version>-<family>-<arch>.<ext>                (Amy CLI — cli/ module)
-#   geode-<version>-<family>-<arch>.<ext>              (geode relay — geode/ module)
+#   amy-<version>-<family>-<arch>.<ext>                (Amy CLI — apps/cli/ module)
+#   geode-<version>-<family>-<arch>.<ext>              (geode relay — apps/geode/ module)
 #
 #   <version> = tag stripped of leading 'v' (e.g. "1.08.0")
 #   <family>  = macos | windows | linux
@@ -108,7 +108,7 @@ appimage_asset_name() {
 
 # Copy + rename build outputs into <dest_dir> using the canonical naming scheme.
 # Usage: collect_assets <family> <arch> <version> <dest_dir>
-# Expects build outputs under desktopApp/build/... (Compose binaries + custom tasks + portable archives).
+# Expects build outputs under apps/desktopApp/build/... (Compose binaries + custom tasks + portable archives).
 collect_assets() {
     local family="$1" arch="$2" version="$3" dest="$4"
     # Normalize internal matrix family aliases to canonical asset-name families.
@@ -119,14 +119,14 @@ collect_assets() {
     # Compose Desktop jpackage outputs (main-release/<format>/*.ext)
     local src ext base dst
     for src in \
-        desktopApp/build/compose/binaries/main-release/dmg/*.dmg \
-        desktopApp/build/compose/binaries/main-release/msi/*.msi \
-        desktopApp/build/compose/binaries/main-release/deb/*.deb \
-        desktopApp/build/compose/binaries/main-release/rpm/*.rpm \
-        desktopApp/build/appimage/*.AppImage \
-        desktopApp/build/flatpak/*.flatpak \
-        desktopApp/build/portable/*.tar.gz \
-        desktopApp/build/portable/*.zip \
+        apps/desktopApp/build/compose/binaries/main-release/dmg/*.dmg \
+        apps/desktopApp/build/compose/binaries/main-release/msi/*.msi \
+        apps/desktopApp/build/compose/binaries/main-release/deb/*.deb \
+        apps/desktopApp/build/compose/binaries/main-release/rpm/*.rpm \
+        apps/desktopApp/build/appimage/*.AppImage \
+        apps/desktopApp/build/flatpak/*.flatpak \
+        apps/desktopApp/build/portable/*.tar.gz \
+        apps/desktopApp/build/portable/*.zip \
     ; do
         [ -f "$src" ] || continue
         base="$(basename "$src")"
@@ -154,10 +154,10 @@ collect_assets() {
 # amy-<version>-<family>-<arch>.<ext> scheme.
 #
 # Expected inputs:
-#   cli/build/amy-image/amy/    flat app-image built by :cli:amyImage
+#   apps/cli/build/amy-image/amy/    flat app-image built by :cli:amyImage
 #                               (bin/amy + bin/amy.bat + lib/*.jar + runtime/)
-#   cli/build/jpackage/*.deb    from :cli:jpackageDeb (Linux only)
-#   cli/build/jpackage/*.rpm    from :cli:jpackageRpm (Linux only)
+#   apps/cli/build/jpackage/*.deb    from :cli:jpackageDeb (Linux only)
+#   apps/cli/build/jpackage/*.rpm    from :cli:jpackageRpm (Linux only)
 #
 # On Windows the flat image is packaged as .zip (native archive format,
 # preserves file layout without requiring a tar tool at install time). Every
@@ -174,7 +174,7 @@ collect_cli_assets() {
     # 1. Archive the flat app-image into amy-<version>-<family>-<arch>.<ext>.
     #    macOS runners produce only this one. Windows uses .zip; every other
     #    OS uses tar.gz.
-    local app_image="cli/build/amy-image/amy"
+    local app_image="apps/cli/build/amy-image/amy"
     if [ -d "$app_image" ]; then
         if [ "$family" = "windows" ]; then
             local zipfile="$abs_dest/$(cli_asset_name "$family" "$arch" "$version" zip)"
@@ -207,12 +207,12 @@ PY
     fi
 
     # 2. Linux native installers (.deb, .rpm). jpackage writes them directly
-    #    to cli/build/jpackage/ with its own naming, so we re-copy under the
+    #    to apps/cli/build/jpackage/ with its own naming, so we re-copy under the
     #    canonical scheme.
     local src base ext dst
     for src in \
-        cli/build/jpackage/*.deb \
-        cli/build/jpackage/*.rpm \
+        apps/cli/build/jpackage/*.deb \
+        apps/cli/build/jpackage/*.rpm \
     ; do
         [ -f "$src" ] || continue
         base="$(basename "$src")"
@@ -228,11 +228,11 @@ PY
 # geode-<version>-<family>-<arch>.<ext> scheme.
 #
 # Expected inputs:
-#   geode/build/geode-image/geode/  flat app-image built by :geode:geodeImage
+#   apps/geode/build/geode-image/geode/  flat app-image built by :geode:geodeImage
 #                                   (bin/geode + bin/geode.bat + lib/*.jar
 #                                    + runtime/ + share/)
-#   geode/build/jpackage/*.deb      from :geode:jpackageDeb (Linux only)
-#   geode/build/jpackage/*.rpm      from :geode:jpackageRpm (Linux only)
+#   apps/geode/build/jpackage/*.deb      from :geode:jpackageDeb (Linux only)
+#   apps/geode/build/jpackage/*.rpm      from :geode:jpackageRpm (Linux only)
 #
 # On Windows the flat image is packaged as .zip; every other OS uses tar.gz.
 # See the matching comment in collect_cli_assets for the tool-selection order.
@@ -248,7 +248,7 @@ collect_geode_assets() {
     # 1. Archive the flat app-image into geode-<version>-<family>-<arch>.<ext>.
     #    macOS runners produce only this one. Windows uses .zip; every other
     #    OS uses tar.gz.
-    local app_image="geode/build/geode-image/geode"
+    local app_image="apps/geode/build/geode-image/geode"
     if [ -d "$app_image" ]; then
         if [ "$family" = "windows" ]; then
             local zipfile="$abs_dest/$(geode_asset_name "$family" "$arch" "$version" zip)"
@@ -278,12 +278,12 @@ PY
     fi
 
     # 2. Linux native installers (.deb, .rpm). jpackage writes them directly
-    #    to geode/build/jpackage/ with its own naming, so we re-copy under the
+    #    to apps/geode/build/jpackage/ with its own naming, so we re-copy under the
     #    canonical scheme.
     local src base ext dst
     for src in \
-        geode/build/jpackage/*.deb \
-        geode/build/jpackage/*.rpm \
+        apps/geode/build/jpackage/*.deb \
+        apps/geode/build/jpackage/*.rpm \
     ; do
         [ -f "$src" ] || continue
         base="$(basename "$src")"

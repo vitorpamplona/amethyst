@@ -109,7 +109,7 @@ quic/
 ├── build.gradle.kts           ← KMP module, api(project(":quartz"))
 └── src/
     ├── commonMain/kotlin/com/vitorpamplona/quic/
-    │   ├── Varint.kt             ← migrated from nestsClient/moq/Varint.kt
+    │   ├── Varint.kt             ← migrated from clients/nestsClient/moq/Varint.kt
     │   ├── crypto/               ← HkdfExpandLabel + thin helpers
     │   ├── tls/                  ← TLS 1.3 client state machine
     │   ├── packet/               ← long/short-header codec + protection
@@ -133,10 +133,10 @@ quic/
 
 **Migrations when `:quic` lands:**
 
-- `nestsClient/src/commonMain/kotlin/com/vitorpamplona/nestsclient/moq/Varint.kt`
+- `clients/nestsClient/src/commonMain/kotlin/com/vitorpamplona/nestsclient/moq/Varint.kt`
   moves to `:quic` at `com.vitorpamplona.quic.Varint`. The existing MoQ codec
   (Phase 3c) imports the new path. Mechanical change — one commit.
-- The `nestsClient/transport/` package (`WebTransportSession` +
+- The `clients/nestsClient/transport/` package (`WebTransportSession` +
   `FakeWebTransport` + `KwikWebTransportFactory` stub) stays in `:nestsClient`
   because that's the seam `:nestsClient`'s audio pipeline talks to. The real
   implementation `QuicWebTransportFactory` lives in `:quic` and implements

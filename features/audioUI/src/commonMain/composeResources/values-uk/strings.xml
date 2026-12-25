@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_to_music_playlist_empty">У вас ще немає плейлистів. Скористайтеся полем вище, щоб створити один.</string>
+    <string name="add_to_music_playlist_manage_all">Керувати всіма плейлистами</string>
+    <string name="add_to_music_playlist_title">Додати до плейлиста</string>
+    <string name="edit_music_playlist">Редагувати плейлист</string>
+    <string name="music_playlist_collaborative">Спільний</string>
+    <string name="music_playlist_collaborative_hint">Дозволити іншим додавати треки до цього плейлисту.</string>
+    <string name="music_playlist_cover_upload_cta">Завантажити обкладинку</string>
+    <string name="music_playlist_cover_upload_hint">Виберіть квадратне зображення для обкладинки цього плейлисту.</string>
+    <string name="music_playlist_create_action">Створити</string>
+    <string name="music_playlist_delete">Видалити цей плейлист</string>
+    <string name="music_playlist_delete_confirm">Опублікувати видалення NIP-09 для цього плейлисту?</string>
+    <string name="music_playlist_description_label">Опис (необов'язково)</string>
+    <string name="music_playlist_edit_action">Редагувати плейлист</string>
+    <string name="music_playlist_loading_track">Завантаження треку…</string>
+    <plurals name="music_playlist_more_tracks">
+        <item quantity="one">+%1$d додатковий трек</item>
+        <item quantity="few">+%1$d додаткові треки</item>
+        <item quantity="many">+%1$d додаткових треків</item>
+        <item quantity="other">+%1$d додаткових треків</item>
+    </plurals>
+    <string name="music_playlist_move_track_down">Перемістити трек вниз</string>
+    <string name="music_playlist_move_track_up">Перемістити трек вгору</string>
+    <string name="music_playlist_new_title_placeholder">Назва плейлиста</string>
+    <string name="music_playlist_no_tracks_hint">Поки немає треків. Додайте треки з меню пісні, використовуючи «Додати до плейлисту».</string>
+    <string name="music_playlist_notes_label">Нотатки (необов'язково)</string>
+    <string name="music_playlist_private">Приватний</string>
+    <string name="music_playlist_private_hint">Приховати цей плейлист з вашого публічного профілю.</string>
+    <string name="music_playlist_remove_track">Видалити трек з плейлисту</string>
+    <string name="music_playlist_title_label">Назва</string>
+    <plurals name="music_playlist_track_count">
+        <item quantity="one">%1$d трек</item>
+        <item quantity="few">%1$d треки</item>
+        <item quantity="many">%1$d треків</item>
+        <item quantity="other">%1$d треків</item>
+    </plurals>
+    <plurals name="music_playlist_track_count_short">
+        <item quantity="one">%1$d трек</item>
+        <item quantity="few">%1$d треки</item>
+        <item quantity="many">%1$d треків</item>
+        <item quantity="other">%1$d треку</item>
+    </plurals>
+    <string name="music_playlist_unknown_track">Невідомий трек</string>
+    <string name="music_playlist_untitled">(плейлист без назви)</string>
+    <string name="music_playlist_uploading_banner">Завантаження обкладинки і публікація. Процес продовжиться навіть якщо ви залишите екран.</string>
+    <string name="music_track_album_label">Альбом (необов'язково)</string>
+    <string name="music_track_artist_label">Виконавець</string>
+    <string name="music_track_artist_placeholder">Ім'я виконавця</string>
+    <string name="music_track_audio_picked">Аудіофайл готовий до завантаження</string>
+    <string name="music_track_audio_upload_cta">Завантажити аудіофайл</string>
+    <string name="music_track_audio_upload_hint">Виберіть MP3, WAV або FLAC. Файл буде завантажено на ваш медіасервер після збереження.</string>
+    <string name="music_track_cover_upload_cta">Завантажити обкладинку</string>
+    <string name="music_track_cover_upload_hint">Виберіть квадратне зображення для обкладинки цього треку.</string>
+    <string name="music_track_delete">Видалити цей трек</string>
+    <string name="music_track_delete_confirm">Опублікувати NIP-09 видалення для цього музичного треку?</string>
+    <string name="music_track_description_label">Текст або подяки (необов'язково)</string>
+    <string name="music_track_duration_label">Тривалість у секундах (необов'язково)</string>
+    <string name="music_track_title_label">Назва</string>
+    <string name="music_track_title_placeholder">Назва треку</string>
+    <string name="music_track_uploading_banner">Завантаження обкладинки та аудіо і публікація. Процес продовжиться навіть якщо ви залишите екран.</string>
+    <string name="new_music_playlist">Новий плейлист</string>
+    <string name="new_music_track">Новий музичний трек</string>
+    <plurals name="podcast_episode_count">
+        <item quantity="one">%1$d епізод</item>
+        <item quantity="few">%1$d епізоди</item>
+        <item quantity="many">%1$d епізодів</item>
+        <item quantity="other">%1$d епізоду</item>
+    </plurals>
+    <string name="podcast_no_episodes">Епізодів поки не знайдено</string>
+</resources>

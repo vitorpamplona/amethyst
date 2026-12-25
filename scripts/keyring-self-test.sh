@@ -2,7 +2,7 @@
 # Runs a packaged Amethyst's `--keyring-self-test` and fails unless it reports PASS.
 #
 # The self-test writes, reads back and deletes a probe secret in the OS keyring through the same
-# code a login uses (see commons/plans/2026-10-12-desktop-key-storage.md). It is run on the
+# code a login uses (see core/commons/plans/2026-10-12-desktop-key-storage.md). It is run on the
 # packaged app because that is where the release-only breakages live: classes ProGuard stripped,
 # a jar whose signature ProGuard invalidated, a sandbox permission the Flatpak lacks.
 #

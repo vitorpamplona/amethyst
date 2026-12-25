@@ -24,14 +24,14 @@ Companion to `2026-06-30-feat-messaging-privacy-lock-plan.md` and
 ## What is NOT in this branch
 
 - **Android app module changes** — reverted. Foundation code in
-  `commons/` still compiles for Android; wiring is a separate future
+  `core/commons/` still compiles for Android; wiring is a separate future
   workstream.
 - **macOS Touch ID / Windows Hello / Linux biometrics** — Desktop v1
   uses a PBKDF2 password gate. Native biometric shims (Swift
   `LAContext`, Windows Hello, polkit) remain in Future Considerations
   per the plan.
 - **Notification redaction call site** — the `DmRedactionLevel` policy
-  exists in `commons/.../privacylock/`; the actual write into
+  exists in `core/commons/.../privacylock/`; the actual write into
   Android's `NotificationUtils.kt` or a desktop notification path is
   deferred (no desktop notifications wired today).
 - **Screen-capture window blocks** — `NSWindowSharingNone` /

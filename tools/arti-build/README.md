@@ -16,7 +16,7 @@ JNI wrapper built directly from Arti source.
 
 ## Quick start
 
-Pre-built `.so` files should be committed to `amethyst/src/main/jniLibs/`. You only need to
+Pre-built `.so` files should be committed to `apps/amethyst/src/main/jniLibs/`. You only need to
 rebuild if you want to verify binaries, update the Arti version, or modify the JNI wrapper.
 
 ## Reproducible builds
@@ -53,7 +53,7 @@ committed binary wasn't tampered with. **Six** things have to be fixed:
 > is a warning rather than an error — but it is the next thing to check if your
 > rebuild does not match.
 >
-> **The app build reads this pin too.** `amethyst/build.gradle.kts` sets
+> **The app build reads this pin too.** `apps/amethyst/build.gradle.kts` sets
 > `ndkVersion` from `ANDROID_NDK_VERSION`, because AGP runs the NDK's
 > `llvm-strip` over every native library it packages — the toolchain that strips
 > a library is as much an APK input as the one that compiled it. Unset,
@@ -65,7 +65,7 @@ committed binary wasn't tampered with. **Six** things have to be fixed:
 > already strips it — no `.symtab`, no `.debug_*` — so `llvm-strip
 > --strip-unneeded` has nothing to remove and only rebuilds `.comment`, the
 > section carrying the rustc/clang/lld stamps (273 bytes change on arm64-v8a).
-> `packaging.jniLibs.keepDebugSymbols` in `amethyst/build.gradle.kts` therefore
+> `packaging.jniLibs.keepDebugSymbols` in `apps/amethyst/build.gradle.kts` therefore
 > excludes it, which costs no APK size and means the library inside a built APK
 > is byte-identical to the one committed in `src/main/jniLibs/`: `unzip -p
 > app.apk lib/arm64-v8a/libarti_android.so | sha256sum` can be checked straight
@@ -168,13 +168,13 @@ The script will:
 2. Check out the version pinned in `ARTI_VERSION`
 3. Copy the JNI wrapper into the source tree
 4. Compile with `cargo-ndk` for each target architecture
-5. Output `.so` files to `amethyst/src/main/jniLibs/{arm64-v8a,x86_64,armeabi-v7a,x86}/`
+5. Output `.so` files to `apps/amethyst/src/main/jniLibs/{arm64-v8a,x86_64,armeabi-v7a,x86}/`
 6. Verify JNI symbols are exported correctly
 
 ## Output
 
 ```
-amethyst/src/main/jniLibs/
+apps/amethyst/src/main/jniLibs/
 ├── arm64-v8a/
 │   └── libarti_android.so    (~5-6 MB)
 ├── x86_64/
@@ -185,7 +185,7 @@ amethyst/src/main/jniLibs/
     └── libarti_android.so    (~6 MB, 32-bit x86 images)
 ```
 
-**One per ABI split, always.** `amethyst/build.gradle.kts` splits the APK four
+**One per ABI split, always.** `apps/amethyst/build.gradle.kts` splits the APK four
 ways and `create-release.yml` publishes all four, so an ABI missing from this
 tree ships an APK that is complete except for Arti: the dependencies' native
 libraries are all there (secp256k1's JNI, for one, ships every ABI), the app
@@ -196,7 +196,7 @@ routed over Tor) those relays then dial a SOCKS port nothing listens on and
 never connect — so the ABI loses its DMs too, not just Tor.
 
 The ABI list therefore lives in three places that must agree: `splits.abi` in
-`amethyst/build.gradle.kts`, `targets` in `rust-toolchain.toml`, and `TARGETS`
+`apps/amethyst/build.gradle.kts`, `targets` in `rust-toolchain.toml`, and `TARGETS`
 in `build-arti.sh`. (`verify-reproducible.sh` has no copy of its own — it asks
 `build-arti.sh --print-abis`, so it can never hash a different set than the one
 it just rebuilt.) The `verifyNativeAbis` Gradle task, wired into `preBuild`, fails
@@ -211,7 +211,7 @@ missing one it looks fine in `git status`.
 Google Play requires 16KB page-aligned native libraries. Verify with:
 
 ```bash
-readelf -l amethyst/src/main/jniLibs/arm64-v8a/libarti_android.so | grep LOAD
+readelf -l apps/amethyst/src/main/jniLibs/arm64-v8a/libarti_android.so | grep LOAD
 ```
 
 The first LOAD segment alignment should be `0x4000` (16384 bytes). This comes
@@ -230,10 +230,10 @@ when auditing a `.so` you did not build:
 
 ```bash
 # NDK release name + build number (the last component of the pinned revision)
-readelf -p .note.android.ident amethyst/src/main/jniLibs/arm64-v8a/libarti_android.so
+readelf -p .note.android.ident apps/amethyst/src/main/jniLibs/arm64-v8a/libarti_android.so
 
 # clang / lld (from the NDK) and rustc versions
-readelf -p .comment amethyst/src/main/jniLibs/arm64-v8a/libarti_android.so
+readelf -p .comment apps/amethyst/src/main/jniLibs/arm64-v8a/libarti_android.so
 ```
 
 For the pinned toolchain the first command prints `r30` and build `16248370`.
@@ -263,7 +263,7 @@ tools/arti-build/
 ├── verify-reproducible.sh # Builds twice + diffs to prove byte-for-byte reproducibility
 ├── include/
 │   └── arti_ffi.h       # C header of the iOS ABI (hand-written, checked by build-arti-ios.sh)
-├── out/                 # build-arti-ios.sh logs, git-ignored (the archives go to iosApp/libs/arti)
+├── out/                 # build-arti-ios.sh logs, git-ignored (the archives go to apps/iosApp/libs/arti)
 └── src/
     ├── lib.rs           # JNI bridge (Rust → Kotlin)
     └── ffi.rs           # C ABI for iOS, only with `--features ffi`
@@ -363,15 +363,15 @@ The Rust wrapper (`src/lib.rs`) exposes these JNI functions to Kotlin:
 
 The desktop app (`desktopApp`) runs the same crate, `lib.rs`, `Cargo.lock`, toolchain and Arti
 clone as Android, through the same JNI bridge: `ArtiNative` and `ArtiNativeBridge` live in
-`commons/src/jvmAndroid/kotlin/com/vitorpamplona/amethyst/ui/tor/` and serve both, and the same
+`core/commons/src/jvmAndroid/kotlin/com/vitorpamplona/amethyst/ui/tor/` and serve both, and the same
 `TorService` / `TorManager` lifecycle (watchdogs, self-heal, guard heuristics) runs above it.
-`desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/tor/DesktopTor.kt` wires it.
+`apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/tor/DesktopTor.kt` wires it.
 This replaced kmp-tor, which ran the C `tor` daemon as a child process.
 
 One library per platform the desktop release ships, committed where Compose packages it into that
 platform's app only, and where `ArtiNative` loads it from (`compose.application.resources.dir`):
 
-| Folder (`desktopApp/src/jvmMain/appResources/…`) | File | Rust target |
+| Folder (`apps/desktopApp/src/jvmMain/appResources/…`) | File | Rust target |
 |---|---|---|
 | `linux-x64/` | `libarti_android.so` | `x86_64-unknown-linux-gnu` |
 | `linux-arm64/` | `libarti_android.so` | `aarch64-unknown-linux-gnu` |
@@ -404,7 +404,7 @@ it on one GitHub runner per platform on every push that touches `tools/arti-buil
 each library as an artifact (`arti-desktop-<os>-<arch>`): after a version bump, commit those
 five files. A leg whose library is committed fails when the source no longer builds those bytes.
 
-`verifyDesktopArti` (in `desktopApp/build.gradle.kts`) runs before every package task and fails
+`verifyDesktopArti` (in `apps/desktopApp/build.gradle.kts`) runs before every package task and fails
 the build when the host's library is missing, as `verifyArtiAbis` does for an APK split: a
 package without it would be whole except for Tor. A dev `:desktopApp:run` without it starts with
 the built-in Tor off (`DesktopTor.hasBuiltInTor`), and the "external" SOCKS choice still works.
@@ -439,10 +439,10 @@ Arti's own permission check of its state directory (fs-mistrust) is off on every
 ## iOS: C ABI and static libraries
 
 iOS runs the same crate, `lib.rs`, `Cargo.lock`, toolchain and Arti clone as Android
-(`commons/plans/2026-11-25-ios-tor.md`, B12a). Kotlin/Native cannot load a JNI library, so
+(`core/commons/plans/2026-11-25-ios-tor.md`, B12a). Kotlin/Native cannot load a JNI library, so
 `src/ffi.rs` adds a plain C face next to the JNI one:
 
-| C function (`include/arti_ffi.h`) | Kotlin (`iosApp/src/iosArtiMain/…/ios/tor/ArtiNative.kt`) | Same as JNI |
+| C function (`include/arti_ffi.h`) | Kotlin (`apps/iosApp/src/iosArtiMain/…/ios/tor/ArtiNative.kt`) | Same as JNI |
 |---|---|---|
 | `arti_version()` | `ArtiNative.version` | `getVersion` |
 | `arti_set_log_callback(cb)` | `setLogCallback { line -> }` | `setLogCallback` (also forwards Rust panic messages) |
@@ -478,18 +478,18 @@ same, and `verify-reproducible.sh` passes on the changed ones (results in the pl
 ### Building
 
 iOS follows the Android model: the archives are built here by hand and **committed**, in
-`iosApp/libs/arti/` (the counterpart of `amethyst/src/main/jniLibs/`). Building the app or its
+`apps/iosApp/libs/arti/` (the counterpart of `apps/amethyst/src/main/jniLibs/`). Building the app or its
 tests only reads them, so neither needs Rust; only a change to this directory does.
 
 ```bash
 cd tools/arti-build
-./build-arti-ios.sh                              # device + simulator, into iosApp/libs/arti
+./build-arti-ios.sh                              # device + simulator, into apps/iosApp/libs/arti
 ./build-arti-ios.sh --target=aarch64-apple-ios-sim
 ./verify-reproducible-ios.sh                     # then prove they reproduce, and commit them
 ```
 
 Run it after any change to `src/`, `include/`, `Cargo.*`, `ARTI_VERSION`, `rust-toolchain.toml`,
-`IOS_XCODE_VERSION`, `repro-env.sh` or `build-arti-ios.sh`, and commit `iosApp/libs/arti` with that
+`IOS_XCODE_VERSION`, `repro-env.sh` or `build-arti-ios.sh`, and commit `apps/iosApp/libs/arti` with that
 change, as you would the `.so` files; `:iosApp:verifyArtiIosArchives` (and so CI) fails until you
 do. It needs macOS, the pinned Xcode (another is refused; `--any-xcode` builds anyway) and rustup;
 the two iOS targets are added on first use. It builds into a staging directory and moves the
@@ -498,7 +498,7 @@ committed files alone.
 About 70 seconds per target cold, 35 after a change to `src/`.
 
 ```
-iosApp/libs/arti/                     # committed
+apps/iosApp/libs/arti/                     # committed
 ├── aarch64-apple-ios/libarti.a       # device, ~12.7 MB (debug info stripped)
 ├── aarch64-apple-ios-sim/libarti.a   # simulator, ~12.7 MB
 └── BUILD_INFO                        # rustc, Xcode, SDKs, native-static-libs, per slice its
@@ -513,7 +513,7 @@ objects, which nothing needs: linked into a stripped app the result is the same 
 How the iOS build finds them:
 
 - **Compiling** `:iosApp` needs only `include/arti_ffi.h` (committed): the cinterop
-  (`iosApp/src/nativeInterop/cinterop/arti.def`) names the header, not the library. The cinterop
+  (`apps/iosApp/src/nativeInterop/cinterop/arti.def`) names the header, not the library. The cinterop
   and `src/iosArtiMain` are set up on a macOS host only (cinterop needs the Apple SDK).
 - **`:iosApp:verifyArtiIosArchives`**, like Android's `verifyNativeAbis`: both archives must exist
   and be static archives whose every member is an arm64 Mach-O object built for the slice's
@@ -533,11 +533,11 @@ How the iOS build finds them:
   bytewise), one line `"<hex sha256 of the file>  <path>\n"` each (the format of `shasum -a 256`),
   and the sha256 of those lines concatenated. Change the list or the format in both places; a
   build followed by the task shows at once whether they still agree.
-- **Test executables** link `iosApp/libs/arti/<triple>/libarti.a` with `-larti -liconv`
-  (`iosApp/build.gradle.kts`) and take the archive as a link input, so a new one relinks.
+- **Test executables** link `apps/iosApp/libs/arti/<triple>/libarti.a` with `-larti -liconv`
+  (`apps/iosApp/build.gradle.kts`) and take the archive as a link input, so a new one relinks.
 - **The app:** `AmethystKit` is a static framework, so Kotlin/Native leaves its `_arti_*`
   references undefined and Xcode resolves them when it links the app:
-  `iosApp/xcode/project.yml` sets `LIBRARY_SEARCH_PATHS` to `iosApp/libs/arti/<triple>` per SDK
+  `apps/iosApp/xcode/project.yml` sets `LIBRARY_SEARCH_PATHS` to `apps/iosApp/libs/arti/<triple>` per SDK
   and adds `-larti -liconv`.
 
 Differences from the Android build:
@@ -546,7 +546,7 @@ Differences from the Android build:
   export is live and a panic in an Arti task ends that task, not the app. Android keeps "abort".
   Measured cost: linked into a stripped device binary Arti adds 5.01 MB with unwind, 4.21 MB
   with abort.
-- `IPHONEOS_DEPLOYMENT_TARGET=16.0`, matching `iosApp/xcode/project.yml`.
+- `IPHONEOS_DEPLOYMENT_TARGET=16.0`, matching `apps/iosApp/xcode/project.yml`.
 - `fs-mistrust` is off (`dangerously_trust_everyone`), as on every non-Android target: the iOS
   app container is OS-sandboxed, and the simulator's container sits under the developer's home.
 - Reproducible, with the Xcode as a pin of its own; see "iOS reproducibility" below.
@@ -563,10 +563,10 @@ bytes match:
 ./verify-reproducible-ios.sh --any-xcode     # another Xcode: reproducibility only (bytes will differ)
 ```
 
-Its first build writes `iosApp/libs/arti` (through `build-arti-ios.sh`'s staging, so only a
+Its first build writes `apps/iosApp/libs/arti` (through `build-arti-ios.sh`'s staging, so only a
 successful build replaces anything), so a clean `git diff` afterwards is the proof that the
 committed archives and `BUILD_INFO` are the reproducible ones. With `--any-xcode` both builds go
-to scratch directories and `iosApp/libs/arti` is left alone.
+to scratch directories and `apps/iosApp/libs/arti` is left alone.
 
 The second of its two builds runs from a copy of `tools/arti-build` (without `out/` and other
 build products) at another path, with an empty `CARGO_HOME` elsewhere whose path holds a space,

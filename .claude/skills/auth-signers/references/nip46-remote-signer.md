@@ -29,7 +29,7 @@ bunker://<bunker-pubkey>?relay=wss://…&secret=…
 
 `fromBunkerUri` takes optional `permissions`, `clientMetadata` and `onAuthUrl`, the callback for
 NIP-46 `auth_url` challenges (surface the URL; the request keeps waiting on the same id). The
-apps pass `RemoteSignerAuthPrompts::report` (`commons/.../domain/nip46/`), from the login use
+apps pass `RemoteSignerAuthPrompts::report` (`core/commons/.../domain/nip46/`), from the login use
 cases and `AccountCacheState` alike; `RemoteSignerAuthPrompt` in `AmethystApp` shows each page
 with an Open button, and only `http(s)` pages get through. The CLI prints the URL instead.
 

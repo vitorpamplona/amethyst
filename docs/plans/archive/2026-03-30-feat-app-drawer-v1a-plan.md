@@ -100,8 +100,8 @@ Main.kt
 
 | File | Purpose |
 |------|---------|
-| `desktopApp/.../ui/deck/AppDrawer.kt` | Overlay composable + private state + screen item composable |
-| `desktopApp/.../ui/deck/SinglePaneState.kt` | State holder for single-pane navigation (mirrors DeckState) |
+| `apps/desktopApp/.../ui/deck/AppDrawer.kt` | Overlay composable + private state + screen item composable |
+| `apps/desktopApp/.../ui/deck/SinglePaneState.kt` | State holder for single-pane navigation (mirrors DeckState) |
 
 ### Modified Files
 

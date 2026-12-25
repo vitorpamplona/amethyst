@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build the iOS app for a release tag on this Mac and upload it to App Store Connect, where it lands
 # in TestFlight. Submitting it for App Review stays a step in App Store Connect
-# (iosApp/store/README.md, "Each release").
+# (apps/iosApp/store/README.md, "Each release").
 #
 # Why not CI: the release link of AmethystKit needs a 10 GB heap, its JVM peaks near 11.6 GB and
 # clang near 10 GB after it. GitHub's 7 GB macos-latest runs out of heap or thrashes in GC, and the
@@ -87,9 +87,9 @@ echo "==> linking AmethystKit (about 40 minutes)"
 # registered device ("Your team has no devices"), and Automatic refuses a manually set distribution
 # identity. The export signs it for App Store distribution.
 echo "==> archiving"
-(cd iosApp/xcode && xcodegen)
+(cd apps/iosApp/xcode && xcodegen)
 xcodebuild \
-    -project iosApp/xcode/Amethyst.xcodeproj \
+    -project apps/iosApp/xcode/Amethyst.xcodeproj \
     -scheme Amethyst \
     -configuration Release \
     -destination 'generic/platform=iOS' \
@@ -105,7 +105,7 @@ export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 
 echo "==> signing and exporting"
 OPTIONS="$OUT/ExportOptions.plist"
-cp iosApp/xcode/ExportOptions.plist "$OPTIONS"
+cp apps/iosApp/xcode/ExportOptions.plist "$OPTIONS"
 # Always to a local .ipa: tags before v1.22.2 still say destination upload, which would upload from
 # the export, --no-upload or not.
 /usr/libexec/PlistBuddy -c "Set :destination export" "$OPTIONS"

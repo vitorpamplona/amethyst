@@ -36,7 +36,7 @@
       "toolchains": ["rust", "protoc"],
       "timeout": 90,
       "cache": ["~/.cache/amethyst-interop/marmot/bin"],
-      "logs": ["cli/tests/marmot/state-headless/logs", "cli/tests/marmot/state-headless/B/logs", "cli/tests/marmot/state-headless/C/logs", "cli/tests/marmot/state-headless/relay/logs"],
+      "logs": ["apps/cli/tests/marmot/state-headless/logs", "apps/cli/tests/marmot/state-headless/B/logs", "apps/cli/tests/marmot/state-headless/C/logs", "apps/cli/tests/marmot/state-headless/relay/logs"],
       "parties": {"A": "amy", "amy": "amy", "D": "amy", "B": "cp", "C": "cp", "wn": "cp", "wn_c": "cp", "W": "cp", "W2": "cp"},
       "default_direction": null,
       "rules": [
@@ -129,7 +129,7 @@
       "toolchains": ["rust", "protoc"],
       "timeout": 90,
       "cache": ["~/.cache/amethyst-interop/marmot-pq/bin"],
-      "logs": ["cli/tests/marmot/state-headless/logs", "cli/tests/marmot/state-headless/B/logs", "cli/tests/marmot/state-headless/C/logs", "cli/tests/marmot/state-headless/relay/logs"],
+      "logs": ["apps/cli/tests/marmot/state-headless/logs", "apps/cli/tests/marmot/state-headless/B/logs", "apps/cli/tests/marmot/state-headless/C/logs", "apps/cli/tests/marmot/state-headless/relay/logs"],
       "parties": {"A": "amy", "amy": "amy", "D": "amy", "B": "cp", "C": "cp", "wn": "cp", "wn_c": "cp", "W": "cp", "W2": "cp"},
       "default_direction": null,
       "rules": [
@@ -210,7 +210,7 @@
       "toolchains": ["rust", "docker", "psql"],
       "timeout": 60,
       "cache": ["~/.cache/amethyst-interop/buzz/bin"],
-      "logs": ["cli/tests/buzz/state-buzz-relay-interop/logs"],
+      "logs": ["apps/cli/tests/buzz/state-buzz-relay-interop/logs"],
       "parties": {"amy": "amy"},
       "default_direction": "amy→cp",
       "rules": [
@@ -232,7 +232,7 @@
       "toolchains": [],
       "timeout": 20,
       "cache": [],
-      "logs": ["cli/tests/dm/state-dm-headless/logs", "cli/tests/dm/state-dm-headless/relay/logs"],
+      "logs": ["apps/cli/tests/dm/state-dm-headless/logs", "apps/cli/tests/dm/state-dm-headless/relay/logs"],
       "parties": {},
       "default_direction": "amy",
       "rules": [
@@ -253,7 +253,7 @@
       "toolchains": [],
       "timeout": 15,
       "cache": [],
-      "logs": ["cli/tests/relaygroup/state-relaygroup-headless/logs"],
+      "logs": ["apps/cli/tests/relaygroup/state-relaygroup-headless/logs"],
       "parties": {},
       "default_direction": "amy→cp",
       "rules": [
@@ -269,7 +269,7 @@
       "name": "cordn",
       "counterpart": "cordn coordinator + @cordn/cli",
       "enabled": false,
-      "reason": "the reference coordinator (packages/coordinator, ghcr.io/cordn-msg/cordn) has no LICENSE; cordn-kmp's plan §7 rules out wiring it into CI until upstream licenses it. Run cli/tests/cordn/*.sh by hand.",
+      "reason": "the reference coordinator (packages/coordinator, ghcr.io/cordn-msg/cordn) has no LICENSE; cordn-kmp's plan §7 rules out wiring it into CI until upstream licenses it. Run apps/cli/tests/cordn/*.sh by hand.",
       "channels": [],
       "isolation": "loopback",
       "toolchains": [],
@@ -285,13 +285,13 @@
       "name": "Marmot / MLS, desktop app UI",
       "counterpart": "MDK wn/wnd",
       "enabled": false,
-      "reason": "drives the desktop app under Xvfb (tools/desktop-run), which the nightly job does not set up yet: no Xvfb toolchain, no desktop build step, no driver script. Run cli/tests/marmot/marmot-ui.sh by hand; it writes state-ui/results-*.tsv and the JSON-lines results like the headless suite.",
+      "reason": "drives the desktop app under Xvfb (tools/desktop-run), which the nightly job does not set up yet: no Xvfb toolchain, no desktop build step, no driver script. Run apps/cli/tests/marmot/marmot-ui.sh by hand; it writes state-ui/results-*.tsv and the JSON-lines results like the headless suite.",
       "channels": ["pinned"],
       "isolation": "netns",
       "toolchains": ["rust", "protoc"],
       "timeout": 45,
       "cache": [],
-      "logs": ["cli/tests/marmot/state-ui/logs", "cli/tests/marmot/state-ui/shots"],
+      "logs": ["apps/cli/tests/marmot/state-ui/logs", "apps/cli/tests/marmot/state-ui/shots"],
       "parties": {"app": "amy", "wn": "cp"},
       "default_direction": null,
       "rules": [
@@ -344,7 +344,7 @@
       "toolchains": ["python", "rust", "protoc"],
       "timeout": 60,
       "cache": ["~/.cache/amethyst-interop/cashu-mints/bin"],
-      "logs": ["cli/tests/cashu/state-cashu-mints/logs", "cli/tests/cashu/state-cashu-mints/mints", "cli/tests/cashu/state-cashu-mints/relay/logs", "cli/tests/cashu/state-cashu-mints/fault-proxy.log", "cli/tests/cashu/state-cashu-mints/nutshell-proxy.log", "cli/tests/cashu/state-cashu-mints/cdk-proxy.log"],
+      "logs": ["apps/cli/tests/cashu/state-cashu-mints/logs", "apps/cli/tests/cashu/state-cashu-mints/mints", "apps/cli/tests/cashu/state-cashu-mints/relay/logs", "apps/cli/tests/cashu/state-cashu-mints/fault-proxy.log", "apps/cli/tests/cashu/state-cashu-mints/nutshell-proxy.log", "apps/cli/tests/cashu/state-cashu-mints/cdk-proxy.log"],
       "parties": {"amy": "amy"},
       "default_direction": "both",
       "rules": [

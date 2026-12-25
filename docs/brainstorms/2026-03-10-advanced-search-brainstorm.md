@@ -128,7 +128,7 @@ Operators map directly to `Filter` fields and NIP-50 extensions:
 User Input (text or form)
     |
     v
-QueryParser (commons/commonMain)
+QueryParser (core/commons/commonMain)
     |-- Tokenize operators: from:, kind:, since:, etc.
     |-- Resolve names → hex pubkeys (local cache + NIP-05)
     |-- Parse dates → unix timestamps
@@ -172,13 +172,13 @@ Results Display
 
 | Component | Module | Rationale |
 |-----------|--------|-----------|
-| `QueryParser` | `commons/commonMain` | Reusable for Android later |
-| `SearchQuery` | `commons/commonMain` | Shared data model |
-| `QuerySerializer` | `commons/commonMain` | SearchQuery ↔ string conversion |
+| `QueryParser` | `core/commons/commonMain` | Reusable for Android later |
+| `SearchQuery` | `core/commons/commonMain` | Shared data model |
+| `QuerySerializer` | `core/commons/commonMain` | SearchQuery ↔ string conversion |
 | `AdvancedSearchPanel` | `desktopApp` | Desktop-specific UI |
 | `SearchScreen` (updated) | `desktopApp` | Desktop layout |
 | `FilterBuilder` (updated) | `desktopApp` | Desktop filter assembly |
-| Kind alias registry | `commons/commonMain` | Shared kind name mapping |
+| Kind alias registry | `core/commons/commonMain` | Shared kind name mapping |
 
 ### Search Relay Management
 

@@ -4,7 +4,7 @@ Three small scripts for a test run on one or more emulators, by hand or by an ag
 `adb` and Python 3, nothing else. The desktop counterpart is [`tools/desktop-run`](../desktop-run/README.md).
 
 A run that used them end to end, with two emulators and a local relay:
-[`commons/plans/2026-11-29-hidden-words-lists-integration-test.md`](../../commons/plans/2026-11-29-hidden-words-lists-integration-test.md).
+[`core/commons/plans/2026-11-29-hidden-words-lists-integration-test.md`](../../commons/plans/2026-11-29-hidden-words-lists-integration-test.md).
 
 | Script | What it does |
 |---|---|

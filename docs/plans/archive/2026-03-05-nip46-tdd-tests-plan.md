@@ -28,7 +28,7 @@ Write tests that **reproduce the three NIP-46 bugs** before they're fixed, then 
 
 ### Existing
 - Framework: `kotlin.test` + `kotlinx-coroutines-test` + `mockk`
-- Location: `desktopApp/src/jvmTest/kotlin/.../desktop/account/`
+- Location: `apps/desktopApp/src/jvmTest/kotlin/.../desktop/account/`
 - Mocks: `EmptyNostrClient()` (no-op), `mockk<SecureKeyStorage>(relaxed = true)`, temp dirs
 - Pattern: `@BeforeTest` setup → `runTest {}` → `@AfterTest` cleanup
 
@@ -52,7 +52,7 @@ Three tests pass `client` param to `loadSavedAccount()` which no longer accepts 
 
 ### Test File: `AccountManagerNip46IsolationTest.kt`
 
-**Location:** `desktopApp/src/jvmTest/kotlin/.../desktop/account/`
+**Location:** `apps/desktopApp/src/jvmTest/kotlin/.../desktop/account/`
 
 #### Test 1: `nip46ClientIsNotTheGeneralClient`
 

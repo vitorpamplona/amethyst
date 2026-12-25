@@ -60,8 +60,8 @@ Currently `NoteActionsRow` receives `zapReceipts: List<ZapReceipt> = emptyList()
 **Change:** Add `note: Note? = null` parameter to `NoteActionsRow`.
 
 **Files:**
-- `desktopApp/src/jvmMain/.../ui/NoteActions.kt` — add `note: Note? = null` param
-- `desktopApp/src/jvmMain/.../ui/FeedScreen.kt` — pass `note` (already available)
+- `apps/desktopApp/src/jvmMain/.../ui/NoteActions.kt` — add `note: Note? = null` param
+- `apps/desktopApp/src/jvmMain/.../ui/FeedScreen.kt` — pass `note` (already available)
 - Others keep default null (BookmarksScreen, ReadsScreen, ArticleReaderScreen)
 
 #### Step 1.2: Popup State as Sealed Class

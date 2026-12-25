@@ -532,7 +532,7 @@ Rate limiting is not standardized in the protocol. Each server implements its ow
 - `BlossomUploadResult` -- Blob Descriptor deserialization (kotlinx.serialization)
 - `BlossomUri` -- BUD-10 URI parsing/serialization
 
-**Android app** (`amethyst/src/main/java/.../service/uploads/blossom/`):
+**Android app** (`apps/amethyst/src/main/java/.../service/uploads/blossom/`):
 - `BlossomUploader` -- PUT /upload + DELETE implementation using OkHttp
 - `BlossomServerResolver` -- BUD-10 URI resolution with LruCache
 - `ServerHeadCache` -- HEAD request caching for blob existence checks

@@ -20,7 +20,7 @@ confirm the committed bytes, instead of being asked to trust a Maven artifact.
 
 ## Quick start
 
-Pre-built `.so` files are committed to `amethyst/src/main/jniLibs/`. You only need to rebuild to
+Pre-built `.so` files are committed to `apps/amethyst/src/main/jniLibs/`. You only need to rebuild to
 verify the binaries, bump the zxing-cpp version, or change the build flags.
 
 ```bash
@@ -89,14 +89,14 @@ fallback behind `BarcodeDecoder` were wired up too.
 ## The Kotlin half
 
 The AAR shipped the `zxingcpp.BarcodeReader` class alongside the `.so`, so dropping the AAR means
-carrying that too: it is vendored verbatim at `amethyst/src/main/java/zxingcpp/BarcodeReader.kt`.
+carrying that too: it is vendored verbatim at `apps/amethyst/src/main/java/zxingcpp/BarcodeReader.kt`.
 
 Two things there are load-bearing and easy to break:
 
 - **The package and class name.** The native library exports
   `Java_zxingcpp_BarcodeReader_readYBuffer`, so moving or renaming the class breaks the JNI lookup
   at runtime with no build error.
-- **`-keep class zxingcpp.** { *; }`** in `amethyst/proguard-rules.pro`. This used to arrive as
+- **`-keep class zxingcpp.** { *; }`** in `apps/amethyst/proguard-rules.pro`. This used to arrive as
   the AAR's consumer rule. Without it R8 renames the class in release builds and the scanner fails
   to start — in release only, which is the worst place to find out.
 

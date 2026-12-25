@@ -12,7 +12,7 @@ Repo-specific rules only. Textbook coroutines/Flow knowledge is assumed.
 **`Dispatchers.IO` is the default; `Default` only for provably lock-free CPU work.**
 The full rule, with the reasons and examples (`ParallelEventVerifier`,
 `PoWMiner.MiningDispatcher`, `BagSweep`, `NostrSignerExternal`), is
-`commons/ARCHITECTURE.md` › "Choosing a dispatcher". Read it before writing
+`core/commons/ARCHITECTURE.md` › "Choosing a dispatcher". Read it before writing
 `flowOn`/`withContext`. In `commonMain`, `Dispatchers.IO` needs
 `import kotlinx.coroutines.IO`.
 
@@ -27,7 +27,7 @@ windows (`idleTimeoutMs`), not deadlines. For loads tied to a composable's lifet
 see the `relay-client` skill.
 
 `callbackFlow` is still the right bridge for platform callbacks; copy
-`amethyst/.../service/connectivity/ConnectivityFlow.kt` (initial emit, `awaitClose`
+`apps/amethyst/.../service/connectivity/ConnectivityFlow.kt` (initial emit, `awaitClose`
 unregister, `distinctUntilChanged().debounce(200).flowOn(Dispatchers.IO)`).
 
 ## Scopes

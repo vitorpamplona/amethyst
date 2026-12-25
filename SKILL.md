@@ -68,7 +68,7 @@ keyPassword=your-password
 
 ### 3. Configure Signing
 
-Add to `amethyst/build.gradle.kts` inside the `android {}` block:
+Add to `apps/amethyst/build.gradle.kts` inside the `android {}` block:
 
 ```kotlin
 val keystorePropertiesFile = rootProject.file("keystore.properties")
@@ -108,7 +108,7 @@ report your keystore rather than `~/.android/debug.keystore`.
 
 **⚠️ CRITICAL:** The Google Services plugin fails when you change the package name. For F-Droid builds, disable it.
 
-Edit `amethyst/build.gradle.kts`, comment out the plugin:
+Edit `apps/amethyst/build.gradle.kts`, comment out the plugin:
 ```kotlin
 plugins {
     alias(libs.plugins.androidApplication)
@@ -131,7 +131,7 @@ sdk use java 25.0.5.1+2-tem
 
 ### 6. Locate APKs
 
-Output directory: `amethyst/build/outputs/apk/fdroid/release/`
+Output directory: `apps/amethyst/build/outputs/apk/fdroid/release/`
 
 Files generated:
 - `amethyst-fdroid-arm64-v8a-release.apk` - ARM64 (most phones)
@@ -141,7 +141,7 @@ Files generated:
 
 ### Change App Name
 
-Edit `amethyst/src/main/res/values/strings.xml`:
+Edit `apps/amethyst/src/main/res/values/strings.xml`:
 ```xml
 <string name="app_name" translatable="false">YourAppName</string>
 <string name="app_name_debug" translatable="false">YourAppName Debug</string>
@@ -149,7 +149,7 @@ Edit `amethyst/src/main/res/values/strings.xml`:
 
 ### Change Package ID
 
-Edit `amethyst/build.gradle.kts`:
+Edit `apps/amethyst/build.gradle.kts`:
 ```kotlin
 android {
     defaultConfig {
@@ -168,8 +168,8 @@ rootProject.name = "YourAppName"
 ### Change App Icon
 
 Replace icon files in:
-- `amethyst/src/main/res/mipmap-*/ic_launcher.webp`
-- `amethyst/src/main/res/mipmap-*/ic_launcher_round.webp`
+- `apps/amethyst/src/main/res/mipmap-*/ic_launcher.webp`
+- `apps/amethyst/src/main/res/mipmap-*/ic_launcher_round.webp`
 
 ### Add Client Tag to Posts
 
@@ -180,7 +180,7 @@ centrally by `NostrSignerWithClientTag`, a signer decorator that appends the tag
 to everything it signs (and respects the user's "add client tag" privacy
 setting). Changing the name is a one-constant edit:
 
-Edit `amethyst/src/main/java/com/vitorpamplona/amethyst/model/accountsCache/AccountCacheState.kt`:
+Edit `apps/amethyst/src/main/java/com/vitorpamplona/amethyst/model/accountsCache/AccountCacheState.kt`:
 ```kotlin
 const val CLIENT_TAG_NAME = "YourAppName"
 ```
@@ -195,7 +195,7 @@ touch it if you want the optional NIP-89 handler address / relay hint variants.
 
 ### Modify Default Relays
 
-Edit `commonsBase/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/defaults/Constants.kt`
+Edit `core/commonsBase/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/defaults/Constants.kt`
 (see also `AmethystDefaults.kt` and `DefaultDmIndexerRelays.kt` in the same folder).
 
 ## Troubleshooting

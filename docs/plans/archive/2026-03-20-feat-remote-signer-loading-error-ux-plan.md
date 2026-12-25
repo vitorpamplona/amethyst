@@ -31,7 +31,7 @@ Two lightweight layers (see brainstorm: `docs/brainstorms/2026-03-20-remote-sign
 
 Per-component state holder. Tracks Idle/Pending/Error — no Success state (existing UI like filled heart already handles success). Uses version counter to prevent race conditions on auto-reset.
 
-**File:** `desktopApp/.../ui/signing/SigningState.kt`
+**File:** `apps/desktopApp/.../ui/signing/SigningState.kt`
 
 ```kotlin
 @Stable
@@ -134,9 +134,9 @@ fun SigningStatusBar(opState: SigningOpState, modifier: Modifier = Modifier)
 
 ### Phase 1: SigningState + UI Components in Commons
 
-- Create `commons/src/commonMain/.../ui/signing/SigningState.kt`
-- Create `commons/src/commonMain/.../ui/signing/SigningAwareButton.kt`
-- Create `commons/src/commonMain/.../ui/signing/SigningStatusBar.kt`
+- Create `core/commons/src/commonMain/.../ui/signing/SigningState.kt`
+- Create `core/commons/src/commonMain/.../ui/signing/SigningAwareButton.kt`
+- Create `core/commons/src/commonMain/.../ui/signing/SigningStatusBar.kt`
 - Verify `commons` has dependency on quartz (for `SignerExceptions`) — already does
 
 ### Phase 2: Wire all call sites
@@ -176,21 +176,21 @@ fun SigningStatusBar(opState: SigningOpState, modifier: Modifier = Modifier)
 
 | File | Change |
 |------|--------|
-| `commons/.../ui/signing/SigningState.kt` | **New** in commons/commonMain — ~40 LOC state holder (reusable across Android + Desktop) |
-| `commons/.../ui/signing/SigningAwareButton.kt` | **New** in commons/commonMain — ~25 LOC per-button composable |
-| `commons/.../ui/signing/SigningStatusBar.kt` | **New** in commons/commonMain — ~30 LOC dialog status bar |
-| `desktopApp/.../ui/NoteActions.kt` | Wire SigningState to reaction/repost/bookmark |
-| `desktopApp/.../ui/ComposeNoteDialog.kt` | Wire SigningState to post + add status bar |
-| `desktopApp/.../ui/UserProfileScreen.kt` | Wire SigningState to follow/unfollow + edit |
-| `desktopApp/.../ui/BookmarksScreen.kt` | Wire SigningState to bookmark decryption |
+| `core/commons/.../ui/signing/SigningState.kt` | **New** in core/commons/commonMain — ~40 LOC state holder (reusable across Android + Desktop) |
+| `core/commons/.../ui/signing/SigningAwareButton.kt` | **New** in core/commons/commonMain — ~25 LOC per-button composable |
+| `core/commons/.../ui/signing/SigningStatusBar.kt` | **New** in core/commons/commonMain — ~30 LOC dialog status bar |
+| `apps/desktopApp/.../ui/NoteActions.kt` | Wire SigningState to reaction/repost/bookmark |
+| `apps/desktopApp/.../ui/ComposeNoteDialog.kt` | Wire SigningState to post + add status bar |
+| `apps/desktopApp/.../ui/UserProfileScreen.kt` | Wire SigningState to follow/unfollow + edit |
+| `apps/desktopApp/.../ui/BookmarksScreen.kt` | Wire SigningState to bookmark decryption |
 
-**Placement rationale:** `SigningState`, `SigningAwareButton`, `SigningStatusBar` use only Compose Multiplatform APIs (`mutableStateOf`, `CircularProgressIndicator`, Material3) and `SignerExceptions` from quartz. No platform-specific code. Placing in `commons/commonMain/` makes them reusable by Android app too.
+**Placement rationale:** `SigningState`, `SigningAwareButton`, `SigningStatusBar` use only Compose Multiplatform APIs (`mutableStateOf`, `CircularProgressIndicator`, Material3) and `SignerExceptions` from quartz. No platform-specific code. Placing in `core/commons/commonMain/` makes them reusable by Android app too.
 
 ## Sources & References
 
 - **Origin:** [docs/brainstorms/2026-03-20-remote-signer-ux-brainstorm.md](docs/brainstorms/2026-03-20-remote-signer-ux-brainstorm.md)
-- `desktopApp/.../ui/NoteActions.kt:538-624` — existing zap loading pattern
-- `desktopApp/.../ui/NoteActions.kt:98-116` — ZapFeedback sealed class (reuse for signing errors)
+- `apps/desktopApp/.../ui/NoteActions.kt:538-624` — existing zap loading pattern
+- `apps/desktopApp/.../ui/NoteActions.kt:98-116` — ZapFeedback sealed class (reuse for signing errors)
 - `quartz/.../nip01Core/signers/SignerExceptions.kt` — all exception types
 - `quartz/.../nip46RemoteSigner/signer/NostrSignerRemote.kt:289` — exception conversion, 30s timeout
 

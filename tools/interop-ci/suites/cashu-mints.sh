@@ -2,15 +2,15 @@
 # shellcheck disable=SC2034  # REF and VERSION are read by run-suite.sh, which sources this
 #
 # Cashu mints: amy's NIP-60 wallet against Nutshell (current and pre-0.19) and cdk-mintd,
-# each on its fake Lightning backend (cli/tests/cashu/cashu-mints-headless.sh). Sourced by
+# each on its fake Lightning backend (apps/cli/tests/cashu/cashu-mints-headless.sh). Sourced by
 # tools/interop-ci/run-suite.sh.
 #
 # Nutshell is MIT, cdk is MIT OR Apache-2.0. The mints are processes on loopback, so the
 # run happens in a network namespace (`isolation: netns`).
 #
-# pinned only: the versions are pinned in cli/tests/cashu/setup-mints.sh, and REF is that
+# pinned only: the versions are pinned in apps/cli/tests/cashu/setup-mints.sh, and REF is that
 # script's hash, so changing a version rebuilds the cache.
-SETUP="$REPO_ROOT/cli/tests/cashu/setup-mints.sh"
+SETUP="$REPO_ROOT/apps/cli/tests/cashu/setup-mints.sh"
 
 suite_resolve() {
   [[ "$1" == pinned ]] || return 1
@@ -27,5 +27,5 @@ suite_prepare() {
 suite_run() {
   local flags
   read -r -a flags <"$SUITE_CACHE/harness-flags.txt"
-  "$REPO_ROOT/cli/tests/cashu/cashu-mints-headless.sh" --no-build "${flags[@]}"
+  "$REPO_ROOT/apps/cli/tests/cashu/cashu-mints-headless.sh" --no-build "${flags[@]}"
 }

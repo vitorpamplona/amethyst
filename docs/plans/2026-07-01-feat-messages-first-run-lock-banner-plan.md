@@ -44,7 +44,7 @@ over the lock screen.
 
 Uses `AnimatedVisibility(expandVertically + fadeIn / shrinkVertically
 + fadeOut)` for the show/hide transition — same pattern as
-`desktopApp/.../ui/components/OfflineBanner.kt:49-56` (the embedded
+`apps/desktopApp/.../ui/components/OfflineBanner.kt:49-56` (the embedded
 local-relay work). Same visual treatment (Surface + Row + Icon + Text
 + TextButton).
 
@@ -69,9 +69,9 @@ Technical Considerations below).
 
 ### Architecture
 
-- **New file**: `desktopApp/.../security/MessagesFirstRunBanner.kt`
+- **New file**: `apps/desktopApp/.../security/MessagesFirstRunBanner.kt`
   — the banner composable + interaction logic.
-- **New file**: `desktopApp/.../security/SetPasswordDialog.kt` —
+- **New file**: `apps/desktopApp/.../security/SetPasswordDialog.kt` —
   extracted from `PrivacyLockSettingsScreen.kt`. Public visibility so
   the banner can reuse it.
 - **Edit**: `PrivacyLockSettingsScreen.kt` — delete the private
@@ -273,9 +273,9 @@ call site (they only ever call this from `Locked`).
 ## Acceptance Criteria
 
 - [x] `MessagesFirstRunBanner` composable exists at
-      `desktopApp/.../security/MessagesFirstRunBanner.kt`
+      `apps/desktopApp/.../security/MessagesFirstRunBanner.kt`
 - [x] `SetPasswordDialog` extracted to
-      `desktopApp/.../security/SetPasswordDialog.kt` and reused by
+      `apps/desktopApp/.../security/SetPasswordDialog.kt` and reused by
       both `PrivacyLockSettingsScreen` and the new banner (single
       source of truth)
 - [x] `PrivacyLockSettingsScreen` still opens the same dialog after
@@ -363,15 +363,15 @@ Amethyst has no telemetry. Qualitative signals only:
 
 ### Internal References
 
-- `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/components/OfflineBanner.kt`
+- `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/components/OfflineBanner.kt`
   — structural template (AnimatedVisibility + Surface + Row).
-- `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/settings/PrivacyLockSettingsScreen.kt:270`
+- `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/settings/PrivacyLockSettingsScreen.kt:270`
   — the `SetPasswordDialog` to extract.
-- `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/chats/DesktopMessagesScreen.kt:82`
+- `apps/desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/ui/chats/DesktopMessagesScreen.kt:82`
   — the insertion point.
-- `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/privacylock/MessagesLockState.kt`
+- `core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/privacylock/MessagesLockState.kt`
   — file for the `onUnlockSuccess()` leniency edit.
-- `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/privacylock/PrivacyLockSettings.kt:41,57`
+- `core/commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/privacylock/PrivacyLockSettings.kt:41,57`
   — `firstRunCardSeen` + setter already exist.
 
 ### Related Work

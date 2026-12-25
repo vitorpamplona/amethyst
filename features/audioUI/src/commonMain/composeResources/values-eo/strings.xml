@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_to_music_playlist_empty">Vi ankoraŭ ne posedas iujn ajn ludlistojn. Uzu la kampon supre por krei unu.</string>
+    <string name="add_to_music_playlist_manage_all">Administri ĉiujn ludlistojn</string>
+    <string name="add_to_music_playlist_title">Aldoni al ludlisto</string>
+    <string name="edit_music_playlist">Redakti ludumon</string>
+    <string name="music_playlist_collaborative">Kunlabora</string>
+    <string name="music_playlist_collaborative_hint">Lasi aliajn aldoni pecojn al ĉi tiu ludomo.</string>
+    <string name="music_playlist_cover_upload_cta">Alŝuti kovrilbildon</string>
+    <string name="music_playlist_cover_upload_hint">Elektu kvadratan bildon kiel arton por ĉi tiu ludomo.</string>
+    <string name="music_playlist_create_action">Krei</string>
+    <string name="music_playlist_delete">Forigi ĉi tiun ludumon</string>
+    <string name="music_playlist_delete_confirm">Publikigi NIP-09 forigon por ĉi tiu ludomo?</string>
+    <string name="music_playlist_description_label">Priskribo (nedeviga)</string>
+    <string name="music_playlist_edit_action">Redakti ludumon</string>
+    <string name="music_playlist_loading_track">Ŝargante pecon…</string>
+    <plurals name="music_playlist_more_tracks">
+        <item quantity="one">+%1$d plia trako</item>
+        <item quantity="other">+%1$d pliaj trakoj</item>
+    </plurals>
+    <string name="music_playlist_move_track_down">Movi pecon malsupren</string>
+    <string name="music_playlist_move_track_up">Movi pecon supren</string>
+    <string name="music_playlist_new_title_placeholder">Nomo de ludlisto</string>
+    <string name="music_playlist_no_tracks_hint">Ankoraŭ neniuj pecoj. Aldonu pecojn el la menuo de kanto uzante "Aldoni al ludomo".</string>
+    <string name="music_playlist_notes_label">Notoj (nedeviga)</string>
+    <string name="music_playlist_private">Privata</string>
+    <string name="music_playlist_private_hint">Kaŝi ĉi tiun ludumon de via publika profilo.</string>
+    <string name="music_playlist_remove_track">Forigi pecon el ludomo</string>
+    <string name="music_playlist_title_label">Titolo</string>
+    <plurals name="music_playlist_track_count">
+        <item quantity="one">%1$d trako</item>
+        <item quantity="other">%1$d trakoj</item>
+    </plurals>
+    <plurals name="music_playlist_track_count_short">
+        <item quantity="one">%1$d trako</item>
+        <item quantity="other">%1$d trakoj</item>
+    </plurals>
+    <string name="music_playlist_unknown_track">Nekonata peco</string>
+    <string name="music_playlist_untitled">(sentitola ludlisto)</string>
+    <string name="music_playlist_uploading_banner">Alŝutante kovrilon kaj eldonante. Ĉi tio daŭros eĉ se vi forlasas la ekranon.</string>
+    <string name="music_track_album_label">Albumo (nedeviga)</string>
+    <string name="music_track_artist_label">Artisto</string>
+    <string name="music_track_artist_placeholder">Nomo de artisto</string>
+    <string name="music_track_audio_picked">Aŭdia dosiero preta por alŝuto</string>
+    <string name="music_track_audio_upload_cta">Alŝuti aŭdian dosieron</string>
+    <string name="music_track_audio_upload_hint">Elektu MP3, WAV aŭ FLAC. Ĝi estos alŝutita al via amaskomunikilservilo ĉe Konservado.</string>
+    <string name="music_track_cover_upload_cta">Alŝuti kovrilbildon</string>
+    <string name="music_track_cover_upload_hint">Elektu kvadratan bildon kiel arton por ĉi tiu peco.</string>
+    <string name="music_track_delete">Forigi ĉi tiun pecon</string>
+    <string name="music_track_delete_confirm">Publikigi NIP-09 forigon por ĉi tiu muzika peco?</string>
+    <string name="music_track_description_label">Kantoteksto aŭ kredencoj (nedeviga)</string>
+    <string name="music_track_duration_label">Daŭro en sekundoj (nedeviga)</string>
+    <string name="music_track_title_label">Titolo</string>
+    <string name="music_track_title_placeholder">Titolo de peco</string>
+    <string name="music_track_uploading_banner">Alŝutante kovrilon + aŭdion kaj eldonante. Ĉi tio daŭros eĉ se vi forlasas la ekranon.</string>
+    <string name="new_music_playlist">Nova ludlisto</string>
+    <string name="new_music_track">Nova muzika peco</string>
+    <plurals name="podcast_episode_count">
+        <item quantity="one">%1$d epizodo</item>
+        <item quantity="other">%1$d epizodoj</item>
+    </plurals>
+    <string name="podcast_no_episodes">Ankoraŭ ne trovitaj epizodoj</string>
+</resources>

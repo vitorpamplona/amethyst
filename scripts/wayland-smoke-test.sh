@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Starts a packaged Amethyst on a Wayland-only session and fails unless it opens a native Wayland
 # window. That proves the bundled runtime has the JetBrains Runtime's Wayland toolkit and the app
-# picked it (desktopApp/.../platform/WaylandDisplay.kt), not XWayland.
+# picked it (apps/desktopApp/.../platform/WaylandDisplay.kt), not XWayland.
 #
 # The session is sway on its headless backend with Xwayland turned off, so the app has no X11 to
 # fall back to: if it reaches for X11 it dies, and if it draws natively sway lists its window with

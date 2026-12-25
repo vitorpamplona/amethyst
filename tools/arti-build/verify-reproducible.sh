@@ -22,7 +22,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-JNILIBS="$PROJECT_ROOT/amethyst/src/main/jniLibs"
+JNILIBS="$PROJECT_ROOT/apps/amethyst/src/main/jniLibs"
 PASSTHRU=("$@")
 
 # Portable sha256 (coreutils sha256sum on Linux, shasum on macOS).
@@ -79,7 +79,7 @@ echo
 echo "### vs. the committed binaries:"
 BUILT_PATHS=""
 for abi in $ABIS; do
-    BUILT_PATHS="$BUILT_PATHS amethyst/src/main/jniLibs/$abi/libarti_android.so"
+    BUILT_PATHS="$BUILT_PATHS apps/amethyst/src/main/jniLibs/$abi/libarti_android.so"
 done
 
 # shellcheck disable=SC2086 # BUILT_PATHS is a deliberate multi-path list

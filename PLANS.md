@@ -30,13 +30,13 @@ listing (including archived plans), open that folder's `README.md`.
 
 | Module | Plans | Shipped | In-prog | Queued | Aband. | Index |
 | ------ | ----: | ------: | ------: | -----: | -----: | ----- |
-| amethyst | 21 | 19 | 1 | 1 | 0 | [amethyst/plans](amethyst/plans/README.md) |
-| nestsClient | 26 | 23 | 1 | 2 | 0 | [nestsClient/plans](nestsClient/plans/README.md) |
-| desktopApp | 13 | 10 | 2 | 1 | 0 | [desktopApp/plans](desktopApp/plans/README.md) |
+| amethyst | 21 | 19 | 1 | 1 | 0 | [apps/amethyst/plans](apps/amethyst/plans/README.md) |
+| nestsClient | 26 | 23 | 1 | 2 | 0 | [clients/nestsClient/plans](clients/nestsClient/plans/README.md) |
+| desktopApp | 13 | 10 | 2 | 1 | 0 | [apps/desktopApp/plans](apps/desktopApp/plans/README.md) |
 | quartz (own repo) | 10 | 7 | 0 | 3 | 0 | [quartz/plans](https://github.com/vitorpamplona/quartz/blob/main/quartz/plans/README.md) |
-| commons | 6 | 2 | 2 | 2 | 0 | [commons/plans](commons/plans/README.md) |
-| cli | 6 | 5 | 1 | 0 | 0 | [cli/plans](cli/plans/README.md) |
-| geode | 5 | 4 | 0 | 0 | 0 | [geode/plans](geode/plans/README.md) |
+| commons | 6 | 2 | 2 | 2 | 0 | [core/commons/plans](core/commons/plans/README.md) |
+| cli | 6 | 5 | 1 | 0 | 0 | [apps/cli/plans](apps/cli/plans/README.md) |
+| geode | 5 | 4 | 0 | 0 | 0 | [apps/geode/plans](apps/geode/plans/README.md) |
 | docs (frozen) | 52 | 48 | 2 | 0 | 2 | [docs/plans](docs/plans/README.md) |
 
 ## Live work (not shipped)
@@ -48,13 +48,13 @@ them under each folder's `archive/` via the per-module index above.
 
 | Module | Plan | Summary |
 | ------ | ---- | ------- |
-| amethyst | [ios-support](amethyst/plans/2026-05-24-ios-support.md) | KMP-to-iOS port; quartz/commons iOS targets configured (Phase 1) but no `iosApp` module yet. |
-| commons | [custom-feeds-plan](commons/plans/2026-05-04-custom-feeds-plan.md) | Custom feeds; model + builder + kind 31890 + desktop UI shipped, but relay-filter layer, DVM marketplace, kind 10090 sync, list resolution pending. |
-| commons | [nest-subscription-manager-extraction](commons/plans/2026-05-06-nest-subscription-manager-extraction.md) | Split per-speaker subscription state machine out of `NestViewModel`; only the `ActiveSubscription` stepping-stone extracted. |
-| desktopApp | [wallet-zapping-test-coverage](desktopApp/plans/2026-05-12-feat-desktop-wallet-zapping-test-coverage-plan.md) | NWC handler + RPC round-trip tests shipped; wallet-column-state and zap-dialog-logic tests still missing. |
-| desktopApp | [napplet-desktop-host](desktopApp/plans/2026-06-21-napplet-desktop-host.md) | Desktop NIP-5A/5D host; shared core extractions done, desktop engine/scheme-handler/transport/UI edge not built. |
-| cli | [cashu-cli](cli/plans/2026-05-28-cashu-cli.md) | NIP-60/61/87 Cashu wallet verbs in amy; full command surface ships, production-mint interop harness pending. |
-| nestsClient | [t16-closure-roadmap](nestsClient/plans/2026-05-07-t16-closure-roadmap.md) | Priorities 1 & 2 closed and suite passes, but CI gating deferred and framesPerGroup rerun + two upstream items open. |
+| amethyst | [ios-support](apps/amethyst/plans/2026-05-24-ios-support.md) | KMP-to-iOS port; quartz/commons iOS targets configured (Phase 1) but no `iosApp` module yet. |
+| commons | [custom-feeds-plan](core/commons/plans/2026-05-04-custom-feeds-plan.md) | Custom feeds; model + builder + kind 31890 + desktop UI shipped, but relay-filter layer, DVM marketplace, kind 10090 sync, list resolution pending. |
+| commons | [nest-subscription-manager-extraction](core/commons/plans/2026-05-06-nest-subscription-manager-extraction.md) | Split per-speaker subscription state machine out of `NestViewModel`; only the `ActiveSubscription` stepping-stone extracted. |
+| desktopApp | [wallet-zapping-test-coverage](apps/desktopApp/plans/2026-05-12-feat-desktop-wallet-zapping-test-coverage-plan.md) | NWC handler + RPC round-trip tests shipped; wallet-column-state and zap-dialog-logic tests still missing. |
+| desktopApp | [napplet-desktop-host](apps/desktopApp/plans/2026-06-21-napplet-desktop-host.md) | Desktop NIP-5A/5D host; shared core extractions done, desktop engine/scheme-handler/transport/UI edge not built. |
+| cli | [cashu-cli](apps/cli/plans/2026-05-28-cashu-cli.md) | NIP-60/61/87 Cashu wallet verbs in amy; full command surface ships, production-mint interop harness pending. |
+| nestsClient | [t16-closure-roadmap](clients/nestsClient/plans/2026-05-07-t16-closure-roadmap.md) | Priorities 1 & 2 closed and suite passes, but CI gating deferred and framesPerGroup rerun + two upstream items open. |
 | docs | [viewport-aware-metadata-loading](docs/plans/2026-04-29-perf-viewport-aware-metadata-loading-plan.md) | Base preloader/rate-limiter infra exists but the LazyListState/snapshotFlow viewport selection isn't clearly wired. |
 | docs | [macos-bunker-relogin](docs/plans/2026-06-18-fix-desktop-macos-bunker-relogin-plan.md) | PR 1 defense-in-depth shipped, but the cold-boot root cause is still open/unidentified. |
 
@@ -62,15 +62,15 @@ them under each folder's `archive/` via the per-module index above.
 
 | Module | Plan | Summary |
 | ------ | ---- | ------- |
-| amethyst | [napplet-inter-applet](amethyst/plans/2026-06-20-napplet-inter-applet.md) | NAP-INC / NAP-INTENT inter-applet messaging; prerequisites (multi-applet hosting, archetype registry, `MESSAGING` capability) not built. NAP-INC shipped 2026-11-01 ([nap-inc](commons/plans/2026-11-01-nap-inc.md)); NAP-INTENT shipped 2026-11-01 ([nap-upload-common-intent](commons/plans/2026-11-01-nap-upload-common-intent.md)). |
+| amethyst | [napplet-inter-applet](apps/amethyst/plans/2026-06-20-napplet-inter-applet.md) | NAP-INC / NAP-INTENT inter-applet messaging; prerequisites (multi-applet hosting, archetype registry, `MESSAGING` capability) not built. NAP-INC shipped 2026-11-01 ([nap-inc](core/commons/plans/2026-11-01-nap-inc.md)); NAP-INTENT shipped 2026-11-01 ([nap-upload-common-intent](core/commons/plans/2026-11-01-nap-upload-common-intent.md)). |
 | quartz | [local-headers-explorer](https://github.com/vitorpamplona/quartz/blob/main/quartz/plans/2026-05-08-local-headers-explorer.md) | Headers-only Bitcoin P2P client to verify NIP-03 OTS attestations without a trusted block explorer. |
 | quartz | [giftwrap-deletion-requests](https://github.com/vitorpamplona/quartz/blob/main/quartz/plans/2026-06-12-giftwrap-deletion-requests.md) | Let a recipient-authored kind-5 delete/block a gift wrap (kind 1059) addressed to them. |
 | quartz | [incremental-negentropy-storage](https://github.com/vitorpamplona/quartz/blob/main/quartz/plans/2026-07-03-incremental-negentropy-storage.md) | Always-current (created_at, id) index so cold NEG-OPENs stop paying a full scan + seal. |
-| commons | [event-renderer](commons/plans/2026-04-21-event-renderer.md) | Cross-platform UI-agnostic `RenderedEvent` subsystem shared by Amy, Desktop, Android; not started. |
-| commons | [amethyst-to-commons-migration](commons/plans/2026-05-30-amethyst-to-commons-migration.md) | Roadmap to move shared `amethyst` Android code into `commons`; keystone `Account`/`LocalCache` extraction not begun. |
-| desktopApp | [embedded-wallet-phase2-research](desktopApp/plans/2026-05-21-embedded-wallet-phase2-research.md) | Research for an embedded self-custodial Lightning wallet (Breez/ldk-node/lightning-kmp); parked, no code. |
-| nestsClient | [cross-stack-interop-ci-gating](nestsClient/plans/2026-05-07-cross-stack-interop-ci-gating.md) | CI gating for the cross-stack interop suite; infra built then removed over wallclock cost, kept as a ready revisit target. |
-| nestsClient | [framespergroup-production-rerun](nestsClient/plans/2026-05-07-framespergroup-production-rerun.md) | Re-run the two-phone field tests to settle the framesPerGroup test-pin (5) vs default (50); needs prod-rig access. |
+| commons | [event-renderer](core/commons/plans/2026-04-21-event-renderer.md) | Cross-platform UI-agnostic `RenderedEvent` subsystem shared by Amy, Desktop, Android; not started. |
+| commons | [amethyst-to-commons-migration](core/commons/plans/2026-05-30-amethyst-to-commons-migration.md) | Roadmap to move shared `amethyst` Android code into `commons`; keystone `Account`/`LocalCache` extraction not begun. |
+| desktopApp | [embedded-wallet-phase2-research](apps/desktopApp/plans/2026-05-21-embedded-wallet-phase2-research.md) | Research for an embedded self-custodial Lightning wallet (Breez/ldk-node/lightning-kmp); parked, no code. |
+| nestsClient | [cross-stack-interop-ci-gating](clients/nestsClient/plans/2026-05-07-cross-stack-interop-ci-gating.md) | CI gating for the cross-stack interop suite; infra built then removed over wallclock cost, kept as a ready revisit target. |
+| nestsClient | [framespergroup-production-rerun](clients/nestsClient/plans/2026-05-07-framespergroup-production-rerun.md) | Re-run the two-phone field tests to settle the framesPerGroup test-pin (5) vs default (50); needs prod-rig access. |
 
 ### Abandoned (2)
 
