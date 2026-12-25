@@ -42,13 +42,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalLocaleList
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextMeasurer
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
@@ -89,6 +84,7 @@ import com.vitorpamplona.amethyst.commons.ui.richtext.LocalRichTextSegmentRender
 import com.vitorpamplona.amethyst.commons.ui.richtext.RichTextInteractions
 import com.vitorpamplona.amethyst.commons.ui.richtext.RichTextSegmentRenderer
 import com.vitorpamplona.amethyst.commons.ui.richtext.checkForHashtagWithIcon
+import com.vitorpamplona.amethyst.commons.ui.richtext.measureSpaceWidth
 import com.vitorpamplona.amethyst.commons.ui.state.produceCachedState
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonColumn
 import com.vitorpamplona.amethyst.commons.ui.theme.inlinePlaceholder
@@ -221,23 +217,6 @@ fun RenderRegular(
                 )
             }
         }
-    }
-}
-
-@Composable
-fun measureSpaceWidth(textStyle: TextStyle): Dp {
-    val fontFamilyResolver = LocalFontFamilyResolver.current
-    val density = LocalDensity.current
-    val layoutDirection = LocalLayoutDirection.current
-    val localeList = LocalLocaleList.current
-
-    return remember(fontFamilyResolver, density, layoutDirection, textStyle, localeList) {
-        val widthPx =
-            TextMeasurer(fontFamilyResolver, localeList, density, layoutDirection, 1)
-                .measure(" ", textStyle)
-                .size
-                .width
-        with(density) { widthPx.toDp() }
     }
 }
 
