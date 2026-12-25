@@ -27,6 +27,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import okhttp3.Request
+import java.net.InetAddress
 import java.net.ServerSocket
 import kotlin.concurrent.thread
 import kotlin.test.AfterTest
@@ -63,7 +64,7 @@ class LocalBlossomCacheTorRoutingTest {
 
     /** Minimal one-shot HTTP server standing in for the local Blossom cache. */
     private fun localCache(body: String): ServerSocket {
-        val server = ServerSocket(0)
+        val server = ServerSocket(0, 50, InetAddress.getLoopbackAddress())
         thread(isDaemon = true) {
             server.accept().use { socket ->
                 // Drain the request headers before answering.

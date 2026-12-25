@@ -21,6 +21,8 @@
 package com.vitorpamplona.nestsclient.interop.native
 
 import java.io.File
+import java.net.InetAddress
+import java.net.ServerSocket
 import java.util.concurrent.TimeUnit
 
 /**
@@ -206,7 +208,7 @@ internal object PlaywrightDriver {
         // 1) Reserve a port for the bun server (it binds to 127.0.0.1
         //    on the same number; a tiny race window but loopback in CI
         //    is uncontested, same pattern as NativeMoqRelayHarness).
-        val bunPort = java.net.ServerSocket(0).use { it.localPort }
+        val bunPort = ServerSocket(0, 50, InetAddress.getLoopbackAddress()).use { it.localPort }
         val pcmFile = File.createTempFile("browser-pcm", ".bin").also { it.deleteOnExit() }
 
         val bun = resolveBunBinary()

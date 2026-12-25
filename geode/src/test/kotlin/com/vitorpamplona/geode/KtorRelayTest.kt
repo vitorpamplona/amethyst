@@ -45,6 +45,8 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.net.InetAddress
+import java.net.ServerSocket
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -231,7 +233,7 @@ class KtorRelayTest {
     fun nip42_successfulAuthUnlocksPublishing() =
         runBlocking {
             val freePort =
-                java.net.ServerSocket(0).use { it.localPort }
+                ServerSocket(0, 50, InetAddress.getLoopbackAddress()).use { it.localPort }
             val authUrl = "ws://127.0.0.1:$freePort/".normalizeRelayUrl()
             val authRelay = RelayEngine(authUrl, policyBuilder = { FullAuthPolicy(authUrl) })
             val authServer = KtorRelay(authRelay, host = "127.0.0.1", port = freePort).start()
@@ -328,7 +330,7 @@ class KtorRelayTest {
     @Test
     fun nip11_servesConfigDrivenInfoDoc() {
         val freePort =
-            java.net.ServerSocket(0).use { it.localPort }
+            ServerSocket(0, 50, InetAddress.getLoopbackAddress()).use { it.localPort }
         val customUrl = "ws://127.0.0.1:$freePort/".normalizeRelayUrl()
         val customInfo =
             RelayInfo(
