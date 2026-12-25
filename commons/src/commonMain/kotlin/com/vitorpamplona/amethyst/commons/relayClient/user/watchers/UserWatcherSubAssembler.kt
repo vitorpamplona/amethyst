@@ -24,14 +24,19 @@ import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.ICacheProvider
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.BaseEoseManager
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.FilterShape
+import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.RelayCursors
 import com.vitorpamplona.amethyst.commons.relayClient.user.UserFinderQueryState
+import com.vitorpamplona.amethyst.commons.util.KmpLock
+import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.RelayOfflineTracker
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.groupByRelay
 import com.vitorpamplona.quartz.nip01Core.relay.client.reqs.SubscriptionListener
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 
 class UserWatcherSubAssembler(
@@ -50,28 +55,93 @@ class UserWatcherSubAssembler(
         relay: NormalizedRelayUrl,
     ): Long? = user.relayCursorsOrNull()?.since(relay, cursorSource)
 
+    /**
+     * One shape list per filter of the request a relay is answering, made once per request: the pool
+     * reports the same filter list for every answer to it, so every EOSE and live event after the
+     * first hands each user's cursor the same list and [RelayCursors.newEose] only moves its time.
+     */
+    private class Shapes(
+        val filters: List<Filter>,
+        val perFilter: List<List<FilterShape>?>,
+    )
+
+    private val shapesLock = KmpLock()
+    private val shapesByRelay = mutableMapOf<NormalizedRelayUrl, Shapes>()
+
+    private fun shapesFor(
+        relay: NormalizedRelayUrl,
+        filters: List<Filter>,
+    ): Shapes =
+        shapesLock.withLock {
+            val known = shapesByRelay[relay]
+            if (known != null && known.filters === filters) return@withLock known
+            Shapes(filters, filters.map { if (it.until != null) null else listOf(FilterShape.of(it)) }).also { shapesByRelay[relay] = it }
+        }
+
+    /** Stamps [user]'s cursor on [relay] for [filter], unless it asked from later than that cursor; true when it stamped. */
+    private fun stamp(
+        user: User,
+        relay: NormalizedRelayUrl,
+        filter: Filter,
+        shapes: List<FilterShape>,
+        time: Long,
+    ): Boolean {
+        val asked = filter.since
+        // A user asked from later than its own cursor has a gap this answer did not fill.
+        val own = since(user, relay)
+        if (asked == null || (own != null && own >= asked)) {
+            user.relayCursors.newEose(relay, shapes, time, cursorSource)
+            return own == null
+        }
+        return false
+    }
+
+    /** [relay] sent everything [filters] asked for up to [time]: every author they name is caught up there. */
     fun newEose(
         relay: NormalizedRelayUrl,
         time: Long,
         filters: List<Filter>? = null,
     ) {
-        filters?.forEach { filter ->
-            if (filter.until != null) return@forEach
-            val asked = filter.since
-            val shapes = listOf(FilterShape.of(filter))
-            filter.authors?.forEach {
-                cache.getUserIfExists(it)?.let { user ->
-                    // A user asked from later than its own cursor has a gap this answer did not fill.
-                    val own = since(user, relay)
-                    if (asked == null || (own != null && own >= asked)) {
-                        user.relayCursors.newEose(relay, shapes, time, cursorSource)
-                    }
+        if (!filters.isNullOrEmpty()) {
+            val shapes = shapesFor(relay, filters)
+            filters.forEachIndexed { i, filter ->
+                val shape = shapes.perFilter[i] ?: return@forEachIndexed
+                filter.authors?.forEach {
+                    cache.getUserIfExists(it)?.let { user -> stamp(user, relay, filter, shape, time) }
                 }
             }
         }
         // Re-evaluate filters: filterUserMetadataForKey may widen to indexer
         // relays once a user's outbox is exhausted without yielding metadata.
         invalidateFilters()
+    }
+
+    /**
+     * A live [event] after [relay]'s EOSE. Only its author's cursor moves: the others were stamped
+     * at the EOSE, and an older cursor only makes the next REQ ask from a little earlier. The filters
+     * are re-planned only when the event changes what [filterUserMetadataForKey] reads: the author's
+     * metadata (first-timer or not, indexer widening) or relay list (where they are asked), or a cursor
+     * that did not exist yet (the exhausted-outbox check). Re-planning on every live event rebuilt the
+     * filters for every watched user twice a second while a relay streamed.
+     */
+    fun newLiveEvent(
+        event: Event,
+        relay: NormalizedRelayUrl,
+        time: Long,
+        filters: List<Filter>?,
+    ) {
+        var replan = event.kind == MetadataEvent.KIND || event.kind == AdvertisedRelayListEvent.KIND
+        if (!filters.isNullOrEmpty()) {
+            val user = cache.getUserIfExists(event.pubKey)
+            if (user != null) {
+                val shapes = shapesFor(relay, filters)
+                filters.forEachIndexed { i, filter ->
+                    val shape = shapes.perFilter[i] ?: return@forEachIndexed
+                    if (filter.authors?.contains(event.pubKey) == true && stamp(user, relay, filter, shape, time)) replan = true
+                }
+            }
+        }
+        if (replan) invalidateFilters()
     }
 
     val sub =
@@ -91,7 +161,7 @@ class UserWatcherSubAssembler(
                     forFilters: List<Filter>?,
                 ) {
                     if (isLive) {
-                        newEose(relay, TimeUtils.now(), forFilters)
+                        newLiveEvent(event, relay, TimeUtils.now(), forFilters)
                     }
                 }
             },
