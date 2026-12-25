@@ -25,6 +25,7 @@ import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableMap
@@ -46,6 +47,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.concurrent.Volatile
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 /**
  * Per-account, durable record of relay liveness used to drive the "unhealthy relay" review UI.
@@ -55,11 +58,13 @@ import kotlin.concurrent.Volatile
  *  - whenever inputs change, OR
  *  - once every [TICK_SECONDS] so snoozes expire and lastSeenAny stays fresh.
  *
- * Persistence writes are debounced [PERSIST_DEBOUNCE_MS]ms.
+ * Persistence writes are debounced [PERSIST_DEBOUNCE_MS]ms. Incoming traffic alone reaches the
+ * records, and so the disk, once per [TICK_SECONDS] tick.
  *
  * Lifecycle: the host (Android Account wiring / Desktop App() scope) is responsible
  * for calling [close] when switching accounts so the internal scope cancels.
  */
+@OptIn(ExperimentalAtomicApi::class)
 class RelayHealthStore(
     private val persistence: RelayHealthPersistence,
     private val torEnabledProvider: () -> Boolean = { false },
@@ -170,28 +175,55 @@ class RelayHealthStore(
             }
     }
 
-    /** Called from RelayConnectionListener.onIncomingMessage. Non-suspending. */
+    /**
+     * The newest incoming second of each relay since the last [foldPendingIncoming]. Every relay
+     * message lands in [recordIncoming], once a second per relay on a busy client: writing it here
+     * costs one small persistent-map step instead of a copy of the whole records map, a
+     * classification and a save scheduled every 5 s for as long as the client runs.
+     */
+    private val pendingIncoming = AtomicReference<PersistentMap<NormalizedRelayUrl, Long>>(persistentMapOf())
+
+    /** The relays flagged by the last classification: one that speaks again is folded in at once. */
+    @Volatile private var flaggedUrls: Set<NormalizedRelayUrl> = emptySet()
+
+    /**
+     * Called from RelayConnectionListener.onIncomingMessage. Non-suspending. Folded into the records
+     * on the next classification (the [TICK_SECONDS] tick, or any other change), and right away for
+     * a relay that is flagged, so it leaves the review list as soon as it answers.
+     */
     fun recordIncoming(
         url: NormalizedRelayUrl,
         atSeconds: Long = TimeUtils.now(),
     ) {
+        while (true) {
+            val pending = pendingIncoming.load()
+            // Bump only on real progress to avoid noise.
+            val known = pending[url] ?: state.value.records[url]?.lastIncomingAt ?: 0L
+            if (known >= atSeconds) return
+            if (pendingIncoming.compareAndSet(pending, pending.putting(url, atSeconds))) break
+        }
+        if (url in flaggedUrls) reclassifyAsync()
+    }
+
+    /** Moves [pendingIncoming] into [state]. Whether anything changed. */
+    private fun foldPendingIncoming(): Boolean {
+        val pending = pendingIncoming.exchange(persistentMapOf())
+        if (pending.isEmpty()) return false
         var changed = false
         state.update { s ->
-            val now = atSeconds
-            val rec = s.records[url] ?: RelayHealthRecord()
-            // Bump only on real progress to avoid noise.
-            if (rec.lastIncomingAt >= now) return@update s
-            changed = true
-            val newRec = rec.copy(lastIncomingAt = now)
-            s.copy(
-                records = s.records + (url to newRec),
-                lastSeenAny = maxOf(s.lastSeenAny, now),
-            )
+            var records: MutableMap<NormalizedRelayUrl, RelayHealthRecord>? = null
+            var lastSeenAny = s.lastSeenAny
+            pending.forEach { (url, at) ->
+                val rec = s.records[url] ?: RelayHealthRecord()
+                if (rec.lastIncomingAt < at) {
+                    (records ?: s.records.toMutableMap().also { records = it })[url] = rec.copy(lastIncomingAt = at)
+                    lastSeenAny = maxOf(lastSeenAny, at)
+                }
+            }
+            changed = records != null
+            records?.let { s.copy(records = it, lastSeenAny = lastSeenAny) } ?: s
         }
-        if (changed) {
-            reclassifyAsync()
-            schedulePersist()
-        }
+        return changed
     }
 
     /** Called from RelayConnectionListener.onConnected. Non-suspending. */
@@ -266,6 +298,7 @@ class RelayHealthStore(
     }
 
     private suspend fun reclassify(sweepLatency: Boolean = true) {
+        if (foldPendingIncoming()) schedulePersist()
         val s = state.value
         val membership = listMembership.value
         val torEnabled = torEnabledProvider()
@@ -297,6 +330,7 @@ class RelayHealthStore(
                 )
             }
         _unhealthy.value = flagged
+        flaggedUrls = if (flagged.isEmpty()) emptySet() else flagged.mapTo(HashSet()) { it.url }
     }
 
     // At most one write per PERSIST_DEBOUNCE_MS: a pending write is not pushed back by new traffic,
@@ -319,6 +353,7 @@ class RelayHealthStore(
      * would break StateFlow equality with IntArrays).
      */
     private fun snapshotForPersist(): RelayHealthSnapshot {
+        foldPendingIncoming()
         val timestamps = state.value
         val latency = latencyTracker?.samplesForPersistence().orEmpty()
         return if (latency.isEmpty()) timestamps else timestamps.copy(latencySamples = latency)
