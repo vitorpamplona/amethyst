@@ -519,7 +519,9 @@ class IosAppModules(
             override val filesDir get() = filesPath
             override val sharedSettingsStore get() = this@IosAppModules.sharedSettingsStore
 
-            override fun baseRelayClient(): INostrClient = NostrClient(websocketBuilder, applicationIOScope, relayFrameDecoder())
+            override fun baseRelayClient(): INostrClient =
+                NostrClient(websocketBuilder, applicationIOScope, relayFrameDecoder())
+                    .also { it.expectsAuthChallenge = { relay -> nip11Cache.promisesAuthChallenge(relay) } }
 
             // Same sockets as the app (Tor, blocked relays), but never filed into LocalCache.
             override val sideClientBuilder: () -> INostrClient = { NostrClient(websocketBuilder) }

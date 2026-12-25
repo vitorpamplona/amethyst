@@ -79,6 +79,12 @@ class Nip11CachedRetriever(
      */
     fun peek(relay: NormalizedRelayUrl): Nip11RelayInformation? = (relayInformationDocumentCache.get(relay) as? RetrieveResult.Success)?.data
 
+    /**
+     * Whether [relay]'s loaded document says it requires NIP-42 authentication, so its challenge is
+     * on its way when a connection opens. False while the document is not at hand.
+     */
+    fun promisesAuthChallenge(relay: NormalizedRelayUrl): Boolean = peek(relay)?.limitation?.auth_required == true
+
     fun getFromCache(relay: NormalizedRelayUrl): Nip11RelayInformation {
         val result = relayInformationDocumentCache.get(relay)
 

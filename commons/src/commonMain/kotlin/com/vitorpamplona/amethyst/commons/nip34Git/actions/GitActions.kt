@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.nip34Git.authority.GitAuthority
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip32Labeling.LabelEvent
 import com.vitorpamplona.quartz.nip34Git.issue.GitIssueEvent
@@ -51,15 +52,38 @@ suspend fun Account.publishGitIssue(
     return signAndComputeBroadcast(GitTemplates.issue(subject, body, hint, labels, authority, imetas))
 }
 
-/** Publishes [verdict] on [item], quoting this user's own inline comments on it ([GitTemplates.review]). */
+/** One inline comment of a review and where it sits in the change, such as an agent's draft carries. */
+data class GitInlineComment(
+    val path: String,
+    val startLine: Int,
+    val endLine: Int = startLine,
+    /** The lines are ones the change removed (the old side of the diff). */
+    val removedSide: Boolean = false,
+    val body: String,
+)
+
+/**
+ * Publishes [verdict] on [item] ([GitTemplates.review]), quoting this user's own inline comments on
+ * it. [newComments] are published first, as their inline comments read at [commit] and filed under
+ * the item's repositories: an agent's draft the user took as their review.
+ */
 suspend fun Account.publishGitReview(
     item: Note,
     verdict: GitReviewEvent.Verdict,
     summary: String,
+    newComments: List<GitInlineComment> = emptyList(),
+    commit: String? = null,
+    authority: GitAuthority = LocalCache.gitAuthority,
 ): GitReviewEvent? {
     val reviewed = item.toEventHint<Event>() ?: return null
+    val coordinates = authority.coordinatesToTag(reviewed.event)
+    val published =
+        newComments.map {
+            signAndComputeBroadcast(GitTemplates.inlineComment(it.body, reviewed, it.path, it.startLine, it.endLine, it.removedSide, commit, coordinates))
+        }
     val mine = GitTemplates.myInlineComments(item.replies.mapNotNull { it.event }, signer.pubKey).map { it.id }.toSet()
-    val quoted = item.replies.filter { it.idHex in mine }.mapNotNull { it.toEventHint<Event>() }
+    val earlier = item.replies.filter { it.idHex in mine }.mapNotNull { it.toEventHint<Event>() }
+    val quoted = (earlier + published.map { EventHintBundle<Event>(it) }).distinctBy { it.event.id }
     return signAndComputeBroadcast(GitTemplates.review(verdict, summary, reviewed, quoted))
 }
 

@@ -56,8 +56,10 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeService
+import com.vitorpamplona.amethyst.commons.claudecode.GitAgents
 import com.vitorpamplona.amethyst.commons.devices.desktop.OffscreenProtocol
 import com.vitorpamplona.amethyst.commons.model.navigation.NavBarItem
+import com.vitorpamplona.amethyst.commons.nip34Git.ui.agents.LocalGitAgentActivity
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.desktop_tray_open
 import com.vitorpamplona.amethyst.commons.resources.desktop_tray_quit
@@ -103,6 +105,7 @@ import com.vitorpamplona.amethyst.desktop.platform.TrayGlyph
 import com.vitorpamplona.amethyst.desktop.platform.TrayIconFiles
 import com.vitorpamplona.amethyst.desktop.platform.WaylandDisplay
 import com.vitorpamplona.amethyst.desktop.platform.WaylandTouch
+import com.vitorpamplona.amethyst.desktop.platform.X11LockKeys
 import com.vitorpamplona.amethyst.desktop.platform.applyNativeWindowChrome
 import com.vitorpamplona.amethyst.desktop.platform.boundsToSave
 import com.vitorpamplona.amethyst.desktop.platform.clickToActivate
@@ -165,6 +168,9 @@ private const val RAISE_SETTLE_MS = 150L
  */
 @OptIn(ExperimentalComposeUiApi::class, FlowPreview::class)
 fun main(args: Array<String>) {
+    // The .msi runs this as it installs, as the system's account: nothing else of the app may start.
+    StartupArchive.stampJars(args)?.let { exitProcess(it) }
+
     // The folder the JVM writes this start's class archive to at exit, in every mode below.
     StartupArchive.prepare()
 
@@ -212,6 +218,7 @@ fun main(args: Array<String>) {
     }
     setDockIcon()
     setX11WindowClass()
+    X11LockKeys.stopAskingTheServer()
     // Read ahead of the first frame, off the UI thread: the OS fonts (an enumeration of every
     // installed family) alongside the OS theme (a shell-out), which the first frame needs.
     thread(isDaemon = true, name = "font-warmup") { PlatformFonts.ui }
@@ -683,7 +690,11 @@ fun main(args: Array<String>) {
                                                 Box(Modifier.weight(1f).fillMaxWidth()) {
                                                     if (windowSized) {
                                                         // Claude Code sessions waiting on the user, beside their drawer item.
-                                                        CompositionLocalProvider(LocalDrawerBadges provides mapOf(NavBarItem.CLAUDE_CODE to ClaudeCodeService.shared.needsYou)) {
+                                                        CompositionLocalProvider(
+                                                            LocalDrawerBadges provides mapOf(NavBarItem.CLAUDE_CODE to ClaudeCodeService.shared.needsYou),
+                                                            // The agents on git items, for the git screens' strips, marks and dashboard.
+                                                            LocalGitAgentActivity provides GitAgents.shared,
+                                                        ) {
                                                             AmethystApp(modules.sessionManager, root)
                                                         }
                                                     }

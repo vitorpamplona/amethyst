@@ -142,6 +142,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.creators.scheduling.ScheduleAt
 import com.vitorpamplona.amethyst.commons.ui.note.creators.scheduling.roundUpToNextQuarterHour
 import com.vitorpamplona.amethyst.commons.ui.note.creators.secretEmoji.AddSecretEmojiButton
 import com.vitorpamplona.amethyst.commons.ui.note.creators.secretEmoji.SecretEmojiRequest
+import com.vitorpamplona.amethyst.commons.ui.note.creators.slashCommands.ShowSlashCommandSuggestions
 import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerMediaTools
 import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerToolbar
 import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerToolsStartPadding
@@ -692,6 +693,14 @@ private fun NewPostScreenBody(
                 )
             }
         }
+
+        ShowSlashCommandSuggestions(
+            message = postViewModel.message,
+            target = postViewModel::slashCommandTarget,
+            accountViewModel = accountViewModel,
+            onChanged = postViewModel::onMessageChanged,
+            modifier = SuggestionListDefaultHeightPage,
+        )
 
         postViewModel.emojiSuggestions?.let {
             ShowEmojiSuggestionList(

@@ -117,6 +117,8 @@ import com.vitorpamplona.amethyst.commons.resources.kc_list_top_eight_rank
 import com.vitorpamplona.amethyst.commons.resources.kind_card_private_pill
 import com.vitorpamplona.amethyst.commons.resources.kind_emoji_packs
 import com.vitorpamplona.amethyst.commons.resources.nests_servers_auth_label
+import com.vitorpamplona.amethyst.commons.resources.slash_commands_count
+import com.vitorpamplona.amethyst.commons.resources.slash_commands_title
 import com.vitorpamplona.amethyst.commons.ui.components.ClickableUrl
 import com.vitorpamplona.amethyst.commons.ui.components.SensitivityWarning
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -174,6 +176,7 @@ import com.vitorpamplona.quartz.nipB0WebBookmarks.WebBookmarkEvent
 import com.vitorpamplona.quartz.nipB1Bolt12Zaps.offer.Bolt12OfferListEvent
 import com.vitorpamplona.quartz.nipB7Blossom.BlossomServersEvent
 import com.vitorpamplona.quartz.nipCCGeocaching.curation.GeocacheCurationListEvent
+import com.vitorpamplona.quartz.nipCDSlashCommands.installed.InstalledSlashCommandsEvent
 import com.vitorpamplona.quartz.nipF4Podcasts.authored.AuthoredPodcastsEvent
 import com.vitorpamplona.quartz.nipF4Podcasts.favorites.FavoritePodcastsListEvent
 import com.vitorpamplona.quartz.nipF4Podcasts.metadata.PodcastMetadataEvent
@@ -797,6 +800,29 @@ fun RenderFavoriteFollowSets(
         hasPrivateItems = event.content.isNotEmpty(),
     ) {
         QuotedAddresses(sets, quotesLeft, backgroundColor, accountViewModel, nav)
+    }
+}
+
+/** NIP-CD kind 10992: the slash commands this user installed. */
+@Composable
+fun RenderInstalledSlashCommands(
+    baseNote: Note,
+    quotesLeft: Int,
+    backgroundColor: MutableState<Color>,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+) {
+    val event = baseNote.event as? InstalledSlashCommandsEvent ?: return
+    val commands = remember(event) { event.publicInstalledSlashCommands().map { it.address }.distinct() }
+
+    ListKindCard(
+        icon = MaterialSymbols.Terminal,
+        title = stringRes(Res.string.slash_commands_title),
+        subtitle = countLine(Res.plurals.slash_commands_count, commands.size),
+        hasEntries = commands.isNotEmpty() && quotesLeft > 0,
+        hasPrivateItems = event.content.isNotEmpty(),
+    ) {
+        QuotedAddresses(commands, quotesLeft, backgroundColor, accountViewModel, nav)
     }
 }
 

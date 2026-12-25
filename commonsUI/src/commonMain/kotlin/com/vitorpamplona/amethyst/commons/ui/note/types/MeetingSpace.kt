@@ -129,7 +129,6 @@ fun RenderMeetingSpaceEventInner(
     val summary = remember(eventUpdates) { noteEvent.summary() }
     val status = remember(eventUpdates) { noteEvent.status() }
     val starts = remember(eventUpdates) { noteEvent.starts() }
-    val recording = remember(eventUpdates) { noteEvent.recording() }
     val participants = remember(eventUpdates) { noteEvent.participants() }
 
     Row(
@@ -189,25 +188,32 @@ fun RenderMeetingSpaceEventInner(
 
     RenderParticipants(participants, accountViewModel, nav)
 
-    // In-feed CTA. Live / scheduled rooms get a Join button; closed
-    // rooms with a recording get a "Listen to recording" button so
-    // audience members who missed the live session can listen back.
-    // Closed rooms without a recording stay button-less — there's
-    // nothing to enter.
     Row(
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         horizontalArrangement = Arrangement.End,
     ) {
-        if (status == MeetingSpaceStatusTag.STATUS.ENDED) {
-            recording?.let {
-                ListenToRecordingButton(url = it, accountViewModel = accountViewModel)
-            }
-        } else {
-            JoinNestButton(
-                event = noteEvent,
-                nav = nav,
-            )
+        MeetingSpaceActionButton(noteEvent, accountViewModel, nav)
+    }
+}
+
+/**
+ * A room's call to action, shared by the feed card and the chat's lobby card. Live / scheduled
+ * rooms get a Join button; closed rooms with a recording get a "Listen to recording" button so
+ * audience members who missed the live session can listen back. Closed rooms without a recording
+ * stay button-less — there's nothing to enter.
+ */
+@Composable
+fun MeetingSpaceActionButton(
+    event: MeetingSpaceEvent,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+) {
+    if (event.status() == MeetingSpaceStatusTag.STATUS.ENDED) {
+        event.recording()?.let {
+            ListenToRecordingButton(url = it, accountViewModel = accountViewModel)
         }
+    } else {
+        JoinNestButton(event = event, nav = nav)
     }
 }
 

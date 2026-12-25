@@ -43,6 +43,7 @@ import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthPolicy
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityListEvent
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityListFragmentEvent
 import com.vitorpamplona.quartz.experimental.ephemChat.list.EphemeralChatListEvent
+import com.vitorpamplona.quartz.experimental.nip82SoftwareApps.catalogRelays.AppCatalogRelayListEvent
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageRelayListEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -78,6 +79,7 @@ import com.vitorpamplona.quartz.nip78AppData.AppSpecificDataEvent
 import com.vitorpamplona.quartz.nip85TrustedAssertions.list.TrustProviderListEvent
 import com.vitorpamplona.quartz.nipA3PaymentTargets.PaymentTargetsEvent
 import com.vitorpamplona.quartz.nipB1Bolt12Zaps.offer.Bolt12OfferListEvent
+import com.vitorpamplona.quartz.nipCDSlashCommands.installed.InstalledSlashCommandsEvent
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
@@ -230,6 +232,8 @@ class AccountSettingsStores(
                 LatestEventSlot.NIP65_RELAY_LIST to settings.backupNIP65RelayList?.let { OptimizedJsonMapper.toJson(it) },
                 LatestEventSlot.SEARCH_RELAY_LIST to settings.backupSearchRelayList?.let { OptimizedJsonMapper.toJson(it) },
                 LatestEventSlot.INDEX_RELAY_LIST to settings.backupIndexRelayList?.let { OptimizedJsonMapper.toJson(it) },
+                LatestEventSlot.APP_CATALOG_RELAY_LIST to settings.backupAppCatalogRelayList?.let { OptimizedJsonMapper.toJson(it) },
+                LatestEventSlot.INSTALLED_SLASH_COMMANDS to settings.backupInstalledSlashCommands?.let { OptimizedJsonMapper.toJson(it) },
                 LatestEventSlot.GRASP_LIST to settings.backupGraspList?.let { OptimizedJsonMapper.toJson(it) },
                 LatestEventSlot.RELAY_FEEDS_LIST to settings.backupFavoriteRelayList?.let { OptimizedJsonMapper.toJson(it) },
                 LatestEventSlot.BLOCKED_RELAY_LIST to settings.backupBlockedRelayList?.let { OptimizedJsonMapper.toJson(it) },
@@ -663,6 +667,7 @@ suspend fun AccountSettingsSource.toAccountSettings(): AccountSettings =
             it.restoreBackupConflicts(BackupConflictStorage.decode(openBackupConflictsStr))
             it.restoreNwcBackupPrefs(stores.nwcBackupPrefs)
             it.restoreMuteSets(stores.latestEvents)
+            it.restoreAppCatalogAndSlashCommands(stores.latestEvents)
             it.composeSignature.value = stores.composePrefs.signature
         }
     }
@@ -770,6 +775,12 @@ private inline fun <reified T : Any> parseOrNull(value: String?): T? {
         Log.w("AccountSettingsStorage", "Error Decoding ${T::class.simpleName} from Preferences", e)
         null
     }
+}
+
+/** Applied after construction, for the same reason as [restoreMuteSets]. */
+private fun AccountSettings.restoreAppCatalogAndSlashCommands(latestEvents: Map<LatestEventSlot, String>) {
+    backupAppCatalogRelayList = parseEventOrNull<AppCatalogRelayListEvent>(latestEvents[LatestEventSlot.APP_CATALOG_RELAY_LIST])
+    backupInstalledSlashCommands = parseEventOrNull<InstalledSlashCommandsEvent>(latestEvents[LatestEventSlot.INSTALLED_SLASH_COMMANDS])
 }
 
 /** Applied after construction, like [restoreNwcBackupPrefs], to keep the rebuild lambda under the JVM's method-size limit. */

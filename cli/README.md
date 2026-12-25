@@ -546,12 +546,12 @@ and refuses a flag given twice: several values go comma-separated in one.
 
 | Command | What it does |
 |---|---|
-| `amy muteset list [USER]` | A user's sets (default: yours), in the app's order. `{pubkey, count, sets: [{d_tag, address, naddr, author, title, description, word_count, event_id, created_at}]}`. |
-| `amy muteset show SET` | One set: its summary plus `mine`, `subscribed` (null when your list could not be read) and `words`. A set the relays do not hold is `not_found`. |
+| `amy muteset list [USER]` | A user's sets (default: yours), in the app's order. `{pubkey, count, sets: [{d_tag, address, naddr, author, title, description, word_count, entry_count, event_id, created_at}]}`. |
+| `amy muteset show SET` | One set: its summary plus `mine`, `subscribed` (null when your list could not be read), `words`, `users`, `hashtags` and `threads`. A set the relays do not hold is `not_found`. |
 | `amy muteset create --title T [--description D] [--words W[,W…]] [--d DTAG] [--subscribe]` | Publish a new set (`exists` if you already have that `d` tag). Words are cleaned by the rules; the output repeats them under `words`. `--subscribe` subscribes too, with your first outbox relay as the hint: its result is under `subscription` (`{changed, based_on, event_id, published_to, rejected_by}`, or `{changed: false, error, detail}`). A failed subscription leaves the set published. |
 | `amy muteset edit SET [--title T] [--description D]` | Rename; an empty `--description` clears it. `changed: false` when nothing would change. |
-| `amy muteset add SET WORD[,WORD…]` | Add words in one new version: `{d_tag, changed, added, refused: [{word, reason}], word_count, based_on}`, `reason` one of `too_short`, `already_there`, `list_full`. Exits 0 when the set was edited or every word was refused: a refusal is the rules' answer, not an error. |
-| `amy muteset remove SET WORD[,WORD…]` | Remove words, matched exactly as the set holds them: `{d_tag, changed, removed, missing, word_count, based_on}`. |
+| `amy muteset add SET WORD[,WORD…]` | Add words in one new version (a `#hashtag`, `npub`/`nprofile` or `note`/`nevent` is added as that hashtag, person or thread): `{d_tag, changed, added, refused: [{word, reason}], word_count, entry_count, based_on}`, `reason` one of `too_short`, `already_there`, `list_full`. Exits 0 when the set was edited or every word was refused: a refusal is the rules' answer, not an error. |
+| `amy muteset remove SET WORD[,WORD…]` | Remove words, matched exactly as the set holds them, or the entry a `#hashtag`, `npub`/`nprofile` or `note`/`nevent` names (a reply names its thread, as in `add`): `{d_tag, changed, removed, missing, word_count, entry_count, based_on}`. |
 | `amy muteset delete SET` | NIP-09 deletion request for your set: `{d_tag, address, deleted_event_id, still_subscribed}`. It only deletes; `still_subscribed` says you still subscribe to it. |
 | `amy muteset subscriptions` | Your subscriptions in list order (public entries, then private ones decrypted): `{pubkey, event_id, count, applied_word_count, word_limit, subscriptions: [{address, naddr, curator, d_tag, relay_hint, private, title, word_count, raw_word_count, state, created_at}]}`. `state` is `applied`, `over_limit` (the set that would pass the limit and every one after it) or `unavailable` (not on the relays). |
 | `amy muteset subscribe SET [--relay URL]` | Add a private entry, encrypted to yourself (`--relay` is the hint; an `naddr`'s relay otherwise): `{address, naddr, title, found, changed, based_on}`. Already subscribed is `changed: false`. |
@@ -1201,6 +1201,7 @@ noun-first shape as `marmot group …` / `cashu mint …`:
 | `search` | 10007 | NIP-50 search relays. |
 | `private` | 10013 | NIP-37 private outbox (encrypted). |
 | `blocked` `trusted` `proxy` `indexer` `broadcast` `feeds` | 10006 / 10089 / 10087 / 10086 / 10088 / 10012 | NIP-51 lists, stored NIP-44-encrypted exactly like the app. |
+| `app-catalog` | 10067 | NIP-82 app catalog relays. New relays are public and unmarked; the ones that stay keep their marker and their privacy. |
 
 Local relays (a device-only preference, no Nostr event) and named relay sets
 (kind 30002) are out of scope. Edits are local-first: they build, sign, and

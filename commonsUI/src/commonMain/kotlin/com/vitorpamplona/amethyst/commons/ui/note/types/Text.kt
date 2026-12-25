@@ -64,6 +64,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.ReplyNoteComposition
 import com.vitorpamplona.amethyst.commons.ui.note.ReplyToLabel
 import com.vitorpamplona.amethyst.commons.ui.note.elements.DisplayUncitedHashtags
 import com.vitorpamplona.amethyst.commons.ui.note.nip22Comments.DisplayCommentScope
+import com.vitorpamplona.amethyst.commons.ui.note.types.slashCommands.WithSlashCommandChips
 import com.vitorpamplona.amethyst.commons.ui.richtext.LocalRichTextPlatform
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.threadview.datasources.PreloadThreadForReply
 import com.vitorpamplona.amethyst.commons.ui.theme.HalfVertSpacer
@@ -278,31 +279,33 @@ fun RenderTextEvent(
                         nav = nav,
                     )
                 } else {
-                    TranslatableRichTextViewer(
-                        content = eventContent,
-                        canPreview = canPreview && !makeItShort,
-                        quotesLeft = quotesLeft,
-                        modifier = Modifier.fillMaxWidth(),
-                        tags = tags,
-                        backgroundColor = backgroundColor,
-                        id =
-                            if (editState.value is GenericLoadable.Loaded) {
-                                (editState.value as GenericLoadable.Loaded<EditState>)
-                                    .loaded.modificationToShow.value
-                                    ?.idHex ?: note.idHex
-                            } else {
-                                note.idHex
-                            },
-                        callbackUri = callbackUri,
-                        // Lets a Blossom image that its server lost be found on the author's others.
-                        // PrefetchFeedMedia.warmRenderCache parses with the same author to share the cache entry.
-                        authorPubKey = note.author?.pubkeyHex,
-                        accountViewModel = accountViewModel,
-                        nav = nav,
-                        // The kind's NIP decides markdown where it names a format (NIP-23 articles,
-                        // NIP-99 classifieds, ...); notes and comments keep the guess.
-                        rendering = TextRendering.of(noteEvent),
-                    )
+                    WithSlashCommandChips(note, eventContent, accountViewModel, nav) { text ->
+                        TranslatableRichTextViewer(
+                            content = text,
+                            canPreview = canPreview && !makeItShort,
+                            quotesLeft = quotesLeft,
+                            modifier = Modifier.fillMaxWidth(),
+                            tags = tags,
+                            backgroundColor = backgroundColor,
+                            id =
+                                if (editState.value is GenericLoadable.Loaded) {
+                                    (editState.value as GenericLoadable.Loaded<EditState>)
+                                        .loaded.modificationToShow.value
+                                        ?.idHex ?: note.idHex
+                                } else {
+                                    note.idHex
+                                },
+                            callbackUri = callbackUri,
+                            // Lets a Blossom image that its server lost be found on the author's others.
+                            // PrefetchFeedMedia.warmRenderCache parses with the same author to share the cache entry.
+                            authorPubKey = note.author?.pubkeyHex,
+                            accountViewModel = accountViewModel,
+                            nav = nav,
+                            // The kind's NIP decides markdown where it names a format (NIP-23 articles,
+                            // NIP-99 classifieds, ...); notes and comments keep the guess.
+                            rendering = TextRendering.of(noteEvent),
+                        )
+                    }
                 }
             }
 

@@ -27,8 +27,12 @@ import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.relayManagement.Nip86Executor
+import com.vitorpamplona.amethyst.commons.relays.nip43.RelayRoster
+import com.vitorpamplona.amethyst.commons.relays.nip43.relayRoster
 import com.vitorpamplona.amethyst.commons.wot.sortedByFollowsThenTrust
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip43RelayMembers.roles.RelayRole
 import com.vitorpamplona.quartz.nip86RelayManagement.Nip86Client
 import com.vitorpamplona.quartz.nip86RelayManagement.rpc.AllowedEvent
 import com.vitorpamplona.quartz.nip86RelayManagement.rpc.AllowedPubkey
@@ -38,13 +42,19 @@ import com.vitorpamplona.quartz.nip86RelayManagement.rpc.BlockedIp
 import com.vitorpamplona.quartz.nip86RelayManagement.rpc.EventNeedingModeration
 import com.vitorpamplona.quartz.nip86RelayManagement.rpc.Nip86Method
 import com.vitorpamplona.quartz.nip86RelayManagement.rpc.Nip86Request
+import com.vitorpamplona.quartz.utils.Log
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class PubkeyUser(
@@ -54,8 +64,8 @@ class PubkeyUser(
 
 @Stable
 class RelayManagementViewModel(
-    relayUrl: NormalizedRelayUrl,
-    account: Account,
+    private val relayUrl: NormalizedRelayUrl,
+    private val account: Account,
     private val retriever: Nip86Executor,
 ) : ViewModel() {
     val client = Nip86Client(relayUrl, account.signer)
@@ -87,6 +97,16 @@ class RelayManagementViewModel(
     private val _blockedIps = MutableStateFlow<List<BlockedIp>>(emptyList())
     val blockedIps: StateFlow<List<BlockedIp>> = _blockedIps
 
+    private val _claims = MutableStateFlow<List<String>>(emptyList())
+    val claims: StateFlow<List<String>> = _claims
+
+    private val _roster = MutableStateFlow(RelayRoster())
+
+    /** The relay's roles and who holds them. NIP-86 only changes these; NIP-43 events tell what they are. */
+    val roster: StateFlow<RelayRoster> = _roster
+
+    private var rosterJob: Job? = null
+
     val bannedPubkeyUsers: Flow<List<PubkeyUser>> =
         _bannedPubkeys.map { list ->
             list
@@ -110,7 +130,7 @@ class RelayManagementViewModel(
     val error: StateFlow<String?> = _error
 
     fun loadSupportedMethods() {
-        viewModelScope.launch {
+        launchCall {
             _isLoading.value = true
             _error.value = null
             val response = retriever.execute(client, Nip86Request.supportedMethods())
@@ -124,7 +144,7 @@ class RelayManagementViewModel(
     }
 
     fun loadBannedPubkeys() {
-        viewModelScope.launch {
+        launchCall {
             val response = retriever.execute(client, Nip86Request.listBannedPubkeys())
             if (response.error != null) {
                 _error.value = response.error
@@ -135,7 +155,7 @@ class RelayManagementViewModel(
     }
 
     fun loadAllowedPubkeys() {
-        viewModelScope.launch {
+        launchCall {
             val response = retriever.execute(client, Nip86Request.listAllowedPubkeys())
             if (response.error != null) {
                 _error.value = response.error
@@ -146,7 +166,7 @@ class RelayManagementViewModel(
     }
 
     fun loadBannedEvents() {
-        viewModelScope.launch {
+        launchCall {
             val response = retriever.execute(client, Nip86Request.listBannedEvents())
             if (response.error != null) {
                 _error.value = response.error
@@ -157,7 +177,7 @@ class RelayManagementViewModel(
     }
 
     fun loadAllowedEvents() {
-        viewModelScope.launch {
+        launchCall {
             val response = retriever.execute(client, Nip86Request.listAllowedEvents())
             if (response.error != null) {
                 _error.value = response.error
@@ -168,7 +188,7 @@ class RelayManagementViewModel(
     }
 
     fun loadEventsNeedingModeration() {
-        viewModelScope.launch {
+        launchCall {
             val response = retriever.execute(client, Nip86Request.listEventsNeedingModeration())
             if (response.error != null) {
                 _error.value = response.error
@@ -179,7 +199,7 @@ class RelayManagementViewModel(
     }
 
     fun loadAllowedKinds() {
-        viewModelScope.launch {
+        launchCall {
             val response = retriever.execute(client, Nip86Request.listAllowedKinds())
             if (response.error != null) {
                 _error.value = response.error
@@ -190,7 +210,7 @@ class RelayManagementViewModel(
     }
 
     fun loadDisallowedKinds() {
-        viewModelScope.launch {
+        launchCall {
             val response = retriever.execute(client, Nip86Request.listDisallowedKinds())
             if (response.error != null) {
                 _error.value = response.error
@@ -201,7 +221,7 @@ class RelayManagementViewModel(
     }
 
     fun loadBlockedIps() {
-        viewModelScope.launch {
+        launchCall {
             val response = retriever.execute(client, Nip86Request.listBlockedIps())
             if (response.error != null) {
                 _error.value = response.error
@@ -215,7 +235,7 @@ class RelayManagementViewModel(
         pubkey: String,
         reason: String? = null,
     ) {
-        viewModelScope.launch {
+        launchCall {
             val response = retriever.execute(client, Nip86Request.banPubkey(pubkey, reason))
             if (response.error != null) {
                 _error.value = response.error
@@ -228,7 +248,7 @@ class RelayManagementViewModel(
     }
 
     fun unbanPubkey(pubkey: String) {
-        viewModelScope.launch {
+        launchCall {
             val response = retriever.execute(client, Nip86Request.unbanPubkey(pubkey))
             if (response.error != null) {
                 _error.value = response.error
@@ -242,7 +262,7 @@ class RelayManagementViewModel(
         pubkey: String,
         reason: String? = null,
     ) {
-        viewModelScope.launch {
+        launchCall {
             val response = retriever.execute(client, Nip86Request.allowPubkey(pubkey, reason))
             if (response.error != null) {
                 _error.value = response.error
@@ -255,7 +275,7 @@ class RelayManagementViewModel(
     }
 
     fun unallowPubkey(pubkey: String) {
-        viewModelScope.launch {
+        launchCall {
             val response = retriever.execute(client, Nip86Request.unallowPubkey(pubkey))
             if (response.error != null) {
                 _error.value = response.error
@@ -269,7 +289,7 @@ class RelayManagementViewModel(
         eventId: String,
         reason: String? = null,
     ) {
-        viewModelScope.launch {
+        launchCall {
             val response = retriever.execute(client, Nip86Request.banEvent(eventId, reason))
             if (response.error != null) {
                 _error.value = response.error
@@ -280,7 +300,7 @@ class RelayManagementViewModel(
     }
 
     fun unbanEvent(eventId: String) {
-        viewModelScope.launch {
+        launchCall {
             val response = retriever.execute(client, Nip86Request.unbanEvent(eventId))
             if (response.error != null) {
                 _error.value = response.error
@@ -298,7 +318,7 @@ class RelayManagementViewModel(
         eventId: String,
         reason: String? = null,
     ) {
-        viewModelScope.launch {
+        launchCall {
             val response = retriever.execute(client, Nip86Request.allowEvent(eventId, reason))
             if (response.error != null) {
                 _error.value = response.error
@@ -309,7 +329,7 @@ class RelayManagementViewModel(
     }
 
     fun unallowEvent(eventId: String) {
-        viewModelScope.launch {
+        launchCall {
             val response = retriever.execute(client, Nip86Request.unallowEvent(eventId))
             if (response.error != null) {
                 _error.value = response.error
@@ -333,7 +353,7 @@ class RelayManagementViewModel(
     }
 
     fun changeRelayName(newName: String) {
-        viewModelScope.launch {
+        launchCall {
             val response = retriever.execute(client, Nip86Request.changeRelayName(newName))
             if (response.error != null) {
                 _error.value = response.error
@@ -342,7 +362,7 @@ class RelayManagementViewModel(
     }
 
     fun changeRelayDescription(newDescription: String) {
-        viewModelScope.launch {
+        launchCall {
             val response = retriever.execute(client, Nip86Request.changeRelayDescription(newDescription))
             if (response.error != null) {
                 _error.value = response.error
@@ -351,7 +371,7 @@ class RelayManagementViewModel(
     }
 
     fun changeRelayIcon(newIconUrl: String) {
-        viewModelScope.launch {
+        launchCall {
             val response = retriever.execute(client, Nip86Request.changeRelayIcon(newIconUrl))
             if (response.error != null) {
                 _error.value = response.error
@@ -360,7 +380,7 @@ class RelayManagementViewModel(
     }
 
     fun allowKind(kind: Int) {
-        viewModelScope.launch {
+        launchCall {
             val response = retriever.execute(client, Nip86Request.allowKind(kind))
             if (response.error != null) {
                 _error.value = response.error
@@ -372,7 +392,7 @@ class RelayManagementViewModel(
     }
 
     fun disallowKind(kind: Int) {
-        viewModelScope.launch {
+        launchCall {
             val response = retriever.execute(client, Nip86Request.disallowKind(kind))
             if (response.error != null) {
                 _error.value = response.error
@@ -387,7 +407,7 @@ class RelayManagementViewModel(
         ip: String,
         reason: String? = null,
     ) {
-        viewModelScope.launch {
+        launchCall {
             val response = retriever.execute(client, Nip86Request.blockIp(ip, reason))
             if (response.error != null) {
                 _error.value = response.error
@@ -398,12 +418,93 @@ class RelayManagementViewModel(
     }
 
     fun unblockIp(ip: String) {
-        viewModelScope.launch {
+        launchCall {
             val response = retriever.execute(client, Nip86Request.unblockIp(ip))
             if (response.error != null) {
                 _error.value = response.error
             } else {
                 loadBlockedIps()
+            }
+        }
+    }
+
+    fun loadClaims() {
+        launchCall {
+            val response = retriever.execute(client, Nip86Request.listClaims())
+            if (response.error != null) {
+                _error.value = response.error
+            } else {
+                _claims.value = client.parseClaims(response)?.distinct() ?: emptyList()
+            }
+        }
+    }
+
+    // The list is also kept here: a relay without `listclaims` never tells it, and a new code is only
+    // useful if it can be copied.
+    fun createClaim(claim: String) =
+        run(Nip86Request.createClaim(claim)) {
+            _claims.update { if (claim in it) it else it + claim }
+            loadIfSupported(Nip86Method.LIST_CLAIMS) { loadClaims() }
+        }
+
+    fun deleteClaim(claim: String) =
+        run(Nip86Request.deleteClaim(claim)) {
+            _claims.update { it - claim }
+            loadIfSupported(Nip86Method.LIST_CLAIMS) { loadClaims() }
+        }
+
+    /** Reads the roster and follows it while this screen lives. A relay without a NIP-11 `self` has none to trust. */
+    fun loadRoster() {
+        rosterJob?.cancel()
+        rosterJob =
+            viewModelScope.launch(Dispatchers.IO) {
+                var self: HexKey? = null
+                LocalCache.appHost.nip11Cache.loadRelayInfo(relay = relayUrl, onInfo = { self = it.self }, onError = { _, _, _ -> })
+                self?.let { account.client.relayRoster(relayUrl, it).collect { roster -> _roster.value = roster } }
+            }
+    }
+
+    fun createRole(role: RelayRole) = run(Nip86Request.createRole(role.id, role.label, role.description, role.color, role.order)) { loadRoster() }
+
+    fun editRole(role: RelayRole) = run(Nip86Request.editRole(role.id, role.label, role.description, role.color, role.order)) { loadRoster() }
+
+    fun deleteRole(roleId: String) = run(Nip86Request.deleteRole(roleId)) { loadRoster() }
+
+    fun assignRole(
+        pubkey: String,
+        roleId: String,
+    ) = run(Nip86Request.assignRole(pubkey, roleId)) { loadRoster() }
+
+    fun unassignRole(
+        pubkey: String,
+        roleId: String,
+    ) = run(Nip86Request.unassignRole(pubkey, roleId)) { loadRoster() }
+
+    private fun run(
+        request: Nip86Request,
+        onDone: () -> Unit,
+    ) {
+        launchCall {
+            val response = retriever.execute(client, request)
+            if (response.error != null) {
+                _error.value = response.error
+            } else {
+                onDone()
+            }
+        }
+    }
+
+    /** Runs one call to the relay. An answer that can't be read is an error on screen, not a crash. */
+    private fun launchCall(block: suspend () -> Unit) {
+        viewModelScope.launch {
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("RelayManagement", "Could not read the answer of ${relayUrl.url}", e)
+                _error.value = e.message ?: e::class.simpleName
+                _isLoading.value = false
             }
         }
     }
@@ -421,5 +522,20 @@ class RelayManagementViewModel(
         loadIfSupported(Nip86Method.LIST_ALLOWED_KINDS) { loadAllowedKinds() }
         loadIfSupported(Nip86Method.LIST_DISALLOWED_KINDS) { loadDisallowedKinds() }
         loadIfSupported(Nip86Method.LIST_BLOCKED_IPS) { loadBlockedIps() }
+        loadIfSupported(Nip86Method.LIST_CLAIMS) { loadClaims() }
+        if (_supportedMethods.value.any { it in ROLE_METHODS }) loadRoster()
+    }
+
+    companion object {
+        val ROLE_METHODS =
+            setOf(
+                Nip86Method.CREATE_ROLE,
+                Nip86Method.EDIT_ROLE,
+                Nip86Method.DELETE_ROLE,
+                Nip86Method.ASSIGN_ROLE,
+                Nip86Method.UNASSIGN_ROLE,
+            )
+
+        val CLAIM_METHODS = setOf(Nip86Method.LIST_CLAIMS, Nip86Method.CREATE_CLAIM, Nip86Method.DELETE_CLAIM)
     }
 }

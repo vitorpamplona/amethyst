@@ -438,4 +438,6 @@ class AccountBroadcastRelaySource(
             account.localRelayList.flow.value
 
     override fun everywhereRelays() = account.followPlusAllMineWithIndex.flow.value + account.client.availableRelaysFlow().value
+
+    override fun invokedSlashCommands(event: Event) = account.installedSlashCommands.invokedBy(event)
 }

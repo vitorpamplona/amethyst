@@ -25,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.LifecycleAwareKeyDataSourceSubscription
 
@@ -32,9 +33,12 @@ import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.LifecycleAwa
 @Composable
 fun SoftwareReleasesFilterAssemblerSubscription(
     app: AddressableNote,
+    account: Account,
     filterAssembler: SoftwareReleasesFilterAssembler,
 ) {
-    val state = remember(app) { SoftwareReleasesQueryState(app) }
+    val catalogs by account.appCatalogRelayList.flow.collectAsStateWithLifecycle()
+    val blocked by account.blockedRelayList.flow.collectAsStateWithLifecycle()
+    val state = remember(app, catalogs, blocked) { SoftwareReleasesQueryState(app, catalogs - blocked) }
     LifecycleAwareKeyDataSourceSubscription(state, filterAssembler)
 
     // The filter is built from the app event (its id, publisher and credited maintainers), so a page

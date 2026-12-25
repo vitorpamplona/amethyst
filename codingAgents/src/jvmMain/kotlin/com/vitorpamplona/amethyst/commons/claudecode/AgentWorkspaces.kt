@@ -22,6 +22,9 @@ package com.vitorpamplona.amethyst.commons.claudecode
 
 import androidx.compose.runtime.Immutable
 import com.vitorpamplona.amethyst.commons.claudecode.containers.WorkstreamContainer
+import com.vitorpamplona.amethyst.commons.nip34Git.agents.GitAgentPolicy
+import com.vitorpamplona.amethyst.commons.nip34Git.agents.GitAgentRole
+import com.vitorpamplona.amethyst.commons.nip34Git.agents.GitWorkItem
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -91,6 +94,8 @@ data class AgentWorkspace(
      * user archived would come back in the list as one never opened.
      */
     val archivedAt: Long? = null,
+    /** The issue or pull request it was started for, and the agent's role on it; null for a workstream of the user's own. */
+    val item: GitWorkItem? = null,
 ) {
     /** Its clones are gone for now, kept as what brings them back. */
     val isFreed: Boolean get() = freedAt != null
@@ -212,6 +217,18 @@ data class AgentPreferences(
     val sessionModes: Map<String, String> = emptyMap(),
     /** What each guarded session may push ([PushScope]), by session id, as it first started: later starts reuse it. */
     val pushScopes: Map<String, PushScope> = emptyMap(),
+    /** What agents do by themselves in each NIP-34 repository (`30617:<pubkey>:<d>`): off unless the user turned it on. */
+    val gitPolicies: Map<String, GitAgentPolicy> = emptyMap(),
+)
+
+/**
+ * Where a workstream's branch starts when it is for a pull request: the pull request's tip, fetched
+ * from [fetchUrls] (its own clone URLs, then the repository's) into the clone of the repository
+ * the item is filed under.
+ */
+class ItemStart(
+    val commit: String,
+    val fetchUrls: List<String>,
 )
 
 /** How often workspaces cloned a repository, and when last: what the repository picker leads with. */
@@ -367,6 +384,10 @@ class AgentWorkspaces(
         claimed: File? = null,
         /** The container the clones go into, already bound to the folder ([AgentContainers.create]). */
         container: WorkstreamContainer? = null,
+        /** The issue or pull request it is for: kept on the record, and linked to the branch of the repository it is filed under. */
+        item: GitWorkItem? = null,
+        /** For a pull request: the tip that repository's branch starts from. */
+        start: ItemStart? = null,
     ): AgentWorkspace {
         val clean = urls.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
         if (clean.isEmpty()) throw IOException("No repositories")
@@ -379,12 +400,21 @@ class AgentWorkspaces(
                 // Checked here, in the cleanup's reach: a refused name leaves no folder behind.
                 if (branch == null && !GitWorkspace.isSafeBranchName("agent/$id")) throw IOException("Not a branch name: agent/$id")
                 val names = HashSet<String>()
+                // The item goes with the repository it is filed under, else the first Nostr one, else the first.
+                val itemUrl =
+                    item?.let { work ->
+                        clean.firstOrNull { nostrRepos[it]?.toConfig() == work.repository } ?: clean.firstOrNull { it in nostrRepos } ?: clean.first()
+                    }
                 val repos =
                     clean.map { url ->
                         // Two repositories with the same name get distinct folders.
                         var name = repoName(url)
                         while (!names.add(name)) name += "-2"
-                        cloneInto(dir, id, url, name, branch, nostrRepos[url])
+                        if (url == itemUrl) {
+                            cloneInto(dir, id, url, name, branch, nostrRepos[url], item, start)
+                        } else {
+                            cloneInto(dir, id, url, name, branch, nostrRepos[url])
+                        }
                     }
                 val workspace =
                     AgentWorkspace(
@@ -395,6 +425,7 @@ class AgentWorkspaces(
                         createdAt = System.currentTimeMillis(),
                         agentId = agentId,
                         container = container,
+                        item = item,
                     )
                 save(workspace)
                 countUses(workspace.repos.map { it.url })
@@ -540,6 +571,8 @@ class AgentWorkspaces(
         name: String,
         branch: String?,
         nostrRepo: NostrRepoRef?,
+        item: GitWorkItem? = null,
+        start: ItemStart? = null,
     ): WorkspaceRepo {
         val target = File(dir, name)
         // Hardlinks the mirror's objects: seconds, so other sessions barely wait.
@@ -555,9 +588,25 @@ class AgentWorkspaces(
                 ?.trim()
                 ?.takeIf { it.isNotEmpty() } ?: "main"
         git(target, "checkout", "--quiet", "-b", repoBranch)
+        // A pull request's workstream starts on its tip, so the agent reads, builds and amends what was proposed.
+        if (start != null) {
+            withContext(Dispatchers.IO) { NostrWorkspaces.fetchCommit(target, start.commit, start.fetchUrls, item?.id.takeIf { item?.isIssue == false }) }
+            git(target, "reset", "--quiet", "--hard", start.commit)
+        }
         // A NIP-34 repository: the branch remembers it and its base, as a checkout
-        // made from the repository's own screen does, so the Propose screen works here.
-        nostrRepo?.let { GitWorkspace.link(target, repoBranch, repo = it, base = "origin/$base") }
+        // made from the repository's own screen does, so the Propose screen works here; and the
+        // issue or pull request it is for, so the item's screen finds it and an update goes to it.
+        nostrRepo?.let {
+            GitWorkspace.link(
+                target,
+                repoBranch,
+                repo = it,
+                base = "origin/$base",
+                issueId = item?.id?.takeIf { item.isIssue },
+                // A review's fixes go to the pull request as a new version only when the user may publish one.
+                proposalId = item?.id?.takeIf { !item.isIssue && (item.role == GitAgentRole.WORK || item.canUpdate) },
+            )
+        }
         return WorkspaceRepo(url, name, base, repoBranch)
     }
 

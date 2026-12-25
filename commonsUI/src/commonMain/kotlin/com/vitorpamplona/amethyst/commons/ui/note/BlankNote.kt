@@ -350,7 +350,7 @@ internal fun rememberHiddenWordSource(
     val source = remember(note) { mutableStateOf<HiddenWordSource?>(null) }
     LaunchedEffect(note, choices, subscribedSets) {
         // With no list subscribed, no list can be named: no trip to a background thread.
-        source.value = if (choices.listWords.isEmpty()) null else withContext(Dispatchers.Default) { find(note, choices, subscribedSets) }
+        source.value = if (choices.listWords.isEmpty() && choices.listEntries.isEmpty()) null else withContext(Dispatchers.Default) { find(note, choices, subscribedSets) }
     }
     return source.value
 }
@@ -395,14 +395,16 @@ fun HiddenNoteByMe(
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Text(
-                        text = stringRes(Res.string.hidden_words_lists_matched, hiddenBy.word),
-                        color = Color.Gray,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
+                    hiddenBy.word?.let { word ->
+                        Text(
+                            text = stringRes(Res.string.hidden_words_lists_matched, word),
+                            color = Color.Gray,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
 
                     // Wraps rather than clips on a reply several levels deep.
                     FlowRow(

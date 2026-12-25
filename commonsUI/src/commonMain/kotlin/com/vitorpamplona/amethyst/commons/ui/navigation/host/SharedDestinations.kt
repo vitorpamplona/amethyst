@@ -172,6 +172,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.geocaches.hunt.NewG
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.geocaches.log.LogGeocacheFindScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.geohash.GeoHashPostScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.geohash.GeoHashScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.gitRepo.GitChangesScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.gitRepo.GitNewIssueScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.gitRepo.GitNewPullRequestScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.gitRepo.GitRepositoryCodeScreen
@@ -376,6 +377,7 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEndArgs<Route.GitRepositoryIssues> { GitRepositoryIssuesScreen(Address(it.kind, it.pubKeyHex, it.dTag), accountViewModel, nav) }
     composableFromEndArgs<Route.GitRepositoryPulls> { GitRepositoryPullsScreen(Address(it.kind, it.pubKeyHex, it.dTag), accountViewModel, nav) }
     composerArgs<Route.GitRepositoryNewIssue>(ComposerSize.FORM, NavFamily.END) { GitNewIssueScreen(Address(it.kind, it.pubKeyHex, it.dTag), accountViewModel, nav) }
+    composableFromEndArgs<Route.GitChanges>(capWidth = false) { GitChangesScreen(it.id, accountViewModel, nav) }
     composerArgs<Route.GitRepositoryNewPullRequest>(ComposerSize.FORM, NavFamily.END) { GitNewPullRequestScreen(Address(it.kind, it.pubKeyHex, it.dTag), accountViewModel, nav) }
     composer<Route.LlamaGardenRequestModel>(ComposerSize.FORM, NavFamily.END) { RequestModelScreen(accountViewModel, nav) }
     composer<Route.LlamaGardenAddTorrent>(ComposerSize.FORM, NavFamily.END) { AddTorrentScreen(accountViewModel, nav) }

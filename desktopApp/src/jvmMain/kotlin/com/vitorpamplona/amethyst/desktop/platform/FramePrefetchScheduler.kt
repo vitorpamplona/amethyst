@@ -36,7 +36,6 @@ import com.vitorpamplona.amethyst.commons.ui.feeds.LocalLazyListCacheWindow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
-import java.awt.DisplayMode
 import java.awt.Window
 import javax.swing.SwingUtilities
 import kotlin.coroutines.resume
@@ -108,7 +107,6 @@ internal class FramePrefetchScheduler(
         running = true
         scope.launch {
             try {
-                // Read once a burst (a scroll), not every frame: on X11 it is a display query.
                 val interval = frameIntervalNanos()
                 var framesWithoutProgress = 0
                 while (high.isNotEmpty() || low.isNotEmpty()) {
@@ -159,8 +157,6 @@ internal class FramePrefetchScheduler(
 /** Resumes once the event that is running (the frame being drawn) has finished. */
 private suspend fun afterCurrentEvent() = suspendCancellableCoroutine { continuation -> SwingUtilities.invokeLater { continuation.resume(Unit) } }
 
-private const val DEFAULT_REFRESH_HZ = 60
-
 /**
  * Frames in a row in which no request finished, after which the scheduler drops its queue and stops
  * asking for frames. A request split over several frames (a card with a nested list) finishes well
@@ -168,13 +164,5 @@ private const val DEFAULT_REFRESH_HZ = 60
  */
 private const val MAX_FRAMES_WITHOUT_PROGRESS = 8
 
-/** The refresh interval of the screen [window] is on; 60 Hz when the screen doesn't say (Xvfb, some Wayland setups). */
-private fun frameIntervalNanos(window: Window): Long {
-    val hz =
-        window.graphicsConfiguration
-            ?.device
-            ?.displayMode
-            ?.refreshRate
-            ?.takeIf { it != DisplayMode.REFRESH_RATE_UNKNOWN } ?: DEFAULT_REFRESH_HZ
-    return 1_000_000_000L / hz
-}
+/** The refresh interval of the screen [window] is on. */
+private fun frameIntervalNanos(window: Window): Long = ScreenRefresh.intervalNanos(window.graphicsConfiguration?.device)

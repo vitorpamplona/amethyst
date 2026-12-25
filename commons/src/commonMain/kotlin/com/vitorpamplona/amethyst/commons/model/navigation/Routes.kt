@@ -866,8 +866,9 @@ sealed class Route {
     ) : Route()
 
     /**
-     * Starts a Claude Code session on a NIP-34 repository, from the repository itself, one of its
-     * issues ([issueId]) or one of its proposals ([proposalId]).
+     * Starts a coding agent's workstream on a NIP-34 repository, from the repository itself, one of
+     * its issues ([issueId]) or one of its pull requests or patches ([proposalId]), with [role] (a
+     * [com.vitorpamplona.amethyst.commons.nip34Git.agents.GitAgentRole] name; null for its default).
      */
     @Serializable data class ClaudeCodeStart(
         val kind: Int,
@@ -875,6 +876,7 @@ sealed class Route {
         val dTag: String,
         val issueId: HexKey? = null,
         val proposalId: HexKey? = null,
+        val role: String? = null,
     ) : Route()
 
     @Serializable object RequestToVanish : Route()
@@ -1147,6 +1149,11 @@ sealed class Route {
             dTag = address.dTag,
         )
     }
+
+    /** Every file a pull request or patch ([id]) changes, to go through one by one. */
+    @Serializable data class GitChanges(
+        val id: String,
+    ) : Route()
 
     @Serializable data class FollowPack(
         val kind: Int,

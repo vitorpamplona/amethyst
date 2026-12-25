@@ -63,7 +63,7 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.navigation.routeFor
 import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeFor
-import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.observeAccountIsHiddenUser
+import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.observeAccountIsBlockingUser
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserAssertionsFollowerCount
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserInfo
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserIsFollowing
@@ -247,7 +247,7 @@ private fun ProfileCardActions(
     author: User,
     accountViewModel: AccountViewModel,
 ) {
-    val isHidden by observeAccountIsHiddenUser(accountViewModel.account, author)
+    val isHidden by observeAccountIsBlockingUser(accountViewModel.account, author)
 
     if (isHidden) {
         ShowUserButton { accountViewModel.show(author) }

@@ -170,6 +170,7 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.dock.PanelId
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
+import com.vitorpamplona.amethyst.commons.nip34Git.ui.agents.GitItemChip
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.observeGitStatus
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.verdictLabel
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -599,6 +600,8 @@ fun ClaudeCodeChatScreen(
                             )
                         },
                     ) {
+                        // The issue or pull request the session is about, a click from its thread.
+                        workspace?.item?.let { item -> GitItemChip(item) { nav.nav(Route.Note(item.id)) } }
                         // With the panel, the session's output is in it, not here. Without it, one
                         // button holds it all: the branch's changes, the workspace's pull requests and
                         // what the session put on claude.ai, so the title keeps its room.

@@ -255,7 +255,7 @@ private fun BlockedContentSection(
         SettingsItem(
             title = Res.string.blocked_users,
             icon = MaterialSymbols.PersonOff,
-            trailing = { SettingsCountBadge(hidden.hiddenUsers.size) },
+            trailing = { SettingsCountBadge(hidden.ownHiddenUsers().size) },
             onClick = { nav.nav(Route.BlockedUsers) },
         )
         SettingsDivider()
@@ -283,7 +283,7 @@ private fun BlockedContentSection(
         SettingsItem(
             title = Res.string.settings_muted_threads_title,
             icon = MaterialSymbols.Forum,
-            trailing = { SettingsCountBadge(hidden.mutedThreads.size) },
+            trailing = { SettingsCountBadge(hidden.ownMutedThreads().size) },
             onClick = { nav.nav(Route.MutedThreads) },
         )
     }

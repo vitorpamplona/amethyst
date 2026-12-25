@@ -36,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -49,6 +50,7 @@ import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_by_curato
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_not_found
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_subscribe_explainer
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_subscribed_hiding
+import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_subscribed_hiding_entries
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_subscribed_over_limit
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_too_long
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_word_count
@@ -109,6 +111,7 @@ fun MuteSetViewScreen(
         onSubscribedChange = viewModel::setSubscribed,
         share = rememberMuteSetShareActions(note, title, nav),
         nav = nav,
+        userLabel = { MuteSetUserLabel(it, accountViewModel, nav) },
     )
 }
 
@@ -128,6 +131,7 @@ fun MuteSetDetailView(
     onSubscribedChange: (Boolean) -> Unit,
     share: MuteSetShareActions,
     nav: INav,
+    userLabel: @Composable (HexKey) -> Unit = { Text(it, maxLines = 1, overflow = TextOverflow.MiddleEllipsis) },
 ) {
     Scaffold(
         topBar = {
@@ -165,6 +169,7 @@ fun MuteSetDetailView(
                     Text(word, modifier = Modifier.fillMaxWidth().then(StdPadding))
                     HorizontalDivider(thickness = DividerThickness)
                 }
+                muteSetEntries(detail.set.entries, userLabel)
             }
         }
     }
@@ -213,8 +218,10 @@ private fun MuteSetDetailHeader(
             if (detail.isOverLimit) {
                 Text(stringRes(Res.string.hidden_words_lists_subscribed_over_limit), color = MaterialTheme.colorScheme.error)
             } else {
+                val others = detail.set.entries.size
+                val count = detail.wordsThatApply + others
                 Text(
-                    pluralStringRes(Res.plurals.hidden_words_lists_subscribed_hiding, detail.wordsThatApply, detail.wordsThatApply),
+                    pluralStringRes(if (others == 0) Res.plurals.hidden_words_lists_subscribed_hiding else Res.plurals.hidden_words_lists_subscribed_hiding_entries, count, count),
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
