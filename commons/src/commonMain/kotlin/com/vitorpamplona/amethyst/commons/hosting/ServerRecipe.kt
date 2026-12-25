@@ -59,9 +59,10 @@ object ServerRecipes {
             // 2: the owner's own domain (Caddy on demand, geode's ask listener) and an optional SSH key.
             version = "2",
             imageRepository = "ghcr.io/vitorpamplona/geode",
-            // The first geode release with [personal]; pin its digest when it is published.
-            imageTag = "1.23.0",
-            imageDigest = null,
+            // A test build of this branch (tag v1.23.0-personal2); move to the first geode release
+            // with [personal] and its digest when it is published.
+            imageTag = "1.23.0-personal2",
+            imageDigest = "sha256:0f9d47509c9470c2bf8093bbcf0a5308563dd5a52132078ccf0db13c4c477f34",
             proxyImage = "caddy:2.11",
             minMemoryMb = 1024,
         )

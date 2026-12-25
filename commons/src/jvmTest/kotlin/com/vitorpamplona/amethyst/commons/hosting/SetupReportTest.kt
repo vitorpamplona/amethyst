@@ -125,7 +125,7 @@ class SetupReportTest {
     fun aMissingImageStopsTheCreateBeforeAnythingIsRented() =
         runTest {
             val http =
-                ScriptedHttp(registryHas = { !it.endsWith("/manifests/1.23.0") }) { method, url, _ ->
+                ScriptedHttp(registryHas = { !it.endsWith("/manifests/${ImageRegistry.parse(ServerRecipes.GEODE_PERSONAL.image)!!.reference}") }) { method, url, _ ->
                     when {
                         url.endsWith("/account") -> HostingHttpResponse(200, """{"account":{"email":"me@example.com","status":"active","droplet_limit":10}}""")
                         url.contains("/regions") -> HostingHttpResponse(200, """{"regions":[{"slug":"fra1","name":"Frankfurt 1"}]}""")
@@ -140,7 +140,7 @@ class SetupReportTest {
             hosting.create(digitalOcean, pick.plans[0], pick.plans[0].regions[0])
 
             val after = assertIs<PersonalServerHosting.Step.PickPlan>(hosting.step.value)
-            assertEquals("ghcr.io/vitorpamplona/geode:1.23.0", after.missingImage)
+            assertEquals(ServerRecipes.GEODE_PERSONAL.image, after.missingImage)
             assertTrue(http.requests.none { it.first == "POST" && it.second.endsWith("/droplets") })
         }
 

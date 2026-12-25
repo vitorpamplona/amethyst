@@ -94,7 +94,7 @@ class HostingTest {
         assertTrue("min_rank = 7" in script)
         assertTrue("-e MALLOC_ARENA_MAX=2 -e JAVA_OPTS=-XX:MaxRAMPercentage=50" in script)
         assertTrue("profile shortlived" in script)
-        assertTrue("docker pull ghcr.io/vitorpamplona/geode:" in script)
+        assertTrue("docker pull ${ServerRecipes.GEODE_PERSONAL.image}" in script)
         assertTrue("\nAMETHYST_EOF\n" in script, "heredoc terminators start the line")
         assertTrue("ufw allow 22" !in script, "SSH stays closed")
         assertTrue('§' !in script && "@IMAGE@" !in script)
@@ -438,7 +438,7 @@ class HostingTest {
 
             // No update unit (an older server), or a recipe still on a tag: nothing to offer.
             assertNull(hosting.updateAvailable(PersonalServerStatus.parse(Json.parseToJsonElement("""{"version":"1"}""").jsonObject)))
-            val onTag = PersonalServerHosting(owner, emptyList(), HostingSecrets(vault), http, { settings }, { current })
+            val onTag = PersonalServerHosting(owner, emptyList(), HostingSecrets(vault), http, { settings }, { current }, recipe = recipe.copy(imageDigest = null))
             assertNull(onTag.updateAvailable(back.status))
         }
 }
