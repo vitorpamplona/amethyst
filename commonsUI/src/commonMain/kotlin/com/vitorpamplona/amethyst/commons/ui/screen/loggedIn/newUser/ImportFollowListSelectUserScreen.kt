@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,10 +35,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -64,22 +65,26 @@ import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.relayClient.searchCommand.UserSearchDataSourceSubscription
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.clear
 import com.vitorpamplona.amethyst.commons.resources.import_follow_list
 import com.vitorpamplona.amethyst.commons.resources.import_follows_tips
 import com.vitorpamplona.amethyst.commons.resources.name_search_npub1_alice_example_com
-import com.vitorpamplona.amethyst.commons.resources.profile_to_import_from
 import com.vitorpamplona.amethyst.commons.resources.skip_for_now
 import com.vitorpamplona.amethyst.commons.resources.start_with_a_great_feed_by_following_the_same_people_as_someone_you_trust
 import com.vitorpamplona.amethyst.commons.resources.supports_npub_nip_05_hex_and_namecoin_bit_d_id
 import com.vitorpamplona.amethyst.commons.resources.tip
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarExtensibleWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.UserLine
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.UserSuggestionState
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
+import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.INip05Client
 import kotlinx.coroutines.Dispatchers
@@ -145,7 +150,9 @@ fun ImportFollowListSelectUserScreen(
         Column(
             Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .padding(padding)
+                .consumeWindowInsets(padding)
+                .imePaddingSafe(),
         ) {
             InputSelectUserBody(
                 viewModel = viewModel,
@@ -166,18 +173,39 @@ private fun InputSelectUserBody(
         ImportHeader()
         Spacer(Modifier.height(20.dp))
 
-        OutlinedTextField(
+        // A search icon instead of a label: the header above already says what this is for, and
+        // the placeholder shows the kinds of value it takes.
+        val clearDescription = stringRes(Res.string.clear)
+        FormTextField(
             value = viewModel.identifier,
             onValueChange = {
                 viewModel.identifier = it
                 viewModel.userSuggestions.processCurrentWord(it)
             },
-            label = { Text(stringRes(Res.string.profile_to_import_from)) },
-            placeholder = { Text(stringRes(Res.string.name_search_npub1_alice_example_com)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            supportingText = { Text(stringRes(Res.string.supports_npub_nip_05_hex_and_namecoin_bit_d_id)) },
+            placeholder = stringRes(Res.string.name_search_npub1_alice_example_com),
+            leadingIcon = MaterialSymbols.Search,
+            trailingIcon =
+                if (viewModel.identifier.isNotEmpty()) {
+                    {
+                        IconButton(
+                            onClick = {
+                                viewModel.identifier = ""
+                                viewModel.userSuggestions.processCurrentWord("")
+                            },
+                        ) {
+                            Icon(MaterialSymbols.Close, contentDescription = clearDescription, modifier = Modifier.size(20.dp))
+                        }
+                    }
+                } else {
+                    null
+                },
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, capitalization = KeyboardCapitalization.None),
+        )
+        Text(
+            stringRes(Res.string.supports_npub_nip_05_hex_and_namecoin_bit_d_id),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.grayText,
+            modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 6.dp),
         )
 
         Spacer(Modifier.height(8.dp))

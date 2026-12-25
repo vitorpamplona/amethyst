@@ -20,28 +20,23 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.vanish
 
-import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -56,7 +51,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -87,9 +81,16 @@ import com.vitorpamplona.amethyst.commons.resources.vanish_select_time
 import com.vitorpamplona.amethyst.commons.resources.vanish_send_request
 import com.vitorpamplona.amethyst.commons.resources.vanish_target_relay
 import com.vitorpamplona.amethyst.commons.search.calendar.LocalClock
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormCheckboxRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldShape
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.TitleExplainer
-import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
+import com.vitorpamplona.amethyst.commons.ui.components.formDangerButtonColors
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
@@ -100,7 +101,6 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.Basic
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelayUrlEditField
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.relaySetupInfoBuilder
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
 import com.vitorpamplona.amethyst.commons.ui.theme.HorzHalfVertPadding
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonColumn
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -170,187 +170,149 @@ fun RequestToVanishScreen(
             TopBarWithBackButton(stringRes(id = Res.string.request_to_vanish), nav)
         },
     ) { padding ->
-        Column(
+        Surface(
             modifier =
                 Modifier
                     .padding(padding)
-                    .padding(horizontal = 16.dp)
-                    .keyboardVerticalScroll(rememberScrollState()),
+                    .consumeWindowInsets(padding)
+                    .imePaddingSafe(),
         ) {
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Description
-            Text(
-                text = stringRes(Res.string.request_to_vanish_description),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // ALL RELAYS checkbox
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                // Relay Selection
+            FormScreenColumn {
+                // Kept in full: what it does, and that it may be legally binding.
                 Text(
-                    text = stringRes(Res.string.vanish_target_relay),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
+                    text = stringRes(Res.string.request_to_vanish_description),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Spacer(Modifier.weight(1f))
-                Checkbox(
-                    checked = allRelaysSelected,
-                    onCheckedChange = {
-                        allRelaysSelected = it
-                    },
-                )
-                Text(
-                    text = stringRes(Res.string.vanish_all_relays),
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
 
-            if (!allRelaysSelected) {
-                selectedRelayUrls.forEach {
-                    val info =
-                        remember(it) {
-                            relaySetupInfoBuilder(it, false)
+                FormSection(Res.string.vanish_target_relay) {
+                    FormCard {
+                        FormCheckboxRow(
+                            title = stringRes(Res.string.vanish_all_relays),
+                            checked = allRelaysSelected,
+                            onCheckedChange = { allRelaysSelected = it },
+                            icon = MaterialSymbols.Public,
+                            isDanger = true,
+                        )
+                    }
+
+                    if (!allRelaysSelected) {
+                        if (selectedRelayUrls.isNotEmpty()) {
+                            Column {
+                                selectedRelayUrls.forEach { relay ->
+                                    val info =
+                                        remember(relay) {
+                                            relaySetupInfoBuilder(relay, false)
+                                        }
+
+                                    BasicRelaySetupInfoDialog(
+                                        info,
+                                        onDelete = { selectedRelayUrls = selectedRelayUrls - relay },
+                                        modifier = HorzHalfVertPadding,
+                                        nip11CachedRetriever = nip11CachedRetriever,
+                                        accountViewModel = accountViewModel,
+                                        nav = nav,
+                                    )
+                                }
+                            }
                         }
 
-                    BasicRelaySetupInfoDialog(
-                        info,
-                        onDelete = { selectedRelayUrls -= selectedRelayUrls },
-                        modifier = HorzHalfVertPadding,
-                        nip11CachedRetriever = nip11CachedRetriever,
-                        accountViewModel = accountViewModel,
-                        nav = nav,
+                        RelayUrlEditField(
+                            onNewRelay = {
+                                if (it !in selectedRelayUrls) selectedRelayUrls = selectedRelayUrls + it
+                                allRelaysSelected = false
+                            },
+                            nip11CachedRetriever = nip11CachedRetriever,
+                            modifier = Modifier,
+                            accountViewModel = accountViewModel,
+                            nav = nav,
+                        )
+                    } else {
+                        // The irreversible, everywhere warning stays in full.
+                        Surface(
+                            color = MaterialTheme.colorScheme.errorContainer,
+                            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                            shape = FormFieldShape,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.Top,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Icon(
+                                    symbol = MaterialSymbols.Warning,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                                Text(
+                                    text = stringRes(Res.string.vanish_all_relays_warning),
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                FormSection(Res.string.vanish_date_label, subtitle = Res.string.vanish_date_explainer) {
+                    // Reads as a field in the form look; a tap opens the date, then the time picker.
+                    Surface(
+                        onClick = { showDatePicker = true },
+                        shape = FormFieldShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Icon(
+                                MaterialSymbols.CalendarMonth,
+                                contentDescription = stringRes(Res.string.vanish_select_date),
+                                modifier = Modifier.size(20.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = formatDateTime(vanishDate * 1000, DateTimeStyle.MEDIUM, DateTimeStyle.SHORT),
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Icon(
+                                MaterialSymbols.ExpandMore,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+
+                LabeledField(Res.string.vanish_reason_label) {
+                    FormProseField(
+                        value = reason,
+                        onValueChange = { reason = it },
+                        placeholder = stringRes(Res.string.vanish_reason_placeholder),
+                        minLines = 2,
+                        maxLines = 4,
                     )
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
-                RelayUrlEditField(
-                    onNewRelay = {
-                        selectedRelayUrls += selectedRelayUrls + it
-                        allRelaysSelected = false
-                    },
-                    nip11CachedRetriever = nip11CachedRetriever,
-                    modifier = Modifier,
-                    accountViewModel = accountViewModel,
-                    nav = nav,
-                )
-            } else {
-                Row(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .border(
-                                width = 1.dp,
-                                color = MaterialTheme.colorScheme.error,
-                                shape = RoundedCornerShape(8.dp),
-                            ).padding(12.dp),
-                    verticalAlignment = Alignment.Top,
+                Button(
+                    onClick = { showConfirmDialog = true },
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                    enabled = allRelaysSelected || selectedRelayUrls.isNotEmpty(),
+                    colors = formDangerButtonColors(),
                 ) {
                     Icon(
-                        symbol = MaterialSymbols.Warning,
+                        MaterialSymbols.DeleteForever,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(24.dp),
+                        modifier = Modifier.size(20.dp),
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringRes(Res.string.vanish_all_relays_warning),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringRes(Res.string.vanish_send_request))
                 }
             }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            HorizontalDivider(thickness = DividerThickness)
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Date Picker
-            Text(
-                text = stringRes(Res.string.vanish_date_label),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            Text(
-                text = stringRes(Res.string.vanish_date_explainer),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            OutlinedCard(
-                onClick = { showDatePicker = true },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        MaterialSymbols.CalendarMonth,
-                        contentDescription = stringRes(Res.string.vanish_select_date),
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        text = formatDateTime(vanishDate * 1000, DateTimeStyle.MEDIUM, DateTimeStyle.SHORT),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            HorizontalDivider(thickness = DividerThickness)
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Reason
-            SpellCheckedOutlinedTextField(
-                value = reason,
-                onValueChange = { reason = it },
-                label = { Text(stringRes(Res.string.vanish_reason_label)) },
-                placeholder = { Text(stringRes(Res.string.vanish_reason_placeholder)) },
-                modifier = Modifier.fillMaxWidth(),
-                minLines = 1,
-                maxLines = 4,
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Send button
-            Button(
-                onClick = { showConfirmDialog = true },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = allRelaysSelected || selectedRelayUrls.isNotEmpty(),
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                    ),
-            ) {
-                Icon(
-                    MaterialSymbols.DeleteForever,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(stringRes(Res.string.vanish_send_request))
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 
@@ -428,6 +390,7 @@ private fun ConfirmVanishDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         icon = {
             Icon(
                 MaterialSymbols.Warning,
@@ -461,10 +424,7 @@ private fun ConfirmVanishDialog(
         confirmButton = {
             Button(
                 onClick = onConfirm,
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                    ),
+                colors = formDangerButtonColors(),
             ) {
                 Text(stringRes(Res.string.vanish_send_request))
             }

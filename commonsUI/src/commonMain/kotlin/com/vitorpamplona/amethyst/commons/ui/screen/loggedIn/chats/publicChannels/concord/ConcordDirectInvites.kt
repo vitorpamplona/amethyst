@@ -32,6 +32,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -39,7 +41,6 @@ import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -54,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -91,6 +93,8 @@ import com.vitorpamplona.amethyst.commons.resources.concord_invite_failed_expire
 import com.vitorpamplona.amethyst.commons.resources.concord_invite_failed_invalid
 import com.vitorpamplona.amethyst.commons.resources.concord_invite_failed_not_saved
 import com.vitorpamplona.amethyst.commons.ui.components.ConcordInvitePreviewRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.ShowUserSuggestionList
@@ -98,6 +102,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.UserS
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.Size35dp
 import com.vitorpamplona.amethyst.commons.ui.theme.SuggestionListDefaultHeightChat
+import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
@@ -133,21 +138,37 @@ fun ConcordDirectInviteDialog(
 
     AlertDialog(
         onDismissRequest = { if (!sending) onDismiss() },
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(stringRes(Res.string.concord_direct_invite_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringRes(Res.string.concord_direct_invite_explainer), style = MaterialTheme.typography.bodySmall)
-                OutlinedTextField(
+            Column(
+                modifier = Modifier.keyboardVerticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                FormTextField(
                     value = query,
                     onValueChange = {
                         query = it
                         picked = null
                         failure = null
                     },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
                     enabled = !sending,
-                    label = { Text(stringRes(Res.string.concord_direct_invite_hint)) },
+                    leadingIcon = MaterialSymbols.PersonAdd,
+                    placeholder = stringRes(Res.string.concord_direct_invite_hint),
+                    trailingIcon =
+                        if (picked != null) {
+                            {
+                                SymbolIcon(
+                                    symbol = MaterialSymbols.CheckCircle,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        } else {
+                            null
+                        },
+                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
                 )
                 if (picked == null && query.length > 2) {
                     ShowUserSuggestionList(
@@ -172,14 +193,28 @@ fun ConcordDirectInviteDialog(
                         Text(stringRes(Res.string.concord_direct_invite_sent_to, name), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
+                // What a Direct Invite carries and that it can't be taken back: kept visible, next to Send.
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SymbolIcon(
+                        symbol = MaterialSymbols.Lock,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.grayText,
+                        modifier = Modifier.padding(top = 2.dp).size(16.dp),
+                    )
+                    Text(
+                        text = stringRes(Res.string.concord_direct_invite_explainer),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.grayText,
+                    )
+                }
             }
         },
         confirmButton = {
             val target = picked
-            TextButton(
+            Button(
                 enabled = target != null && !sending,
                 onClick = {
-                    if (target == null) return@TextButton
+                    if (target == null) return@Button
                     sending = true
                     failure = null
                     scope.launch {

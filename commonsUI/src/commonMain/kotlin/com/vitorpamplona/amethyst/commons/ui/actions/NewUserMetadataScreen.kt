@@ -22,22 +22,24 @@ package com.vitorpamplona.amethyst.commons.ui.actions
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,9 +49,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
@@ -57,8 +62,6 @@ import com.vitorpamplona.amethyst.commons.model.nip01UserMetadata.IdentityProofs
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.about_me
 import com.vitorpamplona.amethyst.commons.resources.attestation_invalid
-import com.vitorpamplona.amethyst.commons.resources.avatar_url
-import com.vitorpamplona.amethyst.commons.resources.banner_url
 import com.vitorpamplona.amethyst.commons.resources.bluesky
 import com.vitorpamplona.amethyst.commons.resources.bluesky_proof_url_template
 import com.vitorpamplona.amethyst.commons.resources.clink_offer_label
@@ -75,27 +78,34 @@ import com.vitorpamplona.amethyst.commons.resources.lightning_address
 import com.vitorpamplona.amethyst.commons.resources.lnurl
 import com.vitorpamplona.amethyst.commons.resources.mastodon
 import com.vitorpamplona.amethyst.commons.resources.mastodon_proof_url_template
-import com.vitorpamplona.amethyst.commons.resources.my_display_name
-import com.vitorpamplona.amethyst.commons.resources.my_name
 import com.vitorpamplona.amethyst.commons.resources.new_user_metadata_banner_hint
 import com.vitorpamplona.amethyst.commons.resources.new_user_metadata_lightning_address_hint
 import com.vitorpamplona.amethyst.commons.resources.new_user_metadata_nip05_hint
 import com.vitorpamplona.amethyst.commons.resources.new_user_metadata_picture_hint
 import com.vitorpamplona.amethyst.commons.resources.new_user_metadata_pronouns_hint
+import com.vitorpamplona.amethyst.commons.resources.new_user_metadata_section_links
+import com.vitorpamplona.amethyst.commons.resources.new_user_metadata_section_payments
 import com.vitorpamplona.amethyst.commons.resources.new_user_metadata_website_hint
 import com.vitorpamplona.amethyst.commons.resources.nip_05
+import com.vitorpamplona.amethyst.commons.resources.pictures
 import com.vitorpamplona.amethyst.commons.resources.profile
+import com.vitorpamplona.amethyst.commons.resources.profile_banner
+import com.vitorpamplona.amethyst.commons.resources.profile_image
 import com.vitorpamplona.amethyst.commons.resources.pronouns
 import com.vitorpamplona.amethyst.commons.resources.social_proof
 import com.vitorpamplona.amethyst.commons.resources.social_proof_instructions
 import com.vitorpamplona.amethyst.commons.resources.twitter
 import com.vitorpamplona.amethyst.commons.resources.twitter_proof_url_template
 import com.vitorpamplona.amethyst.commons.resources.username
-import com.vitorpamplona.amethyst.commons.resources.website_url
+import com.vitorpamplona.amethyst.commons.resources.website
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.SelectSingleFromGallery
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
-import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
@@ -103,10 +113,20 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.SavingTopBar
 import com.vitorpamplona.amethyst.commons.ui.note.creators.uploads.studio.ImageCropShape
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
+import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 
+private val UrlKeyboard = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next)
+private val AddressKeyboard = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Email, imeAction = ImeAction.Next)
+private val CodeKeyboard = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Next)
+
+/**
+ * Edits the user's kind-0 profile. The fields are grouped the way people think about a profile:
+ * who you are (names, pronouns, bio), your pictures, where you are on the web, how to pay you,
+ * and a folded Social proof section for linking outside accounts.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NewUserMetadataScreen(
@@ -144,338 +164,215 @@ fun NewUserMetadataScreen(
             )
         },
     ) { pad ->
-        Column(
+        Surface(
             modifier =
                 Modifier
-                    .padding(
-                        start = 10.dp,
-                        end = 10.dp,
-                        top = pad.calculateTopPadding(),
-                        bottom = pad.calculateBottomPadding(),
-                    ).consumeWindowInsets(pad)
+                    .padding(pad)
+                    .consumeWindowInsets(pad)
                     .imePaddingSafe(),
         ) {
-            Column(
-                modifier = Modifier.padding(10.dp).keyboardVerticalScroll(rememberScrollState()),
-            ) {
-                // -- Profile (always visible) --
-                OutlinedTextField(
-                    label = { Text(text = stringRes(Res.string.username)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    value = postViewModel.name.value,
-                    onValueChange = { postViewModel.name.value = it },
-                    placeholder = {
-                        Text(
-                            text = stringRes(Res.string.my_name),
-                            color = MaterialTheme.colorScheme.placeholderText,
-                        )
-                    },
-                    prefix = { Text("@") },
-                    keyboardOptions =
-                        KeyboardOptions.Default.copy(
-                            capitalization = KeyboardCapitalization.Sentences,
-                        ),
-                    singleLine = true,
-                )
+            FormScreenColumn {
+                FormSection {
+                    IdentityFields(postViewModel)
+                }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                FormSection(Res.string.pictures) {
+                    PictureFields(postViewModel, accountViewModel)
+                }
 
-                OutlinedTextField(
-                    label = { Text(text = stringRes(Res.string.display_name)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    value = postViewModel.displayName.value,
-                    onValueChange = { postViewModel.displayName.value = it },
-                    placeholder = {
-                        Text(
-                            text = stringRes(Res.string.my_display_name),
-                            color = MaterialTheme.colorScheme.placeholderText,
-                        )
-                    },
-                    keyboardOptions =
-                        KeyboardOptions.Default.copy(
-                            capitalization = KeyboardCapitalization.Sentences,
-                        ),
-                    singleLine = true,
-                )
+                FormSection(Res.string.new_user_metadata_section_links) {
+                    LinkFields(postViewModel)
+                }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                FormSection(Res.string.new_user_metadata_section_payments) {
+                    PaymentFields(postViewModel)
+                }
 
-                SpellCheckedOutlinedTextField(
-                    label = { Text(text = stringRes(Res.string.about_me)) },
-                    modifier = Modifier.fillMaxWidth().height(100.dp),
-                    value = postViewModel.about.value,
-                    onValueChange = { postViewModel.about.value = it },
-                    placeholder = {
-                        Text(
-                            text = stringRes(id = Res.string.about_me),
-                            color = MaterialTheme.colorScheme.placeholderText,
-                        )
-                    },
-                    keyboardOptions =
-                        KeyboardOptions.Default.copy(
-                            capitalization = KeyboardCapitalization.Sentences,
-                        ),
-                    maxLines = 10,
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                OutlinedTextField(
-                    label = { Text(text = stringRes(Res.string.avatar_url)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    value = postViewModel.picture.value,
-                    onValueChange = { postViewModel.picture.value = it },
-                    placeholder = {
-                        Text(
-                            text = stringRes(Res.string.new_user_metadata_picture_hint),
-                            color = MaterialTheme.colorScheme.placeholderText,
-                        )
-                    },
-                    leadingIcon = {
-                        SelectSingleFromGallery(
-                            isUploading = postViewModel.isUploadingImageForPicture,
-                            tint = MaterialTheme.colorScheme.placeholderText,
-                            modifier = Modifier.padding(start = 5.dp),
-                            crop = ImageCropShape.Avatar,
-                            uploader = accountViewModel.mediaUploader,
-                        ) {
-                            postViewModel.uploadForPicture(it, accountViewModel.mediaUploader, onError = accountViewModel.toastManager::toast)
-                        }
-                    },
-                    singleLine = true,
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                OutlinedTextField(
-                    label = { Text(text = stringRes(Res.string.banner_url)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    value = postViewModel.banner.value,
-                    onValueChange = { postViewModel.banner.value = it },
-                    placeholder = {
-                        Text(
-                            text = stringRes(Res.string.new_user_metadata_banner_hint),
-                            color = MaterialTheme.colorScheme.placeholderText,
-                        )
-                    },
-                    leadingIcon = {
-                        SelectSingleFromGallery(
-                            isUploading = postViewModel.isUploadingImageForBanner,
-                            tint = MaterialTheme.colorScheme.placeholderText,
-                            modifier = Modifier.padding(start = 5.dp),
-                            crop = ImageCropShape.Banner,
-                            uploader = accountViewModel.mediaUploader,
-                        ) {
-                            postViewModel.uploadForBanner(it, accountViewModel.mediaUploader, onError = accountViewModel.toastManager::toast)
-                        }
-                    },
-                    singleLine = true,
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                OutlinedTextField(
-                    label = { Text(text = stringRes(Res.string.nip_05) + " (NIP-05)") },
-                    modifier = Modifier.fillMaxWidth(),
-                    value = postViewModel.nip05.value,
-                    onValueChange = { postViewModel.nip05.value = it },
-                    placeholder = {
-                        Text(
-                            text = stringRes(Res.string.new_user_metadata_nip05_hint),
-                            color = MaterialTheme.colorScheme.placeholderText,
-                        )
-                    },
-                    singleLine = true,
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                OutlinedTextField(
-                    label = { Text(text = stringRes(Res.string.website_url)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    value = postViewModel.website.value,
-                    onValueChange = { postViewModel.website.value = it },
-                    placeholder = {
-                        Text(
-                            text = stringRes(Res.string.new_user_metadata_website_hint),
-                            color = MaterialTheme.colorScheme.placeholderText,
-                        )
-                    },
-                    singleLine = true,
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                OutlinedTextField(
-                    label = { Text(text = stringRes(Res.string.pronouns)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    value = postViewModel.pronouns.value,
-                    onValueChange = { postViewModel.pronouns.value = it },
-                    placeholder = {
-                        Text(
-                            text = stringRes(Res.string.new_user_metadata_pronouns_hint),
-                            color = MaterialTheme.colorScheme.placeholderText,
-                        )
-                    },
-                    singleLine = true,
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                OutlinedTextField(
-                    label = { Text(text = stringRes(Res.string.lightning_address)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    value = postViewModel.lnAddress.value,
-                    onValueChange = { postViewModel.lnAddress.value = it },
-                    placeholder = {
-                        Text(
-                            text = stringRes(Res.string.new_user_metadata_lightning_address_hint),
-                            color = MaterialTheme.colorScheme.placeholderText,
-                        )
-                    },
-                    singleLine = true,
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                OutlinedTextField(
-                    label = { Text(text = stringRes(Res.string.lnurl)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    value = postViewModel.lnURL.value,
-                    onValueChange = { postViewModel.lnURL.value = it },
-                    placeholder = {
-                        Text(
-                            text = "LNURL1…",
-                            color = MaterialTheme.colorScheme.placeholderText,
-                        )
-                    },
-                    singleLine = true,
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                OutlinedTextField(
-                    label = { Text(text = stringRes(Res.string.clink_offer_label)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    value = postViewModel.clinkOffer.value,
-                    onValueChange = { postViewModel.clinkOffer.value = it },
-                    placeholder = {
-                        Text(
-                            text = "noffer1…",
-                            color = MaterialTheme.colorScheme.placeholderText,
-                        )
-                    },
-                    singleLine = true,
-                )
-
-                // -- Social Proofs --
-                ExpandableSection(
+                ExpandableFormSection(
                     title = stringRes(Res.string.social_proof),
+                    subtitle = stringRes(Res.string.social_proof_instructions),
                     expanded = socialExpanded,
                 ) {
-                    IdentityProofText(postViewModel.identityProofText())
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    OutlinedTextField(
-                        label = { Text(text = stringRes(Res.string.twitter)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        value = postViewModel.twitter.value,
-                        onValueChange = { postViewModel.twitter.value = it },
-                        isError = IdentityProofs.Field.TWITTER in postViewModel.identityProblems,
-                        supportingText = invalidProofText(IdentityProofs.Field.TWITTER in postViewModel.identityProblems),
-                        placeholder = {
-                            Text(
-                                text = stringRes(Res.string.twitter_proof_url_template),
-                                color = MaterialTheme.colorScheme.placeholderText,
-                            )
-                        },
-                    )
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    OutlinedTextField(
-                        label = { Text(text = stringRes(Res.string.mastodon)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        value = postViewModel.mastodon.value,
-                        onValueChange = { postViewModel.mastodon.value = it },
-                        isError = IdentityProofs.Field.MASTODON in postViewModel.identityProblems,
-                        supportingText = invalidProofText(IdentityProofs.Field.MASTODON in postViewModel.identityProblems),
-                        placeholder = {
-                            Text(
-                                text = stringRes(Res.string.mastodon_proof_url_template),
-                                color = MaterialTheme.colorScheme.placeholderText,
-                            )
-                        },
-                    )
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    OutlinedTextField(
-                        label = { Text(text = stringRes(Res.string.github)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        value = postViewModel.github.value,
-                        onValueChange = { postViewModel.github.value = it },
-                        isError = IdentityProofs.Field.GITHUB in postViewModel.identityProblems,
-                        supportingText = invalidProofText(IdentityProofs.Field.GITHUB in postViewModel.identityProblems),
-                        placeholder = {
-                            Text(
-                                text = stringRes(Res.string.github_proof_url_template),
-                                color = MaterialTheme.colorScheme.placeholderText,
-                            )
-                        },
-                    )
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    OutlinedTextField(
-                        label = { Text(text = stringRes(Res.string.bluesky)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        value = postViewModel.bluesky.value,
-                        onValueChange = { postViewModel.bluesky.value = it },
-                        isError = IdentityProofs.Field.BLUESKY in postViewModel.identityProblems,
-                        supportingText = invalidProofText(IdentityProofs.Field.BLUESKY in postViewModel.identityProblems),
-                        placeholder = {
-                            Text(
-                                text = stringRes(Res.string.bluesky_proof_url_template),
-                                color = MaterialTheme.colorScheme.placeholderText,
-                            )
-                        },
-                        singleLine = true,
-                    )
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    OutlinedTextField(
-                        label = { Text(text = stringRes(Res.string.discord_username)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        value = postViewModel.discordUsername.value,
-                        onValueChange = { postViewModel.discordUsername.value = it },
-                        isError = IdentityProofs.Field.DISCORD_USERNAME in postViewModel.identityProblems,
-                        supportingText = invalidProofText(IdentityProofs.Field.DISCORD_USERNAME in postViewModel.identityProblems),
-                        singleLine = true,
-                    )
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    OutlinedTextField(
-                        label = { Text(text = stringRes(Res.string.discord)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        value = postViewModel.discord.value,
-                        onValueChange = { postViewModel.discord.value = it },
-                        isError = IdentityProofs.Field.DISCORD in postViewModel.identityProblems,
-                        supportingText = invalidProofText(IdentityProofs.Field.DISCORD in postViewModel.identityProblems),
-                        placeholder = {
-                            Text(
-                                text = stringRes(Res.string.discord_proof_url_template),
-                                color = MaterialTheme.colorScheme.placeholderText,
-                            )
-                        },
-                        singleLine = true,
-                    )
+                    SocialProofFields(postViewModel)
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun IdentityFields(postViewModel: NewUserMetadataViewModel) {
+    LabeledField(Res.string.username) {
+        FormTextField(
+            value = postViewModel.name.value,
+            onValueChange = { postViewModel.name.value = it },
+            prefix = "@",
+            keyboardOptions = CodeKeyboard,
+        )
+    }
+
+    LabeledField(Res.string.display_name) {
+        FormTextField(
+            value = postViewModel.displayName.value,
+            onValueChange = { postViewModel.displayName.value = it },
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
+        )
+    }
+
+    LabeledField(Res.string.pronouns) {
+        FormTextField(
+            value = postViewModel.pronouns.value,
+            onValueChange = { postViewModel.pronouns.value = it },
+            placeholder = stringRes(Res.string.new_user_metadata_pronouns_hint),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, imeAction = ImeAction.Next),
+        )
+    }
+
+    LabeledField(Res.string.about_me) {
+        FormProseField(
+            value = postViewModel.about.value,
+            onValueChange = { postViewModel.about.value = it },
+            minLines = 3,
+            maxLines = 10,
+        )
+    }
+}
+
+@Composable
+private fun PictureFields(
+    postViewModel: NewUserMetadataViewModel,
+    accountViewModel: AccountViewModel,
+) {
+    LabeledField(Res.string.profile_image) {
+        FormTextField(
+            value = postViewModel.picture.value,
+            onValueChange = { postViewModel.picture.value = it },
+            placeholder = stringRes(Res.string.new_user_metadata_picture_hint),
+            keyboardOptions = UrlKeyboard,
+            leadingContent = {
+                SelectSingleFromGallery(
+                    isUploading = postViewModel.isUploadingImageForPicture,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 5.dp),
+                    crop = ImageCropShape.Avatar,
+                    uploader = accountViewModel.mediaUploader,
+                ) {
+                    postViewModel.uploadForPicture(it, accountViewModel.mediaUploader, onError = accountViewModel.toastManager::toast)
+                }
+            },
+        )
+    }
+
+    LabeledField(Res.string.profile_banner) {
+        FormTextField(
+            value = postViewModel.banner.value,
+            onValueChange = { postViewModel.banner.value = it },
+            placeholder = stringRes(Res.string.new_user_metadata_banner_hint),
+            keyboardOptions = UrlKeyboard,
+            leadingContent = {
+                SelectSingleFromGallery(
+                    isUploading = postViewModel.isUploadingImageForBanner,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 5.dp),
+                    crop = ImageCropShape.Banner,
+                    uploader = accountViewModel.mediaUploader,
+                ) {
+                    postViewModel.uploadForBanner(it, accountViewModel.mediaUploader, onError = accountViewModel.toastManager::toast)
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun LinkFields(postViewModel: NewUserMetadataViewModel) {
+    LabeledField(Res.string.nip_05) {
+        FormTextField(
+            value = postViewModel.nip05.value,
+            onValueChange = { postViewModel.nip05.value = it },
+            placeholder = stringRes(Res.string.new_user_metadata_nip05_hint),
+            leadingIcon = MaterialSymbols.AlternateEmail,
+            keyboardOptions = AddressKeyboard,
+        )
+    }
+
+    LabeledField(Res.string.website) {
+        FormTextField(
+            value = postViewModel.website.value,
+            onValueChange = { postViewModel.website.value = it },
+            placeholder = stringRes(Res.string.new_user_metadata_website_hint),
+            leadingIcon = MaterialSymbols.Language,
+            keyboardOptions = UrlKeyboard,
+        )
+    }
+}
+
+@Composable
+private fun PaymentFields(postViewModel: NewUserMetadataViewModel) {
+    LabeledField(Res.string.lightning_address) {
+        FormTextField(
+            value = postViewModel.lnAddress.value,
+            onValueChange = { postViewModel.lnAddress.value = it },
+            placeholder = stringRes(Res.string.new_user_metadata_lightning_address_hint),
+            leadingIcon = MaterialSymbols.Bolt,
+            keyboardOptions = AddressKeyboard,
+        )
+    }
+
+    LabeledField(Res.string.lnurl) {
+        FormTextField(
+            value = postViewModel.lnURL.value,
+            onValueChange = { postViewModel.lnURL.value = it },
+            placeholder = "LNURL1\u2026",
+            keyboardOptions = CodeKeyboard,
+        )
+    }
+
+    LabeledField(Res.string.clink_offer_label) {
+        FormTextField(
+            value = postViewModel.clinkOffer.value,
+            onValueChange = { postViewModel.clinkOffer.value = it },
+            placeholder = "noffer1\u2026",
+            keyboardOptions = CodeKeyboard,
+        )
+    }
+}
+
+@Composable
+private fun SocialProofFields(postViewModel: NewUserMetadataViewModel) {
+    IdentityProofText(postViewModel.identityProofText())
+
+    ProofField(Res.string.twitter, Res.string.twitter_proof_url_template, IdentityProofs.Field.TWITTER, postViewModel.twitter, postViewModel)
+    ProofField(Res.string.mastodon, Res.string.mastodon_proof_url_template, IdentityProofs.Field.MASTODON, postViewModel.mastodon, postViewModel)
+    ProofField(Res.string.github, Res.string.github_proof_url_template, IdentityProofs.Field.GITHUB, postViewModel.github, postViewModel)
+    ProofField(Res.string.bluesky, Res.string.bluesky_proof_url_template, IdentityProofs.Field.BLUESKY, postViewModel.bluesky, postViewModel)
+    ProofField(Res.string.discord_username, null, IdentityProofs.Field.DISCORD_USERNAME, postViewModel.discordUsername, postViewModel, keyboard = CodeKeyboard)
+    ProofField(Res.string.discord, Res.string.discord_proof_url_template, IdentityProofs.Field.DISCORD, postViewModel.discord, postViewModel)
+}
+
+/** One social account's proof link, red with "Invalid" under it while it doesn't validate. */
+@Composable
+private fun ProofField(
+    label: StringResource,
+    placeholder: StringResource?,
+    field: IdentityProofs.Field,
+    state: MutableState<String>,
+    postViewModel: NewUserMetadataViewModel,
+    keyboard: KeyboardOptions = UrlKeyboard,
+) {
+    val isInvalid = field in postViewModel.identityProblems
+    LabeledField(
+        label = label,
+        helper = if (isInvalid) stringRes(Res.string.attestation_invalid) else null,
+        isError = isInvalid,
+    ) {
+        FormTextField(
+            value = state.value,
+            onValueChange = { state.value = it },
+            placeholder = placeholder?.let { stringRes(it) },
+            isError = isInvalid,
+            keyboardOptions = keyboard,
+        )
     }
 }
 
@@ -485,64 +382,76 @@ private fun IdentityProofText(proof: String) {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
 
-    Text(
-        text = stringRes(Res.string.social_proof_instructions),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.placeholderText,
+    FormTextField(
+        value = proof,
+        onValueChange = {},
+        readOnly = true,
+        singleLine = false,
+        maxLines = 4,
+        textStyle = MaterialTheme.typography.bodySmall,
+        trailingIcon = {
+            IconButton(onClick = { scope.launch { clipboard.setText(proof) } }) {
+                Icon(
+                    symbol = MaterialSymbols.ContentCopy,
+                    contentDescription = stringRes(Res.string.copy_to_clipboard),
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        },
     )
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = proof,
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.weight(1f),
-        )
-        IconButton(onClick = { scope.launch { clipboard.setText(proof) } }) {
+}
+
+/**
+ * A [FormSection] whose header folds it: the title and a one-line [subtitle] beside a chevron,
+ * then [content] with the form's field spacing while [expanded].
+ */
+@Composable
+private fun ExpandableFormSection(
+    title: String,
+    subtitle: String,
+    expanded: MutableState<Boolean>,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable { expanded.value = !expanded.value }
+                    .padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.grayText,
+                )
+            }
             Icon(
-                symbol = MaterialSymbols.ContentCopy,
-                contentDescription = stringRes(Res.string.copy_to_clipboard),
-                modifier = Modifier.size(20.dp),
+                symbol = if (expanded.value) MaterialSymbols.ExpandLess else MaterialSymbols.ExpandMore,
+                contentDescription = if (expanded.value) stringRes(Res.string.collapse) else stringRes(Res.string.expand),
+                tint = MaterialTheme.colorScheme.grayText,
+            )
+        }
+
+        AnimatedVisibility(
+            visible = expanded.value,
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut(),
+        ) {
+            Column(
+                modifier = Modifier.padding(top = FormFieldSpacing, bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
+                content = content,
             )
         }
     }
 }
-
-@Composable
-private fun ExpandableSection(
-    title: String,
-    expanded: MutableState<Boolean>,
-    content: @Composable () -> Unit,
-) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clickable { expanded.value = !expanded.value }
-                .padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.weight(1f),
-        )
-        Icon(
-            symbol = if (expanded.value) MaterialSymbols.ExpandLess else MaterialSymbols.ExpandMore,
-            contentDescription = if (expanded.value) stringRes(Res.string.collapse) else stringRes(Res.string.expand),
-            tint = MaterialTheme.colorScheme.placeholderText,
-        )
-    }
-
-    AnimatedVisibility(
-        visible = expanded.value,
-        enter = expandVertically(),
-        exit = shrinkVertically(),
-    ) {
-        Column {
-            content()
-            Spacer(modifier = Modifier.height(10.dp))
-        }
-    }
-}
-
-private fun invalidProofText(isInvalid: Boolean): (@Composable () -> Unit)? = if (isInvalid) ({ Text(stringRes(Res.string.attestation_invalid)) }) else null

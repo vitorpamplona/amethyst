@@ -396,7 +396,6 @@
     <string name="clink_offer_label">क्लिंक प्रस्ताव (नोस्टरप्रस्ताव)</string>
     <string name="clink_budget_set">आयव्यय अनुमान</string>
     <string name="clink_budget_title">व्यय अनुमान</string>
-    <string name="clink_budget_amount_sats">मात्रा (साट्स)</string>
     <string name="clink_budget_request">अनुरोध</string>
     <string name="clink_budget_approved">आयव्यय अनुमान अनुमत</string>
     <string name="clink_debit_pay_only">केवल भुगतान</string>
@@ -454,21 +453,16 @@
     <string name="channel_name">प्रणाली नाम</string>
     <string name="my_awesome_group">मेरा बढिया झुण्ड</string>
     <string name="picture_url">चित्र जालपता</string>
-    <string name="optional_picture_url">चित्र जालपता (आवश्यक नहीं)</string>
     <string name="about_us">हमारा परिचय…</string>
     <string name="search_and_add_a_user">ढूँढें तथा प्रयेक्ता जोडें</string>
     <string name="add_a_relay">पुनःप्रसारक जोडें</string>
     <string name="relay_url_not_valid">मान्य पुनःप्रसारक पता नहीं। एक जालावास नाम का उपयोग करें। अथवा कोष्ठकों में एक अंकीय जालपता उदाहरण [201:d0e:9ba5:8bbc::1]:8080 के जैसे।</string>
-    <string name="my_name">मेरा @सूचक नाम</string>
     <string name="display_name">प्रदर्शन नाम</string>
-    <string name="my_display_name">मेरा प्रदर्शन नाम</string>
     <string name="my_awesome_name">उष्ट्रपक्षी मक्बढिया</string>
     <string name="welcome">स्वागतम उष्ट्रपक्षी!</string>
     <string name="username">उपयोगकर्ता नाम</string>
     <string name="about_me">मेरा परिचय</string>
     <string name="avatar_url">परिचायकचित्र जालपता</string>
-    <string name="banner_url">ध्वजचित्र जालपता</string>
-    <string name="website_url">जालस्थान पता</string>
     <string name="pronouns">सर्वनाम</string>
     <string name="stale_relay_hint_label">स्रोत पुनःप्रसारक सम्भवतः पुराने हो चुके</string>
     <string name="stale_relay_hint_icon_description">पुराना पुनःप्रसारक चेतावनी</string>
@@ -774,7 +768,6 @@
     <string name="new_community_relay_marker_requests">अनुरोध</string>
     <string name="new_community_relay_marker_approvals">स्वीकृतियाँ</string>
     <string name="new_community_rules_hint">एक यन्त्र पठनशक्य नियम अभिलेख (निप॰नौबी) का प्रकाशन करता है समुदाय के पार्श्व में। ग्राहक जो इसका आलम्बन करते हैं उन पत्रों को भेजने से पहले बाधित करते हैं जो इसके अनुकूल नहीं।</string>
-    <string name="new_community_rules_kinds_hint">एक प्रकार को अनुमति देने के लिए दबाएँ। एक प्रकार को दीर्घ दबाएँ प्रति घटना आकार अथवा दैनिक पत्र प्रकाशन संख्या सीमाओं को स्थापित करने के लिए।</string>
     <string name="new_community_rules_kind_custom_label">विशिष्ट प्रकार</string>
     <string name="new_community_rules_kind_add">प्रकार जोडें</string>
     <string name="new_community_rules_limits_title">प्रकार %1$d की सीमाएँ</string>
@@ -794,13 +787,11 @@
     <string name="reject_badge">अस्वीकार</string>
     <string name="unaccept_badge">परिचय से हटाएँ</string>
     <string name="badge_name_label">नाम</string>
-    <string name="badge_name_placeholder">मनुष्य द्वारा पढा जा सके पदक नाम</string>
     <string name="badge_description_label">विवरण</string>
     <string name="badge_description_placeholder">यह पदक पुरस्कार क्यों दिया गया।</string>
     <string name="badge_upload_image_cta">चित्र आरोहण</string>
     <string name="badge_upload_image_hint">वर्गाकार चित्र का चयन करें पदक मुख के लिए।</string>
     <string name="award_badge_loading">पदक आवहन चालू…</string>
-    <string name="award_badge_search_label">प्रयोक्ता खोजें</string>
     <string name="award_badge_search_placeholder">नाम npub अथवा निप॰पाँच</string>
     <string name="award_badge_remove_recipient">हटाएँ</string>
     <string name="badge_untitled">शीर्षकरहित पदक</string>
@@ -812,7 +803,6 @@
     <string name="profile_apps_header_empty">क्रमक</string>
     <string name="profile_apps_empty_hint">Nostr क्रमकों की अनुशम्सा करें जो आप प्रयोग करते हैं जिससे अन्य लोगों को उनकी जानकारी हो जाए।</string>
     <string name="profile_app_recommendations_title">अनुशम्सित क्रमक</string>
-    <string name="profile_app_recommendations_description">चयन करें Nostr क्रमकों को जिनकी आप सार्वजनिक रूप से अनुशम्सा करते हैं। अनुशम्साएँ आपके परिचयपृष्ठ पर दिखेंगे तथा अन्यों की सहायता करते हैं क्रमकों की खोज करने के लिए उन विषयवस्तुओं के लिए जो यह ग्राहक खोल नहीं सकता।</string>
     <string name="profile_app_recommendations_empty">कोई क्रमक प्राप्त नहीं अब तक। क्रमक यहाँ दिखेंगे जब वे प्राप्त होंगे आपके पुनःप्रसारकों पर।</string>
     <string name="profile_app_recommendations_search">क्रमक खोजें नाम से</string>
     <string name="profile_app_recommendations_search_empty">आपके खोज अनुकूल कोई क्रमक प्राप्त नहीं।</string>
@@ -1270,7 +1260,6 @@
     <string name="nest_create_field_service_hint">प्रमाणीकरण पार्श्ववाहन। मूलविकल्प nostrnests.com है</string>
     <string name="nest_create_field_endpoint">एमओक्यू पुनःप्रसारक गन्तव्य</string>
     <string name="nest_create_field_endpoint_hint">जालपरिवहन जालपता। साधारणतः समान जालावास</string>
-    <string name="nest_create_field_image">बाहरी चित्र जालपता (वैकल्पिक)</string>
     <string name="nest_create_cancel">निरस्त करें</string>
     <string name="nest_create_submit">स्थान आरम्भण</string>
     <string name="nest_create_schedule_toggle">भविष्य समयनिर्धारण</string>
@@ -1312,7 +1301,6 @@
     <string name="podcast_episode_title_label">शीर्षक</string>
     <string name="podcast_episode_title_placeholder">कडी शीर्षक</string>
     <string name="podcast_episode_summary_label">साराम्श</string>
-    <string name="podcast_episode_duration_label">अवधि (सेकण्ड)</string>
     <string name="podcast_episode_more_details">अधिक विवरण</string>
     <string name="podcast_episode_season_label">वर्ष</string>
     <string name="podcast_episode_number_label">कडी अंक</string>
@@ -1340,15 +1328,12 @@
     <string name="podcast_create_show_hint">कार्यक्रम शीर्षक कलाकृति तथा विवरण की स्थापना करें</string>
     <string name="podcast_value_editor_hint">प्राप्तकर्ता जोडें आगत साट्स को भार अनुसार विभाजित करने के लिए। श्रोतागण उद्धृत करेंगे अथवा मूल्य प्रवाहित करेंगे इन गन्तव्यों को।</string>
     <string name="podcast_value_add_address">पता जोडें स्वयम हाथ से</string>
-    <string name="podcast_value_search_user">Nostr प्रयोक्ता जोडें</string>
     <string name="podcast_value_search_user_hint">नाम अथवा @लेखासूचक द्वारा ढूँढें</string>
     <string name="podcast_value_remove_recipient">प्राप्तकर्ता हटाएँ</string>
     <string name="podcast_value_recipient_name">नाम (विकल्पात्मक)</string>
     <string name="podcast_value_type_lnaddress">Lightning पता</string>
     <string name="podcast_value_type_node">जालबिन्दु (कुंचिकाप्रेषण)</string>
-    <string name="podcast_value_lnaddress">Lightning पता</string>
     <string name="podcast_value_lnaddress_hint">name@example.com</string>
-    <string name="podcast_value_node_pubkey">जालबिन्दु ख्याप्यकुंचिका</string>
     <string name="podcast_value_node_pubkey_hint">02abc… (३३ अष्टक षोडशांक)</string>
     <string name="podcast_value_weight">भार</string>
     <string name="podcast_value_fee">शुल्क</string>
@@ -1357,7 +1342,6 @@
     <string name="music_track_artist_label">कलाकार</string>
     <string name="music_track_artist_placeholder">कलाकार नाम</string>
     <string name="music_track_album_label">संगीतसंग्रह (विकल्पात्मक)</string>
-    <string name="music_track_duration_label">अवधि सेकण्डों में (विकल्पात्मक)</string>
     <string name="music_track_description_label">पद्य अथवा अभारसूची (विकल्पात्मक)</string>
     <string name="music_track_delete">इस अभिलेख को मिटाएँ</string>
     <string name="music_track_delete_confirm">क्या इस संगीत अभिलेख के लिए एक निप॰नौ विलोपन प्रकाशित करें।</string>
@@ -1440,7 +1424,6 @@
     <string name="private_bookmark_add_action_label">निजी स्मर्त्तव्य के रूप में जोडें</string>
     <string name="bookmark_remove_action_label">स्मर्त्तव्य सूची से हटाएँ</string>
     <string name="quick_zap_amounts">शीघ्र ज्साप मात्राएँ</string>
-    <string name="quick_zap_amounts_explainer">ज्साप घुण्डी दबाने पर दिखाया जाता है। प्रत्येक मात्रा का भुगतान किसी भी विधि से की जा सकती है जो प्राप्तकर्ता द्वारा अवलम्बित है। Lightning अथवा Cashu अथवा खण्डश्रृंखलाबद्ध। खण्डश्रृंखलाबद्ध केवल बडी मात्राओं के लिए। एक मात्रा दबाएँ उसे हटाने के लिए। उसे रिक्त छोड दें तो प्रत्येक बार मात्रा प्रविष्ट करने के लिए पूछेगा।</string>
     <string name="send_onchain_instead">खण्डश्रृंखला सत्यापित विधि से भेजें इसके स्थान पर</string>
     <string name="reload_mint_title">पुनःभरण टकसाल</string>
     <string name="reload_mint_sats_amount">%1$s साट्स</string>
@@ -1481,7 +1464,6 @@
     <string name="ai_suggested_alt_text_hint">तर्कणयन्त्र सुझावित। सम्पादन करें</string>
     <string name="ai_suggested_alt_text_dismiss">तर्कणयन्त्र सुझाव हटाएँ</string>
     <string name="zap_type">ज्साप प्रकार</string>
-    <string name="zap_type_explainer">ज्साप प्रकार सभी विकल्पों के लिए</string>
     <string name="zap_type_public">सार्वजनिक</string>
     <string name="zap_type_public_explainer">सब देख सकते हैं व्यापार तथा संदेश</string>
     <string name="zap_type_private">निजी</string>
@@ -1546,16 +1528,12 @@
     <string name="media_server_reorder">सेवासंगणक पुनःव्यवस्थापन</string>
     <string name="payment_targets_explainer">आपके भुगतान पताएँ प्रकाशित करें जिससे कि अन्य लोग आपको धन सीधे भेज सकते हैं।</string>
     <string name="no_payment_targets_message">कोई भुगतान लक्ष्य स्थापित नहीं। नीचे जोडें।</string>
-    <string name="payment_target_type">जाल प्रकार (उदाहरण द्व्यंकरूप्य)</string>
     <string name="payment_target_authority">पता</string>
     <string name="delete_payment_target">भुगतान लक्ष्य मिटाएँ</string>
-    <string name="bolt12_offers_explainer">पुनःउपयोज्य बोल्टबारह प्रस्ताव प्रकाशित करें जिससे कि अन्य लोग आपको ज्साप कर सकें Lightning पर प्रत्येक बार पृथक चालान बिना।</string>
     <string name="no_bolt12_offers_message">कोई बोल्टबारह प्रस्ताव स्थापित नही। नीचे एक जोडें</string>
-    <string name="bolt12_offer">बोल्टबारह प्रस्ताव (lno1…)</string>
     <string name="invalid_bolt12_offer">मान्य बोल्टबारह प्रस्ताव नहीं</string>
     <string name="delete_bolt12_offer">बोल्टबारह प्रस्ताव मिटाएँ</string>
     <string name="bolt12_pay_with_wallet">संयोजित धनकोष से भुगतान करें</string>
-    <string name="bolt12_payment_amount_sats">मात्रा (साट्स)</string>
     <string name="uploading_state_ready">आरम्भ नहीं हुआ</string>
     <string name="uploading_state_compressing">संक्षिप्तीकरण चल रहा है</string>
     <string name="uploading_state_uploading">आरोहण चल रहा है</string>
@@ -1584,9 +1562,6 @@
     <string name="follow_set_man_dialog_title2">आपके सूचियाँ तथा %1$s</string>
     <string name="follow_set_copy_dialog_title">अनुचरण सूची की अनुकृति करें</string>
     <string name="follow_set_desc_modify_label">विवरण का संशोधन करें</string>
-    <string name="follow_set_empty_desc_label">इस सूची का कोई विवरण नहीं</string>
-    <string name="follow_set_current_desc_label">वर्तमान विवरण :</string>
-    <string name="follow_set_copy_indicator_description">आप एक विशिष्ट नाम अथवा विवरण रख सकते हैं नीचे इस अनुकृत सूची के लिए।</string>
     <string name="follow_set_creation_name_label">समुच्चय नाम</string>
     <string name="follow_set_copy_name_label">नयी सूची नाम</string>
     <string name="follow_set_creation_desc_label">समुच्चय विवरण (आवश्यक नहीं)</string>
@@ -1594,9 +1569,6 @@
     <string name="follow_set_creation_action_btn_label">समुच्चय बनाएँ</string>
     <string name="follow_set_copy_action_btn_label">सूची की अनुकृति</string>
     <string name="follow_set_rename_btn_label">समुच्चय पुनःनामकरण</string>
-    <string name="follow_set_desc_modify_btn_label">संशोधन करें</string>
-    <string name="follow_set_rename_dialog_indicator_first_part">आप पनःनामकरण कर रहे हैं इस से </string>
-    <string name="follow_set_rename_dialog_indicator_second_part"> इस तक..</string>
     <string name="invalid_port_number">द्वार अंक अमान्य</string>
     <string name="call_calling">आह्वान चालू\u2026</string>
     <string name="call_connecting">संयोजन बन रहा है\u2026</string>
@@ -1815,7 +1787,6 @@
     <string name="music_playlist_remove_track">संगीतसूची से अभिलेख हटाएँ</string>
     <string name="loading_location">स्थान प्राप्त किया जा रहा है</string>
     <string name="lack_location_permissions">स्थान प्राप्त करने की अनुमति नहीं</string>
-    <string name="add_sensitive_content_explainer">आपके विषयवस्तु दिखाने से पूर्व संवेदनशील विषयवस्तु चेतावनी जोडता है। यह आदर्श है किसी कार्यालय अनुचित विषयवस्तु के लिए अथवा जो कुछ लोगों के लिए आपत्तिजनक अथवा व्याकुल करनेवाला लग सकता है</string>
     <string name="add_sensitive_content_description_placeholder">कारण (विकल्पात्मक)</string>
     <string name="messages_create_public_private_chat_description">नया निजी अथवा सार्वजनिक झुण्ड</string>
     <string name="new_conversation_title">एक वार्तालाप आरम्भ करें</string>
@@ -1884,8 +1855,6 @@
     <string name="relay_group_section_discovery_desc">लोगों का सहयोग करें इस समूह को ढूँढने में। विषयसूची तथा स्थान से अनुकूल आविष्करण छलनियों द्वारा यह प्राप्त होगा (यदि निवास पुनःप्रसारक उनका अवलम्बन करें तो)।</string>
     <string name="relay_group_field_topics">विषय सूची</string>
     <string name="relay_group_field_topics_hint">द्व्यंकरूप्य Nostr कला इत्यादि</string>
-    <string name="relay_group_field_geohash">स्थान (भूभागसूचक)</string>
-    <string name="relay_group_field_geohash_hint">मानचित्र चिह्न दबाएँ एक स्थल चुनने के लिए</string>
     <string name="relay_group_location_add">स्थान जोडें</string>
     <string name="relay_group_location_add_desc">मानचित्र पर आपका समूह टाँकें जिससे कि निकट के लोग उसे खोज सकें।</string>
     <string name="relay_group_location_clear">स्थान हटाएँ</string>
@@ -1922,7 +1891,6 @@
     <string name="relay_group_thread_untitled">शीर्षकरहित</string>
     <string name="relay_group_browse_title">समूह ढूँढें</string>
     <string name="relay_group_browse_description">पुनःप्रसारक में उपलब्ध समूहों का वीक्षण करें। पुनःप्रसारक पता चिपकाएँ अथवा नीचे चयन करें।</string>
-    <string name="relay_group_browse_relay_label">पुनःप्रसारक पता</string>
     <string name="relay_group_browse_go">वीक्षण</string>
     <string name="relay_tor_clearnet_title">यह पुनःप्रसारक अभिगम्य नहीं Tor पर</string>
     <string name="relay_tor_clearnet_body">%1$s से कोई प्रतिवचन नहीं Tor द्वारा। इसका जालनिवास सम्भाव्यतः Tor निर्गमन जालबिन्दुओं को अवरुद्ध कर रहा है। क्या इसके स्थान पर स्पष्टजाल पर संयोजन करें।</string>
@@ -2058,7 +2026,6 @@
     <string name="wallet_pay">भुगतान करें</string>
     <string name="wallet_payment_success">भुगतान सफल</string>
     <string name="wallet_payment_sending">भुगतान भेजा जा रहा है…</string>
-    <string name="wallet_amount_sats">मात्रा (साट्स)</string>
     <string name="wallet_description">विवरण (विकल्पात्मक)</string>
     <string name="wallet_create_invoice">चालान बनाएँ</string>
     <string name="wallet_creating_invoice">चालान बनाया जा रहा है…</string>
@@ -2135,7 +2102,6 @@
     <string name="cashu_action_send_ln">भेजें Lightning</string>
     <string name="cashu_action_send_token">अक्षरराशि भेजें</string>
     <string name="cashu_action_redeem">चुकाएँ</string>
-    <string name="cashu_amount_sats">मात्रा (साट्स)</string>
     <string name="cashu_pick_mint">टकसाल का चयन करें</string>
     <string name="cashu_memo_optional">ज्ञापक (विकल्पात्मक)</string>
     <string name="cashu_invoice_bolt11">Lightning चालान (बोल्टग्यारह)</string>
@@ -2180,23 +2146,19 @@
     <string name="cashu_settings_delete_confirm_title">क्या अनुशंसा का प्रत्याहरण करें।</string>
     <string name="cashu_settings_add_recommendation">टकसाल की अनुशंसा करें</string>
     <string name="cashu_settings_restore_title">बीज से पुनःप्राप्त करें</string>
-    <string name="cashu_settings_restore_subtitle">प्रत्येक पूर्व रहस्य की पुनःव्युत्पत्ति करें तथा प्रत्येक टकसाल को अनुरोध करें कि जो भी अन्धा हस्ताक्षर अब भी अभिलेख में हों लौटा दें। यन्त्र खो देना अथवा दुष्ट पुनःप्रसारक द्वारा आपके अक्षरराशि घटनाओं को मिटाने के पश्चात उपयोगी।</string>
     <string name="cashu_settings_restore_running">टकसालों की जाँच चालू…</string>
     <string name="cashu_settings_restore_nothing_found">कोई पुनःप्राप्य प्रमाण प्राप्त नहीं।</string>
     <string name="cashu_settings_restore_failed">%1$s की जाँच नहीं हो सकी: %2$s</string>
     <string name="cashu_settings_restore_unreachable">mint तक पहुँचा नहीं जा सका। कनेक्शन जाँचें और फिर से कोशिश करें।</string>
     <string name="cashu_settings_restore_no_seed">कोश का बैकअप अभी तैयार नहीं हुआ है, इसलिए स्कैन करने के लिए कोई बीज नहीं है। थोड़ी देर में फिर से कोशिश करें।</string>
     <string name="cashu_settings_stop_nutzaps">नटज्साप प्राप्त करना रोक दें</string>
-    <string name="cashu_settings_stop_nutzaps_subtitle">आपका प्रकार १००१९ हटा दें जिससे कि अन्य लोग आपको नटज्साप नहीं भेज पाएँगे। आपका धनकोष तथा शेष वैसे ही रहेंगे।</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">क्या नटज्साप प्राप्त करना रोक दें।</string>
     <string name="cashu_settings_stop_nutzaps_confirm_body">हम आपके नटज्साप जानकारी घटना का प्रतिस्थापन एक रिक्त घटना के साथ करेंगे तथा उसको मिटाने का अनुरोध करेंगे। लोग आपको नटज्साप नहीं कर पाएँगे। आप इसे पुनः सक्रिय कर सकते हैं आपके धनकोष के सम्पादन द्वारा। आपका शेष प्रभावित नहीं।</string>
     <string name="cashu_settings_recreate_key">नटज्साप कुंचिका पुनः उत्पादन</string>
-    <string name="cashu_settings_recreate_key_subtitle">एक नई कुंचिका का उत्पादन करें नटज्साप प्राप्त करने के लिए। विरलतः ही आवश्यक। सामान्यतः केवल यदि आपकी वर्तमान कुंचिका अनावृत हो जाए। नटज्साप जो आपकी पुरानी कुंचिका को भेजे गए तथा अब तक नहीं चुकाए गए खो दिए जाएँगे।</string>
     <string name="cashu_settings_recreate_key_confirm_title">क्या नटज्साप कुंचिका का पुनः उत्पादन करें।</string>
     <string name="cashu_settings_recreate_key_confirm_body">एक नई पीटूपीके कुंचिका का उत्पादन होगा तथा आपके प्रकार १००१९ तथा प्रकार १७३७५ में प्रकाशित होगा आपके वर्तमान टकसालों के साथ। प्रेषक नई कुंचिका के साथ नटज्साप बान्धेंगे। कोई नटज्साप जो आपकी पुरानी कुंचिका को भेजी गई तथा जिसे आपने अब तक चुकाया नहीं उनकी पुनःप्राप्ति नहीं हो सकेगी। यह विरलतः ही आवश्यक।</string>
     <string name="cashu_settings_recreate_key_action">कुंचिका पुनः उत्पादन</string>
     <string name="cashu_settings_import_key">नटज्साप कुंचिका आयात</string>
-    <string name="cashu_settings_import_key_subtitle">आपकी नटज्साप कुंचिका का प्रतिस्थापन करें आपके द्वारा चिपकाए गए कुंचिका के साथ। उदाहरण। धनकोष की पुनःस्थापना के लिए अन्यत्र सुरक्षित रखे गए धनकोष से। विरलतः आवश्यक। नटज्साप जो आपकी पुरानी कुंचिका से बद्ध हैं आगे से चुकाए नहीं जा सकते।</string>
     <string name="cashu_settings_import_key_confirm_title">क्या नटज्साप कुंचिका आयात करें।</string>
     <string name="cashu_settings_import_key_confirm_body">पीटूपीके निजी कुंचिका (षोडशांक) चिपकाएँ नटज्साप प्राप्त करने के लिए। आपके प्रकार १००१९ तथा प्रकार १७३७५ का पुनः प्रकाशन होगा इस कुंचिका के साथ तथा आपके वर्तमान टकसालों को रखते हुए। नटज्साप जो आपकी वर्तमान कुंचिका से बद्ध हैं आगे से नहीं चुकाए जा सकते अन्यथा कि वह कुंचिका समान हो। यह विरलतः आवश्यक।</string>
     <string name="cashu_settings_import_key_field">पीटूपीके निजी कुंचिका (षोडशांक)</string>
@@ -2241,7 +2203,6 @@
     <string name="onchain_send_close">आवृत</string>
     <string name="onchain_send_to">को</string>
     <string name="onchain_send_post_author">पत्र लेखक</string>
-    <string name="onchain_send_recipient">प्राप्तकर्ता</string>
     <string name="onchain_send_recipient_placeholder">नाम, NIP-05, npub अथवा बिटकॉइन पता</string>
     <string name="onchain_send_change_recipient">प्राप्तकर्ता परिवर्तन</string>
     <string name="onchain_send_amount">मात्रा</string>
@@ -2286,7 +2247,6 @@
     <string name="calendar_event_all_day">पूर्ण दिन घटना</string>
     <string name="calendar_event_start">आरम्भ</string>
     <string name="calendar_event_end">समाप्त</string>
-    <string name="calendar_event_hashtags">विषयसूचक (अल्पविराम विभाजित)</string>
     <string name="calendar_event_pick_date">दिनांक चयन</string>
     <string name="calendar_event_pick_time">समय चयन</string>
     <string name="calendar_event_invalid">शीर्षक तथा आरम्भ आवश्यक।</string>
@@ -2830,8 +2790,6 @@
         <item quantity="other">%1$d पुनःप्रसारक</item>
     </plurals>
     <string name="follow_pack_creation_name_label">पोटली नाम</string>
-    <string name="follow_pack_copy_name_label">नव्य पोटली नाम</string>
-    <string name="follow_pack_creation_desc_label">पोटली विवरण</string>
     <string name="follow_set_broadcast">सूची प्रसारण</string>
     <string name="follow_pack_broadcast">पोटली प्रसारण</string>
     <string name="follow_set_delete">सूची मिटाएँ</string>
@@ -2889,7 +2847,6 @@
     <string name="start_with_a_great_feed_by_following_the_same_people_as_someone_you_trust">एक बढिया सूचनावली के साथ आरम्भ करें उन लोगों का अनुचरण करके जिनको आपके द्वारा विश्वास प्राप्त कोई व्यक्ति करते हैं।</string>
     <string name="import_follow_list">अनुचरित सूची आयात</string>
     <string name="select_users_to_follow">प्रयोक्ता चुनें अनुचरण करने के लिए</string>
-    <string name="profile_to_import_from">प्रयोक्ता परिचय जिससे आयात करना है</string>
     <string name="name_search_npub1_alice_example_com">खोज, npub1…, alice@example.com</string>
     <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">npub एनप्रोफैल निप॰पाँच षोडशांक तथा नामरूप्य (.bit) का अवलम्बन करता है</string>
     <string name="tip">पारितोषिक</string>
@@ -3057,9 +3014,7 @@
     <string name="web_bookmark_url_label">जालपता</string>
     <string name="web_bookmark_url_placeholder">https://example.com</string>
     <string name="web_bookmark_title_label">शीर्षक</string>
-    <string name="web_bookmark_title_placeholder">स्मर्त्तव्यचिह्न शीर्षक</string>
     <string name="web_bookmark_description_label">विवरण</string>
-    <string name="web_bookmark_description_placeholder">एक छोटा विवरण</string>
     <string name="web_bookmark_tags_label">विषयसूचक (अल्पविराम विभाजित)</string>
     <string name="web_bookmark_tags_placeholder">Nostr, तन्त्रज्ञान, जाललेख</string>
     <string name="web_bookmark_save">अभिलेखन करें</string>
@@ -3082,15 +3037,12 @@
         <item quantity="other">सभी %1$d समस्याएँ दिखाएँ</item>
     </plurals>
     <string name="fundraiser_onchain_donation">खण्डश्रृंखलाबद्ध दान</string>
-    <string name="goal_amount_label">उद्देश्य मात्रा (साट्स)</string>
     <string name="goal_amount_placeholder">१०००००</string>
     <string name="goal_description_label">आपके उद्देश्य का विवरण करें</string>
     <string name="goal_description_placeholder">आप किस लिए धनसंग्रह कर रहे हैं।</string>
     <string name="goal_summary_label">छोटा साराम्श</string>
     <string name="goal_summary_placeholder">संक्षिप्त विवरण पूर्वावलोकनों में दिखाने के लिए</string>
-    <string name="goal_image_label">चित्र जालपता (वैकल्पिक)</string>
     <string name="goal_image_placeholder">https://example.com/image.jpg</string>
-    <string name="goal_website_label">जालस्थान पता (वैकल्पिक)</string>
     <string name="goal_website_placeholder">https://example.com</string>
     <string name="goal_set_deadline">समय सीमा स्थापित करें</string>
     <string name="request_to_vanish_description">पुनःप्रसारकों को अनुरोध करें कि आपकी सभी जानकारी मिटाएँ चयनित दिनांक तक। यह कार्य निप॰बासठ पर आधारित है तथा कुछ अधिकारक्षेत्रों में न्यायिक रूप से बाध्यकारी है।</string>
@@ -3221,12 +3173,10 @@
     <string name="emoji_pack_management_title">भावचिह्न सूची में जोडें</string>
     <string name="add_to_emoji_list">मेरे भावचिह्न सूची में जोडें</string>
     <string name="remove_from_emoji_list">मेरे भावचिह्न सूची में से हटाएँ</string>
-    <string name="emoji_shortcode_label">लघु अक्षरराशि (उदाहरण :smile:)</string>
     <string name="emoji_shortcode_invalid">केवल अक्षर अंक योजकचिह्न तथा अधोरेखाएँ</string>
     <string name="emoji_url_label">चित्र जालपता</string>
     <string name="emoji_pack_address_label">पोटली पता (विकल्पात्मक)</string>
     <string name="emoji_pack_name_label">पोटली नाम</string>
-    <string name="emoji_pack_description_label">विवरण (विकल्पात्मक)</string>
     <string name="emoji_pack_image_label">बाहरी चित्र जालपता (वैकल्पिक)</string>
     <string name="emoji_pack_upload_image_cta">बाहरी चित्र आरोहण करें</string>
     <string name="emoji_pack_upload_image_hint">एक वर्गाकार चित्र चुनें इस भावचिह्न पोटली के प्रतिनिधि के रूप में।</string>
@@ -3326,8 +3276,6 @@
     <string name="marmot_no_invitations_desc">जब किसी ने समूह में आपको जोडा तो यहाँ दिखेगा आपके द्वारा उत्तर दिए जाने तक।</string>
     <string name="marmot_no_messages_yet">कोई सन्देश नहीं अब तक</string>
     <string name="marmot_group_name">समूह नाम</string>
-    <string name="marmot_group_name_placeholder">समूह नाम प्रविष्ट करें</string>
-    <string name="marmot_group_description_placeholder">समूह विवरण प्रविष्ट करें (विकल्पात्मक)</string>
     <string name="marmot_edit_info_footer">परिवर्तनों का स्थायी अभिलेखन समूह में किया जाएगा एमएलएस द्वारा तथा सभी सदस्यों तक प्रसारित किया जाएगा।</string>
     <string name="marmot_group_icon">समूह चिह्न</string>
     <!-- Marmot kind:1210 group system rows. Rendered as centered captions in the
@@ -3360,7 +3308,6 @@
     <string name="marmot_leave_group_confirm">क्या आप सुनिश्चित रूप से %1$s छोडना चाहते हैं। आप आगे से इस समूह से कोई सन्देश प्राप्त नहीं करेंगे।</string>
     <string name="marmot_keypackage_required">वे एक कुंचिकापोटली (प्रकार ३०४४३) को प्रकाशित करना चाहिए जुडने के लिए।</string>
     <string name="marmot_add_to_group">समूह में जोडें</string>
-    <string name="marmot_add_member">सदस्य जोडें</string>
     <string name="marmot_add_member_action">सदस्य जोडें</string>
     <string name="marmot_add_member_placeholder">नाम npub अथवा निप॰पाँच</string>
     <string name="marmot_member_suffix_you"> (आप)</string>
@@ -3455,11 +3402,8 @@
     <string name="buzz_attest_readonly_title">स्थानीय कुंचिका आवश्यक</string>
     <string name="buzz_attest_readonly_desc">एक निप॰ओए साक्ष्यांकन एक हस्ताक्षर है एक प्रतिज्ञासूचक पर। तथा एक Nostr घटना नहीं। इसलिए इसका उत्पादन केवल एक हस्ताक्षरकर्ता द्वारा हो सकता है जो आपकी कच्ची निजी कुंचिका रखता है। यह लेखा एक दूरस्थ (निप॰छियालीस कोष्ठागार) अथवा बाहरी (निप॰पचपन) हस्ताक्षरकर्ता का उपयोग करता है जो एक साक्ष्यांकन पर हस्ताक्षर नहीं कर सकते।</string>
     <string name="buzz_attest_form_desc">एक घटक npub को आपकी कार्यशाला में प्रकाशन करने की अनुमति दें उसकी कुंचिका के नामांकन बिना। घटक संलग्न करेगा नीचे हस्ताक्षरित सूचक को अपने घटनाओं में।</string>
-    <string name="buzz_attest_agent_label">घटक (नाम खोजें अथवा npub अथवा षोडशांक चिपकाएँ)</string>
     <string name="buzz_attest_agent_paste_error">npub अथवा चौंसठाक्षर षोडशांक कुंचिका प्रविष्ट करें।</string>
     <string name="buzz_attest_change_agent">घटक परिवर्तन</string>
-    <string name="buzz_attest_conditions_hint">अवस्थाएँ (विकल्पात्मक)। रिक्त छोड दें असीमित साक्ष्यांकन के लिए।</string>
-    <string name="buzz_attest_kind_label">प्रकार (० से ६५५३५) तक सीमित रखें</string>
     <string name="buzz_attest_after_label">केवल (यूनिक्स सेकण्ड) पश्चात घटनाएँ</string>
     <string name="buzz_attest_before_label">केवल (यूनिक्स सेकण्ड) पूर्व घटनाएँ</string>
     <string name="buzz_attest_error_not_json_tag">मान्य जेसोन सूचक व्यूह नहीं। आपको दिया गया ["auth", \u2026] सूचक चिपकाएँ।</string>
@@ -3478,11 +3422,6 @@
     <string name="buzz_persona_slug_help">a-z तथा 0-9 तथा '-' तथा '_'। परिवर्तनीय नहीं बनाने के पश्चात।</string>
     <string name="buzz_persona_display_name">प्रदर्शन नाम</string>
     <string name="buzz_persona_system_prompt">यन्त्र प्रेरण</string>
-    <string name="buzz_persona_model">प्रतिरूप (विकल्पात्मक)</string>
-    <string name="buzz_persona_provider">प्रदाता (विकल्पात्मक)</string>
-    <string name="buzz_persona_runtime">चालनपर्यावरण (विकल्पात्मक)</string>
-    <string name="buzz_persona_avatar">परिचायकचित्र जालपता (वैकल्पिक)</string>
-    <string name="buzz_persona_description">विवरण (विकल्पात्मक)</string>
     <string name="buzz_persona_description_help">सार्वजनिक। २८० अक्षर तक।</string>
     <string name="buzz_persona_shared">कार्यशाला के साथ बाँटें</string>
     <string name="buzz_persona_shared_help">अन्य सदस्य इस व्यक्तिशैली को देख सकते हैं तथा इसका प्रयोग कर सकते हैं। निष्क्रिय करने से यह आपके यन्त्रों में ही रहेगा।</string>
@@ -3720,7 +3659,6 @@
     <string name="bolt12_zap_invalid_receipt">बोल्टबारह पर भुगतान किया गया। परन्तु भुगतान प्रमाण की प्रमाणीकरण असफल। इसलिए कोई ज्साप प्राप्तिप्रमाण प्रकाशित नहीं किया गया।</string>
     <string name="bolt12_zap_paid_no_receipt">बोल्टबारह पर भुगतान किया गया। परन्तु धनकोष से कोई प्रमाण प्राप्त नहीं। इसलिए कोई ज्साप प्राप्तिप्रमाण प्रकाशित नहीं किया गया।</string>
     <string name="bookmark_list_creation_screen_title">नव्य स्मर्त्तव्य सूची</string>
-    <string name="bookmark_list_edit_sub_title">स्मर्त्तव्य सूची उपतथ्य</string>
     <string name="bookmark_list_explainer">स्मर्त्तव्य सूची उपतथ्य किसी के भी द्वारा देखे जा सकते हैं Nostr पर। केवल आपके निजी सदस्य रहस्यीकृत होते हैं।</string>
     <string name="bookmarks">स्मर्तव्य</string>
     <string name="boost">उद्धरण</string>
@@ -4237,7 +4175,6 @@
     <string name="follow_pack_creation_dialog_title">नव्य अनुचरण पोटली</string>
     <string name="follow_pack_edit_list_metadata">अनुचरण पोटली सम्पादन</string>
     <string name="follow_pack_explainer">अनुचरण पोटली उपतथ्य Nostr में सब के द्वारा देखा जा सकता है तथा प्रायः अनेक जालस्थानों पर प्रकाशित होते हैं प्रारम्भ सामग्री के रूप में नये प्रयोक्ताओं के लिए।</string>
-    <string name="follow_pack_title">अनुचरण पोटली उपतथ्य</string>
     <string name="follow_packs">अनुचरण पोटलियाँ</string>
     <string name="follow_set_creation_dialog_title">नयी अनुचरण सूची</string>
     <string name="follow_set_edit_list_metadata">सूची सम्पादन</string>
@@ -4624,7 +4561,6 @@
     <string name="remote_signer_scan_title">हस्ताक्षरकर्ता जोडें</string>
     <string name="remote_signer_waiting">आपके हस्ताक्षरकर्ता की अनुमति की प्रतीक्षा में…</string>
     <string name="remote_signer_login_failed">दूरस्थ हस्ताक्षरकर्ता द्वारा प्रवेशांकन असफल। %1$s</string>
-    <string name="remote_signer_relay_label">आपके आगतपेटिका पुनःप्रसारकों में से एक</string>
     <string name="remote_signer_relay_hint">हस्ताक्षरकर्ता से संयोजन नहीं हो रहा तो उसके स्थान में आपके लेखा के आगतपेटिका पुनःप्रसारकों में से एक का प्रयोग करें।</string>
     <string name="remote_signer_auth_title">आपके हस्ताक्षरकर्ता में अनुमति दें</string>
     <string name="remote_signer_auth_body">आपके दूरस्थ हस्ताक्षरकर्ता के लिए आवश्यक है कि आप हस्ताक्षर प्रवेश करें अथवा अनुमति प्रदान करें उसके पृष्ठ पर। Amethyst प्रतीक्षा करते रहेगा तथा आप से यह हो जाने के पश्चात आगे बढेगा।</string>
@@ -4912,7 +4848,6 @@
     <string name="nest_presence_speaking">बात कर रहे हैं</string>
     <string name="nest_raise_hand">हाथ उठाएँ</string>
     <string name="nests">निलय</string>
-    <string name="nests_servers_my_explainer">प्रकार १०११२ प्रतिस्थापनशील घटना के रूप में अभिलेखित जिससे कि अन्य ग्राहक आपके आद्यताओं को पढ सके।</string>
     <string name="nests_servers_my_section">आपके सेवासंगणक</string>
     <string name="nests_servers_recommended_explainer">अन्तःनिर्मित सुझाव जिन्हे आप जोड सकते हैं आपकी सूची में झटपट।</string>
     <string name="nests_servers_recommended_section">अनुशम्सित पुनःप्रसारक</string>
@@ -5181,7 +5116,6 @@
     <string name="payto_amount_set_in_app">भुगतान करें %1$s में। आप वहाँ मात्रा का चयन करेंगे</string>
     <string name="pdf_saved_to_the_gallery">पीडीएफ का अभिलेखन हुआ डौनलोड्स में Amethyst में</string>
     <string name="people_list_explainer">अनुचरण सूची उपतथ्य Nostr में सब के द्वारा देखा जा सकता है। केवल आपके निजी सदस्य रहस्यीकृत हैं।</string>
-    <string name="people_list_title">अनुचरण सूची उपतथ्य</string>
     <string name="pictures">चित्र</string>
     <string name="pin_conversation">ऊपर टाँकें</string>
     <string name="pin_to_profile">परिचय के साथ जोडें</string>
@@ -5371,7 +5305,6 @@
     <string name="public_chat_explainer">सार्वजनिक चर्चाएँ सबके लिए दृश्यमान हैं Nostr पर तथा सभी इनमें भाग ले सकते हैं। ये उत्कृष्ट हैं खुले समुदायों के लिए विशिष्ट विषयों के प्रसंग में। नियमन का नियन्त्रण किया जा सकता है पत्रों को मिटाने से पुनःप्रसारकों में</string>
     <string name="public_chat_relays_explainer">इस समुदाय के निवास के लिए एक से तीन पुनःप्रसारकों को जोडें। Nostr ग्राहक इस स्थापना विकल्प का प्रयोग करेंगे यह जानने के लिए कि कहाँ से सन्देशों का अवरोहण करना है तथा कहाँ आपके सन्देश भेजने हैं।</string>
     <string name="public_chat_relays_title">पुनःप्रसारक</string>
-    <string name="public_chat_title">सार्वजनिक चर्चा उपतथ्य</string>
     <string name="public_chats">सार्वजनिक चर्चा</string>
     <string name="public_home_section">सार्वजनिक निर्गतपेटिका अथवा मुख्य पुनःप्रसारक</string>
     <string name="public_home_section_explainer">यह पुनःप्रसारक प्रकार आपके सभी विषयवस्तु रखता है। Amethyst आपके पत्रों को प्रकाशित करने के लिए यहाँ भेजेगा तथा अन्य लोग आपके विषयवस्तु ढूँढने के लिए इनका प्रयोग करेंगे। एक से तीन पुनःप्रसारकों को जोडें। ये व्यक्तिगत अथवा सशुल्क अथवा सार्वजनिक पुनःप्रसारक हो सकते हैं।</string>
@@ -5441,7 +5374,6 @@
     <string name="relay_auth_settings_title">पुनःप्रसारक प्रमाणीकरण</string>
     <string name="relay_chat">पुनःप्रसारक चर्चा</string>
     <string name="relay_chat_explainer">पुनःप्रसारक चर्चाएँ आवासी पुनःप्रसारक द्वारा नियन्त्रित चर्चा समुदाएँ हैं। वे Nostr पर सभी के लिए दृश्य हैं तथा उनमें सभी भाग ले सकते हैं। वे उत्कृष्ट हैं खुले समुदायों के लिए विशिष्ट विषयों पर। इनमें से कुछ समुदाएँ अस्थायी हैं। तथा इसीलिए समय के साथ चर्चा सन्देश अदृश्य हो जाते हैं</string>
-    <string name="relay_chat_title">पुनःप्रसारक चर्चाएँ</string>
     <string name="relay_explain_account_data">आपके अपने परिचय तथा स्थापना विकल्प तथा पाण्डुलिपियाँ। आपके मुख्य पुनःप्रसारकों पर।</string>
     <string name="relay_explain_community_chats">पुनःप्रसारक जिनपर प्रत्येक समुदाय अपने समतलों को प्रकाशित करते हैं।</string>
     <string name="relay_explain_direct_messages">आपके सीधासन्देश पुनःप्रसारक। जहाँ उपहारकोषयुक्त सन्देश भेजे जाते हैं।</string>
@@ -5915,7 +5847,6 @@
     <string name="write_to_relay_description">अष्टकों में मात्रा जो इस पुनःप्रसारक को भेजा गया था छलनियाँ तथा घटनाएँ समेत</string>
     <string name="zap_description">ज्साप</string>
     <string name="zap_payto_section">भुगतान इनको हस्थान्तरण</string>
-    <string name="zap_payto_section_explainer">जब कर्ता एक भुगतान विधि का प्रकाशन करता है जिसे इस सम्वादयन्त्र में उपलब्ध एक क्रमक खोल सकता है (वेन्मो मोनेरो अथवा एक आईबीएएन…) तब ज्साप चयनकर्ता उसका प्रस्ताव कर सकेगा। दबाने से वह क्रमक खोलेगा तथा मात्रा पूछेगा। पुनःप्रसारकों पर कुछ भी प्रकाशित नहीं होगा। जिससे टीका की ज्साप संख्या में परिवर्तन नहीं होगा।</string>
     <string name="zap_payto_toggle">कर्ता के भुगतान विधियों का प्रस्ताव करें</string>
     <string name="zaps">ज्साप</string>
     <string name="block_hide_user"><![CDATA[बाधित करें तथा उपयोगकर्ता को छिपाएँ]]></string>
@@ -6042,7 +5973,6 @@
     <string name="cordn_migrate_handed_off_desc">इसने भेजना तथा प्राप्त करना रोक दिया। क्योंकि दो सम्वादयन्त्र एक समूह में से भजने से यह सब के लिए टूट जाएगा। आपके समूह अभी भी इस यन्त्र पर हैं। कुछ भी हटाया नहीं गया।</string>
     <string name="cordn_migrate_cancel">इस यन्त्र को आप पुनः ले जाएँ</string>
     <string name="cordn_migrate_cancel_desc">इसका उपयोग करें यदि विस्थापान सम्पन्न नहीं हुआ। तब ही उपयोग करें यदि नया सम्वादयन्त्र भेजना आरम्भ नहीं किया।</string>
-    <string name="cordn_migrate_receive">अन्य सम्वादयन्त्र से प्राप्त करें</string>
     <string name="cordn_migrate_scan">अक्षरराशि परखें</string>
     <string name="cordn_migrate_paste">अथवा चिपकाएँ</string>
     <string name="cordn_migrate_import">समूहों को यहाँ ले आएँ</string>
@@ -6554,7 +6484,6 @@
     <string name="cordn_backup_export">निर्यात</string>
     <string name="cordn_backup_exported">अनुकृति सुरक्षित।</string>
     <string name="cordn_backup_failed">वह कार्य असफल था। पारणवाक्याम्श तथा अभिलेख की जाँच करें।</string>
-    <string name="cordn_backup_passphrase">पारणवाक्याम्श</string>
     <string name="cordn_backup_restore">पुनःस्थापन</string>
     <string name="cordn_backup_restore_body">पुनःस्थापन से इस यन्त्र पर कोर्डन समूह प्रतिस्थापित किए जाएँगे अभिलेखित समूहों के साथ। यह एक सम्वादयन्त्र पर एक अन्य से विस्थापित करने के लिए है। समूहों को दो यन्त्रों पर एक साथ उपयोग करने की विधि नहीं।</string>
     <string name="cordn_backup_restore_confirm_body">सभी कोर्डन समूह जो इस यन्त्र पर हैं हटाए जाएँगे तथा अभिलेख में उपलब्ध से प्रतिस्थापित होंगे।\n\nदूसरे सम्वादयन्त्र में पुनःस्थापन ना करें जब पहला का भी उपयोग हो रहा है। दोनों में समान समूह कुंचिकाएँ होंगी। तथा जब दोनों एक सन्देश भेजेंगे तब समूह सब के लिए टूट जाएगा। मौनतः। तथा पूर्ववत करने की विधि के बिना।</string>
@@ -8390,7 +8319,6 @@
     <string name="metadata_panel_title">शीर्षक</string>
     <string name="metadata_panel_summary">साराम्श</string>
     <string name="metadata_panel_banner_url">ध्वज चित्र जालपता</string>
-    <string name="metadata_panel_add_tag">सूचक जोडें (प्रवेशन करें जोडने के लिए)</string>
     <string name="metadata_panel_remove_tag">हटाएँ %1$s</string>
     <string name="metadata_panel_slug">सूचकाम्श (डी सूचक)</string>
     <string name="metadata_panel_slug_description">अद्वितीय परिचायक के रूप में उपयुक्त इस लेख के लिए</string>
@@ -8415,7 +8343,6 @@
     <string name="relay_info_filter_search">खोज %1$s</string>
     <string name="relay_info_filter_count">%1$d छलनियाँ</string>
     <string name="long_form_post_remove_header_image">शीर्षक चित्र हटाएँ</string>
-    <string name="long_form_post_add_tag">सूचक जोडें</string>
     <string name="long_form_post_remove_tag">%1$s हटाएँ</string>
     <string name="geohash_chats_open">खुला</string>
     <string name="geohash_chats_explore_nearby">अपने निकट खोजें</string>
@@ -8774,7 +8701,6 @@
     <string name="git_pr_new_branch">प्रस्तावित शाखा</string>
     <string name="git_pr_new_base">इसमें</string>
     <string name="git_pr_new_description">विवरण</string>
-    <string name="git_pr_new_labels">नामसूचक (अल्पविराम विभाजित)</string>
     <string name="git_pr_new_working">स्थायी अभिलेखनों का प्रेषण तथा प्रकाशन चालू…</string>
     <string name="git_pr_update_action">शाखा अद्यतन</string>
     <string name="git_pr_update_title">इस कर्षण अनुरोध को एक नए स्थायी अभिलेखन पर इंगित करें</string>
@@ -9202,16 +9128,12 @@
     <string name="drss_show_field_name">नाम</string>
     <string name="drss_show_field_language">भाषा</string>
     <string name="drss_show_field_voice">स्वर</string>
-    <string name="drss_show_field_tags">सूचक। अल्पविराम से पृथक</string>
-    <string name="drss_show_field_products">प्रत्येक कडी क्या बनाती है। अल्पविराम से पृथक</string>
-    <string name="drss_show_field_retention">कडियाँ इतने समय रखें (घण्टे)</string>
     <string name="drss_show_schedule">यह कब प्रकाशित करता है</string>
     <string name="drss_show_slot_part">दिन का भाग</string>
     <string name="drss_show_slot_time">समय</string>
     <string name="drss_show_slot_zone">समय क्षेत्र</string>
     <string name="drss_show_add_slot">एक समय जोडें</string>
     <string name="drss_show_runs_on_drss">drss.io अपने ही जालस्थान से नए कार्यक्रम बनाता है तथा अनुरोध पर एक चलाता है।</string>
-    <string name="drss_list_in_folder">%1$s · %2$s</string>
     <string name="drss_skip_back">१५ सेकण्ड पीछे</string>
     <string name="drss_skip_forward">३० सेकण्ड आगे</string>
     <string name="drss_skip_back_short">−१५से॰</string>
@@ -11574,6 +11496,44 @@
         <item quantity="one">%1$d आदेश</item>
         <item quantity="other">%1$d आदेश</item>
     </plurals>
+    <string name="form_more_info">अधिक जानकारी</string>
+    <string name="form_show_secret">दिखाएँ</string>
+    <string name="form_hide_secret">छिपाएँ</string>
+    <string name="new_user_metadata_section_links">लिंक</string>
+    <string name="new_user_metadata_section_payments">भुगतान</string>
+    <string name="payment_target_network">नेटवर्क</string>
+    <string name="cashu_settings_restore_subtitle_short">अपने मिंट्स से वह ईकाश लौटाने को कहें जो वे अब भी आपके सीड के लिए रखे हैं, जैसे किसी डिवाइस के खो जाने के बाद।</string>
+    <string name="cashu_settings_stop_nutzaps_subtitle_short">दूसरे अब आपको नटज्साप नहीं भेज पाएँगे। आपका शेष बना रहेगा।</string>
+    <string name="cashu_settings_recreate_key_subtitle_short">शायद ही कभी आवश्यक। पुरानी कुंचिका पर भेजे गए अप्राप्त नटज्साप खो जाएँगे।</string>
+    <string name="cashu_settings_import_key_subtitle_short">बैकअप से कुंचिका उपयोग करें। पुरानी कुंचिका से बद्ध नटज्साप अब प्राप्त नहीं किए जा सकेंगे।</string>
+    <string name="zap_amounts_subtitle">ज्साप दबाने पर दिखाई देते हैं। हर बार मात्रा लिखने के लिए रिक्त छोड़ें।</string>
+    <string name="zap_payto_subtitle">Venmo या Monero जैसे ऐप्स खोलता है। पुनःप्रसारकों पर कुछ भी प्रकाशित नहीं होता।</string>
+    <string name="zapraiser_target">लक्ष्य</string>
+    <string name="zapraiser_helper">समर्थक ऐप्स इसकी ओर एक प्रगति पट्टी दिखाते हैं।</string>
+    <string name="add_sensitive_content_helper">पाठकों को पहले एक चेतावनी दिखती है। NSFW या विचलित करने वाली सामग्री के लिए।</string>
+    <string name="form_optional">वैकल्पिक</string>
+    <string name="emoji_shortcode">लघुकोड</string>
+    <string name="new_community_rules_kinds_edit_hint">अनुमत प्रकार चुनें। आकार या दैनिक पोस्ट सीमा तय करने के लिए चुने गए प्रकार की पेंसिल दबाएँ।</string>
+    <string name="podcast_section_about">परिचय</string>
+    <string name="podcast_section_links">लिंक</string>
+    <string name="podcast_show_type_episodic_hint">नवीनतम एपिसोड पहले</string>
+    <string name="podcast_show_type_serial_hint">क्रम में, सबसे पुराना पहले</string>
+    <string name="media_duration_label">अवधि</string>
+    <string name="media_seconds_suffix">सेकंड</string>
+    <string name="drss_show_field_tags_short">टैग</string>
+    <string name="drss_show_comma_helper">अल्पविराम से अलग करें</string>
+    <string name="drss_show_field_retention_short">एपिसोड इतने समय तक रखें</string>
+    <string name="nest_create_field_cover">आवरण चित्र</string>
+    <string name="nest_create_section_server">सर्वर</string>
+    <string name="buzz_attest_issue_title">साक्ष्यांकन जारी करें</string>
+    <string name="buzz_attest_agent_placeholder">नाम, npub या hex</string>
+    <string name="buzz_attest_conditions_title">शर्तें</string>
+    <string name="buzz_attest_conditions_subtitle">वैकल्पिक। अप्रतिबंधित साक्ष्यांकन के लिए रिक्त छोड़ें।</string>
+    <string name="ots_settings_badge_auto">AUTO</string>
+    <string name="ots_settings_badge_auto_tor">AUTO (TOR)</string>
+    <string name="ots_settings_url_invalid">http:// या https:// से आरंभ होना चाहिए</string>
+    <string name="ots_settings_default_explorer_info">डिफ़ॉल्ट रूप से, Tor सक्रिय होने पर mempool.space और अन्यथा blockstream.info उपयोग होता है।</string>
+    <string name="profile_app_recommendations_hint">आपके द्वारा चालू किए गए ऐप्स आपकी प्रोफ़ाइल पर सार्वजनिक रूप से दिखाए जाते हैं।</string>
     <string name="new_tor_circuits">नए Tor सर्किट</string>
     <string name="new_tor_circuits_explainer">नए कनेक्शन नए सर्किट से भेजें।</string>
     <string name="new_tor_circuits_success">नए कनेक्शन अब नए सर्किट इस्तेमाल करते हैं।</string>

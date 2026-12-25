@@ -21,22 +21,19 @@
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -58,16 +55,29 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.nip03Timestamp.OtsSettings
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.clear
+import com.vitorpamplona.amethyst.commons.resources.namecoin_badge_custom
 import com.vitorpamplona.amethyst.commons.resources.ots_explorer_api_label
 import com.vitorpamplona.amethyst.commons.resources.ots_reset_to_auto_select
 import com.vitorpamplona.amethyst.commons.resources.ots_settings_active_explorer
+import com.vitorpamplona.amethyst.commons.resources.ots_settings_badge_auto
+import com.vitorpamplona.amethyst.commons.resources.ots_settings_badge_auto_tor
 import com.vitorpamplona.amethyst.commons.resources.ots_settings_custom_url_hint
+import com.vitorpamplona.amethyst.commons.resources.ots_settings_default_explorer_info
 import com.vitorpamplona.amethyst.commons.resources.ots_settings_explorer_subtitle
 import com.vitorpamplona.amethyst.commons.resources.ots_settings_explorer_title
 import com.vitorpamplona.amethyst.commons.resources.ots_settings_known_explorers
 import com.vitorpamplona.amethyst.commons.resources.ots_settings_mempool_hint
+import com.vitorpamplona.amethyst.commons.resources.ots_settings_url_invalid
 import com.vitorpamplona.amethyst.commons.resources.save
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormControlRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
+import com.vitorpamplona.amethyst.commons.ui.components.FormRowPadding
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormSectionSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.BitcoinOrange
 import com.vitorpamplona.quartz.nip03Timestamp.BitcoinExplorerUrls
@@ -92,91 +102,29 @@ fun OtsSettingsSection(
     onReset: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.padding(16.dp)) {
-        SectionHeaderOts()
-
-        Spacer(Modifier.height(12.dp))
-
-        Text(
-            "OpenTimestamps proofs are verified by querying a Bitcoin blockchain explorer. " +
-                "By default, mempool.space is used when Tor is active, and blockstream.info otherwise. " +
-                stringRes(Res.string.ots_settings_custom_url_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
-        Spacer(Modifier.height(16.dp))
-
-        ActiveExplorerDisplay(settings = settings, isTorActive = isTorActive)
-
-        Spacer(Modifier.height(12.dp))
-        HorizontalDivider(
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-        )
-        Spacer(Modifier.height(12.dp))
+    Column(
+        modifier = modifier.padding(horizontal = 6.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(FormSectionSpacing),
+    ) {
+        FormSection(
+            title = Res.string.ots_settings_explorer_title,
+            subtitle = Res.string.ots_settings_explorer_subtitle,
+        ) {
+            ActiveExplorerDisplay(settings = settings, isTorActive = isTorActive)
+        }
 
         CustomExplorerInput(
             currentUrl = settings.customExplorerUrl,
+            hasCustomExplorer = settings.hasCustomExplorer,
             onSave = onSetCustomUrl,
+            onReset = onReset,
         )
-
-        if (settings.hasCustomExplorer) {
-            Spacer(Modifier.height(4.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-            ) {
-                TextButton(onClick = onReset) {
-                    Icon(
-                        MaterialSymbols.Refresh,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text(stringRes(Res.string.ots_reset_to_auto_select))
-                }
-            }
-        }
-
-        Spacer(Modifier.height(12.dp))
-        HorizontalDivider(
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-        )
-        Spacer(Modifier.height(12.dp))
 
         KnownExplorersInfo()
     }
 }
 
 // ── Sub-composables ────────────────────────────────────────────────────
-
-@Composable
-private fun SectionHeaderOts() {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            MaterialSymbols.Search,
-            contentDescription = null,
-            tint = BitcoinOrange,
-            modifier = Modifier.size(22.dp),
-        )
-        Spacer(Modifier.width(10.dp))
-        Column {
-            Text(
-                stringRes(Res.string.ots_settings_explorer_title),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(
-                stringRes(Res.string.ots_settings_explorer_subtitle),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
 
 @Composable
 private fun ActiveExplorerDisplay(
@@ -188,20 +136,15 @@ private fun ActiveExplorerDisplay(
         settings.normalizedUrl()
             ?: if (isTorActive) BitcoinExplorerUrls.MEMPOOL else BitcoinExplorerUrls.BLOCKSTREAM
 
-    Column {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+    FormCard {
+        FormControlRow(
+            title = stringRes(Res.string.ots_settings_active_explorer),
+            subtitle = activeUrl,
+            icon = MaterialSymbols.CurrencyBitcoin,
         ) {
-            Text(
-                stringRes(Res.string.ots_settings_active_explorer),
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Medium,
-            )
             if (isCustom) {
                 Text(
-                    "CUSTOM",
+                    stringRes(Res.string.namecoin_badge_custom),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     color = BitcoinOrange,
@@ -214,37 +157,26 @@ private fun ActiveExplorerDisplay(
                 )
             } else {
                 Text(
-                    if (isTorActive) "AUTO (TOR)" else "AUTO",
+                    stringRes(if (isTorActive) Res.string.ots_settings_badge_auto_tor else Res.string.ots_settings_badge_auto),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = activeUrl,
-            style = MaterialTheme.typography.bodySmall,
-            fontFamily = FontFamily.Monospace,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .background(
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        RoundedCornerShape(6.dp),
-                    ).padding(horizontal = 10.dp, vertical = 6.dp),
-        )
     }
 }
 
 @Composable
 private fun CustomExplorerInput(
     currentUrl: String?,
+    hasCustomExplorer: Boolean,
     onSave: (String?) -> Unit,
+    onReset: () -> Unit,
 ) {
     var input by rememberSaveable(currentUrl) { mutableStateOf(currentUrl ?: "") }
     var validationError by remember(currentUrl) { mutableStateOf<String?>(null) }
     val kb = LocalSoftwareKeyboardController.current
+    val invalidUrl = stringRes(Res.string.ots_settings_url_invalid)
 
     fun trySave() {
         val trimmed = input.trim()
@@ -256,7 +188,7 @@ private fun CustomExplorerInput(
             return
         }
         if (!OtsSettings.isValidUrl(trimmed)) {
-            validationError = "Must start with http:// or https://"
+            validationError = invalidUrl
             return
         }
         validationError = null
@@ -264,31 +196,22 @@ private fun CustomExplorerInput(
         kb?.hide()
     }
 
-    Column {
-        Text(
-            "Custom explorer URL",
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.padding(bottom = 6.dp),
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Top,
+    FormSection {
+        LabeledField(
+            label = Res.string.ots_explorer_api_label,
+            helper = validationError ?: stringRes(Res.string.ots_settings_custom_url_hint),
+            isError = validationError != null,
+            info = stringRes(Res.string.ots_settings_default_explorer_info),
         ) {
-            OutlinedTextField(
+            FormTextField(
                 value = input,
                 onValueChange = {
                     input = it
                     validationError = null
                 },
-                label = { Text(stringRes(Res.string.ots_explorer_api_label)) },
-                placeholder = { Text("https://mempool.space/api/") },
-                singleLine = true,
+                placeholder = "https://mempool.space/api/",
+                leadingIcon = MaterialSymbols.Link,
                 isError = validationError != null,
-                supportingText =
-                    validationError?.let { err ->
-                        { Text(err, color = MaterialTheme.colorScheme.error) }
-                    },
                 trailingIcon =
                     if (input.isNotBlank()) {
                         {
@@ -306,24 +229,37 @@ private fun CustomExplorerInput(
                     } else {
                         null
                     },
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(8.dp),
                 keyboardOptions =
                     KeyboardOptions(
+                        autoCorrectEnabled = false,
                         keyboardType = KeyboardType.Uri,
                         imeAction = ImeAction.Done,
                     ),
                 keyboardActions = KeyboardActions(onDone = { trySave() }),
                 textStyle =
-                    MaterialTheme.typography.bodySmall.copy(
+                    MaterialTheme.typography.bodyMedium.copy(
                         fontFamily = FontFamily.Monospace,
                     ),
             )
-            Spacer(Modifier.width(8.dp))
-            TextButton(
-                onClick = { trySave() },
-                modifier = Modifier.padding(top = 6.dp),
-            ) {
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (hasCustomExplorer) {
+                TextButton(onClick = onReset) {
+                    Icon(
+                        MaterialSymbols.Refresh,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(stringRes(Res.string.ots_reset_to_auto_select))
+                }
+            }
+            Button(onClick = { trySave() }) {
                 Text(stringRes(Res.string.save))
             }
         }
@@ -332,47 +268,29 @@ private fun CustomExplorerInput(
 
 @Composable
 private fun KnownExplorersInfo() {
-    Column {
-        Text(
-            stringRes(Res.string.ots_settings_known_explorers),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.padding(bottom = 6.dp),
-        )
-        OtsSettings.KNOWN_EXPLORERS.forEach { (url, label) ->
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 3.dp)
-                        .border(
-                            1.dp,
-                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                            RoundedCornerShape(6.dp),
-                        ).padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
+    FormSection(
+        title = Res.string.ots_settings_known_explorers,
+        subtitle = Res.string.ots_settings_mempool_hint,
+    ) {
+        FormCard {
+            OtsSettings.KNOWN_EXPLORERS.forEachIndexed { index, (url, label) ->
+                if (index > 0) FormDivider()
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(FormRowPadding),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
                     Text(
                         text = label,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Medium,
+                        style = MaterialTheme.typography.bodyLarge,
                     )
                     Text(
                         text = url,
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.bodySmall,
                         fontFamily = FontFamily.Monospace,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
         }
-        Spacer(Modifier.height(4.dp))
-        Text(
-            stringRes(Res.string.ots_settings_mempool_hint),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }

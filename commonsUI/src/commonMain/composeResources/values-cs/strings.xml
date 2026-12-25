@@ -412,7 +412,6 @@
     <string name="clink_offer_label">Nabídka CLINK (noffer)</string>
     <string name="clink_budget_set">Rozpočet</string>
     <string name="clink_budget_title">Výdajový rozpočet</string>
-    <string name="clink_budget_amount_sats">Částka (sats)</string>
     <string name="clink_budget_request">Požádat</string>
     <string name="clink_budget_approved">Rozpočet schválen</string>
     <string name="clink_debit_pay_only">Pouze platba</string>
@@ -470,21 +469,16 @@
     <string name="channel_name">Název kanálu</string>
     <string name="my_awesome_group">Má skvělá skupina</string>
     <string name="picture_url">URL obrázku</string>
-    <string name="optional_picture_url">Adresa URL obrázku (volitelné)</string>
     <string name="about_us">O nás…</string>
     <string name="search_and_add_a_user">Vyhledat a přidat uživatele</string>
     <string name="add_a_relay">Přidat přeposílání</string>
     <string name="relay_url_not_valid">Neplatná adresa relaye. Použijte název hostitele nebo IP adresu v hranatých závorkách (například [201:d0e:9ba5:8bbc::1]:8080).</string>
-    <string name="my_name">Moje @tag jméno</string>
     <string name="display_name">Zobrazované jméno</string>
-    <string name="my_display_name">Moje zobrazované jméno</string>
     <string name="my_awesome_name">Ostrich McAwesome</string>
     <string name="welcome">Vítejte Ostrich!</string>
     <string name="username">Uživatelské jméno</string>
     <string name="about_me">O mně</string>
     <string name="avatar_url">URL avatara</string>
-    <string name="banner_url">URL banneru</string>
-    <string name="website_url">URL webové stránky</string>
     <string name="pronouns">Zájmena</string>
     <string name="stale_relay_hint_label">Zdrojová relé mohou být zastaralá</string>
     <string name="stale_relay_hint_icon_description">Upozornění na zastaralá relé</string>
@@ -793,7 +787,6 @@
     <string name="new_community_relay_marker_requests">Žádosti</string>
     <string name="new_community_relay_marker_approvals">Schválení</string>
     <string name="new_community_rules_hint">Publikuje strojově čitelný dokument s pravidly (NIP-9B) společně s komunitou. Klienti, kteří jej podporují, blokují příspěvky, které neodpovídají, ještě před odesláním.</string>
-    <string name="new_community_rules_kinds_hint">Klepnutím povolíš typ. Dlouhým stiskem typu nastavíš limity velikosti nebo počet příspěvků za den.</string>
     <string name="new_community_rules_kind_custom_label">Vlastní typ</string>
     <string name="new_community_rules_kind_add">Přidat typ</string>
     <string name="new_community_rules_limits_title">Limity pro typ %1$d</string>
@@ -813,13 +806,11 @@
     <string name="reject_badge">Odmítnout</string>
     <string name="unaccept_badge">Odebrat z profilu</string>
     <string name="badge_name_label">Název</string>
-    <string name="badge_name_placeholder">Čitelný název odznaku</string>
     <string name="badge_description_label">Popis</string>
     <string name="badge_description_placeholder">Proč je tento odznak udělen?</string>
     <string name="badge_upload_image_cta">Nahrát obrázek</string>
     <string name="badge_upload_image_hint">Vyberte čtvercový obrázek, který bude reprezentovat váš odznak.</string>
     <string name="award_badge_loading">Načítání odznaku…</string>
-    <string name="award_badge_search_label">Hledat uživatele</string>
     <string name="award_badge_search_placeholder">Jméno, npub nebo NIP-05</string>
     <string name="award_badge_remove_recipient">Odebrat</string>
     <string name="badge_untitled">Odznak bez názvu</string>
@@ -831,7 +822,6 @@
     <string name="profile_apps_header_empty">Aplikace</string>
     <string name="profile_apps_empty_hint">Doporuč Nostr aplikace, které používáš, aby je ostatní mohli objevit.</string>
     <string name="profile_app_recommendations_title">Doporučené aplikace</string>
-    <string name="profile_app_recommendations_description">Vyber, které Nostr aplikace veřejně doporučuješ. Doporučení se zobrazí na tvém profilu a pomohou ostatním objevit aplikace pro obsah, který tento klient nedokáže otevřít.</string>
     <string name="profile_app_recommendations_empty">Zatím nebyly nalezeny žádné aplikace. Aplikace se zde zobrazí, jakmile budou objeveny na tvých relayích.</string>
     <string name="profile_app_recommendations_search">Hledat aplikace podle názvu</string>
     <string name="profile_app_recommendations_search_empty">Žádné aplikace neodpovídají vašemu hledání.</string>
@@ -1303,7 +1293,6 @@
     <string name="nest_create_field_service_hint">Auth sidecar — výchozí nostrnests.com</string>
     <string name="nest_create_field_endpoint">Endpoint MoQ relay</string>
     <string name="nest_create_field_endpoint_hint">URL pro WebTransport — obvykle stejný hostitel</string>
-    <string name="nest_create_field_image">URL obálky (volitelné)</string>
     <string name="nest_create_cancel">Zrušit</string>
     <string name="nest_create_submit">Začít prostor</string>
     <string name="nest_create_schedule_toggle">Naplánovat na později</string>
@@ -1345,7 +1334,6 @@
     <string name="podcast_episode_title_label">Název</string>
     <string name="podcast_episode_title_placeholder">Název epizody</string>
     <string name="podcast_episode_summary_label">Shrnutí</string>
-    <string name="podcast_episode_duration_label">Délka (sekundy)</string>
     <string name="podcast_episode_more_details">Více podrobností</string>
     <string name="podcast_episode_season_label">Série</string>
     <string name="podcast_episode_number_label">Epizoda č.</string>
@@ -1373,15 +1361,12 @@
     <string name="podcast_create_show_hint">Nastavte název, obal a podrobnosti svého pořadu</string>
     <string name="podcast_value_editor_hint">Přidejte příjemce pro rozdělení příchozích sats podle váhy. Posluchači posílají boost nebo streamují hodnotu do těchto cílů.</string>
     <string name="podcast_value_add_address">Přidat adresu ručně</string>
-    <string name="podcast_value_search_user">Přidat uživatele Nostr</string>
     <string name="podcast_value_search_user_hint">Hledat podle jména nebo @handle</string>
     <string name="podcast_value_remove_recipient">Odebrat příjemce</string>
     <string name="podcast_value_recipient_name">Jméno (volitelné)</string>
     <string name="podcast_value_type_lnaddress">Lightning adresa</string>
     <string name="podcast_value_type_node">Uzel (keysend)</string>
-    <string name="podcast_value_lnaddress">Lightning adresa</string>
     <string name="podcast_value_lnaddress_hint">jmeno@example.com</string>
-    <string name="podcast_value_node_pubkey">Veřejný klíč uzlu</string>
     <string name="podcast_value_node_pubkey_hint">02abc… (33bajtový hex)</string>
     <string name="podcast_value_weight">Váha</string>
     <string name="podcast_value_fee">Poplatek</string>
@@ -1390,7 +1375,6 @@
     <string name="music_track_artist_label">Interpret</string>
     <string name="music_track_artist_placeholder">Jméno interpreta</string>
     <string name="music_track_album_label">Album (volitelné)</string>
-    <string name="music_track_duration_label">Délka v sekundách (volitelné)</string>
     <string name="music_track_description_label">Text nebo kredity (volitelné)</string>
     <string name="music_track_delete">Smazat tuto stopu</string>
     <string name="music_track_delete_confirm">Publikovat NIP-09 smazání této hudební stopy?</string>
@@ -1477,7 +1461,6 @@
     <string name="private_bookmark_add_action_label">Přidat jako soukromou záložku</string>
     <string name="bookmark_remove_action_label">Odebrat ze seznamu záložek</string>
     <string name="quick_zap_amounts">Rychlé částky Zap</string>
-    <string name="quick_zap_amounts_explainer">Zobrazí se při stisknutí tlačítka zap. Klepnutím na částku ji odeberete. Pokud ponecháte prázdné, otevře se pokaždé dialog pro zadání částky.</string>
     <string name="send_onchain_instead">Odeslat on-chain</string>
     <string name="reload_mint_title">Dobít mint</string>
     <string name="reload_mint_sats_amount">%1$s sats</string>
@@ -1518,7 +1501,6 @@
     <string name="ai_suggested_alt_text_hint">Navrženo AI, upravte</string>
     <string name="ai_suggested_alt_text_dismiss">Zavřít AI návrh</string>
     <string name="zap_type">Typ zapsu</string>
-    <string name="zap_type_explainer">Typ zapsu pro všechny možnosti</string>
     <string name="zap_type_public">Veřejný</string>
     <string name="zap_type_public_explainer">Všichni mohou vidět transakci a zprávu</string>
     <string name="zap_type_private">Soukromý</string>
@@ -1583,16 +1565,12 @@
     <string name="media_server_reorder">Změnit pořadí serveru</string>
     <string name="payment_targets_explainer">Zveřejněte své platební adresy, aby vám ostatní mohli přímo posílat prostředky.</string>
     <string name="no_payment_targets_message">Žádné platební cíle nastaveny. Přidejte jeden níže ↓</string>
-    <string name="payment_target_type">Typ sítě (např. bitcoin)</string>
     <string name="payment_target_authority">Adresa</string>
     <string name="delete_payment_target">Smazat platební cíl</string>
-    <string name="bolt12_offers_explainer">Zveřejněte znovupoužitelné nabídky BOLT12, aby vám ostatní mohli zapovat přes Lightning bez samostatné faktury pokaždé.</string>
     <string name="no_bolt12_offers_message">Nejsou nastaveny žádné nabídky BOLT12. Přidejte jednu níže ↓</string>
-    <string name="bolt12_offer">Nabídka BOLT12 (lno1…)</string>
     <string name="invalid_bolt12_offer">Neplatná nabídka BOLT12</string>
     <string name="delete_bolt12_offer">Smazat nabídku BOLT12</string>
     <string name="bolt12_pay_with_wallet">Zaplatit připojenou peněženkou</string>
-    <string name="bolt12_payment_amount_sats">Částka (sats)</string>
     <string name="uploading_state_ready">Nezačaté</string>
     <string name="uploading_state_compressing">Kompresuje</string>
     <string name="uploading_state_uploading">Nahrávání</string>
@@ -1621,9 +1599,6 @@
     <string name="follow_set_man_dialog_title2">Vaše seznamy a %1$s</string>
     <string name="follow_set_copy_dialog_title">Kopírovat/Klonovat seznam sledování</string>
     <string name="follow_set_desc_modify_label">Upravit popis</string>
-    <string name="follow_set_empty_desc_label">Tento seznam nemá žádný popis</string>
-    <string name="follow_set_current_desc_label">Aktuální popis:</string>
-    <string name="follow_set_copy_indicator_description">Níže nastavte nový název/popisek pro klonovaný seznam.</string>
     <string name="follow_set_creation_name_label">Název seznamu</string>
     <string name="follow_set_copy_name_label">Název nového seznamu</string>
     <string name="follow_set_creation_desc_label">Popis seznamu (nepovinné)</string>
@@ -1631,9 +1606,6 @@
     <string name="follow_set_creation_action_btn_label">Vytvořit seznam</string>
     <string name="follow_set_copy_action_btn_label">Kopírovat/Klonovat seznam</string>
     <string name="follow_set_rename_btn_label">Přejmenovat seznam</string>
-    <string name="follow_set_desc_modify_btn_label">Upravit</string>
-    <string name="follow_set_rename_dialog_indicator_first_part">Přejmenováváte z </string>
-    <string name="follow_set_rename_dialog_indicator_second_part"> na..</string>
     <string name="invalid_port_number">Neplatné číslo portu</string>
     <string name="call_calling">Volání\u2026</string>
     <string name="call_connecting">Připojování\u2026</string>
@@ -1862,7 +1834,6 @@
     <string name="music_playlist_remove_track">Odebrat skladbu z playlistu</string>
     <string name="loading_location">Načítání umístění</string>
     <string name="lack_location_permissions">Žádná lokace oprávnění</string>
-    <string name="add_sensitive_content_explainer">Přidat varování o citlivém obsahu před zobrazením vašeho obsahu. Toto je ideální pro obsah NSFW (nebezpečné pro práci) nebo obsah, který někteří lidé mohou považovat za urážlivý nebo znepokojující</string>
     <string name="add_sensitive_content_description_placeholder">Důvod (volitelné)</string>
     <string name="messages_create_public_private_chat_description">Nová veřejná nebo soukromá skupina</string>
     <string name="new_conversation_title">Zahájit konverzaci</string>
@@ -1931,8 +1902,6 @@
     <string name="relay_group_section_discovery_desc">Pomozte lidem najít tuto skupinu. Témata a poloha ji zobrazí pod odpovídajícími filtry objevování (pokud je hostitelský relay podporuje).</string>
     <string name="relay_group_field_topics">Témata</string>
     <string name="relay_group_field_topics_hint">bitcoin, nostr, umění</string>
-    <string name="relay_group_field_geohash">Poloha (geohash)</string>
-    <string name="relay_group_field_geohash_hint">u0nd</string>
     <string name="relay_group_location_add">Přidat místo</string>
     <string name="relay_group_location_add_desc">Připněte svou skupinu na mapu, aby ji lidé v okolí mohli objevit.</string>
     <string name="relay_group_location_clear">Odebrat místo</string>
@@ -1969,7 +1938,6 @@
     <string name="relay_group_thread_untitled">Bez názvu</string>
     <string name="relay_group_browse_title">Najít skupiny</string>
     <string name="relay_group_browse_description">Procházejte skupiny hostované na relay. Vložte adresu relay nebo vyberte některou níže.</string>
-    <string name="relay_group_browse_relay_label">Adresa relay</string>
     <string name="relay_group_browse_go">Procházet</string>
     <string name="relay_tor_clearnet_title">Nelze dosáhnout tohoto relaye přes Tor</string>
     <string name="relay_tor_clearnet_body">%1$s neodpovídá přes Tor — jeho hostitel může blokovat výstupní uzly Toru. Připojit se k němu místo toho přes clearnet?</string>
@@ -2107,7 +2075,6 @@
     <string name="wallet_pay">Zaplatit</string>
     <string name="wallet_payment_success">Platba úspěšná</string>
     <string name="wallet_payment_sending">Odesílání platby…</string>
-    <string name="wallet_amount_sats">Částka (sats)</string>
     <string name="wallet_description">Popis (volitelné)</string>
     <string name="wallet_create_invoice">Vytvořit fakturu</string>
     <string name="wallet_creating_invoice">Vytváření faktury…</string>
@@ -2184,7 +2151,6 @@
     <string name="cashu_action_send_ln">Poslat LN</string>
     <string name="cashu_action_send_token">Poslat token</string>
     <string name="cashu_action_redeem">Uplatnit</string>
-    <string name="cashu_amount_sats">Částka (sats)</string>
     <string name="cashu_pick_mint">Vyberte mint</string>
     <string name="cashu_memo_optional">Poznámka (volitelné)</string>
     <string name="cashu_invoice_bolt11">Lightning faktura (bolt11)</string>
@@ -2235,23 +2201,19 @@
     <string name="cashu_settings_delete_confirm_title">Stáhnout doporučení?</string>
     <string name="cashu_settings_add_recommendation">Doporučit mint</string>
     <string name="cashu_settings_restore_title">Obnovit ze seedu</string>
-    <string name="cashu_settings_restore_subtitle">Znovu odvoďte každé minulé tajemství a požádejte každý mint o vrácení všech slepých podpisů, které stále eviduje. Užitečné po ztrátě zařízení nebo smazání vašich token událostí podvodným relayem.</string>
     <string name="cashu_settings_restore_running">Prohledávám minty…</string>
     <string name="cashu_settings_restore_nothing_found">Nenalezeny žádné obnovitelné proofy.</string>
     <string name="cashu_settings_restore_failed">Nepodařilo se zkontrolovat %1$s: %2$s</string>
     <string name="cashu_settings_restore_unreachable">mint není dostupný. Zkontrolujte připojení a zkuste to znovu.</string>
     <string name="cashu_settings_restore_no_seed">záloha peněženky se stále načítá, takže není dostupný žádný seed, kterým by se dalo skenovat. Zkuste to za chvíli znovu.</string>
     <string name="cashu_settings_stop_nutzaps">Přestat přijímat nutzapy</string>
-    <string name="cashu_settings_stop_nutzaps_subtitle">Stáhnout váš kind:10019, aby vám ostatní nemohli posílat nutzapy. Vaše peněženka a zůstatek zůstanou nedotčeny.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">Přestat přijímat nutzapy?</string>
     <string name="cashu_settings_stop_nutzaps_confirm_body">Nahradíme váš nutzap-info event prázdným a požádáme o jeho smazání. Lidé vám již nebudou moci posílat nutzapy. Tuto funkci můžete znovu zapnout úpravou peněženky. Váš zůstatek není ovlivněn.</string>
     <string name="cashu_settings_recreate_key">Znovu vytvořit nutzap klíč</string>
-    <string name="cashu_settings_recreate_key_subtitle">Vygenerovat zcela nový klíč pro příjem nutzapů. Potřeba jen zřídka — obvykle pouze v případě, že váš stávající klíč byl kompromitován. Nutzapy již odeslané na váš starý klíč, ale dosud nevyplacené, budou ztraceny.</string>
     <string name="cashu_settings_recreate_key_confirm_title">Znovu vytvořit nutzap klíč?</string>
     <string name="cashu_settings_recreate_key_confirm_body">Nový P2PK klíč bude vygenerován a zveřejněn ve vašem kind:10019 a kind:17375 se zachováním aktuálních mintů. Odesílatelé začnou uzamykat nutzapy na nový klíč. Veškeré nutzapy již odeslané na váš starý klíč, které jste ještě nevyplatili, budou nevratně ztraceny. Toto je potřeba jen zřídka.</string>
     <string name="cashu_settings_recreate_key_action">Znovu vytvořit klíč</string>
     <string name="cashu_settings_import_key">Importovat nutzap klíč</string>
-    <string name="cashu_settings_import_key_subtitle">Nahraďte svůj nutzap klíč vloženým — např. pro obnovení peněženky ze zálohy. Potřeba jen zřídka. Nutzapy uzamčené na váš starý klíč již nebudou vykupitelné.</string>
     <string name="cashu_settings_import_key_confirm_title">Importovat nutzap klíč?</string>
     <string name="cashu_settings_import_key_confirm_body">Vložte soukromý P2PK klíč (hex) pro příjem nutzapů. Vaše kind:10019 a kind:17375 budou znovu zveřejněny s tímto klíčem a zachovají vaše aktuální minty. Nutzapy uzamčené na váš stávající klíč již nebudou vykupitelné, pokud se klíče neshodují. Toto je potřeba jen zřídka.</string>
     <string name="cashu_settings_import_key_field">P2PK soukromý klíč (hex)</string>
@@ -2296,7 +2258,6 @@
     <string name="onchain_send_close">Zavřít</string>
     <string name="onchain_send_to">Komu</string>
     <string name="onchain_send_post_author">Autor příspěvku</string>
-    <string name="onchain_send_recipient">Příjemce</string>
     <string name="onchain_send_recipient_placeholder">jméno, NIP-05, npub nebo bitcoinová adresa</string>
     <string name="onchain_send_change_recipient">Změnit příjemce</string>
     <string name="onchain_send_amount">Částka</string>
@@ -2341,7 +2302,6 @@
     <string name="calendar_event_all_day">Celodenní událost</string>
     <string name="calendar_event_start">Začátek</string>
     <string name="calendar_event_end">Konec</string>
-    <string name="calendar_event_hashtags">Hashtagy (oddělené čárkou)</string>
     <string name="calendar_event_pick_date">Vybrat datum</string>
     <string name="calendar_event_pick_time">Vybrat čas</string>
     <string name="calendar_event_invalid">Název a začátek jsou povinné.</string>
@@ -2895,8 +2855,6 @@
         <item quantity="other">%1$d relayů</item>
     </plurals>
     <string name="follow_pack_creation_name_label">Název sady</string>
-    <string name="follow_pack_copy_name_label">Nový název sady</string>
-    <string name="follow_pack_creation_desc_label">Popis sady</string>
     <string name="follow_set_broadcast">Broadcast seznamu</string>
     <string name="follow_pack_broadcast">Broadcast sady doporučení</string>
     <string name="follow_set_delete">Smazat seznam</string>
@@ -2960,7 +2918,6 @@
     <string name="start_with_a_great_feed_by_following_the_same_people_as_someone_you_trust">Začněte se skvělým feedem tím, že budete sledovat stejné lidi jako někdo, komu důvěřujete.</string>
     <string name="import_follow_list">Importovat seznam sledovaných</string>
     <string name="select_users_to_follow">Vybrat uživatele ke sledování</string>
-    <string name="profile_to_import_from">Profil, ze kterého importovat</string>
     <string name="name_search_npub1_alice_example_com">hledání jména, npub1…, alice@example.com</string>
     <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">Podporuje npub, NIP-05, hex a Namecoin (.bit / d/ / id/)</string>
     <string name="tip">Tip</string>
@@ -3144,9 +3101,7 @@
     <string name="web_bookmark_url_label">URL</string>
     <string name="web_bookmark_url_placeholder">https://example.com</string>
     <string name="web_bookmark_title_label">Název</string>
-    <string name="web_bookmark_title_placeholder">Název záložky</string>
     <string name="web_bookmark_description_label">Popis</string>
-    <string name="web_bookmark_description_placeholder">Krátký popis</string>
     <string name="web_bookmark_tags_label">Tagy (oddělené čárkou)</string>
     <string name="web_bookmark_tags_placeholder">nostr, tech, blog</string>
     <string name="web_bookmark_save">Uložit</string>
@@ -3156,15 +3111,12 @@
     <string name="goal_closed">Tento cíl byl ukončen</string>
     <string name="fundraiser_ends">Končí %1$s</string>
     <string name="fundraiser_onchain_donation">On-chain dar</string>
-    <string name="goal_amount_label">Cílová částka (sats)</string>
     <string name="goal_amount_placeholder">100000</string>
     <string name="goal_description_label">Popište svůj cíl</string>
     <string name="goal_description_placeholder">Na co sbíráte prostředky?</string>
     <string name="goal_summary_label">Krátký souhrn</string>
     <string name="goal_summary_placeholder">Stručný popis zobrazený v náhledech</string>
-    <string name="goal_image_label">URL obrázku (volitelné)</string>
     <string name="goal_image_placeholder">https://example.com/image.jpg</string>
-    <string name="goal_website_label">URL webu (volitelné)</string>
     <string name="goal_website_placeholder">https://example.com</string>
     <string name="goal_set_deadline">Nastavit termín</string>
     <string name="request_to_vanish_description">Požádejte relé o trvalé smazání všech vašich dat do vybraného data. Tato akce je založena na NIP-62 a v některých jurisdikcích je právně závazná.</string>
@@ -3301,12 +3253,10 @@
     <string name="emoji_pack_management_title">Přidat do seznamu emoji</string>
     <string name="add_to_emoji_list">Přidat do mého seznamu emoji</string>
     <string name="remove_from_emoji_list">Odebrat z mého seznamu emoji</string>
-    <string name="emoji_shortcode_label">Krátký kód (např. :smile:)</string>
     <string name="emoji_shortcode_invalid">Pouze písmena, čísla, spojovníky a podtržítka</string>
     <string name="emoji_url_label">URL obrázku</string>
     <string name="emoji_pack_address_label">Adresa balíčku (volitelné)</string>
     <string name="emoji_pack_name_label">Název balíčku</string>
-    <string name="emoji_pack_description_label">Popis (volitelné)</string>
     <string name="emoji_pack_image_label">URL obrázku obalu (volitelné)</string>
     <string name="emoji_pack_upload_image_cta">Nahrát obrázek obalu</string>
     <string name="emoji_pack_upload_image_hint">Vyberte čtvercový obrázek pro reprezentaci tohoto emoji balíčku.</string>
@@ -3414,8 +3364,6 @@
     <string name="marmot_no_invitations_desc">Když vás někdo přidá do skupiny, zobrazí se to zde, dokud neodpovíte.</string>
     <string name="marmot_no_messages_yet">Zatím žádné zprávy</string>
     <string name="marmot_group_name">Název skupiny</string>
-    <string name="marmot_group_name_placeholder">Zadejte název skupiny</string>
-    <string name="marmot_group_description_placeholder">Zadejte popis skupiny (volitelné)</string>
     <string name="marmot_edit_info_footer">Změny budou zapsány do skupiny přes MLS a rozšířeny všem členům.</string>
     <string name="marmot_group_icon">Ikona skupiny</string>
     <!-- Marmot kind:1210 group system rows. Rendered as centered captions in the
@@ -3448,7 +3396,6 @@
     <string name="marmot_leave_group_confirm">Opravdu chcete opustit "%1$s"? Nebudete již dostávat zprávy z této skupiny.</string>
     <string name="marmot_keypackage_required">Musí mít zveřejněný KeyPackage (kind:30443), aby mohl být přidán.</string>
     <string name="marmot_add_to_group">Přidat do skupiny</string>
-    <string name="marmot_add_member">Přidat člena</string>
     <string name="marmot_add_member_action">Přidat člena</string>
     <string name="marmot_add_member_placeholder">Jméno, npub nebo NIP-05</string>
     <string name="marmot_member_suffix_you"> (vy)</string>
@@ -3543,11 +3490,8 @@
     <string name="buzz_attest_readonly_title">Vyžadován lokální klíč</string>
     <string name="buzz_attest_readonly_desc">Atestace NIP-OA je podpis nad hashovaným závazkem, nikoli událost Nostr, takže ji může vytvořit jen podepisovatel, který drží váš surový soukromý klíč. Tento účet používá vzdálený (NIP-46 bunker) nebo externí (NIP-55) podepisovatel, který atestaci podepsat nedokáže.</string>
     <string name="buzz_attest_form_desc">Autorizujte veřejný klíč agenta k publikování ve vašem pracovním prostoru bez zapsání jeho klíče. Agent připojí ke svým událostem podepsaný tag níže.</string>
-    <string name="buzz_attest_agent_label">Agent (vyhledejte jméno nebo vložte npub / hex)</string>
     <string name="buzz_attest_agent_paste_error">Zadejte npub nebo 64znakový hex klíč.</string>
     <string name="buzz_attest_change_agent">Změnit agenta</string>
-    <string name="buzz_attest_conditions_hint">Podmínky (volitelné) — ponechte prázdné pro neomezenou atestaci.</string>
-    <string name="buzz_attest_kind_label">Omezit na druh (0–65535)</string>
     <string name="buzz_attest_after_label">Pouze události po (unixové sekundy)</string>
     <string name="buzz_attest_before_label">Pouze události před (unixové sekundy)</string>
     <string name="buzz_attest_generate">Vygenerovat atestaci</string>
@@ -3560,11 +3504,6 @@
     <string name="buzz_persona_slug_help">a-z, 0-9, '-' nebo '_'. Po vytvoření nelze změnit.</string>
     <string name="buzz_persona_display_name">Zobrazované jméno</string>
     <string name="buzz_persona_system_prompt">Systémový prompt</string>
-    <string name="buzz_persona_model">Model (volitelné)</string>
-    <string name="buzz_persona_provider">Poskytovatel (volitelné)</string>
-    <string name="buzz_persona_runtime">Runtime (volitelné)</string>
-    <string name="buzz_persona_avatar">URL avataru (volitelné)</string>
-    <string name="buzz_persona_description">Popis (volitelné)</string>
     <string name="buzz_persona_description_help">Veřejný, nejvýše 280 znaků.</string>
     <string name="buzz_persona_shared">Sdílet s pracovním prostorem</string>
     <string name="buzz_persona_shared_help">Ostatní členové tuto personu uvidí a mohou ji používat. Vypnuto ji ponechá jen na vašich zařízeních.</string>
@@ -3830,7 +3769,6 @@
     <string name="bolt12_zap_invalid_receipt">Zaplaceno přes BOLT12, ale důkaz o platbě se nepodařilo ověřit, takže nebyla zveřejněna žádná zap účtenka.</string>
     <string name="bolt12_zap_paid_no_receipt">Zaplaceno přes BOLT12, ale peněženka nevrátila žádný důkaz, takže nebyla zveřejněna žádná zap účtenka.</string>
     <string name="bookmark_list_creation_screen_title">Nový seznam záložek</string>
-    <string name="bookmark_list_edit_sub_title">Metadata seznamu záložek</string>
     <string name="bookmark_list_explainer">Metadata seznamů záložek může na Nostr vidět kdokoli. Šifrovaní jsou pouze vaši soukromí členové.</string>
     <string name="bookmarks">Záložky</string>
     <string name="boost">Zvýšení</string>
@@ -4397,7 +4335,6 @@
     <string name="follow_pack_creation_dialog_title">Nová sada doporučení</string>
     <string name="follow_pack_edit_list_metadata">Upravit sadu doporučení</string>
     <string name="follow_pack_explainer">Metadata sad doporučení mohou vidět všichni na Nostr a často jsou zveřejňována na různých webech jako startovací sady pro nové uživatele.</string>
-    <string name="follow_pack_title">Metadata sady doporučení</string>
     <string name="follow_packs">Seznamy sledování</string>
     <string name="follow_set_creation_dialog_title">Nový seznam sledování</string>
     <string name="follow_set_edit_list_metadata">Upravit seznam</string>
@@ -4785,7 +4722,6 @@
     <string name="remote_signer_scan_title">Připojte svého podepisovatele</string>
     <string name="remote_signer_waiting">Čeká se na schválení vaším podepisovatelem…</string>
     <string name="remote_signer_login_failed">Přihlášení vzdáleným podepisovatelem se nezdařilo: %1$s</string>
-    <string name="remote_signer_relay_label">Jeden z vašich relayí pro příchozí zprávy</string>
     <string name="remote_signer_relay_hint">Podepisovač se nepřipojuje? Použijte místo toho jeden z relayí pro příchozí zprávy vašeho účtu.</string>
     <string name="remote_signer_auth_title">Schvalte to ve svém podepisovateli</string>
     <string name="remote_signer_auth_body">Váš vzdálený podepisovatel potřebuje, abyste se na jeho stránce přihlásili nebo akci schválili. Amethyst mezitím čeká a pokračuje, jakmile to uděláte.</string>
@@ -5115,7 +5051,6 @@
     <string name="nest_presence_speaking">mluví</string>
     <string name="nest_raise_hand">Přihlásit se</string>
     <string name="nests">Audio místnosti</string>
-    <string name="nests_servers_my_explainer">Uloženo jako nahraditelná událost typu kind-10112, aby ostatní klienti mohli číst vaše preference.</string>
     <string name="nests_servers_my_section">Vaše servery</string>
     <string name="nests_servers_recommended_explainer">Vestavěné návrhy, které můžete jedním klepnutím přidat do svého seznamu.</string>
     <string name="nests_servers_recommended_section">Doporučené servery</string>
@@ -5416,7 +5351,6 @@
     <string name="payto_amount_set_in_app">Zaplatit v %1$s — částku zvolíte tam</string>
     <string name="pdf_saved_to_the_gallery">PDF uloženo do Downloads/Amethyst</string>
     <string name="people_list_explainer">Metadata seznamů sledování mohou vidět všichni na Nostr. Pouze vaši soukromí členové jsou šifrovaní.</string>
-    <string name="people_list_title">Metadata seznamu sledování</string>
     <string name="pictures">Obrázky</string>
     <string name="pin_conversation">Připnout nahoru</string>
     <string name="pin_to_profile">Připnout na profil</string>
@@ -5646,7 +5580,6 @@
     <string name="public_chat_explainer">Veřejné konverzace jsou viditelné pro všechny na Nostru a kdokoli se na nich může podílet. Jsou skvělé pro otevřené komunity kolem konkrétních témat. Moderaci lze ovládat smazáním příspěvků na relé</string>
     <string name="public_chat_relays_explainer">Vložte mezi 1–3 relé, které hostí tuto skupinu. Klienti Nostr používají toto nastavení, aby věděli, kam stahovat zprávy a odesílat zprávy.</string>
     <string name="public_chat_relays_title">Rele</string>
-    <string name="public_chat_title">Metadata veřejného chatu</string>
     <string name="public_chats">Veřejné chaty</string>
     <string name="public_home_section">Veřejná domácí relé</string>
     <string name="public_home_section_explainer">Tento typ relé ukládá veškerý váš obsah. Amethyst sem pošle vaše příspěvky a ostatní použijí tato relé, aby našli váš obsah. Vložte mezi 1–3 relé. Mohou to být osobní relé, placená relé nebo veřejná relé.</string>
@@ -5720,7 +5653,6 @@
     <string name="relay_auth_settings_title">Autentizace relay</string>
     <string name="relay_chat">Relé chat</string>
     <string name="relay_chat_explainer">Relay chaty jsou chatové skupiny ovládané jejich domácí relé. Jsou viditelné pro všechny na Nostru a každý se jich může zúčastnit. Jsou skvělé pro otevřené komunity kolem konkrétních témat. Některé z těchto skupin jsou efemérní a proto zprávy časem mizí</string>
-    <string name="relay_chat_title">Relé chaty</string>
     <string name="relay_explain_account_data">Váš vlastní profil, nastavení a koncepty na vašich domovských relayích.</string>
     <string name="relay_explain_community_chats">Relaye, na které každá komunita publikuje své roviny.</string>
     <string name="relay_explain_direct_messages">Vaše relaye pro schránku DM, kam se doručují zprávy zabalené v gift-wrapu.</string>
@@ -6228,7 +6160,6 @@
     <string name="write_to_relay_description">Množství bajtů, které bylo odesláno na toto relé, včetně filtrů a událostí</string>
     <string name="zap_description">Zap</string>
     <string name="zap_payto_section">Předání platby jiné aplikaci</string>
-    <string name="zap_payto_section_explainer">Když autor zveřejní platební metodu, kterou dokáže otevřít aplikace v tomto telefonu (Venmo, Monero, IBAN…), výběr zapu ji může nabídnout. Klepnutím se otevře daná aplikace, která se zeptá na částku — na relaye se nic nezveřejní, takže počet zapů u poznámky se nezmění.</string>
     <string name="zap_payto_toggle">Nabízet platební metody autora</string>
     <string name="zaps">Zapy</string>
     <string name="block_hide_user"><![CDATA[Blokovat a skrýt uživatele]]></string>
@@ -6359,7 +6290,6 @@
     <string name="cordn_migrate_handed_off_desc">Přestalo odesílat a přijímat, protože dva telefony odesílající do jedné skupiny by ji rozbily pro všechny její členy. Vaše skupiny na tomto zařízení zůstávají a nic nebylo smazáno.</string>
     <string name="cordn_migrate_cancel">Vzít toto zařízení zpět</string>
     <string name="cordn_migrate_cancel_desc">Použijte, pokud se přesun nedokončil. Udělejte to jen tehdy, když nový telefon ještě nezačal odesílat.</string>
-    <string name="cordn_migrate_receive">Přijmout z jiného telefonu</string>
     <string name="cordn_migrate_scan">Naskenovat kód</string>
     <string name="cordn_migrate_paste">nebo ho vložte</string>
     <string name="cordn_migrate_import">Přenést skupiny sem</string>
@@ -6945,7 +6875,6 @@
     <string name="cordn_backup_export">Exportovat</string>
     <string name="cordn_backup_exported">Záloha uložena.</string>
     <string name="cordn_backup_failed">Nepovedlo se. Zkontrolujte heslo a soubor.</string>
-    <string name="cordn_backup_passphrase">Heslo</string>
     <string name="cordn_backup_restore">Obnovit</string>
     <string name="cordn_backup_restore_body">Obnovení nahradí skupiny cordn na tomto zařízení těmi ze souboru. Je určeno pro telefon, který převzal roli jiného — ne k používání stejných skupin na dvou zařízeních zároveň.</string>
     <string name="cordn_backup_restore_confirm_body">Všechny skupiny cordn, které jsou nyní na tomto zařízení, budou odebrány a nahrazeny těmi ze souboru.\n\nNeobnovujte zálohu na druhý telefon, dokud se ten první stále používá. Oba by měly stejné klíče skupin, a jakmile oba odešlou zprávu, skupina se rozbije pro všechny — potichu a nevratně.</string>
@@ -9076,7 +9005,6 @@
     <string name="metadata_panel_title">Název</string>
     <string name="metadata_panel_summary">Shrnutí</string>
     <string name="metadata_panel_banner_url">URL obrázku banneru</string>
-    <string name="metadata_panel_add_tag">Přidat tag (potvrďte klávesou Enter)</string>
     <string name="metadata_panel_remove_tag">Odebrat %1$s</string>
     <string name="metadata_panel_slug">Slug (d-tag)</string>
     <string name="metadata_panel_slug_description">Slouží jako jedinečný identifikátor tohoto článku</string>
@@ -9102,7 +9030,6 @@
     <string name="relay_info_filter_search">🔍 %1$s</string>
     <string name="relay_info_filter_count">%1$df</string>
     <string name="long_form_post_remove_header_image">Odebrat úvodní obrázek</string>
-    <string name="long_form_post_add_tag">Přidat tag</string>
     <string name="long_form_post_remove_tag">Odebrat %1$s</string>
     <string name="geohash_chats_open">Otevřít</string>
     <string name="geohash_chats_explore_nearby">Prozkoumat okolí</string>
@@ -9424,16 +9351,12 @@
     <string name="drss_show_field_name">Název</string>
     <string name="drss_show_field_language">Jazyk</string>
     <string name="drss_show_field_voice">Hlas</string>
-    <string name="drss_show_field_tags">Štítky oddělené čárkami</string>
-    <string name="drss_show_field_products">Co každá epizoda vytváří, oddělené čárkami</string>
-    <string name="drss_show_field_retention">Uchovávat epizody (hodiny)</string>
     <string name="drss_show_schedule">Kdy vychází</string>
     <string name="drss_show_slot_part">Část dne</string>
     <string name="drss_show_slot_time">Čas</string>
     <string name="drss_show_slot_zone">Časové pásmo</string>
     <string name="drss_show_add_slot">Přidat čas</string>
     <string name="drss_show_runs_on_drss">Nové pořady vytváří a na požádání spouští drss.io na svém vlastním webu.</string>
-    <string name="drss_list_in_folder">%1$s · %2$s</string>
     <string name="drss_skip_back">Zpět o 15 sekund</string>
     <string name="drss_skip_forward">Vpřed o 30 sekund</string>
     <string name="drss_skip_back_short">−15 s</string>
@@ -9826,7 +9749,6 @@
     <string name="git_pr_new_branch">Navrhovaná větev</string>
     <string name="git_pr_new_base">Do</string>
     <string name="git_pr_new_description">Popis</string>
-    <string name="git_pr_new_labels">Štítky (oddělené čárkou)</string>
     <string name="git_pr_new_working">Pushování commitů a publikování…</string>
     <string name="git_pr_update_action">Aktualizovat větev</string>
     <string name="git_pr_update_title">Nasměrovat tento pull request na novější commit</string>
@@ -11700,7 +11622,6 @@
     <string name="archived_chat_content_description">Archivovaný chat</string>
     <string name="marmot_devices_rename">Přejmenovat</string>
     <string name="marmot_devices_rename_title">Přejmenovat zařízení</string>
-    <string name="marmot_devices_rename_label">Název</string>
     <string name="marmot_devices_rename_save">Uložit</string>
     <string name="dock_panel_assistant">Asistent</string>
     <string name="dock_panel_devices">Zařízení</string>
@@ -13738,6 +13659,44 @@
         <item quantity="many">%1$d příkazu</item>
         <item quantity="other">%1$d příkazů</item>
     </plurals>
+    <string name="form_more_info">Více informací</string>
+    <string name="form_show_secret">Zobrazit</string>
+    <string name="form_hide_secret">Skrýt</string>
+    <string name="new_user_metadata_section_links">Odkazy</string>
+    <string name="new_user_metadata_section_payments">Platby</string>
+    <string name="payment_target_network">Síť</string>
+    <string name="cashu_settings_restore_subtitle_short">Požádejte své minty, aby vrátily ecash, který pro váš seed ještě drží, např. po ztrátě zařízení.</string>
+    <string name="cashu_settings_stop_nutzaps_subtitle_short">Ostatní vám už nebudou moci posílat nutzapy. Váš zůstatek zůstane.</string>
+    <string name="cashu_settings_recreate_key_subtitle_short">Potřeba jen zřídka. Neuplatněné nutzapy odeslané na starý klíč budou ztraceny.</string>
+    <string name="cashu_settings_import_key_subtitle_short">Použít klíč ze zálohy. Nutzapy uzamčené na starý klíč již nebude možné uplatnit.</string>
+    <string name="zap_amounts_subtitle">Zobrazí se po klepnutí na zap. Nechte prázdné a zadávejte částku pokaždé.</string>
+    <string name="zap_payto_subtitle">Otevírá aplikace jako Venmo nebo Monero. Na relaye se nic nepublikuje.</string>
+    <string name="zapraiser_target">Cíl</string>
+    <string name="zapraiser_helper">Podporované aplikace k němu zobrazí ukazatel postupu.</string>
+    <string name="add_sensitive_content_helper">Čtenáři nejprve uvidí varování. Pro NSFW nebo znepokojivý obsah.</string>
+    <string name="form_optional">Volitelné</string>
+    <string name="emoji_shortcode">Zkratka</string>
+    <string name="new_community_rules_kinds_edit_hint">Vyberte povolené druhy. Klepnutím na tužku u vybraného druhu nastavíte limity velikosti nebo denních příspěvků.</string>
+    <string name="podcast_section_about">O pořadu</string>
+    <string name="podcast_section_links">Odkazy</string>
+    <string name="podcast_show_type_episodic_hint">Nejnovější epizody první</string>
+    <string name="podcast_show_type_serial_hint">Postupně, od nejstarší</string>
+    <string name="media_duration_label">Délka</string>
+    <string name="media_seconds_suffix">s</string>
+    <string name="drss_show_field_tags_short">Štítky</string>
+    <string name="drss_show_comma_helper">Oddělte čárkami</string>
+    <string name="drss_show_field_retention_short">Uchovávat epizody po dobu</string>
+    <string name="nest_create_field_cover">Titulní obrázek</string>
+    <string name="nest_create_section_server">Server</string>
+    <string name="buzz_attest_issue_title">Vydat atestaci</string>
+    <string name="buzz_attest_agent_placeholder">Jméno, npub nebo hex</string>
+    <string name="buzz_attest_conditions_title">Podmínky</string>
+    <string name="buzz_attest_conditions_subtitle">Volitelné. Nechte prázdné pro neomezenou atestaci.</string>
+    <string name="ots_settings_badge_auto">AUTO</string>
+    <string name="ots_settings_badge_auto_tor">AUTO (TOR)</string>
+    <string name="ots_settings_url_invalid">Musí začínat http:// nebo https://</string>
+    <string name="ots_settings_default_explorer_info">Ve výchozím stavu se při aktivním Toru používá mempool.space, jinak blockstream.info.</string>
+    <string name="profile_app_recommendations_hint">Aplikace, které zapnete, se veřejně zobrazují na vašem profilu.</string>
     <string name="new_tor_circuits">Nové okruhy Tor</string>
     <string name="new_tor_circuits_explainer">Posílejte nová připojení přes nové okruhy.</string>
     <string name="new_tor_circuits_success">Nová připojení nyní používají nové okruhy.</string>

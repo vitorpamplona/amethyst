@@ -33,7 +33,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -49,6 +48,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
@@ -63,6 +63,7 @@ import com.vitorpamplona.amethyst.commons.resources.dock_layouts
 import com.vitorpamplona.amethyst.commons.resources.dock_reset_layout
 import com.vitorpamplona.amethyst.commons.resources.dock_save_layout
 import com.vitorpamplona.amethyst.commons.resources.save
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuRow
@@ -181,14 +182,17 @@ internal fun DockLayoutNameDialog(controller: DockController) {
     }
     AlertDialog(
         onDismissRequest = { controller.namingLayout = false },
+        // A dialog's default surfaceContainerHigh is the field's own fill; one step lower keeps it visible.
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(stringRes(Res.string.dock_save_layout)) },
         text = {
-            OutlinedTextField(
+            // The layouts' own icon marks the field, so its name needs no label above it.
+            FormTextField(
                 value = name,
                 onValueChange = { name = it },
-                singleLine = true,
-                label = { Text(stringRes(Res.string.dock_layout_name)) },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                placeholder = stringRes(Res.string.dock_layout_name),
+                leadingIcon = MaterialSymbols.Dashboard,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { save() }),
                 modifier = Modifier.focusRequester(focus),
             )

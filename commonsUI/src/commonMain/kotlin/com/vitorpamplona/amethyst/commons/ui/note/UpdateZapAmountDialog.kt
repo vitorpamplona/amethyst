@@ -25,7 +25,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,17 +34,16 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -63,9 +61,14 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -76,15 +79,15 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.add
 import com.vitorpamplona.amethyst.commons.resources.new_amount_in_sats
 import com.vitorpamplona.amethyst.commons.resources.quick_zap_amounts
-import com.vitorpamplona.amethyst.commons.resources.quick_zap_amounts_explainer
 import com.vitorpamplona.amethyst.commons.resources.remove
+import com.vitorpamplona.amethyst.commons.resources.sats
+import com.vitorpamplona.amethyst.commons.resources.zap_amounts_subtitle
 import com.vitorpamplona.amethyst.commons.resources.zap_payto_section
-import com.vitorpamplona.amethyst.commons.resources.zap_payto_section_explainer
+import com.vitorpamplona.amethyst.commons.resources.zap_payto_subtitle
 import com.vitorpamplona.amethyst.commons.resources.zap_payto_toggle
 import com.vitorpamplona.amethyst.commons.resources.zap_privacy_section
 import com.vitorpamplona.amethyst.commons.resources.zap_type_anonymous
 import com.vitorpamplona.amethyst.commons.resources.zap_type_anonymous_explainer
-import com.vitorpamplona.amethyst.commons.resources.zap_type_explainer
 import com.vitorpamplona.amethyst.commons.resources.zap_type_nonzap
 import com.vitorpamplona.amethyst.commons.resources.zap_type_nonzap_explainer
 import com.vitorpamplona.amethyst.commons.resources.zap_type_private
@@ -92,16 +95,21 @@ import com.vitorpamplona.amethyst.commons.resources.zap_type_private_explainer
 import com.vitorpamplona.amethyst.commons.resources.zap_type_public
 import com.vitorpamplona.amethyst.commons.resources.zap_type_public_explainer
 import com.vitorpamplona.amethyst.commons.resources.zap_type_section_explainer
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldShape
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenPadding
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormSectionSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormSpinnerField
+import com.vitorpamplona.amethyst.commons.ui.components.FormSwitchRow
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
-import com.vitorpamplona.amethyst.commons.ui.components.TextSpinner
 import com.vitorpamplona.amethyst.commons.ui.components.TitleExplainer
+import com.vitorpamplona.amethyst.commons.ui.components.formFieldColors
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.ButtonBorder
-import com.vitorpamplona.amethyst.commons.ui.theme.SettingsCategoryFirstModifier
-import com.vitorpamplona.amethyst.commons.ui.theme.SettingsCategorySpacingModifier
 import com.vitorpamplona.amethyst.commons.ui.theme.Size20Modifier
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonRow
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
@@ -169,167 +177,26 @@ fun UpdateZapAmountContent(
     Column(
         modifier =
             Modifier
-                .padding(horizontal = 16.dp, vertical = 8.dp)
                 .fillMaxWidth()
                 .imePaddingSafe()
-                .keyboardVerticalScroll(rememberScrollState()),
+                .keyboardVerticalScroll(rememberScrollState())
+                .padding(FormScreenPadding),
+        verticalArrangement = Arrangement.spacedBy(FormSectionSpacing),
     ) {
         // ── Section 1: Quick Zap Amounts ──────────────────────────────────────
-
-        Text(
-            text = stringRes(Res.string.quick_zap_amounts),
-            color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.titleSmall,
-            modifier = SettingsCategoryFirstModifier,
-        )
-        Text(
-            text = stringRes(Res.string.quick_zap_amounts_explainer),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.placeholderText,
-            modifier = Modifier.padding(bottom = 6.dp),
-        )
-
-        // Amount chips — long-press a chip to drag it to a new position; the X
-        // removes it. animateContentSize smooths add/remove. Identity (and the
-        // bounds map + drag target) is keyed by the amount value, not the slot
-        // index, so reordering doesn't restart the in-flight drag gesture.
-        var draggingAmount by remember { mutableStateOf<Long?>(null) }
-        var dragOffset by remember { mutableStateOf(Offset.Zero) }
-        val itemBounds = remember { mutableStateMapOf<Long, Rect>() }
-
-        FlowRow(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .animateContentSize(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+        FormSection(
+            title = stringRes(Res.string.quick_zap_amounts),
+            subtitle = stringRes(Res.string.zap_amounts_subtitle),
         ) {
-            // The preview starts on the rail the payment order picks, as the live chip does.
-            val prefersNutzap = remember(accountViewModel) { PaymentOrder.prefersNutzap(accountViewModel.account.settings.paymentRoutes()) }
-            postViewModel.amountSet.forEach { amountInSats ->
-                key(amountInSats) {
-                    val dragging = draggingAmount == amountInSats
-                    ZapAmountPresetChip(
-                        prefersNutzap = prefersNutzap,
-                        amountInSats = amountInSats,
-                        onRemove = { postViewModel.removeAmount(amountInSats) },
-                        modifier =
-                            Modifier
-                                .onGloballyPositioned { itemBounds[amountInSats] = it.boundsInParent() }
-                                // pointerInput must sit OUTSIDE the graphicsLayer
-                                // translation below — otherwise the layer moving under
-                                // the finger distorts the per-frame drag deltas and the
-                                // drag runs away / never settles.
-                                .pointerInput(amountInSats) {
-                                    detectDragGesturesAfterLongPress(
-                                        onDragStart = {
-                                            draggingAmount = amountInSats
-                                            dragOffset = Offset.Zero
-                                        },
-                                        onDragEnd = {
-                                            draggingAmount = null
-                                            dragOffset = Offset.Zero
-                                        },
-                                        onDragCancel = {
-                                            draggingAmount = null
-                                            dragOffset = Offset.Zero
-                                        },
-                                        onDrag = { change, amount ->
-                                            change.consume()
-                                            dragOffset += amount
-                                            val from = draggingAmount ?: return@detectDragGesturesAfterLongPress
-                                            val fromBounds = itemBounds[from] ?: return@detectDragGesturesAfterLongPress
-                                            val pointer = fromBounds.center + dragOffset
-                                            val targetAmount =
-                                                itemBounds.entries
-                                                    .firstOrNull { (amt, rect) -> amt != from && rect.contains(pointer) }
-                                                    ?.key
-                                            if (targetAmount != null) {
-                                                val targetBounds = itemBounds[targetAmount]
-                                                postViewModel.moveAmount(
-                                                    postViewModel.amountSet.indexOf(from),
-                                                    postViewModel.amountSet.indexOf(targetAmount),
-                                                )
-                                                // Keep the chip under the finger across the slot swap.
-                                                if (targetBounds != null) dragOffset = pointer - targetBounds.center
-                                            }
-                                        },
-                                    )
-                                }.zIndex(if (dragging) 1f else 0f)
-                                .graphicsLayer {
-                                    if (dragging) {
-                                        translationX = dragOffset.x
-                                        translationY = dragOffset.y
-                                    }
-                                },
-                    )
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(6.dp))
-
-        // Add new amount
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            OutlinedTextField(
-                label = { Text(text = stringRes(Res.string.new_amount_in_sats)) },
-                value = postViewModel.nextAmount,
-                onValueChange = { postViewModel.nextAmount = it },
-                keyboardOptions =
-                    KeyboardOptions.Default.copy(
-                        capitalization = KeyboardCapitalization.None,
-                        keyboardType = KeyboardType.Number,
-                    ),
-                placeholder = {
-                    Text(
-                        text = "21, 50, 100",
-                        color = MaterialTheme.colorScheme.placeholderText,
-                    )
-                },
-                trailingIcon = {
-                    IconButton(
-                        onClick = postViewModel::addAmount,
-                        shape = ButtonBorder,
-                        enabled = postViewModel.nextAmount.text.isNotBlank(),
-                    ) {
-                        Icon(
-                            symbol = MaterialSymbols.AddCircle,
-                            contentDescription = stringRes(Res.string.add),
-                            modifier = Size20Modifier,
-                        )
-                    }
-                },
-                singleLine = true,
-                modifier = Modifier.weight(1f),
-            )
+            QuickZapAmounts(postViewModel, accountViewModel)
         }
 
         // ── Section 2: Zap Privacy ────────────────────────────────────────────
-
-        Text(
-            text = stringRes(Res.string.zap_privacy_section),
-            color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.titleSmall,
-            modifier = SettingsCategorySpacingModifier,
-        )
-        Text(
-            text = stringRes(Res.string.zap_type_section_explainer),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.placeholderText,
-            modifier = Modifier.padding(bottom = 8.dp),
-        )
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+        FormSection(
+            title = stringRes(Res.string.zap_privacy_section),
+            subtitle = stringRes(Res.string.zap_type_section_explainer),
         ) {
-            TextSpinner(
-                label = stringRes(id = Res.string.zap_type_explainer),
+            FormSpinnerField(
                 placeholder =
                     zapTypes
                         .firstOrNull { it.first == accountViewModel.defaultZapType() }
@@ -338,46 +205,172 @@ fun UpdateZapAmountContent(
                         ?: "",
                 options = zapOptions,
                 onSelect = { postViewModel.selectedZapType = zapTypes[it].first },
-                modifier = Modifier.fillMaxWidth(),
+                leadingIcon = MaterialSymbols.Visibility,
             )
         }
 
         // ── Section 3: Pay-to hand-off ───────────────────────────────────────
-
-        Text(
-            text = stringRes(Res.string.zap_payto_section),
-            color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.titleSmall,
-            modifier = SettingsCategorySpacingModifier,
-        )
-        Text(
-            text = stringRes(Res.string.zap_payto_section_explainer),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.placeholderText,
-            modifier = Modifier.padding(bottom = 8.dp),
-        )
-
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .clickable { postViewModel.showPayToChip = !postViewModel.showPayToChip },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringRes(Res.string.zap_payto_toggle),
-                modifier = Modifier.weight(1f),
-            )
-            Switch(
-                checked = postViewModel.showPayToChip,
-                onCheckedChange = { postViewModel.showPayToChip = it },
-            )
+        FormSection(title = stringRes(Res.string.zap_payto_section)) {
+            FormCard {
+                FormSwitchRow(
+                    title = stringRes(Res.string.zap_payto_toggle),
+                    subtitle = stringRes(Res.string.zap_payto_subtitle),
+                    checked = postViewModel.showPayToChip,
+                    onCheckedChange = { postViewModel.showPayToChip = it },
+                )
+            }
         }
 
         trailingContent()
-
-        Spacer(modifier = Modifier.height(16.dp))
     }
+}
+
+/**
+ * The quick-zap presets as draggable chips, then the field that adds one. Long-press a chip to
+ * drag it to a new position; its X removes it.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun QuickZapAmounts(
+    postViewModel: UpdateZapAmountViewModel,
+    accountViewModel: AccountViewModel,
+) {
+    // Amount chips — long-press a chip to drag it to a new position; the X
+    // removes it. animateContentSize smooths add/remove. Identity (and the
+    // bounds map + drag target) is keyed by the amount value, not the slot
+    // index, so reordering doesn't restart the in-flight drag gesture.
+    var draggingAmount by remember { mutableStateOf<Long?>(null) }
+    var dragOffset by remember { mutableStateOf(Offset.Zero) }
+    val itemBounds = remember { mutableStateMapOf<Long, Rect>() }
+
+    FlowRow(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .animateContentSize(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        // The preview starts on the rail the payment order picks, as the live chip does.
+        val prefersNutzap = remember(accountViewModel) { PaymentOrder.prefersNutzap(accountViewModel.account.settings.paymentRoutes()) }
+        postViewModel.amountSet.forEach { amountInSats ->
+            key(amountInSats) {
+                val dragging = draggingAmount == amountInSats
+                ZapAmountPresetChip(
+                    prefersNutzap = prefersNutzap,
+                    amountInSats = amountInSats,
+                    onRemove = { postViewModel.removeAmount(amountInSats) },
+                    modifier =
+                        Modifier
+                            .onGloballyPositioned { itemBounds[amountInSats] = it.boundsInParent() }
+                            // pointerInput must sit OUTSIDE the graphicsLayer
+                            // translation below — otherwise the layer moving under
+                            // the finger distorts the per-frame drag deltas and the
+                            // drag runs away / never settles.
+                            .pointerInput(amountInSats) {
+                                detectDragGesturesAfterLongPress(
+                                    onDragStart = {
+                                        draggingAmount = amountInSats
+                                        dragOffset = Offset.Zero
+                                    },
+                                    onDragEnd = {
+                                        draggingAmount = null
+                                        dragOffset = Offset.Zero
+                                    },
+                                    onDragCancel = {
+                                        draggingAmount = null
+                                        dragOffset = Offset.Zero
+                                    },
+                                    onDrag = { change, amount ->
+                                        change.consume()
+                                        dragOffset += amount
+                                        val from = draggingAmount ?: return@detectDragGesturesAfterLongPress
+                                        val fromBounds = itemBounds[from] ?: return@detectDragGesturesAfterLongPress
+                                        val pointer = fromBounds.center + dragOffset
+                                        val targetAmount =
+                                            itemBounds.entries
+                                                .firstOrNull { (amt, rect) -> amt != from && rect.contains(pointer) }
+                                                ?.key
+                                        if (targetAmount != null) {
+                                            val targetBounds = itemBounds[targetAmount]
+                                            postViewModel.moveAmount(
+                                                postViewModel.amountSet.indexOf(from),
+                                                postViewModel.amountSet.indexOf(targetAmount),
+                                            )
+                                            // Keep the chip under the finger across the slot swap.
+                                            if (targetBounds != null) dragOffset = pointer - targetBounds.center
+                                        }
+                                    },
+                                )
+                            }.zIndex(if (dragging) 1f else 0f)
+                            .graphicsLayer {
+                                if (dragging) {
+                                    translationX = dragOffset.x
+                                    translationY = dragOffset.y
+                                }
+                            },
+                )
+            }
+        }
+    }
+
+    ZapSatsField(
+        value = postViewModel.nextAmount,
+        onValueChange = { postViewModel.nextAmount = it },
+        description = stringRes(Res.string.new_amount_in_sats),
+        onDone = { if (postViewModel.nextAmount.text.isNotBlank()) postViewModel.addAmount() },
+        trailingIcon = {
+            IconButton(
+                onClick = postViewModel::addAmount,
+                shape = ButtonBorder,
+                enabled = postViewModel.nextAmount.text.isNotBlank(),
+            ) {
+                Icon(
+                    symbol = MaterialSymbols.AddCircle,
+                    contentDescription = stringRes(Res.string.add),
+                    modifier = Size20Modifier,
+                )
+            }
+        },
+    )
+}
+
+/**
+ * A whole-sats amount in the form look for a [TextFieldValue] state: a bolt, the numeric keyboard
+ * and a gray "sats" suffix. Placeholder-only, so [description] names it for screen readers.
+ * [onDone] runs on the keyboard's Done key.
+ */
+@Composable
+internal fun ZapSatsField(
+    value: TextFieldValue,
+    onValueChange: (TextFieldValue) -> Unit,
+    description: String,
+    modifier: Modifier = Modifier,
+    placeholder: String = "21000",
+    textStyle: TextStyle = MaterialTheme.typography.bodyLarge,
+    onDone: (() -> Unit)? = null,
+    trailingIcon: @Composable (() -> Unit)? = null,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier.fillMaxWidth().semantics { contentDescription = description },
+        textStyle = textStyle,
+        placeholder = { Text(text = placeholder, style = textStyle) },
+        leadingIcon = { Icon(MaterialSymbols.Bolt, contentDescription = null, modifier = Size20Modifier) },
+        trailingIcon = trailingIcon,
+        suffix = { Text(text = stringRes(Res.string.sats), style = textStyle) },
+        keyboardOptions =
+            KeyboardOptions(
+                capitalization = KeyboardCapitalization.None,
+                keyboardType = KeyboardType.Number,
+                imeAction = if (onDone != null) ImeAction.Done else ImeAction.Default,
+            ),
+        keyboardActions = if (onDone != null) KeyboardActions(onDone = { onDone() }) else KeyboardActions.Default,
+        singleLine = true,
+        shape = FormFieldShape,
+        colors = formFieldColors(),
+    )
 }
 
 /**

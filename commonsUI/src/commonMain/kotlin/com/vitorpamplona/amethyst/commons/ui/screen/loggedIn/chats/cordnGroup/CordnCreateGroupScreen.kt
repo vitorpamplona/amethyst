@@ -20,26 +20,32 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.cordnGroup
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -52,6 +58,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -112,9 +124,18 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_group_unavailable
 import com.vitorpamplona.amethyst.commons.resources.cordn_group_unavailable_detail
 import com.vitorpamplona.amethyst.commons.resources.cordn_member_count
 import com.vitorpamplona.amethyst.commons.ui.components.EmptyState
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormRowPadding
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
+import com.vitorpamplona.amethyst.commons.ui.components.FormSwitchRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.ActionTopBar
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
@@ -124,7 +145,9 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.ob
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.cordn.CoordinatorIdentityRow
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.cordn.coordinatorDisplayName
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.amethyst.commons.viewmodels.CordnGroupDraft
 import com.vitorpamplona.cordn.client.CoordinatorConfig
 import com.vitorpamplona.cordn.client.CordnCoverage
 import com.vitorpamplona.cordn.client.GroupExposure
@@ -339,302 +362,214 @@ fun CordnCreateGroupScreen(
 
         val chosenCoverage = draft.selected?.let { coverage[it] }
 
-        Column(
+        Surface(
             modifier =
                 Modifier
                     .padding(padding)
-                    .fillMaxSize()
-                    .keyboardVerticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .consumeWindowInsets(padding)
+                    .imePaddingSafe(),
         ) {
-            Text(
-                text = stringRes(Res.string.cordn_create_explainer),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            StepHeading(1, stringRes(Res.string.cordn_create_step_name))
-
-            OutlinedTextField(
-                value = draft.name,
-                onValueChange = { draft.name = it },
-                label = { Text(stringRes(Res.string.cordn_create_name)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            SpellCheckedOutlinedTextField(
-                value = draft.description,
-                onValueChange = { draft.description = it },
-                label = { Text(stringRes(Res.string.cordn_create_description)) },
-                singleLine = false,
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            StepHeading(2, stringRes(Res.string.cordn_create_step_people))
-
-            RosterSummary(
-                roster = draft.roster,
-                coverage = coverage,
-                onOpen = { nav.nav(Route.CordnCreateGroupMembers) },
-                accountViewModel = accountViewModel,
-                nav = nav,
-            )
-
-            StepHeading(3, stringRes(Res.string.cordn_create_step_where))
-
-            // Collapsed to the one coordinator that will be used, because with a
-            // draft.roster in hand there is usually nothing left to decide. The whole
-            // list is still one tap away for the times there is.
-            CoordinatorSummary(
-                config = config,
-                coverage = chosenCoverage,
-                rosterSize = draft.roster.size,
-                expanded = draft.coordinatorOpen,
-                onToggle = { draft.coordinatorOpen = !draft.coordinatorOpen },
-                accountViewModel = accountViewModel,
-                nav = nav,
-            )
-
-            if (draft.coordinatorOpen) {
-                known.forEach { coordinator ->
-                    CoordinatorChoice(
-                        label = coordinatorDisplayName(coordinator.pubKey, coordinator.label, accountViewModel),
-                        pubKey = coordinator.pubKey,
-                        selected = draft.selected == coordinator.pubKey,
-                        onSelect = {
-                            draft.selected = coordinator.pubKey
-                            draft.userPicked = true
-                        },
-                        relays = relayLabel(coordinator.relays),
-                        accountViewModel = accountViewModel,
-                        nav = nav,
-                    )
-                }
-
-                // Split on staleness rather than listing everything flat. A run
-                // against a public relay returns a long tail of coordinators that
-                // last announced months ago, and creating a group on one that has
-                // gone away fails at the first call -- so the live ones come first
-                // and the rest sit behind a count.
-                val cutoff = TimeUtils.now() - TimeUtils.ONE_MONTH
-                val live = offers.filter { it.announcedAt >= cutoff }
-                val stale = offers.filter { it.announcedAt < cutoff }
-                val names = offers.map { resolvedName(it, accountViewModel) }
-
-                // Bounded rather than lazy. The obvious fix for a long list is a
-                // LazyColumn, and it is the wrong one here: this screen is a form,
-                // and a lazy list disposes what scrolls off it -- which for the
-                // text fields below would throw away focus and IME state mid-typing.
-                // Capping the rows keeps composition bounded without putting a form
-                // inside a recycler.
-                val shownLive = if (draft.showAllLive) live else live.take(LIVE_PREVIEW)
-
-                shownLive.forEach { offer ->
-                    CoordinatorChoice(
-                        // Its own word for itself, and only that: nothing here has
-                        // verified the name a coordinator announces.
-                        label = disambiguate(resolvedName(offer, accountViewModel), offer.pubKey, names),
-                        pubKey = offer.pubKey,
-                        selected = draft.selected == offer.pubKey,
-                        onSelect = {
-                            draft.selected = offer.pubKey
-                            draft.userPicked = true
-                        },
-                        detail = announcedLabel(offer.announcedAt),
-                        relays = relayLabel(offer.relays),
-                        about = offer.surface.about?.takeIf { it.isNotBlank() },
-                        accountViewModel = accountViewModel,
-                        nav = nav,
-                    )
-                }
-
-                if (live.size > LIVE_PREVIEW) {
-                    TextButton(onClick = { draft.showAllLive = !draft.showAllLive }) {
-                        Text(
-                            if (draft.showAllLive) {
-                                stringRes(Res.string.cordn_coordinators_show_fewer)
-                            } else {
-                                stringRes(Res.string.cordn_coordinators_show_all, live.size)
-                            },
+            FormScreenColumn {
+                StepSection(1, stringRes(Res.string.cordn_create_step_name)) {
+                    LabeledField(Res.string.cordn_create_name) {
+                        FormTextField(
+                            value = draft.name,
+                            onValueChange = { draft.name = it },
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
+                        )
+                    }
+                    LabeledField(Res.string.cordn_create_description) {
+                        FormProseField(
+                            value = draft.description,
+                            onValueChange = { draft.description = it },
+                            minLines = 2,
+                            maxLines = 6,
                         )
                     }
                 }
 
-                if (stale.isNotEmpty()) {
-                    TextButton(onClick = { draft.showStale = !draft.showStale }) {
-                        Text(
-                            if (draft.showStale) {
-                                stringRes(Res.string.cordn_coordinators_hide_older)
-                            } else {
-                                pluralStringRes(Res.plurals.cordn_coordinators_show_older, stale.size, stale.size)
-                            },
-                        )
-                    }
-                }
-
-                if (draft.showStale && stale.isNotEmpty()) {
-                    Text(
-                        text = stringRes(Res.string.cordn_coordinators_stale_note),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    stale.forEach { offer ->
-                        CoordinatorChoice(
-                            label = disambiguate(resolvedName(offer, accountViewModel), offer.pubKey, names),
-                            pubKey = offer.pubKey,
-                            selected = draft.selected == offer.pubKey,
-                            onSelect = {
-                                draft.selected = offer.pubKey
-                                draft.userPicked = true
-                            },
-                            detail = announcedLabel(offer.announcedAt),
-                            relays = relayLabel(offer.relays),
-                            about = offer.surface.about?.takeIf { it.isNotBlank() },
-                            dimmed = true,
+                StepSection(2, stringRes(Res.string.cordn_create_step_people)) {
+                    FormCard {
+                        RosterSummary(
+                            roster = draft.roster,
+                            coverage = coverage,
+                            onOpen = { nav.nav(Route.CordnCreateGroupMembers) },
                             accountViewModel = accountViewModel,
                             nav = nav,
                         )
                     }
                 }
 
-                CoordinatorChoice(
-                    label = stringRes(Res.string.cordn_create_coordinator_new),
-                    pubKey = null,
-                    selected = draft.selected == null,
-                    onSelect = {
-                        draft.selected = null
-                        draft.userPicked = true
-                    },
-                    accountViewModel = accountViewModel,
-                    nav = nav,
-                )
+                // The explainer sits with the coordinator it is about rather than above the whole
+                // form: it is what choosing one costs, and it is still read before anything is sent.
+                StepSection(3, stringRes(Res.string.cordn_create_step_where), stringRes(Res.string.cordn_create_explainer)) {
+                    FormCard {
+                        // Collapsed to the one coordinator that will be used, because with a
+                        // draft.roster in hand there is usually nothing left to decide. The whole
+                        // list is still one tap away for the times there is.
+                        CoordinatorSummary(
+                            config = config,
+                            coverage = chosenCoverage,
+                            rosterSize = draft.roster.size,
+                            expanded = draft.coordinatorOpen,
+                            onToggle = { draft.coordinatorOpen = !draft.coordinatorOpen },
+                            accountViewModel = accountViewModel,
+                            nav = nav,
+                        )
 
-                // Asks relays, never a coordinator: an announcement is an ordinary
-                // event, so looking costs nothing with any of them and tells none
-                // of them anything.
-                OutlinedButton(
-                    onClick = {
-                        discovering = true
-                        error = null
-                        scope.launch {
-                            try {
-                                draft.discovered = runtime.discover(accountViewModel.account.outboxRelays.flow.value)
-                            } catch (e: Exception) {
-                                currentCoroutineContext().ensureActive()
-                                error = e.message ?: discoverFailed
-                            } finally {
-                                discovering = false
+                        if (draft.coordinatorOpen) {
+                            FormDivider()
+                            CoordinatorChoices(
+                                known = known,
+                                offers = offers,
+                                draft = draft,
+                                accountViewModel = accountViewModel,
+                                nav = nav,
+                            )
+                        }
+                    }
+
+                    if (draft.coordinatorOpen) {
+                        // Asks relays, never a coordinator: an announcement is an ordinary
+                        // event, so looking costs nothing with any of them and tells none
+                        // of them anything.
+                        OutlinedButton(
+                            onClick = {
+                                discovering = true
+                                error = null
+                                scope.launch {
+                                    try {
+                                        draft.discovered = runtime.discover(accountViewModel.account.outboxRelays.flow.value)
+                                    } catch (e: Exception) {
+                                        currentCoroutineContext().ensureActive()
+                                        error = e.message ?: discoverFailed
+                                    } finally {
+                                        discovering = false
+                                    }
+                                }
+                            },
+                            enabled = !discovering && !busy,
+                        ) {
+                            Icon(MaterialSymbols.TravelExplore, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringRes(Res.string.cordn_create_coordinator_discover))
+                        }
+
+                        draft.discovered?.takeIf { offers.isEmpty() }?.let { result ->
+                            Text(
+                                text =
+                                    if (result.unreachable.isEmpty()) {
+                                        stringRes(Res.string.cordn_coordinators_discover_none)
+                                    } else {
+                                        // "Nobody is announcing" and "we were not told" are
+                                        // different answers and only one of them is final.
+                                        // Reporting the first for the second sends someone
+                                        // off to paste a pubkey by hand over a timeout.
+                                        pluralStringRes(Res.plurals.cordn_coordinators_discover_unheard, result.unreachable.size, result.unreachable.size)
+                                    },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.grayText,
+                                modifier = Modifier.padding(horizontal = 4.dp),
+                            )
+                        }
+
+                        if (draft.selected == null) {
+                            LabeledField(Res.string.cordn_create_coordinator_pubkey) {
+                                FormTextField(
+                                    value = draft.pubKeyInput,
+                                    onValueChange = {
+                                        draft.pubKeyInput = it
+                                        // Typing one in is choosing it. Without this the
+                                        // best-coverage effect would replace a hand-entered
+                                        // coordinator the moment the roster produced a number.
+                                        draft.userPicked = true
+                                        error = null
+                                    },
+                                    placeholder = "npub1\u2026",
+                                    leadingIcon = MaterialSymbols.Key,
+                                    keyboardOptions =
+                                        KeyboardOptions(
+                                            capitalization = KeyboardCapitalization.None,
+                                            autoCorrectEnabled = false,
+                                            keyboardType = KeyboardType.Ascii,
+                                            imeAction = ImeAction.Next,
+                                        ),
+                                )
+                            }
+                            LabeledField(Res.string.cordn_create_coordinator_relays) {
+                                // A coordinator has no address beyond its pubkey (§8.5), so
+                                // the relays are how it is reached and more than one is
+                                // ordinary. One per line rather than comma-separated,
+                                // because a relay URL can contain a comma and a newline
+                                // cannot be mistyped into one.
+                                FormTextField(
+                                    value = draft.relaysInput,
+                                    onValueChange = {
+                                        draft.relaysInput = it
+                                        draft.userPicked = true
+                                        error = null
+                                    },
+                                    placeholder = "wss://",
+                                    leadingIcon = MaterialSymbols.Dns,
+                                    singleLine = false,
+                                    minLines = 2,
+                                    keyboardOptions =
+                                        KeyboardOptions(
+                                            capitalization = KeyboardCapitalization.None,
+                                            autoCorrectEnabled = false,
+                                            keyboardType = KeyboardType.Uri,
+                                        ),
+                                )
                             }
                         }
-                    },
-                    enabled = !discovering && !busy,
-                ) {
-                    Text(stringRes(Res.string.cordn_create_coordinator_discover))
+                    }
                 }
 
-                draft.discovered?.takeIf { offers.isEmpty() }?.let { result ->
-                    Text(
-                        text =
-                            if (result.unreachable.isEmpty()) {
-                                stringRes(Res.string.cordn_coordinators_discover_none)
-                            } else {
-                                // "Nobody is announcing" and "we were not told" are
-                                // different answers and only one of them is final.
-                                // Reporting the first for the second sends someone
-                                // off to paste a pubkey by hand over a timeout.
-                                pluralStringRes(Res.plurals.cordn_coordinators_discover_unheard, result.unreachable.size, result.unreachable.size)
-                            },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                // spec/01.md §5.3: leaving the admin list empty is not "set it up
+                // later", it is choosing draft.egalitarian permanently -- so it is offered
+                // as a decision here rather than described as one.
+                //
+                // With a draft.roster in hand the choice is the real one the web client
+                // makes: which of the people being added can add and remove others.
+                // Choosing anybody at all must include yourself, or the group is
+                // born unadministrable, so "you" is never one of the toggles.
+                StepSection(4, stringRes(Res.string.cordn_create_step_admins)) {
+                    FormCard {
+                        FormSwitchRow(
+                            title = stringRes(Res.string.cordn_create_egalitarian),
+                            subtitle =
+                                if (draft.egalitarian) {
+                                    stringRes(Res.string.cordn_create_egalitarian_note)
+                                } else if (draft.coAdmins.isEmpty()) {
+                                    stringRes(Res.string.cordn_create_admin_only_me_on)
+                                } else {
+                                    pluralStringRes(Res.plurals.cordn_create_admin_count, draft.coAdmins.size + 1, draft.coAdmins.size + 1)
+                                },
+                            checked = draft.egalitarian,
+                            onCheckedChange = { draft.egalitarian = it },
+                        )
+                    }
+                }
+
+                config?.let {
+                    CordnExposureCard(
+                        GroupExposure(
+                            coordinator = it.pubKey,
+                            // This group, plus whatever this coordinator already
+                            // serves for this account: the disclosure is about what
+                            // one coordinator can correlate, so a second group on
+                            // the same one widens it.
+                            linkedGroupCount = 1 + rooms.count { room -> room.coordinatorPubKey == it.pubKey },
+                            joinedFromShareLink = false,
+                            publishedKeyPackage = false,
+                            encryptionPinned = true,
+                        ),
                     )
                 }
 
-                if (draft.selected == null) {
-                    OutlinedTextField(
-                        value = draft.pubKeyInput,
-                        onValueChange = {
-                            draft.pubKeyInput = it
-                            // Typing one in is choosing it. Without this the
-                            // best-coverage effect would replace a hand-entered
-                            // coordinator the moment the roster produced a number.
-                            draft.userPicked = true
-                            error = null
-                        },
-                        label = { Text(stringRes(Res.string.cordn_create_coordinator_pubkey)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    OutlinedTextField(
-                        value = draft.relaysInput,
-                        onValueChange = {
-                            draft.relaysInput = it
-                            draft.userPicked = true
-                            error = null
-                        },
-                        label = { Text(stringRes(Res.string.cordn_create_coordinator_relays)) },
-                        // A coordinator has no address beyond its pubkey (§8.5), so
-                        // the relays are how it is reached and more than one is
-                        // ordinary. One per line rather than comma-separated,
-                        // because a relay URL can contain a comma and a newline
-                        // cannot be mistyped into one.
-                        singleLine = false,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                error?.let {
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
                 }
-            }
-
-            StepHeading(4, stringRes(Res.string.cordn_create_step_admins))
-
-            // spec/01.md §5.3: leaving the admin list empty is not "set it up
-            // later", it is choosing draft.egalitarian permanently -- so it is offered
-            // as a decision here rather than described as one.
-            //
-            // With a draft.roster in hand the choice is the real one the web client
-            // makes: which of the people being added can add and remove others.
-            // Choosing anybody at all must include yourself, or the group is
-            // born unadministrable, so "you" is never one of the toggles.
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringRes(Res.string.cordn_create_egalitarian), style = MaterialTheme.typography.bodyMedium)
-                    Text(
-                        text =
-                            if (draft.egalitarian) {
-                                stringRes(Res.string.cordn_create_egalitarian_note)
-                            } else if (draft.coAdmins.isEmpty()) {
-                                stringRes(Res.string.cordn_create_admin_only_me_on)
-                            } else {
-                                pluralStringRes(Res.plurals.cordn_create_admin_count, draft.coAdmins.size + 1, draft.coAdmins.size + 1)
-                            },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Switch(checked = draft.egalitarian, onCheckedChange = { draft.egalitarian = it })
-            }
-
-            config?.let {
-                CordnExposureCard(
-                    GroupExposure(
-                        coordinator = it.pubKey,
-                        // This group, plus whatever this coordinator already
-                        // serves for this account: the disclosure is about what
-                        // one coordinator can correlate, so a second group on
-                        // the same one widens it.
-                        linkedGroupCount = 1 + rooms.count { room -> room.coordinatorPubKey == it.pubKey },
-                        joinedFromShareLink = false,
-                        publishedKeyPackage = false,
-                        encryptionPinned = true,
-                    ),
-                )
-            }
-
-            error?.let {
-                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
             }
         }
 
@@ -657,6 +592,137 @@ fun CordnCreateGroupScreen(
     }
 }
 
+/**
+ * The coordinators to pick from, inside the summary's card: the ones this account already uses,
+ * then the live offers of a discovery run, the stale ones behind a count, and "another" last,
+ * which opens the manual fields below the card.
+ */
+@Composable
+private fun CoordinatorChoices(
+    known: List<CoordinatorConfig>,
+    offers: List<DiscoveredCoordinator>,
+    draft: CordnGroupDraft,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+) {
+    Column(Modifier.fillMaxWidth().selectableGroup().padding(vertical = 4.dp)) {
+        known.forEach { coordinator ->
+            CoordinatorChoice(
+                label = coordinatorDisplayName(coordinator.pubKey, coordinator.label, accountViewModel),
+                pubKey = coordinator.pubKey,
+                selected = draft.selected == coordinator.pubKey,
+                onSelect = {
+                    draft.selected = coordinator.pubKey
+                    draft.userPicked = true
+                },
+                relays = relayLabel(coordinator.relays),
+                accountViewModel = accountViewModel,
+                nav = nav,
+            )
+        }
+
+        // Split on staleness rather than listing everything flat. A run
+        // against a public relay returns a long tail of coordinators that
+        // last announced months ago, and creating a group on one that has
+        // gone away fails at the first call -- so the live ones come first
+        // and the rest sit behind a count.
+        val cutoff = TimeUtils.now() - TimeUtils.ONE_MONTH
+        val live = offers.filter { it.announcedAt >= cutoff }
+        val stale = offers.filter { it.announcedAt < cutoff }
+        val names = offers.map { resolvedName(it, accountViewModel) }
+
+        // Bounded rather than lazy. The obvious fix for a long list is a
+        // LazyColumn, and it is the wrong one here: this screen is a form,
+        // and a lazy list disposes what scrolls off it -- which for the
+        // text fields below would throw away focus and IME state mid-typing.
+        // Capping the rows keeps composition bounded without putting a form
+        // inside a recycler.
+        val shownLive = if (draft.showAllLive) live else live.take(LIVE_PREVIEW)
+
+        shownLive.forEach { offer ->
+            CoordinatorChoice(
+                // Its own word for itself, and only that: nothing here has
+                // verified the name a coordinator announces.
+                label = disambiguate(resolvedName(offer, accountViewModel), offer.pubKey, names),
+                pubKey = offer.pubKey,
+                selected = draft.selected == offer.pubKey,
+                onSelect = {
+                    draft.selected = offer.pubKey
+                    draft.userPicked = true
+                },
+                detail = announcedLabel(offer.announcedAt),
+                relays = relayLabel(offer.relays),
+                about = offer.surface.about?.takeIf { it.isNotBlank() },
+                accountViewModel = accountViewModel,
+                nav = nav,
+            )
+        }
+
+        if (live.size > LIVE_PREVIEW) {
+            TextButton(onClick = { draft.showAllLive = !draft.showAllLive }, modifier = Modifier.padding(horizontal = 8.dp)) {
+                Text(
+                    if (draft.showAllLive) {
+                        stringRes(Res.string.cordn_coordinators_show_fewer)
+                    } else {
+                        stringRes(Res.string.cordn_coordinators_show_all, live.size)
+                    },
+                )
+            }
+        }
+
+        if (stale.isNotEmpty()) {
+            TextButton(onClick = { draft.showStale = !draft.showStale }, modifier = Modifier.padding(horizontal = 8.dp)) {
+                Text(
+                    if (draft.showStale) {
+                        stringRes(Res.string.cordn_coordinators_hide_older)
+                    } else {
+                        pluralStringRes(Res.plurals.cordn_coordinators_show_older, stale.size, stale.size)
+                    },
+                )
+            }
+        }
+
+        if (draft.showStale && stale.isNotEmpty()) {
+            Text(
+                text = stringRes(Res.string.cordn_coordinators_stale_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.grayText,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
+            stale.forEach { offer ->
+                CoordinatorChoice(
+                    label = disambiguate(resolvedName(offer, accountViewModel), offer.pubKey, names),
+                    pubKey = offer.pubKey,
+                    selected = draft.selected == offer.pubKey,
+                    onSelect = {
+                        draft.selected = offer.pubKey
+                        draft.userPicked = true
+                    },
+                    detail = announcedLabel(offer.announcedAt),
+                    relays = relayLabel(offer.relays),
+                    about = offer.surface.about?.takeIf { it.isNotBlank() },
+                    dimmed = true,
+                    accountViewModel = accountViewModel,
+                    nav = nav,
+                )
+            }
+        }
+
+        CoordinatorChoice(
+            label = stringRes(Res.string.cordn_create_coordinator_new),
+            pubKey = null,
+            selected = draft.selected == null,
+            onSelect = {
+                draft.selected = null
+                draft.userPicked = true
+            },
+            accountViewModel = accountViewModel,
+            nav = nav,
+        )
+    }
+}
+
+/** One coordinator to pick: its face, name, relays and age, and a trailing radio. The whole row selects it. */
 @Composable
 private fun CoordinatorChoice(
     label: String,
@@ -675,12 +741,16 @@ private fun CoordinatorChoice(
 ) {
     val fade = if (dimmed) 0.6f else 1f
     Row(
-        modifier = Modifier.fillMaxWidth().selectable(selected = selected, onClick = onSelect).padding(vertical = 2.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
+                .padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        RadioButton(selected = selected, onClick = onSelect)
         // Null on the "use a different one" row, which names no coordinator
-        // yet, so there is no identity to show for it.
+        // yet, so there is no identity to show for it: a plus in the avatar's place.
         if (pubKey != null) {
             // Spacing goes outside, not in `pictureModifier`. That one is the
             // INNER modifier: it styles the image within a box already fixed at
@@ -689,16 +759,27 @@ private fun CoordinatorChoice(
             // its height, so every coordinator's avatar drew as a 16x24 oval.
             UserPicture(
                 userHex = pubKey,
-                size = 24.dp,
+                size = 28.dp,
                 accountViewModel = accountViewModel,
                 nav = nav,
             )
-            Spacer(Modifier.width(8.dp))
+        } else {
+            Box(
+                modifier = Modifier.size(28.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    symbol = MaterialSymbols.Add,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
         }
         Column(Modifier.weight(1f)) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = fade),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -706,7 +787,7 @@ private fun CoordinatorChoice(
             relays?.let {
                 Text(
                     text = it,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = fade),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -715,7 +796,7 @@ private fun CoordinatorChoice(
             about?.let {
                 Text(
                     text = it,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = fade),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -729,6 +810,7 @@ private fun CoordinatorChoice(
                 )
             }
         }
+        RadioButton(selected = selected, onClick = null, modifier = Modifier.padding(12.dp))
     }
 }
 
@@ -811,23 +893,49 @@ private fun resolve(
     return CoordinatorConfig.fromInput(pubKeyInput, relaysInput)
 }
 
-/** A numbered step label, so the form reads as an order rather than a pile. */
+/**
+ * A numbered step: the number in a small tonal disc, the title, an optional gray [subtitle], then
+ * [content] with the form kit's spacing -- a [FormSection] that reads as an order rather than a pile.
+ */
 @Composable
-private fun StepHeading(
+private fun StepSection(
     step: Int,
     title: String,
+    subtitle: String? = null,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
-    Row(
-        Modifier.fillMaxWidth().padding(top = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(
-            text = step.toString(),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        Text(text = title, style = MaterialTheme.typography.titleSmall)
+    Column(verticalArrangement = Arrangement.spacedBy(FormFieldSpacing)) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Box(
+                    modifier = Modifier.size(24.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = step.toString(),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                }
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+            subtitle?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.grayText,
+                )
+            }
+        }
+        content()
     }
 }
 
@@ -847,11 +955,22 @@ private fun RosterSummary(
     nav: INav,
 ) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = 4.dp),
+        Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(FormRowPadding),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (roster.isEmpty()) {
+            Box(
+                modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    symbol = MaterialSymbols.GroupAdd,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
             Text(
                 text = stringRes(Res.string.cordn_create_people_none),
                 style = MaterialTheme.typography.bodyMedium,
@@ -911,7 +1030,7 @@ private fun CoordinatorSummary(
     nav: INav,
 ) {
     Row(
-        Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -997,7 +1116,12 @@ private fun CordnCreationOutcome(
         onDismissRequest = onDismiss,
         title = { Text(stringRes(Res.string.cordn_create_outcome_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // One row per invitee: a big roster is taller than a phone, and AlertDialog's text
+            // slot clips rather than scrolls.
+            Column(
+                modifier = Modifier.keyboardVerticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 Text(
                     text = stringRes(Res.string.cordn_create_outcome_explainer),
                     style = MaterialTheme.typography.bodySmall,

@@ -118,7 +118,6 @@
     <string name="clink_offer_amount_range">허용 범위: %1$s–%2$s sats</string>
     <string name="clink_budget_set">예산</string>
     <string name="clink_budget_title">지출 예산</string>
-    <string name="clink_budget_amount_sats">금액 (sats)</string>
     <string name="clink_budget_request">요청</string>
     <string name="clink_budget_approved">예산 승인됨</string>
     <string name="clink_debit_pay_only">결제 전용</string>
@@ -171,19 +170,14 @@
     <string name="channel_name">채널 이름</string>
     <string name="my_awesome_group">나의 멋진 그룹</string>
     <string name="picture_url">사진 URL</string>
-    <string name="optional_picture_url">사진 URL (선택)</string>
     <string name="about_us">소개… </string>
     <string name="search_and_add_a_user">사용자 검색 및 추가</string>
     <string name="add_a_relay">relay 추가</string>
-    <string name="my_name">내 @태그 이름</string>
     <string name="display_name">표시 이름</string>
-    <string name="my_display_name">내 표시 이름</string>
     <string name="welcome">환영합니다, Ostrich!</string>
     <string name="username">사용자 이름</string>
     <string name="about_me">자기소개</string>
     <string name="avatar_url">아바타 URL</string>
-    <string name="banner_url">배너 URL</string>
-    <string name="website_url">웹사이트 URL</string>
     <string name="pronouns">대명사</string>
     <string name="stale_relay_hint_label">소스 relay 정보가 오래되었을 수 있습니다</string>
     <string name="stale_relay_hint_icon_description">오래된 relay 경고</string>
@@ -341,7 +335,6 @@
     <string name="new_community_relay_marker_requests">요청</string>
     <string name="new_community_relay_marker_approvals">승인</string>
     <string name="new_community_rules_hint">커뮤니티와 함께 기계가 읽을 수 있는 규칙 문서(NIP-9B)를 게시합니다. 이를 지원하는 클라이언트는 전송 전에 규칙에 맞지 않는 게시물을 차단합니다.</string>
-    <string name="new_community_rules_kinds_hint">kind를 탭하여 허용하세요. kind를 길게 눌러 이벤트별 크기 또는 일일 게시물 한도를 설정하세요.</string>
     <string name="new_community_rules_kind_custom_label">사용자 지정 kind</string>
     <string name="new_community_rules_kind_add">kind 추가</string>
     <string name="new_community_rules_limits_title">kind %1$d의 한도</string>
@@ -361,13 +354,11 @@
     <string name="reject_badge">거절</string>
     <string name="unaccept_badge">프로필에서 제거</string>
     <string name="badge_name_label">이름</string>
-    <string name="badge_name_placeholder">사람이 읽을 수 있는 배지 이름</string>
     <string name="badge_description_label">설명</string>
     <string name="badge_description_placeholder">이 배지는 왜 수여되나요?</string>
     <string name="badge_upload_image_cta">이미지 업로드</string>
     <string name="badge_upload_image_hint">배지의 대표 이미지로 사용할 정사각형 이미지를 선택하세요.</string>
     <string name="award_badge_loading">배지 로드 중…</string>
-    <string name="award_badge_search_label">사용자 검색</string>
     <string name="award_badge_search_placeholder">이름, npub 또는 NIP-05</string>
     <string name="award_badge_remove_recipient">제거</string>
     <string name="badge_untitled">제목 없는 배지</string>
@@ -379,7 +370,6 @@
     <string name="profile_apps_header_empty">앱</string>
     <string name="profile_apps_empty_hint">사용 중인 Nostr 앱을 추천하여 다른 사람들이 발견할 수 있게 하세요.</string>
     <string name="profile_app_recommendations_title">추천 앱</string>
-    <string name="profile_app_recommendations_description">공개적으로 추천할 Nostr 앱을 선택하세요. 추천 목록은 프로필에 표시되며, 이 클라이언트에서 열 수 없는 콘텐츠를 위한 앱을 다른 사람들이 발견하는 데 도움이 됩니다.</string>
     <string name="profile_app_recommendations_empty">아직 앱을 찾을 수 없습니다. relay에서 발견되는 대로 여기에 표시됩니다.</string>
     <string name="profile_app_recommendations_search">이름으로 앱 검색</string>
     <string name="profile_app_recommendations_search_empty">검색과 일치하는 앱이 없습니다.</string>
@@ -533,7 +523,6 @@
     <string name="nest_create_field_service_hint">인증 사이드카 — 기본값은 nostrnests.com</string>
     <string name="nest_create_field_endpoint">MoQ relay 엔드포인트</string>
     <string name="nest_create_field_endpoint_hint">WebTransport URL — 보통 같은 호스트</string>
-    <string name="nest_create_field_image">커버 이미지 URL (선택사항)</string>
     <string name="nest_create_cancel">취소</string>
     <string name="nest_create_submit">스페이스 시작</string>
     <string name="nest_create_schedule_toggle">나중에 예약</string>
@@ -553,7 +542,6 @@
     <string name="music_track_artist_label">아티스트</string>
     <string name="music_track_artist_placeholder">아티스트 이름</string>
     <string name="music_track_album_label">앨범 (선택 사항)</string>
-    <string name="music_track_duration_label">재생 시간(초) (선택 사항)</string>
     <string name="music_track_description_label">가사 또는 크레딧 (선택 사항)</string>
     <string name="music_track_delete">이 트랙 삭제</string>
     <string name="music_track_delete_confirm">이 음악 트랙에 대한 NIP-09 삭제를 게시하시겠습니까?</string>
@@ -621,7 +609,6 @@
     <string name="private_bookmark_add_action_label">비공개 북마크로 추가</string>
     <string name="bookmark_remove_action_label">북마크 목록에서 제거</string>
     <string name="quick_zap_amounts">빠른 Zap 금액</string>
-    <string name="quick_zap_amounts_explainer">zap 버튼을 누를 때 표시됩니다. 각 금액은 수신자가 지원하는 모든 결제 방식(Lightning, Cashu, 온체인 — 온체인은 큰 금액만)으로 결제할 수 있습니다. 금액을 탭하면 제거됩니다. 비워두면 매번 금액 입력 다이얼로그가 열립니다.</string>
     <string name="send_onchain_instead">온체인으로 전송</string>
     <string name="reload_mint_title">mint 충전</string>
     <string name="reload_mint_topup_label">충전 금액</string>
@@ -659,7 +646,6 @@
     <string name="ai_suggested_alt_text_hint">AI 제안, 수정 가능</string>
     <string name="ai_suggested_alt_text_dismiss">AI 제안 닫기</string>
     <string name="zap_type">Zap 유형</string>
-    <string name="zap_type_explainer">모든 옵션에 대한 Zap 유형</string>
     <string name="zap_type_public">공개</string>
     <string name="zap_type_public_explainer">모든 사람이 거래 및 메시지를 볼 수 있습니다</string>
     <string name="zap_type_private">비공개</string>
@@ -680,7 +666,6 @@
     <string name="delete_media_server">미디어 서버 삭제</string>
     <string name="payment_targets_explainer">다른 사람들이 직접 자금을 보낼 수 있도록 결제 주소를 게시하세요.</string>
     <string name="no_payment_targets_message">설정된 결제 대상이 없습니다. 아래에 추가하세요 ↓</string>
-    <string name="payment_target_type">네트워크 유형 (예: bitcoin)</string>
     <string name="payment_target_authority">주소</string>
     <string name="delete_payment_target">결제 대상 삭제</string>
     <string name="uploading_state_ready">시작 전</string>
@@ -709,9 +694,6 @@
     <string name="follow_set_man_dialog_title2">내 목록과 %1$s</string>
     <string name="follow_set_copy_dialog_title">팔로우 목록 복사/복제</string>
     <string name="follow_set_desc_modify_label">설명 수정</string>
-    <string name="follow_set_empty_desc_label">이 목록에는 설명이 없습니다</string>
-    <string name="follow_set_current_desc_label">현재 설명:</string>
-    <string name="follow_set_copy_indicator_description">아래에서 복제된 목록의 새 이름/설명을 설정하세요.</string>
     <string name="follow_set_creation_name_label">목록 이름</string>
     <string name="follow_set_copy_name_label">새 목록 이름</string>
     <string name="follow_set_creation_desc_label">목록 설명 (선택 사항)</string>
@@ -719,9 +701,6 @@
     <string name="follow_set_creation_action_btn_label">목록 만들기</string>
     <string name="follow_set_copy_action_btn_label">목록 복사/복제</string>
     <string name="follow_set_rename_btn_label">목록 이름 변경</string>
-    <string name="follow_set_desc_modify_btn_label">수정</string>
-    <string name="follow_set_rename_dialog_indicator_first_part">다음에서 이름을 변경 중: </string>
-    <string name="follow_set_rename_dialog_indicator_second_part"> → 변경할 이름..</string>
     <string name="invalid_port_number">유효하지 않은 포트 번호</string>
     <string name="call_calling">통화 중…</string>
     <string name="call_connecting">연결 중…</string>
@@ -890,7 +869,6 @@
     <string name="music_playlist_remove_track">플레이리스트에서 트랙 제거</string>
     <string name="loading_location">위치 불러오는 중</string>
     <string name="lack_location_permissions">위치 권한 없음</string>
-    <string name="add_sensitive_content_explainer">콘텐츠를 표시하기 전에 민감한 콘텐츠 경고를 추가합니다. 성인용 콘텐츠 또는 일부 사람들이 불쾌하거나 불편하게 느낄 수 있는 콘텐츠에 적합합니다</string>
     <string name="add_sensitive_content_description_placeholder">이유 (선택 사항)</string>
     <string name="messages_create_public_private_chat_description">새 공개 또는 비공개 그룹</string>
     <string name="messages_new_message_to">받는 사람</string>
@@ -976,7 +954,6 @@
     <string name="wallet_pay">결제</string>
     <string name="wallet_payment_success">결제 성공</string>
     <string name="wallet_payment_sending">결제 전송 중…</string>
-    <string name="wallet_amount_sats">금액 (sats)</string>
     <string name="wallet_description">설명 (선택사항)</string>
     <string name="wallet_create_invoice">인보이스 생성</string>
     <string name="wallet_creating_invoice">인보이스 생성 중…</string>
@@ -1015,7 +992,6 @@
     <string name="cashu_action_send_ln">LN 보내기</string>
     <string name="cashu_action_send_token">토큰 보내기</string>
     <string name="cashu_action_redeem">교환하기</string>
-    <string name="cashu_amount_sats">금액 (sats)</string>
     <string name="cashu_pick_mint">Mint 선택</string>
     <string name="cashu_memo_optional">메모 (선택사항)</string>
     <string name="cashu_invoice_bolt11">Lightning 인보이스 (bolt11)</string>
@@ -1057,23 +1033,19 @@
     <string name="cashu_settings_delete_confirm_title">추천을 철회하시겠습니까?</string>
     <string name="cashu_settings_add_recommendation">Mint 추천하기</string>
     <string name="cashu_settings_restore_title">시드에서 복구</string>
-    <string name="cashu_settings_restore_subtitle">과거의 모든 시크릿을 재파생하고 각 mint에 파일에 남아 있는 블라인드 서명을 반환하도록 요청합니다. 기기 분실 또는 rogue relay에 의한 토큰 이벤트 삭제 후 유용합니다.</string>
     <string name="cashu_settings_restore_running">Mint 검색 중…</string>
     <string name="cashu_settings_restore_nothing_found">복구 가능한 증명이 없습니다.</string>
     <string name="cashu_settings_restore_failed">%1$s을(를) 확인할 수 없음: %2$s</string>
     <string name="cashu_settings_restore_unreachable">Mint에 연결할 수 없습니다. 연결을 확인하고 다시 시도하세요.</string>
     <string name="cashu_settings_restore_no_seed">지갑 백업을 아직 불러오는 중이라 검사할 시드가 없습니다. 잠시 후 다시 시도하세요.</string>
     <string name="cashu_settings_stop_nutzaps">nutzap 수신 중단</string>
-    <string name="cashu_settings_stop_nutzaps_subtitle">kind:10019를 철회하여 다른 사람이 더 이상 nutzap을 보낼 수 없도록 합니다. 지갑과 잔액은 유지됩니다.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">nutzap 수신을 중단하시겠습니까?</string>
     <string name="cashu_settings_stop_nutzaps_confirm_body">nutzap 정보 이벤트를 빈 이벤트로 교체하고 삭제를 요청합니다. 더 이상 nutzap을 받을 수 없게 됩니다. 지갑을 편집하여 다시 켤 수 있습니다. 잔액에는 영향이 없습니다.</string>
     <string name="cashu_settings_recreate_key">Nutzap 키 재생성</string>
-    <string name="cashu_settings_recreate_key_subtitle">nutzap 수신을 위한 새 키를 생성합니다. 현재 키가 노출된 경우에만 필요합니다. 이전 키로 이미 전송되었지만 아직 교환되지 않은 nutzap은 손실됩니다.</string>
     <string name="cashu_settings_recreate_key_confirm_title">Nutzap 키를 재생성하시겠습니까?</string>
     <string name="cashu_settings_recreate_key_confirm_body">새로운 P2PK 키가 생성되어 현재 mint를 유지하면서 kind:10019와 kind:17375에 게시됩니다. 발신자는 새 키로 nutzap을 잠그기 시작합니다. 이전 키로 이미 전송되었지만 아직 교환하지 않은 nutzap은 복구 불가능해집니다. 거의 필요하지 않습니다.</string>
     <string name="cashu_settings_recreate_key_action">키 재생성</string>
     <string name="cashu_settings_import_key">Nutzap 키 가져오기</string>
-    <string name="cashu_settings_import_key_subtitle">백업에서 지갑을 복원하는 등의 목적으로 붙여넣은 키로 nutzap 키를 교체합니다. 거의 필요하지 않습니다. 이전 키로 잠긴 nutzap은 더 이상 교환할 수 없습니다.</string>
     <string name="cashu_settings_import_key_confirm_title">Nutzap 키를 가져오시겠습니까?</string>
     <string name="cashu_settings_import_key_confirm_body">nutzap 수신에 사용할 P2PK 개인 키 (hex)를 붙여넣으세요. 현재 mint를 유지하면서 kind:10019와 kind:17375가 재게시됩니다. 현재 키로 잠긴 nutzap은 키가 일치하지 않으면 더 이상 교환할 수 없습니다. 거의 필요하지 않습니다.</string>
     <string name="cashu_settings_import_key_field">P2PK 개인 키 (hex)</string>
@@ -1116,7 +1088,6 @@
     <string name="onchain_send_close">닫기</string>
     <string name="onchain_send_to">받는 사람</string>
     <string name="onchain_send_post_author">게시물 작성자</string>
-    <string name="onchain_send_recipient">수신자</string>
     <string name="onchain_send_recipient_placeholder">이름, NIP-05, npub 또는 비트코인 주소</string>
     <string name="onchain_send_change_recipient">수신자 변경</string>
     <string name="onchain_send_amount">금액</string>
@@ -1158,7 +1129,6 @@
     <string name="calendar_event_all_day">종일 이벤트</string>
     <string name="calendar_event_start">시작</string>
     <string name="calendar_event_end">종료</string>
-    <string name="calendar_event_hashtags">해시태그 (쉼표로 구분)</string>
     <string name="calendar_event_pick_date">날짜 선택</string>
     <string name="calendar_event_pick_time">시간 선택</string>
     <string name="calendar_event_invalid">제목과 시작 시간이 필요합니다.</string>
@@ -1427,8 +1397,6 @@
     <string name="contact_list_screen_title">팔로우 목록</string>
     <string name="contact_list_screen_title_with_count">팔로우 목록 (%1$d)</string>
     <string name="follow_pack_creation_name_label">Pack 이름</string>
-    <string name="follow_pack_copy_name_label">새 Pack 이름</string>
-    <string name="follow_pack_creation_desc_label">Pack 설명</string>
     <string name="follow_set_broadcast">목록 브로드캐스트</string>
     <string name="follow_pack_broadcast">Pack 브로드캐스트</string>
     <string name="follow_set_delete">목록 삭제</string>
@@ -1472,7 +1440,6 @@
     <string name="start_with_a_great_feed_by_following_the_same_people_as_someone_you_trust">신뢰하는 사람과 같은 사람들을 팔로우하여 훌륭한 피드로 시작하세요.</string>
     <string name="import_follow_list">팔로우 목록 가져오기</string>
     <string name="select_users_to_follow">팔로우할 사용자 선택</string>
-    <string name="profile_to_import_from">가져올 프로필</string>
     <string name="name_search_npub1_alice_example_com">검색, npub1…, alice@example.com</string>
     <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">npub, nprofile, NIP-05, hex, Namecoin (.bit) 지원</string>
     <string name="tip">팁</string>
@@ -1612,9 +1579,7 @@
     <string name="event_sync_date_filter_now">지금</string>
     <string name="event_sync_date_filter_all_time">전체 기간</string>
     <string name="web_bookmark_title_label">제목</string>
-    <string name="web_bookmark_title_placeholder">북마크 제목</string>
     <string name="web_bookmark_description_label">설명</string>
-    <string name="web_bookmark_description_placeholder">간단한 설명</string>
     <string name="web_bookmark_tags_label">태그 (쉼표로 구분)</string>
     <string name="web_bookmark_save">저장</string>
     <string name="web_bookmark_delete">삭제</string>
@@ -1623,13 +1588,10 @@
     <string name="goal_closed">이 목표가 마감되었습니다</string>
     <string name="fundraiser_ends">%1$s 종료</string>
     <string name="fundraiser_onchain_donation">온체인 기부</string>
-    <string name="goal_amount_label">목표 금액 (sats)</string>
     <string name="goal_description_label">목표 설명</string>
     <string name="goal_description_placeholder">무엇을 위해 모금하시나요?</string>
     <string name="goal_summary_label">짧은 요약</string>
     <string name="goal_summary_placeholder">미리보기에 표시되는 간단한 설명</string>
-    <string name="goal_image_label">이미지 URL (선택사항)</string>
-    <string name="goal_website_label">웹사이트 URL (선택사항)</string>
     <string name="goal_set_deadline">마감일 설정</string>
     <string name="request_to_vanish_description">선택한 날짜까지의 모든 데이터를 relay에서 영구적으로 삭제하도록 요청합니다. 이 작업은 NIP-62를 기반으로 하며 일부 관할권에서는 법적 효력이 있습니다.</string>
     <string name="vanish_target_relay">대상 Relay</string>
@@ -1727,12 +1689,10 @@
     <string name="emoji_pack_management_title">Emoji 목록에 추가</string>
     <string name="add_to_emoji_list">내 emoji 목록에 추가</string>
     <string name="remove_from_emoji_list">내 emoji 목록에서 제거</string>
-    <string name="emoji_shortcode_label">단축 코드 (예: :smile:)</string>
     <string name="emoji_shortcode_invalid">영문자, 숫자, 하이픈, 밑줄만 허용됩니다</string>
     <string name="emoji_url_label">이미지 URL</string>
     <string name="emoji_pack_address_label">팩 주소 (선택사항)</string>
     <string name="emoji_pack_name_label">팩 이름</string>
-    <string name="emoji_pack_description_label">설명 (선택사항)</string>
     <string name="emoji_pack_image_label">커버 이미지 URL (선택사항)</string>
     <string name="emoji_pack_upload_image_cta">커버 이미지 업로드</string>
     <string name="emoji_pack_upload_image_hint">이 emoji 팩을 나타낼 정사각형 이미지를 선택하세요.</string>
@@ -1773,8 +1733,6 @@
     <string name="marmot_no_invitations_desc">누군가 그룹에 추가하면 답장할 때까지 여기에 표시됩니다.</string>
     <string name="marmot_no_messages_yet">아직 메시지 없음</string>
     <string name="marmot_group_name">그룹 이름</string>
-    <string name="marmot_group_name_placeholder">그룹 이름 입력</string>
-    <string name="marmot_group_description_placeholder">그룹 설명 입력 (선택사항)</string>
     <string name="marmot_edit_info_footer">변경 사항은 MLS를 통해 그룹에 커밋되고 모든 멤버에게 전파됩니다.</string>
     <!-- Marmot kind:1210 group system rows. Rendered as centered captions in the
          conversation, from the row's structured fields. %1$s is the member who
@@ -1790,7 +1748,6 @@
     <string name="marmot_leave_group_confirm">"%1$s"을(를) 나가시겠습니까? 이 그룹에서 더 이상 메시지를 받을 수 없습니다.</string>
     <string name="marmot_keypackage_required">추가하려면 KeyPackage (kind:30443)를 게시했어야 합니다.</string>
     <string name="marmot_add_to_group">그룹에 추가</string>
-    <string name="marmot_add_member">멤버 추가</string>
     <string name="marmot_add_member_action">멤버 추가</string>
     <string name="marmot_add_member_placeholder">이름, npub, 또는 NIP-05</string>
     <string name="marmot_member_suffix_you"> (나)</string>
@@ -1889,7 +1846,6 @@
     <string name="blocked_section_explainer">Amethyst는 이 relay에 절대 연결하지 않습니다.</string>
     <string name="blocked_users">차단된 사용자</string>
     <string name="bookmark_list_creation_screen_title">새 북마크 목록</string>
-    <string name="bookmark_list_edit_sub_title">북마크 목록 메타데이터</string>
     <string name="bookmark_list_explainer">북마크 목록의 메타데이터는 Nostr의 누구나 볼 수 있습니다. 비공개 항목만 암호화됩니다.</string>
     <string name="bookmarks">북마크</string>
     <string name="boost">부스트</string>
@@ -2168,7 +2124,6 @@
     <string name="follow_pack_creation_dialog_title">새 팔로우 팩</string>
     <string name="follow_pack_edit_list_metadata">Follow Pack 편집</string>
     <string name="follow_pack_explainer">Follow pack 메타데이터는 Nostr의 누구나 볼 수 있으며, 새 사용자를 위한 시작 키트로 많은 웹사이트에 자주 게시됩니다.</string>
-    <string name="follow_pack_title">Follow Pack 메타데이터</string>
     <string name="follow_packs">팔로우 팩</string>
     <string name="follow_set_creation_dialog_title">새 팔로우 목록</string>
     <string name="follow_set_edit_list_metadata">목록 편집</string>
@@ -2498,7 +2453,6 @@
     <string name="nest_presence_raised_hand">손을 들었습니다</string>
     <string name="nest_presence_speaking">발언 중입니다</string>
     <string name="nest_raise_hand">손 들기</string>
-    <string name="nests_servers_my_explainer">다른 클라이언트가 설정을 읽을 수 있도록 kind-10112 교체 가능 이벤트로 저장됩니다.</string>
     <string name="nests_servers_my_section">내 서버</string>
     <string name="nests_servers_recommended_explainer">한 번의 탭으로 목록에 추가할 수 있는 기본 제안입니다.</string>
     <string name="nests_servers_recommended_section">추천 서버</string>
@@ -2608,7 +2562,6 @@
     <string name="payment_targets_section_explainer">다양한 네트워크(예: bitcoin, lightning, ethereum)의 결제 주소를 추가하세요.</string>
     <string name="pdf_saved_to_the_gallery">Downloads/Amethyst에 PDF가 저장되었습니다</string>
     <string name="people_list_explainer">팔로우 목록 메타데이터는 Nostr의 누구나 볼 수 있습니다. 비공개 멤버만 암호화됩니다.</string>
-    <string name="people_list_title">팔로우 목록 메타데이터</string>
     <string name="pictures">사진</string>
     <string name="pin_conversation">상단에 고정</string>
     <string name="pin_to_profile">프로필에 고정</string>
@@ -2656,7 +2609,6 @@
     <string name="public_chat_explainer">공개 채팅은 Nostr의 모든 사람에게 공개되며 누구나 참여할 수 있습니다. 특정 주제에 관한 열린 커뮤니티에 적합합니다. relay에서 게시물을 삭제하여 관리할 수 있습니다</string>
     <string name="public_chat_relays_explainer">이 그룹을 호스팅하는 relay를 1~3개 입력하세요. Nostr 클라이언트는 이 설정을 통해 메시지를 다운로드하고 전송할 위치를 파악합니다.</string>
     <string name="public_chat_relays_title">relay</string>
-    <string name="public_chat_title">공개 채팅 메타데이터</string>
     <string name="public_chats">공개 채팅</string>
     <string name="public_home_section">공개 Outbox/홈 Relay</string>
     <string name="public_home_section_explainer">이 relay 유형은 모든 콘텐츠를 저장합니다. Amethyst는 여기에 게시물을 전송하고 다른 사람들은 이 relay를 통해 콘텐츠를 찾습니다. 1~3개의 relay를 입력하세요. 개인 relay, 유료 relay 또는 공개 relay일 수 있습니다.</string>
@@ -2680,7 +2632,6 @@
     <string name="record_a_message_description">길게 눌러 메시지를 녹음하세요</string>
     <string name="relay_chat">relay 채팅</string>
     <string name="relay_chat_explainer">relay 채팅은 홈 relay가 관리하는 채팅 그룹입니다. Nostr의 모든 사람에게 공개되며 누구나 참여할 수 있습니다. 특정 주제에 관한 열린 커뮤니티에 적합합니다. 일부 그룹은 임시적이라 채팅 메시지가 시간이 지나면 사라집니다</string>
-    <string name="relay_chat_title">relay 채팅</string>
     <string name="relay_management_tab_events">이벤트</string>
     <string name="relay_management_tab_ips">IP</string>
     <string name="relay_management_tab_kinds">종류</string>
@@ -4117,6 +4068,44 @@
     <plurals name="slash_commands_count">
         <item quantity="other">명령어 %1$d개</item>
     </plurals>
+    <string name="form_more_info">자세한 정보</string>
+    <string name="form_show_secret">표시</string>
+    <string name="form_hide_secret">숨기기</string>
+    <string name="new_user_metadata_section_links">링크</string>
+    <string name="new_user_metadata_section_payments">결제</string>
+    <string name="payment_target_network">네트워크</string>
+    <string name="cashu_settings_restore_subtitle_short">기기를 잃어버린 경우 등에 mint가 아직 보관 중인 시드의 ecash를 돌려달라고 요청합니다.</string>
+    <string name="cashu_settings_stop_nutzaps_subtitle_short">다른 사람이 더 이상 nutzap을 보낼 수 없습니다. 잔액은 유지됩니다.</string>
+    <string name="cashu_settings_recreate_key_subtitle_short">거의 필요하지 않습니다. 이전 키로 보낸 미수령 nutzap은 사라집니다.</string>
+    <string name="cashu_settings_import_key_subtitle_short">백업의 키를 사용합니다. 이전 키에 잠긴 nutzap은 더 이상 받을 수 없습니다.</string>
+    <string name="zap_amounts_subtitle">zap을 탭하면 표시됩니다. 매번 금액을 입력하려면 비워 두세요.</string>
+    <string name="zap_payto_subtitle">Venmo나 Monero 같은 앱을 엽니다. relay에는 아무것도 게시되지 않습니다.</string>
+    <string name="zapraiser_target">목표</string>
+    <string name="zapraiser_helper">지원하는 앱은 목표까지의 진행률 막대를 표시합니다.</string>
+    <string name="add_sensitive_content_helper">독자에게 먼저 경고가 표시됩니다. NSFW 또는 불쾌한 콘텐츠용입니다.</string>
+    <string name="form_optional">선택 사항</string>
+    <string name="emoji_shortcode">단축 코드</string>
+    <string name="new_community_rules_kinds_edit_hint">허용할 kind를 선택하세요. 선택한 kind의 연필을 탭하면 크기나 일일 게시물 제한을 설정할 수 있습니다.</string>
+    <string name="podcast_section_about">소개</string>
+    <string name="podcast_section_links">링크</string>
+    <string name="podcast_show_type_episodic_hint">최신 에피소드 먼저</string>
+    <string name="podcast_show_type_serial_hint">오래된 것부터 순서대로 재생</string>
+    <string name="media_duration_label">재생 시간</string>
+    <string name="media_seconds_suffix">초</string>
+    <string name="drss_show_field_tags_short">태그</string>
+    <string name="drss_show_comma_helper">쉼표로 구분</string>
+    <string name="drss_show_field_retention_short">에피소드 보관 기간</string>
+    <string name="nest_create_field_cover">표지 이미지</string>
+    <string name="nest_create_section_server">서버</string>
+    <string name="buzz_attest_issue_title">증명 발급</string>
+    <string name="buzz_attest_agent_placeholder">이름, npub 또는 hex</string>
+    <string name="buzz_attest_conditions_title">조건</string>
+    <string name="buzz_attest_conditions_subtitle">선택 사항. 제한 없는 증명이면 비워 두세요.</string>
+    <string name="ots_settings_badge_auto">자동</string>
+    <string name="ots_settings_badge_auto_tor">자동 (TOR)</string>
+    <string name="ots_settings_url_invalid">http:// 또는 https://로 시작해야 합니다</string>
+    <string name="ots_settings_default_explorer_info">기본적으로 Tor가 켜져 있으면 mempool.space를, 그렇지 않으면 blockstream.info를 사용합니다.</string>
+    <string name="profile_app_recommendations_hint">켠 앱은 프로필에 공개적으로 표시됩니다.</string>
     <string name="new_tor_circuits">새 Tor 회로</string>
     <string name="new_tor_circuits_explainer">새 연결을 새 회로로 보냅니다.</string>
     <string name="new_tor_circuits_success">이제 새 연결은 새 회로를 사용합니다.</string>

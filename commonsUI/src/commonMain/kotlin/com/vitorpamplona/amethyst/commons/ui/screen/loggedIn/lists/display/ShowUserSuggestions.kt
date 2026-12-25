@@ -38,6 +38,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults.cardElevation
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,14 +50,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
@@ -67,7 +66,9 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.in_the_list
 import com.vitorpamplona.amethyst.commons.resources.remove
 import com.vitorpamplona.amethyst.commons.resources.search_and_add_a_user
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldShape
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.formFieldColors
 import com.vitorpamplona.amethyst.commons.ui.note.AboutDisplay
 import com.vitorpamplona.amethyst.commons.ui.note.ClearTextIcon
 import com.vitorpamplona.amethyst.commons.ui.note.ClickableUserPicture
@@ -117,8 +118,10 @@ fun RenderAddUserFieldAndSuggestions(
     var userName by remember(userSuggestions) { mutableStateOf(TextFieldValue(userSuggestions.currentWord.value)) }
     val focusManager = LocalFocusManager.current
 
+    // The form kit's look on a TextFieldValue field: the selection is kept to select-all after a pick.
     OutlinedTextField(
-        label = { Text(text = stringRes(Res.string.search_and_add_a_user)) },
+        placeholder = { Text(text = stringRes(Res.string.search_and_add_a_user)) },
+        leadingIcon = { Icon(MaterialSymbols.Search, contentDescription = null, modifier = Modifier.size(20.dp)) },
         modifier = Modifier.padding(horizontal = Size10dp).fillMaxWidth(),
         value = userName,
         onValueChange = {
@@ -126,6 +129,8 @@ fun RenderAddUserFieldAndSuggestions(
             userSuggestions.processCurrentWord(it.text)
         },
         singleLine = true,
+        shape = FormFieldShape,
+        colors = formFieldColors(),
         trailingIcon = {
             IconButton(
                 onClick = {
@@ -255,18 +260,16 @@ private fun RowScope.HasUserTag(
         Spacer(StdHorzSpacer)
         Text(
             text = stringRes(id = Res.string.in_the_list),
-            color = Color.White,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier =
-                remember {
-                    Modifier
-                        .clip(SmallBorder)
-                        .background(Color.Black)
-                        .padding(horizontal = 5.dp)
-                },
+                Modifier
+                    .clip(SmallBorder)
+                    .background(MaterialTheme.colorScheme.primaryContainer)
+                    .padding(horizontal = 6.dp, vertical = 1.dp),
         )
         Spacer(Modifier.weight(1f))
         IconButton(

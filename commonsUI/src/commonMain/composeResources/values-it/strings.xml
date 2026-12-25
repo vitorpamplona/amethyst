@@ -120,7 +120,6 @@
     <string name="clink_offer_amount_range">Intervallo consentito: %1$s–%2$s sats</string>
     <string name="clink_offer_label">Offerta CLINK (noffer)</string>
     <string name="clink_budget_title">Budget di spesa</string>
-    <string name="clink_budget_amount_sats">Importo (sats)</string>
     <string name="clink_budget_request">Richiedi</string>
     <string name="clink_budget_approved">Budget approvato</string>
     <string name="clink_debit_pay_only">Solo pagamento</string>
@@ -173,19 +172,14 @@
     <string name="channel_name">Nome canale</string>
     <string name="my_awesome_group">Il mio fantastico gruppo</string>
     <string name="picture_url">Url foto</string>
-    <string name="optional_picture_url">URL immagine (opzionale)</string>
     <string name="about_us">Su di noi…</string>
     <string name="search_and_add_a_user">Cerca e aggiungi utente</string>
     <string name="add_a_relay">Aggiungi un Relay</string>
-    <string name="my_name">Il mio nome @tag</string>
     <string name="display_name">Nome Visualizzato</string>
-    <string name="my_display_name">Il mio nome visualizzato</string>
     <string name="welcome">Benvenuto, Ostrich!</string>
     <string name="username">Nome utente</string>
     <string name="about_me">Su di me</string>
     <string name="avatar_url">Immagine del profilo URL</string>
-    <string name="banner_url">Copertina URL</string>
-    <string name="website_url">Sito web URL</string>
     <string name="pronouns">Pronomi</string>
     <string name="stale_relay_hint_label">I relay di origine potrebbero essere obsoleti</string>
     <string name="stale_relay_hint_icon_description">Avviso relay obsoleto</string>
@@ -341,7 +335,6 @@
     <string name="new_community_relay_marker_requests">Richieste</string>
     <string name="new_community_relay_marker_approvals">Approvazioni</string>
     <string name="new_community_rules_hint">Pubblica un documento di regole leggibile dalla macchina (NIP-9B) insieme alla comunità. I client che lo supportano bloccano i post non conformi prima dell'invio.</string>
-    <string name="new_community_rules_kinds_hint">Tocca per consentire un tipo. Tieni premuto un tipo per impostare limiti di dimensione o di post giornalieri per evento.</string>
     <string name="new_community_rules_kind_custom_label">Tipo personalizzato</string>
     <string name="new_community_rules_kind_add">Aggiungi tipo</string>
     <string name="new_community_rules_limits_title">Limiti per il tipo %1$d</string>
@@ -361,13 +354,11 @@
     <string name="reject_badge">Rifiuta</string>
     <string name="unaccept_badge">Rimuovi dal profilo</string>
     <string name="badge_name_label">Nome</string>
-    <string name="badge_name_placeholder">Nome leggibile del badge</string>
     <string name="badge_description_label">Descrizione</string>
     <string name="badge_description_placeholder">Perché viene assegnato questo badge?</string>
     <string name="badge_upload_image_cta">Carica un'immagine</string>
     <string name="badge_upload_image_hint">Scegli un'immagine quadrata come faccia del tuo badge.</string>
     <string name="award_badge_loading">Caricamento badge…</string>
-    <string name="award_badge_search_label">Cerca utenti</string>
     <string name="award_badge_search_placeholder">Nome, npub o NIP-05</string>
     <string name="award_badge_remove_recipient">Rimuovi</string>
     <string name="badge_untitled">Badge senza titolo</string>
@@ -379,7 +370,6 @@
     <string name="profile_apps_header_empty">App</string>
     <string name="profile_apps_empty_hint">Consiglia le app Nostr che usi in modo che gli altri possano scoprirle.</string>
     <string name="profile_app_recommendations_title">App consigliate</string>
-    <string name="profile_app_recommendations_description">Scegli quali app Nostr consigli pubblicamente. I consigli appaiono sul tuo profilo e aiutano gli altri a scoprire app per contenuti che questo client non può aprire.</string>
     <string name="profile_app_recommendations_empty">Nessuna app trovata ancora. Le app appariranno qui man mano che vengono scoperte sui tuoi relay.</string>
     <string name="profile_app_recommendations_search">Cerca app per nome</string>
     <string name="profile_app_recommendations_search_empty">Nessuna app corrisponde alla tua ricerca.</string>
@@ -528,7 +518,6 @@
     <string name="nest_create_field_service_hint">Auth sidecar — predefinito: nostrnests.com</string>
     <string name="nest_create_field_endpoint">Endpoint relay MoQ</string>
     <string name="nest_create_field_endpoint_hint">URL WebTransport — di solito lo stesso host</string>
-    <string name="nest_create_field_image">URL immagine di copertina (opzionale)</string>
     <string name="nest_create_cancel">Annulla</string>
     <string name="nest_create_submit">Avvia spazio</string>
     <string name="nest_create_schedule_toggle">Programma per dopo</string>
@@ -549,7 +538,6 @@
     <string name="music_track_artist_label">Artista</string>
     <string name="music_track_artist_placeholder">Nome artista</string>
     <string name="music_track_album_label">Album (opzionale)</string>
-    <string name="music_track_duration_label">Durata in secondi (opzionale)</string>
     <string name="music_track_description_label">Testo o crediti (opzionale)</string>
     <string name="music_track_delete">Elimina questa traccia</string>
     <string name="music_track_delete_confirm">Pubblicare una cancellazione NIP-09 per questa traccia musicale?</string>
@@ -618,7 +606,6 @@
     <string name="private_bookmark_add_action_label">Aggiungi come segnalibro privato</string>
     <string name="bookmark_remove_action_label">Rimuovi dalla lista segnalibro</string>
     <string name="quick_zap_amounts">Importi zap rapidi</string>
-    <string name="quick_zap_amounts_explainer">Mostrati quando si preme il pulsante zap. Ogni importo può essere pagato da qualsiasi rete supportata dal destinatario — Lightning, Cashu, o on-chain (on-chain solo per importi maggiori). Tocca un importo per rimuoverlo. Se lo lasci vuoto, si aprirà la finestra per inserire un importo ogni volta.</string>
     <string name="send_onchain_instead">Invia on-chain invece</string>
     <string name="reload_mint_title">Ricarica mint</string>
     <string name="reload_mint_topup_label">Importo di ricarica</string>
@@ -656,7 +643,6 @@
     <string name="ai_suggested_alt_text_hint">Suggerito dall'IA, modificami</string>
     <string name="ai_suggested_alt_text_dismiss">Ignora suggerimento IA</string>
     <string name="zap_type">Tipo di Zap</string>
-    <string name="zap_type_explainer">Tipo di Zap per tutte le opzioni</string>
     <string name="zap_type_public">Pubblico</string>
     <string name="zap_type_public_explainer">Tutti possono vedere la transazione e il messaggio</string>
     <string name="zap_type_private">Privato</string>
@@ -677,7 +663,6 @@
     <string name="delete_media_server">Elimina server media</string>
     <string name="payment_targets_explainer">Pubblica i tuoi indirizzi di pagamento così altri possono inviarti fondi direttamente.</string>
     <string name="no_payment_targets_message">Nessun destinatario di pagamento impostato. Aggiungine uno qui sotto ↓</string>
-    <string name="payment_target_type">Tipo di rete (es. bitcoin)</string>
     <string name="payment_target_authority">Indirizzo</string>
     <string name="delete_payment_target">Elimina destinatario di pagamento</string>
     <string name="uploading_state_ready">Non avviato</string>
@@ -704,9 +689,6 @@
     <string name="follow_set_man_dialog_title2">Le tue liste e %1$s</string>
     <string name="follow_set_copy_dialog_title">Copia/Clona lista di seguiti</string>
     <string name="follow_set_desc_modify_label">Modifica descrizione</string>
-    <string name="follow_set_empty_desc_label">Questa lista non ha una descrizione</string>
-    <string name="follow_set_current_desc_label">Descrizione attuale:</string>
-    <string name="follow_set_copy_indicator_description">Imposta un nuovo nome/descrizione per la lista clonata qui sotto.</string>
     <string name="follow_set_creation_name_label">Nome della lista</string>
     <string name="follow_set_copy_name_label">Nuovo nome della lista</string>
     <string name="follow_set_creation_desc_label">Descrizione della lista (opzionale)</string>
@@ -714,9 +696,6 @@
     <string name="follow_set_creation_action_btn_label">Crea lista</string>
     <string name="follow_set_copy_action_btn_label">Copia/Clona lista</string>
     <string name="follow_set_rename_btn_label">Rinomina lista</string>
-    <string name="follow_set_desc_modify_btn_label">Modifica</string>
-    <string name="follow_set_rename_dialog_indicator_first_part">Stai rinominando da </string>
-    <string name="follow_set_rename_dialog_indicator_second_part"> a..</string>
     <string name="invalid_port_number">Numero della porta non valido</string>
     <string name="call_calling">Chiamata in corso…</string>
     <string name="call_connecting">Connessione in corso…</string>
@@ -886,7 +865,6 @@
     <string name="music_playlist_remove_track">Rimuovi traccia dalla playlist</string>
     <string name="loading_location">Caricamento posizione</string>
     <string name="lack_location_permissions">Nessun permesso di localizzazione</string>
-    <string name="add_sensitive_content_explainer">Aggiunge un avviso di contenuto sensibile prima di mostrare il tuo contenuto. Questo è ideale per qualsiasi contenuto NSFW o che alcune persone potrebbero trovare offensivo o disturbante</string>
     <string name="add_sensitive_content_description_placeholder">Motivo (opzionale)</string>
     <string name="messages_create_public_private_chat_description">Nuovo gruppo pubblico o privato</string>
     <string name="messages_new_message_to">A</string>
@@ -969,7 +947,6 @@
     <string name="wallet_pay">Paga</string>
     <string name="wallet_payment_success">Pagamento riuscito</string>
     <string name="wallet_payment_sending">Invio pagamento…</string>
-    <string name="wallet_amount_sats">Importo (sats)</string>
     <string name="wallet_description">Descrizione (opzionale)</string>
     <string name="wallet_create_invoice">Crea fattura</string>
     <string name="wallet_creating_invoice">Creazione fattura…</string>
@@ -1010,7 +987,6 @@
     <string name="cashu_action_send_ln">Invia LN</string>
     <string name="cashu_action_send_token">Invia token</string>
     <string name="cashu_action_redeem">Riscatta</string>
-    <string name="cashu_amount_sats">Importo (sats)</string>
     <string name="cashu_pick_mint">Scegli un mint</string>
     <string name="cashu_memo_optional">Memo (opzionale)</string>
     <string name="cashu_invoice_bolt11">Fattura Lightning (bolt11)</string>
@@ -1055,23 +1031,19 @@
     <string name="cashu_settings_delete_confirm_title">Revocare la raccomandazione?</string>
     <string name="cashu_settings_add_recommendation">Raccomanda un mint</string>
     <string name="cashu_settings_restore_title">Recupera dal seed</string>
-    <string name="cashu_settings_restore_subtitle">Ri-deriva ogni segreto passato e chiede a ciascun mint di restituire eventuali firme cieche ancora archiviate. Utile dopo la perdita di un dispositivo o l'eliminazione di eventi da un relay non affidabile.</string>
     <string name="cashu_settings_restore_running">Scansione mint in corso…</string>
     <string name="cashu_settings_restore_nothing_found">Nessuna prova recuperabile trovata.</string>
     <string name="cashu_settings_restore_failed">Impossibile verificare %1$s: %2$s</string>
     <string name="cashu_settings_restore_unreachable">il mint non è raggiungibile. Controlla la connessione e riprova.</string>
     <string name="cashu_settings_restore_no_seed">il backup del portafoglio sta ancora caricando, quindi non c'è alcun seed con cui eseguire la scansione. Riprova tra poco.</string>
     <string name="cashu_settings_stop_nutzaps">Smetti di ricevere nutzap</string>
-    <string name="cashu_settings_stop_nutzaps_subtitle">Ritira il tuo kind:10019 in modo che altri non possano più inviarti nutzap. Il tuo portafoglio e il saldo rimangono invariati.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">Smettere di ricevere nutzap?</string>
     <string name="cashu_settings_stop_nutzaps_confirm_body">Sostituiremo il tuo evento nutzap-info con uno vuoto e ne richiederemo l'eliminazione. Le persone non potranno più inviarti nutzap. Puoi riattivarlo modificando il tuo portafoglio. Il tuo saldo non viene modificato.</string>
     <string name="cashu_settings_recreate_key">Ricrea chiave nutzap</string>
-    <string name="cashu_settings_recreate_key_subtitle">Genera una nuova chiave per ricevere nutzap. Raramente necessario — solitamente solo se la tua chiave attuale è stata esposta. I nutzap già inviati alla tua vecchia chiave ma non ancora riscattati andranno persi.</string>
     <string name="cashu_settings_recreate_key_confirm_title">Ricreare la chiave nutzap?</string>
     <string name="cashu_settings_recreate_key_confirm_body">Verrà generata e pubblicata una nuova chiave P2PK nel tuo kind:10019 e kind:17375, mantenendo i tuoi mint attuali. I mittenti inizieranno a bloccare i nutzap sulla nuova chiave. Tutti i nutzap già inviati alla tua vecchia chiave che non hai ancora riscattato diventeranno irrecuperabili. Questo è raramente necessario.</string>
     <string name="cashu_settings_recreate_key_action">Ricrea chiave</string>
     <string name="cashu_settings_import_key">Importa chiave nutzap</string>
-    <string name="cashu_settings_import_key_subtitle">Sostituisci la tua chiave nutzap con una che incolli — ad es. per ripristinare un portafoglio da un backup. Raramente necessario. I nutzap bloccati sulla tua vecchia chiave non saranno più riscattabili.</string>
     <string name="cashu_settings_import_key_confirm_title">Importare la chiave nutzap?</string>
     <string name="cashu_settings_import_key_confirm_body">Incolla la chiave privata P2PK (hex) da usare per ricevere nutzap. Il tuo kind:10019 e kind:17375 verranno ripubblicati con essa, mantenendo i tuoi mint attuali. I nutzap bloccati sulla tua chiave attuale non saranno più riscattabili a meno che la chiave non corrisponda. Questo è raramente necessario.</string>
     <string name="cashu_settings_import_key_field">Chiave privata P2PK (hex)</string>
@@ -1114,7 +1086,6 @@
     <string name="onchain_send_close">Chiudi</string>
     <string name="onchain_send_to">A</string>
     <string name="onchain_send_post_author">Autore del post</string>
-    <string name="onchain_send_recipient">Destinatario</string>
     <string name="onchain_send_recipient_placeholder">nome, NIP-05, npub o indirizzo Bitcoin</string>
     <string name="onchain_send_change_recipient">Cambia destinatario</string>
     <string name="onchain_send_amount">Importo</string>
@@ -1156,7 +1127,6 @@
     <string name="calendar_event_all_day">Evento tutto il giorno</string>
     <string name="calendar_event_start">Inizio</string>
     <string name="calendar_event_end">Fine</string>
-    <string name="calendar_event_hashtags">Hashtag (separati da virgola)</string>
     <string name="calendar_event_pick_date">Scegli data</string>
     <string name="calendar_event_pick_time">Scegli orario</string>
     <string name="calendar_event_invalid">Titolo e inizio sono obbligatori.</string>
@@ -1427,8 +1397,6 @@
     <string name="contact_list_screen_title">Lista dei seguiti</string>
     <string name="contact_list_screen_title_with_count">Lista dei seguiti (%1$d)</string>
     <string name="follow_pack_creation_name_label">Nome del pack</string>
-    <string name="follow_pack_copy_name_label">Nuovo nome del pack</string>
-    <string name="follow_pack_creation_desc_label">Descrizione del pack</string>
     <string name="follow_set_broadcast">Trasmetti lista</string>
     <string name="follow_pack_broadcast">Trasmetti pack</string>
     <string name="follow_set_delete">Elimina lista</string>
@@ -1475,7 +1443,6 @@
     <string name="start_with_a_great_feed_by_following_the_same_people_as_someone_you_trust">Inizia con un ottimo feed seguendo le stesse persone di qualcuno di cui ti fidi.</string>
     <string name="import_follow_list">Importa lista di follow</string>
     <string name="select_users_to_follow">Seleziona utenti da seguire</string>
-    <string name="profile_to_import_from">Profilo da cui importare</string>
     <string name="name_search_npub1_alice_example_com">cerca, npub1…, alice@example.com</string>
     <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">Supporta npub, nprofile, NIP-05, hex e Namecoin (.bit)</string>
     <string name="tip">Suggerimento</string>
@@ -1619,9 +1586,7 @@
     <string name="event_sync_date_filter_now">Ora</string>
     <string name="event_sync_date_filter_all_time">Sempre</string>
     <string name="web_bookmark_title_label">Titolo</string>
-    <string name="web_bookmark_title_placeholder">Titolo del segnalibro</string>
     <string name="web_bookmark_description_label">Descrizione</string>
-    <string name="web_bookmark_description_placeholder">Una breve descrizione</string>
     <string name="web_bookmark_tags_label">Tag (separati da virgola)</string>
     <string name="web_bookmark_save">Salva</string>
     <string name="web_bookmark_delete">Elimina</string>
@@ -1630,13 +1595,10 @@
     <string name="goal_closed">Questo obiettivo è chiuso</string>
     <string name="fundraiser_ends">Termina il %1$s</string>
     <string name="fundraiser_onchain_donation">Donazione on-chain</string>
-    <string name="goal_amount_label">Importo obiettivo (sats)</string>
     <string name="goal_description_label">Descrivi il tuo obiettivo</string>
     <string name="goal_description_placeholder">Per cosa stai raccogliendo fondi?</string>
     <string name="goal_summary_label">Breve riassunto</string>
     <string name="goal_summary_placeholder">Breve descrizione mostrata nelle anteprime</string>
-    <string name="goal_image_label">URL immagine (opzionale)</string>
-    <string name="goal_website_label">URL sito web (opzionale)</string>
     <string name="goal_set_deadline">Imposta una scadenza</string>
     <string name="request_to_vanish_description">Richiedi ai relay di eliminare definitivamente tutti i tuoi dati fino alla data selezionata. Questa azione è basata su NIP-62 ed è legalmente vincolante in alcune giurisdizioni.</string>
     <string name="vanish_target_relay">Relay di Destinazione</string>
@@ -1737,12 +1699,10 @@
     <string name="emoji_pack_management_title">Aggiungi alla Lista Emoji</string>
     <string name="add_to_emoji_list">Aggiungi alla mia lista emoji</string>
     <string name="remove_from_emoji_list">Rimuovi dalla mia lista emoji</string>
-    <string name="emoji_shortcode_label">Shortcode (es. :smile:)</string>
     <string name="emoji_shortcode_invalid">Solo lettere, numeri, trattini e trattini bassi</string>
     <string name="emoji_url_label">URL immagine</string>
     <string name="emoji_pack_address_label">Indirizzo del pacchetto (opzionale)</string>
     <string name="emoji_pack_name_label">Nome del pacchetto</string>
-    <string name="emoji_pack_description_label">Descrizione (opzionale)</string>
     <string name="emoji_pack_image_label">URL immagine di copertina (opzionale)</string>
     <string name="emoji_pack_upload_image_cta">Carica un'immagine di copertina</string>
     <string name="emoji_pack_upload_image_hint">Scegli un'immagine quadrata per rappresentare questo pacchetto emoji.</string>
@@ -1784,8 +1744,6 @@
     <string name="marmot_no_invitations_desc">Quando qualcuno ti aggiunge a un gruppo apparirà qui finché non risponderai.</string>
     <string name="marmot_no_messages_yet">Nessun messaggio ancora</string>
     <string name="marmot_group_name">Nome del gruppo</string>
-    <string name="marmot_group_name_placeholder">Inserisci il nome del gruppo</string>
-    <string name="marmot_group_description_placeholder">Inserisci la descrizione del gruppo (opzionale)</string>
     <string name="marmot_edit_info_footer">Le modifiche saranno inviate al gruppo tramite MLS e propagate a tutti i membri.</string>
     <!-- Marmot kind:1210 group system rows. Rendered as centered captions in the
          conversation, from the row's structured fields. %1$s is the member who
@@ -1801,7 +1759,6 @@
     <string name="marmot_leave_group_confirm">Sei sicuro di voler lasciare "%1$s"? Non riceverai più messaggi da questo gruppo.</string>
     <string name="marmot_keypackage_required">L'utente deve aver pubblicato un KeyPackage (kind:30443) per essere aggiunto.</string>
     <string name="marmot_add_to_group">Aggiungi al gruppo</string>
-    <string name="marmot_add_member">Aggiungi membro</string>
     <string name="marmot_add_member_action">Aggiungi membro</string>
     <string name="marmot_add_member_placeholder">Nome, npub o NIP-05</string>
     <string name="marmot_member_suffix_you"> (tu)</string>
@@ -1901,7 +1858,6 @@
     <string name="blocked_section_explainer">Amethyst non si connetterà mai a questi relay</string>
     <string name="blocked_users">Utenti bloccati</string>
     <string name="bookmark_list_creation_screen_title">Nuova lista segnalibro</string>
-    <string name="bookmark_list_edit_sub_title">Metadati lista segnalibro</string>
     <string name="bookmark_list_explainer">I metadati delle liste segnalibro sono visibili a tutti su Nostr. Solo i tuoi membri privati sono cifrati.</string>
     <string name="bookmarks">Segnalibri</string>
     <string name="boost">Condividi</string>
@@ -2180,7 +2136,6 @@
     <string name="follow_pack_creation_dialog_title">Nuovo pacchetto di seguiti</string>
     <string name="follow_pack_edit_list_metadata">Modifica Follow Pack</string>
     <string name="follow_pack_explainer">I metadati del Follow Pack possono essere visti da chiunque su Nostr e vengono spesso pubblicati su molti siti web come kit di avvio per i nuovi utenti.</string>
-    <string name="follow_pack_title">Metadati Follow Pack</string>
     <string name="follow_set_creation_dialog_title">Nuova lista di seguiti</string>
     <string name="follow_set_edit_list_metadata">Modifica lista</string>
     <string name="gallery_style">Stile galleria del profilo</string>
@@ -2517,7 +2472,6 @@
     <string name="nest_presence_raised_hand">ha alzato la mano</string>
     <string name="nest_presence_speaking">sta parlando</string>
     <string name="nest_raise_hand">Alza la mano</string>
-    <string name="nests_servers_my_explainer">Salvato come evento kind-10112 sostituibile così altri client possono leggere le tue preferenze.</string>
     <string name="nests_servers_my_section">I tuoi server</string>
     <string name="nests_servers_recommended_explainer">Suggerimenti integrati che puoi aggiungere alla tua lista con un tocco.</string>
     <string name="nests_servers_recommended_section">Server consigliati</string>
@@ -2631,7 +2585,6 @@
     <string name="payment_targets_section_explainer">Aggiungi indirizzi di pagamento per reti diverse (es. bitcoin, lightning, ethereum).</string>
     <string name="pdf_saved_to_the_gallery">PDF salvato in Download/Amethyst</string>
     <string name="people_list_explainer">I metadati delle liste dei seguiti possono essere visti da chiunque su Nostr. Solo i tuoi membri privati sono cifrati.</string>
-    <string name="people_list_title">Metadati lista dei seguiti</string>
     <string name="pictures">Immagini</string>
     <string name="pin_conversation">Fissa in cima</string>
     <string name="pin_to_profile">Fissa al profilo</string>
@@ -2679,7 +2632,6 @@
     <string name="public_chat_explainer">Le chat pubbliche sono visibili a tutti su Nostr e chiunque può parteciparvi. Sono ideali per comunità aperte su argomenti specifici. La moderazione può essere controllata eliminando i post sui relay associati</string>
     <string name="public_chat_relays_explainer">Inserisci tra 1 e 3 relay che ospitano questo gruppo. I client Nostr usano questa impostazione per sapere da dove scaricare i messaggi e dove inviare i tuoi messaggi.</string>
     <string name="public_chat_relays_title">Relay</string>
-    <string name="public_chat_title">Metadati chat pubblica</string>
     <string name="public_chats">Chat pubbliche</string>
     <string name="public_home_section">Relay Outbox/Home pubblici</string>
     <string name="public_home_section_explainer">Questo tipo di relay conserva tutti i tuoi contenuti. Amethyst invierà i tuoi post qui e gli altri useranno questi relay per trovare i tuoi contenuti. Inserisci tra 1 e 3 relay. Possono essere relay personali, a pagamento o pubblici.</string>
@@ -2703,7 +2655,6 @@
     <string name="record_a_message_description">Tieni premuto per registrare un messaggio</string>
     <string name="relay_chat">Chat relay</string>
     <string name="relay_chat_explainer">Le chat relay sono gruppi di chat controllati dal loro relay di riferimento. Sono visibili a tutti su Nostr e chiunque può parteciparvi. Sono ideali per comunità aperte su argomenti specifici. Alcuni di questi gruppi sono effimeri e quindi i messaggi della chat scompaiono nel tempo</string>
-    <string name="relay_chat_title">Chat relay</string>
     <string name="relay_management_tab_events">Eventi</string>
     <string name="relay_management_tab_ips">IP</string>
     <string name="relay_management_tab_pubkeys">Utenti</string>
@@ -4239,6 +4190,44 @@
         <item quantity="one">%1$d comando</item>
         <item quantity="other">%1$d comandi</item>
     </plurals>
+    <string name="form_more_info">Maggiori informazioni</string>
+    <string name="form_show_secret">Mostra</string>
+    <string name="form_hide_secret">Nascondi</string>
+    <string name="new_user_metadata_section_links">Link</string>
+    <string name="new_user_metadata_section_payments">Pagamenti</string>
+    <string name="payment_target_network">Rete</string>
+    <string name="cashu_settings_restore_subtitle_short">Chiedi ai tuoi mint di restituire l'ecash che conservano ancora per il tuo seed, ad es. dopo aver perso un dispositivo.</string>
+    <string name="cashu_settings_stop_nutzaps_subtitle_short">Gli altri non potranno più inviarti nutzap. Il tuo saldo resta.</string>
+    <string name="cashu_settings_recreate_key_subtitle_short">Raramente necessario. I nutzap non riscattati inviati alla vecchia chiave andranno persi.</string>
+    <string name="cashu_settings_import_key_subtitle_short">Usa una chiave da un backup. I nutzap bloccati sulla vecchia chiave non potranno più essere riscattati.</string>
+    <string name="zap_amounts_subtitle">Mostrati quando tocchi zap. Lascia vuoto per digitare un importo ogni volta.</string>
+    <string name="zap_payto_subtitle">Apre app come Venmo o Monero. Nulla viene pubblicato sui relè.</string>
+    <string name="zapraiser_target">Obiettivo</string>
+    <string name="zapraiser_helper">Le app compatibili mostrano una barra di avanzamento verso l'obiettivo.</string>
+    <string name="add_sensitive_content_helper">I lettori vedono prima un avviso. Per contenuti NSFW o inquietanti.</string>
+    <string name="form_optional">Facoltativo</string>
+    <string name="emoji_shortcode">Shortcode</string>
+    <string name="new_community_rules_kinds_edit_hint">Seleziona i tipi da consentire. Tocca la matita su un tipo selezionato per impostare limiti di dimensione o di post giornalieri.</string>
+    <string name="podcast_section_about">Informazioni</string>
+    <string name="podcast_section_links">Link</string>
+    <string name="podcast_show_type_episodic_hint">Prima gli episodi più recenti</string>
+    <string name="podcast_show_type_serial_hint">Riprodotti in ordine, dal più vecchio</string>
+    <string name="media_duration_label">Durata</string>
+    <string name="media_seconds_suffix">s</string>
+    <string name="drss_show_field_tags_short">Tag</string>
+    <string name="drss_show_comma_helper">Separa con virgole</string>
+    <string name="drss_show_field_retention_short">Conserva gli episodi per</string>
+    <string name="nest_create_field_cover">Immagine di copertina</string>
+    <string name="nest_create_section_server">Server</string>
+    <string name="buzz_attest_issue_title">Emetti un'attestazione</string>
+    <string name="buzz_attest_agent_placeholder">Nome, npub o hex</string>
+    <string name="buzz_attest_conditions_title">Condizioni</string>
+    <string name="buzz_attest_conditions_subtitle">Facoltativo. Lascia vuoto per un'attestazione senza restrizioni.</string>
+    <string name="ots_settings_badge_auto">AUTO</string>
+    <string name="ots_settings_badge_auto_tor">AUTO (TOR)</string>
+    <string name="ots_settings_url_invalid">Deve iniziare con http:// o https://</string>
+    <string name="ots_settings_default_explorer_info">Per impostazione predefinita si usa mempool.space quando Tor è attivo, altrimenti blockstream.info.</string>
+    <string name="profile_app_recommendations_hint">Le app che attivi sono mostrate pubblicamente sul tuo profilo.</string>
     <string name="new_tor_circuits">Nuovi circuiti Tor</string>
     <string name="new_tor_circuits_explainer">Fai passare le nuove connessioni su circuiti nuovi.</string>
     <string name="new_tor_circuits_success">Le nuove connessioni ora usano circuiti nuovi.</string>

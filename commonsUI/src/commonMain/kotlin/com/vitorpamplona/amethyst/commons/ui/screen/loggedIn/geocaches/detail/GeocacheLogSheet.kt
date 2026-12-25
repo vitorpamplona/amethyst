@@ -22,12 +22,12 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.geocaches.detail
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -50,8 +50,11 @@ import com.vitorpamplona.amethyst.commons.resources.geocache_log_post
 import com.vitorpamplona.amethyst.commons.resources.geocache_log_type_dnf
 import com.vitorpamplona.amethyst.commons.resources.geocache_log_type_maintenance
 import com.vitorpamplona.amethyst.commons.resources.geocache_log_type_note
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nipCCGeocaching.listing.GeocacheListingEvent
@@ -106,41 +109,46 @@ fun GeocacheLogSheet(
         }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+        // Insets before the scroll, so its viewport ends above the keyboard and a focused field
+        // or the post button never sits under it. imePaddingSafe, not imePadding (see SafeImeInsets).
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .imePaddingSafe()
+                    .keyboardVerticalScroll(rememberScrollState())
+                    .padding(start = 16.dp, end = 16.dp, top = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
+        ) {
             Text(
                 text = stringRes(Res.string.geocache_log_comment_title) + " · " + title,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(horizontal = 4.dp),
             )
 
-            Spacer(Modifier.height(12.dp))
-
-            SpellCheckedOutlinedTextField(
+            FormProseField(
                 value = message,
                 onValueChange = { message = it },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringRes(Res.string.geocache_log_placeholder)) },
+                placeholder = stringRes(Res.string.geocache_log_placeholder),
                 minLines = 3,
             )
 
-            Spacer(Modifier.height(12.dp))
+            Button(
+                enabled = !publishing && message.isNotBlank(),
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    publishing = true
+                    scope.launch {
+                        val template = GeocacheTemplates.log(type.toLogType(), message, listing)
+                        runCatchingCancellable { accountViewModel.account.signAndComputeBroadcast(template) }
+                        publishing = false
+                        onDismiss()
+                    }
+                },
+            ) { Text(stringRes(Res.string.geocache_log_post)) }
 
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                Button(
-                    enabled = !publishing && message.isNotBlank(),
-                    onClick = {
-                        publishing = true
-                        scope.launch {
-                            val template = GeocacheTemplates.log(type.toLogType(), message, listing)
-                            runCatchingCancellable { accountViewModel.account.signAndComputeBroadcast(template) }
-                            publishing = false
-                            onDismiss()
-                        }
-                    },
-                ) { Text(stringRes(Res.string.geocache_log_post)) }
-            }
-
-            Spacer(Modifier.navigationBarsPadding().height(20.dp))
+            Spacer(Modifier.navigationBarsPadding().height(8.dp))
         }
     }
 }

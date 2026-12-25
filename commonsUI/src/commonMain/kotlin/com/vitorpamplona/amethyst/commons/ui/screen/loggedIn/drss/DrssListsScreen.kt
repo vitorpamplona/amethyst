@@ -36,6 +36,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -52,6 +53,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -94,11 +98,19 @@ import com.vitorpamplona.amethyst.commons.resources.drss_set_picture
 import com.vitorpamplona.amethyst.commons.resources.drss_untitled
 import com.vitorpamplona.amethyst.commons.resources.drss_write_list
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.SelectSingleFromGallery
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormControlRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
+import com.vitorpamplona.amethyst.commons.ui.components.FormDividerIconIndent
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormImageTile
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.types.DrssChip
@@ -186,13 +198,16 @@ fun DrssListsScreen(
                     DrssChip(stringRes(Res.string.drss_listen_title), MaterialSymbols.Headphones) { nav.nav(Route.DrssListen) }
                     DrssChip(stringRes(Res.string.drss_open_history), MaterialSymbols.History) { nav.nav(Route.DrssHistory) }
                 }
-                DrssRoleRow(stringRes(Res.string.drss_read_list), read, accountViewModel) {
-                    pickFolder { picked -> accountViewModel.launchSigner { drss.setReadWriteLists(picked, write ?: picked, account) } }
+                FormCard(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    DrssRoleRow(stringRes(Res.string.drss_read_list), read, MaterialSymbols.Headphones, accountViewModel) {
+                        pickFolder { picked -> accountViewModel.launchSigner { drss.setReadWriteLists(picked, write ?: picked, account) } }
+                    }
+                    FormDivider(FormDividerIconIndent)
+                    DrssRoleRow(stringRes(Res.string.drss_write_list), write, MaterialSymbols.Bookmark, accountViewModel) {
+                        pickFolder { picked -> accountViewModel.launchSigner { drss.setReadWriteLists(read ?: picked, picked, account) } }
+                    }
                 }
-                DrssRoleRow(stringRes(Res.string.drss_write_list), write, accountViewModel) {
-                    pickFolder { picked -> accountViewModel.launchSigner { drss.setReadWriteLists(read ?: picked, picked, account) } }
-                }
-                HorizontalDivider()
+                HorizontalDivider(Modifier.padding(top = 8.dp))
             }
             if (entries.isEmpty()) {
                 item { DrssHint(stringRes(Res.string.drss_lists_empty)) }
@@ -301,12 +316,13 @@ fun DrssListsScreen(
         is DrssListsDialog.ConfirmDelete -> {
             AlertDialog(
                 onDismissRequest = { dialog = null },
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                 text = { Text(stringRes(Res.string.drss_delete_confirm)) },
                 confirmButton = {
                     TextButton(onClick = {
                         dialog = null
                         current.onConfirm()
-                    }) { Text(stringRes(Res.string.drss_delete)) }
+                    }) { Text(stringRes(Res.string.drss_delete), color = MaterialTheme.colorScheme.error) }
                 },
                 dismissButton = { TextButton(onClick = { dialog = null }) { Text(stringRes(Res.string.drss_cancel)) } },
             )
@@ -340,27 +356,23 @@ private fun descendants(
     return out
 }
 
+/** Which folder plays a role ([label]): the role over the folder it points at; a tap repicks it. */
 @Composable
 private fun DrssRoleRow(
     label: String,
     folder: Address?,
+    icon: MaterialSymbol,
     accountViewModel: AccountViewModel,
     onPick: () -> Unit,
 ) {
     val note = remember(folder) { folder?.let(LocalCache::getOrCreateAddressableNote) }
     val title = note?.let { observeNoteEvent<Event>(it, accountViewModel).value }?.let(DrssTree::titleOf)
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onPick).padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    FormControlRow(
+        title = label,
+        subtitle = title ?: folder?.dTag ?: stringRes(Res.string.drss_none),
+        icon = icon,
+        modifier = Modifier.clickable(onClick = onPick),
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.grayText)
-            Text(
-                title ?: folder?.dTag ?: stringRes(Res.string.drss_none),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
         Icon(symbol = MaterialSymbols.Edit, contentDescription = null, tint = MaterialTheme.colorScheme.grayText, modifier = Modifier.size(20.dp))
     }
 }
@@ -463,19 +475,20 @@ private fun DrssFolderPicker(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(stringRes(Res.string.drss_pick_folder)) },
         text = {
-            Column(Modifier.keyboardVerticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                folders.forEach { address ->
-                    val note = remember(address) { LocalCache.getOrCreateAddressableNote(address) }
-                    val event by observeNoteEvent<Event>(note, accountViewModel)
-                    Row(
-                        Modifier.fillMaxWidth().clickable { onPicked(address) }.padding(vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(symbol = MaterialSymbols.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(10.dp))
-                        Text(DrssTree.titleOf(event) ?: address.dTag, style = MaterialTheme.typography.bodyLarge)
+            Column(Modifier.keyboardVerticalScroll(rememberScrollState())) {
+                FormCard {
+                    folders.forEachIndexed { index, address ->
+                        val note = remember(address) { LocalCache.getOrCreateAddressableNote(address) }
+                        val event by observeNoteEvent<Event>(note, accountViewModel)
+                        if (index > 0) FormDivider(FormDividerIconIndent)
+                        FormControlRow(
+                            title = DrssTree.titleOf(event) ?: address.dTag,
+                            icon = MaterialSymbols.Folder,
+                            modifier = Modifier.clickable { onPicked(address) },
+                        ) {}
                     }
                 }
             }
@@ -501,31 +514,40 @@ private fun DrssPictureDialog(
     val scope = rememberCoroutineScope()
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(stringRes(Res.string.drss_picture_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (url.isNotBlank()) DrssCover(url.trim(), 96.dp, MaterialSymbols.Image, accountViewModel)
-                SpellCheckedOutlinedTextField(
-                    value = url,
-                    onValueChange = { url = it },
-                    singleLine = true,
-                    placeholder = { Text(stringRes(Res.string.drss_picture_url)) },
-                    leadingIcon = {
-                        SelectSingleFromGallery(
-                            isUploading = isUploading,
-                            tint = MaterialTheme.colorScheme.grayText,
-                            modifier = Modifier.padding(start = 2.dp),
-                        ) { media ->
-                            scope.launch(Dispatchers.IO) {
-                                isUploading = true
-                                val uploaded = uploadToDefaultServer(media, accountViewModel.account, accountViewModel.mediaUploader, accountViewModel.toastManager::toast)
-                                isUploading = false
-                                if (uploaded != null) url = uploaded
+            Column(
+                Modifier.keyboardVerticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
+            ) {
+                if (url.isNotBlank()) {
+                    FormImageTile(maxWidth = 120.dp) {
+                        DrssCover(url.trim(), 96.dp, MaterialSymbols.Image, accountViewModel)
+                    }
+                }
+                LabeledField(Res.string.drss_picture_url) {
+                    FormTextField(
+                        value = url,
+                        onValueChange = { url = it },
+                        placeholder = "https://",
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
+                        leadingContent = {
+                            SelectSingleFromGallery(
+                                isUploading = isUploading,
+                                tint = MaterialTheme.colorScheme.grayText,
+                                modifier = Modifier.padding(start = 2.dp),
+                            ) { media ->
+                                scope.launch(Dispatchers.IO) {
+                                    isUploading = true
+                                    val uploaded = uploadToDefaultServer(media, accountViewModel.account, accountViewModel.mediaUploader, accountViewModel.toastManager::toast)
+                                    isUploading = false
+                                    if (uploaded != null) url = uploaded
+                                }
                             }
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                        },
+                    )
+                }
             }
         },
         confirmButton = {
@@ -533,7 +555,9 @@ private fun DrssPictureDialog(
         },
         dismissButton = {
             Row {
-                if (initial.isNotBlank()) TextButton(onClick = { onDone(null) }) { Text(stringRes(Res.string.drss_remove_picture)) }
+                if (initial.isNotBlank()) {
+                    TextButton(onClick = { onDone(null) }) { Text(stringRes(Res.string.drss_remove_picture), color = MaterialTheme.colorScheme.error) }
+                }
                 TextButton(onClick = onDismiss) { Text(stringRes(Res.string.drss_cancel)) }
             }
         },
@@ -549,9 +573,17 @@ private fun DrssNameDialog(
     var name by remember { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(stringRes(Res.string.drss_folder_name)) },
         text = {
-            SpellCheckedOutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            FormProseField(
+                value = name,
+                onValueChange = { name = it },
+                minLines = 1,
+                maxLines = 1,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                onImeAction = { if (name.isNotBlank()) onDone(name.trim()) },
+            )
         },
         confirmButton = {
             TextButton(onClick = { onDone(name.trim()) }, enabled = name.isNotBlank()) { Text(stringRes(Res.string.drss_save)) }

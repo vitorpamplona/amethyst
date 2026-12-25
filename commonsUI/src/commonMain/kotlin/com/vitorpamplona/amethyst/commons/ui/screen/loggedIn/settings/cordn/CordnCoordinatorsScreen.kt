@@ -25,21 +25,21 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -52,10 +52,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.vitorpamplona.amethyst.commons.cordn.ui.SettingsFormBlock
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
@@ -96,29 +97,33 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_coordinators_server
 import com.vitorpamplona.amethyst.commons.resources.cordn_coordinators_server_claim
 import com.vitorpamplona.amethyst.commons.resources.cordn_coordinators_server_silent
 import com.vitorpamplona.amethyst.commons.resources.cordn_coordinators_title
-import com.vitorpamplona.amethyst.commons.resources.cordn_create_coordinator_pubkey
 import com.vitorpamplona.amethyst.commons.resources.cordn_create_coordinator_relays
 import com.vitorpamplona.amethyst.commons.resources.cordn_group_unavailable
 import com.vitorpamplona.amethyst.commons.resources.cordn_group_unavailable_detail
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_save
 import com.vitorpamplona.amethyst.commons.ui.components.CrossfadeIfEnabled
 import com.vitorpamplona.amethyst.commons.ui.components.EmptyState
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
-import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.timeAgoNoDot
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.cordnGroup.CopyableKeyRow
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsSection
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.cordn.CoordinatorIdentityRow
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.cordn.coordinatorDisplayName
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
+import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.cordn.client.CoordinatorConfig
 import com.vitorpamplona.cordn.client.CoordinatorHealth
@@ -177,56 +182,49 @@ fun CordnCoordinatorsScreen(
 
         val coordinators by runtime.coordinators.collectAsStateWithLifecycle()
 
-        Column(
-            modifier =
-                Modifier
-                    .padding(padding)
-                    .fillMaxSize()
-                    .keyboardVerticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-        ) {
+        FormScreenColumn(Modifier.padding(padding).consumeWindowInsets(padding).imePaddingSafe()) {
             Text(
                 text = stringRes(Res.string.cordn_coordinators_explainer),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.grayText,
             )
 
             // Three sections rather than one column split by rules: what you
             // already use, what is on offer, and the manual escape hatch. The
             // dividers said "something else follows" without saying what.
-            SettingsSection(Res.string.cordn_coordinators_section_yours) {
-                SettingsFormBlock {
-                    coordinators.forEachIndexed { index, config ->
-                        CoordinatorCard(config, runtime, accountViewModel, nav)
-                        // Between coordinators, never after the last: the
-                        // section's own card edge already ends the list.
-                        if (index != coordinators.lastIndex) HorizontalDivider(thickness = DividerThickness)
-                    }
-
-                    if (coordinators.isEmpty()) {
-                        Text(
-                            text = stringRes(Res.string.cordn_coordinators_none),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+            FormSection(Res.string.cordn_coordinators_section_yours) {
+                if (coordinators.isEmpty()) {
+                    Text(
+                        text = stringRes(Res.string.cordn_coordinators_none),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.grayText,
+                    )
+                } else {
+                    FormCard {
+                        Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                            coordinators.forEachIndexed { index, config ->
+                                CoordinatorCard(config, runtime, accountViewModel, nav)
+                                // Between coordinators, never after the last: the
+                                // card's own edge already ends the list.
+                                if (index != coordinators.lastIndex) HorizontalDivider(thickness = DividerThickness)
+                            }
+                        }
                     }
                 }
             }
 
-            SettingsSection(Res.string.cordn_coordinators_section_discover) {
-                SettingsFormBlock {
-                    DiscoverCoordinators(runtime, accountViewModel, nav, coordinators.map { it.pubKey }.toSet())
-                }
+            FormSection(
+                title = Res.string.cordn_coordinators_section_discover,
+                subtitle = Res.string.cordn_coordinators_discover_explainer,
+            ) {
+                DiscoverCoordinators(runtime, accountViewModel, nav, coordinators.map { it.pubKey }.toSet())
             }
 
             // Last, and it reads as the fallback it is now that discovery is
             // above it: pasting a 64-character key is what you do when nobody
             // announced the one you were told to use.
-            SettingsSection(Res.string.cordn_coordinators_section_manual) {
-                SettingsFormBlock {
-                    AddCoordinator(runtime)
-                }
+            FormSection(Res.string.cordn_coordinators_section_manual) {
+                AddCoordinator(runtime)
             }
         }
     }
@@ -248,7 +246,7 @@ private fun CoordinatorCard(
 
     val health = runtime.health(config.pubKey)?.collectAsStateWithLifecycle()?.value
 
-    // No Card here: SettingsSection already IS the card, and a second one
+    // No Card here: the section's FormCard already IS the card, and a second one
     // inside it rendered as a square-cornered slab of a different grey inside
     // the section's rounded one -- every other cordn settings section puts its
     // content straight into the form block.
@@ -494,12 +492,6 @@ private fun DiscoverCoordinators(
     var error by remember { mutableStateOf<String?>(null) }
     val failed = stringRes(Res.string.cordn_coordinators_discover_failed)
 
-    Text(
-        text = stringRes(Res.string.cordn_coordinators_discover_explainer),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-
     OutlinedButton(
         onClick = {
             busy = true
@@ -516,11 +508,14 @@ private fun DiscoverCoordinators(
             }
         },
         enabled = !busy,
+        modifier = Modifier.fillMaxWidth(),
     ) {
         if (busy) {
             CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-            Spacer(Modifier.width(8.dp))
+        } else {
+            Icon(MaterialSymbols.TravelExplore, contentDescription = null, modifier = Modifier.size(18.dp))
         }
+        Spacer(Modifier.width(8.dp))
         Text(stringRes(Res.string.cordn_coordinators_discover_action))
     }
 
@@ -531,7 +526,7 @@ private fun DiscoverCoordinators(
         targetState = result,
         label = "cordn-discovery",
     ) { found ->
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (found == null) return@Column
 
             // Already-added ones are dropped rather than shown disabled: this
@@ -575,21 +570,22 @@ private fun RenameCoordinatorDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        // surfaceContainerHigh is the field's own fill, so the dialog sits a step lower.
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(stringRes(Res.string.cordn_coordinators_rename)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
+            // The same caution the add form gives, for the same reason, as the
+            // field's helper line.
+            LabeledField(
+                label = Res.string.cordn_coordinators_label,
+                helper = stringRes(Res.string.cordn_coordinators_label_note),
+            ) {
+                FormTextField(
                     value = input,
                     onValueChange = { input = it },
-                    label = { Text(stringRes(Res.string.cordn_coordinators_label)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Text(
-                    // The same caution the add form gives, for the same reason.
-                    text = stringRes(Res.string.cordn_coordinators_label_note),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    leadingIcon = MaterialSymbols.AutoMirrored.Label,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { onSave(input.trim().ifEmpty { null }) }),
                 )
             }
         },
@@ -614,8 +610,8 @@ private fun DiscoveredCard(
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
 
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    FormCard {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             // The announcement's name, not the profile's: in a discovery list
             // the CEP-6 surface is the thing being offered, and both are the
             // server's own word for itself anyway. The avatar is worth having
@@ -625,7 +621,7 @@ private fun DiscoveredCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                UserPicture(userHex = offer.pubKey, size = 24.dp, accountViewModel = accountViewModel, nav = nav)
+                UserPicture(userHex = offer.pubKey, size = 32.dp, accountViewModel = accountViewModel, nav = nav)
                 Text(
                     // Its own word for itself, and said so: a coordinator cannot
                     // prove a name, which is why this never becomes the label.
@@ -635,6 +631,23 @@ private fun DiscoveredCard(
                     style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.weight(1f),
                 )
+                // Add sits beside the name it adds, so a long list reads as
+                // rows to pick from rather than a stack of buttons.
+                FilledTonalButton(
+                    onClick = {
+                        busy = true
+                        scope.launch {
+                            try {
+                                runtime.session(offer.toConfig())
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    },
+                    enabled = !busy,
+                ) {
+                    Text(stringRes(Res.string.cordn_coordinators_discover_add))
+                }
             }
             offer.surface.about?.takeIf { it.isNotBlank() }?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -651,22 +664,6 @@ private fun DiscoveredCard(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Button(
-                onClick = {
-                    busy = true
-                    scope.launch {
-                        try {
-                            runtime.session(offer.toConfig())
-                        } finally {
-                            busy = false
-                        }
-                    }
-                },
-                enabled = !busy,
-                modifier = Modifier.padding(top = 4.dp),
-            ) {
-                Text(stringRes(Res.string.cordn_coordinators_discover_add))
-            }
         }
     }
 }
@@ -686,41 +683,45 @@ private fun AddCoordinator(runtime: CordnRuntime) {
             CoordinatorConfig.fromInput(pubKeyInput, relaysInput, labelInput)
         }
 
-    OutlinedTextField(
-        value = pubKeyInput,
-        onValueChange = {
-            pubKeyInput = it
-            error = null
-        },
-        label = { Text(stringRes(Res.string.cordn_create_coordinator_pubkey)) },
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
-    )
-    OutlinedTextField(
-        value = relaysInput,
-        onValueChange = {
-            relaysInput = it
-            error = null
-        },
-        label = { Text(stringRes(Res.string.cordn_create_coordinator_relays)) },
-        singleLine = false,
-        modifier = Modifier.fillMaxWidth(),
-    )
-    OutlinedTextField(
-        value = labelInput,
-        onValueChange = { labelInput = it },
-        label = { Text(stringRes(Res.string.cordn_coordinators_label)) },
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
-    )
-
-    Text(
-        // A label is ours, never theirs. A coordinator cannot prove a name and
-        // this one is not asked for one.
-        text = stringRes(Res.string.cordn_coordinators_label_note),
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    LabeledField(Res.string.cordn_coordinators_key) {
+        FormTextField(
+            value = pubKeyInput,
+            onValueChange = {
+                pubKeyInput = it
+                error = null
+            },
+            placeholder = "npub1\u2026",
+            leadingIcon = MaterialSymbols.Key,
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, capitalization = KeyboardCapitalization.None),
+        )
+    }
+    LabeledField(Res.string.cordn_create_coordinator_relays) {
+        FormTextField(
+            value = relaysInput,
+            onValueChange = {
+                relaysInput = it
+                error = null
+            },
+            placeholder = "wss://",
+            leadingIcon = MaterialSymbols.Dns,
+            singleLine = false,
+            minLines = 2,
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, capitalization = KeyboardCapitalization.None),
+        )
+    }
+    // A label is ours, never theirs. A coordinator cannot prove a name and
+    // this one is not asked for one; the helper line says so.
+    LabeledField(
+        label = Res.string.cordn_coordinators_label,
+        helper = stringRes(Res.string.cordn_coordinators_label_note),
+    ) {
+        FormTextField(
+            value = labelInput,
+            onValueChange = { labelInput = it },
+            leadingIcon = MaterialSymbols.AutoMirrored.Label,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+        )
+    }
 
     error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
 

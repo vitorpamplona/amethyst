@@ -20,7 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.communities.newCommunity
 
-import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,21 +29,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -56,7 +52,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -85,6 +84,7 @@ import com.vitorpamplona.amethyst.commons.resources.new_community_relay_marker_r
 import com.vitorpamplona.amethyst.commons.resources.new_community_relays_hint
 import com.vitorpamplona.amethyst.commons.resources.new_community_relays_section
 import com.vitorpamplona.amethyst.commons.resources.new_community_rules
+import com.vitorpamplona.amethyst.commons.resources.new_community_rules_hint
 import com.vitorpamplona.amethyst.commons.resources.new_community_rules_section
 import com.vitorpamplona.amethyst.commons.resources.remove
 import com.vitorpamplona.amethyst.commons.resources.save
@@ -92,11 +92,17 @@ import com.vitorpamplona.amethyst.commons.service.upload.ui.StrippingFailureDial
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.GallerySelect
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.ShowImageUploadGallery
 import com.vitorpamplona.amethyst.commons.ui.components.BannerImageTileMaxWidth
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormCardShape
+import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
 import com.vitorpamplona.amethyst.commons.ui.components.FormImageTile
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.Nip05OrPubkeyLine
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
-import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -116,7 +122,8 @@ import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip72ModCommunities.definition.CommunityDefinitionEvent
 import com.vitorpamplona.quartz.nip72ModCommunities.definition.tags.RelayTag
 import kotlinx.collections.immutable.persistentListOf
-import org.jetbrains.compose.resources.StringResource
+
+private val MarkerChipShape = RoundedCornerShape(50)
 
 @Composable
 fun NewCommunityScreen(
@@ -218,96 +225,71 @@ private fun CommunityFormScreen(
                     .consumeWindowInsets(pad)
                     .imePaddingSafe(),
         ) {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .keyboardVerticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                CommunityImagePicker(
-                    model = model,
-                    accountViewModel = accountViewModel,
-                    onPickImage = { wantsToPickImage = true },
-                )
+            FormScreenColumn {
+                FormSection {
+                    CommunityImagePicker(
+                        model = model,
+                        accountViewModel = accountViewModel,
+                        onPickImage = { wantsToPickImage = true },
+                    )
 
-                OutlinedTextField(
-                    value = model.name,
-                    onValueChange = { model.name = it },
-                    label = { Text(stringRes(Res.string.new_community_name)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions =
-                        KeyboardOptions.Default.copy(
-                            capitalization = KeyboardCapitalization.Sentences,
-                        ),
-                )
+                    LabeledField(Res.string.new_community_name) {
+                        FormTextField(
+                            value = model.name,
+                            onValueChange = { model.name = it },
+                            keyboardOptions =
+                                KeyboardOptions(
+                                    capitalization = KeyboardCapitalization.Sentences,
+                                    imeAction = ImeAction.Next,
+                                ),
+                        )
+                    }
 
-                SpellCheckedOutlinedTextField(
-                    value = model.description,
-                    onValueChange = { model.description = it },
-                    label = { Text(stringRes(Res.string.new_community_description)) },
-                    minLines = 3,
-                    maxLines = 8,
-                    modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions =
-                        KeyboardOptions.Default.copy(
-                            capitalization = KeyboardCapitalization.Sentences,
-                        ),
-                )
+                    LabeledField(Res.string.new_community_description) {
+                        FormProseField(
+                            value = model.description,
+                            onValueChange = { model.description = it },
+                            minLines = 3,
+                            maxLines = 8,
+                        )
+                    }
 
-                SpellCheckedOutlinedTextField(
-                    value = model.rules,
-                    onValueChange = { model.rules = it },
-                    label = { Text(stringRes(Res.string.new_community_rules)) },
-                    minLines = 2,
-                    maxLines = 8,
-                    modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions =
-                        KeyboardOptions.Default.copy(
-                            capitalization = KeyboardCapitalization.Sentences,
-                        ),
-                )
+                    LabeledField(Res.string.new_community_rules) {
+                        FormProseField(
+                            value = model.rules,
+                            onValueChange = { model.rules = it },
+                            minLines = 2,
+                            maxLines = 8,
+                        )
+                    }
+                }
 
-                HorizontalDivider()
+                FormSection(Res.string.new_community_moderators_section, Res.string.new_community_moderators_hint) {
+                    ModeratorsSection(
+                        model = model,
+                        accountViewModel = accountViewModel,
+                        nav = nav,
+                    )
+                }
 
-                SectionHeader(Res.string.new_community_moderators_section)
-                ModeratorsSection(
-                    model = model,
-                    accountViewModel = accountViewModel,
-                    nav = nav,
-                )
+                FormSection(Res.string.new_community_relays_section, Res.string.new_community_relays_hint) {
+                    RelaysSection(
+                        model = model,
+                        accountViewModel = accountViewModel,
+                        nav = nav,
+                    )
+                }
 
-                HorizontalDivider()
-
-                SectionHeader(Res.string.new_community_relays_section)
-                RelaysSection(
-                    model = model,
-                    accountViewModel = accountViewModel,
-                    nav = nav,
-                )
-
-                HorizontalDivider()
-
-                SectionHeader(Res.string.new_community_rules_section)
-                CommunityRulesEditorSection(
-                    model = model,
-                    accountViewModel = accountViewModel,
-                    nav = nav,
-                )
+                FormSection(Res.string.new_community_rules_section, Res.string.new_community_rules_hint) {
+                    CommunityRulesEditorSection(
+                        model = model,
+                        accountViewModel = accountViewModel,
+                        nav = nav,
+                    )
+                }
             }
         }
     }
-}
-
-@Composable
-private fun SectionHeader(resourceId: StringResource) {
-    Text(
-        text = stringRes(resourceId),
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.SemiBold,
-    )
 }
 
 @Composable
@@ -357,22 +339,18 @@ private fun ExistingCommunityCover(
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
+                .clip(FormCardShape)
                 .clickable(onClick = onClick),
         contentAlignment = Alignment.TopEnd,
     ) {
         AsyncImage(
             model = url,
             contentDescription = null,
-            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            contentScale = ContentScale.Crop,
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .aspectRatio(16f / 9f)
-                    .border(
-                        width = 1.dp,
-                        color = MaterialTheme.colorScheme.outline,
-                        shape = RoundedCornerShape(16.dp),
-                    ),
+                    .aspectRatio(16f / 9f),
         )
         IconButton(onClick = onClear) {
             Icon(
@@ -391,11 +369,9 @@ private fun CommunityImagePlaceholder(onClick: () -> Unit) {
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
-                .border(
-                    width = 1.dp,
-                    color = MaterialTheme.colorScheme.outline,
-                    shape = RoundedCornerShape(16.dp),
-                ).clickable(onClick = onClick)
+                .clip(FormCardShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .clickable(onClick = onClick)
                 .padding(24.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -443,13 +419,7 @@ private fun ModeratorsSection(
         onDispose { userSuggestions.reset() }
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = stringRes(Res.string.new_community_moderators_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
+    FormCard {
         // Current user is always a moderator (creator)
         SelectedModeratorRow(
             user = accountViewModel.account.userProfile(),
@@ -460,6 +430,7 @@ private fun ModeratorsSection(
         )
 
         model.moderators.toList().forEach { user ->
+            FormDivider(startIndent = ModeratorDividerIndent)
             SelectedModeratorRow(
                 user = user,
                 accountViewModel = accountViewModel,
@@ -468,39 +439,47 @@ private fun ModeratorsSection(
                 onRemove = { model.removeModerator(user) },
             )
         }
+    }
 
-        OutlinedTextField(
-            value = search,
-            onValueChange = {
-                search = it
-                if (it.length > 1) {
-                    userSuggestions.processCurrentWord(it)
-                } else {
-                    userSuggestions.reset()
-                }
-            },
-            label = { Text(stringRes(Res.string.new_community_add_moderator)) },
-            placeholder = { Text(stringRes(Res.string.new_community_add_moderator_placeholder)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        if (search.length > 1) {
-            ShowUserSuggestionList(
-                userSuggestions = userSuggestions,
-                onSelect = { user ->
-                    if (user.pubkeyHex != accountViewModel.account.userProfile().pubkeyHex) {
-                        model.addModerator(user)
-                    }
-                    search = ""
-                    userSuggestions.reset()
-                },
-                accountViewModel = accountViewModel,
-                modifier = SuggestionListDefaultHeightPage,
+    FormTextField(
+        value = search,
+        onValueChange = {
+            search = it
+            if (it.length > 1) {
+                userSuggestions.processCurrentWord(it)
+            } else {
+                userSuggestions.reset()
+            }
+        },
+        placeholder = stringRes(Res.string.new_community_add_moderator_placeholder),
+        leadingContent = {
+            Icon(
+                symbol = MaterialSymbols.PersonAdd,
+                contentDescription = stringRes(Res.string.new_community_add_moderator),
+                modifier = Modifier.size(20.dp),
             )
-        }
+        },
+        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
+    )
+
+    if (search.length > 1) {
+        ShowUserSuggestionList(
+            userSuggestions = userSuggestions,
+            onSelect = { user ->
+                if (user.pubkeyHex != accountViewModel.account.userProfile().pubkeyHex) {
+                    model.addModerator(user)
+                }
+                search = ""
+                userSuggestions.reset()
+            },
+            accountViewModel = accountViewModel,
+            modifier = SuggestionListDefaultHeightPage,
+        )
     }
 }
+
+/** Lines a divider up with the name, past the 40dp picture and the row's 16 + 12dp insets. */
+private val ModeratorDividerIndent = 68.dp
 
 @Composable
 private fun SelectedModeratorRow(
@@ -511,7 +490,7 @@ private fun SelectedModeratorRow(
     onRemove: (() -> Unit)?,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         UserPicture(
@@ -564,12 +543,6 @@ private fun RelaysSection(
     nav: INav,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = stringRes(Res.string.new_community_relays_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
         model.relays.toList().forEach { entry ->
             val info = remember(entry.url) { relaySetupInfoBuilder(entry.url) }
 
@@ -643,5 +616,6 @@ private fun RelayMarkerOption(
         selected = selected,
         onClick = onClick,
         label = { Text(label, style = MaterialTheme.typography.labelSmall) },
+        shape = MarkerChipShape,
     )
 }

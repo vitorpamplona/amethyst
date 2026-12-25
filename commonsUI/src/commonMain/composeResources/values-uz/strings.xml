@@ -122,7 +122,6 @@
     <string name="clink_offer_label">CLINK taklifi (noffer)</string>
     <string name="clink_budget_set">Byudjet</string>
     <string name="clink_budget_title">Sarflash byudjeti</string>
-    <string name="clink_budget_amount_sats">Miqdor (sats)</string>
     <string name="clink_budget_request">So'rov</string>
     <string name="clink_budget_approved">Byudjet tasdiqlandi</string>
     <string name="clink_debit_pay_only">Faqat to'lash</string>
@@ -177,20 +176,15 @@
     <string name="channel_name">Kanal nomi</string>
     <string name="my_awesome_group">Mening ajoyib guruhim</string>
     <string name="picture_url">Rasm URL manzili</string>
-    <string name="optional_picture_url">Rasm URL manzili (ixtiyoriy)</string>
     <string name="about_us">Biz haqimizda… </string>
     <string name="search_and_add_a_user">Foydalanuvchini qidiring va qo'shing</string>
     <string name="add_a_relay">Relay qo'shish</string>
-    <string name="my_name">Mening @teg nomim</string>
     <string name="display_name">Ko'rsatiladigan nom</string>
-    <string name="my_display_name">Mening ko'rsatiladigan nomim</string>
     <string name="my_awesome_name">Tuyaqush McAjoyib</string>
     <string name="welcome">Xush kelibsiz, Tuyaqush!</string>
     <string name="username">Foydalanuvchi nomi</string>
     <string name="about_me">Men haqimda</string>
     <string name="avatar_url">Avatar URL manzili</string>
-    <string name="banner_url">Banner URL manzili</string>
-    <string name="website_url">Veb-sayt URL manzili</string>
     <string name="pronouns">Olmoshlar</string>
     <string name="stale_relay_hint_label">Manba relay lar eskirgan bo'lishi mumkin</string>
     <string name="stale_relay_hint_icon_description">Eskirgan relay ogohlantirishi</string>
@@ -348,7 +342,6 @@
     <string name="new_community_relay_marker_requests">So'rovlar</string>
     <string name="new_community_relay_marker_approvals">Tasdiqlar</string>
     <string name="new_community_rules_hint">Jamoa bilan birga mashina tomonidan o'qiladigan qoidalar hujjatini (NIP-9B) nashr etadi. Uni qo'llab-quvvatlovchi mijozlar yuborishdan oldin mos kelmaydigan postlarni bloklaydi.</string>
-    <string name="new_community_rules_kinds_hint">Turni ruxsat etish uchun bosing. Har bir hodisa hajmi yoki kunlik post cheklovlarini o'rnatish uchun turni uzoq bosing.</string>
     <string name="new_community_rules_kind_custom_label">Maxsus tur</string>
     <string name="new_community_rules_kind_add">Tur qo'shish</string>
     <string name="new_community_rules_limits_title">%1$d tur uchun cheklovlar</string>
@@ -368,13 +361,11 @@
     <string name="reject_badge">Rad etish</string>
     <string name="unaccept_badge">Profildan olib tashlash</string>
     <string name="badge_name_label">Ism</string>
-    <string name="badge_name_placeholder">Insonlarga mo'ljallangan nishon nomi</string>
     <string name="badge_description_label">Tavsif</string>
     <string name="badge_description_placeholder">Bu nishon nima uchun beriladi?</string>
     <string name="badge_upload_image_cta">Rasm yuklash</string>
     <string name="badge_upload_image_hint">Nishonning ko'rinishi uchun kvadrat rasm tanlang.</string>
     <string name="award_badge_loading">Nishon yuklanmoqda…</string>
-    <string name="award_badge_search_label">Foydalanuvchilarni qidirish</string>
     <string name="award_badge_search_placeholder">Ism, npub yoki NIP-05</string>
     <string name="award_badge_remove_recipient">Olib tashlash</string>
     <string name="badge_untitled">Nomsiz nishon</string>
@@ -386,7 +377,6 @@
     <string name="profile_apps_header_empty">Ilovalar</string>
     <string name="profile_apps_empty_hint">Boshqalar ularni kashf etishi uchun foydalanayotgan Nostr ilovalarini tavsiya qiling.</string>
     <string name="profile_app_recommendations_title">Tavsiya etilgan ilovalar</string>
-    <string name="profile_app_recommendations_description">Qaysi Nostr ilovalarini ommaviy tavsiya qilishingizni tanlang. Tavsiyalar profilingizda ko'rinadi va boshqalarga bu mijoz ochа olmagan kontentlar uchun ilovalarni topishga yordam beradi.</string>
     <string name="profile_app_recommendations_empty">Hali hech qanday ilova topilmadi. Ilovalar relaylarda topilganidek bu yerda ko'rinadi.</string>
     <string name="profile_app_recommendations_search">Ilovalarni nom bo'yicha qidirish</string>
     <string name="profile_app_recommendations_search_empty">Qidiruvingizga mos ilovalar topilmadi.</string>
@@ -539,7 +529,6 @@
     <string name="nest_create_field_service_hint">Auth sidecar — standart nostrnests.com</string>
     <string name="nest_create_field_endpoint">MoQ relay so'nggi nuqtasi</string>
     <string name="nest_create_field_endpoint_hint">WebTransport URL — odatda bir xost</string>
-    <string name="nest_create_field_image">Muqova rasmi URL (ixtiyoriy)</string>
     <string name="nest_create_cancel">Bekor qilish</string>
     <string name="nest_create_submit">Makon boshlash</string>
     <string name="nest_create_schedule_toggle">Keyinroq rejalashtirish</string>
@@ -557,7 +546,6 @@
     <string name="music_track_artist_label">Ijrochi</string>
     <string name="music_track_artist_placeholder">Ijrochi nomi</string>
     <string name="music_track_album_label">Albom (ixtiyoriy)</string>
-    <string name="music_track_duration_label">Davomiyligi sekundlarda (ixtiyoriy)</string>
     <string name="music_track_description_label">Qo'shiq so'zlari yoki mualliflar (ixtiyoriy)</string>
     <string name="music_track_delete">Bu trekni o'chirish</string>
     <string name="music_track_delete_confirm">Bu musiqa trek uchun NIP-09 o'chirish so'rovini nashr etasizmi?</string>
@@ -627,7 +615,6 @@
     <string name="private_bookmark_add_action_label">Shaxsiy xatcho'p sifatida qo'shish</string>
     <string name="bookmark_remove_action_label">Xatcho'p Ro'yxatidan olib tashlash</string>
     <string name="quick_zap_amounts">Tezkor Zap Miqdorlari</string>
-    <string name="quick_zap_amounts_explainer">Zap tugmasi bosilganda ko'rsatiladi. Har bir miqdor qabul qiluvchi qo'llab-quvvatlaydigan har qanday yo'l orqali to'lanishi mumkin — Lightning, Cashu yoki zanjirda (zanjirda faqat katta miqdorlar uchun). Olib tashlash uchun miqdorni bosing. Bo'sh qoldirsangiz, har safar miqdor kiritish uchun dialog ochiladi.</string>
     <string name="send_onchain_instead">Buning o'rniga zanjirda yuborish</string>
     <string name="reload_mint_title">Mintni to'ldirish</string>
     <string name="reload_mint_topup_label">To'ldirish miqdori</string>
@@ -665,7 +652,6 @@
     <string name="ai_suggested_alt_text_hint">AI taklif qildi, tahrirlang</string>
     <string name="ai_suggested_alt_text_dismiss">AI taklifini rad etish</string>
     <string name="zap_type">Zap Turi</string>
-    <string name="zap_type_explainer">Barcha variantlar uchun Zap Turi</string>
     <string name="zap_type_public">Ommaviy</string>
     <string name="zap_type_public_explainer">Hamma tranzaksiya va xabarni ko'ra oladi</string>
     <string name="zap_type_private">Shaxsiy</string>
@@ -687,7 +673,6 @@
     <string name="delete_media_server">Media serverni o'chirish</string>
     <string name="payment_targets_explainer">Boshqalar sizga to'g'ridan-to'g'ri mablag' yuborishi uchun to'lov manzillaringizni nashr eting.</string>
     <string name="no_payment_targets_message">To'lov manzillari belgilanmagan. Quyida birini qo'shing ↓</string>
-    <string name="payment_target_type">Tarmoq turi (masalan, bitcoin)</string>
     <string name="payment_target_authority">Manzil</string>
     <string name="delete_payment_target">To'lov manzilini o'chirish</string>
     <string name="uploading_state_ready">Boshlanmagan</string>
@@ -716,9 +701,6 @@
     <string name="follow_set_man_dialog_title2">Sizning Ro'yxatlaringiz va %1$s</string>
     <string name="follow_set_copy_dialog_title">Kuzatuv Ro'yxatini Nusxalash/Klonlash</string>
     <string name="follow_set_desc_modify_label">Tavsifni o'zgartirish</string>
-    <string name="follow_set_empty_desc_label">Bu ro'yxatda tavsif yo'q</string>
-    <string name="follow_set_current_desc_label">Joriy tavsif:</string>
-    <string name="follow_set_copy_indicator_description">Klonlangan ro'yxat uchun quyida yangi nom/tavsif kiriting.</string>
     <string name="follow_set_creation_name_label">Ro'yxat nomi</string>
     <string name="follow_set_copy_name_label">Yangi Ro'yxat nomi</string>
     <string name="follow_set_creation_desc_label">Ro'yxat tavsifi (ixtiyoriy)</string>
@@ -726,9 +708,6 @@
     <string name="follow_set_creation_action_btn_label">Ro'yxat yaratish</string>
     <string name="follow_set_copy_action_btn_label">Ro'yxatni nusxalash/klonlash</string>
     <string name="follow_set_rename_btn_label">Ro'yxatni qayta nomlash</string>
-    <string name="follow_set_desc_modify_btn_label">O'zgartirish</string>
-    <string name="follow_set_rename_dialog_indicator_first_part">Siz nomni o'zgartirmoqdasiz: </string>
-    <string name="follow_set_rename_dialog_indicator_second_part"> dan..</string>
     <string name="invalid_port_number">Noto'g'ri port raqami</string>
     <string name="call_calling">Qo'ng'iroq qilinmoqda…</string>
     <string name="call_connecting">Ulanilmoqda…</string>
@@ -899,7 +878,6 @@
     <string name="music_playlist_remove_track">Trackni playlistdan olib tashlash</string>
     <string name="loading_location">Joylashuv yuklanmoqda</string>
     <string name="lack_location_permissions">Joylashuv ruxsati yo'q</string>
-    <string name="add_sensitive_content_explainer">Kontentingizni ko'rsatishdan oldin sezgir kontent ogohlantirishini qo'shadi. Bu NSFW kontent yoki ba'zi odamlar xafa bo'lishi yoki bezovta bo'lishi mumkin bo'lgan kontent uchun idealdir</string>
     <string name="add_sensitive_content_description_placeholder">Sabab (ixtiyoriy)</string>
     <string name="messages_create_public_private_chat_description">Yangi ommaviy yoki shaxsiy guruh</string>
     <string name="messages_new_message_to">Kimga</string>
@@ -985,7 +963,6 @@
     <string name="wallet_pay">To'lash</string>
     <string name="wallet_payment_success">To'lov muvaffaqiyatli amalga oshirildi</string>
     <string name="wallet_payment_sending">To'lov yuborilmoqda…</string>
-    <string name="wallet_amount_sats">Miqdor (sats)</string>
     <string name="wallet_description">Tavsif (ixtiyoriy)</string>
     <string name="wallet_create_invoice">Hisob-faktura yaratish</string>
     <string name="wallet_creating_invoice">Hisob-faktura yaratilmoqda…</string>
@@ -1026,7 +1003,6 @@
     <string name="cashu_action_send_ln">LN yuborish</string>
     <string name="cashu_action_send_token">Token yuborish</string>
     <string name="cashu_action_redeem">Qo'lga kiritish</string>
-    <string name="cashu_amount_sats">Miqdor (sats)</string>
     <string name="cashu_pick_mint">Mint tanlang</string>
     <string name="cashu_memo_optional">Eslatma (ixtiyoriy)</string>
     <string name="cashu_invoice_bolt11">Lightning hisob-faktura (bolt11)</string>
@@ -1070,23 +1046,19 @@
     <string name="cashu_settings_delete_confirm_title">Tavsiyani qaytarib olishni istaysizmi?</string>
     <string name="cashu_settings_add_recommendation">Mint tavsiya qilish</string>
     <string name="cashu_settings_restore_title">Urug'dan tiklash</string>
-    <string name="cashu_settings_restore_subtitle">Har bir o'tgan sirni qayta chiqarib oling va har bir mintdan hali mavjud ko'r imzolarini qaytarishini so'rang. Qurilma yo'qolgandan yoki relay tokenlar voqealarini o'chirganidan keyin foydali.</string>
     <string name="cashu_settings_restore_running">Mintlar skanerlanmoqda…</string>
     <string name="cashu_settings_restore_nothing_found">Tiklanadigan isbotlar topilmadi.</string>
     <string name="cashu_settings_restore_failed">%1$s ni tekshirib bo'lmadi: %2$s</string>
     <string name="cashu_settings_restore_unreachable">mintga ulanib bo'lmadi. Ulanishni tekshirib qayta urinib ko'ring.</string>
     <string name="cashu_settings_restore_no_seed">hamyonning zaxira nusxasi hali yuklanmoqda, shuning uchun skanerlash uchun urug' yo'q. Bir ozdan so'ng qayta urinib ko'ring.</string>
     <string name="cashu_settings_stop_nutzaps">Nutzap qabul qilishni to'xtatish</string>
-    <string name="cashu_settings_stop_nutzaps_subtitle">kind:10019 ni olib tashlang, shunda boshqalar sizga nutzap yubora olmaydi. Hamyoningiz va balansingiz o'z joyida qoladi.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">Nutzap qabul qilishni to'xtatishni istaysizmi?</string>
     <string name="cashu_settings_stop_nutzaps_confirm_body">Nutzap-info voqeangizni bo'sh biri bilan almashtiramiz va uni o'chirishni so'raymiz. Odamlar sizga endi nutzap yubora olmaydi. Hamyoningizni tahrirlash orqali buni qayta yoqishingiz mumkin. Balansingizga ta'sir qilmaydi.</string>
     <string name="cashu_settings_recreate_key">Nutzap kalitini qayta yaratish</string>
-    <string name="cashu_settings_recreate_key_subtitle">Nutzap qabul qilish uchun yangi kalit yarating. Kamdan-kam hollarda kerak bo'ladi — odatda faqat joriy kalitingiz oshkor bo'lgan taqdirda. Eski kalitingizga yuborilgan, lekin hali qo'lga kiritilmagan nutzaplar yo'qoladi.</string>
     <string name="cashu_settings_recreate_key_confirm_title">Nutzap kalitini qayta yaratishni istaysizmi?</string>
     <string name="cashu_settings_recreate_key_confirm_body">Yangi P2PK kalit yaratiladi va kind:10019 va kind:17375 da nashr etiladi, joriy mintlaringiz saqlanadi. Yuboruvchilar nutzaplarni yangi kalitga qulflashni boshlaydi. Eski kalitingizga yuborilgan, lekin hali qo'lga kiritilmagan nutzaplar tiklab bo'lmaydigan holga keladi. Bu kamdan-kam hollarda kerak bo'ladi.</string>
     <string name="cashu_settings_recreate_key_action">Kalitni qayta yaratish</string>
     <string name="cashu_settings_import_key">Nutzap kalitini import qilish</string>
-    <string name="cashu_settings_import_key_subtitle">Nutzap kalitingizni joylashtiradigan kalit bilan almashtiring — masalan, zaxira nusxasidan hamyonni tiklash uchun. Kamdan-kam hollarda kerak bo'ladi. Eski kalitingizga qulflangan nutzaplar endi qo'lga kiritmay qoladi.</string>
     <string name="cashu_settings_import_key_confirm_title">Nutzap kalitini import qilishni istaysizmi?</string>
     <string name="cashu_settings_import_key_confirm_body">Nutzap qabul qilish uchun ishlatiladigan P2PK shaxsiy kalitni (hex) joylashtiring. kind:10019 va kind:17375 u bilan qayta nashr etiladi, joriy mintlaringiz saqlanadi. Joriy kalitingizga qulflangan nutzaplar, agar kalit mos kelmasa, endi qo'lga kiritmay qoladi. Bu kamdan-kam hollarda kerak bo'ladi.</string>
     <string name="cashu_settings_import_key_field">P2PK shaxsiy kalit (hex)</string>
@@ -1129,7 +1101,6 @@
     <string name="onchain_send_close">Yopish</string>
     <string name="onchain_send_to">Kimga</string>
     <string name="onchain_send_post_author">Post muallifi</string>
-    <string name="onchain_send_recipient">Qabul qiluvchi</string>
     <string name="onchain_send_recipient_placeholder">ism, NIP-05, npub yoki Bitcoin manzili</string>
     <string name="onchain_send_change_recipient">Qabul qiluvchini o'zgartirish</string>
     <string name="onchain_send_amount">Miqdor</string>
@@ -1171,7 +1142,6 @@
     <string name="calendar_event_all_day">Butun kunlik hodisa</string>
     <string name="calendar_event_start">Boshlanish</string>
     <string name="calendar_event_end">Tugash</string>
-    <string name="calendar_event_hashtags">Xeshteglar (vergul bilan ajratilgan)</string>
     <string name="calendar_event_pick_date">Sanani tanlash</string>
     <string name="calendar_event_pick_time">Vaqtni tanlash</string>
     <string name="calendar_event_invalid">Sarlavha va boshlanish vaqti talab qilinadi.</string>
@@ -1444,8 +1414,6 @@
     <string name="contact_list_screen_title">Kuzatish ro'yxati</string>
     <string name="contact_list_screen_title_with_count">Kuzatish ro'yxati (%1$d)</string>
     <string name="follow_pack_creation_name_label">To'plam nomi</string>
-    <string name="follow_pack_copy_name_label">Yangi To'plam nomi</string>
-    <string name="follow_pack_creation_desc_label">To'plam tavsifi</string>
     <string name="follow_set_broadcast">Ro'yxatni Translyatsiya Qilish</string>
     <string name="follow_pack_broadcast">To'plamni Translyatsiya Qilish</string>
     <string name="follow_set_delete">Ro'yxatni O'chirish</string>
@@ -1493,7 +1461,6 @@
     <string name="start_with_a_great_feed_by_following_the_same_people_as_someone_you_trust">Ishonchli odamingiz kuzatayotgan kishilarni kuzatib, ajoyib lenta bilan boshlang.</string>
     <string name="import_follow_list">Kuzatuv ro'yxatini import qilish</string>
     <string name="select_users_to_follow">Kuzatish uchun foydalanuvchilarni tanlang</string>
-    <string name="profile_to_import_from">Import qilinadigan profil</string>
     <string name="name_search_npub1_alice_example_com">qidirish, npub1…, alice@example.com</string>
     <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">npub, nprofile, NIP-05, hex va Namecoin (.bit) ni qo'llab-quvvatlaydi</string>
     <string name="tip">Maslahat</string>
@@ -1641,9 +1608,7 @@
     <string name="event_sync_date_filter_now">Hozir</string>
     <string name="event_sync_date_filter_all_time">Barcha vaqt</string>
     <string name="web_bookmark_title_label">Sarlavha</string>
-    <string name="web_bookmark_title_placeholder">Xatchо'p sarlavhasi</string>
     <string name="web_bookmark_description_label">Tavsif</string>
-    <string name="web_bookmark_description_placeholder">Qisqa tavsif</string>
     <string name="web_bookmark_tags_label">Teglar (vergul bilan ajratilgan)</string>
     <string name="web_bookmark_save">Saqlash</string>
     <string name="web_bookmark_delete">O'chirish</string>
@@ -1652,13 +1617,10 @@
     <string name="goal_closed">Bu maqsad yopilgan</string>
     <string name="fundraiser_ends">%1$s da tugaydi</string>
     <string name="fundraiser_onchain_donation">Zanjirdagi xayriya</string>
-    <string name="goal_amount_label">Maqsad miqdori (sats)</string>
     <string name="goal_description_label">Maqsadingizni tasvirlab bering</string>
     <string name="goal_description_placeholder">Nima uchun mablag' yig'yapsiz?</string>
     <string name="goal_summary_label">Qisqa xulosa</string>
     <string name="goal_summary_placeholder">Ko'rinishlarda ko'rsatiladigan qisqa tavsif</string>
-    <string name="goal_image_label">Rasm URL si (ixtiyoriy)</string>
-    <string name="goal_website_label">Vebsayt URL si (ixtiyoriy)</string>
     <string name="goal_set_deadline">Muddat belgilash</string>
     <string name="request_to_vanish_description">Relay lardan tanlangan sanagacha bo'lgan barcha ma'lumotlaringizni doimiy ravishda o'chirishni so'rang. Bu amal NIP-62 ga asoslanadi va ba'zi huquqiy doiralarda yuridik kuchga ega.</string>
     <string name="vanish_target_relay">Maqsad relay lar</string>
@@ -1758,12 +1720,10 @@
     <string name="emoji_pack_management_title">Emoji ro'yxatiga qo'shish</string>
     <string name="add_to_emoji_list">Emoji ro'yxatimga qo'shish</string>
     <string name="remove_from_emoji_list">Emoji ro'yxatimdan o'chirish</string>
-    <string name="emoji_shortcode_label">Qisqa kod (masalan: :smile:)</string>
     <string name="emoji_shortcode_invalid">Faqat harflar, raqamlar, chiziqchalar va pastki chiziqlar</string>
     <string name="emoji_url_label">Rasm URL si</string>
     <string name="emoji_pack_address_label">To'plam manzili (ixtiyoriy)</string>
     <string name="emoji_pack_name_label">To'plam nomi</string>
-    <string name="emoji_pack_description_label">Tavsif (ixtiyoriy)</string>
     <string name="emoji_pack_image_label">Muqova rasm URL si (ixtiyoriy)</string>
     <string name="emoji_pack_upload_image_cta">Muqova rasm yuklash</string>
     <string name="emoji_pack_upload_image_hint">Bu emoji to'plamini ifodalovchi kvadrat rasm tanlang.</string>
@@ -1805,8 +1765,6 @@
     <string name="marmot_no_invitations_desc">Kimdir sizni guruhga qo'shsa, javob berguningizcha bu yerda ko'rinadi.</string>
     <string name="marmot_no_messages_yet">Hali xabarlar yo'q</string>
     <string name="marmot_group_name">Guruh nomi</string>
-    <string name="marmot_group_name_placeholder">Guruh nomini kiriting</string>
-    <string name="marmot_group_description_placeholder">Guruh tavsifini kiriting (ixtiyoriy)</string>
     <string name="marmot_edit_info_footer">O'zgarishlar MLS orqali guruhga kiritiladi va barcha a'zolarga tarqatiladi.</string>
     <!-- Marmot kind:1210 group system rows. Rendered as centered captions in the
          conversation, from the row's structured fields. %1$s is the member who
@@ -1822,7 +1780,6 @@
     <string name="marmot_leave_group_confirm">"%1$s" ni tark etmoqchimisiz? Ushbu guruhdan endi xabar olmaysiz.</string>
     <string name="marmot_keypackage_required">Qo'shilishi uchun KeyPackage (kind:30443) nashr etilgan bo'lishi kerak.</string>
     <string name="marmot_add_to_group">Guruhga qo'shish</string>
-    <string name="marmot_add_member">A'zo qo'shish</string>
     <string name="marmot_add_member_action">A'zo qo'shish</string>
     <string name="marmot_add_member_placeholder">Ism, npub yoki NIP-05</string>
     <string name="marmot_member_suffix_you"> (siz)</string>
@@ -1920,7 +1877,6 @@
     <string name="blocked_section_explainer">Amethyst bu relay larga hech qachon ulanmaydi</string>
     <string name="blocked_users">Bloklangan foydalanuvchilar</string>
     <string name="bookmark_list_creation_screen_title">Yangi Xatcho'p Ro'yxati</string>
-    <string name="bookmark_list_edit_sub_title">Xatcho'p Ro'yxati Metama'lumotlari</string>
     <string name="bookmark_list_explainer">Xatcho'p ro'yxatlari metama'lumotlarini Nostr dagi har kim ko'ra oladi. Faqat shaxsiy a'zolar shifrlangan.</string>
     <string name="bookmarks">Xatchо'plar</string>
     <string name="boost">Targʻib qilish</string>
@@ -2206,7 +2162,6 @@
     <string name="follow_pack_creation_dialog_title">Yangi Kuzatuv To'plami</string>
     <string name="follow_pack_edit_list_metadata">Kuzatish To'plamini Tahrirlash</string>
     <string name="follow_pack_explainer">Kuzatish to'plami metama'lumotlarini Nostr dagi har kim ko'rishi mumkin va yangi foydalanuvchilar uchun boshlang'ich to'plamlar sifatida ko'plab veb-saytlarda tez-tez nashr etiladi.</string>
-    <string name="follow_pack_title">Kuzatish To'plami Metama'lumotlari</string>
     <string name="follow_packs">Kuzatish to'plamlari</string>
     <string name="follow_set_creation_dialog_title">Yangi Kuzatuv Ro'yxati</string>
     <string name="follow_set_edit_list_metadata">Ro'yxatni tahrirlash</string>
@@ -2549,7 +2504,6 @@
     <string name="nest_presence_speaking">gapiryapti</string>
     <string name="nest_raise_hand">Qo'l ko'tarish</string>
     <string name="nests">Nestlar</string>
-    <string name="nests_servers_my_explainer">Boshqa mijozlar sozlamasini o'qiy olishi uchun kind-10112 almashtiriladigan voqea sifatida saqlanadi.</string>
     <string name="nests_servers_my_section">Sizning serverlaringiz</string>
     <string name="nests_servers_recommended_explainer">Bir marta bosib ro'yxatingizga qo'shishingiz mumkin bo'lgan o'rnatilgan takliflar.</string>
     <string name="nests_servers_recommended_section">Tavsiya etilgan serverlar</string>
@@ -2664,7 +2618,6 @@
     <string name="payment_targets_section_explainer">Turli tarmoqlar uchun to'lov manzillarini qo'shing (masalan, bitcoin, lightning, ethereum).</string>
     <string name="pdf_saved_to_the_gallery">PDF Downloads/Amethyst ga saqlandi</string>
     <string name="people_list_explainer">Kuzatish ro'yxatlari metama'lumotlarini Nostr dagi har kim ko'rishi mumkin. Faqat shaxsiy a'zolaringiz shifrlangan.</string>
-    <string name="people_list_title">Kuzatish Ro'yxati Metama'lumotlari</string>
     <string name="pictures">Rasmlar</string>
     <string name="pin_conversation">Tepaga mahkamlash</string>
     <string name="pin_to_profile">Profilga mahkamlash</string>
@@ -2712,7 +2665,6 @@
     <string name="public_chat_explainer">Ommaviy chatlar Nostr dagi hamma uchun ko'rinadi va har kim ularda ishtirok eta oladi. Ular muayyan mavzular bo'yicha ochiq jamoalar uchun juda mos keladi. Moderatsiya relay'larida postlarni o'chirish orqali boshqarilishi mumkin</string>
     <string name="public_chat_relays_explainer">Ushbu guruhni joylashtiradigan 1-3 ta relay kiriting. Nostr klientlari xabarlarni qayerdan yuklab olishini va xabarlaringizni qayerga yuborishini bilish uchun ushbu sozlamadan foydalanadi.</string>
     <string name="public_chat_relays_title">Relay lar</string>
-    <string name="public_chat_title">Ommaviy chat metama'lumotlari</string>
     <string name="public_chats">Ommaviy chatlar</string>
     <string name="public_home_section">Umumiy chiqish/Asosiy Relaylar</string>
     <string name="public_home_section_explainer">Bu relay turi barcha kontentingizni saqlaydi. Amethyst postlaringizni bu yerga yuboradi va boshqalar kontentingizni topish uchun ushbu relaylardan foydalanadi. 1–3 relay kiriting. Ular shaxsiy relaylar, pullik relaylar yoki umumiy relaylar bo'lishi mumkin.</string>
@@ -2736,7 +2688,6 @@
     <string name="record_a_message_description">Xabar yozib olish uchun bosib ushlab turing</string>
     <string name="relay_chat">Relay chati</string>
     <string name="relay_chat_explainer">Relay chatlari o'z uy relay'lari tomonidan boshqariladigan chat guruhlaridir. Ular Nostr dagi hamma uchun ko'rinadi va har kim ularda ishtirok eta oladi. Ular muayyan mavzular bo'yicha ochiq jamoalar uchun juda mos keladi. Bu guruhlarning bir qismi vaqtinchalik bo'lib, shuning uchun chat xabarlari vaqt o'tishi bilan yo'qoladi</string>
-    <string name="relay_chat_title">Relay chatlari</string>
     <string name="relay_management_tab_events">Hodisalar</string>
     <string name="relay_management_tab_ips">IP lar</string>
     <string name="relay_management_tab_kinds">Turlar</string>
@@ -4270,6 +4221,44 @@
         <item quantity="one">%1$dta buyruq</item>
         <item quantity="other">%1$dta buyruq</item>
     </plurals>
+    <string name="form_more_info">Batafsil ma'lumot</string>
+    <string name="form_show_secret">Koʻrsatish</string>
+    <string name="form_hide_secret">Yashirish</string>
+    <string name="new_user_metadata_section_links">Havolalar</string>
+    <string name="new_user_metadata_section_payments">Toʻlovlar</string>
+    <string name="payment_target_network">Tarmoq</string>
+    <string name="cashu_settings_restore_subtitle_short">Mint-laringizdan seed uchun hali saqlayotgan ecash-ni qaytarishni soʻrang, masalan, qurilmani yoʻqotgandan keyin.</string>
+    <string name="cashu_settings_stop_nutzaps_subtitle_short">Boshqalar endi sizga nutzap yubora olmaydi. Balansingiz saqlanib qoladi.</string>
+    <string name="cashu_settings_recreate_key_subtitle_short">Kamdan-kam kerak boʻladi. Eski kalitga yuborilgan, olinmagan nutzaplar yoʻqoladi.</string>
+    <string name="cashu_settings_import_key_subtitle_short">Zaxira nusxadagi kalitdan foydalaning. Eski kalitga qulflangan nutzaplarni endi olib boʻlmaydi.</string>
+    <string name="zap_amounts_subtitle">Zap tugmasini bosganingizda koʻrsatiladi. Har safar miqdorni kiritish uchun boʻsh qoldiring.</string>
+    <string name="zap_payto_subtitle">Venmo yoki Monero kabi ilovalarni ochadi. Relaylarga hech narsa chop etilmaydi.</string>
+    <string name="zapraiser_target">Maqsad</string>
+    <string name="zapraiser_helper">Qoʻllab-quvvatlovchi ilovalar maqsad sari jarayon chizigʻini koʻrsatadi.</string>
+    <string name="add_sensitive_content_helper">Oʻquvchilar avval ogohlantirishni koʻradi. NSFW yoki bezovta qiluvchi kontent uchun.</string>
+    <string name="form_optional">Ixtiyoriy</string>
+    <string name="emoji_shortcode">Qisqa kod</string>
+    <string name="new_community_rules_kinds_edit_hint">Ruxsat beriladigan turlarni tanlang. Hajm yoki kunlik post cheklovlarini belgilash uchun tanlangan turdagi qalamni bosing.</string>
+    <string name="podcast_section_about">Haqida</string>
+    <string name="podcast_section_links">Havolalar</string>
+    <string name="podcast_show_type_episodic_hint">Eng yangi epizodlar avval</string>
+    <string name="podcast_show_type_serial_hint">Tartib bilan ijro etiladi, eng eskisi avval</string>
+    <string name="media_duration_label">Davomiylik</string>
+    <string name="media_seconds_suffix">son</string>
+    <string name="drss_show_field_tags_short">Teglar</string>
+    <string name="drss_show_comma_helper">Vergul bilan ajrating</string>
+    <string name="drss_show_field_retention_short">Epizodlarni saqlash muddati</string>
+    <string name="nest_create_field_cover">Muqova rasmi</string>
+    <string name="nest_create_section_server">Server</string>
+    <string name="buzz_attest_issue_title">Attestatsiya berish</string>
+    <string name="buzz_attest_agent_placeholder">Ism, npub yoki hex</string>
+    <string name="buzz_attest_conditions_title">Shartlar</string>
+    <string name="buzz_attest_conditions_subtitle">Ixtiyoriy. Cheklovsiz attestatsiya uchun boʻsh qoldiring.</string>
+    <string name="ots_settings_badge_auto">AVTO</string>
+    <string name="ots_settings_badge_auto_tor">AVTO (TOR)</string>
+    <string name="ots_settings_url_invalid">http:// yoki https:// bilan boshlanishi kerak</string>
+    <string name="ots_settings_default_explorer_info">Standart boʻyicha Tor faol boʻlsa mempool.space, aks holda blockstream.info ishlatiladi.</string>
+    <string name="profile_app_recommendations_hint">Siz yoqqan ilovalar profilingizda ochiq koʻrsatiladi.</string>
     <string name="new_tor_circuits">Yangi Tor zanjirlari</string>
     <string name="new_tor_circuits_explainer">Yangi ulanishlarni yangi zanjirlar orqali yuboring.</string>
     <string name="new_tor_circuits_success">Yangi ulanishlar endi yangi zanjirlardan foydalanmoqda.</string>

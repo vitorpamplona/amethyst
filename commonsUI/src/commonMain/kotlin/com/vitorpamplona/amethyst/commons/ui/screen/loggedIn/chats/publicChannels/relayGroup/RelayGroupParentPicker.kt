@@ -36,15 +36,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,7 +56,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -76,8 +79,12 @@ import com.vitorpamplona.amethyst.commons.resources.relay_group_parent_pick_titl
 import com.vitorpamplona.amethyst.commons.resources.relay_group_parent_search
 import com.vitorpamplona.amethyst.commons.resources.relay_group_parent_top_level_option
 import com.vitorpamplona.amethyst.commons.resources.relay_group_section_structure
+import com.vitorpamplona.amethyst.commons.ui.components.FormCardShape
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.RobohashFallbackAsyncImage
 import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.LocalDisplaySettings
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.relayGroup.datasource.RelayGroupCardWarmupSubscription
@@ -105,26 +112,14 @@ fun ParentGroupSection(
     val relay = viewModel.relay ?: return
     var pickerOpen by remember { mutableStateOf(false) }
 
-    Text(
-        text = stringRes(Res.string.relay_group_section_structure),
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-    )
-    Text(
-        text = stringRes(Res.string.relay_group_parent_desc),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = 2.dp),
-    )
-
-    Spacer(Modifier.height(10.dp))
-
-    ParentSelectorCard(
-        parentId = viewModel.parentGroupId,
-        relay = relay,
-        accountViewModel = accountViewModel,
-        onClick = { pickerOpen = true },
-    )
+    FormSection(Res.string.relay_group_section_structure, Res.string.relay_group_parent_desc) {
+        ParentSelectorCard(
+            parentId = viewModel.parentGroupId,
+            relay = relay,
+            accountViewModel = accountViewModel,
+            onClick = { pickerOpen = true },
+        )
+    }
 
     if (pickerOpen) {
         ParentGroupPickerSheet(
@@ -163,13 +158,13 @@ private fun ParentSelectorCard(
         }
 
     Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+        shape = FormCardShape,
+        color = MaterialTheme.colorScheme.surfaceContainer,
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
-                .clickable(onClick = onClick),
+                .clip(FormCardShape)
+                .clickable(role = Role.Button, onClick = onClick),
     ) {
         Row(
             modifier = Modifier.padding(14.dp),
@@ -291,7 +286,9 @@ private fun ParentGroupPickerSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalSheetState(skipPartiallyExpanded = true),
     ) {
-        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
+        // The search field sits above the list: the sheet rides above the keyboard and the list
+        // shrinks into what is left. imePaddingSafe, not imePadding (see SafeImeInsets).
+        Column(Modifier.imePaddingSafe().padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
             Text(
                 text = stringRes(Res.string.relay_group_parent_pick_title),
                 style = MaterialTheme.typography.headlineSmall,
@@ -299,27 +296,18 @@ private fun ParentGroupPickerSheet(
             )
             Spacer(Modifier.height(12.dp))
 
-            OutlinedTextField(
+            FormTextField(
                 value = query,
                 onValueChange = { query = it },
-                singleLine = true,
-                leadingIcon = {
-                    Icon(
-                        symbol = MaterialSymbols.Search,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp),
-                    )
-                },
-                placeholder = { Text(stringRes(Res.string.relay_group_parent_search)) },
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth(),
+                leadingIcon = MaterialSymbols.Search,
+                placeholder = stringRes(Res.string.relay_group_parent_search),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             )
 
             Spacer(Modifier.height(12.dp))
 
             LazyColumn(
-                modifier = Modifier.heightIn(max = 420.dp),
+                modifier = Modifier.heightIn(max = 420.dp).selectableGroup(),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 item {
@@ -435,7 +423,7 @@ private fun PickRowScaffold(
     content: @Composable RowScope.() -> Unit,
 ) {
     val bg by animateColorAsState(
-        if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp),
+        if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
         label = "parentRowBg",
     )
     Surface(
@@ -445,7 +433,7 @@ private fun PickRowScaffold(
             Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
-                .clickable(onClick = onClick),
+                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
     ) {
         Row(
             modifier = Modifier.padding(12.dp),
