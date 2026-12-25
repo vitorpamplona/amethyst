@@ -32,6 +32,7 @@ import com.vitorpamplona.amethyst.commons.hosting.HostingRegion
 import com.vitorpamplona.amethyst.commons.hosting.Machine
 import com.vitorpamplona.amethyst.commons.hosting.MachineRequest
 import com.vitorpamplona.amethyst.commons.hosting.MachineSnapshot
+import com.vitorpamplona.amethyst.commons.hosting.ResponseTooLargeException
 import com.vitorpamplona.amethyst.commons.hosting.SetupScript
 import com.vitorpamplona.amethyst.commons.hosting.TransferUsage
 import com.vitorpamplona.amethyst.commons.hosting.formatPrice
@@ -160,12 +161,23 @@ class SovereignHybridProvider(
     private suspend fun catalog(token: String): List<JsonObject> {
         val items = mutableListOf<JsonObject>()
         var offset = 0
-        do {
-            val page = call(token, "GET", "/ordering/catalog?limit=100&offset=$offset")
+        // Each item carries its templates and options, so a full page can pass the app's cap on a
+        // provider answer: ask again for fewer, down to one at a time.
+        var limit = CATALOG_PAGE
+        while (offset < CATALOG_MAX) {
+            val page =
+                try {
+                    call(token, "GET", "/ordering/catalog?limit=$limit&offset=$offset")
+                } catch (e: ResponseTooLargeException) {
+                    if (limit == 1) throw e
+                    limit = (limit / 4).coerceAtLeast(1)
+                    continue
+                }
             val got = page.arr("items").mapNotNull { it as? JsonObject }
             items += got
             offset += got.size
-        } while (page.obj("pagination").bool("has_more") == true && got.isNotEmpty() && offset < 1000)
+            if (page.obj("pagination").bool("has_more") != true || got.isEmpty()) break
+        }
         return items
     }
 
@@ -566,6 +578,12 @@ class SovereignHybridProvider(
 
     companion object {
         const val ID = "sovereignhybrid"
+
+        /** Catalog items asked for at once, before [catalog] falls back to fewer. */
+        private const val CATALOG_PAGE = 100
+
+        /** Where [catalog] stops, however many more the host says it has. */
+        private const val CATALOG_MAX = 1000
 
         /** The OS: Ubuntu 24.04, which the setup script is written for. */
         const val IMAGE = "ubuntu2404-cloud"

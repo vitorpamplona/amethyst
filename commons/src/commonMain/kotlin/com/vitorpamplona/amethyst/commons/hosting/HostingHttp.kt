@@ -60,6 +60,11 @@ interface HostingHttp {
     }
 }
 
+/** A provider answer past [HostingHttp.MAX_BODY_BYTES], cut off before it could fill the app's memory. */
+class ResponseTooLargeException(
+    url: String,
+) : Exception("$url answered with more than ${HostingHttp.MAX_BODY_BYTES} bytes")
+
 class HostingHttpResponse(
     val status: Int,
     val body: String,

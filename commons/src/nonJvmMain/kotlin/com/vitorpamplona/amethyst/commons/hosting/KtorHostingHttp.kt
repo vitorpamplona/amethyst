@@ -33,7 +33,6 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.Parameters
 import io.ktor.http.contentType
 import io.ktor.utils.io.readBuffer
-import kotlinx.io.IOException
 import kotlinx.io.readByteArray
 
 /** [HostingHttp] over Ktor, as OkHttpHostingHttp. [client] picks the client for each URL (Tor). */
@@ -76,7 +75,7 @@ class KtorHostingHttp(
         response: HttpResponse,
     ): HostingHttpResponse {
         val bytes = response.bodyAsChannel().readBuffer(HostingHttp.MAX_BODY_BYTES + 1).readByteArray()
-        if (bytes.size > HostingHttp.MAX_BODY_BYTES) throw IOException("$url answered with more than ${HostingHttp.MAX_BODY_BYTES} bytes")
+        if (bytes.size > HostingHttp.MAX_BODY_BYTES) throw ResponseTooLargeException(url)
         return HostingHttpResponse(
             response.status.value,
             bytes.decodeToString(),

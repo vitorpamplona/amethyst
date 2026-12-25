@@ -58,6 +58,9 @@ class SovereignHybridTest {
         val pending = mutableMapOf<String, String>()
         val snapshots = mutableListOf<String>()
 
+        /** The largest catalog page that fits the app's cap on an answer; past it, the answer is too large. */
+        var catalogFits = Int.MAX_VALUE
+
         private fun ok(json: String) = HostingHttpResponse(200, json)
 
         private fun gate(
@@ -99,6 +102,8 @@ class SovereignHybridTest {
                 }
 
                 path.startsWith("/ordering/catalog") -> {
+                    val limit = Regex("limit=(\\d+)").find(path)!!.groupValues[1].toInt()
+                    if (limit > catalogFits) throw ResponseTooLargeException(url)
                     ok(CATALOG)
                 }
 
@@ -238,6 +243,28 @@ class SovereignHybridTest {
             assertTrue(starter.regions.all { it.coordinates != null }, "the places are on the map")
             // A plan without a place takes the package's default.
             assertEquals(listOf(SovereignHybridProvider.ANY_REGION), plans[1].regions.map { it.id })
+        }
+
+    @Test
+    fun aCatalogTooLargeForOnePageComesInSmallerOnes() =
+        runTest {
+            // The live catalog's 100 items passed the 4 MB cap on an answer.
+            val shc = FakeShc().apply { catalogFits = 10 }
+            val plans = SovereignHybridProvider(shc, pollMs = 1).plans(token, 1024)
+            assertEquals(listOf("12:120:44", "13:130:template"), plans.map { it.id })
+            val asked =
+                shc.calls
+                    .map { it.second }
+                    .filter { "/ordering/catalog" in it }
+                    .map { it.substringAfter("limit=").substringBefore('&') }
+            assertEquals(listOf("100", "25", "6"), asked)
+        }
+
+    @Test
+    fun anItemTooLargeAloneStillFails() =
+        runTest {
+            val shc = FakeShc().apply { catalogFits = 0 }
+            assertFailsWith<ResponseTooLargeException> { SovereignHybridProvider(shc, pollMs = 1).plans(token, 1024) }
         }
 
     @Test

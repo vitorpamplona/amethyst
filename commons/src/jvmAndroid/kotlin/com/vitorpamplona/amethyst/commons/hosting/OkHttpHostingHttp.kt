@@ -29,7 +29,6 @@ import okhttp3.Request
 import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.coroutines.executeAsync
-import java.io.IOException
 
 /** [HostingHttp] over OkHttp. [okHttpClient] picks the client for each URL (Tor, proxies). */
 class OkHttpHostingHttp(
@@ -67,7 +66,7 @@ class OkHttpHostingHttp(
                 if (!source.request(HostingHttp.MAX_BODY_BYTES + 1)) {
                     HostingHttpResponse(response.code, source.buffer.readUtf8(), response.headers.associate { (name, value) -> name.lowercase() to value })
                 } else {
-                    throw IOException("$url answered with more than ${HostingHttp.MAX_BODY_BYTES} bytes")
+                    throw ResponseTooLargeException(url)
                 }
             }
         }
