@@ -28,11 +28,14 @@ import com.vitorpamplona.amethyst.commons.relays.dialableWriteRelays
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
+import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.mapOfSet
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
@@ -215,7 +218,11 @@ internal object SharedAuthorsPerRelay {
     private const val IDLE_MS = 5_000L
 
     // The computations outlive any one collector, as LocalCache's notes do.
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val rootJob = SupervisorJob()
+    private val context =
+        rootJob +
+            Dispatchers.IO +
+            CoroutineExceptionHandler { _, e -> Log.e("SharedAuthorsPerRelay", "Outbox map failed", e) }
 
     class Key(
         val cache: ICacheProvider,
@@ -237,7 +244,11 @@ internal object SharedAuthorsPerRelay {
                 other.authors == authors
     }
 
+    // Each entry shares in its own job: WhileSubscribed keeps its sharing coroutine alive until
+    // that job is cancelled, upstream closure and author set included, so dropping the entry
+    // must cancel it.
     private class Entry(
+        val job: Job,
         val flow: SharedFlow<Map<NormalizedRelayUrl, Set<HexKey>>>,
     ) {
         var users = 0
@@ -257,7 +268,9 @@ internal object SharedAuthorsPerRelay {
                     dropIdle()
                     entries
                         .getOrPut(key) {
-                            Entry(upstream().shareIn(scope, SharingStarted.WhileSubscribed(IDLE_MS, 0), replay = 1))
+                            val job = SupervisorJob(rootJob)
+                            val scope = CoroutineScope(context + job)
+                            Entry(job, upstream().shareIn(scope, SharingStarted.WhileSubscribed(IDLE_MS, 0), replay = 1))
                         }.also { it.users++ }
                 }
             try {
@@ -275,6 +288,9 @@ internal object SharedAuthorsPerRelay {
     /** How many computations are kept, running or idle. For tests. */
     suspend fun size() = mutex.withLock { entries.size }
 
+    /** How many entries still share. For tests: it must not outgrow [size]. */
+    fun sharingCount() = rootJob.children.count { it.isActive }
+
     // Called under [mutex]. An entry idle past IDLE_MS has stopped computing already; this lets
     // go of its key.
     private fun dropIdle() {
@@ -283,7 +299,10 @@ internal object SharedAuthorsPerRelay {
         val iterator = entries.values.iterator()
         while (iterator.hasNext()) {
             val entry = iterator.next()
-            if (entry.users == 0 && now - entry.idleSince > IDLE_MS) iterator.remove()
+            if (entry.users == 0 && now - entry.idleSince > IDLE_MS) {
+                entry.job.cancel()
+                iterator.remove()
+            }
         }
     }
 }
