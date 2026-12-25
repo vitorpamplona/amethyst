@@ -620,10 +620,22 @@ relays that answer an EVENT late: `slow-ok-relay.mjs` is a websocket front on th
 that holds the OK to a kind 1059. `relay4.concord-interop.test` holds it `SLOW_OK_MS` (95 s:
 past Armada's 8 s window and its 60 s retry of a silent inbox, inside its 120 s late-OK listen),
 so the row's miss notice goes up and the late OK must clear it (Armada `6a62142c`);
-`relay5` holds it `AMY_SLOW_OK_MS` (12 s), inside amy's 15 s wait, so amy's `dm send` counts it. A
+`relay5` holds it `AMY_SLOW_OK_MS` (12 s), inside amy's 15 s wait, so amy's `dm send` counts it.
+(l) runs in fresh communities: Timeouts and Nicknames both ways (CORD-04 §8, §10; `amy concord
+timeout`, `amy concord nick`, and `concord members`' `timeouts` / `nicknames`, against Armada's
+`useMemberStanding`). A running Timeout silences its target's own nickname and refuses their posts
+and self-naming on both clients; at expiry the name and the right to post come back with no new
+event (the refold the app's members screen and chat run on a clock, audit N4/N6); amy lifts a
+Timeout early and names an Armada member as owner; a plain member is refused. Forum titles
+(CORD-03 §3: `amy concord send --title`, `read`'s `title`) go both ways, and a 258-byte title
+refuses the send while 256 bytes still goes out (audit N1). What only the app's UI does is in unit
+tests, not here: an unchanged topic publishes nothing
+(`ConcordModerationActionsTest.anUnchangedTopicPublishesNothing`, N8), a community you posted in
+is Known (`ConcordCommunityOpenedTest`, `ConcordQuietCommunitiesFeedTest`), and previews name
+authors by nickname (`ConcordNicknameFoldNameOfTest`). A
 check that something is absent first sees it present, and only a whole read (or a specific
-refusal) counts as absent. A `gap` line names a behaviour amy lacks (today: Timeouts,
-Nicknames, community pauses, polls / calendar / channel zaps, the approval gate), or one the
+refusal) counts as absent. A `gap` line names a behaviour amy lacks (today: community pauses,
+polls / calendar / channel zaps, the approval gate), or one the
 Armada driver could not produce (h10: a Guestbook Leave that never reached the relay); it is
 not a failure. Armada re-folds a timeline only when a row
 arrives, not when one expires, so h29 posts a later message before it checks that an
@@ -632,8 +644,17 @@ expired one is gone. Every Armada service must stay up
 must come from the pinned Armada commit (`harness-vectors-at-pin`).
 
 ```bash
-ARMADA_DIR=~/src/armada RELAY_IP=192.0.2.2 cli/tests/concord/armada-interop.sh [--only a,g,h,i,j]
+ARMADA_DIR=~/src/armada RELAY_IP=192.0.2.2 cli/tests/concord/armada-interop.sh [--only a,g,h,i,j,l]
 ```
+
+It needs bash ≥ 4 (associative arrays; macOS's `/bin/bash` is 3.2, so put a newer one first on
+`PATH`), node ≥ 22 and a JDK; no Docker. `RELAY_IP` must not be loopback: amy refuses a relay from
+someone else's link or list whose name resolves to loopback, so on a Mac without a spare routable
+address use the LAN address (everyone still names it `relay.concord-interop.test` through the
+private hosts file, so amy dials only that relay). Give the harness its own Armada checkout
+(`git clone` of the pin plus `npm ci`, or a copy-on-write `cp -c -R` of another checkout's
+`node_modules`): it writes its driver into `$ARMADA_DIR/src/__interop__/`, so never point it at a
+checkout a running Armada serves.
 
 **`armada-ui.sh`** drives both REAL user interfaces: Armada's web app served by its own
 Vite and driven in Chromium by `armada-ui-driver.mjs` (Playwright, JSON over a local
