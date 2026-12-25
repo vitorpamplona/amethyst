@@ -34,6 +34,7 @@ import com.vitorpamplona.amethyst.commons.model.rooms.isInRoom
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.amethyst.commons.notifications.dal.NotificationFeedFilter
 import com.vitorpamplona.amethyst.commons.relays.eventsync.EventSync
+import com.vitorpamplona.amethyst.commons.relays.eventsync.SyncDates
 import com.vitorpamplona.amethyst.commons.service.uploads.CompressorQuality
 import com.vitorpamplona.amethyst.commons.service.uploads.UploadOrchestrator
 import com.vitorpamplona.amethyst.commons.service.uploads.UploadingState
@@ -124,8 +125,7 @@ class AccountToolServer(
             }
 
             SYNC -> {
-                accountViewModel.eventSync.start()
-                HostToolResult("Relay sync started. It copies your events to your outbox, mentions to your inbox and DMs to your DM relays. Ask ${RELAY_SYNC_STATUS_NAME} for progress.")
+                startSync()
             }
 
             SYNC_STATUS -> {
@@ -621,6 +621,19 @@ class AccountToolServer(
         } else {
             "${plural(wallets.size, "wallet")} connected over Nostr Wallet Connect. Zaps and invoices are paid from the default one."
         }
+    }
+
+    private fun startSync(): HostToolResult {
+        val sync = accountViewModel.eventSync
+        // It uses the dates picked on the Relay Sync screen, which the user may have forgotten about.
+        val dates =
+            when (val picked = sync.dates.value) {
+                SyncDates.ALL_TIME -> ""
+                is SyncDates.Last -> " Only the last ${picked.days} days, as set on the Relay Sync screen."
+                is SyncDates.Range -> " Only the date range set on the Relay Sync screen."
+            }
+        if (!sync.start()) return HostToolResult("A relay sync is already running: this started no other. Ask $RELAY_SYNC_STATUS_NAME for progress.")
+        return HostToolResult("Relay sync started. It copies your events to your outbox, mentions to your inbox and DMs to your DM relays.$dates Ask $RELAY_SYNC_STATUS_NAME for progress.")
     }
 
     private fun syncStatus(state: EventSync.SyncState): String =

@@ -45,6 +45,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -172,21 +173,14 @@ class EventSync(
         val inboxTargets: Map<NormalizedRelayUrl, DestinationRelayInfo> = emptyMap(),
         val dmTargets: Map<NormalizedRelayUrl, DestinationRelayInfo> = emptyMap(),
     ) {
-        val sortedCompletedRelays =
-            completedRelays.values.let {
-                // precompute to avoid: Comparison method violates its general contract
-
-                val orderCacheEventsFound = it.associateWith { it.eventsFound.value }
-                val orderCacheCompleted = it.associateWith { it.status.value == ConnectionStatus.Completed }
-                val orderComparator =
-                    compareByDescending<SourceRelayInfo> {
-                        orderCacheEventsFound[it]
-                    }.thenByDescending {
-                        orderCacheCompleted[it]
-                    }
-
-                it.sortedWith(orderComparator)
-            }
+        /** Sorted only when a screen asks: this class is copied twice per relay, and there can be thousands. */
+        val sortedCompletedRelays: List<SourceRelayInfo> by lazy {
+            // The counts still move while it sorts, so each relay is compared by the ones it had here.
+            completedRelays.values
+                .map { Triple(it, it.eventsFound.value, it.status.value == ConnectionStatus.Completed) }
+                .sortedWith(compareByDescending<Triple<SourceRelayInfo, Int, Boolean>> { it.second }.thenByDescending { it.third })
+                .map { it.first }
+        }
 
         constructor(
             runningRelays: List<SourceRelayInfo>,
@@ -369,32 +363,39 @@ class EventSync(
 
     private var syncJob: Job? = null
 
-    /** The default sync: every known relay to every outbox, inbox and DM relay of the account. */
-    fun start() {
-        if (_syncState.value is SyncState.Running) return
-        _liveActivity.value = LiveSyncActivity()
-        val (since, until) = dates.value.resolve()
+    /** Set from a press of Start until the sync shows as running, which takes a moment on another thread. */
+    private val starting = AtomicReference<Any?>(null)
+
+    /** Runs [block], unless a sync is running or about to. */
+    private fun launchSync(block: suspend () -> Unit): Boolean {
+        val token = Any()
+        if (!starting.compareAndSet(expectedValue = null, newValue = token)) return false
+        if (_syncState.value is SyncState.Running) {
+            starting.store(null)
+            return false
+        }
         syncJob =
-            scope.launch(Dispatchers.IO) {
-                runSync(since, until)
+            scope.launch(Dispatchers.IO) { block() }.also { job ->
+                // It may have ended before it got to run.
+                job.invokeOnCompletion { val _ = starting.compareAndSet(expectedValue = token, newValue = null) }
             }
+        return true
+    }
+
+    /**
+     * The default sync: every known relay to every outbox, inbox and DM relay of the account.
+     * False when one is running already.
+     */
+    fun start(): Boolean {
+        val (since, until) = dates.value.resolve()
+        return launchSync { runSync(since, until) }
     }
 
     /** Runs a narrower copy ([CopySpec]'s own sources and targets) through this screen's state. */
-    fun start(spec: CopySpec) {
-        if (_syncState.value is SyncState.Running) return
-        _liveActivity.value = LiveSyncActivity()
-        syncJob =
-            scope.launch(Dispatchers.IO) {
-                runCopy(spec)
-            }
-    }
+    fun start(spec: CopySpec): Boolean = launchSync { runCopy(spec) }
 
     /** Goes on with the sync that was cut short; does nothing when there is none. */
-    fun resume() {
-        if (_syncState.value is SyncState.Running) return
-        syncJob = scope.launch(Dispatchers.IO) { resumeSync() }
-    }
+    fun resume(): Boolean = launchSync { resumeSync() }
 
     fun cancel() {
         syncJob?.cancel()
@@ -647,6 +648,7 @@ class EventSync(
         )
 
         _syncState.emit(runningState)
+        starting.store(null)
 
         // The one before is over: from here on this sync is the one to continue.
         keep(checkpoint())

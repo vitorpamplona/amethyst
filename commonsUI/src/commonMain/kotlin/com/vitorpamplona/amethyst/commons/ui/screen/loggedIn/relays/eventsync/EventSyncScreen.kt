@@ -57,9 +57,9 @@ fun EventSyncScreen(
     val actions =
         remember(sync, resumable) {
             EventSyncActions(
-                onStart = sync::start,
+                onStart = { sync.start() },
                 onCancel = sync::cancel,
-                onResume = if (resumable) sync::resume else null,
+                onResume = if (resumable) ({ sync.resume() }) else null,
                 onDatesChange = { sync.dates.value = it },
             )
         }

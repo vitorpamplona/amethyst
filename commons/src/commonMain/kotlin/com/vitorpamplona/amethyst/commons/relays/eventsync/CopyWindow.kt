@@ -26,6 +26,8 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.concurrent.PlatformLock
 import com.vitorpamplona.quartz.utils.concurrent.withLock
+import kotlinx.coroutines.CompletableJob
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -134,6 +136,9 @@ internal class CopyWindow(
          * running for it. So [drain] returns only after the listener heard of everything.
          */
         var holds = pending.size
+
+        /** Completed once the event left. Only there when another walk waits for that. */
+        var gone: CompletableJob? = null
     }
 
     private inner class Target {
@@ -181,16 +186,30 @@ internal class CopyWindow(
         onEnd: ((target: NormalizedRelayUrl, end: End) -> Unit)? = null,
     ): Set<NormalizedRelayUrl> {
         val size = approximateSize(event)
-        return admission.withLock {
-            var admitted = tryAdmit(event.id, size, source, to, onEnd)
-            while (admitted == null) {
-                val holding = targetsHoldingOthersBack()
-                val since = clock.markNow()
-                awaitChange()
-                setAside(holding, since.elapsedNow())
-                admitted = tryAdmit(event.id, size, source, to, onEnd)
+        while (true) {
+            // Out of the queue: a target that was set aside may take minutes to answer, and only this
+            // event has to wait for it.
+            awaitGone(event.id)
+            admission.withLock {
+                while (!isPending(event.id)) {
+                    tryAdmit(event.id, size, source, to, onEnd)?.let { return it }
+                    val holding = targetsHoldingOthersBack()
+                    val since = clock.markNow()
+                    awaitChange()
+                    setAside(holding, since.elapsedNow())
+                }
             }
-            admitted
+        }
+    }
+
+    private fun isPending(id: HexKey) = lock.withLock { id in entries }
+
+    /** Waits until [id], which another walk may have sent, has left the window. */
+    private suspend fun awaitGone(id: HexKey) {
+        while (true) {
+            val gone = lock.withLock { entries[id]?.let { entry -> entry.gone ?: Job().also { entry.gone = it } } } ?: return
+            // No one else may be waiting, and so looking for targets that will not answer.
+            if (withTimeoutOrNull(TEND_MS) { gone.join() } == null) tend()
         }
     }
 
@@ -214,8 +233,12 @@ internal class CopyWindow(
             bytes += size
             answering.forEach {
                 val target = targets.getOrPut(it) { Target() }
-                // Nothing was outstanding, so its silence until now was ours.
-                if (target.outstanding++ == 0) target.heard()
+                // Nothing was outstanding, so its silence until now was ours. It still answered nothing:
+                // the events it lost in a row keep counting.
+                if (target.outstanding++ == 0) {
+                    target.lastSign = clock.markNow()
+                    target.backOffMs = 0
+                }
             }
             answering
         }
@@ -288,10 +311,12 @@ internal class CopyWindow(
 
     /** Waits for an event to leave the window; when none does, gives up on what never will. */
     private suspend fun awaitChange() {
-        if (withTimeoutOrNull(TEND_MS) { roomFreed.receive() } == null) {
-            giveUpSilentTargets()
-            giveUpWhatTheClientForgot()
-        }
+        if (withTimeoutOrNull(TEND_MS) { roomFreed.receive() } == null) tend()
+    }
+
+    private fun tend() {
+        giveUpSilentTargets()
+        giveUpWhatTheClientForgot()
     }
 
     /**
@@ -418,6 +443,7 @@ internal class CopyWindow(
             entries.remove(id)
             entry.freeRoom()
         }
+        entry.gone?.complete()
         roomFreed.trySend(Unit)
     }
 

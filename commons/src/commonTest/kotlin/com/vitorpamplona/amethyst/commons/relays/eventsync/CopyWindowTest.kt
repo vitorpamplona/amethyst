@@ -195,4 +195,37 @@ class CopyWindowTest {
             assertEquals(listOf(CopyWindow.End.ANSWERED, CopyWindow.End.LOST, CopyWindow.End.PUT_OFF), ends.map { it.second })
             assertTrue(log.out.isEmpty(), "one event lost is not a relay gone")
         }
+
+    @Test
+    fun anEventStillWaitingForASlowTargetHoldsNoOtherSourceBack() =
+        runTest {
+            val window = CopyWindow(60_000, owedTo = { setOf(one, two) }, log, maxEvents = 4, maxBytes = 1_000_000, lagMs = 50, clock = testScheduler.timeSource)
+            repeat(4) { window.admit(event(it), source, setOf(one, two)) }
+            repeat(4) { window.answered(event(it).id, one, CopyOutcome.COPIED) }
+            window.admit(event(4), source, setOf(one, two))
+            assertEquals(listOf(two to CopyWindow.Out.BEHIND), log.out)
+
+            // The other walk has the same event for one, while two still owes the first an answer.
+            val again = async { window.admit(event(0), source, setOf(one)) }
+            runCurrent()
+            val other = async { window.admit(event(5), source, setOf(one)) }
+            runCurrent()
+            assertFalse(again.isCompleted, "one entry per event")
+            assertTrue(other.isCompleted, "there is room for an unrelated event")
+
+            window.answered(event(0).id, two, CopyOutcome.COPIED)
+            assertEquals(setOf(one), again.await())
+        }
+
+    @Test
+    fun aTargetThatLosesEveryEventIsGoneEvenOneAtATime() =
+        runTest {
+            val window = window()
+            repeat(CopyWindow.LOST_IN_A_ROW) {
+                window.admit(event(it), source, setOf(one))
+                window.sent(event(it).id, one)
+                window.gaveUp(event(it).id, one)
+            }
+            assertEquals(listOf(one to CopyWindow.Out.SILENT), log.out)
+        }
 }

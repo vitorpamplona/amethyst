@@ -410,6 +410,37 @@ class EventCopierResumeTest {
             assertNull(eventSync(mapOf(c to target)).loadCheckpoint(), "nothing is left to continue")
         }
 
+    @Test
+    fun aSecondPressOfStartRunsNoSecondSync() =
+        runBlocking {
+            rig.seed(a, mine(300))
+            val target = Target()
+            val clients = AtomicInteger()
+            val sync =
+                EventSync(
+                    accountPubKey = me,
+                    relayDb = { listOf(a) },
+                    outboxTargets = { setOf(c) },
+                    inboxTargets = { emptySet() },
+                    dmTargets = { emptySet() },
+                    clientBuilder = { clientWith(mapOf(c to target)) },
+                    scope = rig.scope,
+                    copier =
+                        EventCopier({
+                            clients.incrementAndGet()
+                            clientWith(mapOf(c to target))
+                        }),
+                )
+            repeat(5) { sync.start() }
+            withTimeout(30_000) { sync.syncState.first { it is EventSync.SyncState.Done } }
+            delay(500)
+            assertEquals(2, clients.get(), "one to read and one to write")
+
+            // Over, it can be started again.
+            sync.start()
+            withTimeout(30_000) { while (clients.get() < 4) delay(10) }
+        }
+
     private companion object {
         val EVENT_ID = Regex("\"id\":\"([0-9a-f]{64})\"")
     }
