@@ -55,7 +55,8 @@ val DefaultNIP65List =
 
 val DefaultGlobalRelays = listOf(Constants.wine, Constants.news)
 
-val DefaultDMRelayList = listOf(Constants.primal, Constants.ditto, Constants.bitcoiner)
+/** [Constants.nostrcom] serves gift wraps only after a login; it deletes events after 30 days. */
+val DefaultDMRelayList = listOf(Constants.nostrcom, Constants.primal, Constants.ditto, Constants.bitcoiner)
 
 val DefaultSearchRelayList =
     setOf(Constants.wine, Constants.where, Constants.nostoday, Constants.ditto, Constants.brainstorm)
