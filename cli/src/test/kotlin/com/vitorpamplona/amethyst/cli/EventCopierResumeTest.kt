@@ -570,6 +570,20 @@ class EventCopierResumeTest {
             // 30 at a time, much less than a page, and never the ones that were sent first.
             val allowed = AtomicInteger(30)
             val target = Target().also { it.refusal = { if (allowed.getAndDecrement() > 0) null else "rate-limited: slow down" } }
+            // What the copy asks for. The sockets see more: a client that is still opening one replays what
+            // it owes and then sends what was published meanwhile.
+            val askedOfGood = Collections.synchronizedList(mutableListOf<HexKey>())
+            val recording = { client: INostrClient ->
+                object : INostrClient by client {
+                    override fun publish(
+                        event: Event,
+                        relayList: Set<NormalizedRelayUrl>,
+                    ) {
+                        if (d in relayList) askedOfGood += event.id
+                        client.publish(event, relayList)
+                    }
+                }
+            }
             val good = Target()
             val refill =
                 rig.scope.launch {
@@ -578,15 +592,15 @@ class EventCopierResumeTest {
                         allowed.set(30)
                     }
                 }
-            val copier = EventCopier({ clientWith(mapOf(c to target, d to good)) }, relayTimeoutMs = 1_000, pageSize = 100, putOffPauseMs = 50)
+            val copier = EventCopier({ recording(clientWith(mapOf(c to target, d to good))) }, relayTimeoutMs = 1_000, pageSize = 100, putOffPauseMs = 50)
             val spec = CopySpec(me, listOf(a), CopyTargets(authored = setOf(c, d)))
             val all = withTimeout(60_000) { copier.copy(spec, States()) }
             refill.cancel()
             assertTrue(all.complete, all.toString())
             assertEquals(0, all.refused)
             assertEquals(ids(notes), target.holds)
-            // The client may write a few twice while the socket opens.
-            assertTrue(good.received.get() < notes.size + 20, "the other one is not sent them again: ${good.received.get()}")
+            assertEquals(ids(notes), good.holds)
+            assertEquals(notes.size, askedOfGood.size, "the other one is asked once for each")
 
             // One that never takes any is named in the end.
             allowed.set(0)
@@ -690,9 +704,8 @@ class EventCopierResumeTest {
 
             rig.modes[a] = RelayMode.DEAD
             assertTrue(sync.start(SyncDates.Last(7)), "stopped, another one can start right away")
-            withTimeout(5_000) { sync.syncState.first { it is EventSync.SyncState.Running } }
-            val done = assertIs<EventSync.SyncState.Done>(withTimeout(20_000) { sync.syncState.first { it is EventSync.SyncState.Done } })
-            assertTrue(done.isOffline)
+            // Not by way of Running: with nothing to reach it can be over before it is seen.
+            val done = assertIs<EventSync.SyncState.Done>(withTimeout(20_000) { sync.syncState.first { it is EventSync.SyncState.Done && it.isOffline } })
             assertFalse(done.isComplete)
             assertEquals(half, sync.checkpoint.value)
             assertEquals(half, eventSync(emptyMap()).loadCheckpoint())
