@@ -126,6 +126,7 @@ fun RedirectableGalleryCard(
             SensitivityWarning(
                 note = galleryNote,
                 accountViewModel = accountViewModel,
+                canRehide = false,
             ) {
                 GalleryThumbnail(galleryNote, accountViewModel, nav)
             }

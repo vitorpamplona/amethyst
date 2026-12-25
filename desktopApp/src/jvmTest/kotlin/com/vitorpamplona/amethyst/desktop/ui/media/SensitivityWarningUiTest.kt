@@ -22,17 +22,13 @@ package com.vitorpamplona.amethyst.desktop.ui.media
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -47,7 +43,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Before
 import org.junit.Rule
 import kotlin.test.Test
-import kotlin.test.assertTrue
 
 class SensitivityWarningUiTest {
     @get:Rule
@@ -73,7 +68,7 @@ class SensitivityWarningUiTest {
                     preloadUrls = emptyList(),
                     accountViewModel = accountViewModel,
                 ) {
-                    Text(SENSITIVE_IMAGE)
+                    Text(SENSITIVE_CONTENT)
                 }
             }
         }
@@ -82,11 +77,11 @@ class SensitivityWarningUiTest {
     }
 
     @Test
-    fun generalWarningCanBeRehiddenAndRevealedAgain() {
+    fun noteWarningCanBeRehiddenAndRevealedAgain() {
         compose.setContent {
             AmethystPreviewTheme(dark = false) {
                 SensitivityWarning("Spoiler", accountViewModel) {
-                    Text(SENSITIVE_IMAGE)
+                    Text(SENSITIVE_CONTENT)
                 }
             }
         }
@@ -95,30 +90,38 @@ class SensitivityWarningUiTest {
     }
 
     @Test
-    fun globallyShownSensitiveMediaCanStillBeHiddenLocally() {
+    fun alwaysShowReadersGetNoHideButton() {
+        // They revealed nothing by hand, so there is nothing to undo.
         showSensitiveContent.value = true
         compose.setContent {
             AmethystPreviewTheme(dark = false) {
-                ContentWarningGate(
-                    isSensitive = true,
-                    reasons = setOf("Spoiler"),
-                    preloadUrls = emptyList(),
-                    accountViewModel = accountViewModel,
-                ) {
-                    Text(SENSITIVE_IMAGE)
+                SensitivityWarning("Spoiler", accountViewModel) {
+                    Text(SENSITIVE_CONTENT)
                 }
             }
         }
 
-        compose.onNodeWithText(SENSITIVE_IMAGE).assertIsDisplayed()
-        compose.onNodeWithContentDescription(HIDE_SENSITIVE_CONTENT).assertIsDisplayed().performClick()
-        compose.onNodeWithText(SENSITIVE_IMAGE).assertDoesNotExist()
-        compose.onNodeWithText(SHOW_ANYWAY).assertIsDisplayed()
-        assertTrue(showSensitiveContent.value == true)
+        compose.onNodeWithText(SENSITIVE_CONTENT).assertIsDisplayed()
+        compose.onNodeWithText(HIDE).assertDoesNotExist()
     }
 
     @Test
-    fun revealedMediaRetainsGateSizing() {
+    fun thumbnailsThatCannotRehideGetNoHideButton() {
+        compose.setContent {
+            AmethystPreviewTheme(dark = false) {
+                SensitivityWarning("Spoiler", accountViewModel, canRehide = false) {
+                    Text(SENSITIVE_CONTENT)
+                }
+            }
+        }
+
+        compose.onNodeWithText(SHOW_ANYWAY).performClick()
+        compose.onNodeWithText(SENSITIVE_CONTENT).assertIsDisplayed()
+        compose.onNodeWithText(HIDE).assertDoesNotExist()
+    }
+
+    @Test
+    fun hideStaysVisibleUnderMediaInABoundedBox() {
         compose.setContent {
             AmethystPreviewTheme(dark = false) {
                 Box(Modifier.size(width = 200.dp, height = 300.dp)) {
@@ -129,22 +132,19 @@ class SensitivityWarningUiTest {
                         accountViewModel = accountViewModel,
                         modifier = Modifier.fillMaxWidth().aspectRatio(2f),
                     ) {
-                        Box(Modifier.fillMaxSize().testTag(REVEALED_MEDIA))
+                        Box(Modifier.fillMaxWidth().aspectRatio(2f).testTag(REVEALED_MEDIA))
                     }
                 }
             }
         }
 
         compose.onNodeWithText(SHOW_ANYWAY).performClick()
-        compose
-            .onNodeWithTag(REVEALED_MEDIA)
-            .assertWidthIsEqualTo(200.dp)
-            .assertHeightIsEqualTo(100.dp)
-        compose.onNodeWithContentDescription(HIDE_SENSITIVE_CONTENT).assertIsDisplayed()
+        compose.onNodeWithTag(REVEALED_MEDIA).assertIsDisplayed()
+        compose.onNodeWithText(HIDE).assertIsDisplayed()
     }
 
     @Test
-    fun nonSensitiveMediaDoesNotGetAHideButton() {
+    fun nonSensitiveContentGetsNoHideButton() {
         compose.setContent {
             AmethystPreviewTheme(dark = false) {
                 ContentWarningGate(
@@ -153,36 +153,36 @@ class SensitivityWarningUiTest {
                     preloadUrls = emptyList(),
                     accountViewModel = accountViewModel,
                 ) {
-                    Text(SENSITIVE_IMAGE)
+                    Text(SENSITIVE_CONTENT)
                 }
             }
         }
 
-        compose.onNodeWithText(SENSITIVE_IMAGE).assertIsDisplayed()
-        compose.onNodeWithContentDescription(HIDE_SENSITIVE_CONTENT).assertDoesNotExist()
+        compose.onNodeWithText(SENSITIVE_CONTENT).assertIsDisplayed()
+        compose.onNodeWithText(HIDE).assertDoesNotExist()
     }
 
     private fun assertRevealRehideCycle() {
         compose.onNodeWithText(SHOW_ANYWAY).assertIsDisplayed()
-        compose.onNodeWithText(SENSITIVE_IMAGE).assertDoesNotExist()
+        compose.onNodeWithText(SENSITIVE_CONTENT).assertDoesNotExist()
 
         compose.onNodeWithText(SHOW_ANYWAY).performClick()
-        compose.onNodeWithText(SENSITIVE_IMAGE).assertIsDisplayed()
-        compose.onNodeWithContentDescription(HIDE_SENSITIVE_CONTENT).assertIsDisplayed().performClick()
+        compose.onNodeWithText(SENSITIVE_CONTENT).assertIsDisplayed()
+        compose.onNodeWithText(HIDE).assertIsDisplayed().performClick()
 
-        compose.onNodeWithText(SENSITIVE_IMAGE).assertDoesNotExist()
+        compose.onNodeWithText(SENSITIVE_CONTENT).assertDoesNotExist()
         compose.onNodeWithText(SHOW_ANYWAY).assertIsDisplayed()
-        compose.onNodeWithContentDescription(HIDE_SENSITIVE_CONTENT).assertDoesNotExist()
+        compose.onNodeWithText(HIDE).assertDoesNotExist()
 
         compose.onNodeWithText(SHOW_ANYWAY).performClick()
-        compose.onNodeWithText(SENSITIVE_IMAGE).assertIsDisplayed()
-        compose.onNodeWithContentDescription(HIDE_SENSITIVE_CONTENT).assertIsDisplayed()
+        compose.onNodeWithText(SENSITIVE_CONTENT).assertIsDisplayed()
+        compose.onNodeWithText(HIDE).assertIsDisplayed()
     }
 
     private companion object {
-        const val SENSITIVE_IMAGE = "Sensitive image"
+        const val SENSITIVE_CONTENT = "Sensitive content"
         const val SHOW_ANYWAY = "Show Anyway"
-        const val HIDE_SENSITIVE_CONTENT = "Hide sensitive content"
+        const val HIDE = "Hide"
         const val REVEALED_MEDIA = "revealed media"
     }
 }

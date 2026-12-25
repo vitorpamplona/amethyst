@@ -12520,4 +12520,5 @@
     <string name="new_tor_circuits_not_ready">Tor ещё подключается. Повторите попытку позже.</string>
     <string name="new_tor_circuits_cooldown">Повторите попытку через несколько секунд.</string>
     <string name="new_tor_circuits_failed">Не удалось получить новые цепочки.</string>
+    <string name="hide_sensitive_content">Скрыть</string>
 </resources>

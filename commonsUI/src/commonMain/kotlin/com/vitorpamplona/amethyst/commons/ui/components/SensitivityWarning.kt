@@ -23,9 +23,12 @@ package com.vitorpamplona.amethyst.commons.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,10 +38,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -72,9 +76,9 @@ import com.vitorpamplona.amethyst.commons.richtext.MediaUrlImage
 import com.vitorpamplona.amethyst.commons.ui.components.CrossfadeIfEnabled
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.ButtonBorder
-import com.vitorpamplona.amethyst.commons.ui.theme.ButtonPadding
 import com.vitorpamplona.amethyst.commons.ui.theme.PaddingHorizontal12Modifier
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonColumn
+import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip36SensitiveContent.ContentWarningTag
@@ -86,6 +90,7 @@ import com.vitorpamplona.quartz.nip92IMeta.imetas
 fun SensitivityWarning(
     note: Note,
     accountViewModel: AccountViewModel,
+    canRehide: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val noteEvent = note.event
@@ -93,7 +98,7 @@ fun SensitivityWarning(
     if (noteEvent == null) {
         content()
     } else {
-        SensitivityWarning(noteEvent, accountViewModel, content)
+        SensitivityWarning(noteEvent, accountViewModel, canRehide, content)
     }
 }
 
@@ -101,13 +106,14 @@ fun SensitivityWarning(
 fun SensitivityWarning(
     event: Event,
     accountViewModel: AccountViewModel,
+    canRehide: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val hasSensitiveContent = remember(event) { event.isSensitiveOrNSFW() }
 
     if (hasSensitiveContent) {
         val reason = remember(event) { event.contentWarningReason() }
-        ObserveSensitivityWarning(reason, accountViewModel, content)
+        ObserveSensitivityWarning(reason, accountViewModel, canRehide, content)
     } else {
         content()
     }
@@ -117,10 +123,11 @@ fun SensitivityWarning(
 fun SensitivityWarning(
     reason: String?,
     accountViewModel: AccountViewModel,
+    canRehide: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     if (reason != null) {
-        ObserveSensitivityWarning(reason, accountViewModel, content)
+        ObserveSensitivityWarning(reason, accountViewModel, canRehide, content)
     } else {
         content()
     }
@@ -134,6 +141,7 @@ fun ContentWarningGate(
     accountViewModel: AccountViewModel,
     modifier: Modifier = Modifier.fillMaxWidth(),
     backdrop: (@Composable () -> Unit)? = null,
+    canRehide: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     if (!isSensitive) {
@@ -168,9 +176,9 @@ fun ContentWarningGate(
                 ContentWarningNote(reasons.firstOrNull()) { showContentWarningNote = false }
             }
         } else {
-            SensitiveContentWithHideButton(
+            RevealedSensitiveContent(
+                canRehide = canRehide && accountState.value != true,
                 onHide = { showContentWarningNote = true },
-                modifier = modifier,
                 content = content,
             )
         }
@@ -181,6 +189,7 @@ fun ContentWarningGate(
 fun ObserveSensitivityWarning(
     reason: String?,
     accountViewModel: AccountViewModel,
+    canRehide: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val accountState = accountViewModel.showSensitiveContent().collectAsStateWithLifecycle()
@@ -191,34 +200,74 @@ fun ObserveSensitivityWarning(
         if (it) {
             ContentWarningNote(reason) { showContentWarningNote = false }
         } else {
-            SensitiveContentWithHideButton(onHide = { showContentWarningNote = true }, content = content)
-        }
-    }
-}
-
-@Composable
-private fun SensitiveContentWithHideButton(
-    onHide: () -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    Box(modifier = modifier) {
-        content()
-        FilledTonalIconButton(
-            onClick = onHide,
-            modifier =
-                Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(8.dp),
-        ) {
-            Icon(
-                symbol = MaterialSymbols.VisibilityOff,
-                contentDescription = stringRes(Res.string.hide_sensitive_content),
-                modifier = Modifier.size(24.dp),
+            RevealedSensitiveContent(
+                canRehide = canRehide && accountState.value != true,
+                onHide = { showContentWarningNote = true },
+                content = content,
             )
         }
     }
 }
+
+/**
+ * Sensitive content the reader chose to see, with a quiet "Hide" under it where "Show Anyway" was:
+ * the warning's [ShowLessButton]. Readers who always show sensitive content revealed nothing, so
+ * they get nothing to undo, and thumbnails too small for a button pass [canRehide] false.
+ */
+@Composable
+private fun RevealedSensitiveContent(
+    canRehide: Boolean,
+    onHide: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    if (!canRehide) {
+        content()
+        return
+    }
+
+    Column {
+        content()
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+            HideSensitiveContentButton(onHide)
+        }
+    }
+}
+
+/** The muted half of [ShowSensitiveContentButton], styled like [ShowLessButton]. */
+@Composable
+fun HideSensitiveContentButton(onClick: () -> Unit) {
+    TextButton(
+        onClick = onClick,
+        shape = ButtonBorder,
+        contentPadding = HideButtonPadding,
+        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.placeholderText),
+    ) {
+        Text(text = stringRes(Res.string.hide_sensitive_content), style = MaterialTheme.typography.labelMedium)
+        Spacer(Modifier.width(4.dp))
+        Icon(symbol = MaterialSymbols.VisibilityOff, contentDescription = null, modifier = Modifier.size(16.dp))
+    }
+}
+
+/** "Show Anyway", styled like [ShowMoreButton]: tonal, with the eye where the unfold icon goes. */
+@Composable
+private fun ShowSensitiveContentButton(onClick: () -> Unit) {
+    FilledTonalButton(
+        modifier = Modifier.padding(top = 10.dp),
+        onClick = onClick,
+        shape = ButtonBorder,
+        contentPadding = ShowButtonPadding,
+    ) {
+        Text(text = stringRes(Res.string.show_anyway))
+        Spacer(Modifier.width(4.dp))
+        Icon(symbol = MaterialSymbols.Visibility, contentDescription = null, modifier = Modifier.size(18.dp))
+    }
+}
+
+// The full overlay: the 80dp eye, the title, a row of reasons and the button, with their gaps.
+private val OverlayFullHeight = 200.dp
+
+private val ShowButtonPadding = PaddingValues(start = 16.dp, end = 12.dp, top = 6.dp, bottom = 6.dp)
+private val HideButtonPadding = PaddingValues(horizontal = 12.dp)
 
 @Preview
 @Composable
@@ -300,50 +349,65 @@ private fun ContentWarningOverlayBody(
     reasons: Set<String>,
     onDismiss: () -> Unit,
 ) {
-    Box(
+    BoxWithConstraints(
         modifier =
             Modifier
                 .fillMaxSize()
                 .background(Color.Black.copy(alpha = 0.35f)),
         contentAlignment = Alignment.Center,
     ) {
+        // Wide media (16:9 and flatter) is too short for the big eye on top of the title, the
+        // reasons and the button: drop the eye there so "Show Anyway" stays inside the frame.
+        val compact = maxHeight < OverlayFullHeight
         Column(
             modifier = Modifier.padding(horizontal = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(
-                Modifier
-                    .height(80.dp)
-                    .width(90.dp),
-            ) {
-                Icon(
-                    symbol = MaterialSymbols.Visibility,
-                    contentDescription = stringRes(Res.string.content_warning),
-                    modifier =
-                        Modifier
-                            .size(70.dp)
-                            .align(Alignment.BottomStart),
-                    tint = Color.White,
-                )
-                Icon(
-                    symbol = MaterialSymbols.Warning,
-                    contentDescription = stringRes(Res.string.content_warning),
-                    modifier =
-                        Modifier
-                            .size(30.dp)
-                            .align(Alignment.TopEnd),
-                    tint = Color.White,
-                )
+            if (!compact) {
+                Box(
+                    Modifier
+                        .height(80.dp)
+                        .width(90.dp),
+                ) {
+                    Icon(
+                        symbol = MaterialSymbols.Visibility,
+                        contentDescription = stringRes(Res.string.content_warning),
+                        modifier =
+                            Modifier
+                                .size(70.dp)
+                                .align(Alignment.BottomStart),
+                        tint = Color.White,
+                    )
+                    Icon(
+                        symbol = MaterialSymbols.Warning,
+                        contentDescription = stringRes(Res.string.content_warning),
+                        modifier =
+                            Modifier
+                                .size(30.dp)
+                                .align(Alignment.TopEnd),
+                        tint = Color.White,
+                    )
+                }
             }
 
-            Text(
-                text = stringRes(Res.string.content_warning),
-                fontWeight = FontWeight.Bold,
-                fontSize = 18.sp,
-                color = Color.White,
-                softWrap = true,
-                textAlign = TextAlign.Center,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (compact) {
+                    Icon(
+                        symbol = MaterialSymbols.Warning,
+                        contentDescription = null,
+                        modifier = Modifier.padding(end = 6.dp).size(20.dp),
+                        tint = Color.White,
+                    )
+                }
+                Text(
+                    text = stringRes(Res.string.content_warning),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    color = Color.White,
+                    softWrap = true,
+                    textAlign = TextAlign.Center,
+                )
+            }
 
             if (reasons.isNotEmpty()) {
                 FlowRow(
@@ -372,16 +436,7 @@ private fun ContentWarningOverlayBody(
                 }
             }
 
-            FilledTonalButton(
-                modifier = Modifier.padding(top = 10.dp),
-                onClick = onDismiss,
-                shape = ButtonBorder,
-                contentPadding = ButtonPadding,
-            ) {
-                Text(
-                    text = stringRes(Res.string.show_anyway),
-                )
-            }
+            ShowSensitiveContentButton(onDismiss)
         }
     }
 }
@@ -448,16 +503,7 @@ fun ContentWarningNote(
                 }
 
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                    FilledTonalButton(
-                        modifier = Modifier.padding(top = 10.dp),
-                        onClick = onDismiss,
-                        shape = ButtonBorder,
-                        contentPadding = ButtonPadding,
-                    ) {
-                        Text(
-                            text = stringRes(Res.string.show_anyway),
-                        )
-                    }
+                    ShowSensitiveContentButton(onDismiss)
                 }
             }
         }

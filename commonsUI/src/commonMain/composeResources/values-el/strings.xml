@@ -4242,4 +4242,5 @@
     <string name="new_tor_circuits_not_ready">Το Tor συνδέεται ακόμη. Δοκιμάστε ξανά σύντομα.</string>
     <string name="new_tor_circuits_cooldown">Δοκιμάστε ξανά σε λίγα δευτερόλεπτα.</string>
     <string name="new_tor_circuits_failed">Δεν ήταν δυνατή η λήψη νέων κυκλωμάτων.</string>
+    <string name="hide_sensitive_content">Απόκρυψη</string>
 </resources>

@@ -190,6 +190,7 @@ private fun RenderChannel(
                 SensitivityWarning(
                     note = baseNote,
                     accountViewModel = accountViewModel,
+                    canRehide = false,
                 ) {
                     RenderPublicChatChannelThumb(baseNote, accountViewModel, nav)
                 }

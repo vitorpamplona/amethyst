@@ -4443,4 +4443,5 @@
     <string name="new_tor_circuits_not_ready">Tor vēl savienojas. Mēģiniet drīz vēlreiz.</string>
     <string name="new_tor_circuits_cooldown">Mēģiniet vēlreiz pēc dažām sekundēm.</string>
     <string name="new_tor_circuits_failed">Neizdevās iegūt jaunas ķēdes.</string>
+    <string name="hide_sensitive_content">Paslēpt</string>
 </resources>
