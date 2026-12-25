@@ -80,6 +80,8 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitShape
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitStateIcon
+import com.vitorpamplona.amethyst.commons.nip34Git.ui.agents.GitAgentMark
+import com.vitorpamplona.amethyst.commons.nip34Git.ui.agents.GitAgentsPanel
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.gitCard
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.gitMetaStyle
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.gitRepositoryNameOf
@@ -241,6 +243,7 @@ fun GitDashboard(
                         InboxPanel(current, viewModel, settled, INBOX_ROWS_WIDE, accountViewModel, nav)
                     }
                     Column(Modifier.width(SideColumnWidth), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                        GitAgentsPanel(nav, rows = 6)
                         RepositoriesPanel(current.myRepositories, own = true, rows = 8, settled, accountViewModel, nav, onExplore)
                         RepositoriesPanel(current.followedRepositories, own = false, rows = 8, settled, accountViewModel, nav, onExplore)
                     }
@@ -248,6 +251,7 @@ fun GitDashboard(
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
                     InboxPanel(current, viewModel, settled, INBOX_ROWS, accountViewModel, nav)
+                    GitAgentsPanel(nav, rows = 3)
                     RepositoriesPanel(current.myRepositories, own = true, rows = 3, settled, accountViewModel, nav, onExplore)
                     RepositoriesPanel(current.followedRepositories, own = false, rows = 3, settled, accountViewModel, nav, onExplore)
                 }
@@ -472,6 +476,7 @@ private fun InboxRow(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
+                GitAgentMark(entry.item.idHex)
             }
         }
         Box(Modifier.widthIn(min = 56.dp).height(36.dp), contentAlignment = Alignment.TopEnd) {

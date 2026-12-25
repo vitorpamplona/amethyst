@@ -68,7 +68,9 @@ dependencies {
     androidTestImplementation(project(":commons"))
     androidTestImplementation(project(":commonsUI"))
 
-    // Custom C secp256k1 (libschnorr256k1) for the 3-way Android benchmark
+    // The 3-way secp256k1 benchmark's own two libraries: the pure-Kotlin one (quartz brings it at
+    // runtime only) and the custom C one (libschnorr256k1, through JNI).
+    androidTestImplementation(libs.schnorr256k1.kotlin)
     androidTestImplementation(libs.schnorr256k1.kmp)
 
     androidTestImplementation(libs.androidx.compose.foundation)

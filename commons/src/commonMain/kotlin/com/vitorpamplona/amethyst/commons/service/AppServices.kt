@@ -47,6 +47,7 @@ import com.vitorpamplona.amethyst.commons.service.namecoin.NamecoinClients
 import com.vitorpamplona.amethyst.commons.service.pow.PoWPublishQueue
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomBlobClient
 import com.vitorpamplona.amethyst.commons.service.upload.blossom.BlossomMirrorQueue
+import com.vitorpamplona.amethyst.commons.tor.ManualTorRotationResult
 import com.vitorpamplona.amethyst.commons.tor.TorServiceStatus
 import com.vitorpamplona.amethyst.commons.tor.TorSettingsFlow
 import com.vitorpamplona.cordn.client.CordnBlobStore
@@ -76,6 +77,9 @@ interface AppServices {
     val signerPermissionStore: NostrSignerPermissionStore
 
     val torSettings: TorSettingsFlow
+
+    /** Rotates future embedded-Tor streams without claiming to change accounts or existing connections. */
+    suspend fun rotateTorCircuits(): ManualTorRotationResult
 
     /** Whether the embedded Tor service has fully bootstrapped, so Tor-routed relays can answer. */
     val torBootstrapped: Flow<Boolean>

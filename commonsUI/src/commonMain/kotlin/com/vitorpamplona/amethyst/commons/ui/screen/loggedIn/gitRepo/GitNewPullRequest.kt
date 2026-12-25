@@ -41,6 +41,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -80,6 +81,8 @@ import com.vitorpamplona.amethyst.commons.nip34Git.proposal.GitProposalUiState
 import com.vitorpamplona.amethyst.commons.nip34Git.proposal.GitProposalViewModel
 import com.vitorpamplona.amethyst.commons.nip34Git.proposal.GitProposals
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitBranchField
+import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitCardButtonHeight
+import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitCardButtonPadding
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitShape
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitTextEditor
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitTextEditorState
@@ -465,11 +468,19 @@ fun GitPullRequestUpdateButton(
     if (event.pubKey != account.signer.pubKey || repository == null || !account.isWriteable()) return
     val viewModel = rememberGitProposals(pullRequest.idHex, accountViewModel)
     var open by rememberSaveable { mutableStateOf(false) }
-    TextButton(onClick = {
-        // A result that arrived after the dialog was last closed is not this attempt's.
-        viewModel.reset()
-        open = true
-    }) { Text(stringRes(Res.string.git_pr_update_action)) }
+    OutlinedButton(
+        onClick = {
+            // A result that arrived after the dialog was last closed is not this attempt's.
+            viewModel.reset()
+            open = true
+        },
+        shape = GitShape,
+        modifier = GitCardButtonHeight,
+        contentPadding = GitCardButtonPadding,
+    ) {
+        Icon(MaterialSymbols.Upload, contentDescription = null, modifier = Modifier.size(16.dp))
+        Text(stringRes(Res.string.git_pr_update_action), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 6.dp))
+    }
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(state) {
         if ((state as? GitProposalUiState.Done)?.result is GitProposalResult.Published) {

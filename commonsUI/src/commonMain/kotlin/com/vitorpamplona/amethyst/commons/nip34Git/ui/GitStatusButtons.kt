@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -65,6 +66,9 @@ import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 /** Compact sizing shared by the small action buttons on git cards. */
 val GitCardButtonHeight = Modifier.height(32.dp)
 val GitCardButtonPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)
+
+/** A split button's menu arrow and an icon-only button in a git item's row: square to its height, not a text button's width. */
+val GitCardMenuButtonWidth = Modifier.width(36.dp)
 
 private val PrimaryShape = RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 0.dp, bottomEnd = 0.dp)
 private val MenuShape = RoundedCornerShape(topStart = 0.dp, bottomStart = 0.dp, topEnd = 6.dp, bottomEnd = 6.dp)
@@ -132,7 +136,6 @@ fun GitStatusButtons(
     val colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = content)
 
     Row(
-        modifier = Modifier.padding(top = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(1.dp),
     ) {
         Button(
@@ -153,8 +156,8 @@ fun GitStatusButtons(
                     onClick = { expanded = true },
                     shape = MenuShape,
                     colors = colors,
-                    modifier = GitCardButtonHeight,
-                    contentPadding = PaddingValues(horizontal = 6.dp),
+                    modifier = GitCardButtonHeight.then(GitCardMenuButtonWidth),
+                    contentPadding = PaddingValues(0.dp),
                 ) {
                     Icon(MaterialSymbols.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(18.dp))
                 }

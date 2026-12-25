@@ -84,7 +84,7 @@ import com.vitorpamplona.amethyst.commons.nip34Git.gitHttpTransport
 import com.vitorpamplona.amethyst.commons.nip34Git.status.GitStatuses
 import com.vitorpamplona.amethyst.commons.nip34Git.title.GitItemTitles
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitShape
-import com.vitorpamplona.amethyst.commons.nip34Git.ui.WorkWithClaudeAction
+import com.vitorpamplona.amethyst.commons.nip34Git.ui.agents.GitAgentsAction
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.gitCard
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.observeGitRepositoryActivity
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.observeGitSignedState
@@ -360,7 +360,7 @@ private fun GitRepositoryHome(
                     }
                 },
                 actions = {
-                    WorkWithClaudeAction(note.address, nav)
+                    GitAgentsAction(note.address, event?.name() ?: note.dTag(), nav)
                     val bookmarkedSet by accountViewModel.account.gitRepositoryListState.repositoryAddressSet
                         .collectAsStateWithLifecycle()
                     val isBookmarked = remember(bookmarkedSet, note) { bookmarkedSet.contains(note.address) }

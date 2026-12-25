@@ -173,9 +173,13 @@ subprojects {
         // alone ~95 s) and catch nothing a test doesn't. Opt in with `-Pbenchmarks`, e.g.
         // `./gradlew :commons:jvmTest -Pbenchmarks --tests "*RichTextParserBenchmark"`.
         // A `--tests` filter that names a benchmark opts in too, so the documented commands still run.
+        // Task names don't count: the pre-push hook and CI request tasks named after the benchmark
+        // build type (`:amethyst:assembleBenchmark`) beside the tests.
+        val requestedArgs = gradle.startParameter.taskNames
         val benchmarkRequested =
             project.hasProperty("benchmarks") ||
-                gradle.startParameter.taskRequests.any { req -> req.args.any { "Bench" in it } }
+                requestedArgs.any { it.startsWith("--tests=") && "Bench" in it } ||
+                requestedArgs.zipWithNext().any { (option, value) -> option == "--tests" && "Bench" in value }
         if (!benchmarkRequested) {
             filter {
                 excludeTestsMatching("*Benchmark")

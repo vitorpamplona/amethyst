@@ -315,7 +315,8 @@ interface AppPlatform {
 
     /**
      * The live title of what a platform-run screen shows ([Route.WebPage], [Route.NostrApp]), for its
-     * tab or window: the page's or the app's own name. Null where the platform runs none as screens.
+     * tab or window: the page's or the app's own name, or which session a coding agent's changes
+     * belong to ([Route.ClaudeCodeChanges]). Null where the platform runs none as screens.
      */
     @Composable
     fun platformScreenTitle(route: Route): String? = null

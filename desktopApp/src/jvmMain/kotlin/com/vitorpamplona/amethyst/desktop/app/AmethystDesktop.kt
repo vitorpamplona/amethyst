@@ -56,8 +56,10 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeService
+import com.vitorpamplona.amethyst.commons.claudecode.GitAgents
 import com.vitorpamplona.amethyst.commons.devices.desktop.OffscreenProtocol
 import com.vitorpamplona.amethyst.commons.model.navigation.NavBarItem
+import com.vitorpamplona.amethyst.commons.nip34Git.ui.agents.LocalGitAgentActivity
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.desktop_tray_open
 import com.vitorpamplona.amethyst.commons.resources.desktop_tray_quit
@@ -688,7 +690,11 @@ fun main(args: Array<String>) {
                                                 Box(Modifier.weight(1f).fillMaxWidth()) {
                                                     if (windowSized) {
                                                         // Claude Code sessions waiting on the user, beside their drawer item.
-                                                        CompositionLocalProvider(LocalDrawerBadges provides mapOf(NavBarItem.CLAUDE_CODE to ClaudeCodeService.shared.needsYou)) {
+                                                        CompositionLocalProvider(
+                                                            LocalDrawerBadges provides mapOf(NavBarItem.CLAUDE_CODE to ClaudeCodeService.shared.needsYou),
+                                                            // The agents on git items, for the git screens' strips, marks and dashboard.
+                                                            LocalGitAgentActivity provides GitAgents.shared,
+                                                        ) {
                                                             AmethystApp(modules.sessionManager, root)
                                                         }
                                                     }

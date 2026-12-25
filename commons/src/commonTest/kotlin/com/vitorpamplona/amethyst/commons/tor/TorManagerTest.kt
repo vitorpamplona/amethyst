@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.tor
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -435,6 +436,145 @@ class TorManagerTest {
 
             assertEquals(2, backend.rotateCount, "a rotation that helped for a while earns another")
             assertEquals(resetCountBefore, backend.resetCount)
+        }
+
+    // ------------------------------------------------------------------
+    // rotateCircuitsManually — user-requested future-stream isolation
+    // ------------------------------------------------------------------
+
+    @Test
+    fun `manual rotation succeeds once and enforces its own cooldown`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val backend = FakeTorBackend().apply { canRotate = true }
+            var clockNow = 1_000_000_000_000L
+            val manager = buildManager(backend = backend, clock = { clockNow })
+            advanceUntilIdle()
+            backend.setActive(17392)
+            advanceUntilIdle()
+
+            assertEquals(ManualTorRotationResult.Success, manager.rotateCircuitsManually())
+            val second = manager.rotateCircuitsManually()
+
+            assertTrue(second is ManualTorRotationResult.Cooldown)
+            assertTrue(second.retryAfterMs in 1..TorManager.MANUAL_ROTATION_COOLDOWN_MS)
+            assertEquals(1, backend.rotateCount)
+            assertEquals(1, manager.circuitRotations.value)
+            assertEquals(0, backend.resetCount)
+
+            clockNow += TorManager.MANUAL_ROTATION_COOLDOWN_MS
+            assertEquals(ManualTorRotationResult.Success, manager.rotateCircuitsManually())
+            assertEquals(2, backend.rotateCount)
+            assertEquals(2, manager.circuitRotations.value)
+        }
+
+    @Test
+    fun `concurrent manual clicks produce only one rotation`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val backend =
+                FakeTorBackend().apply {
+                    canRotate = true
+                    rotateDelayMs = 1_000L
+                }
+            val manager = buildManager(backend = backend)
+            advanceUntilIdle()
+            backend.setActive(17392)
+            advanceUntilIdle()
+
+            val requests =
+                listOf(
+                    async { manager.rotateCircuitsManually() },
+                    async { manager.rotateCircuitsManually() },
+                )
+            advanceUntilIdle()
+            val results = requests.map { it.await() }
+
+            assertEquals(1, results.count { it == ManualTorRotationResult.Success })
+            assertEquals(1, results.count { it is ManualTorRotationResult.Cooldown })
+            assertEquals(1, backend.rotateCount)
+            assertEquals(1, manager.circuitRotations.value)
+        }
+
+    @Test
+    fun `manual rotation rejects off external bypassed and not-ready states`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val prefs = FakeTorPreferences(initialTorType = TorType.OFF)
+            val backend = FakeTorBackend().apply { canRotate = true }
+            val manager = buildManager(prefs = prefs, backend = backend)
+            advanceUntilIdle()
+
+            assertEquals(ManualTorRotationResult.TorOff, manager.rotateCircuitsManually())
+
+            prefs.setTorType(TorType.EXTERNAL)
+            advanceUntilIdle()
+            assertEquals(ManualTorRotationResult.ExternalTor, manager.rotateCircuitsManually())
+
+            prefs.setTorType(TorType.INTERNAL)
+            advanceUntilIdle()
+            assertEquals(ManualTorRotationResult.NotReady, manager.rotateCircuitsManually())
+
+            backend.setActive(17392)
+            advanceUntilIdle()
+            manager.sessionBypass.value = true
+            advanceUntilIdle()
+            assertEquals(ManualTorRotationResult.Bypassed, manager.rotateCircuitsManually())
+
+            assertEquals(0, backend.rotateCount)
+            assertEquals(0, manager.circuitRotations.value)
+        }
+
+    @Test
+    fun `failed manual rotation keeps Tor state and emits nothing`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val backend = FakeTorBackend().apply { canRotate = false }
+            val manager = buildManager(backend = backend)
+            advanceUntilIdle()
+            backend.setActive(17392)
+            advanceUntilIdle()
+            val resetCount = backend.resetCount
+
+            assertEquals(ManualTorRotationResult.Failed, manager.rotateCircuitsManually())
+            assertEquals(0, manager.circuitRotations.value)
+            assertEquals(resetCount, backend.resetCount)
+            assertTrue(manager.status.value.isFullyBootstrapped)
+        }
+
+    @Test
+    fun `manual rotation converts a native exception to a typed failure`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val backend =
+                FakeTorBackend().apply {
+                    canRotate = true
+                    rotateError = IllegalStateException("native rotation failed")
+                }
+            val manager = buildManager(backend = backend)
+            advanceUntilIdle()
+            backend.setActive(17392)
+            advanceUntilIdle()
+            val resetCount = backend.resetCount
+
+            assertEquals(ManualTorRotationResult.Failed, manager.rotateCircuitsManually())
+            assertEquals(0, manager.circuitRotations.value)
+            assertEquals(resetCount, backend.resetCount)
+            assertTrue(manager.status.value.isFullyBootstrapped)
+        }
+
+    @Test
+    fun `manual rotation does not arm automatic reset escalation`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val backend = FakeTorBackend().apply { canRotate = true }
+            val manager = buildManager(backend = backend)
+            advanceUntilIdle()
+            backend.setActive(17392)
+            advanceUntilIdle()
+            val resetCount = backend.resetCount
+
+            assertEquals(ManualTorRotationResult.Success, manager.rotateCircuitsManually())
+            manager.onTorCircuitsDead()
+            advanceUntilIdle()
+
+            assertEquals(2, backend.rotateCount, "recovery still tries its own rotation before resetting")
+            assertEquals(2, manager.circuitRotations.value)
+            assertEquals(resetCount, backend.resetCount)
         }
 
     // ------------------------------------------------------------------
@@ -1655,11 +1795,19 @@ private class FakeTorBackend : TorBackend {
     /** Whether [rotateCircuits] succeeds; false models a backend (or library) that cannot rotate. */
     var canRotate = false
 
+    /** Holds the native rotation open so concurrent manual callers can be exercised. */
+    var rotateDelayMs = 0L
+
+    /** Models an exception escaping the native binding rather than its usual integer result. */
+    var rotateError: Throwable? = null
+
     var rotateCount = 0
         private set
 
     override suspend fun rotateCircuits(): Boolean {
         if (!canRotate) return false
+        rotateError?.let { throw it }
+        if (rotateDelayMs > 0L) delay(rotateDelayMs)
         rotateCount++
         return true
     }

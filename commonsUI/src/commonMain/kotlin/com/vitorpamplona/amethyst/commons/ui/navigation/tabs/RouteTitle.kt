@@ -48,6 +48,7 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_create_pr
 import com.vitorpamplona.amethyst.commons.resources.claude_code_pull_requests
 import com.vitorpamplona.amethyst.commons.resources.devices_title
 import com.vitorpamplona.amethyst.commons.resources.event_kind_title
+import com.vitorpamplona.amethyst.commons.resources.git_changes_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_title_existing
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_title_new
@@ -200,9 +201,13 @@ fun routeTitle(
             return stringRes(Res.string.amethyst_assistant)
         }
 
-        // Short enough for a tab: "Agentic Coding changes" was cut to "Agentic Coding chan…".
+        // Which changes, where the platform knows the session ("Changes in amethyst · Fix tabs"),
+        // else short enough for a tab: "Agentic Coding changes" was cut to "Agentic Coding chan…".
         is Route.ClaudeCodeChanges -> {
-            return stringRes(Res.string.claude_code_changes)
+            return LocalAppPlatform.current
+                .platformScreenTitle(route)
+                ?.takeIf { it.isNotBlank() }
+                ?.take(MAX_TITLE) ?: stringRes(Res.string.claude_code_changes)
         }
 
         is Route.ClaudeCodePullRequests -> {
@@ -211,6 +216,11 @@ fun routeTitle(
 
         is Route.Devices -> {
             return stringRes(Res.string.devices_title)
+        }
+
+        // Spelled out, its name read "Git changes".
+        is Route.GitChanges -> {
+            return stringRes(Res.string.git_changes_title)
         }
 
         // The screen's own title; spelled out, its name read "Nip46 connected apps".
@@ -348,6 +358,10 @@ fun routeIcon(
 
         is Route.QuietFollows -> {
             MaterialSymbols.HourglassBottom
+        }
+
+        is Route.GitChanges -> {
+            MaterialSymbols.Code
         }
 
         // A site's globe, a napplet's grid, read off the coordinate's kind.

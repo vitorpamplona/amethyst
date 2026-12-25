@@ -21,7 +21,9 @@
 package com.vitorpamplona.amethyst.commons.nip34Git.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -29,8 +31,10 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -56,6 +60,7 @@ import com.vitorpamplona.amethyst.commons.nip34Git.actions.renameGitItem
 import com.vitorpamplona.amethyst.commons.nip34Git.title.GitItemTitles
 import com.vitorpamplona.amethyst.commons.relayClient.event.EventFinderFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.git_checkout_title
 import com.vitorpamplona.amethyst.commons.resources.git_merge_cancel
 import com.vitorpamplona.amethyst.commons.resources.git_triage_add_label
 import com.vitorpamplona.amethyst.commons.resources.git_triage_label
@@ -63,20 +68,25 @@ import com.vitorpamplona.amethyst.commons.resources.git_triage_label_hint
 import com.vitorpamplona.amethyst.commons.resources.git_triage_rename
 import com.vitorpamplona.amethyst.commons.resources.git_triage_save
 import com.vitorpamplona.amethyst.commons.resources.git_triage_title
+import com.vitorpamplona.amethyst.commons.resources.more_options
 import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.utils.TimeUtils
 
 /**
- * Triage on an issue, patch or PR, for whoever's labels and renames count (its author and the
- * repository's members): rename it, add a label, or remove a label they added. Written as
- * gitworkshop writes them: one `#t` label per event (lowercase, `a-z0-9-`), a `#subject` label for a
- * rename, and a deletion (NIP-09) to take back one's own label, since no event removes a label.
+ * The labels of an issue, patch or PR where whoever's labels count (its author and the repository's
+ * members) can triage it, each label the user added with a cross to take it back. Written as
+ * gitworkshop writes them: one `#t` label per event (lowercase, `a-z0-9-`), and a deletion (NIP-09)
+ * to take back one's own label, since no event removes a label. Adding one and renaming the item
+ * are in [GitItemMoreMenu], on the item's action row.
  */
 @Composable
-fun GitTriageBar(
+fun GitTriageLabels(
     item: Note,
     accountViewModel: AccountViewModel,
 ) {
@@ -95,11 +105,9 @@ fun GitTriageBar(
                 .distinct()
         },
     )
+    if (labels.isEmpty()) return
     // The labels this user added (theirs to take back); one in the item's own tags is not.
     val mine = remember(labelState, me) { item.labels.filterValues { notes -> notes.any { it.author?.pubkeyHex == me } }.keys }
-
-    var renaming by rememberSaveable { mutableStateOf(false) }
-    var adding by rememberSaveable { mutableStateOf(false) }
 
     FlowRow(
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
@@ -113,8 +121,74 @@ fun GitTriageBar(
                 trailingIcon = if (label in mine) ({ Icon(MaterialSymbols.Close, contentDescription = null, modifier = Modifier.size(14.dp)) }) else null,
             )
         }
-        TextButton(onClick = { adding = true }) { Text(stringRes(Res.string.git_triage_add_label)) }
-        TextButton(onClick = { renaming = true }) { Text(stringRes(Res.string.git_triage_rename)) }
+    }
+}
+
+/**
+ * The "more" button of an item's action row: check it out locally ([onCheckout], for anyone), and
+ * for whoever may triage it, add a label or rename it (a `#subject` label, as gitworkshop writes a
+ * rename).
+ */
+@Composable
+fun GitItemMoreMenu(
+    item: Note,
+    accountViewModel: AccountViewModel,
+    onCheckout: (() -> Unit)? = null,
+) {
+    val canTriage = rememberCanGitTriage(item, accountViewModel)
+    if (!canTriage && onCheckout == null) return
+    val labels = observeGitItemLabels(item)
+
+    var expanded by remember { mutableStateOf(false) }
+    var renaming by rememberSaveable { mutableStateOf(false) }
+    var adding by rememberSaveable { mutableStateOf(false) }
+
+    Box {
+        OutlinedButton(
+            onClick = { expanded = true },
+            shape = GitShape,
+            modifier = GitCardButtonHeight.then(GitCardMenuButtonWidth),
+            contentPadding = PaddingValues(0.dp),
+        ) {
+            Icon(MaterialSymbols.MoreHoriz, contentDescription = stringRes(Res.string.more_options), modifier = Modifier.size(18.dp))
+        }
+        RoundedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            if (onCheckout != null) {
+                RoundedMenuSection {
+                    DropdownMenuItem(
+                        text = { Text(stringRes(Res.string.git_checkout_title)) },
+                        leadingIcon = { Icon(MaterialSymbols.Code, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        onClick = {
+                            expanded = false
+                            onCheckout()
+                        },
+                        modifier = RoundedMenuItemModifier,
+                    )
+                }
+            }
+            if (canTriage) {
+                RoundedMenuSection {
+                    DropdownMenuItem(
+                        text = { Text(stringRes(Res.string.git_triage_add_label)) },
+                        leadingIcon = { Icon(MaterialSymbols.AutoMirrored.Label, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        onClick = {
+                            expanded = false
+                            adding = true
+                        },
+                        modifier = RoundedMenuItemModifier,
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringRes(Res.string.git_triage_rename)) },
+                        leadingIcon = { Icon(MaterialSymbols.Edit, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        onClick = {
+                            expanded = false
+                            renaming = true
+                        },
+                        modifier = RoundedMenuItemModifier,
+                    )
+                }
+            }
+        }
     }
 
     if (adding) {
