@@ -26,15 +26,13 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
+import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 /** This class is designed to have a waiting time between two calls of invalidate */
@@ -158,60 +156,79 @@ class BundledInsert<T>(
     }
 }
 
-/** This class is designed to have a waiting time between two calls of invalidate */
+/**
+ * Collects [invalidateList]'s objects and hands them to its update as one set: at once when idle,
+ * then once more per [delay] for as long as new ones keep arriving.
+ *
+ * Every feed calls [invalidateList] once per new note, so a burst is thousands of calls. Each one
+ * pushes onto a lock-free stack and reads one atomic; a coroutine is launched only to start a run
+ * from idle, the same design as [BasicBundledUpdate]. Launching one per call and taking a mutex in
+ * it cost ~240 ns and ~600 B per call (PopularNoteIngestBenchmark).
+ */
+@OptIn(ExperimentalAtomicApi::class)
 class BasicBundledInsert<T>(
     val delay: Long,
     val dispatcher: CoroutineDispatcher = Dispatchers.IO,
     val scope: CoroutineScope,
 ) {
-    private val mutex = Mutex()
-    private var isProcessing = false
-    private val queue = mutableListOf<T>()
+    private class Node<T>(
+        val item: T,
+        val next: Node<T>?,
+    )
+
+    // Newest first; a run takes the whole stack at once.
+    private val pending = AtomicReference<Node<T>?>(null)
+    private val running = AtomicBoolean(false)
 
     fun invalidateList(
         newObject: T,
         onUpdate: suspend (Set<T>) -> Unit,
     ) {
-        scope.launch(dispatcher) {
-            mutex.withLock {
-                queue.add(newObject)
+        while (true) {
+            val head = pending.load()
+            if (pending.compareAndSet(head, Node(newObject, head))) break
+        }
+        // Pushed first, checked second: a run that is ending re-checks the stack after it lets go
+        // of [running], so either it sees this object or this call finds the run idle.
+        if (running.compareAndSet(expectedValue = false, newValue = true)) {
+            scope.launch(dispatcher) { run(onUpdate) }
+        }
+    }
 
-                if (isProcessing) {
-                    return@launch
+    /** Everything pushed so far, oldest first and deduplicated, or null when nothing is. */
+    private fun drain(): Set<T>? {
+        var node = pending.exchange(null) ?: return null
+        val newestFirst = ArrayList<T>()
+        while (true) {
+            newestFirst.add(node.item)
+            node = node.next ?: break
+        }
+        val batch = LinkedHashSet<T>(newestFirst.size * 2)
+        for (i in newestFirst.indices.reversed()) batch.add(newestFirst[i])
+        return batch
+    }
+
+    private suspend fun run(onUpdate: suspend (Set<T>) -> Unit) {
+        var holding = true
+        try {
+            while (true) {
+                val batch = drain()
+                if (batch == null) {
+                    running.store(false)
+                    holding = false
+                    // An object pushed after the drain but before the store saw the run going and
+                    // left itself to it: take the run back for it, unless its caller already did.
+                    if (pending.load() == null || !running.compareAndSet(expectedValue = false, newValue = true)) return
+                    holding = true
+                    continue
                 }
-                isProcessing = true
+                onUpdate(batch)
+                delay(delay)
             }
-
-            try {
-                processLoop@ while (true) {
-                    val batch =
-                        mutex.withLock {
-                            if (queue.isEmpty()) {
-                                isProcessing = false
-                                null
-                            } else {
-                                val items = queue.toSet()
-                                queue.clear()
-                                items
-                            }
-                        }
-
-                    if (batch == null) break@processLoop
-
-                    if (batch.isNotEmpty()) {
-                        onUpdate(batch)
-                    }
-
-                    delay(delay)
-                }
-            } finally {
-                // Mirrors BasicBundledUpdate: a throw out of onUpdate (or a
-                // cancellation) must not leave isProcessing stuck at true, or
-                // every later invalidateList() would enqueue and return forever.
-                withContext(NonCancellable) {
-                    mutex.withLock { isProcessing = false }
-                }
-            }
+        } finally {
+            // Cancelled or failed: hand the slot back so the next invalidateList starts a new run.
+            // Objects still queued wait for it, as they did behind the old mutex.
+            if (holding) running.store(false)
         }
     }
 }
