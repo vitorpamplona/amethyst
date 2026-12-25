@@ -54,3 +54,20 @@ fun Iterable<Note>.sortedByDefaultFeedOrder(): List<Note> =
     map { it to (it.createdAt() ?: 0L) }
         .sortedWith(compareByDescending<Pair<Note, Long>> { it.second }.thenBy { it.first.idHex })
         .map { it.first }
+
+/**
+ * The first note of [sortedByDefaultFeedOrder] in one pass, without sorting or copying: newest
+ * `createdAt`, ties broken by the smaller id.
+ */
+fun Iterable<Note>.newestByDefaultFeedOrder(): Note? {
+    var best: Note? = null
+    var bestTime = 0L
+    for (note in this) {
+        val time = note.createdAt() ?: 0L
+        if (best == null || time > bestTime || (time == bestTime && note.idHex < best.idHex)) {
+            best = note
+            bestTime = time
+        }
+    }
+    return best
+}

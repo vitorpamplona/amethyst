@@ -29,10 +29,15 @@ import com.vitorpamplona.quartz.nip51Lists.muteList.mutedUsersAndWords
 import com.vitorpamplona.quartz.nip51Lists.muteList.mutedWordSet
 import com.vitorpamplona.quartz.nip51Lists.muteList.mutedWords
 
+// Follow sets are addressable: a user can own dozens, and both list flows walk all of them in order
+// on each emission. An LRU smaller than the set count gets no hits on that scan and decrypts
+// (signer IPC or bunker round trip) every set again each time.
+private const val FOLLOW_SETS_CACHE_SIZE = 500
+
 class FollowSetDecryptionCache(
     val signer: NostrSigner,
 ) {
-    val cachedPrivateLists = PrivateTagArrayEventCache<FollowSetEvent>(signer)
+    val cachedPrivateLists = PrivateTagArrayEventCache<FollowSetEvent>(signer, cacheSize = FOLLOW_SETS_CACHE_SIZE)
 
     fun cachedUsersAndWords(event: FollowSetEvent) = cachedPrivateLists.mergeTagListPrecached(event).mutedUsersAndWords()
 

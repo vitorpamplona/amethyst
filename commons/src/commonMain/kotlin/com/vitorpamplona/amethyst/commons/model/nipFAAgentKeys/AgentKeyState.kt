@@ -45,7 +45,7 @@ class AgentKeyState(
     val cache: LocalCache,
     val scope: CoroutineScope,
 ) {
-    private val decryptionCache = PrivateTagArrayEventCache<AgentKeyEvent>(signer)
+    private val decryptionCache = PrivateTagArrayEventCache<AgentKeyEvent>(signer, cacheSize = 100)
 
     // Creates a long-term reference for this note so that the GC doesn't collect the note it self
     val agentKeyNote = cache.getOrCreateAddressableNote(AgentKeyEvent.createAddress(signer.pubKey))

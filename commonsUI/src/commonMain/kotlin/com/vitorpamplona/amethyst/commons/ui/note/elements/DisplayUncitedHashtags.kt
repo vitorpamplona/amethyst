@@ -40,6 +40,8 @@ import com.vitorpamplona.amethyst.commons.ui.theme.lessImportantLink
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hashtags
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** The hashtags of [tagsInEvent] that the text in [paragraphs] does not show. */
 internal fun uncitedHashtags(
@@ -86,9 +88,13 @@ fun DisplayUncitedHashtags(
             if (tagsInEvent.isEmpty()) {
                 value = emptyList()
             } else {
-                val state = CachedRichTextParser.parseText(content, event.tags.toImmutableListOfLists(), callbackUri)
-
-                value = uncitedHashtags(tagsInEvent, state.paragraphs)
+                // Off the main thread: this key (full content, no author) rarely matches the body's
+                // parse, so it is usually a fresh parse of the whole note while the card scrolls in.
+                value =
+                    withContext(Dispatchers.Default) {
+                        val state = CachedRichTextParser.parseText(content, event.tags.toImmutableListOfLists(), callbackUri)
+                        uncitedHashtags(tagsInEvent, state.paragraphs)
+                    }
             }
         }
 

@@ -288,7 +288,12 @@ class FeedContentState(
             if (writersInFlight > 0) deletedWhileWriting.addAll(deletedNotes)
             val feed = _feedContent.value
             if (feed is FeedState.Loaded) {
-                updateFeed((feed.feed.value.list - deletedNotes).toImmutableList())
+                val current = feed.feed.value.list
+                // Most deletion bundles (pruning, gift-wrap cleanup) touch nothing on screen: skip the
+                // copy and the re-emit, which would recompose and re-index the whole visible list.
+                if (current.any { it in deletedNotes }) {
+                    updateFeed((current - deletedNotes).toImmutableList())
+                }
             }
         }
 
