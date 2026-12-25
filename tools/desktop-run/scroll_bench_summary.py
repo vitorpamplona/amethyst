@@ -5,10 +5,18 @@
     scroll_bench_summary.py <before> <after> both, then the change from before to after
 
 Each boot's summary.tsv (written by the app's ScrollBenchmark) holds one row per pass. Warm-up boots
-(warmup-*/) are left out.
+(warmup-*/) are left out. The columns of UI work per frame come from its frames.tsv, so they also
+work on reports older than them:
+
+    in_160hz      percent of frames whose UI thread work fits a 160 Hz frame (6.25 ms). On
+                  Xvfb the default renderer is held near 60 fps, so there fps can't show this
+    busy_p50..99  that work, ms
+    work_p99      the same without what composed cards ahead of the scroll (prefetch_ms), which may
+                  fill the time a frame leaves without making it late
 """
 
 import glob
+import math
 import os
 import statistics
 import sys
@@ -21,8 +29,11 @@ COLUMNS = [
     ("interval_p99", True),
     ("jank_pct", True),
     ("hitch_pct", True),
+    ("in_160hz", False),
     ("busy_p50", True),
     ("busy_p90", True),
+    ("busy_p99", True),
+    ("work_p99", True),
     ("ui_busy_pct", True),
     ("gc_ms", True),
     ("jit_ms", True),
@@ -30,6 +41,37 @@ COLUMNS = [
     ("img_net", True),
     ("img_load_p90", True),
 ]
+
+# A frame at 160 Hz.
+BUDGET_MS = 6.25
+
+
+def percentile(values, p):
+    """Nearest rank, as PassStats computes it."""
+    ordered = sorted(values)
+    return ordered[min(len(ordered), max(1, math.ceil(p / 100 * len(ordered)))) - 1] if ordered else 0.0
+
+
+def frame_columns(path):
+    """The columns read off each frame of a boot, by pass."""
+    busy = {}
+    work = {}
+    with open(path) as f:
+        header = f.readline().rstrip("\n").split("\t")
+        for line in f:
+            row = dict(zip(header, line.rstrip("\n").split("\t")))
+            b = float(row["busy_ms"])
+            busy.setdefault(row["pass"], []).append(b)
+            # Reports older than the prefetch column: nothing to take out.
+            work.setdefault(row["pass"], []).append(b - float(row.get("prefetch_ms", 0)))
+    return {
+        name: {
+            "in_160hz": 100.0 * sum(v <= BUDGET_MS for v in values) / len(values),
+            "busy_p99": percentile(values, 99),
+            "work_p99": percentile(work[name], 99),
+        }
+        for name, values in busy.items()
+    }
 
 
 def read_summary(path):
@@ -50,6 +92,11 @@ def read_summary(path):
                 header = cells
                 continue
             rows[cells[0]] = dict(zip(header, cells))
+    frames = os.path.join(os.path.dirname(path), "frames.tsv")
+    if os.path.exists(frames):
+        for name, columns in frame_columns(frames).items():
+            if name in rows:
+                rows[name].update(columns)
     return env, rows
 
 
@@ -68,6 +115,7 @@ def load(directory):
         # Older reports lack the image columns: 0 there.
         medians[name] = {col: statistics.median(float(r.get(col, 0)) for r in rows) for col, _ in COLUMNS}
         medians[name]["boots"] = len(rows)
+        medians[name]["each"] = rows
     return env, medians
 
 
@@ -80,6 +128,11 @@ def table(title, env, medians):
     for name in names:
         m = medians[name]
         print("  " + name.ljust(12) + "".join(f"{m[col]:13.1f}" for col, _ in COLUMNS) + f"{m['boots']:7d}")
+    # Boots of one build differ by more than most changes: show each, not only their median.
+    print("  each boot:")
+    for name in names:
+        for i, row in enumerate(medians[name]["each"], 1):
+            print("  " + f"{name} {i}".ljust(12) + "".join(f"{float(row.get(col, 0)):13.1f}" for col, _ in COLUMNS))
 
 
 def compare(before, after):

@@ -41,10 +41,11 @@ import java.util.Properties
  * The native path needs two things the stock JDK lacks. The toolkit: OpenJDK's AWT only speaks X11,
  * so the Linux packages bundle the JetBrains Runtime, whose `WLToolkit` speaks Wayland. And a way to
  * draw: Skiko's window surface locks the window through JAWT to get its X11 handle, which fails under
- * `WLToolkit`, so on Wayland the windows draw through Swing ([WaylandWindow]) with Skiko's CPU
- * renderer.
+ * `WLToolkit`, so on Wayland the windows draw through Swing ([WaylandWindow]). JetBrains' Skiko can
+ * only do that on the CPU there; ours (BUILDING.md, "Our Skiko on Linux") uses the graphics card and
+ * copies what changed to Swing.
  *
- * XWayland is still there for those who want the graphics card back: Settings › App › "Draw through
+ * XWayland is still there for those who want the graphics card to draw straight to the window: Settings › App › "Draw through
  * XWayland" ([preferXWayland], read here at the next start), or `AMETHYST_X11=1`, which wins and
  * hides the setting.
  */
@@ -119,8 +120,9 @@ object WaylandDisplay {
         // full-screen overlay, which is transparent while it fades in: the shadow darkened the screen
         // behind it.
         if (System.getProperty("sun.awt.wl.Shadow") == null) System.setProperty("sun.awt.wl.Shadow", "false")
-        // Skiko's OpenGL path needs an X11 display; skip the failed attempt and its stack trace.
-        if (System.getProperty("skiko.renderApi") == null && System.getenv("SKIKO_RENDER_API") == null) {
+        // The OpenGL path of JetBrains' Skiko needs an X11 display; skip the failed attempt and its stack
+        // trace. Ours doesn't, and falls back to the CPU by itself where there is no graphics card.
+        if (!System.getProperty(SKIKO_DRAWS_WAYLAND_ON_GPU).toBoolean() && System.getProperty("skiko.renderApi") == null && System.getenv("SKIKO_RENDER_API") == null) {
             System.setProperty("skiko.renderApi", "SOFTWARE")
         }
     }
@@ -175,6 +177,9 @@ object WaylandDisplay {
 
 private const val DISPLAY_PREFERENCE_FILE = "display.properties"
 private const val WAYLAND_TOOLKIT = "sun.awt.wl.WLToolkit"
+
+/** Set by desktopApp/build.gradle.kts when the app runs on our Skiko. */
+private const val SKIKO_DRAWS_WAYLAND_ON_GPU = "amethyst.skiko.waylandGpu"
 private const val DECORATION_STYLE = "sun.awt.wl.WindowDecorationStyle"
 
 /** The saved choice, a small file in the profile's data directory, read before AWT starts. */

@@ -112,7 +112,10 @@ internal class FramePrefetchScheduler(
                 while (high.isNotEmpty() || low.isNotEmpty()) {
                     val frameStart = withFrameNanos { System.nanoTime() }
                     afterFrame()
-                    if (runUntil(frameStart + interval)) {
+                    val started = System.nanoTime()
+                    val finished = runUntil(frameStart + interval)
+                    spentNanos += System.nanoTime() - started
+                    if (finished) {
                         framesWithoutProgress = 0
                     } else if (++framesWithoutProgress >= MAX_FRAMES_WITHOUT_PROGRESS) {
                         // No frame leaves enough time (a large window drawn in software, an animation,
@@ -145,6 +148,12 @@ internal class FramePrefetchScheduler(
             finished = true
         }
         return finished
+    }
+
+    companion object {
+        /** UI thread time spent on requests since the start, for the scroll benchmark. */
+        var spentNanos = 0L
+            private set
     }
 
     private class Budget(

@@ -37,6 +37,9 @@ Via Magpie (`gradle/magpie.lock`); `-P<name>Dir=../<repo>` builds a local checko
 | quic-kmp (`quic`) | QUIC v1/v2 client and server, TLS 1.3, HTTP/3, QPACK, WebTransport (JVM, Android) | `quicKmpDir` |
 | kiko-kmp (`kiko`) | The 128x128 fantasy-console cart runtime (Lua dialect, graphics, sound, `.p8.png`) behind the note cart player. No Nostr, stdlib only | `kikoKmpDir` |
 
+The Linux desktop also runs a fork of JetBrains' Skiko (`BUILDING.md`, "Our Skiko on Linux"): a Compose bump may
+need a new release of it, and the Linux build says so.
+
 Dependencies: crypto-kmp ← quartz, mls-kmp, quic-kmp; quartz + mls-kmp ← marmot-kmp, cordn-kmp
 (never each other); quic-kmp ← `nestsClient`; kiko-kmp ← `commons` (the cart player).
 Quartz depends on no MLS.

@@ -186,7 +186,9 @@ python3 tools/desktop-run/scroll_bench_summary.py /tmp/bench-before /tmp/bench-a
 | `fps` | Frames drawn per second while scrolling |
 | `interval_p50/p90/p99` | Gap between frame starts, ms. 16.7 is a 60 Hz frame |
 | `jank_pct`, `hitch_pct` | Frames whose gap passed 25 ms (missed a vsync) and 50 ms (a visible hitch) |
-| `busy_p50/p90` | UI thread work in each gap, ms: Compose's composition, layout and draw, and input |
+| `in_160hz` | Share of frames whose UI thread work fits 6.25 ms, a 160 Hz frame. A packaged app with the default renderer is held near 60 fps on Xvfb, so there `fps` can't show it |
+| `busy_p50/p90/p99` | UI thread work in each gap, ms: Compose's composition, layout and draw, and input |
+| `work_p99` | `busy_p99` without the cards composed ahead of the scroll, which may fill the time a frame leaves |
 | `ui_busy_pct` | Share of the pass the UI thread was busy. Near 100 means it is the bottleneck |
 | `gc_ms`, `jit_ms` | Garbage collection and JIT compilation during the pass. JIT runs on other threads but takes their cores |
 | `img_mem_pct`, `img_disk`, `img_net` | Where the pass's images came from: the memory cache (drawn at once), the disk cache, the network |
@@ -228,6 +230,23 @@ are far from a GPU desktop's; the changes between builds are what this measures.
 runs the scroll (`ScrollBenchmark` in `desktopApp/.../service/bench/`), so it also works on a real
 display: `./gradlew :desktopApp:run -Damethyst.scrollBench=/tmp/bench` (macOS asks for screen
 recording permission for the screenshots, and the report is written without them).
+
+### One card at a time, repeatably
+
+The live feed's posts differ from boot to boot, by more than most changes gain. `CardScrollBenchmark`
+(`desktopApp/src/jvmTest/.../service/bench/`) scrolls the real home feed over a fixed set of notes in
+an off-screen scene, 60 notes with the code cold and 250 more with it warm, and writes each frame's UI
+work, the prefetch in it and the time the list took (`list_ms`: composing and measuring what scrolled in):
+
+```bash
+amy --json fetch --kind 1,6 --author <hex,...> --limit 450 --relay wss://nos.lol | jq -c '.events[]' > /tmp/notes.jsonl
+AMETHYST_CARD_BENCH=/tmp/notes.jsonl AMETHYST_CARD_BENCH_OUT=/tmp/cards AMETHYST_CARD_BENCH_HZ=160 \
+  ./gradlew :desktopApp:test --tests '*CardScrollBenchmark' --rerun
+```
+
+Add the kind 0 of the authors and the notes quoted, or the cards show less than the app's. Run a
+build against itself first. With five runs of one build against five more of it, the medians of the
+first pass differed by 15% (p90) and 87% (p99) at 60 Hz, and by 5% and 3% at 160 Hz.
 
 ## Automated alternative
 

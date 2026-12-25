@@ -660,20 +660,111 @@ taking turns, after a warm-up boot (medians, the per-boot range for the first pa
 The first pass compiles as much as before, only sooner: smoother, not lighter on the CPU. The passes after
 it compile a third as much.
 
+## Compiling in the time that is left
+
+Even with the trained cache, the first scroll runs the JIT for ~11 s of CPU in 5.3 s: two of four cores,
+which the UI thread and the decoders also want. Packaged image, native Wayland (Weston in Xvfb), software
+drawing, boots taking turns; fps of the first pass down, one number per boot:
+
+| compiler | down: fps | |
+|---|---|---|
+| as it was (medians of the four series: 33, 32, 36, 34) | 31, 41, 34, 33 · 33, 30, 31, 38 · 40, 33, 36, 37 · 40, 35, 34, 29 | |
+| no C2 (`TieredStopAtLevel=1`) | 50, 47, 52, 49 | code stays slow for good |
+| one C2 thread (`CICompilerCount=2`) | 40, 41, 46, 43 · 43, 40, 42, 39 | also on 16 cores |
+| all C2 threads `SCHED_IDLE` | 48, 48, 42, 39 | starves, see below |
+| all C2 threads at nice 10 | 35, 31, 41, 43 | |
+| C2 thresholds x4 | 29, 34, 40, 36 | |
+| **all C2 threads but one `SCHED_IDLE`** | **40, 42, 39, 39** | what ships |
+
+The passes after it don't differ (57-59 fps). With every core busy with the app's own work (a synthetic load on
+4 threads), all C2 threads at `SCHED_IDLE` took 15 s to get where the default is after 1 s, because C2 hardly
+ran. With one left alone the difference is within the noise.
+
+`CompilerThreads` does that at the start of `main`; `-XX:-UseDynamicNumberOfCompilerThreads` makes the JVM
+start all of them before. Packaged, before and after, taking turns:
+
+| down: fps | before | after |
+|---|---|---|
+| X11 | 15, 30, 40, 33 | 31, 49, 36, 47 |
+| Wayland | 16, 8, 25 | 19, 31, 30 |
+
+(The posts of that hour were heavier than those above.) Frames over 50 ms went down in all but one pair.
+`-Damethyst.yieldingCompiler=false` turns it off. Linux only: macOS and Windows weren't measured.
+
+### Training the cache on Wayland: no
+
+The cache is trained under Xvfb, so it has none of the classes of `WLToolkit`. Trained under Weston instead, first
+pass down, 6 boots each on Wayland: 31, 40, 36, 42, 22, 33 fps against 31, 30, 28, 28, 26, 41. On X11, 3 boots
+each: 38, 33, 39 against 47, 45, 39. Too little for Wayland, and X11 pays for it. An image can only carry one.
+
+## Building new cards in stages: measured, not worth it
+
+The first pass down a feed is still the slow one, so the idea was to show a new card's header and text
+first and fill in the rest over the next frames. Each step had to clear a bar set before the results: on the
+first pass, UI work per frame p90 down 25%, or p99 down 30%, by clearly more than the same build differs
+from itself, in the repeatable benchmark and in the same direction in the packaged app, with the warm
+passes and the total work no worse. None did, so none is in the code.
+
+Two benchmarks. `CardScrollBenchmark` (`tools/desktop-run/README.md`): 1,289 fixed notes, 5,300 px/s, frames
+paced at 60 and 160 Hz. And the packaged app with its trained cache and our Skiko, X11 in Xvfb, 6 boots of
+each taking turns. All UI work per frame is without what the prefetch spends between frames.
+
+**The same build against itself** (medians, first pass):
+
+| | p90 | p99 |
+|---|---|---|
+| cards, 60 Hz (5 runs each) | 20.0 / 23.0 | 48 / 91 |
+| cards, 160 Hz (5 runs each) | 13.9 / 14.6 | 56 / 54 |
+| app (6 boots each) | 16.8 / 18.4 | 43 / 44 |
+
+**The most a step could give** (first pass, against the build without it):
+
+| What is left out | cards 60 Hz: p90, p99 | cards 160 Hz: p90, p99 | app: p90, p99 |
+|---|---|---|---|
+| the action row, never drawn at all | -8%, +14% | -8%, -4% | -1%, -19% |
+| all the time the list spends composing and measuring in a scrolling frame | -10%, -9% | -18%, -52% | not measured |
+| the first second of scrolling (10 cards), done before the clock starts | -11%, -29% | not measured | -10%, -32% |
+
+- **Staging the action row** (a box of its exact size, filled in later, one card a frame): p90 -3% and
+  p99 -1% at 60 Hz, +14% and -16% at 160 Hz, 6 runs each. Leaving the row out for good doesn't clear the
+  bar either. Composing the other parts costs about as little: of the UI thread's time in the app's first
+  pass, the text takes 3.5%, the avatar 2%, the action row 2%, the name 1.5%.
+- **A guaranteed slice for the prefetch.** Compose 1.13 always prefetches a lazy item in pieces (pausable
+  composition: it stops between restart groups when the time left is less than one usually takes; applying
+  and measuring stay whole). Our scheduler runs nothing after a late frame, so there the list composes the
+  card whole. Giving it 3 ms a frame even then, saving up to 6, cut the first pass's p99 at 160 Hz from 56 to
+  36 ms, in 5 of 5 runs, but only while the slice's own time isn't counted. That time is on the same thread
+  and holds the next frame up all the same. With it, p99 goes from 55 to 46 ms (-17%), p90 from 14.5 to 15.6,
+  and the warm pass's p99 from 21 to 16: short of the bar. At 60 Hz it changed nothing (p99 48 to 49), nor in
+  the app (p90 +8%, p99 +5%, inside its own spread).
+- **Composing two screens ahead instead of one**: the same as one within the noise.
+- **Warming the card code up while the feed loads**: not built. Its ceiling just reaches the bar, but that
+  is a real second of scrolling, drawn, which also loads images further down. Cards composed out of sight
+  would give less, and cost the UI thread 450 ms for 10 cards while the app starts.
+
+**Where the time goes instead.** The app's first pass has no one heavy part (JFR's CPU sampler, two boots of
+~650 samples, without the trained cache): composing 19%, layout 21% (text shaping 4%), drawing 27%, applying
+compositions 8%, recomposing 5%, the rest unclassified. Staging moves such work to another frame, it doesn't remove it. In
+the cards benchmark, with the code warmer, 63% is Skia drawing or recording, and the list's composing and
+measuring is 17% of the frames' work on the first pass and 7% on the warm one. Two things are larger than anything above: code
+running for the first time (those two boots without the trained cache ran at 42 fps and a busy p99 of
+106 to 120 ms, against 60 fps and 42 to 47 with it), and the feed itself (the image that ran 31 to 49 fps
+in the morning ran 59 to 61 that evening).
+
 ## Next
 
 1. **Count first loads apart from misses** in the summary: `img_mem_pct` mixes them, which is what
    made the `up` pass look like a caching problem. `images.tsv` has what's needed.
-2. **A fixed corpus.** The feed comes from live relays, so its posts differ between boots and
-   days. Serving a recorded event set from a local relay (the `LaunchFixtureRelay` the tests use)
-   would remove that noise.
+2. **A fixed corpus for the app.** `CardScrollBenchmark` has one, but the app's own feed comes from live
+   relays, so its posts differ between boots and days. Serving a recorded event set from a local relay
+   (the `LaunchFixtureRelay` the tests use) would remove that noise.
 3. **A GPU run.** Run it on a real Linux, macOS and Windows desktop (the property works on the dev
    `run` anywhere) for the absolute numbers, and native Wayland against XWayland with OpenGL.
 4. **Measure the trained `.dmg` and `.msi`.** All four installers now carry the cache (BUILDING.md,
    "Startup archives"); only the `.deb` has scroll numbers.
-5. **The Wayland present path upstream.** Skiko's `SoftwareSwingPainter` copies each frame twice
-   before Java2D blends it (see "HiDPI"); a path that draws into the window's buffer would remove
-   the 39% at scale 2. That is a Skiko/JBR change, worth an issue there with these profiles.
+5. **The Wayland present path.** Our Skiko no longer blends and skips Swing's buffer
+   (`2026-12-25-skiko-partial-repaint.md`, "Fewer copies on Wayland"). Two copies are left, both of only what
+   changed; drawing straight into the window's `wl_shm` buffer needs a change to the JBR.
 6. **GPU drawing.** Run the benchmark where Skia draws on the GPU (macOS, Windows, X11) for the
    numbers users there see; the software-only paths stay off there.
 7. Frame timing in CI is out of reach (shared runners, software drawing); the image columns and
