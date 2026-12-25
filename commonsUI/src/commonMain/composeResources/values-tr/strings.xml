@@ -4369,6 +4369,7 @@
         <item quantity="other">%1$d relay bitmeden göndermeyi bıraktı.</item>
     </plurals>
     <string name="assistant_card_sync_between">Yalnızca %1$s ile %2$s arasındaki etkinlikler</string>
+    <string name="assistant_card_sync_replaces">Bu, tamamlanmamış senkronizasyonun yerini alır; o artık sürdürülemez</string>
     <string name="assistant_card_sync_resume">Yarıda kalan senkronizasyonu kaldığı yerden sürdür</string>
     <string name="assistant_card_sync_since">Yalnızca %1$s tarihinden bu yana olan etkinlikler</string>
     <string name="assistant_card_sync_stop">Süren senkronizasyonu durdur. Daha sonra devam ettirebilirsin.</string>

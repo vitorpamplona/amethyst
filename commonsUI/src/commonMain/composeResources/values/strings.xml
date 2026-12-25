@@ -12844,6 +12844,7 @@
     <string name="bluesky_proof_url_template" translatable="false">https://bsky.app/profile/&lt;user&gt;/post/&lt;proof post&gt;</string>
     <string name="discord_proof_url_template" translatable="false">https://discord.com/channels/&lt;server&gt;/&lt;channel&gt;/&lt;proof message&gt;</string>
     <string name="assistant_card_sync_between">Only events from %1$s to %2$s</string>
+    <string name="assistant_card_sync_replaces">This replaces the unfinished sync, which can't be resumed afterwards</string>
     <string name="assistant_card_sync_resume">Resume the sync that was cut short, from where it left off</string>
     <string name="assistant_card_sync_since">Only events since %1$s</string>
     <string name="assistant_card_sync_stop">Stop the sync that is running. You can resume it later.</string>

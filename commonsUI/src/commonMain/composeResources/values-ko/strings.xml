@@ -4129,6 +4129,7 @@
         <item quantity="other">relay %1$d개가 끝나기 전에 전송을 멈췄습니다.</item>
     </plurals>
     <string name="assistant_card_sync_between">%1$s부터 %2$s까지의 이벤트만</string>
+    <string name="assistant_card_sync_replaces">완료되지 않은 동기화를 대체하며, 이후에는 재개할 수 없습니다</string>
     <string name="assistant_card_sync_resume">중단된 동기화를 멈춘 지점부터 재개</string>
     <string name="assistant_card_sync_since">%1$s 이후의 이벤트만</string>
     <string name="assistant_card_sync_stop">실행 중인 동기화를 중지합니다. 나중에 재개할 수 있습니다.</string>

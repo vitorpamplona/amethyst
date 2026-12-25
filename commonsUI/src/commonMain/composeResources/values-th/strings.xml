@@ -4219,6 +4219,7 @@
         <item quantity="other">relay %1$d แห่งหยุดส่งก่อนจะเสร็จ</item>
     </plurals>
     <string name="assistant_card_sync_between">เฉพาะeventตั้งแต่ %1$s ถึง %2$s</string>
+    <string name="assistant_card_sync_replaces">การดำเนินการนี้จะแทนที่การซิงค์ที่ยังไม่เสร็จ ซึ่งจะทำต่อไม่ได้อีก</string>
     <string name="assistant_card_sync_resume">ทำการซิงค์ที่ค้างไว้ต่อจากจุดที่หยุด</string>
     <string name="assistant_card_sync_since">เฉพาะeventตั้งแต่ %1$s</string>
     <string name="assistant_card_sync_stop">หยุดการซิงค์ที่กำลังทำงาน คุณทำต่อภายหลังได้</string>

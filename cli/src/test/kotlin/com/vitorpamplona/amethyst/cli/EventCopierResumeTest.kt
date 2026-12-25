@@ -31,6 +31,7 @@ import com.vitorpamplona.amethyst.commons.relays.eventsync.CopyWalk
 import com.vitorpamplona.amethyst.commons.relays.eventsync.EventCopier
 import com.vitorpamplona.amethyst.commons.relays.eventsync.EventSync
 import com.vitorpamplona.amethyst.commons.relays.eventsync.FileCopyCheckpoints
+import com.vitorpamplona.amethyst.commons.relays.eventsync.SyncDates
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
@@ -44,6 +45,9 @@ import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip01Core.signers.eventTemplate
 import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
 import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -56,6 +60,7 @@ import java.nio.file.Files
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -455,7 +460,9 @@ class EventCopierResumeTest {
         runBlocking {
             rig.seed(a, mine(50))
             repeat(30) {
-                val sync = eventSync(mapOf(c to Target()))
+                // Slow, or it can be over before it is seen running.
+                val target = Target().also { it.delayMs = 50 }
+                val sync = eventSync(mapOf(c to target))
                 sync.start()
                 withTimeout(5_000) { sync.syncState.first { it is EventSync.SyncState.Running } }
                 sync.cancel()
@@ -526,6 +533,189 @@ class EventCopierResumeTest {
             val status = assertIs<EventSync.LiveSyncActivity.ConnectionStatus.Stopped>(source.status.value)
             assertEquals(EventSync.LiveSyncActivity.ConnectionStatus.Stopped.Why.CLOSED, status.why)
             assertEquals("blocked: members only", status.msg)
+        }
+
+    /** The relays of the rig and [targets], with [source] answering its REQs through [onReq] while that returns true. */
+    private fun clientWith(
+        targets: Map<NormalizedRelayUrl, Target>,
+        source: NormalizedRelayUrl,
+        onReq: (sub: String, out: WebSocketListener) -> Boolean,
+    ): INostrClient =
+        NostrClient(
+            object : WebsocketBuilder {
+                override fun build(
+                    url: NormalizedRelayUrl,
+                    out: WebSocketListener,
+                ): WebSocket {
+                    targets[url]?.let { return it.socket(out) }
+                    val real = rig.router.build(url, out)
+                    if (url != source) return real
+                    return object : WebSocket by real {
+                        override fun send(msg: String): Boolean {
+                            val sub = REQ_ID.find(msg)?.groupValues?.get(1) ?: return real.send(msg)
+                            return onReq(sub, out) || real.send(msg)
+                        }
+                    }
+                }
+            },
+            rig.scope,
+        )
+
+    /** A rate limit without a back-off is final for the client, and used to count as a verdict on the event. */
+    @Test
+    fun aRateLimitIsNoVerdictOnTheEvents() =
+        runBlocking {
+            val notes = mine(200)
+            rig.seed(a, notes)
+            // 30 at a time, much less than a page, and never the ones that were sent first.
+            val allowed = AtomicInteger(30)
+            val target = Target().also { it.refusal = { if (allowed.getAndDecrement() > 0) null else "rate-limited: slow down" } }
+            val good = Target()
+            val refill =
+                rig.scope.launch {
+                    while (true) {
+                        delay(300)
+                        allowed.set(30)
+                    }
+                }
+            val copier = EventCopier({ clientWith(mapOf(c to target, d to good)) }, relayTimeoutMs = 1_000, pageSize = 100, putOffPauseMs = 50)
+            val spec = CopySpec(me, listOf(a), CopyTargets(authored = setOf(c, d)))
+            val all = withTimeout(60_000) { copier.copy(spec, States()) }
+            refill.cancel()
+            assertTrue(all.complete, all.toString())
+            assertEquals(0, all.refused)
+            assertEquals(ids(notes), target.holds)
+            // The client may write a few twice while the socket opens.
+            assertTrue(good.received.get() < notes.size + 20, "the other one is not sent them again: ${good.received.get()}")
+
+            // One that never takes any is named in the end.
+            allowed.set(0)
+            target.holds.clear()
+            val none = withTimeout(60_000) { EventCopier({ clientWith(mapOf(c to target)) }, relayTimeoutMs = 1_000, putOffPauseMs = 20).copy(spec.copy(targets = CopyTargets(authored = setOf(c))), States()) }
+            assertEquals(setOf(c), none.missedTargets)
+            assertEquals(0, none.refused)
+        }
+
+    /** What a lost network does: every dial fails while no other relay says anything. */
+    @Test
+    fun aSourceThatFailedWhileNoneAnsweredIsTriedAgain() =
+        runBlocking {
+            val notes = mine(40)
+            rig.seed(a, notes.take(20))
+            rig.seed(b, notes.drop(20))
+            // They take up every other place, so that b's turn comes after a is through.
+            val hanging = List(EventCopier.MAX_CONCURRENT_RELAYS - 1) { relayUrl(8700 + it).also { url -> rig.modes[url] = RelayMode.HANGING } }
+            rig.modes[b] = RelayMode.DEAD
+            val target = Target()
+            val states =
+                object : CopyObserver {
+                    override fun onSourceError(
+                        relay: NormalizedRelayUrl,
+                        message: String,
+                    ) {
+                        if (relay == b) rig.modes[b] = RelayMode.UP
+                    }
+                }
+            val spec = CopySpec(me, listOf(a) + hanging + b, CopyTargets(authored = setOf(c)))
+            val result = withTimeout(60_000) { copier(mapOf(c to target)).copy(spec, states) }
+            assertEquals(ids(notes), target.holds)
+            assertTrue(result.complete, result.toString())
+        }
+
+    @Test
+    fun aSourceThatWorkedForOthersAndIsGoneInTheNextPassIsNamed() =
+        runBlocking {
+            rig.seed(a, mine(60))
+            val good = Target()
+            val quiet = Target().also { it.answersLeft.set(0) }
+            val states =
+                object : CopyObserver {
+                    override fun onCatchUp(
+                        targets: Set<NormalizedRelayUrl>,
+                        sources: Int,
+                    ) {
+                        quiet.answersLeft.set(Int.MAX_VALUE)
+                        rig.modes[a] = RelayMode.DEAD
+                    }
+                }
+            val result = withTimeout(60_000) { copier(mapOf(c to good, d to quiet)).copy(CopySpec(me, listOf(a), CopyTargets(authored = setOf(c, d))), states) }
+            assertEquals(60, good.holds.size)
+            assertEquals(setOf(a), result.unfinishedSources, result.toString())
+        }
+
+    @Test
+    fun aSourceThatEndsTheRequestOnceInALaterPassIsReadOn() =
+        runBlocking {
+            val notes = mine(60)
+            rig.seed(a, notes)
+            val quiet = Target().also { it.answersLeft.set(0) }
+            val targets = mapOf(c to Target(), d to quiet)
+            val turnDown = AtomicInteger()
+            val states =
+                object : CopyObserver {
+                    override fun onCatchUp(
+                        targets: Set<NormalizedRelayUrl>,
+                        sources: Int,
+                    ) {
+                        if (quiet.answersLeft.getAndSet(Int.MAX_VALUE) <= 0) turnDown.set(1)
+                    }
+                }
+
+            fun client() =
+                clientWith(targets, a) { sub, out ->
+                    if (turnDown.getAndDecrement() <= 0) return@clientWith false
+                    rig.scope.launch { out.onMessage("[\"CLOSED\",\"$sub\",\"error: busy\"]") }
+                    true
+                }
+            val result =
+                withTimeout(60_000) {
+                    EventCopier(::client, relayTimeoutMs = 1_000, pageSize = 100).copy(CopySpec(me, listOf(a), CopyTargets(authored = setOf(c, d))), states)
+                }
+            assertTrue(result.complete, result.toString())
+            assertEquals(ids(notes), quiet.holds)
+        }
+
+    @Test
+    fun withoutANetworkTheSyncSaysSoAndKeepsTheOneToContinue() =
+        runBlocking {
+            rig.seed(a, mine(400))
+            val target = Target().also { it.delayMs = 3 }
+            val sync = eventSync(mapOf(c to target))
+            sync.start()
+            withTimeout(20_000) { while (target.holds.size < 250) delay(10) }
+            sync.stop()
+            assertFalse(sync.isUnderWay)
+            val half = assertNotNull(sync.checkpoint.value)
+            assertTrue(half.positions.isNotEmpty())
+
+            rig.modes[a] = RelayMode.DEAD
+            assertTrue(sync.start(SyncDates.Last(7)), "stopped, another one can start right away")
+            withTimeout(5_000) { sync.syncState.first { it is EventSync.SyncState.Running } }
+            val done = assertIs<EventSync.SyncState.Done>(withTimeout(20_000) { sync.syncState.first { it is EventSync.SyncState.Done } })
+            assertTrue(done.isOffline)
+            assertFalse(done.isComplete)
+            assertEquals(half, sync.checkpoint.value)
+            assertEquals(half, eventSync(emptyMap()).loadCheckpoint())
+        }
+
+    @Test
+    fun aSyncThatRunsOutOfMemoryDoesNotStayRunning() =
+        runBlocking<Unit> {
+            val seen = AtomicReference<Throwable>()
+            val sync =
+                EventSync(
+                    accountPubKey = me,
+                    relayDb = { listOf(a) },
+                    outboxTargets = { setOf(c) },
+                    inboxTargets = { emptySet() },
+                    dmTargets = { emptySet() },
+                    clientBuilder = { throw OutOfMemoryError("test") },
+                    scope = CoroutineScope(SupervisorJob() + CoroutineExceptionHandler { _, e -> seen.set(e) }),
+                )
+            sync.start()
+            withTimeout(5_000) { sync.syncState.first { it is EventSync.SyncState.Error } }
+            withTimeout(5_000) { while (seen.get() == null) delay(10) }
+            assertIs<OutOfMemoryError>(seen.get(), "it is not hidden")
         }
 
     private companion object {

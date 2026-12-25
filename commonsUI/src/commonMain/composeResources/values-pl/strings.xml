@@ -12541,6 +12541,7 @@
         <item quantity="other">%1$d transmitera przestało wysyłać przed końcem.</item>
     </plurals>
     <string name="assistant_card_sync_between">Tylko wydarzenia od %1$s do %2$s</string>
+    <string name="assistant_card_sync_replaces">Zastąpi to nieukończoną synchronizację, której nie będzie już można wznowić</string>
     <string name="assistant_card_sync_resume">Wznowić przerwaną synchronizację od miejsca przerwania</string>
     <string name="assistant_card_sync_since">Tylko wydarzenia od %1$s</string>
     <string name="assistant_card_sync_stop">Zatrzymać trwającą synchronizację. Można ją później wznowić.</string>

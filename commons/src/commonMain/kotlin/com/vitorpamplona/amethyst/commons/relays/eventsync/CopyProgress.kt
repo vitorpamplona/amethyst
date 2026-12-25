@@ -138,6 +138,9 @@ class CopyProgress(
         // Under [lock]. Where the current page starts, as pageEnded gave it.
         private var pageStart = from ?: TOP
 
+        /** Where the page being read starts. */
+        val at: Long get() = lock.withLock { pageStart }
+
         /** The targets that are still being read for. */
         fun targets(): Set<NormalizedRelayUrl> = lock.withLock { reading.keys.filterTo(HashSet()) { it !in closed } }
 

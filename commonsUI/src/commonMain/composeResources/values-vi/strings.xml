@@ -4187,6 +4187,7 @@
         <item quantity="other">%1$d relay ngừng gửi trước khi xong.</item>
     </plurals>
     <string name="assistant_card_sync_between">Chỉ các sự kiện từ %1$s đến %2$s</string>
+    <string name="assistant_card_sync_replaces">Thao tác này thay thế lần đồng bộ chưa hoàn tất, và sau đó không thể tiếp tục lần đó nữa</string>
     <string name="assistant_card_sync_resume">Tiếp tục lần đồng bộ bị gián đoạn từ chỗ đã dừng</string>
     <string name="assistant_card_sync_since">Chỉ các sự kiện từ %1$s</string>
     <string name="assistant_card_sync_stop">Dừng lần đồng bộ đang chạy. Bạn có thể tiếp tục sau.</string>

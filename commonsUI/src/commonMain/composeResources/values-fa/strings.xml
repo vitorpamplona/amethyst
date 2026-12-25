@@ -4369,6 +4369,7 @@
         <item quantity="other">%1$d relay پیش از پایان، ارسال را متوقف کردند.</item>
     </plurals>
     <string name="assistant_card_sync_between">فقط رویدادهای %1$s تا %2$s</string>
+    <string name="assistant_card_sync_replaces">این جایگزین همگام‌سازی ناتمام می‌شود و دیگر نمی‌توان آن را ادامه داد</string>
     <string name="assistant_card_sync_resume">ادامهٔ همگام‌سازی ناتمام از همان جایی که متوقف شد</string>
     <string name="assistant_card_sync_since">فقط رویدادها از %1$s</string>
     <string name="assistant_card_sync_stop">توقف همگام‌سازی در حال اجرا. می‌توانید بعداً آن را ادامه دهید.</string>

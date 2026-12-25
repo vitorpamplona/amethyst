@@ -4436,6 +4436,7 @@
         <item quantity="other">%1$d relay pārstāja sūtīt pirms beigām.</item>
     </plurals>
     <string name="assistant_card_sync_between">Tikai notikumi no %1$s līdz %2$s</string>
+    <string name="assistant_card_sync_replaces">Tas aizstāj nepabeigto sinhronizāciju, ko pēc tam vairs nevarēs turpināt</string>
     <string name="assistant_card_sync_resume">Turpināt pārtraukto sinhronizāciju no vietas, kur tā apstājās</string>
     <string name="assistant_card_sync_since">Tikai notikumi kopš %1$s</string>
     <string name="assistant_card_sync_stop">Apturēt notiekošo sinhronizāciju. Vēlāk varēsiet to turpināt.</string>

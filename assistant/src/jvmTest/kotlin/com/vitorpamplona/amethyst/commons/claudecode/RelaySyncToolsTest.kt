@@ -95,6 +95,7 @@ class RelaySyncToolsTest {
         assertEquals("the last 1 day", RelaySyncReport.dates(SyncDates.Last(1), "UTC"))
         assertEquals("since 2026-01-01", RelaySyncReport.dates(SyncDates.Range(since = first), "UTC"))
         assertEquals("from 2026-01-01 to 2026-02-01", RelaySyncReport.dates(SyncDates.Range(first, AssistantTime.parseIso("2026-02-01T23:59:59", "UTC")), "UTC"))
+        assertEquals("until 2026-02-01 00:00", RelaySyncReport.dates(SyncDates.Range(until = AssistantTime.parseIso("2026-02-01T00:00", "UTC")), "UTC"), "that day is not part of it")
         assertEquals("until 2026-02-01 12:30", RelaySyncReport.dates(SyncDates.Range(until = AssistantTime.parseIso("2026-02-01T12:30", "UTC")), "UTC"))
     }
 }

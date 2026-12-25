@@ -64,6 +64,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import okio.Path.Companion.toPath
@@ -225,7 +226,9 @@ class AccountToolServer(
             }
 
             SYNC -> {
-                cardOf(phrase(CardKey.SYNC_EVENTS), syncDatesOf(arguments)?.let(::syncDatesCard))
+                val sync = accountViewModel.eventSync
+                val isReplacing = sync.checkpoint.value != null && !sync.isUnderWay
+                cardOf(phrase(CardKey.SYNC_EVENTS), syncDatesOf(arguments)?.let(::syncDatesCard), if (isReplacing) phrase(CardKey.SYNC_REPLACES) else null)
             }
 
             RESUME_SYNC -> {
@@ -643,6 +646,17 @@ class AccountToolServer(
     /** The dates a start would cover: the ones given, else the ones picked on the Relay Sync screen. Null when they make no sense. */
     private fun syncDatesOf(arguments: JsonObject): SyncDates? {
         val zone = LocalClock.zoneId()
+        // One it can't read is an error: taking it for absent would sync everything instead.
+        val isUnreadable =
+            SYNC_DATE_ARGS.any { key ->
+                arguments.has(key) &&
+                    when (key) {
+                        "last_days" -> arguments.long(key) == null
+                        "all_time" -> arguments.bool(key) == null
+                        else -> arguments.string(key) == null
+                    }
+            }
+        if (isUnreadable) return null
         val since = arguments.string("since")
         val until = arguments.string("until")
         val lastDays = arguments.long("last_days")
@@ -661,7 +675,7 @@ class AccountToolServer(
                 val from = since?.let { AssistantTime.parseIso(it, zone) ?: return null }
                 // A day given as the end is part of what is synced.
                 val to = until?.let { AssistantTime.parseIso(if ('T' in it) it else "${it}T23:59:59", zone) ?: return null }
-                if (from != null && to != null && from >= to) null else SyncDates.Range(from, to)
+                if ((from != null && to != null && from >= to) || (to != null && to <= 0)) null else SyncDates.Range(from, to)
             }
 
             else -> {
@@ -670,7 +684,9 @@ class AccountToolServer(
         }
     }
 
-    private fun hasSyncDates(arguments: JsonObject) = SYNC_DATE_ARGS.any { it in arguments }
+    private fun hasSyncDates(arguments: JsonObject) = SYNC_DATE_ARGS.any { arguments.has(it) }
+
+    private fun JsonObject.has(key: String) = get(key).let { it != null && it !is JsonNull }
 
     private fun syncDatesCard(dates: SyncDates): CardText? =
         when (dates) {
@@ -680,7 +696,7 @@ class AccountToolServer(
 
             is SyncDates.Range -> {
                 val since = dates.since?.let { verbatim(AssistantTime.formatDay(it)) }
-                val until = dates.until?.let { verbatim(AssistantTime.formatDay(it)) }
+                val until = dates.until?.let { verbatim(AssistantTime.formatDay(it, isEnd = true)) }
                 when {
                     since != null && until != null -> phrase(CardKey.SYNC_BETWEEN, since, until)
                     since != null -> phrase(CardKey.SYNC_SINCE, since)
@@ -690,16 +706,18 @@ class AccountToolServer(
             }
         }
 
-    private fun startSync(arguments: JsonObject): HostToolResult {
+    private suspend fun startSync(arguments: JsonObject): HostToolResult {
         val sync = accountViewModel.eventSync
         val dates =
             syncDatesOf(arguments)
                 ?: return HostToolResult("Not started: give one of last_days (1 to $MAX_SYNC_DAYS), since and/or until (ISO dates, since before until), or all_time.", isError = true)
+        val replaced = sync.loadCheckpoint()
         if (!sync.start(dates)) return HostToolResult("A relay sync is already running: this started no other. Ask $SYNC_STATUS for progress.")
         // The user may have forgotten about the dates they once picked on the screen.
         val origin = if (!hasSyncDates(arguments) && dates != SyncDates.ALL_TIME) ", as set on the Relay Sync screen" else ""
         return HostToolResult(
-            "Relay sync started (${RelaySyncReport.dates(dates)}$origin). It copies your events to your outbox, mentions to your inbox and DMs to your DM relays. Ask $SYNC_STATUS for progress.",
+            "Relay sync started (${RelaySyncReport.dates(dates)}$origin). It copies your events to your outbox, mentions to your inbox and DMs to your DM relays. Ask $SYNC_STATUS for progress." +
+                if (replaced != null) " It takes the place of the unfinished sync there was." else "",
         )
     }
 
@@ -711,11 +729,12 @@ class AccountToolServer(
         return HostToolResult("Relay sync resumed from where it left off (${RelaySyncReport.dates(SyncDates.Range(left.spec.since, left.spec.until))}). Ask $SYNC_STATUS for progress.")
     }
 
-    private fun stopSync(): HostToolResult {
+    private suspend fun stopSync(): HostToolResult {
         val sync = accountViewModel.eventSync
-        if (sync.syncState.value !is EventSync.SyncState.Running) return HostToolResult("No relay sync is running.")
-        sync.cancel()
-        return HostToolResult("The relay sync is stopping. What it copied stays, and $RESUME_SYNC goes on from there.")
+        if (!sync.isUnderWay) return HostToolResult("No relay sync is running.")
+        // Until it has written down where it got to, a start or a resume would be told it is running.
+        val stopped = withTimeoutOrNull(STOP_WAIT_MS) { sync.stop() } != null
+        return HostToolResult("The relay sync ${if (stopped) "stopped" else "is stopping"}. What it copied stays, and $RESUME_SYNC goes on from there.")
     }
 
     private suspend fun syncStatus(): String {
@@ -760,6 +779,9 @@ class AccountToolServer(
         const val READ_NOTIFICATIONS = "read_notifications"
         const val READ_ACCOUNT = "read_my_account"
         const val CATCH_UP = "catch_up"
+
+        /** How long a stop waits for the sync to end before it answers. */
+        private const val STOP_WAIT_MS = 10_000L
         private const val MAX_SYNC_DAYS = 36_500L
         private val SYNC_DATE_ARGS = listOf("last_days", "since", "until", "all_time")
         private const val TAG = "AccountToolServer"

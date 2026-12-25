@@ -11591,6 +11591,7 @@
         <item quantity="other">%1$d relais ont cessé d'envoyer avant la fin.</item>
     </plurals>
     <string name="assistant_card_sync_between">Seulement les événements du %1$s au %2$s</string>
+    <string name="assistant_card_sync_replaces">Cela remplace la synchronisation inachevée, qui ne pourra plus être reprise</string>
     <string name="assistant_card_sync_resume">Reprendre la synchronisation interrompue là où elle s'est arrêtée</string>
     <string name="assistant_card_sync_since">Seulement les événements depuis le %1$s</string>
     <string name="assistant_card_sync_stop">Arrêter la synchronisation en cours. Vous pourrez la reprendre plus tard.</string>

@@ -12707,6 +12707,7 @@
         <item quantity="other">%1$d reläer slutade skicka före slutet.</item>
     </plurals>
     <string name="assistant_card_sync_between">Bara händelser från %1$s till %2$s</string>
+    <string name="assistant_card_sync_replaces">Detta ersätter den ofullständiga synkroniseringen, som sedan inte kan återupptas</string>
     <string name="assistant_card_sync_resume">Återuppta den avbrutna synkroniseringen där den slutade</string>
     <string name="assistant_card_sync_since">Bara händelser sedan %1$s</string>
     <string name="assistant_card_sync_stop">Stoppa synkroniseringen som pågår. Du kan återuppta den senare.</string>

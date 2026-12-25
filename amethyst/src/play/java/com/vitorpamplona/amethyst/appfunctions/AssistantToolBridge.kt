@@ -107,6 +107,9 @@ object AssistantToolBridge {
     /** The tools that only read, which run whatever the signer: the rest sign, pay or decrypt. */
     private val readOnly: Set<String> by lazy { AssistantTools.ALL.flatMap { it.readOnly }.toSet() }
 
+    /** Not read-only, but they sign nothing either: stopping a sync must work with any signer. */
+    private val UNSIGNED = setOf(AccountToolServer.STOP_SYNC)
+
     /** Runs [tool] with the arguments [build] puts, for the signed-in account. */
     suspend fun call(
         tool: String,
@@ -117,7 +120,7 @@ object AssistantToolBridge {
             release()
             return AssistantToolResult("No account is signed in to Amethyst.", isError = true)
         }
-        if (tool !in readOnly && account.signer is NostrSignerExternal) {
+        if (tool !in readOnly && tool !in UNSIGNED && account.signer is NostrSignerExternal) {
             return AssistantToolResult(
                 "Amethyst signs with an external NIP-55 signer (Amber), whose approval can't open from Gemini. Open Amethyst to do this.",
                 isError = true,

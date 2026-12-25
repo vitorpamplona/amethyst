@@ -11585,6 +11585,7 @@
         <item quantity="other">%1$d átjátszó a vége előtt abbahagyta a küldést.</item>
     </plurals>
     <string name="assistant_card_sync_between">Csak a(z) %1$s és %2$s közötti események</string>
+    <string name="assistant_card_sync_replaces">Ez felváltja a befejezetlen szinkronizálást, amely utána már nem folytatható</string>
     <string name="assistant_card_sync_resume">A megszakadt szinkronizálás folytatása onnan, ahol abbamaradt</string>
     <string name="assistant_card_sync_since">Csak a(z) %1$s óta történt események</string>
     <string name="assistant_card_sync_stop">A futó szinkronizálás leállítása. Később folytathatja.</string>

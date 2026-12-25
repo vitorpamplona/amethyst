@@ -4251,6 +4251,7 @@
         <item quantity="other">%1$d relay hanno smesso di inviare prima della fine.</item>
     </plurals>
     <string name="assistant_card_sync_between">Solo eventi dal %1$s al %2$s</string>
+    <string name="assistant_card_sync_replaces">Sostituisce la sincronizzazione incompiuta, che poi non potrà più essere ripresa</string>
     <string name="assistant_card_sync_resume">Riprendere la sincronizzazione interrotta da dove si era fermata</string>
     <string name="assistant_card_sync_since">Solo eventi dal %1$s in poi</string>
     <string name="assistant_card_sync_stop">Fermare la sincronizzazione in corso. Puoi riprenderla più tardi.</string>

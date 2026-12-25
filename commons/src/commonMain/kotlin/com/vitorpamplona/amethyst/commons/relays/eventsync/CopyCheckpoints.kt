@@ -87,7 +87,6 @@ class FileCopyCheckpoints(
         val positions: Map<CopyWalk, Map<String, LongArray>> = emptyMap(),
     )
 
-    private val lock = KmpLock()
     private val json = Json { ignoreUnknownKeys = true }
 
     override fun load(): CopyCheckpoint? =
@@ -180,6 +179,9 @@ class FileCopyCheckpoints(
     private val temp: Path get() = file.parent!! / "${file.name}.tmp"
 
     companion object {
+        /** One for every file: an account that logs in again gets another instance on the same one. */
+        private val lock = KmpLock()
+
         private const val TAG = "FileCopyCheckpoints"
         private const val NOT_STARTED = -2L
 

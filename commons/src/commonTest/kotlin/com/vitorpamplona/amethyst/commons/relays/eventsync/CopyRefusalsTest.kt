@@ -58,6 +58,7 @@ class CopyRefusalsTest {
     @Test
     fun itsWordsFitOnOneShortLine() {
         assertEquals("a b c", CopyRefusals.tidy(" a\n\tb\u0007 c\n"))
+        assertEquals("blocked: gpj.exe", CopyRefusals.tidy("blocked: \u202Egpj.exe\u2069\u200B"))
         assertTrue(CopyRefusals.tidy("x".repeat(5_000)).length < 200)
         assertEquals(0, CopyRefusals().plus("", false).reasons.size)
     }

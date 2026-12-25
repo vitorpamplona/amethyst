@@ -171,6 +171,9 @@ class EventSyncRenderTest {
     }
 
     @Test
+    fun offlineSyncRenders() = assertDraws("6-offline", EventSync.SyncState.Done(0, 0, 0, 1_000, isOffline = true), actions = resumable)
+
+    @Test
     fun idleRenders() = assertDraws("idle", EventSync.SyncState.Idle)
 
     @Test

@@ -29,11 +29,25 @@ source still owes it. `EventCopier.passedOver` keeps those, so the second source
 `EventCopier.copy` reads for every destination first. `CopyWindow` takes a destination out of a pass
 when it is silent (30 s without an answer) or when it kept the others waiting for 10 s, at least half
 of the time. Later passes read the sources again for the ones left out, each from its own position.
-A slow one always gets another pass; a silent one, or a source that broke off, gets one. What is still
-missing then comes back in `CopyResult.missedTargets` and `unfinishedSources`.
+A slow one always gets another pass, and so does one that got further in the last pass; otherwise a
+silent one, or a source that broke off, gets one. What is still missing then comes back in
+`CopyResult.missedTargets` and `unfinishedSources`.
 
 A source that never answered at all does not make a sync incomplete: with hundreds of known relays,
-some are always gone.
+some are always gone. It is tried once more when no other source said anything while it failed: that
+is what a lost network looks like, and it can take hundreds of dials with it in seconds. When none
+answers in the whole copy (`CopyResult.nothingAnswered`), the sync says the device seems offline, and
+the checkpoint of the one before stays.
+
+## Rate limits
+
+`rate-limited:` is never a verdict on an event. Where the relay says how long to wait, the client
+sends the event again. Where it does not, or the client had enough, the event stays in `CopyWindow`
+(`putOff`), and `due` hands it out again after a pause: about twice as many as the relay took since
+the last time, a few to try when it took none, each pause twice as long as the one before. New events for
+that relay wait with those. After two minutes in which it took nothing it is left out of the pass.
+Dropping the events for a later pass does not work: a relay that takes 60 a minute never finishes a
+page of 500, so its position would never move.
 
 ## Checkpoint
 

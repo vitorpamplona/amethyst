@@ -188,13 +188,19 @@ class RelaySyncToolsLiveTest {
             assertSame(screen.eventSync, keptAlive.single())
             assertTrue("already running" in tools.ask("start_relay_sync").text)
 
-            assertTrue("stopping" in tools.ask("stop_relay_sync").text)
-            assertIs<EventSync.SyncState.Done>(withTimeout(5_000) { screen.eventSync.syncState.first { it is EventSync.SyncState.Done } })
+            assertTrue("sync stopped" in tools.ask("stop_relay_sync").text)
+            assertIs<EventSync.SyncState.Done>(screen.eventSync.syncState.value, "over by the time it answers")
             val status = tools.ask("relay_sync_status").text
             assertTrue("resume_relay_sync goes on from where it left off (from 2026-01-01 to 2026-01-31)" in status, status)
 
             assertTrue("resumed" in tools.ask("resume_relay_sync").text)
             withTimeout(5_000) { screen.eventSync.syncState.first { it is EventSync.SyncState.Running } }
+            val _ = tools.ask("stop_relay_sync")
+
+            // A new one takes the place of the unfinished one, and says so before and after.
+            assertTrue(phrase(CardKey.SYNC_REPLACES) in assertNotNull(tools.card("start_relay_sync", Json.parseToJsonElement("{}").jsonObject)).lines)
+            val again = tools.ask("start_relay_sync").text
+            assertTrue("takes the place of the unfinished sync" in again, again)
             val _ = tools.ask("stop_relay_sync")
         }
 
@@ -208,6 +214,9 @@ class RelaySyncToolsLiveTest {
                 """{"since":"last week"}""",
                 """{"since":"2026-02-01","until":"2026-01-01"}""",
                 """{"last_days":3,"all_time":true}""",
+                """{"last_days":"thirty"}""",
+                """{"since":1767225600}""",
+                """{"until":"1960-01-01"}""",
             ).forEach {
                 val result = tools.ask("start_relay_sync", it)
                 assertTrue(result.isError, "$it: ${result.text}")
@@ -224,6 +233,7 @@ class RelaySyncToolsLiveTest {
         fun card(arguments: String) = assertNotNull(tools.card("start_relay_sync", Json.parseToJsonElement(arguments).jsonObject)).lines
 
         assertEquals(listOf(phrase(CardKey.SYNC_EVENTS)), card("{}"))
+        assertEquals(listOf(phrase(CardKey.SYNC_EVENTS)), card("""{"since":null}"""), "null is absent")
         assertEquals(listOf(phrase(CardKey.SYNC_EVENTS), counted(CardCountKey.SYNC_LAST_DAYS, 30)), card("""{"last_days":30}"""))
         assertEquals(listOf(phrase(CardKey.SYNC_EVENTS), phrase(CardKey.SYNC_BETWEEN, verbatim("2026-01-01"), verbatim("2026-01-31"))), card("""{"since":"2026-01-01","until":"2026-01-31"}"""))
         // The dates picked on the screen are what a start without any covers.

@@ -78,6 +78,12 @@ class RelaySyncForegroundService : RelayCopyForegroundService<RelaySyncForegroun
         tracked.value.forEach { it.cancel() }
     }
 
+    override fun onDestroy() {
+        // A sync that is over holds on to its account, which may have logged out by now.
+        tracked.update { syncs -> syncs.filter { it.running() != null } }
+        super.onDestroy()
+    }
+
     override fun render(value: Progress?): Content {
         val total = value?.total ?: 0
         val done = (value?.done ?: 0).coerceAtMost(total)

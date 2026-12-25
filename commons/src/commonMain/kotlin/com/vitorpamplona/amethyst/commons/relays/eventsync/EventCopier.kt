@@ -47,6 +47,7 @@ import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.concurrent.ConcurrentMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -116,7 +117,7 @@ enum class CopyOutcome {
     REFUSED,
 }
 
-/** Totals of one copy. Each (event, target) pair counts once. */
+/** Totals of one copy. A pair of event and target sent again in a later pass counts again. */
 @Immutable
 data class CopyResult(
     val found: Int,
@@ -128,8 +129,10 @@ data class CopyResult(
     val missedTargets: Set<NormalizedRelayUrl> = emptySet(),
     /** Sources that stopped before the end of what they were sending. */
     val unfinishedSources: Set<NormalizedRelayUrl> = emptySet(),
+    /** Not one source could be reached: the device is offline, more likely than all of them being gone. */
+    val nothingAnswered: Boolean = false,
 ) {
-    val complete: Boolean get() = missedTargets.isEmpty() && unfinishedSources.isEmpty()
+    val complete: Boolean get() = missedTargets.isEmpty() && unfinishedSources.isEmpty() && !nothingAnswered
 }
 
 /** How a copy is getting along with one of its targets. */
@@ -287,6 +290,8 @@ class EventCopier(
     private val targetLagMs: Long = CopyWindow.LAG_MS,
     /** Events asked for at a time, which is also how often a lane's position moves. */
     private val pageSize: Int = PAGE_SIZE,
+    /** How long a target that is over its rate limit is left alone at first. */
+    private val putOffPauseMs: Long = CopyWindow.PUT_OFF_PAUSE_MS,
 ) {
     companion object {
         /** Maximum number of source relays read at the same time. */
@@ -319,10 +324,14 @@ class EventCopier(
 
         val DM_KINDS = listOf(LEGACY_DM_KIND, GiftWrapEvent.KIND, EphemeralGiftWrapEvent.KIND)
 
+        /** How often it looks for events that were put off and can be sent again. */
+        private const val RESEND_TICK_MS = 250L
+
         /** Only a bound: each pass after the second is for fewer targets than the one before. */
         private const val MAX_PASSES = 20
 
         private const val TAG = "EventCopier"
+        private const val RATE_LIMITED = "rate-limited"
 
         fun isDmKind(kind: Int) = kind == LEGACY_DM_KIND || kind == GiftWrapEvent.KIND || kind == EphemeralGiftWrapEvent.KIND
     }
@@ -464,8 +473,24 @@ class EventCopier(
         /** Every event of the run, over all its passes. */
         private val found = CompactIdSet()
 
-        /** Sources that never served anything. */
+        /**
+         * Sources that never served anything. True when it may not be their doing: no other source
+         * served anything meanwhile either, as when the device loses its network, or it was over a
+         * rate limit. Those are tried once more.
+         */
         private val deadSources = ConcurrentMap<NormalizedRelayUrl, Boolean>()
+
+        /** Sources that served something, in this run or in the one it continues. */
+        private val served = ConcurrentMap<NormalizedRelayUrl, Boolean>().also { map -> progress.positions().keys.forEach { map[it.source] = true } }
+
+        /** Signs of life from the sources, all together. */
+        private val answers = AtomicInt(0)
+
+        /** Where a source last ended a walk by itself. */
+        private val closedAt = ConcurrentMap<Pair<NormalizedRelayUrl, CopyWalk>, Long>()
+
+        /** Per target, the events it once lost without going away. */
+        private val lostBefore = ConcurrentMap<NormalizedRelayUrl, CompactIdSet>()
 
         /** Sources that stopped halfway. */
         private val cutSources = ConcurrentMap<NormalizedRelayUrl, Boolean>()
@@ -504,20 +529,38 @@ class EventCopier(
             var from = sources
             val retriedTargets = HashSet<NormalizedRelayUrl>()
             val retriedSources = HashSet<NormalizedRelayUrl>()
+            val retriedDead = HashSet<NormalizedRelayUrl>()
             var number = 1
             while (true) {
                 progress.startPass()
+                val before = progress.positions()
                 val behind = Pass(targets, from, number, retriedSources).run()
 
                 val missed = missedTargets()
-                // A slow one can always go on: each pass leaves the slowest behind and is done with the others.
-                val again = missed.filterTo(HashSet()) { it in behind || retriedTargets.add(it) }
+                val after = progress.positions()
+                val moved = after.keys.filter { after[it] != before[it] }.mapTo(HashSet()) { it.target }
+                // A slow one can always go on: each pass leaves the slowest behind and is done with the
+                // others. So can one that got somewhere since. The rest get one more chance.
+                val again = missed.filterTo(HashSet()) { it in behind || retriedTargets.add(it) || it in moved }
                 val cut = cutSources.snapshot().keys.filterTo(HashSet()) { retriedSources.add(it) }
-                if ((again.isEmpty() && cut.isEmpty()) || number == MAX_PASSES) break
+                // With no network at all, another try right away changes nothing.
+                val unlucky =
+                    if (answers.load() == 0) {
+                        emptySet()
+                    } else {
+                        deadSources
+                            .snapshot()
+                            .filterValues { it }
+                            .keys
+                            .filterTo(HashSet()) { retriedDead.add(it) }
+                    }
+                val reread = cut + unlucky
+                if ((again.isEmpty() && reread.isEmpty()) || number == MAX_PASSES) break
 
-                targets = if (cut.isEmpty()) again else spec.targets.all - (missed - again)
-                from = sources.filter { it in cut || (again.isNotEmpty() && !isDown(it)) }
+                targets = if (reread.isEmpty()) again else spec.targets.all - (missed - again)
+                from = sources.filter { it in reread || (again.isNotEmpty() && !isDown(it)) }
                 cut.forEach { cutSources.remove(it) }
+                unlucky.forEach { deadSources.remove(it) }
                 number++
                 observer.onCatchUp(targets.filterTo(HashSet()) { target -> from.any { needs(it, target) } }, from.count { s -> targets.any { needs(s, it) } })
             }
@@ -529,6 +572,7 @@ class EventCopier(
                 refused = refused.load(),
                 missedTargets = missedTargets(),
                 unfinishedSources = cutSources.snapshot().keys,
+                nothingAnswered = answers.load() == 0 && sources.any { isDown(it) },
             )
         }
 
@@ -546,9 +590,13 @@ class EventCopier(
             /**
              * Per target, events that came first from a source it is through with, and the ones of those
              * another source sent it after all. That source may be the one that owes them: being through
-             * with the first only says it was not. Empty unless the copy continues an earlier one.
+             * with the first only says it was not. Empty unless the copy continues an earlier one, and kept
+             * only for [owed] targets: this grows with the events times the targets.
              */
             private val passedOver = CopyWalk.entries.associateWith { ConcurrentMap<NormalizedRelayUrl, CompactIdSet>() }
+
+            /** The targets some source of this pass still owes events. */
+            private val owed = CopyWalk.entries.associateWith { walk -> targets.filterTo(HashSet()) { target -> from.any { target in targetsOf(spec, walk, it) && !progress.isDone(CopyLane(walk, it, target)) } } }
             private val madeUp = CopyWalk.entries.associateWith { ConcurrentMap<NormalizedRelayUrl, CompactIdSet>() }
 
             /** Of [targets], the ones the first source to serve [id] had nothing to send to. */
@@ -622,7 +670,7 @@ class EventCopier(
                         observer.onTargetState(
                             target,
                             when (why) {
-                                CopyWindow.Out.BEHIND -> CopyTargetState.LATER
+                                CopyWindow.Out.BEHIND, CopyWindow.Out.THROTTLED -> CopyTargetState.LATER
                                 CopyWindow.Out.SILENT -> CopyTargetState.NOT_ANSWERING
                             },
                         )
@@ -634,7 +682,7 @@ class EventCopier(
                 if (number > 1) targets.forEach { observer.onTargetState(it, CopyTargetState.RECEIVING) }
                 clientBuilder().use { reader ->
                     clientBuilder().use { writer ->
-                        val window = CopyWindow(silenceMs = relayTimeoutMs, owedTo = writer::pendingPublishRelaysFor, listener = windowListener, lagMs = targetLagMs)
+                        val window = CopyWindow(silenceMs = relayTimeoutMs, owedTo = writer::pendingPublishRelaysFor, listener = windowListener, lagMs = targetLagMs, putOffPauseMs = putOffPauseMs)
                         val targetListener = targetListener(window, writer)
 
                         reader.addConnectionListener(sourceListener)
@@ -642,18 +690,29 @@ class EventCopier(
                         try {
                             if (spec.useNegentropy) reconcileTargets(reader, spec, targets, targetHas, observer)
 
-                            val semaphore = Semaphore(MAX_CONCURRENT_RELAYS)
                             coroutineScope {
-                                from.forEach { source ->
-                                    if (number > 1 && targets.none { needs(source, it) }) return@forEach
-                                    launch { semaphore.withPermit { read(source, reader, writer, window) } }
-                                }
-                            }
+                                val resending =
+                                    launch {
+                                        while (true) {
+                                            delay(minOf(RESEND_TICK_MS, putOffPauseMs))
+                                            window.due().forEach { (target, events) -> events.forEach { writer.publish(it, setOf(target)) } }
+                                        }
+                                    }
 
-                            // `publish` is fire-and-forget through the client's outbox, and `use` closes the
-                            // client as soon as this block returns: wait for the last answers first, or the
-                            // last events are dropped with the outbox.
-                            window.drain()
+                                val semaphore = Semaphore(MAX_CONCURRENT_RELAYS)
+                                coroutineScope {
+                                    from.forEach { source ->
+                                        if (number > 1 && targets.none { needs(source, it) }) return@forEach
+                                        launch { semaphore.withPermit { read(source, reader, writer, window) } }
+                                    }
+                                }
+
+                                // `publish` is fire-and-forget through the client's outbox, and `use` closes the
+                                // client as soon as this block returns: wait for the last answers first, or the
+                                // last events are dropped with the outbox.
+                                window.drain()
+                                resending.cancel()
+                            }
                         } finally {
                             reader.removeConnectionListener(sourceListener)
                             writer.removeConnectionListener(targetListener)
@@ -671,6 +730,7 @@ class EventCopier(
             ) {
                 runningSources[source] = true
                 observer.onSourceStart(source)
+                val answersBefore = answers.load()
                 var alive = false
                 for (walk in CopyWalk.entries) {
                     val wanted = targetsOf(spec, walk, source).filterTo(HashSet()) { it in targets }
@@ -684,18 +744,20 @@ class EventCopier(
                             break
                         }
                         try {
-                            if (readOnce(walk, source, reading, ask, filter, reader, writer, window)) alive = true
+                            if (readOnce(walk, source, reading, ask, filter, reader, writer, window, answersBefore)) alive = true
                             break
                         } catch (_: Narrowed) {
                             alive = true
                             reading.interrupted()
                         }
                     }
-                    // A relay that can't be reached is not dialled again for the other walk.
-                    if (isDown(source)) break
+                    // A relay that can't be reached is not dialled again for the other walk. One that turned
+                    // this walk down may still serve the other.
+                    if (isDown(source) && closedAt[source to walk] == null) break
                 }
-                // Its other walk went through, or it was fine in an earlier pass: it was cut off.
-                if (alive || source in retried) deadSources.remove(source)?.let { cutSources[source] = true }
+                if (alive) served[source] = true
+                // Its other walk went through, or it was fine earlier: it was cut off.
+                if (served[source] != null || source in retried) deadSources.remove(source)?.let { cutSources[source] = true }
                 runningSources.remove(source)
                 observer.onSourceComplete(source)
             }
@@ -713,22 +775,29 @@ class EventCopier(
                 reader: INostrClient,
                 writer: INostrClient,
                 window: CopyWindow,
+                answersBefore: Int,
             ): Boolean {
                 val asked = filter.copy(until = reading.from ?: filter.until, limit = null)
 
                 if (spec.useNegentropy && nip77Hint(source) != false) {
                     observer.onSourceNegentropy(source, true)
                     try {
-                        reader.negentropySync(
-                            relay = source,
-                            filter = asked,
-                            maxConcurrentReqs = NEGENTROPY_FETCHES,
-                            fetchBatch = NEGENTROPY_FETCH_BATCH,
-                            idleTimeoutMs = negentropyIdleMs,
-                            wantId = { id -> wants(id, walk, source, reading) },
-                        ) { event -> forward(event, walk, source, reading, writer, window) }
-                        reading.finished()
-                        return true
+                        val synced =
+                            reader.negentropySync(
+                                relay = source,
+                                filter = asked,
+                                maxConcurrentReqs = NEGENTROPY_FETCHES,
+                                fetchBatch = NEGENTROPY_FETCH_BATCH,
+                                idleTimeoutMs = negentropyIdleMs,
+                                wantId = { id -> wants(id, walk, source, reading) },
+                            ) { event -> forward(event, walk, source, reading, writer, window) }
+                        answers.plusAssign(1)
+                        if (synced.downloaded >= synced.needCount - synced.skipped) {
+                            reading.finished()
+                            return true
+                        }
+                        // It named them and did not send them all. Those that came are not sent again.
+                        Log.d(TAG) { "Source $source sent ${synced.downloaded} of ${synced.needCount - synced.skipped} events, paging for the rest" }
                     } catch (e: NegentropySyncException) {
                         Log.d(TAG) { "Source $source cannot reconcile, paging: ${e.reason}" }
                     }
@@ -744,6 +813,7 @@ class EventCopier(
                             idleTimeoutMs = relayTimeoutMs,
                             onNewPage = { until ->
                                 turnedAPage = true
+                                answers.plusAssign(1)
                                 reading.pageEnded(until)
                                 observer.onSourcePage(source, until)
                             },
@@ -775,22 +845,30 @@ class EventCopier(
                     PagedFetchResult.End.DRAINED, PagedFetchResult.End.LIMIT_REACHED, PagedFetchResult.End.UNPAGEABLE, null -> {}
                 }
 
+                val isThrottled = result?.end == PagedFetchResult.End.CLOSED && result.message?.startsWith(RATE_LIMITED) == true
                 val underWay = turnedAPage || reading.from != null || (result?.downloaded ?: 0) > 0
                 val over =
                     when (result?.end) {
                         // An AUTH it wants for more is not something a later try changes.
-                        PagedFetchResult.End.DRAINED, PagedFetchResult.End.LIMIT_REACHED, PagedFetchResult.End.UNPAGEABLE, PagedFetchResult.End.AUTH_REQUIRED -> true
+                        PagedFetchResult.End.DRAINED, PagedFetchResult.End.LIMIT_REACHED, PagedFetchResult.End.AUTH_REQUIRED -> true
 
-                        // Closing on the same page twice is as far as it goes.
-                        PagedFetchResult.End.CLOSED -> number > 1 && !turnedAPage
+                        // With nothing delivered, the page was lost on the way here.
+                        PagedFetchResult.End.UNPAGEABLE -> result.downloaded > 0
+
+                        // Closing on the same page twice is as far as it goes, unless it only wants a pause.
+                        PagedFetchResult.End.CLOSED -> !isThrottled && closedAt[source to walk] == reading.at
 
                         PagedFetchResult.End.IDLE, PagedFetchResult.End.CANNOT_CONNECT, null -> false
                     }
+                val isReached = over || underWay || result?.end == PagedFetchResult.End.CLOSED
+                val isAlone = answers.load() == answersBefore
+                if (isReached) answers.plusAssign(1)
+                if (result?.end == PagedFetchResult.End.CLOSED) closedAt[source to walk] = reading.at
                 if (over) {
                     reading.finished()
                 } else {
                     reading.interrupted()
-                    (if (underWay) cutSources else deadSources)[source] = true
+                    if (underWay) cutSources[source] = true else deadSources[source] = isThrottled || (!isReached && isAlone)
                 }
                 return over || underWay
             }
@@ -822,6 +900,7 @@ class EventCopier(
                 writer: INostrClient,
                 window: CopyWindow,
             ) {
+                answers.plusAssign(1)
                 val categories = categoriesOf(spec, event)
                 if (categories.isEmpty()) return
                 val isNew = found.add(event.id)
@@ -851,7 +930,7 @@ class EventCopier(
                 var needed = reading.lacking(event.createdAt, mine)
                 if (event.id !in foundBy.getValue(walk)) {
                     // Before the event counts as found, so that a source serving it at the same time sees it.
-                    mine.forEach { if (it !in needed && !progress.isClosed(it)) passedOver.getValue(walk).getOrPut(it) { CompactIdSet() }.add(event.id) }
+                    mine.forEach { if (it !in needed && it in owed.getValue(walk) && !progress.isClosed(it)) passedOver.getValue(walk).getOrPut(it) { CompactIdSet() }.add(event.id) }
                 }
                 if (!foundBy.getValue(walk).add(event.id)) {
                     needed = passedOver(walk, event.id, needed).filterTo(HashSet()) { madeUp.getValue(walk).getOrPut(it) { CompactIdSet() }.add(event.id) }
@@ -862,16 +941,28 @@ class EventCopier(
 
                 val ticket = reading.open(lacking)
                 val sendTo =
-                    window.admit(event, source, lacking) { target, end ->
-                        // Lost a second time by a relay that still answers the others: it is the event.
-                        val hopeless = end == CopyWindow.End.LOST && number > 1 && out[target] == null
-                        ticket.end(target, delivered = end == CopyWindow.End.ANSWERED || hopeless)
+                    try {
+                        window.admit(event, source, lacking) { target, end ->
+                            // Lost a second time by a relay that still answers the others: it is the event.
+                            val hopeless = end == CopyWindow.End.LOST && out[target] == null && !lostBefore.getOrPut(target) { CompactIdSet() }.add(event.id)
+                            if (hopeless) answer(event.id, target, CopyOutcome.REFUSED, source)
+                            ticket.end(target, delivered = end == CopyWindow.End.ANSWERED || hopeless)
+                        }
+                    } catch (e: Throwable) {
+                        // The socket this came in on was replaced while it waited. It is served again, and
+                        // has to be sent then.
+                        lacking.forEach {
+                            passedOver.getValue(walk).getOrPut(it) { CompactIdSet() }.add(event.id)
+                            ticket.end(it, delivered = false)
+                        }
+                        throw e
                     }
                 (lacking - sendTo).forEach { ticket.end(it, delivered = false) }
                 if (sendTo.isNotEmpty()) {
                     // Before the publish: an open socket writes (and may answer) inside it.
                     observer.onPublished(event, categories, sendTo)
-                    writer.publish(event, sendTo)
+                    val now = sendTo - window.hold(event.id, sendTo)
+                    if (now.isNotEmpty()) writer.publish(event, now)
                 }
             }
         }
@@ -902,7 +993,13 @@ class EventCopier(
                 // The client still owes it after the answer: it sends the event again once an AUTH
                 // lands or the rate limit's back-off passes, and that answer is the verdict.
                 !msg.success && writer.pendingPublishRelaysFor(msg.eventId)?.contains(relay.url) == true -> {
-                    window.refusedForNow(msg.eventId, relay.url, msg.retryAfterMs ?: 0, throttled = msg.message.startsWith("rate-limited"), message = msg.message)
+                    window.refusedForNow(msg.eventId, relay.url, msg.retryAfterMs ?: 0, throttled = msg.message.startsWith(RATE_LIMITED), message = msg.message)
+                }
+
+                // Without a back-off, or after too many of them, the client drops the event. It is still
+                // no verdict on it.
+                !msg.success && msg.message.startsWith(RATE_LIMITED) -> {
+                    window.putOff(msg.eventId, relay.url, msg.message)
                 }
 
                 !msg.success -> {

@@ -27,6 +27,7 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PagedFetchResult
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.concurrent.ConcurrentMap
 import com.vitorpamplona.quartz.utils.currentTimeMillis
 import kotlinx.coroutines.CoroutineScope
@@ -147,8 +148,10 @@ class EventSync(
             val missedTargets: Set<NormalizedRelayUrl> = emptySet(),
             /** Sources that stopped answering before they had sent everything. */
             val unfinishedSources: Set<NormalizedRelayUrl> = emptySet(),
+            /** No relay could be reached, so nothing was read. */
+            val isOffline: Boolean = false,
         ) : SyncState() {
-            val isComplete: Boolean get() = !interrupted && missedTargets.isEmpty() && unfinishedSources.isEmpty()
+            val isComplete: Boolean get() = !interrupted && !isOffline && missedTargets.isEmpty() && unfinishedSources.isEmpty()
         }
 
         data class Error(
@@ -312,8 +315,8 @@ class EventSync(
     suspend fun loadCheckpoint(): CopyCheckpoint? =
         checkpointLock.withLock {
             if (!checkpointLoaded) {
-                checkpointLoaded = true
                 val stored = withContext(Dispatchers.IO) { checkpoints?.load() }
+                checkpointLoaded = true
                 if (stored?.spec?.pubKey == accountPubKey) _checkpoint.compareAndSet(null, stored)
             }
             _checkpoint.value
@@ -436,6 +439,14 @@ class EventSync(
     fun cancel() {
         syncJob?.cancel()
     }
+
+    /** [cancel], and waits until it is over, so that another one can start. */
+    suspend fun stop() {
+        syncJob?.cancelAndJoin()
+    }
+
+    /** A sync is running or about to. */
+    val isUnderWay: Boolean get() = starting.load() != null || _syncState.value is SyncState.Running
 
     /** The spec [start] runs: today's Relay Sync, every known relay to every target. */
     fun defaultSpec(
@@ -662,12 +673,10 @@ class EventSync(
                             ?.eventsAccepted
                             ?.update { it + 1 }
                     }
+                    // A relay can be a destination of two categories. It still took the event once.
+                    runningState.eventsAccepted.update { it + 1 }
                     event.categories.forEach { category ->
-                        val relayTarget = destinations(category)[target]
-                        if (relayTarget != null) {
-                            relayTarget.eventsAccepted.update { it + 1 }
-                            runningState.eventsAccepted.update { it + 1 }
-                        }
+                        destinations(category)[target]?.eventsAccepted?.update { it + 1 }
                     }
                 }
 
@@ -694,7 +703,14 @@ class EventSync(
 
         val progress = CopyProgress(positions)
 
-        fun checkpoint() = CopyCheckpoint(spec, progress.positions(), followsLists)
+        // The one there was stays until this sync has something of its own: one started without a network
+        // must not cost the user a half-done one.
+        var before: CopyCheckpoint? = null
+
+        fun checkpoint(): CopyCheckpoint {
+            val now = progress.positions()
+            return before?.takeIf { now == positions } ?: CopyCheckpoint(spec, now, followsLists)
+        }
 
         fun done(
             interrupted: Boolean,
@@ -709,6 +725,7 @@ class EventSync(
             interrupted = interrupted,
             missedTargets = result?.missedTargets.orEmpty(),
             unfinishedSources = result?.unfinishedSources.orEmpty(),
+            isOffline = result?.nothingAnswered == true,
         )
 
         _syncState.emit(runningState)
@@ -716,7 +733,7 @@ class EventSync(
 
         // From here on it shows as running, so every way out has to end that.
         try {
-            // The one before is over: this sync is the one to continue now.
+            before = withContext(NonCancellable) { loadCheckpoint() }
             keep(checkpoint())
             val result =
                 coroutineScope {
@@ -732,15 +749,21 @@ class EventSync(
             val done = done(interrupted = false, result)
             keep(if (done.isComplete) null else checkpoint())
             _syncState.value = done
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             _liveActivity.update { it.copy(runningRelays = emptyMap(), completedRelays = it.completedRelays + it.runningRelays) }
             // With the scope gone the account may be too, and its files with it: the last save has to do.
-            if (scope.isActive) withContext(NonCancellable) { keep(checkpoint()) }
+            try {
+                if (scope.isActive) withContext(NonCancellable) { keep(checkpoint()) }
+            } catch (failure: Throwable) {
+                Log.w("EventSync", "Could not keep where the sync stopped", failure)
+            }
             if (e is CancellationException) {
                 _syncState.value = done(interrupted = true, null)
                 throw e
             }
-            _syncState.value = SyncState.Error(e.message ?: "Unknown error", filterSince, filterUntil)
+            _syncState.value = SyncState.Error(e.message ?: e::class.simpleName ?: "Unknown error", filterSince, filterUntil)
+            // Out of memory, for one: not for this class to hide, but it must not stay "running" either.
+            if (e !is Exception) throw e
         }
     }
 }

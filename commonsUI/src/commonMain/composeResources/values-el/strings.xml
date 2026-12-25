@@ -4236,6 +4236,7 @@
         <item quantity="other">%1$d relay σταμάτησαν να στέλνουν πριν από το τέλος.</item>
     </plurals>
     <string name="assistant_card_sync_between">Μόνο συμβάντα από %1$s έως %2$s</string>
+    <string name="assistant_card_sync_replaces">Αντικαθιστά τον ημιτελή συγχρονισμό, που δεν θα μπορεί να συνεχιστεί μετά</string>
     <string name="assistant_card_sync_resume">Συνέχιση του συγχρονισμού που διακόπηκε, από εκεί που σταμάτησε</string>
     <string name="assistant_card_sync_since">Μόνο συμβάντα από %1$s</string>
     <string name="assistant_card_sync_stop">Διακοπή του συγχρονισμού που εκτελείται. Μπορείτε να τον συνεχίσετε αργότερα.</string>

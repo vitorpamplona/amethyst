@@ -11585,6 +11585,7 @@
         <item quantity="other">%1$d relays stopten met verzenden voor het einde.</item>
     </plurals>
     <string name="assistant_card_sync_between">Alleen berichten van %1$s tot en met %2$s</string>
+    <string name="assistant_card_sync_replaces">Dit vervangt de onvoltooide synchronisatie, die daarna niet meer kan worden hervat</string>
     <string name="assistant_card_sync_resume">De afgebroken synchronisatie hervatten waar die gestopt is</string>
     <string name="assistant_card_sync_since">Alleen berichten sinds %1$s</string>
     <string name="assistant_card_sync_stop">De lopende synchronisatie stoppen. Je kunt die later hervatten.</string>

@@ -4416,6 +4416,7 @@
         <item quantity="other">%1$d relay-a je prestalo da šalje pre kraja.</item>
     </plurals>
     <string name="assistant_card_sync_between">Samo događaji od %1$s do %2$s</string>
+    <string name="assistant_card_sync_replaces">Ovo zamenjuje nezavršenu sinhronizaciju, koja posle toga neće moći da se nastavi</string>
     <string name="assistant_card_sync_resume">Nastavi prekinutu sinhronizaciju odande gde je stala</string>
     <string name="assistant_card_sync_since">Samo događaji od %1$s</string>
     <string name="assistant_card_sync_stop">Zaustavi sinhronizaciju koja je u toku. Možete je nastaviti kasnije.</string>

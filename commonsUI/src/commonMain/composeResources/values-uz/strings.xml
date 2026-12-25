@@ -4282,6 +4282,7 @@
         <item quantity="other">%1$d ta relay oxiriga yetmasdan yuborishni to'xtatdi.</item>
     </plurals>
     <string name="assistant_card_sync_between">Faqat %1$s dan %2$s gacha bo'lgan voqealar</string>
+    <string name="assistant_card_sync_replaces">Bu tugallanmagan sinxronizatsiya o'rnini egallaydi, uni keyin davom ettirib bo'lmaydi</string>
     <string name="assistant_card_sync_resume">Uzilib qolgan sinxronizatsiyani to'xtagan joyidan davom ettirish</string>
     <string name="assistant_card_sync_since">Faqat %1$s dan beri bo'lgan voqealar</string>
     <string name="assistant_card_sync_stop">Ishlayotgan sinxronizatsiyani to'xtatish. Uni keyinroq davom ettirishingiz mumkin.</string>

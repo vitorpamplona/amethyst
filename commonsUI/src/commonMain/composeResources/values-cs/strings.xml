@@ -13749,6 +13749,7 @@
         <item quantity="other">%1$d relé přestalo odesílat před koncem.</item>
     </plurals>
     <string name="assistant_card_sync_between">Jen události od %1$s do %2$s</string>
+    <string name="assistant_card_sync_replaces">Nahradí to nedokončenou synchronizaci, ve které už pak nepůjde pokračovat</string>
     <string name="assistant_card_sync_resume">Pokračovat v přerušené synchronizaci od místa, kde skončila</string>
     <string name="assistant_card_sync_since">Jen události od %1$s</string>
     <string name="assistant_card_sync_stop">Zastavit probíhající synchronizaci. Později v ní můžete pokračovat.</string>

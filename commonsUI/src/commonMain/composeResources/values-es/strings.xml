@@ -11809,6 +11809,7 @@
         <item quantity="other">%1$d relés dejaron de enviar antes del final.</item>
     </plurals>
     <string name="assistant_card_sync_between">Solo eventos del %1$s al %2$s</string>
+    <string name="assistant_card_sync_replaces">Esto reemplaza la sincronización sin terminar, que ya no se podrá reanudar</string>
     <string name="assistant_card_sync_resume">Reanudar la sincronización interrumpida desde donde se quedó</string>
     <string name="assistant_card_sync_since">Solo eventos desde el %1$s</string>
     <string name="assistant_card_sync_stop">Detener la sincronización en curso. Puedes reanudarla más tarde.</string>

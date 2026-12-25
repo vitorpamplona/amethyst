@@ -64,6 +64,7 @@ internal object RelaySyncReport {
                 val head =
                     when {
                         state.isComplete -> "Done in $seconds s (${dates(SyncDates.Range(state.sinceFilter, state.untilFilter), zone)}): $totals"
+                        state.isOffline -> "Nothing was read: no relay answered, so the device may be offline"
                         state.interrupted -> "Stopped after $seconds s, before the end: $totals"
                         else -> "Incomplete after $seconds s: $totals"
                     }
@@ -90,7 +91,7 @@ internal object RelaySyncReport {
 
             is SyncDates.Range -> {
                 val since = dates.since?.let { AssistantTime.formatDay(it, zone) }
-                val until = dates.until?.let { AssistantTime.formatDay(it, zone) }
+                val until = dates.until?.let { AssistantTime.formatDay(it, zone, isEnd = true) }
                 when {
                     since != null && until != null -> "from $since to $until"
                     since != null -> "since $since"

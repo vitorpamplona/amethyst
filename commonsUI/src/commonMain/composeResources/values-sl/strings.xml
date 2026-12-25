@@ -12541,6 +12541,7 @@
         <item quantity="other">%1$d relejev je nehalo pošiljati pred koncem.</item>
     </plurals>
     <string name="assistant_card_sync_between">Samo dogodki od %1$s do %2$s</string>
+    <string name="assistant_card_sync_replaces">To nadomesti nedokončano sinhronizacijo, ki je potem ne bo več mogoče nadaljevati</string>
     <string name="assistant_card_sync_resume">Nadaljuj prekinjeno sinhronizacijo od tam, kjer se je ustavila</string>
     <string name="assistant_card_sync_since">Samo dogodki od %1$s</string>
     <string name="assistant_card_sync_stop">Ustavi sinhronizacijo, ki teče. Pozneje jo lahko nadaljujete.</string>

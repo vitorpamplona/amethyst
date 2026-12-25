@@ -59,6 +59,7 @@ internal class CopyWindow(
     private val maxBytes: Long = MAX_BYTES,
     /** How long a target may keep the others waiting, over the copy. */
     private val lagMs: Long = LAG_MS,
+    private val putOffPauseMs: Long = PUT_OFF_PAUSE_MS,
     private val clock: TimeSource = TimeSource.Monotonic,
 ) {
     /** Why a target gets no more events. */
@@ -68,6 +69,9 @@ internal class CopyWindow(
 
         /** It answers, much slower than the others. */
         BEHIND,
+
+        /** Over a rate limit, and it took nothing for minutes. */
+        THROTTLED,
     }
 
     /** How the wait for a target's answer to an event ended. */
@@ -75,7 +79,7 @@ internal class CopyWindow(
         /** With a verdict: taken, already there, or refused. */
         ANSWERED,
 
-        /** The target kept putting it off with a rate limit until the client stopped trying. */
+        /** The target put it off with a rate limit, and the client no longer tries. */
         PUT_OFF,
 
         /** Without a word about it. */
@@ -128,6 +132,9 @@ internal class CopyWindow(
         /** Its last word was a rate limit. */
         var putOff = false
 
+        /** The client dropped it over that, and [due] has not sent it again yet. */
+        var waiting = false
+
         /** What it said when it last refused the event. */
         var said = ""
 
@@ -136,6 +143,7 @@ internal class CopyWindow(
     }
 
     private class Entry(
+        val event: Event,
         val source: NormalizedRelayUrl,
         val bytes: Long,
         val pending: ArrayList<Delivery>,
@@ -170,6 +178,17 @@ internal class CopyWindow(
 
         /** Events the client gave up on, one after the other, without an answer in between. */
         var lostInARow = 0
+
+        /** Events it put off over a rate limit, for [due] to send again. */
+        val waiting = ArrayDeque<HexKey>()
+        var lastPutOff: TimeMark? = null
+
+        /** Verdicts since [due] last sent it some of those, and how often there were none. */
+        var taken = 0
+        var fruitless = 0
+
+        /** Events it was sent and has not answered. */
+        val onItsWay get() = outstanding - waiting.size
     }
 
     // Guards every field below. Never held while calling [listener] or [owedTo].
@@ -205,7 +224,7 @@ internal class CopyWindow(
             awaitGone(event.id)
             admission.withLock {
                 while (!isPending(event.id)) {
-                    tryAdmit(event.id, size, source, to, onEnd)?.let { return it }
+                    tryAdmit(event, size, source, to, onEnd)?.let { return it }
                     val holding = targetsHoldingOthersBack()
                     val since = clock.markNow()
                     awaitChange()
@@ -228,7 +247,7 @@ internal class CopyWindow(
 
     /** Null when there is no room now. */
     private fun tryAdmit(
-        id: HexKey,
+        event: Event,
         size: Long,
         source: NormalizedRelayUrl,
         to: Set<NormalizedRelayUrl>,
@@ -239,19 +258,21 @@ internal class CopyWindow(
             if (answering.isEmpty()) return@withLock answering
             // An event larger than the whole window goes alone.
             if (room > 0 && (room >= maxEvents || bytes + size > maxBytes)) return@withLock null
+            val id = event.id
             if (id in entries) return@withLock null
             if (firstAdmit == null) firstAdmit = clock.markNow()
-            entries[id] = Entry(source, size, answering.mapTo(ArrayList(answering.size)) { Delivery(it) }, onEnd)
+            entries[id] = Entry(event, source, size, answering.mapTo(ArrayList(answering.size)) { Delivery(it) }, onEnd)
             room++
             bytes += size
             answering.forEach {
                 val target = targets.getOrPut(it) { Target() }
                 // Nothing was outstanding, so its silence until now was ours. It still answered nothing:
                 // the events it lost in a row keep counting.
-                if (target.outstanding++ == 0) {
+                if (target.onItsWay == 0) {
                     target.lastSign = clock.markNow()
                     target.backOffMs = 0
                 }
+                target.outstanding++
             }
             answering
         }
@@ -277,7 +298,10 @@ internal class CopyWindow(
         message: String = "",
     ) {
         lock.withLock {
-            targets[target]?.heard()
+            targets[target]?.let {
+                it.heard()
+                it.taken++
+            }
             if (message.isNotEmpty()) entries[id]?.deliveryTo(target)?.said = message
         }
         settle(id, target, outcome)
@@ -302,6 +326,97 @@ internal class CopyWindow(
                 it.putOff = throttled
                 it.said = message
             }
+        }
+    }
+
+    /**
+     * [target] is over a rate limit and the client won't send it [id] again. It says nothing about the
+     * event, which waits here until [due] hands it out.
+     */
+    fun putOff(
+        id: HexKey,
+        target: NormalizedRelayUrl,
+        message: String,
+    ) {
+        sent(id, target)
+        val isWaiting =
+            lock.withLock {
+                val state = targets[target] ?: return
+                state.heard()
+                state.lastPutOff = clock.markNow()
+                entries[id]?.deliveryTo(target)?.let {
+                    it.refusedForNow = false
+                    it.said = message
+                    it.waitFor(state, id)
+                } != null
+            }
+        if (isWaiting) listener.onTurnedDown(target, message, forNow = true)
+    }
+
+    /**
+     * Of [to], which [admit] just let [id] in for, the ones that put off others already: sending them
+     * more would only have it put off as well. It waits with those.
+     */
+    fun hold(
+        id: HexKey,
+        to: Set<NormalizedRelayUrl>,
+    ): Set<NormalizedRelayUrl> =
+        lock.withLock {
+            to.filterTo(HashSet()) { target ->
+                val state = targets[target]
+                val delivery = entries[id]?.deliveryTo(target)
+                (state != null && delivery != null && state.waiting.isNotEmpty()).also { if (it) delivery!!.waitFor(state!!, id) }
+            }
+        }
+
+    /**
+     * The events to send again now, to the targets that put them off. About as many as the target took
+     * since the last time, and later each time it took none, until it is given up on ([Out.THROTTLED]).
+     */
+    fun due(): Map<NormalizedRelayUrl, List<Event>> {
+        val due = HashMap<NormalizedRelayUrl, List<Event>>()
+        val out = ArrayList<NormalizedRelayUrl>()
+        val lost = ArrayList<Pair<HexKey, NormalizedRelayUrl>>()
+        lock.withLock {
+            targets.forEach { (url, target) ->
+                if (target.waiting.isEmpty()) return@forEach
+                // Until it answered everything else, how much it takes is not known.
+                if (!target.silent && (target.onItsWay > 0 || (target.lastPutOff?.elapsedNow() ?: Duration.INFINITE) < pause(target.fruitless))) return@forEach
+                target.fruitless = if (target.taken > 0) 0 else target.fruitless + 1
+                if (target.silent || target.fruitless > MAX_FRUITLESS) {
+                    if (!target.silent) out.add(url)
+                    target.silent = true
+                    target.waiting.forEach { lost.add(it to url) }
+                    return@forEach
+                }
+                val batch = minOf(target.waiting.size, maxOf(PROBE, target.taken * 2))
+                target.taken = 0
+                target.lastSign = clock.markNow()
+                due[url] =
+                    List(batch) { target.waiting.removeFirst() }.mapNotNull { id ->
+                        val entry = entries[id]
+                        entry?.deliveryTo(url)?.waiting = false
+                        entry?.event
+                    }
+            }
+        }
+        out.forEach { listener.onTargetOut(it, Out.THROTTLED) }
+        lost.forEach { (id, target) -> settle(id, target, null) }
+        return due
+    }
+
+    private fun pause(fruitless: Int): Duration = (putOffPauseMs shl fruitless).milliseconds
+
+    // Under [lock].
+    private fun Delivery.waitFor(
+        state: Target,
+        id: HexKey,
+    ) {
+        putOff = true
+        notOwedSince = null
+        if (!waiting) {
+            waiting = true
+            state.waiting.addLast(id)
         }
     }
 
@@ -379,7 +494,7 @@ internal class CopyWindow(
         val out = ArrayList<NormalizedRelayUrl>()
         lock.withLock {
             targets.forEach { (url, target) ->
-                if (target.outstanding == 0 || target.lastSign.elapsedNow().inWholeMilliseconds < silenceMs + target.backOffMs) return@forEach
+                if (target.onItsWay == 0 || target.lastSign.elapsedNow().inWholeMilliseconds < silenceMs + target.backOffMs) return@forEach
                 Log.w(TAG) { "${url.url} answered nothing for ${silenceMs}ms with ${target.outstanding} events outstanding: sending it no more" }
                 target.silent = true
                 out.add(url)
@@ -402,7 +517,7 @@ internal class CopyWindow(
             val owed = owedTo(id).orEmpty()
             lock.withLock {
                 entries[id]?.pending?.forEach { delivery ->
-                    if (delivery.target in owed) {
+                    if (delivery.waiting || delivery.target in owed) {
                         delivery.notOwedSince = null
                         return@forEach
                     }
@@ -442,7 +557,10 @@ internal class CopyWindow(
                 }
                 said = delivery.said
                 entry.pending.remove(delivery)
-                targets[target]?.let { it.outstanding-- }
+                targets[target]?.let {
+                    it.outstanding--
+                    if (delivery.waiting) it.waiting.remove(id)
+                }
                 entry.freeRoomIfAside()
                 entry
             }
@@ -519,6 +637,15 @@ internal class CopyWindow(
 
         /** Events a relay may lose in a row before it counts as gone. */
         const val LOST_IN_A_ROW = 10
+
+        /** How long a target that put events off is left alone, at first. Twice as long each time it takes none. */
+        const val PUT_OFF_PAUSE_MS = 2_000L
+
+        /** How often in a row: two minutes in all, as most rate limits are counted per minute. */
+        const val MAX_FRUITLESS = 5
+
+        /** Events sent to see whether it takes them again. */
+        const val PROBE = 10
 
         /** How often a full window looks for targets that will not answer. */
         const val TEND_MS = 100L

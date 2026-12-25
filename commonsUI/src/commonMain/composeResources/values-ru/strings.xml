@@ -12541,6 +12541,7 @@
         <item quantity="other">%1$d relay прекратили отправку до конца.</item>
     </plurals>
     <string name="assistant_card_sync_between">Только события с %1$s по %2$s</string>
+    <string name="assistant_card_sync_replaces">Это заменит незавершённую синхронизацию, и продолжить её будет уже нельзя</string>
     <string name="assistant_card_sync_resume">Продолжить прерванную синхронизацию с места остановки</string>
     <string name="assistant_card_sync_since">Только события начиная с %1$s</string>
     <string name="assistant_card_sync_stop">Остановить текущую синхронизацию. Её можно будет продолжить позже.</string>

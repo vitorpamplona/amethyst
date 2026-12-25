@@ -4369,6 +4369,7 @@
         <item quantity="other">%1$d relays முடிவதற்கு முன் அனுப்புவதை நிறுத்தின.</item>
     </plurals>
     <string name="assistant_card_sync_between">%1$s முதல் %2$s வரையிலான நிகழ்வுகள் மட்டும்</string>
+    <string name="assistant_card_sync_replaces">இது முடிவடையாத ஒத்திசைவுக்குப் பதிலாக அமையும்; அதன் பிறகு அதைத் தொடர முடியாது</string>
     <string name="assistant_card_sync_resume">இடையில் நின்ற ஒத்திசைவை, நின்ற இடத்திலிருந்து தொடரவும்</string>
     <string name="assistant_card_sync_since">%1$s முதலான நிகழ்வுகள் மட்டும்</string>
     <string name="assistant_card_sync_stop">இயங்கும் ஒத்திசைவை நிறுத்தவும். பிறகு தொடரலாம்.</string>

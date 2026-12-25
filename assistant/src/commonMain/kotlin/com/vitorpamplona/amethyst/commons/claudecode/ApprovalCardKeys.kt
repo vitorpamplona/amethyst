@@ -311,6 +311,7 @@ enum class CardKey {
     SUMMARY,
     SYNC_BETWEEN,
     SYNC_EVENTS,
+    SYNC_REPLACES,
     SYNC_RESUME,
     SYNC_SINCE,
     SYNC_STOP,

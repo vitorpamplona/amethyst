@@ -4275,6 +4275,7 @@
         <item quantity="other">%1$d relaytä lopetti lähettämisen ennen loppua.</item>
     </plurals>
     <string name="assistant_card_sync_between">Vain tapahtumat ajalta %1$s – %2$s</string>
+    <string name="assistant_card_sync_replaces">Tämä korvaa keskeneräisen synkronoinnin, eikä sitä voi enää jatkaa</string>
     <string name="assistant_card_sync_resume">Jatka keskeytynyttä synkronointia siitä, mihin se jäi</string>
     <string name="assistant_card_sync_since">Vain tapahtumat alkaen %1$s</string>
     <string name="assistant_card_sync_stop">Pysäytä käynnissä oleva synkronointi. Voit jatkaa sitä myöhemmin.</string>

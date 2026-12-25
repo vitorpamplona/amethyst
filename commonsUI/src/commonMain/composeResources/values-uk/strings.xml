@@ -4669,6 +4669,7 @@
         <item quantity="other">%1$d relay припинили надсилання до завершення.</item>
     </plurals>
     <string name="assistant_card_sync_between">Лише події з %1$s до %2$s</string>
+    <string name="assistant_card_sync_replaces">Це замінить незавершену синхронізацію, і продовжити її вже не вдасться</string>
     <string name="assistant_card_sync_resume">Продовжити перервану синхронізацію з місця зупинки</string>
     <string name="assistant_card_sync_since">Лише події починаючи з %1$s</string>
     <string name="assistant_card_sync_stop">Зупинити поточну синхронізацію. Її можна буде продовжити пізніше.</string>

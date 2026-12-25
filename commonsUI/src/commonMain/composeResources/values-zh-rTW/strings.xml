@@ -4148,6 +4148,7 @@
         <item quantity="other">%1$d 個 relay 在結束前停止了傳送。</item>
     </plurals>
     <string name="assistant_card_sync_between">僅限 %1$s 至 %2$s 的事件</string>
+    <string name="assistant_card_sync_replaces">這會取代未完成的同步，之後將無法再繼續它</string>
     <string name="assistant_card_sync_resume">從中斷處繼續未完成的同步</string>
     <string name="assistant_card_sync_since">僅限 %1$s 以來的事件</string>
     <string name="assistant_card_sync_stop">停止正在進行的同步。您可以稍後繼續。</string>

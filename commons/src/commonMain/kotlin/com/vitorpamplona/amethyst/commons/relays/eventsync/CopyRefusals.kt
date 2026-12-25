@@ -53,12 +53,16 @@ data class CopyRefusals(
 
         // An event id or a key in the message would make every one of them a reason of its own.
         private val ID = Regex("[0-9a-fA-F]{64}|(?:note|npub|nevent|nprofile)1[02-9ac-hj-np-z]{20,}")
-        private val BLANKS = Regex("[\\s\\p{Cc}]+")
+        private val BLANKS = Regex("[\\s\\p{Cc}\\p{Zl}\\p{Zp}]+")
+
+        // Invisible, and some of them turn the text around them the other way.
+        private val FORMAT = Regex("\\p{Cf}+")
 
         /** [message] on one line, short, and without what differs from event to event. */
         fun tidy(message: String): String =
             message
                 .take(MAX_LENGTH * 4)
+                .replace(FORMAT, "")
                 .replace(ID, "…")
                 .replace(BLANKS, " ")
                 .trim()

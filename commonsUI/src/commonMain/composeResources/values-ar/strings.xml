@@ -4883,6 +4883,7 @@
         <item quantity="other">توقف %1$d مرحّل عن الإرسال قبل النهاية.</item>
     </plurals>
     <string name="assistant_card_sync_between">الأحداث من %1$s إلى %2$s فقط</string>
+    <string name="assistant_card_sync_replaces">يحلّ هذا محل المزامنة غير المكتملة، ولن يمكن استئنافها بعد ذلك</string>
     <string name="assistant_card_sync_resume">استئناف المزامنة المنقطعة من حيث توقفت</string>
     <string name="assistant_card_sync_since">الأحداث منذ %1$s فقط</string>
     <string name="assistant_card_sync_stop">إيقاف المزامنة الجارية. يمكنك استئنافها لاحقًا.</string>

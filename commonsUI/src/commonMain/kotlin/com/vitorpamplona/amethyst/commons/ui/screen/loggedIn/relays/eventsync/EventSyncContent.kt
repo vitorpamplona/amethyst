@@ -125,6 +125,7 @@ import com.vitorpamplona.amethyst.commons.resources.event_sync_what_happens_body
 import com.vitorpamplona.amethyst.commons.resources.event_sync_what_happens_title
 import com.vitorpamplona.amethyst.commons.resources.event_sync_wifi_warning
 import com.vitorpamplona.amethyst.commons.resources.notification_summary_period_7d_description
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_failure_offline
 import com.vitorpamplona.amethyst.commons.resources.relay_move_leave_hint
 import com.vitorpamplona.amethyst.commons.resources.relay_move_refused_summary
 import com.vitorpamplona.amethyst.commons.resources.relay_move_relay_login
@@ -323,7 +324,7 @@ private fun ResultCard(
         icon = if (state.interrupted) MaterialSymbols.Pause else MaterialSymbols.Warning,
         title = stringRes(if (state.interrupted) Res.string.event_sync_stopped_title else Res.string.event_sync_incomplete_title),
         lines =
-            listOf(accepted) + missed +
+            listOf(if (state.isOffline) stringRes(Res.string.relay_checkup_failure_offline) else accepted) + missed +
                 listOfNotNull(
                     if (unfinished > 0) pluralStringRes(Res.plurals.event_sync_unfinished_sources, unfinished, unfinished) else null,
                     if (onResume != null) stringRes(Res.string.event_sync_resume_body) else null,

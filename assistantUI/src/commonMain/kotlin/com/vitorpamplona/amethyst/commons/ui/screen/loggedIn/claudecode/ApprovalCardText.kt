@@ -336,6 +336,7 @@ import com.vitorpamplona.amethyst.commons.resources.assistant_card_summary
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_sync_between
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_sync_events
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_sync_last_days
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_sync_replaces
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_sync_resume
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_sync_since
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_sync_stop
@@ -797,6 +798,7 @@ fun CardKey.resource(): StringResource =
         CardKey.SUMMARY -> Res.string.assistant_card_summary
         CardKey.SYNC_BETWEEN -> Res.string.assistant_card_sync_between
         CardKey.SYNC_EVENTS -> Res.string.assistant_card_sync_events
+        CardKey.SYNC_REPLACES -> Res.string.assistant_card_sync_replaces
         CardKey.SYNC_RESUME -> Res.string.assistant_card_sync_resume
         CardKey.SYNC_SINCE -> Res.string.assistant_card_sync_since
         CardKey.SYNC_STOP -> Res.string.assistant_card_sync_stop

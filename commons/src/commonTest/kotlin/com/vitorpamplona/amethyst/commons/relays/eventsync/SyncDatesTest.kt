@@ -32,6 +32,12 @@ class SyncDatesTest {
     }
 
     @Test
+    fun aStartBeforeAllEventsIsNoStart() {
+        assertEquals(SyncDates.Range(), SyncDates.Last(30_000).resolve(now = 1_800_000_000))
+        assertEquals(SyncDates.Range(until = 200), SyncDates.Range(since = -5, until = 200).resolve(now = 10_000_000))
+    }
+
+    @Test
     fun aRangeStaysAsPicked() {
         val range = SyncDates.Range(since = 100, until = 200)
         assertEquals(range, range.resolve(now = 10_000_000))

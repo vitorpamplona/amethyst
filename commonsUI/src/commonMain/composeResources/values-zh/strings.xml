@@ -11145,6 +11145,7 @@
         <item quantity="other">%1$d 个中继在结束前停止了发送。</item>
     </plurals>
     <string name="assistant_card_sync_between">仅限 %1$s 至 %2$s 的事件</string>
+    <string name="assistant_card_sync_replaces">这会取代未完成的同步，之后将无法再继续它</string>
     <string name="assistant_card_sync_resume">从中断处继续未完成的同步</string>
     <string name="assistant_card_sync_since">仅限 %1$s 以来的事件</string>
     <string name="assistant_card_sync_stop">停止正在进行的同步。您可以稍后继续。</string>

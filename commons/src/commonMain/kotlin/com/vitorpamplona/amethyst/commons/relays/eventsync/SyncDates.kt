@@ -31,14 +31,15 @@ sealed interface SyncDates {
     data class Last(
         val days: Int,
     ) : SyncDates {
-        override fun resolve(now: Long) = Range(since = now - days.toLong() * TimeUtils.ONE_DAY)
+        override fun resolve(now: Long) = Range(since = now - days.toLong() * TimeUtils.ONE_DAY).resolve(now)
     }
 
     data class Range(
         val since: Long? = null,
         val until: Long? = null,
     ) : SyncDates {
-        override fun resolve(now: Long) = this
+        // Relays read these as unsigned numbers and refuse the whole request for a negative one.
+        override fun resolve(now: Long) = if (since != null && since <= 0) copy(since = null) else this
     }
 
     companion object {

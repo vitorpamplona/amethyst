@@ -131,6 +131,33 @@ class CopyWindowTest {
         }
 
     @Test
+    fun whatATargetPutsOffIsSentAgainAndGivenUpWhenItTakesNone() =
+        runTest {
+            val window = CopyWindow(silenceMs = 60_000, owedTo = { emptySet() }, log, putOffPauseMs = 0)
+            val ends = mutableListOf<CopyWindow.End>()
+            window.admit(event(1), source, setOf(one, two)) { _, end -> ends += end }
+            assertTrue(window.hold(event(1).id, setOf(one, two)).isEmpty())
+            window.putOff(event(1).id, one, "rate-limited: slow down")
+            assertTrue(log.settled.isEmpty(), "that is no verdict")
+
+            window.admit(event(2), source, setOf(one, two)) { _, end -> ends += end }
+            assertEquals(setOf(one), window.hold(event(2).id, setOf(one, two)), "it waits with the first")
+            assertEquals(mapOf(one to listOf(event(1).id, event(2).id)), window.due().mapValues { (_, events) -> events.map { it.id } })
+            assertTrue(window.due().isEmpty(), "until it answers those")
+
+            window.answered(event(1).id, one, CopyOutcome.COPIED)
+            repeat(CopyWindow.MAX_FRUITLESS + 1) {
+                window.putOff(event(2).id, one, "rate-limited: slow down")
+                assertEquals(listOf(event(2).id), window.due().getValue(one).map { it.id })
+            }
+            window.putOff(event(2).id, one, "rate-limited: slow down")
+            assertTrue(window.due().isEmpty())
+            assertEquals(listOf(one to CopyWindow.Out.THROTTLED), log.out)
+            assertEquals(listOf(CopyWindow.End.ANSWERED, CopyWindow.End.PUT_OFF), ends)
+            assertEquals(listOf(one to CopyOutcome.COPIED), log.answers)
+        }
+
+    @Test
     fun aSilentTargetGetsNoMoreEventsUntilItAnswersAgain() =
         runTest {
             val window = window(silenceMs = 50)

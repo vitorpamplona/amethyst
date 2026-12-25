@@ -12746,6 +12746,7 @@
         <item quantity="other">%1$d Relays haben vor dem Ende aufgehört zu senden.</item>
     </plurals>
     <string name="assistant_card_sync_between">Nur Ereignisse von %1$s bis %2$s</string>
+    <string name="assistant_card_sync_replaces">Das ersetzt die unvollständige Synchronisierung, die danach nicht mehr fortgesetzt werden kann</string>
     <string name="assistant_card_sync_resume">Die abgebrochene Synchronisierung dort fortsetzen, wo sie aufgehört hat</string>
     <string name="assistant_card_sync_since">Nur Ereignisse seit %1$s</string>
     <string name="assistant_card_sync_stop">Die laufende Synchronisierung anhalten. Du kannst sie später fortsetzen.</string>
