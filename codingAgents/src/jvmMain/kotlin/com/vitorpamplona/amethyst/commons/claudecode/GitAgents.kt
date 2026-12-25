@@ -24,6 +24,7 @@ import com.vitorpamplona.agents.AgentBackend
 import com.vitorpamplona.agents.PermissionMode
 import com.vitorpamplona.amethyst.commons.gitRepo.dal.isSeriesRoot
 import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.nip34Git.agents.GitAgentActivity
@@ -38,15 +39,19 @@ import com.vitorpamplona.amethyst.commons.nip34Git.agents.GitAgentState
 import com.vitorpamplona.amethyst.commons.nip34Git.agents.GitWorkItem
 import com.vitorpamplona.amethyst.commons.nip34Git.agents.GitWorkItems
 import com.vitorpamplona.amethyst.commons.nip34Git.agents.GitWorkStart
+import com.vitorpamplona.amethyst.commons.nip34Git.authority.GitAuthority
+import com.vitorpamplona.amethyst.commons.nip34Git.observeGitAnnouncements
 import com.vitorpamplona.amethyst.commons.nip34Git.observeGitRepositoryActivity
 import com.vitorpamplona.amethyst.commons.nip34Git.status.GitStatuses
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
+import com.vitorpamplona.quartz.nip34Git.issue.GitIssueEvent
 import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -56,9 +61,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -112,12 +121,27 @@ class GitAgents(
 
     override val concurrency: Int = CONCURRENCY
 
-    override fun canStart(): Boolean = service.installed.value.any { it.executable() != null }
+    // [ClaudeCodeService.installed] holds only the agents whose program was found.
+    override fun canStart(): Boolean = service.installed.value.isNotEmpty()
 
     override fun setPolicy(policy: GitAgentPolicy) {
         // Turning a part on later doesn't reach back to what came before the policy began.
         val since = policies.value[policy.repository]?.enabledAt ?: policy.enabledAt
-        service.setGitPolicy(policy.copy(enabledAt = since))
+        val saved = policy.copy(enabledAt = since)
+        service.setGitPolicy(saved)
+        // What it queued under the old one waits only if the new one still picks it.
+        pending.update { list -> list.filter { it.queued.item.repository != saved.repository || stillWanted(saved, it.queued.item) } }
+    }
+
+    /** Whether [policy] still gives [item] its role, as [consider] would decide it now. */
+    private fun stillWanted(
+        policy: GitAgentPolicy,
+        item: GitWorkItem,
+    ): Boolean {
+        if (!policy.isActive) return false
+        val account = account ?: return true
+        val note = cache.getNoteIfExists(item.id) ?: return false
+        return GitAgentPolicies.decide(policy, candidateOf(note, account, cache.gitAuthority) ?: return false) == item.role
     }
 
     override fun removePolicy(repository: String) {
@@ -150,10 +174,17 @@ class GitAgents(
     @Synchronized
     fun start() {
         if (jobs.isNotEmpty()) return
-        loadReviews()
-        GitAgentReviews.persist = { reviews -> scope.launch(Dispatchers.IO) { saveReviews(reviews) } }
         jobs =
             listOf(
+                // Read off the first frame, then one writer, always of the latest drafts: a write
+                // per change could land out of order and save an older set over a newer one.
+                scope.launch(Dispatchers.IO) {
+                    loadReviews()
+                    GitAgentReviews.reviews
+                        .drop(1)
+                        .conflate()
+                        .collect { saveReviews(it.values) }
+                },
                 // The sessions and the policies are read with the service's list: once, soon after
                 // launch, so the git screens show the sessions on their items and a policy sees what
                 // is already running before it starts anything.
@@ -164,10 +195,13 @@ class GitAgents(
                 scope.launch { watchPolicies() },
                 // A session that ends makes room for the next in line.
                 scope.launch { sessions.collect { pump() } },
+                // So does a plan's usage falling back under the budget, or an agent being installed.
+                scope.launch { service.planUsage.usage.collect { pump() } },
+                scope.launch { service.installed.collect { pump() } },
             )
     }
 
-    @OptIn(FlowPreview::class)
+    @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
     private suspend fun watchPolicies() {
         // Not before the sessions are known: an item a session already works on is not queued again.
         service.loaded.first { it }
@@ -179,10 +213,19 @@ class GitAgents(
                     active.forEach { policy ->
                         val address = Address.parse(policy.repository) ?: return@forEach
                         launch {
+                            // The repository's items as the cache keeps them, not a scan of the whole
+                            // cache on each burst; read again when its coordinates (its announcements) change.
                             cache
-                                .observeGitRepositoryActivity(address.dTag)
-                                .debounce(DEBOUNCE_MS)
-                                .collect { consider(policy, address) }
+                                .observeGitAnnouncements(address.dTag)
+                                .map { cache.gitAuthority.coordinatesToTag(address).map { it.toValue() } }
+                                .distinctUntilChanged()
+                                .flatMapLatest { coordinates ->
+                                    combine(
+                                        cache.observeNotes(Filter(kinds = GitWorkItems.KINDS.toList(), tags = mapOf("a" to coordinates))),
+                                        cache.observeGitRepositoryActivity(address.dTag),
+                                    ) { notes, _ -> notes }
+                                }.debounce(DEBOUNCE_MS)
+                                .collect { notes -> consider(policy, address, notes) }
                         }
                     }
                 }
@@ -193,33 +236,23 @@ class GitAgents(
     internal fun consider(
         policy: GitAgentPolicy,
         address: Address,
+        notes: List<Note>,
     ) {
         val account = account ?: return
         val authority = cache.gitAuthority
-        val coordinates = authority.coordinatesToTag(address).map { it.toValue() }
-        val notes = cache.filter(Filter(kinds = GitWorkItems.KINDS.toList(), tags = mapOf("a" to coordinates)))
-        val known = sessions.value
-        val queued = pending.value
+        // The roles each item already has, from the sessions, the queue and the starts in flight.
+        val taken = HashMap<HexKey, MutableSet<GitAgentRole>>()
+        sessions.value.forEach { taken.getOrPut(it.item.id) { HashSet() }.add(it.item.role) }
+        pending.value.forEach { taken.getOrPut(it.queued.item.id) { HashSet() }.add(it.queued.item.role) }
+        started.forEach { key -> GitAgentRole.entries.firstOrNull { key.endsWith(":$it") }?.let { taken.getOrPut(key.substringBefore(':')) { HashSet() }.add(it) } }
+        val label = policy.workOnLabel?.trim()?.ifEmpty { null }
         var added = false
         notes.forEach { note ->
             val event = note.event ?: return@forEach
-            val handled =
-                buildSet {
-                    known.forEach { if (it.item.id == event.id) add(it.item.role) }
-                    queued.forEach { if (it.queued.item.id == event.id) add(it.queued.item.role) }
-                    GitAgentRole.entries.forEach { if (startedKey(event.id, it) in started) add(it) }
-                }
-            val candidate =
-                GitAgentPolicies.Candidate(
-                    kind = event.kind,
-                    createdAt = event.createdAt,
-                    byMaintainer = authority.isMemberAt(event.pubKey, event, event.createdAt),
-                    byFollow = account.isFollowing(event.pubKey),
-                    byMe = event.pubKey == account.signer.pubKey,
-                    labels = GitAgentPolicies.maintainerLabels(note, authority),
-                    isOpen = !GitStatuses.isClosedOrResolved(note, authority),
-                    isSeriesReply = (event as? GitPatchEvent)?.let { !it.isSeriesRoot() } == true,
-                )
+            // Older than the policy, only a maintainer's label can still hand it over: skip the rest cheaply.
+            if (event.createdAt < policy.enabledAt && (label == null || event.kind != GitIssueEvent.KIND)) return@forEach
+            val handled = taken[event.id].orEmpty()
+            val candidate = candidateOf(note, account, authority) ?: return@forEach
             val role = GitAgentPolicies.decide(policy, candidate, handled) ?: return@forEach
             val start = GitWorkItems.start(note, role, address, automated = true, me = account.signer.pubKey, authority = authority) ?: return@forEach
             if (start.cloneUrl == null) return@forEach
@@ -227,6 +260,25 @@ class GitAgents(
             added = true
         }
         if (added) pump()
+    }
+
+    /** The facts about [note] a policy decides on, for [account]. */
+    private fun candidateOf(
+        note: Note,
+        account: Account,
+        authority: GitAuthority,
+    ): GitAgentPolicies.Candidate? {
+        val event = note.event ?: return null
+        return GitAgentPolicies.Candidate(
+            kind = event.kind,
+            createdAt = event.createdAt,
+            byMaintainer = authority.isMemberAt(event.pubKey, event, event.createdAt),
+            byFollow = account.isFollowing(event.pubKey),
+            byMe = event.pubKey == account.signer.pubKey,
+            labels = GitAgentPolicies.maintainerLabels(note, authority),
+            isOpen = !GitStatuses.isClosedOrResolved(note, authority),
+            isSeriesReply = (event as? GitPatchEvent)?.let { !it.isSeriesRoot() } == true,
+        )
     }
 
     private val pumpLock = Mutex()
@@ -250,8 +302,12 @@ class GitAgents(
                     try {
                         launchSession(next.start, agent)
                     } catch (e: CancellationException) {
+                        started.remove(startedKey(next.start.item.id, next.start.item.role))
                         throw e
-                    } catch (e: IOException) {
+                    } catch (e: Exception) {
+                        // No session will show for it: give its slot back. It isn't queued again
+                        // this run unless its activity changes, so a broken item doesn't loop.
+                        started.remove(startedKey(next.start.item.id, next.start.item.role))
                         Log.w(TAG, "Could not start the agent for ${next.start.item.id}", e)
                     }
                 }

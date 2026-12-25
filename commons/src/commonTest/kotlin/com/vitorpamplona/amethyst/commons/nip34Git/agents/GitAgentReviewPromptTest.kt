@@ -54,6 +54,16 @@ class GitAgentReviewPromptTest {
     }
 
     @Test
+    fun cutsAHugeFileAtTheLimitNotOnlyBetweenFiles() {
+        val lines = (1..2_000).joinToString("\n") { "+line $it of a generated file" }
+        val huge = UnifiedDiffParser.parse("diff --git a/gen.lock b/gen.lock\nnew file mode 100644\n--- /dev/null\n+++ b/gen.lock\n@@ -0,0 +1,2000 @@\n$lines\n")
+        val text = GitAgentReviewPrompt.numberedDiff(huge, maxChars = 5_000)
+        assertTrue(text.length < 6_000, "${text.length} characters")
+        assertTrue(text.contains("The rest of the last file was left out"), text.takeLast(200))
+        assertTrue(text.contains("line 1 of"), text.take(200))
+    }
+
+    @Test
     fun readsTheReviewOutOfProseAndFences() {
         val answer =
             """

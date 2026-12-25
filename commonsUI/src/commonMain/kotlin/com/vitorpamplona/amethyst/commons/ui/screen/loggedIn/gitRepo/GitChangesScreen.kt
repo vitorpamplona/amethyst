@@ -51,6 +51,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -100,7 +101,9 @@ import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
 import com.vitorpamplona.quartz.nip34Git.patch.ParsedPatch
 import com.vitorpamplona.quartz.nip34Git.patch.UnifiedDiffParser
 import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestEvent
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Every file a pull request or patch changes, on a screen of its own: a change of thousands of
@@ -142,8 +145,9 @@ private fun GitChanges(
     val loading: Loading =
         when (val e = event) {
             is GitPatchEvent -> {
-                val parsed = remember(e) { UnifiedDiffParser.parse(e.content) }
-                Loading.Ready(parsed, e.commit())
+                // Thousands of files of text: parsed off the main thread, the screen loading meanwhile.
+                val parsed by produceState<ParsedPatch?>(null, e) { value = withContext(Dispatchers.Default) { UnifiedDiffParser.parse(e.content) } }
+                parsed?.let { Loading.Ready(it, e.commit()) } ?: Loading.InProgress
             }
 
             is GitPullRequestEvent -> {

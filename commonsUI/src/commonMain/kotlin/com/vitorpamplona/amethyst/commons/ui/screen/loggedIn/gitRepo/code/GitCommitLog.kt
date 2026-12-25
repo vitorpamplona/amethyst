@@ -29,7 +29,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -60,9 +60,12 @@ import com.vitorpamplona.amethyst.commons.resources.git_repo_file_load_error
 import com.vitorpamplona.amethyst.commons.resources.git_repo_no_commits
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.PlatformBackHandler
-import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
+import com.vitorpamplona.amethyst.commons.ui.layouts.LocalScreenLayout
 import com.vitorpamplona.amethyst.commons.ui.note.ArrowBackIcon
-import com.vitorpamplona.amethyst.commons.ui.note.GitDiffView
+import com.vitorpamplona.amethyst.commons.ui.note.GitDiffHeader
+import com.vitorpamplona.amethyst.commons.ui.note.gitDiffBrowserItems
+import com.vitorpamplona.amethyst.commons.ui.note.rememberGitDiffBrowserState
 import com.vitorpamplona.amethyst.commons.ui.note.timeAgo
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.subtleBorder
@@ -176,21 +179,27 @@ private fun CommitDiff(
             if (r.isFailure || r.getOrThrow().files.isEmpty()) {
                 GitMessageBox(MaterialSymbols.Code, stringRes(Res.string.git_pr_no_changes))
             } else {
-                Column(
-                    Modifier
-                        .fillMaxSize()
-                        .keyboardVerticalScroll(rememberScrollState())
-                        .padding(12.dp),
-                ) {
-                    if (commit.summary.isNotBlank()) {
-                        Text(commit.summary, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                // Lazily, line by line, as the changes screen does: a commit of thousands of files
+                // (a repository's first one) builds only what is on screen.
+                val parsed = r.getOrThrow()
+                val state = rememberGitDiffBrowserState(parsed, "commit", commit.oid)
+                val listState = rememberLazyListState()
+                val wide = LocalScreenLayout.current.isLargeScreen
+                LazyColumn(Modifier.fillMaxSize().keyboardScrollable(listState), state = listState) {
+                    item(key = "commit-header") {
+                        Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                            if (commit.summary.isNotBlank()) {
+                                Text(commit.summary, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            }
+                            Text(
+                                text = commit.authorName + timeAgo(commit.authorTimeSec, prefix = " · "),
+                                style = gitMetaStyle(),
+                                modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
+                            )
+                            GitDiffHeader(parsed, state.split) { state.split = it }
+                        }
                     }
-                    Text(
-                        text = commit.authorName + timeAgo(commit.authorTimeSec, prefix = " · "),
-                        style = gitMetaStyle(),
-                        modifier = Modifier.padding(top = 2.dp, bottom = 12.dp),
-                    )
-                    GitDiffView(r.getOrThrow(), Modifier.fillMaxWidth())
+                    gitDiffBrowserItems(state, wide)
                 }
             }
         }

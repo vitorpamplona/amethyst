@@ -25,25 +25,21 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlin.concurrent.Volatile
 
 /**
  * The reviews agents drafted, by item, for this app process: the desktop's coding agents write
  * here ([put]) and so does a review on the user's AI key on any platform. The git screens read
  * [reviews] to offer the draft as the user's review. A platform that keeps them across restarts
- * sets [persist] and calls [load] once at start.
+ * calls [load] once at start and saves what [reviews] emits after that.
  */
 object GitAgentReviews {
     private val state = MutableStateFlow<Map<HexKey, GitAgentReview>>(emptyMap())
 
     val reviews: StateFlow<Map<HexKey, GitAgentReview>> = state.asStateFlow()
 
-    /** Saves the reviews after each change; null keeps them in memory only. */
-    @Volatile
-    var persist: ((Collection<GitAgentReview>) -> Unit)? = null
-
+    /** Adds the drafts saved by an earlier run; one put since this run began wins over its saved copy. */
     fun load(saved: Collection<GitAgentReview>) {
-        state.value = saved.associateBy { it.itemId }
+        state.update { saved.associateBy { it.itemId } + it }
     }
 
     fun get(itemId: HexKey): GitAgentReview? = state.value[itemId]
@@ -51,12 +47,10 @@ object GitAgentReviews {
     /** Keeps [review] as the item's draft, in place of an older one. */
     fun put(review: GitAgentReview) {
         state.update { it + (review.itemId to review) }
-        persist?.invoke(state.value.values)
     }
 
     fun discard(itemId: HexKey) {
         if (itemId !in state.value) return
         state.update { it - itemId }
-        persist?.invoke(state.value.values)
     }
 }

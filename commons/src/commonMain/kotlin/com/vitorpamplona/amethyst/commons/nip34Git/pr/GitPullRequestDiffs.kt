@@ -28,8 +28,12 @@ import com.vitorpamplona.amethyst.commons.util.KmpLock
 import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.quartz.nip34Git.git.GitHttpClient
 import com.vitorpamplona.quartz.nip34Git.patch.ParsedPatch
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -41,9 +45,20 @@ import kotlin.coroutines.cancellation.CancellationException
 object GitPullRequestDiffs {
     private const val MAX = 4
 
+    // Diff lines kept across the entries: a handful of huge pull requests would hold tens of MB.
+    private const val MAX_LINES = 150_000
+
     // In insertion order, a read moving its key to the end: the first key is the least recently used.
     private val diffs = LinkedHashMap<Pair<String, String?>, ParsedPatch>(MAX)
     private val lock = KmpLock()
+
+    // The diffs being computed, so a second screen asking for one waits on it rather than fetching it again.
+    private val inFlight = HashMap<Pair<String, String?>, Deferred<ParsedPatch>>()
+
+    // Not the caller's: one leaving its screen doesn't cancel a fetch another waits on, and the result is kept.
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private fun ParsedPatch.lineCount() = files.sumOf { file -> file.hunks.sumOf { it.lines.size } }
 
     fun get(
         head: String,
@@ -62,7 +77,7 @@ object GitPullRequestDiffs {
         val key = head to base
         diffs.remove(key)
         diffs[key] = patch
-        while (diffs.size > MAX) diffs.remove(diffs.keys.first())
+        while (diffs.size > MAX || (diffs.size > 1 && diffs.values.sumOf { it.lineCount() } > MAX_LINES)) diffs.remove(diffs.keys.first())
     }
 
     /** The http(s) clone URLs to try, each also with `.git` when it lacks it. */
@@ -86,9 +101,20 @@ object GitPullRequestDiffs {
         mergeBase: String?,
     ): ParsedPatch {
         get(headCommit, mergeBase)?.let { return it }
-        val patch = compute(http, account, candidateUrls(cloneUrls), headCommit, mergeBase)
-        put(headCommit, mergeBase, patch)
-        return patch
+        val key = headCommit to mergeBase
+        val loading =
+            lock.withLock {
+                inFlight.getOrPut(key) {
+                    scope.async {
+                        try {
+                            compute(http, account, candidateUrls(cloneUrls), headCommit, mergeBase).also { put(headCommit, mergeBase, it) }
+                        } finally {
+                            lock.withLock { inFlight.remove(key) }
+                        }
+                    }
+                }
+            }
+        return loading.await()
     }
 
     private suspend fun compute(

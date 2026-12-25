@@ -140,19 +140,19 @@ fun GitDiffView(
     // Side by side needs the width of a large window; a phone keeps the unified view.
     val wide = LocalScreenLayout.current.isLargeScreen
     var split by rememberSaveable { mutableStateOf(false) }
-    val large = remember(parsed) { isLargeDiff(parsed) }
+    // Capped only where the rest can be opened: with nowhere to go, every file stays here.
+    val canOpenAll = onOpenAll != null
+    val large = remember(parsed, canOpenAll) { canOpenAll && isLargeDiff(parsed) }
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (showSummary) GitDiffHeader(parsed, split, onOpenAll) { split = it }
-        if (large) {
+        if (large && onOpenAll != null) {
             // Every card here is composed at once, inside the thread's list: thousands of them
             // froze the app. The rest wait on their own screen, where only what shows is built.
             val count = parsed.files.size
-            if (onOpenAll != null) {
-                FilledTonalButton(onClick = onOpenAll) {
-                    Icon(MaterialSymbols.OpenInFull, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Text(pluralStringResource(Res.plurals.git_diff_review_all, count, count), modifier = Modifier.padding(start = 8.dp))
-                }
+            FilledTonalButton(onClick = onOpenAll) {
+                Icon(MaterialSymbols.OpenInFull, contentDescription = null, modifier = Modifier.size(16.dp))
+                Text(pluralStringResource(Res.plurals.git_diff_review_all, count, count), modifier = Modifier.padding(start = 8.dp))
             }
             parsed.files.take(INLINE_PREVIEW_FILES).forEach { file ->
                 DiffFileCard(file, split && wide, false, onLineClick, lineAnnotations, hasAnnotations, startFolded = true)

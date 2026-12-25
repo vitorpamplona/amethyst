@@ -38,8 +38,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -85,59 +85,78 @@ class GitDiffBrowserState(
     private val itemId: String,
     private val commit: String?,
 ) {
-    private val opened = mutableStateMapOf<Int, Boolean>()
-    private val viewedPaths = mutableStateMapOf<String, Boolean>().apply { GitViewedFiles.get(itemId, commit).forEach { put(it, true) } }
+    private val files = parsed.files
+    private val n = files.size
+
+    // Per file, so a fold, a tick or a file's colours arriving redraws that file and not every row.
+    private val opened = Array(n) { mutableStateOf<Boolean?>(null) }
+    private val viewed =
+        GitViewedFiles.get(itemId, commit).let { saved -> Array(n) { mutableStateOf(files[it].displayPath in saved) } }
+    private val highlights = Array(n) { mutableStateOf<Highlights?>(null) }
 
     /** Side by side, on a large screen. */
     var split by mutableStateOf(false)
 
-    // Each file's syntax colours, by line text, once its rows come on screen.
-    private val highlights = mutableStateMapOf<Int, Map<String, AnnotatedString>>()
-
-    // Pure functions of the immutable patch, worked out the first time a row asks.
-    private val rowCache = HashMap<Long, List<DiffRow>>()
+    // Pure functions of the immutable patch, worked out once, the first time a row or the layout asks.
+    private val sizes = IntArray(n) { i -> files[i].hunks.sumOf { it.lines.size } }
+    private val unifiedStarts = arrayOfNulls<IntArray>(n)
+    private val splitStarts = arrayOfNulls<IntArray>(n)
+    private val splitCache = HashMap<Long, IntArray>()
     private val emphasisCache = HashMap<Long, Map<Int, CharSpan>>()
     private val gutterCache = HashMap<Int, Dp>()
 
-    val fileCount: Int get() = parsed.files.size
+    // Where each file's header sits in the list ([n] + 1 entries, the last the list's size), for
+    // unified and split: recomputed only when a file folds or opens.
+    private val unifiedLayout = derivedStateOf { layout(false) }
+    private val splitLayout = derivedStateOf { layout(true) }
 
-    val viewedCount: Int get() = parsed.files.count { viewedPaths[it.displayPath] == true }
+    private fun layout(split: Boolean): IntArray {
+        val out = IntArray(n + 1)
+        for (i in 0 until n) out[i + 1] = out[i] + 1 + if (isOpen(i)) rowCount(i, split) else 0
+        return out
+    }
 
-    private fun sizeOf(index: Int) = parsed.files[index].hunks.sumOf { it.lines.size }
+    private fun starts(split: Boolean) = (if (split) splitLayout else unifiedLayout).value
+
+    val fileCount: Int get() = n
+
+    private val viewedTotal = derivedStateOf { viewed.count { it.value } }
+
+    val viewedCount: Int get() = viewedTotal.value
 
     /** Open unless the user folded it, it is long, or they marked it viewed. */
-    fun isOpen(index: Int): Boolean = opened[index] ?: (!isViewed(index) && sizeOf(index) <= FOLD_LINES)
+    fun isOpen(index: Int): Boolean = opened[index].value ?: (!viewed[index].value && sizes[index] <= FOLD_LINES)
 
     fun toggleOpen(index: Int) {
-        opened[index] = !isOpen(index)
+        opened[index].value = !isOpen(index)
     }
 
     fun open(index: Int) {
-        opened[index] = true
+        opened[index].value = true
     }
 
     fun setAllOpen(open: Boolean) {
-        parsed.files.indices.forEach { opened[it] = open }
+        opened.forEach { it.value = open }
     }
 
-    val anyOpen: Boolean get() = parsed.files.indices.any { isOpen(it) }
+    private val anyOpenState = derivedStateOf { (0 until n).any { isOpen(it) } }
 
-    fun isViewed(index: Int): Boolean = viewedPaths[parsed.files[index].displayPath] == true
+    val anyOpen: Boolean get() = anyOpenState.value
+
+    fun isViewed(index: Int): Boolean = viewed[index].value
 
     /** Marks the file viewed, which folds it, or takes that back, which opens it again. */
     fun setViewed(
         index: Int,
         viewed: Boolean,
     ) {
-        val path = parsed.files[index].displayPath
-        if (viewed) viewedPaths[path] = true else viewedPaths.remove(path)
-        opened[index] = !viewed
-        GitViewedFiles.put(itemId, commit, viewedPaths.keys.toSet())
+        this.viewed[index].value = viewed
+        opened[index].value = !viewed
+        GitViewedFiles.put(itemId, commit, files.indices.filter { this.viewed[it].value }.mapTo(HashSet()) { files[it].displayPath })
     }
 
     /** The first file after [index] not yet viewed, wrapping around; null when all are. */
     fun nextUnviewed(index: Int): Int? {
-        val n = parsed.files.size
         for (step in 1..n) {
             val i = (index + step) % n
             if (!isViewed(i)) return i
@@ -145,59 +164,87 @@ class GitDiffBrowserState(
         return null
     }
 
-    internal fun rows(
-        index: Int,
+    /** Where each hunk's header sits among [file]'s rows; the last entry is how many rows it has. */
+    private fun hunkStarts(
+        file: Int,
         split: Boolean,
-    ): List<DiffRow> =
-        rowCache.getOrPut(index.toLong() * 2 + if (split) 1 else 0) {
-            val file = parsed.files[index]
-            val out = ArrayList<DiffRow>()
-            if (file.isBinary) {
-                out.add(DiffRow(-1, BINARY))
-            } else {
-                file.hunks.forEachIndexed { h, hunk ->
-                    out.add(DiffRow(h, HUNK_HEADER))
-                    if (split) {
-                        splitRows(hunk.lines).forEachIndexed { r, _ -> out.add(DiffRow(h, r)) }
-                    } else {
-                        hunk.lines.indices.forEach { out.add(DiffRow(h, it)) }
-                    }
-                }
-            }
-            out
-        }
+    ): IntArray {
+        val cache = if (split) splitStarts else unifiedStarts
+        cache[file]?.let { return it }
+        val hunks = files[file].hunks
+        val out = IntArray(hunks.size + 1)
+        hunks.forEachIndexed { h, hunk -> out[h + 1] = out[h] + 1 + if (split) splitPairs(file, h).size / 2 else hunk.lines.size }
+        cache[file] = out
+        return out
+    }
 
-    internal fun splitPair(
+    internal fun rowCount(
         file: Int,
-        hunk: Int,
+        split: Boolean,
+    ): Int = if (files[file].isBinary) 1 else hunkStarts(file, split).last()
+
+    /**
+     * Row [row] of [file], packed: the hunk in the high half, in the low half the line (or
+     * side-by-side row) within it, [HUNK_HEADER] for its header, or [BINARY] for a binary file.
+     */
+    internal fun rowAt(
+        file: Int,
+        split: Boolean,
         row: Int,
-    ): Pair<Int?, Int?> = splitPairs(file, hunk)[row]
+    ): Long {
+        if (files[file].isBinary) return pack(0, BINARY)
+        val starts = hunkStarts(file, split)
+        // The last hunk starting at or before [row].
+        var lo = 0
+        var hi = starts.size - 2
+        while (lo < hi) {
+            val mid = (lo + hi + 1) ushr 1
+            if (starts[mid] <= row) lo = mid else hi = mid - 1
+        }
+        val offset = row - starts[lo]
+        return pack(lo, if (offset == 0) HUNK_HEADER else offset - 1)
+    }
 
-    private val splitCache = HashMap<Long, List<Pair<Int?, Int?>>>()
-
-    private fun splitPairs(
+    /** The side-by-side rows of a hunk, two entries each: the old line's index and the new one's, -1 for a blank side. */
+    internal fun splitPairs(
         file: Int,
         hunk: Int,
-    ) = splitCache.getOrPut(file.toLong() shl 32 or hunk.toLong()) { splitRows(parsed.files[file].hunks[hunk].lines) }
+    ): IntArray = splitCache.getOrPut(file.toLong() shl 32 or hunk.toLong()) { splitRowIndices(files[file].hunks[hunk].lines) }
 
     internal fun emphasis(
         file: Int,
         hunk: Int,
-    ): Map<Int, CharSpan> = emphasisCache.getOrPut(file.toLong() shl 32 or hunk.toLong()) { IntralineDiff.emphasis(parsed.files[file].hunks[hunk].lines) }
+    ): Map<Int, CharSpan> = emphasisCache.getOrPut(file.toLong() shl 32 or hunk.toLong()) { IntralineDiff.emphasis(files[file].hunks[hunk].lines) }
 
-    internal fun gutter(file: Int) = gutterCache.getOrPut(file) { gutterWidthFor(parsed.files[file]) }
+    internal fun gutter(file: Int) = gutterCache.getOrPut(file) { gutterWidthFor(files[file]) }
 
-    internal fun highlightsOf(file: Int): Map<String, AnnotatedString> = highlights[file] ?: emptyMap()
+    internal fun highlightsOf(
+        file: Int,
+        darkMode: Boolean,
+    ): Map<String, AnnotatedString> = highlights[file].value?.takeIf { it.darkMode == darkMode }?.lines ?: emptyMap()
 
-    /** Tokenises [file]'s lines off the main thread, once, unless it is too long to be worth it. */
+    // The files holding colours, oldest first: a long read through thousands of files keeps only the recent ones.
+    private val highlighted = ArrayDeque<Int>()
+    private val highlighting = HashSet<Int>()
+
+    /** Tokenises [file]'s lines off the main thread, once per theme, unless it is too long to be worth it. */
     internal suspend fun highlight(
         file: Int,
         darkMode: Boolean,
     ) {
-        if (highlights.containsKey(file) || sizeOf(file) > FILE_HIGHLIGHT_LIMIT) return
-        val diffFile = parsed.files[file]
+        if (highlights[file].value?.darkMode == darkMode || file in highlighting || sizes[file] > FILE_HIGHLIGHT_LIMIT) return
+        val diffFile = files[file]
         val language = CodeHighlighter.languageForFile(diffFile.displayPath) ?: return
-        highlights[file] = withContext(Dispatchers.Default) { highlightLines(diffFile, language, darkMode) }
+        highlighting.add(file)
+        try {
+            val lines = withContext(Dispatchers.Default) { highlightLines(diffFile, language, darkMode) }
+            highlights[file].value = Highlights(darkMode, lines)
+            highlighted.remove(file)
+            highlighted.addLast(file)
+            while (highlighted.size > MAX_HIGHLIGHTED_FILES) highlights[highlighted.removeFirst()].value = null
+        } finally {
+            highlighting.remove(file)
+        }
     }
 
     /**
@@ -208,34 +255,56 @@ class GitDiffBrowserState(
         file: Int,
         before: Int,
         split: Boolean,
-    ): Int {
-        var index = before
-        for (i in 0 until file) index += 1 + if (isOpen(i)) rows(i, split).size else 0
-        return index
-    }
+    ): Int = before + starts(split)[file]
 
     /** The file whose header or rows sit at [itemIndex] of the list [indexOf] counts in. */
     fun fileAt(
         itemIndex: Int,
         split: Boolean,
     ): Int {
-        var start = 0
-        for (i in parsed.files.indices) {
-            start += 1 + if (isOpen(i)) rows(i, split).size else 0
-            if (itemIndex < start) return i
+        if (n == 0) return -1
+        val starts = starts(split)
+        var lo = 0
+        var hi = n - 1
+        while (lo < hi) {
+            val mid = (lo + hi + 1) ushr 1
+            if (starts[mid] <= itemIndex) lo = mid else hi = mid - 1
         }
-        return parsed.files.lastIndex
+        return lo
     }
 }
+
+/** A file's syntax colours by line text, and the theme they were made for. */
+private class Highlights(
+    val darkMode: Boolean,
+    val lines: Map<String, AnnotatedString>,
+)
+
+// Files whose colours stay in memory at once; one scrolled back to is tokenised again.
+private const val MAX_HIGHLIGHTED_FILES = 200
 
 private const val HUNK_HEADER = -1
 private const val BINARY = -2
 
-/** A row of an open file: [hunk]'s header ([line] [HUNK_HEADER]), one of its lines (or side-by-side rows), or the binary notice. */
-internal class DiffRow(
-    val hunk: Int,
-    val line: Int,
-)
+private fun pack(
+    hunk: Int,
+    line: Int,
+): Long = (hunk.toLong() shl 32) or (line.toLong() and 0xFFFFFFFFL)
+
+private fun hunkOf(row: Long): Int = (row shr 32).toInt()
+
+private fun lineOf(row: Long): Int = row.toInt()
+
+/** [splitRows] flattened into pairs of indices, -1 for a blank side, without a boxed index per line. */
+private fun splitRowIndices(lines: List<GitDiffLine>): IntArray {
+    val rows = splitRows(lines)
+    val out = IntArray(rows.size * 2)
+    rows.forEachIndexed { r, (old, new) ->
+        out[2 * r] = old ?: -1
+        out[2 * r + 1] = new ?: -1
+    }
+    return out
+}
 
 @Composable
 fun rememberGitDiffBrowserState(
@@ -264,9 +333,13 @@ fun LazyListScope.gitDiffBrowserItems(
             DiffBrowserFileHeader(state, index, file, onViewed)
         }
         if (state.isOpen(index)) {
-            val rows = state.rows(index, split)
-            items(rows.size, key = { "file-$index-${if (split) "s" else "u"}-$it" }, contentType = { if (rows[it].line < 0) 1 else 2 }) { r ->
-                DiffBrowserRow(state, index, file, rows[r], split, onLineClick, lineAnnotations, hasAnnotations)
+            items(
+                state.rowCount(index, split),
+                key = { "file-$index-${if (split) "s" else "u"}-$it" },
+                contentType = { if (lineOf(state.rowAt(index, split, it)) < 0) 1 else 2 },
+            ) { r ->
+                val row = state.rowAt(index, split, r)
+                DiffBrowserRow(state, index, file, hunkOf(row), lineOf(row), split, onLineClick, lineAnnotations, hasAnnotations)
             }
         }
     }
@@ -370,13 +443,14 @@ private fun DiffBrowserRow(
     state: GitDiffBrowserState,
     index: Int,
     file: GitDiffFile,
-    row: DiffRow,
+    hunkIndex: Int,
+    lineIndex: Int,
     split: Boolean,
     onLineClick: ((GitDiffFile, GitDiffLine) -> Unit)?,
     lineAnnotations: (@Composable (GitDiffFile, GitDiffLine) -> Unit)?,
     hasAnnotations: (GitDiffFile, GitDiffLine) -> Boolean,
 ) {
-    when (row.line) {
+    when (lineIndex) {
         BINARY -> {
             Text(
                 text = stringRes(Res.string.git_diff_binary),
@@ -387,16 +461,18 @@ private fun DiffBrowserRow(
         }
 
         HUNK_HEADER -> {
-            HunkHeaderRow(file.hunks[row.hunk].header)
+            HunkHeaderRow(file.hunks[hunkIndex].header)
         }
 
         else -> {
-            val hunk = file.hunks[row.hunk]
-            val emphasis = state.emphasis(index, row.hunk)
-            val highlights = state.highlightsOf(index)
+            val hunk = file.hunks[hunkIndex]
+            val emphasis = state.emphasis(index, hunkIndex)
+            val highlights = state.highlightsOf(index, !MaterialTheme.colorScheme.isLight)
             val gutter = state.gutter(index)
             if (split) {
-                val (leftIndex, rightIndex) = state.splitPair(index, row.hunk, row.line)
+                val pairs = state.splitPairs(index, hunkIndex)
+                val leftIndex = pairs[2 * lineIndex].takeIf { it >= 0 }
+                val rightIndex = pairs[2 * lineIndex + 1].takeIf { it >= 0 }
                 val left = leftIndex?.let { hunk.lines[it] }
                 val right = rightIndex?.let { hunk.lines[it] }
                 Column(Modifier.fillMaxWidth()) {
@@ -411,14 +487,14 @@ private fun DiffBrowserRow(
                     }
                 }
             } else {
-                val line = hunk.lines[row.line]
+                val line = hunk.lines[lineIndex]
                 Column(Modifier.fillMaxWidth()) {
                     // A full screen has the width to wrap long lines rather than scroll each one sideways.
                     DiffLineRow(
                         line,
                         gutter,
                         highlights[line.content],
-                        emphasis[row.line],
+                        emphasis[lineIndex],
                         onClick = onLineClick?.let { { it(file, line) } },
                         wrap = true,
                         modifier = Modifier.fillMaxWidth(),

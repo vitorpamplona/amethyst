@@ -66,6 +66,7 @@ object GitAgentReviewPrompt {
     ): String {
         val out = StringBuilder()
         var skipped = 0
+        var cut = false
         patch.files.forEach { file ->
             if (out.length > maxChars) {
                 skipped++
@@ -79,8 +80,17 @@ object GitAgentReviewPrompt {
                 return@forEach
             }
             file.hunks.forEach { hunk ->
+                // One huge file (a lockfile, a vendored library) stops at the limit too, not only between files.
+                if (out.length > maxChars) {
+                    cut = true
+                    return@forEach
+                }
                 out.append(hunk.header).append('\n')
                 hunk.lines.forEach { line ->
+                    if (out.length > maxChars) {
+                        cut = true
+                        return@forEach
+                    }
                     when (line.type) {
                         GitDiffLineType.ADD -> out.append("+ ").append(line.newNumber ?: "").append(" \u2502 ")
                         GitDiffLineType.DELETE -> out.append("- ").append(line.oldNumber ?: "").append(" \u2502 ")
@@ -90,6 +100,7 @@ object GitAgentReviewPrompt {
                 }
             }
         }
+        if (cut) out.append("\n(The rest of the last file was left out: the diff is too long to read whole.)\n")
         if (skipped > 0) out.append("\n(").append(skipped).append(" more files were left out: the diff is too long to read whole.)\n")
         return out.toString()
     }
