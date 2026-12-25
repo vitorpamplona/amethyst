@@ -689,6 +689,54 @@ amy (`expect` passes), Pat's reply and his edit render live (marked "(edited)"),
 reaction shows as a heart on the app's message, and the app's own reaction from the long-press
 sheet reaches amy.
 
+### cordn (amy ↔ the reference coordinator, ts-mls and Staircase) — `cordn/`
+
+Run by hand only: the reference coordinator in Docker (`ghcr.io/cordn-msg/cordn`) has no licence,
+so none of these is in a build or in CI (`stack.sh`'s header, and `suites.json`'s `cordn` entry).
+Each needs Docker with that image pulled, `./gradlew :cli:installDist :geode:installDist`, python3
+and bash; relay and coordinator listen on loopback only.
+
+- `tier-b.sh`: amy against amy through the reference coordinator, the whole lifecycle and all
+  eleven coordinator tools. Then two round-5 audit checks: **K2**, a reader away across a Commit
+  reads the messages in order, each at its own epoch, with the Commit between them named by its
+  committer (`cordn fetch` prints `epoch_changes[].committer`); and **K6**, a burst of twenty
+  interleaved writes then a restarted reader loses and repeats nothing, and a member who joined
+  just before reads all twenty. The burst's senders fetch first: `cordn send` seals at the epoch
+  its process last read, so a sender that never read a Commit writes at the old epoch and a
+  member who joined at the new one cannot open it (an open question for cordn-kmp).
+- `interop-client.sh`: amy and the reference client (ts-mls, `@cordn/cli` from npm, so Node and
+  npm too) in one group, with K2 (ts-mls commits an Add between two of its messages) and K6
+  (interleaved bursts from both clients).
+- `staircase-interop.sh`: amy and Staircase, the second reference implementation (MIT, pinned at
+  `7591d138`). It clones Staircase into `STATE` (default `$TMPDIR/amethyst-staircase-interop`,
+  outside the repo; `STAIRCASE_SRC` clones a local copy instead), applies
+  `patches/staircase.patch` with the relay, coordinator and label filled in (every public default
+  goes to loopback or a closed port), builds the web app with JDK 21 (about 20 minutes the first
+  time, reused while the commit, the patch, `PORT` and the coordinator key in `STATE` hold), serves
+  it on loopback, and drives two headless Chromiums with `staircase-driver.mjs` (Playwright from
+  npm into `STATE`, or `PLAYWRIGHT_DIR`). Chromium resolves no host name and blocks any request or
+  socket off loopback, and the run fails if it logged one. It checks messages both ways, the
+  identity proof (component `0x8009`: amy confirms every key, Staircase shows no "key not
+  confirmed", in a group Staircase made and in one amy admitted it to), links with `?m=` both ways
+  (`cordn ref decode` reads Staircase's link and code, Staircase reads the name out of amy's
+  `group info` `share_code` before joining), polls both ways (kinds 1068 and 1018), Staircase
+  making amy an admin (amy reads the Commit by its committer, then answers a join request as
+  admin), a Staircase forward into a second group, and `cordn group forget --goodbye`
+  (`forgetGroup`): Staircase shows the goodbye and still counts amy.
+
+```bash
+cli/tests/cordn/tier-b.sh
+cli/tests/cordn/interop-client.sh
+cli/tests/cordn/staircase-interop.sh          # KEEP=1 leaves the stack and the browsers up
+```
+
+What amy has no verb for is a unit test in `commons` instead: **K1** (a system-rows file that
+cannot be read is left as it is, not overwritten), **K2** and **K6** at the `CordnRuntime` level, and
+the catch-up path after a restart (`CordnRuntime.fileMessages`: a rename read while filing a
+catch-up batch survives the next restart) are `CordnRuntimeCatchUpTest`; **K3** (concurrent admin
+changes against a stale list) is `CordnAdminChangesTest`; **K4** (calendar events in an offset time
+zone) is `commonsUI`'s `CordnCalendarZoneTest` and cordn-kmp's `CordnCalendarOutboundTest`.
+
 ## Interop runs stay local
 
 Every interop run, scripted or by hand, talks only to relays and services on this machine:
