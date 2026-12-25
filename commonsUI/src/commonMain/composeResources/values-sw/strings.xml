@@ -1629,6 +1629,9 @@
     <string name="event_sync_date_filter_until">Hadi</string>
     <string name="event_sync_date_filter_now">Sasa</string>
     <string name="event_sync_date_filter_all_time">Wakati wote</string>
+    <string name="event_sync_date_filter_30_days">Siku 30 zilizopita</string>
+    <string name="event_sync_date_filter_12_months">Miezi 12 iliyopita</string>
+    <string name="event_sync_date_filter_custom">Maalum</string>
     <string name="web_bookmark_title_label">Kichwa</string>
     <string name="web_bookmark_title_placeholder">Kichwa cha alamisho</string>
     <string name="web_bookmark_description_label">Maelezo</string>

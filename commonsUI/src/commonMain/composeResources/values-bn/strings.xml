@@ -1636,6 +1636,9 @@
     <string name="event_sync_date_filter_until">পর্যন্ত</string>
     <string name="event_sync_date_filter_now">এখন</string>
     <string name="event_sync_date_filter_all_time">সব সময়</string>
+    <string name="event_sync_date_filter_30_days">শেষ ৩০ দিন</string>
+    <string name="event_sync_date_filter_12_months">শেষ ১২ মাস</string>
+    <string name="event_sync_date_filter_custom">পছন্দমতো</string>
     <string name="web_bookmark_title_label">শিরোনাম</string>
     <string name="web_bookmark_title_placeholder">বুকমার্কের শিরোনাম</string>
     <string name="web_bookmark_description_label">বিবরণ</string>

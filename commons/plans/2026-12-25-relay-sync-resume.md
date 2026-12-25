@@ -58,6 +58,8 @@ move when the source is finished.
 every state), with the Checkup's cards, rows and pills:
 
 - The top card is only about this sync: progress, or how it ended, tinted green, amber or red.
-- The card under it is only about the next one: the date range, closed to one row, and Start sync or
+- The card under it is only about the next one: the dates, closed to one row, and Start sync or
   Start over. Resume keeps the dates of the sync it continues, so the range is never next to it.
 - A destination is listed once, with a line per list it is in; finished relays that had nothing fold.
+- The dates are presets (`SyncDates.Last`, counted from when the sync starts), with the slider behind
+  "Custom".

@@ -1756,6 +1756,9 @@
     <string name="event_sync_date_filter_until">Jusqu'au</string>
     <string name="event_sync_date_filter_now">Maintenant</string>
     <string name="event_sync_date_filter_all_time">Toujours</string>
+    <string name="event_sync_date_filter_30_days">30 derniers jours</string>
+    <string name="event_sync_date_filter_12_months">12 derniers mois</string>
+    <string name="event_sync_date_filter_custom">Personnalisé</string>
     <string name="web_bookmark_url_placeholder">https://exemple.com</string>
     <string name="web_bookmark_title_label">Titre</string>
     <string name="web_bookmark_title_placeholder">Titre du signet</string>

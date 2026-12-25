@@ -1656,6 +1656,9 @@
     <string name="event_sync_date_filter_until">Do</string>
     <string name="event_sync_date_filter_now">Sada</string>
     <string name="event_sync_date_filter_all_time">Sve vreme</string>
+    <string name="event_sync_date_filter_30_days">Poslednjih 30 dana</string>
+    <string name="event_sync_date_filter_12_months">Poslednjih 12 meseci</string>
+    <string name="event_sync_date_filter_custom">Prilagođeno</string>
     <string name="web_bookmark_title_label">Naslov</string>
     <string name="web_bookmark_title_placeholder">Naslov obeleživača</string>
     <string name="web_bookmark_description_label">Opis</string>

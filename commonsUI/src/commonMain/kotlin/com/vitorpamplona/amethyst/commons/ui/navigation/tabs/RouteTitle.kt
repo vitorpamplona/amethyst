@@ -48,6 +48,7 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_create_pr
 import com.vitorpamplona.amethyst.commons.resources.claude_code_pull_requests
 import com.vitorpamplona.amethyst.commons.resources.devices_title
 import com.vitorpamplona.amethyst.commons.resources.event_kind_title
+import com.vitorpamplona.amethyst.commons.resources.event_sync_title
 import com.vitorpamplona.amethyst.commons.resources.git_changes_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_title_existing
@@ -212,6 +213,11 @@ fun routeTitle(
 
         is Route.Devices -> {
             return stringRes(Res.string.devices_title)
+        }
+
+        // The screen's own title; spelled out, its name read "Event sync".
+        is Route.EventSync -> {
+            return stringRes(Res.string.event_sync_title)
         }
 
         // Spelled out, its name read "Git changes".

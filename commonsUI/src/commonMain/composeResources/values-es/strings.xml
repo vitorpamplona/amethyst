@@ -1638,6 +1638,9 @@
     <string name="event_sync_date_filter_until">Hasta</string>
     <string name="event_sync_date_filter_now">Ahora</string>
     <string name="event_sync_date_filter_all_time">Todo el tiempo</string>
+    <string name="event_sync_date_filter_30_days">Últimos 30 días</string>
+    <string name="event_sync_date_filter_12_months">Últimos 12 meses</string>
+    <string name="event_sync_date_filter_custom">Personalizado</string>
     <string name="web_bookmark_title_label">Título</string>
     <string name="web_bookmark_title_placeholder">Título del marcador</string>
     <string name="web_bookmark_description_label">Descripción</string>

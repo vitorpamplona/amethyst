@@ -1688,6 +1688,9 @@
     <string name="event_sync_date_filter_until">По</string>
     <string name="event_sync_date_filter_now">Сейчас</string>
     <string name="event_sync_date_filter_all_time">За всё время</string>
+    <string name="event_sync_date_filter_30_days">Последние 30 дней</string>
+    <string name="event_sync_date_filter_12_months">Последние 12 месяцев</string>
+    <string name="event_sync_date_filter_custom">Другой период</string>
     <string name="web_bookmark_title_label">Название</string>
     <string name="web_bookmark_title_placeholder">Название закладки</string>
     <string name="web_bookmark_description_label">Описание</string>

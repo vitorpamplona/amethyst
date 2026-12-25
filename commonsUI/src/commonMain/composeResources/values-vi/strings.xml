@@ -1604,6 +1604,9 @@
     <string name="event_sync_date_filter_until">Đến</string>
     <string name="event_sync_date_filter_now">Hiện tại</string>
     <string name="event_sync_date_filter_all_time">Toàn bộ thời gian</string>
+    <string name="event_sync_date_filter_30_days">30 ngày qua</string>
+    <string name="event_sync_date_filter_12_months">12 tháng qua</string>
+    <string name="event_sync_date_filter_custom">Tùy chỉnh</string>
     <string name="web_bookmark_title_label">Tiêu đề</string>
     <string name="web_bookmark_title_placeholder">Tiêu đề dấu trang</string>
     <string name="web_bookmark_description_label">Mô tả</string>

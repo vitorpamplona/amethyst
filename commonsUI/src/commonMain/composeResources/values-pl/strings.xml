@@ -3128,6 +3128,9 @@
     <string name="event_sync_date_filter_until">Do</string>
     <string name="event_sync_date_filter_now">Teraz</string>
     <string name="event_sync_date_filter_all_time">Cały czas</string>
+    <string name="event_sync_date_filter_30_days">Ostatnie 30 dni</string>
+    <string name="event_sync_date_filter_12_months">Ostatnie 12 miesięcy</string>
+    <string name="event_sync_date_filter_custom">Własny</string>
     <string name="web_bookmark_url_label">Adres URL</string>
     <string name="web_bookmark_url_placeholder">https://domena.pl</string>
     <string name="web_bookmark_title_label">Tytuł</string>

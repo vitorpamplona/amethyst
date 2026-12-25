@@ -1618,6 +1618,9 @@
     <string name="event_sync_date_filter_until">以前</string>
     <string name="event_sync_date_filter_now">現在</string>
     <string name="event_sync_date_filter_all_time">すべての期間</string>
+    <string name="event_sync_date_filter_30_days">過去30日間</string>
+    <string name="event_sync_date_filter_12_months">過去12か月</string>
+    <string name="event_sync_date_filter_custom">カスタム</string>
     <string name="web_bookmark_title_label">タイトル</string>
     <string name="web_bookmark_title_placeholder">ブックマークのタイトル</string>
     <string name="web_bookmark_description_label">説明</string>

@@ -3046,6 +3046,9 @@
     <string name="event_sync_date_filter_until">Bis</string>
     <string name="event_sync_date_filter_now">Jetzt</string>
     <string name="event_sync_date_filter_all_time">Gesamter Zeitraum</string>
+    <string name="event_sync_date_filter_30_days">Letzte 30 Tage</string>
+    <string name="event_sync_date_filter_12_months">Letzte 12 Monate</string>
+    <string name="event_sync_date_filter_custom">Benutzerdefiniert</string>
     <string name="web_bookmark_url_label">URL</string>
     <string name="web_bookmark_url_placeholder">https://beispiel.com</string>
     <string name="web_bookmark_title_label">Titel</string>

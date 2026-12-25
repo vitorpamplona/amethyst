@@ -1614,6 +1614,9 @@
     <string name="event_sync_date_filter_until">Al</string>
     <string name="event_sync_date_filter_now">Ora</string>
     <string name="event_sync_date_filter_all_time">Sempre</string>
+    <string name="event_sync_date_filter_30_days">Ultimi 30 giorni</string>
+    <string name="event_sync_date_filter_12_months">Ultimi 12 mesi</string>
+    <string name="event_sync_date_filter_custom">Personalizzato</string>
     <string name="web_bookmark_title_label">Titolo</string>
     <string name="web_bookmark_title_placeholder">Titolo del segnalibro</string>
     <string name="web_bookmark_description_label">Descrizione</string>

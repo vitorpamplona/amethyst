@@ -2098,6 +2098,9 @@
     <string name="event_sync_date_filter_until">到</string>
     <string name="event_sync_date_filter_now">刚刚</string>
     <string name="event_sync_date_filter_all_time">全部时间</string>
+    <string name="event_sync_date_filter_30_days">过去 30 天</string>
+    <string name="event_sync_date_filter_12_months">过去 12 个月</string>
+    <string name="event_sync_date_filter_custom">自定义</string>
     <string name="web_bookmark_title_label">标题</string>
     <string name="web_bookmark_title_placeholder">书签标题</string>
     <string name="web_bookmark_description_label">描述</string>

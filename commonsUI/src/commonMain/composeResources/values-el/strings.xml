@@ -1622,6 +1622,9 @@
     <string name="event_sync_date_filter_until">Έως</string>
     <string name="event_sync_date_filter_now">Τώρα</string>
     <string name="event_sync_date_filter_all_time">Όλη η περίοδος</string>
+    <string name="event_sync_date_filter_30_days">Τελευταίες 30 ημέρες</string>
+    <string name="event_sync_date_filter_12_months">Τελευταίοι 12 μήνες</string>
+    <string name="event_sync_date_filter_custom">Προσαρμοσμένο</string>
     <string name="web_bookmark_title_label">Τίτλος</string>
     <string name="web_bookmark_title_placeholder">Τίτλος σελιδοδείκτη</string>
     <string name="web_bookmark_description_label">Περιγραφή</string>

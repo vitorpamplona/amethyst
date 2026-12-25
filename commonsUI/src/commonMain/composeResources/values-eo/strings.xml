@@ -1649,6 +1649,9 @@
     <string name="event_sync_date_filter_until">Ĝis</string>
     <string name="event_sync_date_filter_now">Nun</string>
     <string name="event_sync_date_filter_all_time">Ĉiam</string>
+    <string name="event_sync_date_filter_30_days">Lastaj 30 tagoj</string>
+    <string name="event_sync_date_filter_12_months">Lastaj 12 monatoj</string>
+    <string name="event_sync_date_filter_custom">Propra</string>
     <string name="web_bookmark_title_label">Titolo</string>
     <string name="web_bookmark_title_placeholder">Titolo de legosigno</string>
     <string name="web_bookmark_description_label">Priskribo</string>

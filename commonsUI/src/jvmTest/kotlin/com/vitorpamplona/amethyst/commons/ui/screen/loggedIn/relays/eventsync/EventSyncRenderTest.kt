@@ -25,6 +25,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -40,6 +43,7 @@ import com.vitorpamplona.amethyst.commons.relays.eventsync.EventSync.LiveSyncAct
 import com.vitorpamplona.amethyst.commons.relays.eventsync.EventSync.LiveSyncActivity.ConnectionStatus
 import com.vitorpamplona.amethyst.commons.relays.eventsync.EventSync.LiveSyncActivity.DestinationRelayInfo
 import com.vitorpamplona.amethyst.commons.relays.eventsync.EventSync.LiveSyncActivity.SourceRelayInfo
+import com.vitorpamplona.amethyst.commons.relays.eventsync.SyncDates
 import com.vitorpamplona.amethyst.commons.ui.theme.AmethystPreviewTheme
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
@@ -56,6 +60,8 @@ import javax.imageio.ImageIO
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
@@ -177,17 +183,34 @@ class EventSyncRenderTest {
 
     @OptIn(ExperimentalTestApi::class)
     @Test
-    fun theDatesAreOneRowThatOpensTheSlider() =
+    fun aPresetIsOneTapAndTheSliderIsOnlyForCustomDates() =
         runComposeUiTest {
+            var dates by mutableStateOf<SyncDates>(SyncDates.ALL_TIME)
             setContent {
                 AmethystPreviewTheme(dark = true) {
-                    EventSyncContent(done, LiveSyncActivity(), EventSyncActions(), relayIcon = {}, since = 1_741_000_000)
+                    EventSyncContent(done, LiveSyncActivity(), EventSyncActions(onDatesChange = { dates = it }), relayIcon = {}, dates = dates)
                 }
             }
-            waitUntil(timeoutMillis = 10_000) { onAllNodesWithText("Date Range").fetchSemanticsNodes().isNotEmpty() }
+
+            fun tap(text: String) {
+                waitUntil(timeoutMillis = 10_000) { onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+                onNodeWithText(text).performClick()
+                waitForIdle()
+            }
+            tap("Date Range")
+            tap("Last 30 days")
+            assertEquals(SyncDates.Last(30), dates)
             onNodeWithText("Now").assertDoesNotExist()
-            onNodeWithText("Date Range").performClick()
+
+            tap("Custom")
             waitUntil(timeoutMillis = 10_000) { onAllNodesWithText("Now").fetchSemanticsNodes().isNotEmpty() }
+            assertNotNull((dates as SyncDates.Range).since)
+
+            // The end of the slider says it too.
+            onAllNodesWithText("All time")[0].performClick()
+            waitForIdle()
+            assertEquals<SyncDates>(SyncDates.ALL_TIME, dates)
+            onNodeWithText("Now").assertDoesNotExist()
         }
 
     @Test

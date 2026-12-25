@@ -3049,6 +3049,9 @@
     <string name="event_sync_date_filter_until">Tot</string>
     <string name="event_sync_date_filter_now">Nu</string>
     <string name="event_sync_date_filter_all_time">Alle tijd</string>
+    <string name="event_sync_date_filter_30_days">Afgelopen 30 dagen</string>
+    <string name="event_sync_date_filter_12_months">Afgelopen 12 maanden</string>
+    <string name="event_sync_date_filter_custom">Aangepast</string>
     <string name="web_bookmark_url_label">URL</string>
     <string name="web_bookmark_url_placeholder">https://voorbeeld.nl</string>
     <string name="web_bookmark_title_label">Titel</string>

@@ -1734,6 +1734,9 @@
     <string name="event_sync_date_filter_until">حتى</string>
     <string name="event_sync_date_filter_now">الآن</string>
     <string name="event_sync_date_filter_all_time">كل الأوقات</string>
+    <string name="event_sync_date_filter_30_days">آخر 30 يومًا</string>
+    <string name="event_sync_date_filter_12_months">آخر 12 شهرًا</string>
+    <string name="event_sync_date_filter_custom">مخصص</string>
     <string name="web_bookmark_title_label">العنوان</string>
     <string name="web_bookmark_title_placeholder">عنوان الإشارة المرجعية</string>
     <string name="web_bookmark_description_label">الوصف</string>

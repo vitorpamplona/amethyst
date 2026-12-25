@@ -1636,6 +1636,9 @@
     <string name="event_sync_date_filter_until">Asti</string>
     <string name="event_sync_date_filter_now">Nyt</string>
     <string name="event_sync_date_filter_all_time">Kaikki aikavälit</string>
+    <string name="event_sync_date_filter_30_days">Viimeiset 30 päivää</string>
+    <string name="event_sync_date_filter_12_months">Viimeiset 12 kuukautta</string>
+    <string name="event_sync_date_filter_custom">Mukautettu</string>
     <string name="web_bookmark_title_label">Otsikko</string>
     <string name="web_bookmark_title_placeholder">Kirjanmerkin otsikko</string>
     <string name="web_bookmark_description_label">Kuvaus</string>

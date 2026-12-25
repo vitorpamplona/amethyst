@@ -48,8 +48,7 @@ fun EventSyncScreen(
     val state by sync.syncState.collectAsStateWithLifecycle()
     val activity by sync.liveActivity.collectAsStateWithLifecycle()
     val checkpoint by sync.checkpoint.collectAsStateWithLifecycle()
-    val since by sync.sinceSecs.collectAsStateWithLifecycle()
-    val until by sync.untilSecs.collectAsStateWithLifecycle()
+    val dates by sync.dates.collectAsStateWithLifecycle()
     val nip11Cache = LocalCache.appHost.nip11Cache
 
     LaunchedEffect(sync) { sync.loadCheckpoint() }
@@ -61,10 +60,7 @@ fun EventSyncScreen(
                 onStart = sync::start,
                 onCancel = sync::cancel,
                 onResume = if (resumable) sync::resume else null,
-                onRangeChange = { newSince, newUntil ->
-                    sync.sinceSecs.value = newSince
-                    sync.untilSecs.value = newUntil
-                },
+                onDatesChange = { sync.dates.value = it },
             )
         }
 
@@ -78,8 +74,7 @@ fun EventSyncScreen(
             // Only the icons already known: hundreds of relays go by, and none is worth a request here.
             relayIcon = { CheckupRelayIcon(it, nip11Cache.getFromCache(it).icon) },
             modifier = Modifier.padding(padding),
-            since = since,
-            until = until,
+            dates = dates,
             isMetered = isMetered,
         )
     }

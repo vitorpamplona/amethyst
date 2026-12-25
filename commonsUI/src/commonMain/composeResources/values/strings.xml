@@ -3959,6 +3959,9 @@
     <string name="event_sync_date_filter_until">Until</string>
     <string name="event_sync_date_filter_now">Now</string>
     <string name="event_sync_date_filter_all_time">All time</string>
+    <string name="event_sync_date_filter_30_days">Last 30 days</string>
+    <string name="event_sync_date_filter_12_months">Last 12 months</string>
+    <string name="event_sync_date_filter_custom">Custom</string>
     <string name="web_bookmark_url_label">URL</string>
     <string name="web_bookmark_url_placeholder">https://example.com</string>
     <string name="web_bookmark_title_label">Title</string>

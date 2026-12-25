@@ -3046,6 +3046,9 @@
     <string name="event_sync_date_filter_until">Till</string>
     <string name="event_sync_date_filter_now">Nu</string>
     <string name="event_sync_date_filter_all_time">All tid</string>
+    <string name="event_sync_date_filter_30_days">Senaste 30 dagarna</string>
+    <string name="event_sync_date_filter_12_months">Senaste 12 månaderna</string>
+    <string name="event_sync_date_filter_custom">Anpassat</string>
     <string name="web_bookmark_url_label">URL</string>
     <string name="web_bookmark_url_placeholder">https://exempel.se</string>
     <string name="web_bookmark_title_label">Titel</string>

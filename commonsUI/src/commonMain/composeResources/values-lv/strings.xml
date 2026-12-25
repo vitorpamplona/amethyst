@@ -1666,6 +1666,9 @@
     <string name="event_sync_date_filter_until">Līdz</string>
     <string name="event_sync_date_filter_now">Tagad</string>
     <string name="event_sync_date_filter_all_time">Visu laiku</string>
+    <string name="event_sync_date_filter_30_days">Pēdējās 30 dienas</string>
+    <string name="event_sync_date_filter_12_months">Pēdējie 12 mēneši</string>
+    <string name="event_sync_date_filter_custom">Pielāgots</string>
     <string name="web_bookmark_title_label">Virsraksts</string>
     <string name="web_bookmark_title_placeholder">Grāmatzīmes virsraksts</string>
     <string name="web_bookmark_description_label">Apraksts</string>

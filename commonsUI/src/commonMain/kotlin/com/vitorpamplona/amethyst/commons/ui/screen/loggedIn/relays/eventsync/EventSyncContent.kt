@@ -27,6 +27,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,6 +41,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -73,12 +76,16 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.relays.checkup.CheckStatus
 import com.vitorpamplona.amethyst.commons.relays.eventsync.CopyTargetState
 import com.vitorpamplona.amethyst.commons.relays.eventsync.EventSync
+import com.vitorpamplona.amethyst.commons.relays.eventsync.SyncDates
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.event_sync_activity_log
 import com.vitorpamplona.amethyst.commons.resources.event_sync_activity_log_finished
 import com.vitorpamplona.amethyst.commons.resources.event_sync_cancel
 import com.vitorpamplona.amethyst.commons.resources.event_sync_catching_up
+import com.vitorpamplona.amethyst.commons.resources.event_sync_date_filter_12_months
+import com.vitorpamplona.amethyst.commons.resources.event_sync_date_filter_30_days
 import com.vitorpamplona.amethyst.commons.resources.event_sync_date_filter_all_time
+import com.vitorpamplona.amethyst.commons.resources.event_sync_date_filter_custom
 import com.vitorpamplona.amethyst.commons.resources.event_sync_date_filter_now
 import com.vitorpamplona.amethyst.commons.resources.event_sync_date_filter_since
 import com.vitorpamplona.amethyst.commons.resources.event_sync_date_filter_title
@@ -115,6 +122,7 @@ import com.vitorpamplona.amethyst.commons.resources.event_sync_unfinished_source
 import com.vitorpamplona.amethyst.commons.resources.event_sync_what_happens_body
 import com.vitorpamplona.amethyst.commons.resources.event_sync_what_happens_title
 import com.vitorpamplona.amethyst.commons.resources.event_sync_wifi_warning
+import com.vitorpamplona.amethyst.commons.resources.notification_summary_period_7d_description
 import com.vitorpamplona.amethyst.commons.resources.relay_move_leave_hint
 import com.vitorpamplona.amethyst.commons.resources.relay_move_resume
 import com.vitorpamplona.amethyst.commons.resources.relay_move_source_more
@@ -144,7 +152,7 @@ class EventSyncActions(
     val onStart: () -> Unit = {},
     val onCancel: () -> Unit = {},
     val onResume: (() -> Unit)? = null,
-    val onRangeChange: (since: Long?, until: Long?) -> Unit = { _, _ -> },
+    val onDatesChange: (SyncDates) -> Unit = {},
 )
 
 /** How many finished relays are listed even when they had nothing, before the rest fold into "N more". */
@@ -164,8 +172,7 @@ fun EventSyncContent(
     actions: EventSyncActions,
     relayIcon: @Composable (NormalizedRelayUrl) -> Unit,
     modifier: Modifier = Modifier,
-    since: Long? = null,
-    until: Long? = null,
+    dates: SyncDates = SyncDates.ALL_TIME,
     isMetered: Boolean = false,
 ) {
     // A sync of hundreds of relays ends with most of them empty: those stay folded.
@@ -184,7 +191,7 @@ fun EventSyncContent(
                     is EventSync.SyncState.Error -> ErrorCard(state, isMetered, actions.onResume)
                 }
                 if (state !is EventSync.SyncState.Running) {
-                    SetupCard(state, isMetered, since, until, actions)
+                    SetupCard(state, isMetered, dates, actions)
                 }
             }
         }
@@ -376,8 +383,7 @@ private fun StatusCard(
 private fun SetupCard(
     state: EventSync.SyncState,
     isMetered: Boolean,
-    since: Long?,
-    until: Long?,
+    dates: SyncDates,
     actions: EventSyncActions,
 ) {
     CheckupCard {
@@ -393,7 +399,7 @@ private fun SetupCard(
             ExplanationRow(MaterialSymbols.Mail, stringRes(Res.string.event_sync_step3))
             HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
         }
-        DateRange(since, until, actions.onRangeChange)
+        DatesRow(dates, actions.onDatesChange)
         if (isMetered) {
             Text(
                 text = stringRes(Res.string.event_sync_wifi_warning),
@@ -456,12 +462,20 @@ private fun RunButton(
 /** 2023-01-01: the slider's left end, which stands for "all time". */
 private const val SLIDER_START = 1_672_549_201L
 
-/** The dates to sync, as one row; the slider that changes them opens under it. */
+/** The usual answers to "how far back", so the slider is only for the unusual ones. */
+private val DATE_PRESETS =
+    listOf(
+        SyncDates.ALL_TIME to Res.string.event_sync_date_filter_all_time,
+        SyncDates.Last(7) to Res.string.notification_summary_period_7d_description,
+        SyncDates.Last(30) to Res.string.event_sync_date_filter_30_days,
+        SyncDates.Last(365) to Res.string.event_sync_date_filter_12_months,
+    )
+
+/** The dates to sync, as one row; the choices open under it. */
 @Composable
-private fun DateRange(
-    since: Long?,
-    until: Long?,
-    onChange: (since: Long?, until: Long?) -> Unit,
+private fun DatesRow(
+    dates: SyncDates,
+    onChange: (SyncDates) -> Unit,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
 
@@ -478,7 +492,7 @@ private fun DateRange(
         Icon(MaterialSymbols.DateRange, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
         Text(stringRes(Res.string.event_sync_date_filter_title), style = MaterialTheme.typography.bodyLarge)
         Text(
-            text = rangeLabel(since, until),
+            text = datesLabel(dates),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.grayText,
             textAlign = TextAlign.End,
@@ -491,8 +505,58 @@ private fun DateRange(
             modifier = Modifier.size(20.dp),
         )
     }
-    AnimatedVisibility(open) { DateRangeSlider(since, until, onChange) }
+    AnimatedVisibility(open) { DateChoices(dates, onChange) }
 }
+
+@Composable
+private fun DateChoices(
+    dates: SyncDates,
+    onChange: (SyncDates) -> Unit,
+) {
+    var isCustom by rememberSaveable { mutableStateOf(DATE_PRESETS.none { it.first == dates }) }
+
+    Column {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            DATE_PRESETS.forEach { (preset, label) ->
+                DateChip(stringRes(label), isSelected = !isCustom && preset == dates) {
+                    isCustom = false
+                    onChange(preset)
+                }
+            }
+            DateChip(stringRes(Res.string.event_sync_date_filter_custom), isSelected = isCustom) {
+                isCustom = true
+                // The slider starts from the preset it replaces.
+                onChange(dates.resolve())
+            }
+        }
+        if (isCustom) {
+            Spacer(Modifier.height(8.dp))
+            DateRangeSlider(dates.resolve(), onChange)
+        }
+    }
+}
+
+@Composable
+private fun DateChip(
+    label: String,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+) = FilterChip(
+    selected = isSelected,
+    onClick = onClick,
+    label = { Text(label) },
+    leadingIcon =
+        if (isSelected) {
+            { Icon(MaterialSymbols.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
+        } else {
+            null
+        },
+)
+
+@Composable
+private fun datesLabel(dates: SyncDates): String =
+    DATE_PRESETS.firstOrNull { it.first == dates }?.let { stringRes(it.second) }
+        ?: dates.resolve().let { rangeLabel(it.since, it.until) }
 
 @Composable
 private fun rangeLabel(
@@ -511,9 +575,8 @@ private fun rangeLabel(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DateRangeSlider(
-    since: Long?,
-    until: Long?,
-    onChange: (since: Long?, until: Long?) -> Unit,
+    dates: SyncDates.Range,
+    onChange: (SyncDates) -> Unit,
 ) {
     val now = remember { TimeUtils.now() }
     val span = (now - SLIDER_START).toFloat()
@@ -523,8 +586,8 @@ private fun DateRangeSlider(
     val range =
         remember {
             RangeSliderState(
-                startValue = since?.let(::position) ?: 0f,
-                endValue = until?.let(::position) ?: 1f,
+                startValue = dates.since?.let(::position) ?: 0f,
+                endValue = dates.until?.let(::position) ?: 1f,
             )
         }
 
@@ -539,8 +602,10 @@ private fun DateRangeSlider(
                     range.startValue = it.start
                     range.endValue = it.endInclusive
                     onChange(
-                        if (it.start <= 0.001f) null else SLIDER_START + (it.start * span).toLong(),
-                        if (it.endInclusive >= 0.999f) null else SLIDER_START + (it.endInclusive * span).toLong(),
+                        SyncDates.Range(
+                            since = if (it.start <= 0.001f) null else SLIDER_START + (it.start * span).toLong(),
+                            until = if (it.endInclusive >= 0.999f) null else SLIDER_START + (it.endInclusive * span).toLong(),
+                        ),
                     )
                 },
                 modifier = Modifier.fillMaxWidth(),

@@ -358,9 +358,8 @@ class EventSync(
     // Control functions
     // -------------------------------------------------------------------------
 
-    /** User-selected date range for the sync filter (epoch seconds). */
-    val sinceSecs = MutableStateFlow<Long?>(null)
-    val untilSecs = MutableStateFlow<Long?>(null)
+    /** The dates the next [start] covers. */
+    val dates = MutableStateFlow<SyncDates>(SyncDates.ALL_TIME)
 
     /** Only these kinds, or every kind when null. */
     val kindsFilter = MutableStateFlow<List<Int>?>(null)
@@ -374,11 +373,10 @@ class EventSync(
     fun start() {
         if (_syncState.value is SyncState.Running) return
         _liveActivity.value = LiveSyncActivity()
-        val capturedSince = sinceSecs.value
-        val capturedUntil = untilSecs.value
+        val (since, until) = dates.value.resolve()
         syncJob =
             scope.launch(Dispatchers.IO) {
-                runSync(capturedSince, capturedUntil)
+                runSync(since, until)
             }
     }
 

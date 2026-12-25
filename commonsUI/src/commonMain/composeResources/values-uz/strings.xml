@@ -1636,6 +1636,9 @@
     <string name="event_sync_date_filter_until">Gacha</string>
     <string name="event_sync_date_filter_now">Hozir</string>
     <string name="event_sync_date_filter_all_time">Barcha vaqt</string>
+    <string name="event_sync_date_filter_30_days">So'nggi 30 kun</string>
+    <string name="event_sync_date_filter_12_months">So'nggi 12 oy</string>
+    <string name="event_sync_date_filter_custom">Maxsus</string>
     <string name="web_bookmark_title_label">Sarlavha</string>
     <string name="web_bookmark_title_placeholder">Xatchо'p sarlavhasi</string>
     <string name="web_bookmark_description_label">Tavsif</string>

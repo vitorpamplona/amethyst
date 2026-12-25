@@ -1643,6 +1643,9 @@
     <string name="event_sync_date_filter_until">Bitiş</string>
     <string name="event_sync_date_filter_now">Şimdi</string>
     <string name="event_sync_date_filter_all_time">Tüm zamanlar</string>
+    <string name="event_sync_date_filter_30_days">Son 30 gün</string>
+    <string name="event_sync_date_filter_12_months">Son 12 ay</string>
+    <string name="event_sync_date_filter_custom">Özel</string>
     <string name="web_bookmark_title_label">Başlık</string>
     <string name="web_bookmark_title_placeholder">Yer imi başlığı</string>
     <string name="web_bookmark_description_label">Açıklama</string>

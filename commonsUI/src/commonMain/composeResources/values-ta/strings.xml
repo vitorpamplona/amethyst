@@ -1636,6 +1636,9 @@
     <string name="event_sync_date_filter_until">வரை</string>
     <string name="event_sync_date_filter_now">இப்போது</string>
     <string name="event_sync_date_filter_all_time">எல்லா நேரமும்</string>
+    <string name="event_sync_date_filter_30_days">கடந்த 30 நாட்கள்</string>
+    <string name="event_sync_date_filter_12_months">கடந்த 12 மாதங்கள்</string>
+    <string name="event_sync_date_filter_custom">தனிப்பயன்</string>
     <string name="web_bookmark_title_label">தலைப்பு</string>
     <string name="web_bookmark_title_placeholder">புக்மார்க் தலைப்பு</string>
     <string name="web_bookmark_description_label">விளக்கம்</string>

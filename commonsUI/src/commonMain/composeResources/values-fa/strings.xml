@@ -1650,6 +1650,9 @@
     <string name="event_sync_date_filter_until">تا</string>
     <string name="event_sync_date_filter_now">اکنون</string>
     <string name="event_sync_date_filter_all_time">همه زمان‌ها</string>
+    <string name="event_sync_date_filter_30_days">۳۰ روز گذشته</string>
+    <string name="event_sync_date_filter_12_months">۱۲ ماه گذشته</string>
+    <string name="event_sync_date_filter_custom">سفارشی</string>
     <string name="web_bookmark_title_label">عنوان</string>
     <string name="web_bookmark_title_placeholder">عنوان نشانک</string>
     <string name="web_bookmark_description_label">توضیحات</string>

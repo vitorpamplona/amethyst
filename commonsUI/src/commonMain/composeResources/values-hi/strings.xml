@@ -3049,6 +3049,9 @@
     <string name="event_sync_date_filter_until">तक</string>
     <string name="event_sync_date_filter_now">अभी</string>
     <string name="event_sync_date_filter_all_time">समस्त काल</string>
+    <string name="event_sync_date_filter_30_days">पिछले 30 दिन</string>
+    <string name="event_sync_date_filter_12_months">पिछले 12 महीने</string>
+    <string name="event_sync_date_filter_custom">स्वनिर्धारित</string>
     <string name="web_bookmark_url_label">जालपता</string>
     <string name="web_bookmark_url_placeholder">https://example.com</string>
     <string name="web_bookmark_title_label">शीर्षक</string>

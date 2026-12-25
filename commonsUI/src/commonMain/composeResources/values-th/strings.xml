@@ -1594,6 +1594,9 @@
     <string name="event_sync_date_filter_until">จนถึง</string>
     <string name="event_sync_date_filter_now">ตอนนี้</string>
     <string name="event_sync_date_filter_all_time">ทุกช่วงเวลา</string>
+    <string name="event_sync_date_filter_30_days">30 วันที่ผ่านมา</string>
+    <string name="event_sync_date_filter_12_months">12 เดือนที่ผ่านมา</string>
+    <string name="event_sync_date_filter_custom">กำหนดเอง</string>
     <string name="web_bookmark_title_label">ชื่อเรื่อง</string>
     <string name="web_bookmark_title_placeholder">ชื่อบุ๊กมาร์ก</string>
     <string name="web_bookmark_description_label">คำอธิบาย</string>

@@ -1608,6 +1608,9 @@
     <string name="event_sync_date_filter_until">종료일</string>
     <string name="event_sync_date_filter_now">지금</string>
     <string name="event_sync_date_filter_all_time">전체 기간</string>
+    <string name="event_sync_date_filter_30_days">지난 30일</string>
+    <string name="event_sync_date_filter_12_months">지난 12개월</string>
+    <string name="event_sync_date_filter_custom">사용자 지정</string>
     <string name="web_bookmark_title_label">제목</string>
     <string name="web_bookmark_title_placeholder">북마크 제목</string>
     <string name="web_bookmark_description_label">설명</string>

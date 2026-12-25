@@ -3134,6 +3134,9 @@
     <string name="event_sync_date_filter_until">Do</string>
     <string name="event_sync_date_filter_now">Nyní</string>
     <string name="event_sync_date_filter_all_time">Vždy</string>
+    <string name="event_sync_date_filter_30_days">Posledních 30 dní</string>
+    <string name="event_sync_date_filter_12_months">Posledních 12 měsíců</string>
+    <string name="event_sync_date_filter_custom">Vlastní</string>
     <string name="web_bookmark_url_label">URL</string>
     <string name="web_bookmark_url_placeholder">https://example.com</string>
     <string name="web_bookmark_title_label">Název</string>

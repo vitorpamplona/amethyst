@@ -3049,6 +3049,9 @@
     <string name="event_sync_date_filter_until">Eddig</string>
     <string name="event_sync_date_filter_now">Most</string>
     <string name="event_sync_date_filter_all_time">Összes</string>
+    <string name="event_sync_date_filter_30_days">Elmúlt 30 nap</string>
+    <string name="event_sync_date_filter_12_months">Elmúlt 12 hónap</string>
+    <string name="event_sync_date_filter_custom">Egyéni</string>
     <string name="web_bookmark_url_label">Webcím</string>
     <string name="web_bookmark_url_placeholder">https://pelda.hu</string>
     <string name="web_bookmark_title_label">Cím</string>
