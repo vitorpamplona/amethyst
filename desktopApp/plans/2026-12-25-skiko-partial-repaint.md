@@ -92,6 +92,33 @@ To check on a real one: `_JAVA_OPTIONS=-Dskiko.hardwareInfo.enabled=true` logs t
 (`-Damethyst.scrollBench=<dir>`) compares it with `SKIKO_RENDER_API=SOFTWARE` and with "Draw through XWayland".
 Worth a look: a laptop with two graphics cards, NVIDIA's own driver, and waking up from sleep.
 
+## Fewer copies on Wayland
+
+A changed area took this way to the compositor: Skia's bitmap, an `int` array, *blended* into Swing's back buffer,
+copied to the window, copied to the `wl_shm` buffer. Two steps are gone:
+
+- The fork copies an area with no transparent pixel instead of blending it (checking costs ~0.1 ms a frame).
+- `AppWindow` turns off Swing's double buffering for its opaque windows. The JBR shows a frame only when Swing has
+  finished painting it, so nothing flickers.
+
+Wayland on the CPU, 2 boots each, taking turns, warm pass: the UI thread's median work per frame went from 13.0
+and 16.5 ms to 10.3 and 13.2 ms. The frame rate was at its limit already.
+
+## Windows nobody can see
+
+Wayland doesn't tell a client that its window is minimized or on another workspace, and an animation in it ran at the
+full rate. But the compositor stops answering `wl_surface.frame` for it. The fork asks with each frame
+(`WaylandVisibility`), and draws 5 frames a second instead of 60 while no answer comes. Tested on Weston: minimized,
+hidden and shown again, and a compositor that stops and goes on.
+
+Using the same answers to time the frames was tried and dropped, in two ways:
+
+- Drawing the next frame when the answer comes: a frame that is late for one refresh gets its answer a refresh
+  later. In the one run, 13% of the refreshes had no new frame while scrolling; with a timer it was 1-14%.
+- Setting the timer right with the answers: no difference, even with a timer made 0.4% too fast (97-99% of the
+  refreshes got exactly one frame, 4 runs each way). The JBR already holds a frame back until the compositor
+  wants it.
+
 ## Submitting it
 
 Skiko asks for a YouTrack issue first (project `SKIKO`), then a pull request to `master`; its

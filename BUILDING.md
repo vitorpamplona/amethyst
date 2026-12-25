@@ -837,7 +837,8 @@ window (needs `sway`).
 
 Skiko, which draws Compose's windows, repaints the whole window for every frame when it has no graphics card
 to draw with, and on native Wayland never uses the one there is. On Linux the desktop app therefore runs a
-fork that repaints only what changed, and uses the graphics card on Wayland:
+fork that repaints only what changed, uses the graphics card on Wayland, and rests while a Wayland window can't
+be seen:
 <https://github.com/vitorpamplona/skiko>, branch `amethyst-<Skiko version>`, whose `amethyst/README.md` says how
 to change and release it. Every other platform runs JetBrains' Skiko, and all code compiles against it.
 Why, and what it gains: `desktopApp/plans/2026-12-25-skiko-partial-repaint.md`.

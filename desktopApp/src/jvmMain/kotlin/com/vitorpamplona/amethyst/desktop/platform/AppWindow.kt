@@ -70,6 +70,7 @@ import java.awt.event.ComponentAdapter
 import java.awt.event.ComponentEvent
 import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
+import javax.swing.JComponent
 import javax.swing.JDialog
 import javax.swing.JFrame
 import javax.swing.JPanel
@@ -322,6 +323,7 @@ private fun WaylandWindow(
         frame.reportedSize = state.size
         frame.reportedPlacement = state.placement
         frame.isVisible = visible
+        if (!transparent) frame.rootPane.paintWithoutSwingBuffer()
         if (state.placement != WindowPlacement.Floating) frame.applyPlacement(state.placement)
         // Swing-drawn: Skia renders every frame on the CPU.
         SoftwareDrawing.report(frame, software = true)
@@ -401,6 +403,16 @@ internal class WaylandDialog(
     override fun removeNotify() {
         if (EventQueue.isDispatchThread()) super.removeNotify()
     }
+}
+
+/**
+ * Has Swing paint this component and those in it straight into the window, not into its own buffer first,
+ * which would only add a copy of every frame: Skiko hands over finished pixels, and on Wayland the window
+ * is itself a buffer that the compositor sees only when Swing is done painting.
+ */
+private fun JComponent.paintWithoutSwingBuffer() {
+    isDoubleBuffered = false
+    components.forEach { (it as? JComponent)?.paintWithoutSwingBuffer() }
 }
 
 private fun JFrame.applySize(size: DpSize) {
