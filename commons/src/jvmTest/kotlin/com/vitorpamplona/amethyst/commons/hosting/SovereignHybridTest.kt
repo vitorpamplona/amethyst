@@ -61,6 +61,8 @@ class SovereignHybridTest {
         /** The largest catalog page that fits the app's cap on an answer; past it, the answer is too large. */
         var catalogFits = Int.MAX_VALUE
 
+        var catalog = CATALOG
+
         private fun ok(json: String) = HostingHttpResponse(200, json)
 
         private fun gate(
@@ -104,7 +106,7 @@ class SovereignHybridTest {
                 path.startsWith("/ordering/catalog") -> {
                     val limit = Regex("limit=(\\d+)").find(path)!!.groupValues[1].toInt()
                     if (limit > catalogFits) throw ResponseTooLargeException(url)
-                    ok(CATALOG)
+                    ok(catalog)
                 }
 
                 path == "/ordering/submit" -> {
@@ -243,6 +245,22 @@ class SovereignHybridTest {
             assertTrue(starter.regions.all { it.coordinates != null }, "the places are on the map")
             // A plan without a place takes the package's default.
             assertEquals(listOf(SovereignHybridProvider.ANY_REGION), plans[1].regions.map { it.id })
+        }
+
+    @Test
+    fun theLiveCatalogListsItsOptionsPerBillingTerm() =
+        runTest {
+            // As the live catalog answered on 2026-12-25, trimmed: the package's default image is
+            // Debian, and the operating system is an option under each term's options.
+            val shc = FakeShc().apply { catalog = LIVE_CATALOG }
+            val plans = SovereignHybridProvider(shc, pollMs = 1).plans(token, 1024)
+            assertEquals(listOf("23:24:126"), plans.map { it.id })
+            val starter = plans.single()
+            assertEquals(778, starter.monthlyPriceCents)
+            assertEquals(4096, starter.memoryMb)
+            assertEquals(8, starter.diskGb)
+            assertEquals(listOf("4" to "Katy, Texas"), starter.regions.map { it.id to it.name })
+            assertTrue(starter.regions.single().coordinates != null)
         }
 
     @Test
@@ -386,6 +404,21 @@ class SovereignHybridTest {
     }
 
     companion object {
+        val LIVE_CATALOG =
+            """
+            {"items":[{"package_id":23,"name":"NVMe VPS - Starter","cpu":1,"memory_mb":4096,"disk_gb":8,"bandwidth_gb":1000,"ipv4":1,"ipv6":0,
+            "template":"debian13-cloud","image":{"name":"debian13-cloud","display_name":"Debian 13","default_user":"debian","cloudinit":true},
+            "pricing":[{"pricing_id":55,"term":1,"period":"day","price":"0.26","renew":"0.26","setup_fee":"0.00","currency":"USD"},
+            {"pricing_id":24,"term":1,"period":"month","price":"7.78","renew":"7.78","setup_fee":"0.00","currency":"USD"}],
+            "module_groups":[{"id":4,"name":"Katy, Texas"}],"default_module_group_id":4,"module_group_required":false,
+            "available_config_options":[{"pricing_id":24,"term":1,"period":"month","currency":"USD","options":[
+            {"option_id":106,"name":"ram","label":"Total RAM","type":"select","values":[{"value_id":745,"name":"4 GB (Base)","value":"4096","default":true}]},
+            {"option_id":126,"name":"template","label":"Operating System","type":"select","values":[
+            {"value_id":1189,"name":"Rocky Linux 9","value":"rocky9-cloud","default":false},
+            {"value_id":913,"name":"Ubuntu 24.04 LTS","value":"ubuntu2404-cloud","default":false}]}]}]}],
+            "pagination":{"has_more":false}}
+            """.trimIndent()
+
         /** Two packages: one listing its Operating System option, one only its default template. A 2 GB one is too small. */
         val CATALOG =
             """

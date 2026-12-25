@@ -637,7 +637,13 @@ class SovereignHybridProvider(
                     is JsonArray -> options.mapNotNull { o -> (o as? JsonObject)?.let { null to it } }
                     is JsonObject -> options.mapNotNull { (k, v) -> (v as? JsonObject)?.let { k to it } }
                     else -> emptyList()
-                }
+                } +
+                    // The live catalog lists them per billing term instead:
+                    // `available_config_options: [{pricing_id, term, period, options: [...]}]`.
+                    item
+                        .arr("available_config_options")
+                        .mapNotNull { it as? JsonObject }
+                        .flatMap { term -> term.arr("options").mapNotNull { o -> (o as? JsonObject)?.let { null to it } } }
             val template =
                 entries.firstOrNull { (_, o) ->
                     listOf("name", "key", "option_name", "label").any { k ->
