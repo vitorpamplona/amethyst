@@ -161,8 +161,9 @@ class Amethyst : Application() {
 
         // Keeps the ~650 relay/ingest worker threads a cold start spawns from starving the UI
         // thread out of its frames — worth ~45% off time-to-first-paint on a release build.
-        // Override or disable with the `amethyst_worker_nice` global setting.
-        WorkerThreadPriorityGovernor.start(this)
+        // Override or disable with the `amethyst_worker_nice` global setting. Sweeps only while an
+        // activity is started (registered with registerActivityLifecycleCallbacks below).
+        WorkerThreadPriorityGovernor.start(this, instance.foregroundTracker.isForeground, instance.applicationIOScope)
 
         // Hydrate the device-local favorite-apps list (main process only; the sandbox never reads it).
         instance.favoriteApps.init()
