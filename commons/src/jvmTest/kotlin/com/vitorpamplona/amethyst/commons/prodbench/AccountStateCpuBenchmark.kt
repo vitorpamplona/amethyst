@@ -20,10 +20,16 @@
  */
 package com.vitorpamplona.amethyst.commons.prodbench
 
+import com.vitorpamplona.amethyst.commons.actions.EmojiPackActions
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
+import com.vitorpamplona.amethyst.commons.model.NoteState
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.nip02FollowLists.Kind3FollowListState
+import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiPackState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenUsersState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSet
+import com.vitorpamplona.amethyst.commons.model.nip85TrustedAssertions.UserAssertionDecryptionCache
+import com.vitorpamplona.amethyst.commons.model.nip85TrustedAssertions.UserAssertionsState
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.OutboxRelayLoader
 import com.vitorpamplona.amethyst.commons.relays.health.RelayHealthPersistence
 import com.vitorpamplona.amethyst.commons.relays.health.RelayHealthRecord
@@ -34,6 +40,9 @@ import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
+import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
+import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
+import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.MuteTag
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.UserTag
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
@@ -44,7 +53,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -67,7 +78,10 @@ import kotlin.time.Duration.Companion.minutes
  *   relay lists arrive one by one, in [OUTBOX_COPIES] copies as the account keeps them;
  * - the hidden users ([HiddenUsersState.flow]) with a 5,000-person mute list while spam detection
  *   flags people one at a time and in one pass;
- * - [RelayHealthStore.recordIncoming] from 100 relays sending every second for ten minutes.
+ * - [RelayHealthStore.recordIncoming] from 100 relays sending every second for ten minutes;
+ * - the own emoji packs' private emojis, read again on every emission of the picker's flow;
+ * - petname-only versions of a 1,000-follow kind 3 reaching the follow flow and an outbox map on it;
+ * - the kind-3 petname index, with 200 users on screen when a new follow list arrives.
  *
  * Opt-in: it takes about a minute and only prints numbers (it asserts only that each pipeline
  * reached its expected end state, never on time).
@@ -254,6 +268,127 @@ class AccountStateCpuBenchmark {
             runCurrent()
             scope.cancel()
         }
+    }
+
+    @Test
+    fun ownEmojiPacksPerEmission() {
+        if (!enabled) return
+        val signer = NostrSignerInternal(KeyPair())
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        runBlocking {
+            val state = EmojiPackState(signer, LocalCache, scope)
+            // 10 own packs of 30 private emojis each.
+            val packs =
+                (0 until 10).map { p ->
+                    val empty = EmojiPackActions.create(signer, "Pack $p")
+                    val emojis = (0 until 30).map { EmojiUrlTag("e${p}_$it", "https://example.com/$p/$it.png") }
+                    EmojiPackActions.addEmojis(signer, empty, emojis, isPrivate = true).event!!
+                }
+            packs.forEach { LocalCache.justConsumeMyOwnEvent(it) }
+            val states = packs.map { NoteState(LocalCache.getOrCreateAddressableNote(it.address())) }.toTypedArray()
+            assertEquals(10, state.groupPacksWithPrivate(states).size)
+            assertEquals(300, state.groupPacksWithPrivate(states).sumOf { it.emojis.size })
+
+            repeat(3) { round ->
+                val emissions = 200
+                val cpu0 = processCpuMs()
+                val t0 = System.nanoTime()
+                repeat(emissions) { state.groupPacksWithPrivate(states) }
+                val t1 = System.nanoTime()
+                println(
+                    "BENCH emojiPacks round=$round ownPacks=10 privateEmojis=300 emissions=$emissions " +
+                        "totalMs=${(t1 - t0) / 1_000_000} perEmissionUs=${(t1 - t0) / 1_000 / emissions} processCpuMs=${processCpuMs() - cpu0}",
+                )
+            }
+        }
+        scope.cancel()
+    }
+
+    private fun contactList(
+        signer: NostrSignerInternal,
+        follows: List<HexKey>,
+        version: Int,
+        petnamed: Int = 0,
+    ): ContactListEvent {
+        val tags = follows.mapIndexed { i, pk -> if (i < petnamed) arrayOf("p", pk, "", "friend-$i-v$version") else arrayOf("p", pk) }.toTypedArray()
+        return ContactListEvent(randomHex(), signer.pubKey, 1_700_000_000L + version, tags, "", randomHex() + randomHex())
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun petnameOnlyFollowListVersions() {
+        if (!enabled) return
+        val keyPair = KeyPair()
+        val signer = NostrSignerInternal(keyPair)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val follows = (0 until 1_000).map { randomHex() }
+        runBlocking {
+            LocalCache.justConsumeMyOwnEvent(contactList(signer, follows, 0, petnamed = 50))
+            val kind3 = Kind3FollowListState(signer, LocalCache, scope, AccountSettings(keyPair))
+            withTimeout(1.minutes) { kind3.flow.first { it.authors.size == 1_000 } }
+            val emissions = AtomicInteger()
+            val maps = AtomicInteger()
+            scope.launch { kind3.flow.collect { emissions.incrementAndGet() } }
+            // As FollowsPerOutboxRelay and its siblings consume it.
+            scope.launch {
+                kind3.flow
+                    .transformLatest {
+                        emitAll(
+                            OutboxRelayLoader(true).toAuthorsPerRelayFlow(it.authors, LocalCache) {
+                                maps.incrementAndGet()
+                                it
+                            },
+                        )
+                    }.collect { }
+            }
+            delay(1_000)
+            val e0 = emissions.get()
+            val m0 = maps.get()
+            val cpu0 = processCpuMs()
+            // 20 renames of a contact: the follows never change.
+            for (v in 1..20) {
+                LocalCache.justConsumeMyOwnEvent(contactList(signer, follows, v, petnamed = 50))
+                delay(50)
+            }
+            delay(1_000)
+            println(
+                "BENCH kind3 follows=1000 petnameOnlyVersions=20 followFlowEmissions=${emissions.get() - e0} " +
+                    "outboxMapRebuilds=${maps.get() - m0} processCpuMs=${processCpuMs() - cpu0}",
+            )
+        }
+        scope.cancel()
+    }
+
+    @Test
+    fun petnameIndexWith200UsersOnScreen() {
+        if (!enabled) return
+        val keyPair = KeyPair()
+        val signer = NostrSignerInternal(keyPair)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val follows = (0 until 2_000).map { randomHex() }
+        runBlocking {
+            val state = UserAssertionsState(signer, LocalCache, UserAssertionDecryptionCache(signer), EmojiPackState(signer, LocalCache, scope))
+            val onScreen = follows.take(200).map { LocalCache.getOrCreateUser(it) }
+            val seen = Array(onScreen.size) { AtomicReference<String?>(null) }
+            onScreen.forEachIndexed { i, user -> scope.launch { state.followListPetnameFlow(user).collect { seen[i].set(it) } } }
+            delay(500)
+
+            repeat(5) { round ->
+                val version = round + 1
+                val cpu0 = processCpuMs()
+                val t0 = System.nanoTime()
+                LocalCache.justConsumeMyOwnEvent(contactList(signer, follows, version, petnamed = 2_000))
+                withTimeout(1.minutes) {
+                    while (seen.withIndex().any { (i, ref) -> ref.get() != "friend-$i-v$version" }) delay(1)
+                }
+                val t1 = System.nanoTime()
+                println(
+                    "BENCH petnameIndex round=$round follows=2000 onScreen=200 settledMs=${(t1 - t0) / 1_000_000} processCpuMs=${processCpuMs() - cpu0}",
+                )
+                delay(300)
+            }
+        }
+        scope.cancel()
     }
 
     companion object {
