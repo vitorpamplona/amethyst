@@ -40,7 +40,7 @@ data class CopyRefusals(
         forNow: Boolean,
     ): CopyRefusals {
         val words = tidy(message)
-        if (forNow) return if (rateLimit == words) this else copy(rateLimit = words)
+        if (forNow) return if (words.isEmpty() || rateLimit == words) this else copy(rateLimit = words)
         val known = reasons[words]
         val isKept = words.isNotEmpty() && (known != null || reasons.size < MAX_REASONS)
         return copy(count = count + 1, reasons = if (isKept) reasons + (words to (known ?: 0) + 1) else reasons)

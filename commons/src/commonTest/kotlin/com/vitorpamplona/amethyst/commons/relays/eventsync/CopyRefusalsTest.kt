@@ -62,4 +62,11 @@ class CopyRefusalsTest {
         assertTrue(CopyRefusals.tidy("x".repeat(5_000)).length < 200)
         assertEquals(0, CopyRefusals().plus("", false).reasons.size)
     }
+
+    /** The screen said "The relay says:" and nothing after it. */
+    @Test
+    fun aRefusalWithoutWordsKeepsTheOnesBefore() {
+        assertEquals(null, CopyRefusals().plus("", forNow = true).rateLimit)
+        assertEquals("rate-limited: slow", CopyRefusals().plus("rate-limited: slow", forNow = true).plus(" ", forNow = true).rateLimit)
+    }
 }
