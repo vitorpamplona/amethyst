@@ -9927,33 +9927,8 @@
     <string name="marmot_poll_label">โพล</string>
     <string name="marmot_poll_preview">โพล: %1$s</string>
     <string name="poll_unsupported">โพลนี้ใช้รูปแบบที่แอปนี้แสดงไม่ได้</string>
-    <string name="marmot_poll_not_anonymous">สมาชิกทุกคนในกลุ่มนี้เห็นคะแนนโหวตได้</string>
     <string name="poll_vote">โหวต</string>
     <string name="poll_change_vote">เปลี่ยนโหวต</string>
-    <string name="marmot_poll_create">สร้างโพล</string>
-    <string name="marmot_poll_question">ถามคำถาม</string>
-    <string name="marmot_poll_option">ตัวเลือก %1$d</string>
-    <string name="marmot_poll_add_option">เพิ่มตัวเลือก</string>
-    <string name="marmot_poll_new">โพลใหม่</string>
-    <string name="marmot_poll_options">ตัวเลือก</string>
-    <string name="marmot_poll_option_count">%1$d/%2$d</string>
-    <string name="marmot_poll_remove_option">ลบตัวเลือก</string>
-    <string name="marmot_poll_multiple_answers">หลายคำตอบ</string>
-    <string name="marmot_poll_pick_one">สมาชิกแต่ละคนเลือกได้หนึ่งคำตอบ</string>
-    <string name="marmot_poll_pick_many">สมาชิกแต่ละคนเลือกได้หลายคำตอบ</string>
-    <string name="marmot_poll_closes_at">ปิด %1$s</string>
-    <string name="marmot_poll_stays_open">เปิดรับโหวตตลอด</string>
-    <string name="marmot_poll_duplicate_option">มีสองตัวเลือกที่ข้อความเหมือนกัน</string>
-    <string name="marmot_poll_invalid_text">ข้อความนี้ยาวเกินไป หรือมีตัวอักษรที่โพลแสดงไม่ได้</string>
-    <string name="marmot_poll_has_deadline">ปิดหลังจาก</string>
-    <string name="marmot_poll_no_deadline">ไม่ปิด</string>
-    <plurals name="marmot_poll_deadline_hours">
-        <item quantity="other">%1$d ชั่วโมง</item>
-    </plurals>
-    <plurals name="marmot_poll_deadline_days">
-        <item quantity="other">%1$d วัน</item>
-    </plurals>
-    <string name="marmot_poll_invalid">ตรวจคำถามและตัวเลือก: ต้องมี 2 ถึง 10 ตัวเลือก และห้ามเว้นว่าง</string>
     <string name="marmot_emoji_upload_failed">แนบอีโมจิกำหนดเองไม่ได้ จึงส่งเป็นข้อความแทน</string>
     <string name="marmot_media_epoch_moved">กลุ่มมีการเปลี่ยนแปลงระหว่างอัปโหลดไฟล์ของคุณ จึงไม่ได้ส่งไฟล์ ส่งอีกครั้ง</string>
     <string name="chess_color_white">ขาว</string>

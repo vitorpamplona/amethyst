@@ -10361,35 +10361,8 @@
     <string name="marmot_poll_label">Δημοσκόπηση</string>
     <string name="marmot_poll_preview">Δημοσκόπηση: %1$s</string>
     <string name="poll_unsupported">Αυτή η δημοσκόπηση έχει μορφή που αυτή η εφαρμογή δεν μπορεί να εμφανίσει.</string>
-    <string name="marmot_poll_not_anonymous">Οι ψήφοι είναι ορατές σε κάθε μέλος αυτής της ομάδας.</string>
     <string name="poll_vote">Ψήφος</string>
     <string name="poll_change_vote">Αλλαγή ψήφου</string>
-    <string name="marmot_poll_create">Δημιουργία δημοσκόπησης</string>
-    <string name="marmot_poll_question">Κάντε μια ερώτηση</string>
-    <string name="marmot_poll_option">Επιλογή %1$d</string>
-    <string name="marmot_poll_add_option">Προσθήκη επιλογής</string>
-    <string name="marmot_poll_new">Νέα δημοσκόπηση</string>
-    <string name="marmot_poll_options">Επιλογές</string>
-    <string name="marmot_poll_option_count">%1$d/%2$d</string>
-    <string name="marmot_poll_remove_option">Αφαίρεση επιλογής</string>
-    <string name="marmot_poll_multiple_answers">Πολλαπλές απαντήσεις</string>
-    <string name="marmot_poll_pick_one">Κάθε μέλος επιλέγει μία απάντηση</string>
-    <string name="marmot_poll_pick_many">Κάθε μέλος μπορεί να επιλέξει πολλές</string>
-    <string name="marmot_poll_closes_at">Κλείνει %1$s</string>
-    <string name="marmot_poll_stays_open">Παραμένει ανοιχτή για ψήφους</string>
-    <string name="marmot_poll_duplicate_option">Δύο επιλογές λένε το ίδιο πράγμα.</string>
-    <string name="marmot_poll_invalid_text">Αυτό το κείμενο είναι πολύ μεγάλο ή έχει χαρακτήρες που δεν μπορεί να εμφανίσει μια δημοσκόπηση.</string>
-    <string name="marmot_poll_has_deadline">Κλείσιμο μετά από</string>
-    <string name="marmot_poll_no_deadline">Ποτέ</string>
-    <plurals name="marmot_poll_deadline_hours">
-        <item quantity="one">%1$d ώρα</item>
-        <item quantity="other">%1$d ώρες</item>
-    </plurals>
-    <plurals name="marmot_poll_deadline_days">
-        <item quantity="one">%1$d ημέρα</item>
-        <item quantity="other">%1$d ημέρες</item>
-    </plurals>
-    <string name="marmot_poll_invalid">Ελέγξτε την ερώτηση και τις επιλογές: 2 έως 10 επιλογές, χωρίς κενό κείμενο.</string>
     <string name="marmot_emoji_upload_failed">Δεν ήταν δυνατή η επισύναψη του προσαρμοσμένου emoji· στάλθηκε ως κείμενο.</string>
     <string name="marmot_media_epoch_moved">Η ομάδα άλλαξε όσο ανέβαινε το αρχείο σας, οπότε δεν στάλθηκε. Στείλτε το ξανά.</string>
     <string name="chess_color_white">Λευκά</string>

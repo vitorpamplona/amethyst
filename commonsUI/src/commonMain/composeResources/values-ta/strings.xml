@@ -10361,35 +10361,8 @@
     <string name="marmot_poll_label">வாக்கெடுப்பு</string>
     <string name="marmot_poll_preview">வாக்கெடுப்பு: %1$s</string>
     <string name="poll_unsupported">இந்த வாக்கெடுப்பின் வடிவத்தை இந்தச் செயலியால் காட்ட முடியாது.</string>
-    <string name="marmot_poll_not_anonymous">இந்தக் குழுவின் ஒவ்வோர் உறுப்பினருக்கும் வாக்குகள் தெரியும்.</string>
     <string name="poll_vote">வாக்களி</string>
     <string name="poll_change_vote">வாக்கை மாற்று</string>
-    <string name="marmot_poll_create">வாக்கெடுப்பை உருவாக்கு</string>
-    <string name="marmot_poll_question">கேள்வி கேளுங்கள்</string>
-    <string name="marmot_poll_option">விருப்பம் %1$d</string>
-    <string name="marmot_poll_add_option">விருப்பத்தைச் சேர்</string>
-    <string name="marmot_poll_new">புதிய வாக்கெடுப்பு</string>
-    <string name="marmot_poll_options">விருப்பங்கள்</string>
-    <string name="marmot_poll_option_count">%1$d/%2$d</string>
-    <string name="marmot_poll_remove_option">விருப்பத்தை அகற்று</string>
-    <string name="marmot_poll_multiple_answers">பல பதில்கள்</string>
-    <string name="marmot_poll_pick_one">ஒவ்வோர் உறுப்பினரும் ஒரு பதிலைத் தேர்ந்தெடுப்பார்</string>
-    <string name="marmot_poll_pick_many">ஒவ்வோர் உறுப்பினரும் பலவற்றைத் தேர்ந்தெடுக்கலாம்</string>
-    <string name="marmot_poll_closes_at">%1$s முடியும்</string>
-    <string name="marmot_poll_stays_open">வாக்களிக்கத் திறந்தே இருக்கும்</string>
-    <string name="marmot_poll_duplicate_option">இரண்டு விருப்பங்கள் ஒரே மாதிரி உள்ளன.</string>
-    <string name="marmot_poll_invalid_text">இந்த உரை மிக நீளமானது, அல்லது வாக்கெடுப்பில் காட்ட முடியாத எழுத்துகள் உள்ளன.</string>
-    <string name="marmot_poll_has_deadline">இதன் பிறகு முடி</string>
-    <string name="marmot_poll_no_deadline">ஒருபோதும் இல்லை</string>
-    <plurals name="marmot_poll_deadline_hours">
-        <item quantity="one">%1$d மணிநேரம்</item>
-        <item quantity="other">%1$d மணிநேரம்</item>
-    </plurals>
-    <plurals name="marmot_poll_deadline_days">
-        <item quantity="one">%1$d நாள்</item>
-        <item quantity="other">%1$d நாட்கள்</item>
-    </plurals>
-    <string name="marmot_poll_invalid">கேள்வியையும் விருப்பங்களையும் சரிபார்க்கவும்: 2 முதல் 10 விருப்பங்கள், காலி உரை இருக்கக்கூடாது.</string>
     <string name="marmot_emoji_upload_failed">தனிப்பயன் ஈமோஜியை இணைக்க முடியவில்லை, அதற்குப் பதிலாக உரையாக அனுப்பப்பட்டது.</string>
     <string name="marmot_media_epoch_moved">உங்கள் கோப்பு பதிவேறும்போது குழு மாறியதால், அது அனுப்பப்படவில்லை. மீண்டும் அனுப்பவும்.</string>
     <string name="chess_color_white">வெள்ளை</string>

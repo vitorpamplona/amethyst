@@ -10361,35 +10361,8 @@
     <string name="marmot_poll_label">Voĉdono</string>
     <string name="marmot_poll_preview">Voĉdono: %1$s</string>
     <string name="poll_unsupported">Ĉi tiu voĉdono uzas formaton, kiun ĉi tiu aplikaĵo ne povas montri.</string>
-    <string name="marmot_poll_not_anonymous">Voĉoj estas videblaj al ĉiu ano de ĉi tiu grupo.</string>
     <string name="poll_vote">Voĉdoni</string>
     <string name="poll_change_vote">Ŝanĝi voĉon</string>
-    <string name="marmot_poll_create">Krei voĉdonon</string>
-    <string name="marmot_poll_question">Starigu demandon</string>
-    <string name="marmot_poll_option">Opcio %1$d</string>
-    <string name="marmot_poll_add_option">Aldoni opcion</string>
-    <string name="marmot_poll_new">Nova voĉdono</string>
-    <string name="marmot_poll_options">Opcioj</string>
-    <string name="marmot_poll_option_count">%1$d/%2$d</string>
-    <string name="marmot_poll_remove_option">Forigi opcion</string>
-    <string name="marmot_poll_multiple_answers">Pluraj respondoj</string>
-    <string name="marmot_poll_pick_one">Ĉiu ano elektas unu respondon</string>
-    <string name="marmot_poll_pick_many">Ĉiu ano povas elekti plurajn</string>
-    <string name="marmot_poll_closes_at">Fermiĝos %1$s</string>
-    <string name="marmot_poll_stays_open">Restas malfermita por voĉoj</string>
-    <string name="marmot_poll_duplicate_option">Du opcioj diras la samon.</string>
-    <string name="marmot_poll_invalid_text">Ĉi tiu teksto estas tro longa, aŭ havas signojn, kiujn voĉdono ne povas montri.</string>
-    <string name="marmot_poll_has_deadline">Fermi post</string>
-    <string name="marmot_poll_no_deadline">Neniam</string>
-    <plurals name="marmot_poll_deadline_hours">
-        <item quantity="one">%1$d horo</item>
-        <item quantity="other">%1$d horoj</item>
-    </plurals>
-    <plurals name="marmot_poll_deadline_days">
-        <item quantity="one">%1$d tago</item>
-        <item quantity="other">%1$d tagoj</item>
-    </plurals>
-    <string name="marmot_poll_invalid">Kontrolu la demandon kaj la opciojn: 2 ĝis 10 opcioj, neniu malplena teksto.</string>
     <string name="marmot_emoji_upload_failed">Ne eblis alligi la propran emoĝion, sendita kiel teksto anstataŭe.</string>
     <string name="marmot_media_epoch_moved">La grupo ŝanĝiĝis, dum via dosiero estis alŝutata, do ĝi ne estis sendita. Sendu ĝin denove.</string>
     <string name="chess_color_white">Blanko</string>

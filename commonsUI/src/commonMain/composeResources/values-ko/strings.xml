@@ -9927,33 +9927,8 @@
     <string name="marmot_poll_label">투표</string>
     <string name="marmot_poll_preview">투표: %1$s</string>
     <string name="poll_unsupported">이 앱이 표시할 수 없는 형식의 투표입니다.</string>
-    <string name="marmot_poll_not_anonymous">이 그룹의 모든 멤버가 투표 내용을 볼 수 있습니다.</string>
     <string name="poll_vote">투표하기</string>
     <string name="poll_change_vote">투표 변경</string>
-    <string name="marmot_poll_create">투표 만들기</string>
-    <string name="marmot_poll_question">질문을 입력하세요</string>
-    <string name="marmot_poll_option">선택지 %1$d</string>
-    <string name="marmot_poll_add_option">선택지 추가</string>
-    <string name="marmot_poll_new">새 투표</string>
-    <string name="marmot_poll_options">선택지</string>
-    <string name="marmot_poll_option_count">%1$d/%2$d</string>
-    <string name="marmot_poll_remove_option">선택지 제거</string>
-    <string name="marmot_poll_multiple_answers">복수 선택</string>
-    <string name="marmot_poll_pick_one">멤버마다 답변 하나를 선택합니다</string>
-    <string name="marmot_poll_pick_many">멤버마다 여러 개를 선택할 수 있습니다</string>
-    <string name="marmot_poll_closes_at">%1$s 마감</string>
-    <string name="marmot_poll_stays_open">계속 투표를 받습니다</string>
-    <string name="marmot_poll_duplicate_option">같은 내용의 선택지가 두 개 있습니다.</string>
-    <string name="marmot_poll_invalid_text">텍스트가 너무 길거나 투표에 표시할 수 없는 문자가 있습니다.</string>
-    <string name="marmot_poll_has_deadline">마감 시점</string>
-    <string name="marmot_poll_no_deadline">마감 없음</string>
-    <plurals name="marmot_poll_deadline_hours">
-        <item quantity="other">%1$d시간</item>
-    </plurals>
-    <plurals name="marmot_poll_deadline_days">
-        <item quantity="other">%1$d일</item>
-    </plurals>
-    <string name="marmot_poll_invalid">질문과 선택지를 확인하세요. 선택지는 2~10개여야 하며 비어 있으면 안 됩니다.</string>
     <string name="marmot_emoji_upload_failed">맞춤 이모지를 첨부할 수 없어 텍스트로 보냈습니다.</string>
     <string name="marmot_media_epoch_moved">파일을 업로드하는 동안 그룹이 변경되어 보내지 못했습니다. 다시 보내세요.</string>
     <string name="chess_color_white">백</string>

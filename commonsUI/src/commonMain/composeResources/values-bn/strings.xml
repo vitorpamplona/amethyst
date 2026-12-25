@@ -10361,35 +10361,8 @@
     <string name="marmot_poll_label">পোল</string>
     <string name="marmot_poll_preview">পোল: %1$s</string>
     <string name="poll_unsupported">এই পোল এমন একটি ফরম্যাট ব্যবহার করে যা এই অ্যাপ দেখাতে পারে না।</string>
-    <string name="marmot_poll_not_anonymous">এই গ্রুপের প্রতিটি সদস্য ভোট দেখতে পান।</string>
     <string name="poll_vote">ভোট দিন</string>
     <string name="poll_change_vote">ভোট বদলান</string>
-    <string name="marmot_poll_create">পোল তৈরি করুন</string>
-    <string name="marmot_poll_question">একটি প্রশ্ন করুন</string>
-    <string name="marmot_poll_option">বিকল্প %1$d</string>
-    <string name="marmot_poll_add_option">বিকল্প যোগ করুন</string>
-    <string name="marmot_poll_new">নতুন পোল</string>
-    <string name="marmot_poll_options">বিকল্প</string>
-    <string name="marmot_poll_option_count">%1$d/%2$d</string>
-    <string name="marmot_poll_remove_option">বিকল্প সরান</string>
-    <string name="marmot_poll_multiple_answers">একাধিক উত্তর</string>
-    <string name="marmot_poll_pick_one">প্রত্যেক সদস্য একটি উত্তর বেছে নেন</string>
-    <string name="marmot_poll_pick_many">প্রত্যেক সদস্য একাধিক বেছে নিতে পারেন</string>
-    <string name="marmot_poll_closes_at">%1$s বন্ধ হবে</string>
-    <string name="marmot_poll_stays_open">ভোটের জন্য খোলা থাকবে</string>
-    <string name="marmot_poll_duplicate_option">দুটি বিকল্প একই কথা বলছে।</string>
-    <string name="marmot_poll_invalid_text">এই লেখা খুব লম্বা, অথবা এতে এমন অক্ষর আছে যা পোল দেখাতে পারে না।</string>
-    <string name="marmot_poll_has_deadline">যত সময় পর বন্ধ হবে</string>
-    <string name="marmot_poll_no_deadline">কখনো না</string>
-    <plurals name="marmot_poll_deadline_hours">
-        <item quantity="one">%1$d ঘণ্টা</item>
-        <item quantity="other">%1$d ঘণ্টা</item>
-    </plurals>
-    <plurals name="marmot_poll_deadline_days">
-        <item quantity="one">%1$d দিন</item>
-        <item quantity="other">%1$d দিন</item>
-    </plurals>
-    <string name="marmot_poll_invalid">প্রশ্ন ও বিকল্পগুলো দেখে নিন: 2 থেকে 10টি বিকল্প, কোনো খালি লেখা নয়।</string>
     <string name="marmot_emoji_upload_failed">কাস্টম ইমোজি সংযুক্ত করা যায়নি, তাই টেক্সট হিসেবে পাঠানো হয়েছে।</string>
     <string name="marmot_media_epoch_moved">আপনার ফাইল আপলোডের সময় গ্রুপ বদলে গেছে, তাই এটি পাঠানো হয়নি। আবার পাঠান।</string>
     <string name="chess_color_white">সাদা</string>

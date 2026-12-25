@@ -51,7 +51,7 @@ import com.vitorpamplona.amethyst.commons.nip30CustomEmojis.ui.ShowEmojiSuggesti
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cordn_calendar_new_event
 import com.vitorpamplona.amethyst.commons.resources.cordn_composer_hint
-import com.vitorpamplona.amethyst.commons.resources.marmot_poll_create
+import com.vitorpamplona.amethyst.commons.resources.group_poll_create
 import com.vitorpamplona.amethyst.commons.service.uploads.MediaUri
 import com.vitorpamplona.amethyst.commons.ui.actions.UrlUserTagOutputTransformation
 import com.vitorpamplona.amethyst.commons.ui.actions.rememberUrlUserTagOutputTransformation
@@ -274,7 +274,7 @@ fun CordnComposer(
                     IconButton(onClick = onCreatePoll) {
                         Icon(
                             symbol = MaterialSymbols.Poll,
-                            contentDescription = stringRes(Res.string.marmot_poll_create),
+                            contentDescription = stringRes(Res.string.group_poll_create),
                             modifier = Modifier.height(22.dp),
                             tint = MaterialTheme.colorScheme.placeholderText,
                         )

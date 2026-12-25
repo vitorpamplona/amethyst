@@ -10361,35 +10361,8 @@
     <string name="marmot_poll_label">نظرسنجی</string>
     <string name="marmot_poll_preview">نظرسنجی: %1$s</string>
     <string name="poll_unsupported">این نظرسنجی از قالبی استفاده می\u200Cکند که این برنامه نمی\u200Cتواند نشان دهد.</string>
-    <string name="marmot_poll_not_anonymous">رأی\u200Cها برای همهٔ اعضای این گروه نمایان است.</string>
     <string name="poll_vote">رأی دادن</string>
     <string name="poll_change_vote">تغییر رأی</string>
-    <string name="marmot_poll_create">ساخت نظرسنجی</string>
-    <string name="marmot_poll_question">پرسشی مطرح کنید</string>
-    <string name="marmot_poll_option">گزینهٔ %1$d</string>
-    <string name="marmot_poll_add_option">افزودن گزینه</string>
-    <string name="marmot_poll_new">نظرسنجی جدید</string>
-    <string name="marmot_poll_options">گزینه\u200Cها</string>
-    <string name="marmot_poll_option_count">%1$d/%2$d</string>
-    <string name="marmot_poll_remove_option">حذف گزینه</string>
-    <string name="marmot_poll_multiple_answers">چند پاسخ</string>
-    <string name="marmot_poll_pick_one">هر عضو یک پاسخ انتخاب می\u200Cکند</string>
-    <string name="marmot_poll_pick_many">هر عضو می\u200Cتواند چند پاسخ انتخاب کند</string>
-    <string name="marmot_poll_closes_at">%1$s بسته می\u200Cشود</string>
-    <string name="marmot_poll_stays_open">برای رأی باز می\u200Cماند</string>
-    <string name="marmot_poll_duplicate_option">دو گزینه یک چیز می\u200Cگویند.</string>
-    <string name="marmot_poll_invalid_text">این متن بیش از حد طولانی است یا نویسه\u200Cهایی دارد که نظرسنجی نمی\u200Cتواند نشان دهد.</string>
-    <string name="marmot_poll_has_deadline">بستن پس از</string>
-    <string name="marmot_poll_no_deadline">هرگز</string>
-    <plurals name="marmot_poll_deadline_hours">
-        <item quantity="one">%1$d ساعت</item>
-        <item quantity="other">%1$d ساعت</item>
-    </plurals>
-    <plurals name="marmot_poll_deadline_days">
-        <item quantity="one">%1$d روز</item>
-        <item quantity="other">%1$d روز</item>
-    </plurals>
-    <string name="marmot_poll_invalid">پرسش و گزینه\u200Cها را بررسی کنید: 2 تا 10 گزینه، بدون متن خالی.</string>
     <string name="marmot_emoji_upload_failed">پیوست ایموجی سفارشی ممکن نشد، به\u200Cجای آن متن فرستاده شد.</string>
     <string name="marmot_media_epoch_moved">گروه هنگام بارگذاری فایل شما تغییر کرد، پس فرستاده نشد. دوباره بفرستید.</string>
     <string name="chess_color_white">سفید</string>

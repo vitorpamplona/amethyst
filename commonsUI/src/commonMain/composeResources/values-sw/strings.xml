@@ -10361,35 +10361,8 @@
     <string name="marmot_poll_label">Kura</string>
     <string name="marmot_poll_preview">Kura: %1$s</string>
     <string name="poll_unsupported">Kura hii inatumia muundo ambao programu hii haiwezi kuonyesha.</string>
-    <string name="marmot_poll_not_anonymous">Kura zinaonekana kwa kila mwanachama wa kikundi hiki.</string>
     <string name="poll_vote">Piga kura</string>
     <string name="poll_change_vote">Badilisha kura</string>
-    <string name="marmot_poll_create">Unda kura</string>
-    <string name="marmot_poll_question">Uliza swali</string>
-    <string name="marmot_poll_option">Chaguo %1$d</string>
-    <string name="marmot_poll_add_option">Ongeza chaguo</string>
-    <string name="marmot_poll_new">Kura mpya</string>
-    <string name="marmot_poll_options">Chaguo</string>
-    <string name="marmot_poll_option_count">%1$d/%2$d</string>
-    <string name="marmot_poll_remove_option">Ondoa chaguo</string>
-    <string name="marmot_poll_multiple_answers">Majibu mengi</string>
-    <string name="marmot_poll_pick_one">Kila mwanachama huchagua jibu moja</string>
-    <string name="marmot_poll_pick_many">Kila mwanachama anaweza kuchagua kadhaa</string>
-    <string name="marmot_poll_closes_at">Itafungwa %1$s</string>
-    <string name="marmot_poll_stays_open">Inabaki wazi kwa kura</string>
-    <string name="marmot_poll_duplicate_option">Chaguo mbili zinasema kitu kilekile.</string>
-    <string name="marmot_poll_invalid_text">Maandishi haya ni marefu mno, au yana herufi ambazo kura haiwezi kuonyesha.</string>
-    <string name="marmot_poll_has_deadline">Funga baada ya</string>
-    <string name="marmot_poll_no_deadline">Kamwe</string>
-    <plurals name="marmot_poll_deadline_hours">
-        <item quantity="one">saa %1$d</item>
-        <item quantity="other">saa %1$d</item>
-    </plurals>
-    <plurals name="marmot_poll_deadline_days">
-        <item quantity="one">siku %1$d</item>
-        <item quantity="other">siku %1$d</item>
-    </plurals>
-    <string name="marmot_poll_invalid">Angalia swali na chaguo: chaguo 2 hadi 10, bila maandishi matupu.</string>
     <string name="marmot_emoji_upload_failed">Haikuweza kuambatisha emoji maalum, imetumwa kama maandishi badala yake.</string>
     <string name="marmot_media_epoch_moved">Kikundi kilibadilika wakati faili yako ikipakiwa, kwa hivyo haikutumwa. Itume tena.</string>
     <string name="chess_color_white">Nyeupe</string>

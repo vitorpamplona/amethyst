@@ -59,6 +59,7 @@ import com.vitorpamplona.amethyst.commons.nip30CustomEmojis.ui.ShowEmojiSuggesti
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.chat_composer_hint
+import com.vitorpamplona.amethyst.commons.resources.group_poll_create
 import com.vitorpamplona.amethyst.commons.resources.marmot_awaiting_reinvite
 import com.vitorpamplona.amethyst.commons.resources.marmot_group_composer_disbanding
 import com.vitorpamplona.amethyst.commons.resources.marmot_group_composer_leaving
@@ -70,7 +71,6 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_out_of_sync_body
 import com.vitorpamplona.amethyst.commons.resources.marmot_out_of_sync_confirm_body
 import com.vitorpamplona.amethyst.commons.resources.marmot_out_of_sync_confirm_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_out_of_sync_reset
-import com.vitorpamplona.amethyst.commons.resources.marmot_poll_create
 import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.ui.actions.rememberUrlUserTagOutputTransformation
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.SelectFromGallery
@@ -378,7 +378,7 @@ private fun MarmotGalleryLeadingIcon(
         IconButton(onClick = onCreatePoll) {
             Icon(
                 symbol = MaterialSymbols.Poll,
-                contentDescription = stringRes(Res.string.marmot_poll_create),
+                contentDescription = stringRes(Res.string.group_poll_create),
                 modifier = Modifier.height(22.dp),
                 tint = MaterialTheme.colorScheme.placeholderText,
             )

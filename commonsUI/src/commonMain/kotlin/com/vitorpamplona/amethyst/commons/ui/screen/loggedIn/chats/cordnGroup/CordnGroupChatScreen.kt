@@ -120,6 +120,8 @@ import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.NonClickableUserPictures
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
+import com.vitorpamplona.amethyst.commons.ui.note.creators.polls.CreatePollSheet
+import com.vitorpamplona.amethyst.commons.ui.note.creators.polls.PollRules
 import com.vitorpamplona.amethyst.commons.ui.note.platform.RenderAudioPlayer
 import com.vitorpamplona.amethyst.commons.ui.note.platform.ZoomableContentView
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
@@ -136,8 +138,6 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.cordnGroup.sa
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.ChatFeedDayIndicator
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.LocalChatDayShownByFeed
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.observeUserNameByHex
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.marmotGroup.send.CreatePollSheet
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.marmotGroup.send.PollRules
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.utils.ChatFileUploadDialog
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.utils.ChatFileUploadState
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -1555,6 +1555,8 @@ private val CordnPollRules =
     PollRules(
         minOptions = CordnPolls.MIN_OPTIONS,
         maxOptions = CordnPolls.MAX_OPTIONS,
+        // cordn sets no cap; 30 days is what the sheet offered before it was shared.
+        longestDeadline = 30 * 24 * 3_600L,
         isValidQuestion = CordnPolls::isValidQuestion,
         isValidOption = CordnPolls::isValidOption,
     )

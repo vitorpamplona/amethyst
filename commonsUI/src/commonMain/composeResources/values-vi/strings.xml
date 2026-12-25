@@ -10283,35 +10283,8 @@
     <string name="marmot_poll_label">Bình chọn</string>
     <string name="marmot_poll_preview">Bình chọn: %1$s</string>
     <string name="poll_unsupported">Bình chọn này dùng định dạng ứng dụng không hiển thị được.</string>
-    <string name="marmot_poll_not_anonymous">Mọi thành viên của nhóm này đều thấy các phiếu.</string>
     <string name="poll_vote">Bỏ phiếu</string>
     <string name="poll_change_vote">Đổi phiếu</string>
-    <string name="marmot_poll_create">Tạo bình chọn</string>
-    <string name="marmot_poll_question">Đặt câu hỏi</string>
-    <string name="marmot_poll_option">Lựa chọn %1$d</string>
-    <string name="marmot_poll_add_option">Thêm lựa chọn</string>
-    <string name="marmot_poll_new">Bình chọn mới</string>
-    <string name="marmot_poll_options">Lựa chọn</string>
-    <string name="marmot_poll_option_count">%1$d/%2$d</string>
-    <string name="marmot_poll_remove_option">Xóa lựa chọn</string>
-    <string name="marmot_poll_multiple_answers">Nhiều đáp án</string>
-    <string name="marmot_poll_pick_one">Mỗi thành viên chọn một đáp án</string>
-    <string name="marmot_poll_pick_many">Mỗi thành viên có thể chọn nhiều đáp án</string>
-    <string name="marmot_poll_closes_at">Đóng %1$s</string>
-    <string name="marmot_poll_stays_open">Luôn mở để bỏ phiếu</string>
-    <string name="marmot_poll_duplicate_option">Hai lựa chọn có nội dung giống nhau.</string>
-    <string name="marmot_poll_invalid_text">Nội dung này quá dài, hoặc có ký tự mà bình chọn không hiển thị được.</string>
-    <string name="marmot_poll_has_deadline">Đóng sau</string>
-    <string name="marmot_poll_no_deadline">Không bao giờ</string>
-    <plurals name="marmot_poll_deadline_hours">
-        <item quantity="one">%1$d giờ</item>
-        <item quantity="other">%1$d giờ</item>
-    </plurals>
-    <plurals name="marmot_poll_deadline_days">
-        <item quantity="one">%1$d ngày</item>
-        <item quantity="other">%1$d ngày</item>
-    </plurals>
-    <string name="marmot_poll_invalid">Hãy kiểm tra câu hỏi và các lựa chọn: từ 2 đến 10 lựa chọn, không để trống.</string>
     <string name="marmot_emoji_upload_failed">Không thể đính kèm emoji tùy chỉnh, đã gửi dưới dạng văn bản.</string>
     <string name="marmot_media_epoch_moved">Nhóm đã thay đổi trong khi tệp của bạn đang tải lên nên tệp chưa được gửi. Hãy gửi lại.</string>
     <string name="chess_color_white">Trắng</string>

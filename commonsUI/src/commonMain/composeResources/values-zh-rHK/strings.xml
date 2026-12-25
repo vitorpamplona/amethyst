@@ -9888,33 +9888,8 @@
     <string name="marmot_poll_label">投票</string>
     <string name="marmot_poll_preview">投票：%1$s</string>
     <string name="poll_unsupported">此投票使用了本應用程式無法顯示的格式。</string>
-    <string name="marmot_poll_not_anonymous">投票對此群組的每位成員可見。</string>
     <string name="poll_vote">投票</string>
     <string name="poll_change_vote">更改投票</string>
-    <string name="marmot_poll_create">建立投票</string>
-    <string name="marmot_poll_question">提出問題</string>
-    <string name="marmot_poll_option">選項 %1$d</string>
-    <string name="marmot_poll_add_option">新增選項</string>
-    <string name="marmot_poll_new">新投票</string>
-    <string name="marmot_poll_options">選項</string>
-    <string name="marmot_poll_option_count">%1$d/%2$d</string>
-    <string name="marmot_poll_remove_option">移除選項</string>
-    <string name="marmot_poll_multiple_answers">多選</string>
-    <string name="marmot_poll_pick_one">每位成員選擇一個答案</string>
-    <string name="marmot_poll_pick_many">每位成員可以選擇多個</string>
-    <string name="marmot_poll_closes_at">截止於 %1$s</string>
-    <string name="marmot_poll_stays_open">一直開放投票</string>
-    <string name="marmot_poll_duplicate_option">有兩個選項內容相同。</string>
-    <string name="marmot_poll_invalid_text">此文字過長，或包含投票無法顯示的字元。</string>
-    <string name="marmot_poll_has_deadline">截止時間</string>
-    <string name="marmot_poll_no_deadline">永不</string>
-    <plurals name="marmot_poll_deadline_hours">
-        <item quantity="other">%1$d 小時</item>
-    </plurals>
-    <plurals name="marmot_poll_deadline_days">
-        <item quantity="other">%1$d 天</item>
-    </plurals>
-    <string name="marmot_poll_invalid">請檢查問題和選項：需有 2 至 10 個選項，且文字不可留空。</string>
     <string name="marmot_emoji_upload_failed">無法附加自訂 emoji，已改為以文字傳送。</string>
     <string name="marmot_media_epoch_moved">檔案上載期間群組有所變更，因此未有傳送。請重新傳送。</string>
     <string name="chess_color_white">白方</string>

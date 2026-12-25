@@ -10792,37 +10792,8 @@
     <string name="marmot_poll_label">Aptauja</string>
     <string name="marmot_poll_preview">Aptauja: %1$s</string>
     <string name="poll_unsupported">Šī aptauja izmanto formātu, ko šī lietotne nevar parādīt.</string>
-    <string name="marmot_poll_not_anonymous">Balsis redz visi šīs grupas dalībnieki.</string>
     <string name="poll_vote">Balsot</string>
     <string name="poll_change_vote">Mainīt balsi</string>
-    <string name="marmot_poll_create">Izveidot aptauju</string>
-    <string name="marmot_poll_question">Uzdodiet jautājumu</string>
-    <string name="marmot_poll_option">%1$d. iespēja</string>
-    <string name="marmot_poll_add_option">Pievienot iespēju</string>
-    <string name="marmot_poll_new">Jauna aptauja</string>
-    <string name="marmot_poll_options">Iespējas</string>
-    <string name="marmot_poll_option_count">%1$d/%2$d</string>
-    <string name="marmot_poll_remove_option">Noņemt iespēju</string>
-    <string name="marmot_poll_multiple_answers">Vairākas atbildes</string>
-    <string name="marmot_poll_pick_one">Katrs dalībnieks izvēlas vienu atbildi</string>
-    <string name="marmot_poll_pick_many">Katrs dalībnieks var izvēlēties vairākas</string>
-    <string name="marmot_poll_closes_at">Slēgs %1$s</string>
-    <string name="marmot_poll_stays_open">Paliek atvērta balsošanai</string>
-    <string name="marmot_poll_duplicate_option">Divas iespējas ir vienādas.</string>
-    <string name="marmot_poll_invalid_text">Šis teksts ir pārāk garš vai satur rakstzīmes, ko aptauja nevar parādīt.</string>
-    <string name="marmot_poll_has_deadline">Slēgt pēc</string>
-    <string name="marmot_poll_no_deadline">Nekad</string>
-    <plurals name="marmot_poll_deadline_hours">
-        <item quantity="zero">%1$d stundām</item>
-        <item quantity="one">%1$d stundas</item>
-        <item quantity="other">%1$d stundām</item>
-    </plurals>
-    <plurals name="marmot_poll_deadline_days">
-        <item quantity="zero">%1$d dienām</item>
-        <item quantity="one">%1$d dienas</item>
-        <item quantity="other">%1$d dienām</item>
-    </plurals>
-    <string name="marmot_poll_invalid">Pārbaudiet jautājumu un iespējas: 2 līdz 10 iespējas, bez tukša teksta.</string>
     <string name="marmot_emoji_upload_failed">Neizdevās pievienot pielāgoto emocijzīmi, tā nosūtīta kā teksts.</string>
     <string name="marmot_media_epoch_moved">Kamēr fails tika augšupielādēts, grupa mainījās, tāpēc tas netika nosūtīts. Nosūtiet to vēlreiz.</string>
     <string name="chess_color_white">Baltie</string>
