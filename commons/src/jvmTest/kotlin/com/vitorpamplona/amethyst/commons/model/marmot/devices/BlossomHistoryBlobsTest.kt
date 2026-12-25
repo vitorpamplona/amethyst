@@ -38,6 +38,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.Base64
@@ -45,7 +46,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
 class BlossomHistoryBlobsTest {
-    private val server = ServerSocket(0)
+    private val server = ServerSocket(0, 50, InetAddress.getLoopbackAddress())
     private val accepted = ArrayList<Socket>()
     private val client = OkHttpClient.Builder().readTimeout(30, TimeUnit.SECONDS).build()
     private val account = NostrSignerInternal(KeyPair())
