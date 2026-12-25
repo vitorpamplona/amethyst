@@ -125,7 +125,6 @@
     <string name="clink_offer_label">CLINK piedāvājums (noffer)</string>
     <string name="clink_budget_set">Budžets</string>
     <string name="clink_budget_title">Tēriņu budžets</string>
-    <string name="clink_budget_amount_sats">Summa (sats)</string>
     <string name="clink_budget_request">Pieprasīt</string>
     <string name="clink_budget_approved">Budžets apstiprināts</string>
     <string name="clink_debit_pay_only">Tikai maksāt</string>
@@ -180,19 +179,14 @@
     <string name="channel_name">Kanāla nosaukums</string>
     <string name="my_awesome_group">Mana lieliskā grupa</string>
     <string name="picture_url">Attēla URL</string>
-    <string name="optional_picture_url">Attēla URL (neobligāts)</string>
     <string name="about_us">Par mums.. </string>
     <string name="search_and_add_a_user">Meklēt un pievienot lietotāju</string>
     <string name="add_a_relay">Pievienot relay</string>
-    <string name="my_name">Mans @birkas vārds</string>
     <string name="display_name">Attēlojamais vārds</string>
-    <string name="my_display_name">Mans attēlojamais vārds</string>
     <string name="welcome">Laipni lūgts, Ostrich!</string>
     <string name="username">Lietotājvārds</string>
     <string name="about_me">Par mani</string>
     <string name="avatar_url">Avatara URL</string>
-    <string name="banner_url">Reklāmkaroga URL</string>
-    <string name="website_url">Vietnes URL</string>
     <string name="pronouns">Vietniekvārdi</string>
     <string name="stale_relay_hint_label">Avota relay var būt novecojuši</string>
     <string name="stale_relay_hint_icon_description">Novecojuša relay brīdinājums</string>
@@ -354,7 +348,6 @@
     <string name="new_community_relay_marker_requests">Pieprasījumi</string>
     <string name="new_community_relay_marker_approvals">Apstiprinājumi</string>
     <string name="new_community_rules_hint">Publicē mašīnlasāmu noteikumu dokumentu (NIP-9B) kopā ar kopienu. Klienti, kas to atbalsta, bloķē ziņas, kas neatbilst noteikumiem, pirms nosūtīšanas.</string>
-    <string name="new_community_rules_kinds_hint">Pieskarieties, lai atļautu veidu. Ilgi nospiediet veidu, lai iestatītu notikuma izmēra vai dienas ziņu ierobežojumus.</string>
     <string name="new_community_rules_kind_custom_label">Pielāgots veids</string>
     <string name="new_community_rules_kind_add">Pievienot veidu</string>
     <string name="new_community_rules_limits_title">Ierobežojumi veidam %1$d</string>
@@ -374,13 +367,11 @@
     <string name="reject_badge">Noraidīt</string>
     <string name="unaccept_badge">Noņemt no profila</string>
     <string name="badge_name_label">Nosaukums</string>
-    <string name="badge_name_placeholder">Cilvēkiem lasāms žetona nosaukums</string>
     <string name="badge_description_label">Apraksts</string>
     <string name="badge_description_placeholder">Kāpēc tiek piešķirts šis žetons?</string>
     <string name="badge_upload_image_cta">Augšupielādēt attēlu</string>
     <string name="badge_upload_image_hint">Izvēlieties kvadrātveida attēlu, kas būs jūsu žetona seja.</string>
     <string name="award_badge_loading">Ielādē žetonu…</string>
-    <string name="award_badge_search_label">Meklēt lietotājus</string>
     <string name="award_badge_search_placeholder">Vārds, npub vai NIP-05</string>
     <string name="award_badge_remove_recipient">Noņemt</string>
     <string name="badge_untitled">Nosaukums nav norādīts</string>
@@ -392,7 +383,6 @@
     <string name="profile_apps_header_empty">Lietotnes</string>
     <string name="profile_apps_empty_hint">Ieteiciet Nostr lietotnes, kuras izmantojat, lai citi varētu tās atklāt.</string>
     <string name="profile_app_recommendations_title">Ieteiktās lietotnes</string>
-    <string name="profile_app_recommendations_description">Izvēlieties, kuras Nostr lietotnes publiski ietecat. Ieteikumi parādās jūsu profilā un palīdz citiem atklāt lietotnes saturam, kuru šis klients nevar atvērt.</string>
     <string name="profile_app_recommendations_empty">Vēl nav atrasta neviena lietotne. Lietotnes parādīsies šeit, kad tās tiks atklātas jūsu relay.</string>
     <string name="profile_app_recommendations_search">Meklēt lietotnes pēc nosaukuma</string>
     <string name="profile_app_recommendations_search_empty">Neviens neatbilst jūsu meklēšanai.</string>
@@ -548,7 +538,6 @@
     <string name="nest_create_field_service_hint">Auth blakussistēma — noklusējums ir nostrnests.com</string>
     <string name="nest_create_field_endpoint">MoQ relay galapunkts</string>
     <string name="nest_create_field_endpoint_hint">WebTransport URL — parasti tas pats saimniekdators</string>
-    <string name="nest_create_field_image">Vāka attēla URL (neobligāts)</string>
     <string name="nest_create_cancel">Atcelt</string>
     <string name="nest_create_submit">Sākt telpu</string>
     <string name="nest_create_schedule_toggle">Ieplānot vēlākai laikam</string>
@@ -566,7 +555,6 @@
     <string name="music_track_artist_label">Mākslinieks</string>
     <string name="music_track_artist_placeholder">Mākslinieka vārds</string>
     <string name="music_track_album_label">Albums (neobligāti)</string>
-    <string name="music_track_duration_label">Ilgums sekundēs (neobligāti)</string>
     <string name="music_track_description_label">Teksti vai kredīti (neobligāti)</string>
     <string name="music_track_delete">Dzēst šo dziesmu</string>
     <string name="music_track_delete_confirm">Publicēt NIP-09 dzēšanu šai mūzikas dziesmai?</string>
@@ -638,7 +626,6 @@
     <string name="private_bookmark_add_action_label">Pievienot kā privātu grāmatzīmi</string>
     <string name="bookmark_remove_action_label">Noņemt no grāmatzīmju saraksta</string>
     <string name="quick_zap_amounts">Ātrā Zap summas</string>
-    <string name="quick_zap_amounts_explainer">Tiek rādīts, nospiežot Zap pogu. Katru summu var maksāt ar jebkuru sliedi, ko saņēmējs atbalsta — Lightning, Cashu vai onchain (onchain tikai lielākām summām). Pieskarieties summai, lai to noņemtu. Ja to atstāsiet tukšu, katru reizi tiks atvērts dialogs summas ievadīšanai.</string>
     <string name="send_onchain_instead">Sūtīt onchain vietā</string>
     <string name="reload_mint_title">Papildināt monētu kaltuvi</string>
     <string name="reload_mint_topup_label">Papildināšanas summa</string>
@@ -676,7 +663,6 @@
     <string name="ai_suggested_alt_text_hint">AI ieteikts, rediģējiet mani</string>
     <string name="ai_suggested_alt_text_dismiss">Noraidīt AI ieteikumu</string>
     <string name="zap_type">Zap veids</string>
-    <string name="zap_type_explainer">Zap veids visiem variantiem</string>
     <string name="zap_type_public">Publisks</string>
     <string name="zap_type_public_explainer">Visi var redzēt darījumu un ziņu</string>
     <string name="zap_type_private">Privāts</string>
@@ -697,7 +683,6 @@
     <string name="delete_media_server">Dzēst mediju serveri</string>
     <string name="payment_targets_explainer">Publicējiet savus maksājumu adreses, lai citi varētu sūtīt jums līdzekļus tieši.</string>
     <string name="no_payment_targets_message">Nav iestatītu maksājumu mērķu. Pievienojiet vienu zemāk ↓</string>
-    <string name="payment_target_type">Tīkla veids (piem., bitcoin)</string>
     <string name="payment_target_authority">Adrese</string>
     <string name="delete_payment_target">Dzēst maksājumu mērķi</string>
     <string name="uploading_state_ready">Nav sākts</string>
@@ -726,9 +711,6 @@
     <string name="follow_set_man_dialog_title2">Jūsu saraksti un %1$s</string>
     <string name="follow_set_copy_dialog_title">Kopēt/Klonēt sekošanas sarakstu</string>
     <string name="follow_set_desc_modify_label">Modificēt aprakstu</string>
-    <string name="follow_set_empty_desc_label">Šim sarakstam nav apraksta</string>
-    <string name="follow_set_current_desc_label">Pašreizējais apraksts:</string>
-    <string name="follow_set_copy_indicator_description">Iestatiet jaunu nosaukumu/aprakstu klonētajam sarakstam zemāk.</string>
     <string name="follow_set_creation_name_label">Kolekcijas nosaukums</string>
     <string name="follow_set_copy_name_label">Jauns saraksta nosaukums</string>
     <string name="follow_set_creation_desc_label">Kolekcijas apraksts (neobligāti, pēc izvēles)</string>
@@ -736,9 +718,6 @@
     <string name="follow_set_creation_action_btn_label">Izveidot kolekciju</string>
     <string name="follow_set_copy_action_btn_label">Kopēt/Klonēt sarakstu</string>
     <string name="follow_set_rename_btn_label">Pārsaukt kolekciju</string>
-    <string name="follow_set_desc_modify_btn_label">Modificēt</string>
-    <string name="follow_set_rename_dialog_indicator_first_part">Jūs taisāties pārsaukt no </string>
-    <string name="follow_set_rename_dialog_indicator_second_part"> uz..</string>
     <string name="invalid_port_number">Nederīgs porta numurs</string>
     <string name="call_calling">Zvana…</string>
     <string name="call_connecting">Savienojas…</string>
@@ -911,7 +890,6 @@
     <string name="music_playlist_remove_track">Noņemt ierakstu no atskaņošanas saraksta</string>
     <string name="loading_location">Ielādē atrašanās vietu</string>
     <string name="lack_location_permissions">Nav atrašanās vietas atļauju</string>
-    <string name="add_sensitive_content_explainer">Pievieno sensitīva satura brīdinājumu pirms jūsu satura parādīšanas. Tas ir ideāli piemērots jebkuram NSFW saturam vai saturam, ko daži cilvēki var uzskatīt par aizskarošu vai satraucošu</string>
     <string name="add_sensitive_content_description_placeholder">Iemesls (neobligāts)</string>
     <string name="messages_create_public_private_chat_description">Jauna publiska vai privāta grupa</string>
     <string name="messages_new_message_to">Kam</string>
@@ -998,7 +976,6 @@
     <string name="wallet_pay">Maksāt</string>
     <string name="wallet_payment_success">Maksājums veiksmīgs</string>
     <string name="wallet_payment_sending">Maksājums tiek sūtīts…</string>
-    <string name="wallet_amount_sats">Summa (sats)</string>
     <string name="wallet_description">Apraksts (neobligāti)</string>
     <string name="wallet_create_invoice">Izveidot rēķinu</string>
     <string name="wallet_creating_invoice">Rēķins tiek izveidots…</string>
@@ -1040,7 +1017,6 @@
     <string name="cashu_action_send_ln">Sūtīt LN</string>
     <string name="cashu_action_send_token">Sūtīt žetonu</string>
     <string name="cashu_action_redeem">Izpirkt</string>
-    <string name="cashu_amount_sats">Summa (sats)</string>
     <string name="cashu_pick_mint">Izvēlieties mint</string>
     <string name="cashu_memo_optional">Piezīme (neobligāti)</string>
     <string name="cashu_invoice_bolt11">Lightning rēķins (bolt11)</string>
@@ -1085,23 +1061,19 @@
     <string name="cashu_settings_delete_confirm_title">Atsaukt ieteikumu?</string>
     <string name="cashu_settings_add_recommendation">Ieteikt mint</string>
     <string name="cashu_settings_restore_title">Atjaunot no sēklas</string>
-    <string name="cashu_settings_restore_subtitle">Atkārtoti iegūt katru pagātnes noslēpumu un lūgt katram mint atgriezt jebkuras aklās parakstu kopijas, kas joprojām ir saglabātas. Noderīgi pēc ierīces zuduma vai ļaunprātīga relay dzēšanas no jūsu žetonu notikumiem.</string>
     <string name="cashu_settings_restore_running">Skenē mints…</string>
     <string name="cashu_settings_restore_nothing_found">Nav atrasti atjaunojami pierādījumi.</string>
     <string name="cashu_settings_restore_failed">Neizdevās pārbaudīt %1$s: %2$s</string>
     <string name="cashu_settings_restore_unreachable">mint nav sasniedzams. Pārbaudiet savienojumu un mēģiniet vēlreiz.</string>
     <string name="cashu_settings_restore_no_seed">maka dublējums vēl tiek ielādēts, tāpēc nav sēklas, ar ko skenēt. Mēģiniet vēlreiz pēc brīža.</string>
     <string name="cashu_settings_stop_nutzaps">Pārtraukt nutzap saņemšanu</string>
-    <string name="cashu_settings_stop_nutzaps_subtitle">Atsaukt jūsu kind:10019, lai citi vairs nevarētu jums sūtīt nutzap. Jūsu maks un bilance paliek nemainīgi.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">Pārtraukt nutzap saņemšanu?</string>
     <string name="cashu_settings_stop_nutzaps_confirm_body">Mēs aizstāsim jūsu nutzap-info notikumu ar tukšu un pieprasīsim tā dzēšanu. Cilvēki vairs nevarēs jums sūtīt nutzap. Jūs varat to atkal ieslēgt, rediģējot maku. Jūsu bilance netiek ietekmēta.</string>
     <string name="cashu_settings_recreate_key">Atjaunot nutzap atslēgu</string>
-    <string name="cashu_settings_recreate_key_subtitle">Ģenerēt pilnīgi jaunu atslēgu nutzap saņemšanai. Nepieciešams reti — parasti tikai tad, ja jūsu pašreizējā atslēga tika atklāta. Nutzap, kas jau nosūtīti uz jūsu veco atslēgu, bet vēl nav izpirkti, tiks zaudēti.</string>
     <string name="cashu_settings_recreate_key_confirm_title">Atjaunot nutzap atslēgu?</string>
     <string name="cashu_settings_recreate_key_confirm_body">Tiks ģenerēta jauna P2PK atslēga un publicēta jūsu kind:10019 un kind:17375, saglabājot pašreizējos mints. Sūtītāji sāks bloķēt nutzap uz jauno atslēgu. Visi nutzap, kas jau nosūtīti uz jūsu veco atslēgu un ko jūs vēl neesat izpirkuši, kļūs neatgūstami. Tas ir nepieciešams reti.</string>
     <string name="cashu_settings_recreate_key_action">Atjaunot atslēgu</string>
     <string name="cashu_settings_import_key">Importēt nutzap atslēgu</string>
-    <string name="cashu_settings_import_key_subtitle">Aizstājiet savu nutzap atslēgu ar ielīmētu — piemēram, lai atjaunotu maku no dublējuma. Nepieciešams reti. Nutzap, kas bloķēti uz jūsu veco atslēgu, vairs nebūs izpircami.</string>
     <string name="cashu_settings_import_key_confirm_title">Importēt nutzap atslēgu?</string>
     <string name="cashu_settings_import_key_confirm_body">Ielīmējiet P2PK privāto atslēgu (hex), ko izmantot nutzap saņemšanai. Jūsu kind:10019 un kind:17375 tiks atkārtoti publicēti ar to, saglabājot pašreizējos mints. Nutzap, kas bloķēti uz pašreizējo atslēgu, vairs nebūs izpircami, ja vien šī atslēga nesakritīs. Tas ir nepieciešams reti.</string>
     <string name="cashu_settings_import_key_field">P2PK privātā atslēga (hex)</string>
@@ -1144,7 +1116,6 @@
     <string name="onchain_send_close">Aizvērt</string>
     <string name="onchain_send_to">Kam</string>
     <string name="onchain_send_post_author">Ieraksta autors</string>
-    <string name="onchain_send_recipient">Saņēmējs</string>
     <string name="onchain_send_recipient_placeholder">vārds, NIP-05, npub vai bitkoina adrese</string>
     <string name="onchain_send_change_recipient">Mainīt saņēmēju</string>
     <string name="onchain_send_amount">Summa</string>
@@ -1186,7 +1157,6 @@
     <string name="calendar_event_all_day">Visu dienu ilgs notikums</string>
     <string name="calendar_event_start">Sākums</string>
     <string name="calendar_event_end">Beigas</string>
-    <string name="calendar_event_hashtags">Hashtagi (atdalīti ar komatiem)</string>
     <string name="calendar_event_pick_date">Izvēlēties datumu</string>
     <string name="calendar_event_pick_time">Izvēlēties laiku</string>
     <string name="calendar_event_invalid">Virsraksts un sākums ir obligāti.</string>
@@ -1465,8 +1435,6 @@
     <string name="contact_list_screen_title">Sekošanas saraksts</string>
     <string name="contact_list_screen_title_with_count">Sekošanas saraksts (%1$d)</string>
     <string name="follow_pack_creation_name_label">Pakotnes nosaukums</string>
-    <string name="follow_pack_copy_name_label">Jaunās pakotnes nosaukums</string>
-    <string name="follow_pack_creation_desc_label">Pakotnes apraksts</string>
     <string name="follow_set_broadcast">Pārraidīt sarakstu</string>
     <string name="follow_pack_broadcast">Pārraidīt pakotni</string>
     <string name="follow_set_delete">Dzēst sarakstu</string>
@@ -1517,7 +1485,6 @@
     <string name="start_with_a_great_feed_by_following_the_same_people_as_someone_you_trust">Sāciet ar labu plūsmu, sekojot tiem pašiem cilvēkiem kā kādam, kam uzticaties.</string>
     <string name="import_follow_list">Importēt sekojamo sarakstu</string>
     <string name="select_users_to_follow">Izvēlieties sekojamos lietotājus</string>
-    <string name="profile_to_import_from">Profils, no kura importēt</string>
     <string name="name_search_npub1_alice_example_com">meklēt, npub1…, alice@example.com</string>
     <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">Atbalsta npub, nprofile, NIP-05, hex un Namecoin (.bit)</string>
     <string name="tip">Padoms</string>
@@ -1672,9 +1639,7 @@
     <string name="event_sync_date_filter_now">Tagad</string>
     <string name="event_sync_date_filter_all_time">Visu laiku</string>
     <string name="web_bookmark_title_label">Virsraksts</string>
-    <string name="web_bookmark_title_placeholder">Grāmatzīmes virsraksts</string>
     <string name="web_bookmark_description_label">Apraksts</string>
-    <string name="web_bookmark_description_placeholder">Īss apraksts</string>
     <string name="web_bookmark_tags_label">Birkas (atdalītas ar komatu)</string>
     <string name="web_bookmark_tags_placeholder">nostr, tehnoloģijas, blogs</string>
     <string name="web_bookmark_save">@string/save</string>
@@ -1684,13 +1649,10 @@
     <string name="goal_closed">Šis mērķis ir slēgts</string>
     <string name="fundraiser_ends">Beidzas %1$s</string>
     <string name="fundraiser_onchain_donation">Ziedojums ķēdē</string>
-    <string name="goal_amount_label">Mērķa summa (sats)</string>
     <string name="goal_description_label">Aprakstiet savu mērķi</string>
     <string name="goal_description_placeholder">Par ko jūs vācāt līdzekļus?</string>
     <string name="goal_summary_label">Īss kopsavilkums</string>
     <string name="goal_summary_placeholder">Īss apraksts, kas rādīts priekšskatījumos</string>
-    <string name="goal_image_label">Attēla URL (neobligāts)</string>
-    <string name="goal_website_label">Vietnes URL (neobligāts)</string>
     <string name="goal_set_deadline">Noteikt termiņu</string>
     <string name="request_to_vanish_description">Pieprasiet relay serveriem neatgriezeniski dzēst visus jūsu datus līdz izvēlētajam datumam. Šī darbība balstās uz NIP-62 un dažās jurisdikcijās ir juridiski saistoša.</string>
     <string name="vanish_target_relay">Mērķa relay serveri</string>
@@ -1794,12 +1756,10 @@
     <string name="emoji_pack_management_title">Pievienot emoji sarakstam</string>
     <string name="add_to_emoji_list">Pievienot manam emoji sarakstam</string>
     <string name="remove_from_emoji_list">Noņemt no mana emoji saraksta</string>
-    <string name="emoji_shortcode_label">Saīsinājumkods (piem., :smile:)</string>
     <string name="emoji_shortcode_invalid">Tikai burti, cipari, defises un pasvītras</string>
     <string name="emoji_url_label">Attēla URL</string>
     <string name="emoji_pack_address_label">Pakotnes adrese (neobligāta)</string>
     <string name="emoji_pack_name_label">Pakotnes nosaukums</string>
-    <string name="emoji_pack_description_label">Apraksts (neobligāts)</string>
     <string name="emoji_pack_image_label">Vāka attēla URL (neobligāts)</string>
     <string name="emoji_pack_upload_image_cta">Augšupielādēt vāka attēlu</string>
     <string name="emoji_pack_upload_image_hint">Izvēlieties kvadrātisku attēlu, lai pārstāvētu šo emoji pakotni.</string>
@@ -1842,8 +1802,6 @@
     <string name="marmot_no_invitations_desc">Kad kāds jūs pievieno grupai, tas parādīsies šeit, līdz atbildēsiet.</string>
     <string name="marmot_no_messages_yet">Vēl nav ziņojumu</string>
     <string name="marmot_group_name">Grupas nosaukums</string>
-    <string name="marmot_group_name_placeholder">Ievadiet grupas nosaukumu</string>
-    <string name="marmot_group_description_placeholder">Ievadiet grupas aprakstu (neobligāts)</string>
     <string name="marmot_edit_info_footer">Izmaiņas tiks iesniegas grupai caur MLS un izplatītas visiem dalībniekiem.</string>
     <!-- Marmot kind:1210 group system rows. Rendered as centered captions in the
          conversation, from the row's structured fields. %1$s is the member who
@@ -1859,7 +1817,6 @@
     <string name="marmot_leave_group_confirm">Vai tiešām vēlaties pamest "%1$s"? Jūs vairs nesaņemsiet ziņojumus no šīs grupas.</string>
     <string name="marmot_keypackage_required">Viņiem jābūt publicējušiem KeyPackage (kind:30443), lai varētu pievienot.</string>
     <string name="marmot_add_to_group">Pievienot grupai</string>
-    <string name="marmot_add_member">Pievienot dalībnieku</string>
     <string name="marmot_add_member_action">Pievienot dalībnieku</string>
     <string name="marmot_add_member_placeholder">Vārds, npub vai NIP-05</string>
     <string name="marmot_member_suffix_you"> (jūs)</string>
@@ -1958,7 +1915,6 @@
     <string name="blocked_section_explainer">Amethyst nekad npieslēgsies šiem relay</string>
     <string name="blocked_users">Bloķētie lietotāji</string>
     <string name="bookmark_list_creation_screen_title">Jauns grāmatzīmju saraksts</string>
-    <string name="bookmark_list_edit_sub_title">Grāmatzīmju saraksta metadati</string>
     <string name="bookmark_list_explainer">Grāmatzīmju sarakstu metadatus var redzēt ikviens Nostr. Tikai jūsu privātie dalībnieki ir šifrēti.</string>
     <string name="bookmarks">Grāmatzīmes</string>
     <string name="boost">Pastiprināt</string>
@@ -2261,7 +2217,6 @@
     <string name="follow_pack_creation_dialog_title">Jauns sekošanas pakotne</string>
     <string name="follow_pack_edit_list_metadata">Rediģēt sekošanas pakotni</string>
     <string name="follow_pack_explainer">Sekošanas pakotnes metadatus var redzēt ikviens Nostr, un tie bieži tiek publicēti daudzās vietnēs kā starta komplekti jauniem lietotājiem.</string>
-    <string name="follow_pack_title">Sekošanas pakotnes metadati</string>
     <string name="follow_packs">Sekošanas paketes</string>
     <string name="follow_set_creation_dialog_title">Jauns sekošanas saraksts</string>
     <string name="follow_set_edit_list_metadata">Rediģēt sarakstu</string>
@@ -2604,7 +2559,6 @@
     <string name="nest_presence_raised_hand">pacēla roku</string>
     <string name="nest_presence_speaking">runā</string>
     <string name="nest_raise_hand">Pacelt roku</string>
-    <string name="nests_servers_my_explainer">Saglabāts kā kind-10112 aizstājams notikums, lai citi klienti varētu lasīt jūsu preferenci.</string>
     <string name="nests_servers_my_section">Jūsu serveri</string>
     <string name="nests_servers_recommended_explainer">Iebūvētie ieteikumi, ko varat pievienot sarakstam ar vienu pieskārienu.</string>
     <string name="nests_servers_recommended_section">Ieteiktie serveri</string>
@@ -2722,7 +2676,6 @@
     <string name="payment_targets_section_explainer">Pievienojiet maksājumu adreses dažādiem tīkliem (piem., bitcoin, lightning, ethereum).</string>
     <string name="pdf_saved_to_the_gallery">PDF saglabāts Lejupielādes/Amethyst mapē</string>
     <string name="people_list_explainer">Sekošanas sarakstu metadatus var redzēt ikviens Nostr. Tikai jūsu privātie dalībnieki ir šifrēti.</string>
-    <string name="people_list_title">Sekošanas saraksta metadati</string>
     <string name="pictures">Attēli</string>
     <string name="pin_conversation">Piespraust augšā</string>
     <string name="pin_to_profile">Piespraust profilam</string>
@@ -2774,7 +2727,6 @@
     <string name="public_chat_explainer">Publiskās tērzēšanas ir redzamas visiem Nostr lietotājiem un ikviens var tajās piedalīties. Tās ir lieliski piemērotas atvērtām kopienām par konkrētām tēmām. Moderēšanu var kontrolēt, dzēšot ierakstus tās relay</string>
     <string name="public_chat_relays_explainer">Ievadiet no 1 līdz 3 relay, kas mitina šo grupu. Nostr klienti izmanto šo iestatījumu, lai zinātu, no kurienes lejupielādēt ziņojumus un kur nosūtīt jūsu ziņojumus.</string>
     <string name="public_chat_relays_title">Relay</string>
-    <string name="public_chat_title">Publiskās tērzēšanas metadati</string>
     <string name="public_chats">Publiskie čati</string>
     <string name="public_home_section">Publiskie izejošo ziņojumu/sākuma Relay</string>
     <string name="public_home_section_explainer">Šis relay veids glabā visu jūsu saturu. Amethyst nosūtīs jūsu ierakstus šeit, un citi izmantos šos relay, lai atrastu jūsu saturu. Ievietojiet 1–3 relay. Tie var būt personīgi, maksas vai publiski relay.</string>
@@ -2798,7 +2750,6 @@
     <string name="record_a_message_description">Noklikšķiniet un turiet, lai ierakstītu ziņojumu</string>
     <string name="relay_chat">Relay tērzēšana</string>
     <string name="relay_chat_explainer">Relay tērzēšanas ir tērzēšanas grupas, kuras kontrolē to mājas relay. Tās ir redzamas visiem Nostr lietotājiem un ikviens var tajās piedalīties. Tās ir lieliski piemērotas atvērtām kopienām par konkrētām tēmām. Dažas no šīm grupām ir īslaicīgas un tāpēc tērzēšanas ziņojumi laika gaitā pazūd</string>
-    <string name="relay_chat_title">Relay tērzēšanas</string>
     <string name="relay_management_tab_events">Notikumi</string>
     <string name="relay_management_tab_ips">IP adreses</string>
     <string name="relay_management_tab_kinds">Veidi</string>
@@ -4424,4 +4375,49 @@
         <item quantity="one">%1$d komanda</item>
         <item quantity="other">%1$d komandas</item>
     </plurals>
+    <string name="form_more_info">Vairāk informācijas</string>
+    <string name="form_show_secret">Rādīt</string>
+    <string name="form_hide_secret">Slēpt</string>
+    <string name="new_user_metadata_section_links">Saites</string>
+    <string name="new_user_metadata_section_payments">Maksājumi</string>
+    <string name="payment_target_network">Tīkls</string>
+    <string name="cashu_settings_restore_subtitle_short">Lūdziet saviem mint atgriezt ecash, ko tie vēl glabā jūsu seed, piem., pēc ierīces pazaudēšanas.</string>
+    <string name="cashu_settings_stop_nutzaps_subtitle_short">Citi vairs nevarēs jums sūtīt nutzap. Jūsu atlikums paliek.</string>
+    <string name="cashu_settings_recreate_key_subtitle_short">Reti nepieciešams. Neizmantotie nutzap, kas nosūtīti uz veco atslēgu, tiks zaudēti.</string>
+    <string name="cashu_settings_import_key_subtitle_short">Izmantojiet atslēgu no rezerves kopijas. Ar veco atslēgu bloķētos nutzap vairs nevarēs izmantot.</string>
+    <string name="zap_amounts_subtitle">Tiek rādītas, kad pieskaraties zap. Atstājiet tukšu, lai katru reizi ievadītu summu.</string>
+    <string name="zap_payto_subtitle">Atver lietotnes, piemēram, Venmo vai Monero. Nekas netiek publicēts relay.</string>
+    <string name="zapraiser_target">Mērķis</string>
+    <string name="zapraiser_helper">Atbalstošās lietotnes rāda progresa joslu līdz tam.</string>
+    <string name="add_sensitive_content_helper">Lasītāji vispirms redz brīdinājumu. NSFW vai satraucošam saturam.</string>
+    <string name="form_optional">Neobligāti</string>
+    <string name="emoji_shortcode">Īsais kods</string>
+    <string name="new_community_rules_kinds_edit_hint">Atlasiet atļautos veidus. Pieskarieties zīmulim pie atlasīta veida, lai iestatītu izmēra vai dienas ierakstu ierobežojumus.</string>
+    <string name="podcast_section_about">Par</string>
+    <string name="podcast_section_links">Saites</string>
+    <string name="podcast_show_type_episodic_hint">Jaunākās epizodes vispirms</string>
+    <string name="podcast_show_type_serial_hint">Atskaņo pēc kārtas, no vecākās</string>
+    <string name="media_duration_label">Ilgums</string>
+    <string name="media_seconds_suffix">s</string>
+    <string name="drss_show_field_tags_short">Birkas</string>
+    <string name="drss_show_comma_helper">Atdaliet ar komatiem</string>
+    <string name="drss_show_field_retention_short">Glabāt epizodes</string>
+    <string name="nest_create_field_cover">Vāka attēls</string>
+    <string name="nest_create_section_server">Serveris</string>
+    <string name="buzz_attest_issue_title">Izsniegt apliecinājumu</string>
+    <string name="buzz_attest_agent_placeholder">Vārds, npub vai hex</string>
+    <string name="buzz_attest_conditions_title">Nosacījumi</string>
+    <string name="buzz_attest_conditions_subtitle">Neobligāti. Atstājiet tukšu neierobežotam apliecinājumam.</string>
+    <string name="ots_settings_badge_auto">AUTO</string>
+    <string name="ots_settings_badge_auto_tor">AUTO (TOR)</string>
+    <string name="ots_settings_url_invalid">Jāsākas ar http:// vai https://</string>
+    <string name="ots_settings_default_explorer_info">Pēc noklusējuma tiek izmantots mempool.space, kad Tor ir aktīvs, citādi blockstream.info.</string>
+    <string name="profile_app_recommendations_hint">Ieslēgtās lietotnes tiek publiski rādītas jūsu profilā.</string>
+    <string name="new_tor_circuits">Jaunas Tor ķēdes</string>
+    <string name="new_tor_circuits_explainer">Sūtīt jaunus savienojumus pa svaigām ķēdēm.</string>
+    <string name="new_tor_circuits_success">Jauni savienojumi tagad izmanto svaigas ķēdes.</string>
+    <string name="new_tor_circuits_bypassed">Šai sesijai Tor tiek apiets.</string>
+    <string name="new_tor_circuits_not_ready">Tor vēl savienojas. Mēģiniet drīz vēlreiz.</string>
+    <string name="new_tor_circuits_cooldown">Mēģiniet vēlreiz pēc dažām sekundēm.</string>
+    <string name="new_tor_circuits_failed">Neizdevās iegūt jaunas ķēdes.</string>
 </resources>

@@ -48,6 +48,8 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.net.InetAddress
+import java.net.ServerSocket
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -79,7 +81,7 @@ class Nip86EndToEndTest {
         // therefore pre-allocate the port and set relay.url to match
         // — placeholder + OS-assigned port would cause the URL the
         // server expects to differ from where it actually listens.
-        val freePort = java.net.ServerSocket(0).use { it.localPort }
+        val freePort = ServerSocket(0, 50, InetAddress.getLoopbackAddress()).use { it.localPort }
         val url = "ws://127.0.0.1:$freePort/".normalizeRelayUrl()
         relay = RelayEngine(url = url, adminPubkeys = setOf(admin.pubKey))
         server =
@@ -235,7 +237,7 @@ class Nip86EndToEndTest {
             // Spin up a *separate* server with no admin pubkeys. The
             // POST route is still mounted (uniform code path); every
             // request just fails the empty allow-list check → 403.
-            val freePort = java.net.ServerSocket(0).use { it.localPort }
+            val freePort = ServerSocket(0, 50, InetAddress.getLoopbackAddress()).use { it.localPort }
             val url = "ws://127.0.0.1:$freePort/".normalizeRelayUrl()
             val openRelay = RelayEngine(url = url)
             val openServer =

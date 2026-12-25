@@ -22,7 +22,9 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,6 +37,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -44,10 +47,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -67,6 +68,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -91,7 +93,6 @@ import com.vitorpamplona.amethyst.commons.resources.cashu_action_receive
 import com.vitorpamplona.amethyst.commons.resources.cashu_action_redeem
 import com.vitorpamplona.amethyst.commons.resources.cashu_action_send_ln
 import com.vitorpamplona.amethyst.commons.resources.cashu_action_send_token
-import com.vitorpamplona.amethyst.commons.resources.cashu_amount_sats
 import com.vitorpamplona.amethyst.commons.resources.cashu_balance
 import com.vitorpamplona.amethyst.commons.resources.cashu_building_token
 import com.vitorpamplona.amethyst.commons.resources.cashu_checking_mint
@@ -151,15 +152,24 @@ import com.vitorpamplona.amethyst.commons.resources.cashu_untrusted_mint_title
 import com.vitorpamplona.amethyst.commons.resources.cashu_waiting_for_payment
 import com.vitorpamplona.amethyst.commons.resources.cashu_wallet_title
 import com.vitorpamplona.amethyst.commons.resources.paste_from_clipboard
+import com.vitorpamplona.amethyst.commons.resources.send_payment_amount
 import com.vitorpamplona.amethyst.commons.resources.topup_mint_action
 import com.vitorpamplona.amethyst.commons.resources.wallet_add_cashu_title
 import com.vitorpamplona.amethyst.commons.resources.wallet_sats
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormControlRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
+import com.vitorpamplona.amethyst.commons.ui.components.FormDividerIconIndent
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.components.util.getText
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
@@ -786,14 +796,15 @@ private fun EvacuateMintDialog(
 
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(stringRes(Res.string.cashu_move_coins_title)) },
         text = {
-            Column {
+            DialogFormColumn {
                 Text(
                     text = stringRes(Res.string.cashu_move_coins_body, sourceMint, sourceBalance.toString()),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Spacer(modifier = Modifier.height(12.dp))
 
                 when (val s = state) {
                     is CashuRebalanceFlowState.Working -> {
@@ -829,34 +840,25 @@ private fun EvacuateMintDialog(
                 }
 
                 if (!busy && !done) {
-                    Spacer(modifier = Modifier.height(8.dp))
                     if (trustedTargets.isNotEmpty()) {
                         Text(
                             text = stringRes(Res.string.cashu_move_coins_to_mint),
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        OutlinedTextField(
-                            value = amount,
-                            onValueChange = { v -> amount = v.filter { it.isDigit() } },
-                            label = { Text(stringRes(Res.string.cashu_amount_sats)) },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        Text(
-                            text = stringRes(Res.string.cashu_move_coins_fee_hint),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
+                        LabeledField(
+                            label = Res.string.send_payment_amount,
+                            helper = stringRes(Res.string.cashu_move_coins_fee_hint),
+                        ) {
+                            SatsAmountField(value = amount, onValueChange = { amount = it })
+                        }
                         MintPicker(trustedTargets, target, { target = it })
-                        TextButton(
+                        Button(
                             onClick = {
                                 amount.toLongOrNull()?.let { viewModel.rebalanceOut(sourceMint, target, it) }
                             },
                             enabled = target.isNotBlank() && (amount.toLongOrNull() ?: 0L) > 0L,
+                            modifier = Modifier.fillMaxWidth(),
                         ) { Text(stringRes(Res.string.cashu_move_coins_move)) }
                     } else {
                         Text(
@@ -865,12 +867,23 @@ private fun EvacuateMintDialog(
                         )
                     }
 
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-                    TextButton(onClick = onWithdrawLightning) {
-                        Text(stringRes(Res.string.cashu_move_coins_withdraw_ln))
-                    }
-                    TextButton(onClick = onExportToken) {
-                        Text(stringRes(Res.string.cashu_move_coins_export_token))
+                    // The other two exits hand off to the Send dialogs.
+                    FormCard {
+                        FormControlRow(
+                            title = stringRes(Res.string.cashu_move_coins_withdraw_ln),
+                            icon = MaterialSymbols.Bolt,
+                            modifier = Modifier.clickable(role = Role.Button, onClick = onWithdrawLightning),
+                        ) {
+                            Icon(MaterialSymbols.ChevronRight, contentDescription = null, modifier = Modifier.size(20.dp))
+                        }
+                        FormDivider(FormDividerIconIndent)
+                        FormControlRow(
+                            title = stringRes(Res.string.cashu_move_coins_export_token),
+                            icon = MaterialSymbols.AutoMirrored.Send,
+                            modifier = Modifier.clickable(role = Role.Button, onClick = onExportToken),
+                        ) {
+                            Icon(MaterialSymbols.ChevronRight, contentDescription = null, modifier = Modifier.size(20.dp))
+                        }
                     }
                 }
             }
@@ -1255,37 +1268,22 @@ private fun ReceiveDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(stringRes(Res.string.cashu_action_receive)) },
         text = {
-            Column {
+            DialogFormColumn {
                 when (val s = state) {
                     is CashuMintFlowState.AwaitingPayment -> {
                         Text(
                             stringRes(Res.string.cashu_receive_invoice_explainer, s.amountSats.toString()),
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        OutlinedTextField(
-                            value = s.flow.invoice,
-                            onValueChange = {},
-                            readOnly = true,
-                            label = { Text(stringRes(Res.string.cashu_invoice_bolt11)) },
-                            maxLines = 5,
-                            modifier = Modifier.fillMaxWidth(),
+                        ReadOnlyCodeField(value = s.flow.invoice, leadingIcon = MaterialSymbols.Bolt, maxLines = 5)
+                        CopyButton(
+                            label = stringRes(Res.string.cashu_copy_invoice),
+                            onClick = { scope.launch { clipboard.setText(s.flow.invoice) } },
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        TextButton(onClick = {
-                            scope.launch { clipboard.setText(s.flow.invoice) }
-                        }) {
-                            Icon(
-                                symbol = MaterialSymbols.ContentPaste,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(stringRes(Res.string.cashu_copy_invoice))
-                        }
-                        Spacer(modifier = Modifier.height(4.dp))
                         // The mint is polled every 3s in the background. We
                         // keep the invoice on screen and only toggle this
                         // status line between "waiting" and "checking" so the
@@ -1324,7 +1322,6 @@ private fun ReceiveDialog(
                             color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodySmall,
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
                         FormReceive(
                             mints = mints,
                             amount = amount,
@@ -1390,6 +1387,76 @@ private fun ReceiveDialog(
     )
 }
 
+/** The scrolling body of a wallet dialog, fields 16dp apart. */
+@Composable
+private fun DialogFormColumn(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier = Modifier.keyboardVerticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
+        content = content,
+    )
+}
+
+/** An invoice or token to copy: read-only, a few lines tall, small text. */
+@Composable
+private fun ReadOnlyCodeField(
+    value: String,
+    leadingIcon: MaterialSymbol? = null,
+    maxLines: Int,
+) {
+    FormTextField(
+        value = value,
+        onValueChange = {},
+        readOnly = true,
+        singleLine = false,
+        maxLines = maxLines,
+        leadingIcon = leadingIcon,
+        leadingContent =
+            if (leadingIcon == null) {
+                { CashuLeadingIcon() }
+            } else {
+                null
+            },
+        textStyle = MaterialTheme.typography.bodySmall,
+    )
+}
+
+@Composable
+private fun CopyButton(
+    label: String,
+    onClick: () -> Unit,
+) {
+    OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+        Icon(
+            symbol = MaterialSymbols.ContentCopy,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(label)
+    }
+}
+
+@Composable
+private fun CashuLeadingIcon() {
+    Icon(
+        imageVector = CustomHashTagIcons.Cashu,
+        contentDescription = null,
+        modifier = Modifier.size(20.dp),
+    )
+}
+
+@Composable
+private fun PasteButton(onPaste: () -> Unit) {
+    IconButton(onClick = onPaste) {
+        Icon(
+            symbol = MaterialSymbols.ContentPaste,
+            contentDescription = stringRes(Res.string.paste_from_clipboard),
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
 @Composable
 private fun FormReceive(
     mints: List<String>,
@@ -1398,18 +1465,16 @@ private fun FormReceive(
     pickedMint: String,
     onMintChange: (String) -> Unit,
 ) {
-    OutlinedTextField(
-        value = amount,
-        onValueChange = { v -> onAmountChange(v.filter { it.isDigit() }) },
-        label = { Text(stringRes(Res.string.cashu_amount_sats)) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        modifier = Modifier.fillMaxWidth(),
-    )
-    Spacer(modifier = Modifier.height(8.dp))
+    LabeledField(label = Res.string.send_payment_amount) {
+        SatsAmountField(value = amount, onValueChange = onAmountChange)
+    }
     MintPicker(mints, pickedMint, onMintChange)
 }
 
+/**
+ * Picks one of the wallet's mints: a read-only field showing the short mint
+ * URL (Cashu mark, dropdown arrow) that opens a menu of every mint.
+ */
 @Composable
 private fun MintPicker(
     mints: List<String>,
@@ -1417,23 +1482,32 @@ private fun MintPicker(
     onPick: (String) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    OutlinedButton(
-        onClick = { expanded = true },
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Text(
-            text = picked.ifEmpty { stringRes(Res.string.cashu_pick_mint) },
-            maxLines = 1,
-            modifier = Modifier.weight(1f),
+    val pickLabel = stringRes(Res.string.cashu_pick_mint)
+    Box {
+        FormTextField(
+            value = if (picked.isEmpty()) "" else shortMint(picked),
+            onValueChange = {},
+            readOnly = true,
+            placeholder = pickLabel,
+            leadingContent = { CashuLeadingIcon() },
+            trailingIcon = {
+                Icon(MaterialSymbols.ExpandMore, contentDescription = null, modifier = Modifier.size(20.dp))
+            },
         )
-        Icon(MaterialSymbols.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(18.dp))
-    }
-    RoundedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-        RoundedMenuSection {
-            mints.forEach { m ->
-                MintPickerItem(m) {
-                    onPick(m)
-                    expanded = false
+        // A read-only field still swallows taps; this layer opens the menu.
+        Box(
+            modifier =
+                Modifier
+                    .matchParentSize()
+                    .clickable(onClickLabel = pickLabel, role = Role.DropdownList) { expanded = true },
+        )
+        RoundedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            RoundedMenuSection {
+                mints.forEach { m ->
+                    MintPickerItem(m) {
+                        onPick(m)
+                        expanded = false
+                    }
                 }
             }
         }
@@ -1471,9 +1545,10 @@ private fun SendLnDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(stringRes(Res.string.cashu_action_send_ln)) },
         text = {
-            Column {
+            DialogFormColumn {
                 when (val s = state) {
                     is CashuMeltFlowState.Quoting -> {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1512,7 +1587,6 @@ private fun SendLnDialog(
                             color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodySmall,
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
                         InvoiceForm(
                             invoice = invoice,
                             onInvoiceChange = { invoice = it },
@@ -1573,21 +1647,20 @@ private fun InvoiceForm(
     pickedMint: String,
     onMintChange: (String) -> Unit,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(
+    LabeledField(label = Res.string.cashu_invoice_bolt11) {
+        FormTextField(
             value = invoice,
             onValueChange = onInvoiceChange,
-            label = { Text(stringRes(Res.string.cashu_invoice_bolt11)) },
-            placeholder = { Text("lnbc…") },
+            placeholder = "lnbc…",
+            leadingIcon = MaterialSymbols.Bolt,
+            trailingIcon = { PasteButton(onPaste) },
+            singleLine = false,
             minLines = 2,
             maxLines = 4,
-            modifier = Modifier.weight(1f),
+            textStyle = MaterialTheme.typography.bodyMedium,
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri),
         )
-        IconButton(onClick = onPaste) {
-            Icon(MaterialSymbols.ContentPaste, contentDescription = stringRes(Res.string.paste_from_clipboard))
-        }
     }
-    Spacer(modifier = Modifier.height(8.dp))
     MintPicker(mints, pickedMint, onMintChange)
 }
 
@@ -1611,9 +1684,10 @@ private fun SendTokenDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(stringRes(Res.string.cashu_action_send_token)) },
         text = {
-            Column {
+            DialogFormColumn {
                 when (val s = state) {
                     is CashuSendTokenFlowState.Building -> {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1625,24 +1699,11 @@ private fun SendTokenDialog(
 
                     is CashuSendTokenFlowState.Ready -> {
                         Text(stringRes(Res.string.cashu_token_ready, s.amount.toString()))
-                        Spacer(modifier = Modifier.height(8.dp))
-                        OutlinedTextField(
-                            value = s.token,
-                            onValueChange = {},
-                            readOnly = true,
-                            maxLines = 6,
-                            modifier = Modifier.fillMaxWidth(),
+                        ReadOnlyCodeField(value = s.token, maxLines = 6)
+                        CopyButton(
+                            label = stringRes(Res.string.cashu_copy_token),
+                            onClick = { scope.launch { clipboard.setText(s.token) } },
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        TextButton(onClick = { scope.launch { clipboard.setText(s.token) } }) {
-                            Icon(
-                                symbol = MaterialSymbols.ContentPaste,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(stringRes(Res.string.cashu_copy_token))
-                        }
                     }
 
                     is CashuSendTokenFlowState.Error -> {
@@ -1651,7 +1712,6 @@ private fun SendTokenDialog(
                             color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodySmall,
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
                         SendTokenForm(amount, { amount = it }, memo, { memo = it }, mints, pickedMint, { pickedMint = it })
                     }
 
@@ -1696,24 +1756,18 @@ private fun SendTokenForm(
     pickedMint: String,
     onMintChange: (String) -> Unit,
 ) {
-    OutlinedTextField(
-        value = amount,
-        onValueChange = { v -> onAmount(v.filter { it.isDigit() }) },
-        label = { Text(stringRes(Res.string.cashu_amount_sats)) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        modifier = Modifier.fillMaxWidth(),
-    )
-    Spacer(modifier = Modifier.height(8.dp))
-    SpellCheckedOutlinedTextField(
-        value = memo,
-        onValueChange = onMemo,
-        label = { Text(stringRes(Res.string.cashu_memo_optional)) },
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
-    )
-    Spacer(modifier = Modifier.height(8.dp))
+    LabeledField(label = Res.string.send_payment_amount) {
+        SatsAmountField(value = amount, onValueChange = onAmount)
+    }
     MintPicker(mints, pickedMint, onMintChange)
+    LabeledField(label = Res.string.cashu_memo_optional) {
+        FormProseField(
+            value = memo,
+            onValueChange = onMemo,
+            minLines = 1,
+            maxLines = 1,
+        )
+    }
 }
 
 // ============================================================================
@@ -1732,9 +1786,10 @@ private fun RedeemDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(stringRes(Res.string.cashu_action_redeem)) },
         text = {
-            Column {
+            DialogFormColumn {
                 when (val s = state) {
                     is CashuRedeemFlowState.Redeeming -> {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1754,7 +1809,6 @@ private fun RedeemDialog(
                             color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodySmall,
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
                         TokenInput(token, { token = it }) {
                             scope.launch { clipboard.getText()?.let { token = it } }
                         }
@@ -1796,18 +1850,18 @@ private fun TokenInput(
     onTokenChange: (String) -> Unit,
     onPaste: () -> Unit,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(
+    LabeledField(label = Res.string.cashu_token_label) {
+        FormTextField(
             value = token,
             onValueChange = onTokenChange,
-            label = { Text(stringRes(Res.string.cashu_token_label)) },
-            placeholder = { Text("cashuB… / cashuA…") },
+            placeholder = "cashuB… / cashuA…",
+            leadingContent = { CashuLeadingIcon() },
+            trailingIcon = { PasteButton(onPaste) },
+            singleLine = false,
             minLines = 2,
             maxLines = 5,
-            modifier = Modifier.weight(1f),
+            textStyle = MaterialTheme.typography.bodyMedium,
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri),
         )
-        IconButton(onClick = onPaste) {
-            Icon(MaterialSymbols.ContentPaste, contentDescription = stringRes(Res.string.paste_from_clipboard))
-        }
     }
 }

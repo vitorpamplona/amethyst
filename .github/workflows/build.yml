@@ -345,7 +345,9 @@ jobs:
       - name: Set up JDK 25
         uses: actions/setup-java@v6.3.0
         with:
-          distribution: 'temurin'
+          # Not Temurin: setup-java doesn't find the one the macOS image ships (it looks under aarch64,
+          # the image has arm64), so every run depended on Adoptium's API being up.
+          distribution: 'microsoft'
           java-version: 25
 
       - name: Set up Gradle
@@ -411,7 +413,9 @@ jobs:
       - name: Set up JDK 25
         uses: actions/setup-java@v6.3.0
         with:
-          distribution: 'temurin'
+          # Not Temurin: setup-java doesn't find the one the macOS image ships (it looks under aarch64,
+          # the image has arm64), so every run depended on Adoptium's API being up.
+          distribution: 'microsoft'
           java-version: 25
 
       - name: Set up Gradle
@@ -479,7 +483,9 @@ jobs:
       - name: Set up JDK 25
         uses: actions/setup-java@v6.3.0
         with:
-          distribution: 'temurin'
+          # Not Temurin: setup-java doesn't find the one the macOS image ships (it looks under aarch64,
+          # the image has arm64), so every run depended on Adoptium's API being up.
+          distribution: 'microsoft'
           java-version: 25
 
       - name: Set up Gradle

@@ -37,14 +37,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -60,6 +60,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -128,11 +129,17 @@ import com.vitorpamplona.amethyst.commons.resources.mute_notifications
 import com.vitorpamplona.amethyst.commons.resources.quick_action_share
 import com.vitorpamplona.amethyst.commons.resources.remove_from_messages
 import com.vitorpamplona.amethyst.commons.resources.unmute_notifications
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormSwitchRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.RobohashFallbackAsyncImage
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
+import com.vitorpamplona.amethyst.commons.ui.components.formDangerButtonColors
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberTextSharer
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
@@ -335,13 +342,17 @@ fun ConcordChannelListScreen(
         val id = target.channelIdHex ?: return@let
         AlertDialog(
             onDismissRequest = { channelToDelete = null },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
             title = { Text(stringRes(Res.string.concord_channel_delete_title)) },
             text = { Text(stringRes(Res.string.concord_channel_delete_message, target.initialName)) },
             confirmButton = {
-                TextButton(onClick = {
-                    channelToDelete = null
-                    scope.launch { accountViewModel.reportSignerErrors { account.concord.deleteConcordChannel(communityId, id, target.initialName) } }
-                }) {
+                Button(
+                    colors = formDangerButtonColors(),
+                    onClick = {
+                        channelToDelete = null
+                        scope.launch { accountViewModel.reportSignerErrors { account.concord.deleteConcordChannel(communityId, id, target.initialName) } }
+                    },
+                ) {
                     Text(stringRes(Res.string.concord_channel_delete_confirm))
                 }
             },
@@ -1053,14 +1064,12 @@ fun ConcordBlockDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(stringRes(Res.string.concord_block_title, communityName)) },
         text = { Text(stringRes(Res.string.concord_block_message)) },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(
-                    stringRes(Res.string.concord_block_confirm),
-                    color = MaterialTheme.colorScheme.error,
-                )
+            Button(onClick = onConfirm, colors = formDangerButtonColors()) {
+                Text(stringRes(Res.string.concord_block_confirm))
             }
         },
         dismissButton = {
@@ -1087,9 +1096,10 @@ fun ConcordLeaveDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(stringRes(Res.string.concord_leave_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringRes(Res.string.concord_leave_message, communityName))
                 if (isOwner) {
                     Text(
@@ -1100,11 +1110,8 @@ fun ConcordLeaveDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(
-                    stringRes(Res.string.leave),
-                    color = MaterialTheme.colorScheme.error,
-                )
+            Button(onClick = onConfirm, colors = formDangerButtonColors()) {
+                Text(stringRes(Res.string.leave))
             }
         },
         dismissButton = {
@@ -1124,11 +1131,12 @@ fun ConcordDissolveDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(stringRes(Res.string.concord_dissolve_title, communityName)) },
         text = { Text(stringRes(Res.string.concord_dissolve_message)) },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(stringRes(Res.string.concord_dissolve_confirm), color = MaterialTheme.colorScheme.error)
+            Button(onClick = onConfirm, colors = formDangerButtonColors()) {
+                Text(stringRes(Res.string.concord_dissolve_confirm))
             }
         },
         dismissButton = {
@@ -1163,25 +1171,36 @@ private fun ConcordChannelConvertDialog(
     val action = if (target.toPrivate) Res.string.concord_channel_make_private else Res.string.concord_channel_make_public
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        icon = {
+            SymbolIcon(
+                symbol = if (target.toPrivate) MaterialSymbols.Lock else MaterialSymbols.LockOpen,
+                contentDescription = null,
+            )
+        },
         title = { Text(stringRes(action)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.keyboardVerticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
+            ) {
                 if (target.toPrivate) {
                     Text(stringRes(Res.string.concord_channel_make_private_message, target.name, roleName.ifBlank { target.name }))
-                    OutlinedTextField(
-                        value = roleName,
-                        onValueChange = { roleName = it },
-                        singleLine = true,
-                        label = { Text(stringRes(Res.string.concord_channel_access_role_label)) },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    LabeledField(Res.string.concord_channel_access_role_label) {
+                        FormTextField(
+                            value = roleName,
+                            onValueChange = { roleName = it },
+                            leadingIcon = MaterialSymbols.Shield,
+                            placeholder = target.name,
+                        )
+                    }
                 } else {
                     Text(stringRes(Res.string.concord_channel_make_public_message, target.name))
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(roleName.trim().ifBlank { null }) }) {
+            Button(onClick = { onConfirm(roleName.trim().ifBlank { null }) }) {
                 Text(stringRes(action))
             }
         },
@@ -1275,8 +1294,11 @@ private fun ConcordChannelEditDialog(
     var name by remember { mutableStateOf(initialName) }
     var makePrivate by remember { mutableStateOf(false) }
     var roleName by remember { mutableStateOf("") }
+    val nameFits = concordNameFits(name)
+    val roleNameFits = concordNameFits(roleName)
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = {
             Text(
                 stringRes(
@@ -1289,45 +1311,55 @@ private fun ConcordChannelEditDialog(
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    singleLine = true,
-                    label = { Text(stringRes(Res.string.concord_channel_name_label)) },
-                    isError = !concordNameFits(name),
-                    supportingText = { ConcordNameBudget(name) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
+            Column(
+                modifier = Modifier.keyboardVerticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
+            ) {
+                LabeledField(
+                    label = Res.string.concord_channel_name_label,
+                    isError = !nameFits,
+                    counter = concordNameBudget(name),
+                ) {
+                    FormTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        leadingIcon = MaterialSymbols.Tag,
+                        isError = !nameFits,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None),
+                    )
+                }
                 // A new channel may be Private (CORD-03): its own key, and an access Role — the
                 // Roles scoped to a channel ARE its access list (CORD-04 §2).
                 if (isCreate && allowPrivate) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringRes(Res.string.concord_channel_private_toggle), modifier = Modifier.weight(1f))
-                        Switch(checked = makePrivate, onCheckedChange = { makePrivate = it })
+                    FormCard {
+                        FormSwitchRow(
+                            title = stringRes(Res.string.concord_channel_private_toggle),
+                            subtitle = stringRes(Res.string.concord_channel_private_hint),
+                            icon = MaterialSymbols.Lock,
+                            checked = makePrivate,
+                            onCheckedChange = { makePrivate = it },
+                        )
                     }
                     if (makePrivate) {
-                        Text(
-                            stringRes(Res.string.concord_channel_private_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        OutlinedTextField(
-                            value = roleName,
-                            onValueChange = { roleName = it },
-                            singleLine = true,
-                            placeholder = { Text(name.trim()) },
-                            label = { Text(stringRes(Res.string.concord_channel_access_role_label)) },
-                            isError = !concordNameFits(roleName),
-                            supportingText = { if (roleName.isNotBlank()) ConcordNameBudget(roleName) },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+                        LabeledField(
+                            label = Res.string.concord_channel_access_role_label,
+                            isError = !roleNameFits,
+                            counter = if (roleName.isNotBlank()) concordNameBudget(roleName) else null,
+                        ) {
+                            FormTextField(
+                                value = roleName,
+                                onValueChange = { roleName = it },
+                                leadingIcon = MaterialSymbols.Shield,
+                                placeholder = name.trim(),
+                                isError = !roleNameFits,
+                            )
+                        }
                     }
                 }
             }
         },
         confirmButton = {
-            TextButton(
+            Button(
                 // Past the 64-byte cap every reader drops the edition, so the action would silently no-op.
                 enabled = name.isNotBlank() && concordNameFits(name) && concordNameFits(roleName),
                 onClick = { if (name.isNotBlank() && concordNameFits(name) && concordNameFits(roleName)) onConfirm(name.trim(), makePrivate, roleName.trim().ifBlank { null }) },

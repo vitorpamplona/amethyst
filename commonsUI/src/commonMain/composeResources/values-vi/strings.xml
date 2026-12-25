@@ -120,7 +120,6 @@
     <string name="clink_offer_label">Ưu đãi CLINK (noffer)</string>
     <string name="clink_budget_set">Ngân sách</string>
     <string name="clink_budget_title">Ngân sách chi tiêu</string>
-    <string name="clink_budget_amount_sats">Số tiền (sats)</string>
     <string name="clink_budget_request">Yêu cầu</string>
     <string name="clink_budget_approved">Ngân sách đã được duyệt</string>
     <string name="clink_debit_pay_only">Chỉ thanh toán</string>
@@ -172,19 +171,14 @@
     <string name="channel_name">Tên kênh</string>
     <string name="my_awesome_group">Nhóm tuyệt vời của tôi</string>
     <string name="picture_url">URL hình ảnh</string>
-    <string name="optional_picture_url">URL hình ảnh (Tùy chọn)</string>
     <string name="about_us">Về chúng tôi… </string>
     <string name="search_and_add_a_user">Tìm kiếm và thêm người dùng</string>
     <string name="add_a_relay">Thêm relay</string>
-    <string name="my_name">Tên @tag của tôi</string>
     <string name="display_name">Tên hiển thị</string>
-    <string name="my_display_name">Tên hiển thị của tôi</string>
     <string name="welcome">Chào mừng Ostrich!</string>
     <string name="username">Tên người dùng</string>
     <string name="about_me">Về tôi</string>
     <string name="avatar_url">URL ảnh đại diện</string>
-    <string name="banner_url">URL ảnh bìa</string>
-    <string name="website_url">URL trang web</string>
     <string name="pronouns">Đại từ xưng hô</string>
     <string name="stale_relay_hint_label">Relay nguồn có thể đã lỗi thời</string>
     <string name="stale_relay_hint_icon_description">Cảnh báo relay lỗi thời</string>
@@ -342,7 +336,6 @@
     <string name="new_community_relay_marker_requests">Yêu cầu</string>
     <string name="new_community_relay_marker_approvals">Phê duyệt</string>
     <string name="new_community_rules_hint">Đăng tài liệu quy tắc có thể đọc bằng máy (NIP-9B) cùng với cộng đồng. Các ứng dụng hỗ trợ sẽ chặn bài đăng không khớp trước khi gửi.</string>
-    <string name="new_community_rules_kinds_hint">Nhấn để cho phép loại. Nhấn giữ để đặt giới hạn kích thước mỗi sự kiện hoặc số bài đăng mỗi ngày.</string>
     <string name="new_community_rules_kind_custom_label">Loại tùy chỉnh</string>
     <string name="new_community_rules_kind_add">Thêm loại</string>
     <string name="new_community_rules_limits_title">Giới hạn cho loại %1$d</string>
@@ -362,13 +355,11 @@
     <string name="reject_badge">Từ chối</string>
     <string name="unaccept_badge">Xóa khỏi hồ sơ</string>
     <string name="badge_name_label">Tên</string>
-    <string name="badge_name_placeholder">Tên huy hiệu dễ đọc</string>
     <string name="badge_description_label">Mô tả</string>
     <string name="badge_description_placeholder">Tại sao huy hiệu này được trao?</string>
     <string name="badge_upload_image_cta">Tải lên hình ảnh</string>
     <string name="badge_upload_image_hint">Chọn hình ảnh vuông để làm mặt huy hiệu của bạn.</string>
     <string name="award_badge_loading">Đang tải huy hiệu…</string>
-    <string name="award_badge_search_label">Tìm kiếm người dùng</string>
     <string name="award_badge_search_placeholder">Tên, npub hoặc NIP-05</string>
     <string name="award_badge_remove_recipient">Xóa</string>
     <string name="badge_untitled">Huy hiệu chưa đặt tên</string>
@@ -380,7 +371,6 @@
     <string name="profile_apps_header_empty">Ứng dụng</string>
     <string name="profile_apps_empty_hint">Giới thiệu các ứng dụng Nostr bạn dùng để người khác khám phá.</string>
     <string name="profile_app_recommendations_title">Ứng dụng được đề xuất</string>
-    <string name="profile_app_recommendations_description">Chọn ứng dụng Nostr nào bạn công khai đề xuất. Đề xuất xuất hiện trên hồ sơ của bạn và giúp người khác khám phá ứng dụng cho nội dung mà ứng dụng này không thể mở.</string>
     <string name="profile_app_recommendations_empty">Chưa tìm thấy ứng dụng nào. Các ứng dụng sẽ xuất hiện ở đây khi được phát hiện trên relay của bạn.</string>
     <string name="profile_app_recommendations_search">Tìm kiếm ứng dụng theo tên</string>
     <string name="profile_app_recommendations_search_empty">Không có ứng dụng nào khớp với tìm kiếm của bạn.</string>
@@ -534,7 +524,6 @@
     <string name="nest_create_field_service_hint">Auth sidecar — mặc định là nostrnests.com</string>
     <string name="nest_create_field_endpoint">Điểm cuối relay MoQ</string>
     <string name="nest_create_field_endpoint_hint">URL WebTransport — thường cùng máy chủ</string>
-    <string name="nest_create_field_image">URL ảnh bìa (tùy chọn)</string>
     <string name="nest_create_cancel">Hủy</string>
     <string name="nest_create_submit">Bắt đầu không gian</string>
     <string name="nest_create_schedule_toggle">Lên lịch cho sau</string>
@@ -554,7 +543,6 @@
     <string name="music_track_artist_label">Nghệ sĩ</string>
     <string name="music_track_artist_placeholder">Tên nghệ sĩ</string>
     <string name="music_track_album_label">Album (tùy chọn)</string>
-    <string name="music_track_duration_label">Thời lượng tính bằng giây (tùy chọn)</string>
     <string name="music_track_description_label">Lời bài hát hoặc ghi chú (tùy chọn)</string>
     <string name="music_track_delete">Xóa bản nhạc này</string>
     <string name="music_track_delete_confirm">Xuất bản yêu cầu xóa NIP-09 cho bản nhạc này?</string>
@@ -621,7 +609,6 @@
     <string name="private_bookmark_add_action_label">Thêm làm dấu trang riêng tư</string>
     <string name="bookmark_remove_action_label">Xóa khỏi Danh sách Dấu trang</string>
     <string name="quick_zap_amounts">Số tiền Zap Nhanh</string>
-    <string name="quick_zap_amounts_explainer">Hiển thị khi nhấn nút zap. Mỗi số tiền có thể được thanh toán qua bất kỳ kênh nào mà người nhận hỗ trợ — Lightning, Cashu, hoặc on-chain (on-chain chỉ dành cho số tiền lớn hơn). Nhấn vào một số tiền để xóa nó. Nếu bạn để trống, nó sẽ mở hộp thoại để nhập số tiền mỗi lần.</string>
     <string name="send_onchain_instead">Gửi on-chain thay thế</string>
     <string name="reload_mint_title">Nạp tiền vào mint</string>
     <string name="reload_mint_topup_label">Số tiền nạp</string>
@@ -659,7 +646,6 @@
     <string name="ai_suggested_alt_text_hint">Đề xuất bởi AI, hãy chỉnh sửa</string>
     <string name="ai_suggested_alt_text_dismiss">Bỏ đề xuất AI</string>
     <string name="zap_type">Loại Zap</string>
-    <string name="zap_type_explainer">Loại Zap cho tất cả các tùy chọn</string>
     <string name="zap_type_public">Công khai</string>
     <string name="zap_type_public_explainer">Mọi người đều có thể thấy giao dịch và tin nhắn</string>
     <string name="zap_type_private">Riêng tư</string>
@@ -680,7 +666,6 @@
     <string name="delete_media_server">Xóa máy chủ phương tiện</string>
     <string name="payment_targets_explainer">Xuất bản địa chỉ thanh toán của bạn để người khác có thể gửi tiền trực tiếp cho bạn.</string>
     <string name="no_payment_targets_message">Chưa đặt đích thanh toán nào. Thêm một bên dưới ↓</string>
-    <string name="payment_target_type">Loại mạng (ví dụ: bitcoin)</string>
     <string name="payment_target_authority">Địa chỉ</string>
     <string name="delete_payment_target">Xóa đích thanh toán</string>
     <string name="uploading_state_ready">Chưa bắt đầu</string>
@@ -709,9 +694,6 @@
     <string name="follow_set_man_dialog_title2">Danh sách của bạn và %1$s</string>
     <string name="follow_set_copy_dialog_title">Sao chép/Nhân bản danh sách theo dõi</string>
     <string name="follow_set_desc_modify_label">Chỉnh sửa mô tả</string>
-    <string name="follow_set_empty_desc_label">Danh sách này không có mô tả</string>
-    <string name="follow_set_current_desc_label">Mô tả hiện tại:</string>
-    <string name="follow_set_copy_indicator_description">Đặt tên/mô tả mới cho danh sách được nhân bản bên dưới.</string>
     <string name="follow_set_creation_name_label">Tên danh sách</string>
     <string name="follow_set_copy_name_label">Tên danh sách mới</string>
     <string name="follow_set_creation_desc_label">Mô tả danh sách (tùy chọn)</string>
@@ -719,9 +701,6 @@
     <string name="follow_set_creation_action_btn_label">Tạo danh sách</string>
     <string name="follow_set_copy_action_btn_label">Sao chép/Nhân bản danh sách</string>
     <string name="follow_set_rename_btn_label">Đổi tên danh sách</string>
-    <string name="follow_set_desc_modify_btn_label">Chỉnh sửa</string>
-    <string name="follow_set_rename_dialog_indicator_first_part">Bạn đang đổi tên từ </string>
-    <string name="follow_set_rename_dialog_indicator_second_part"> thành..</string>
     <string name="invalid_port_number">Số cổng không hợp lệ</string>
     <string name="call_calling">Đang gọi…</string>
     <string name="call_connecting">Đang kết nối…</string>
@@ -886,7 +865,6 @@
     <string name="music_playlist_remove_track">Xóa bài hát khỏi danh sách phát</string>
     <string name="loading_location">Đang tải vị trí</string>
     <string name="lack_location_permissions">Không có quyền truy cập vị trí</string>
-    <string name="add_sensitive_content_explainer">Thêm cảnh báo nội dung nhạy cảm trước khi hiển thị nội dung của bạn. Tính năng này lý tưởng cho mọi nội dung NSFW hoặc nội dung mà một số người có thể thấy phản cảm hoặc gây khó chịu</string>
     <string name="add_sensitive_content_description_placeholder">Lý do (tùy chọn)</string>
     <string name="messages_create_public_private_chat_description">Nhóm công khai hoặc riêng tư mới</string>
     <string name="messages_new_message_to">Đến</string>
@@ -972,7 +950,6 @@
     <string name="wallet_pay">Thanh toán</string>
     <string name="wallet_payment_success">Thanh toán thành công</string>
     <string name="wallet_payment_sending">Đang gửi thanh toán…</string>
-    <string name="wallet_amount_sats">Số lượng (sats)</string>
     <string name="wallet_description">Mô tả (tùy chọn)</string>
     <string name="wallet_create_invoice">Tạo hóa đơn</string>
     <string name="wallet_creating_invoice">Đang tạo hóa đơn…</string>
@@ -1015,7 +992,6 @@
     <string name="cashu_action_send_ln">Gửi LN</string>
     <string name="cashu_action_send_token">Gửi Token</string>
     <string name="cashu_action_redeem">Đổi</string>
-    <string name="cashu_amount_sats">Số lượng (sats)</string>
     <string name="cashu_pick_mint">Chọn mint</string>
     <string name="cashu_memo_optional">Ghi chú (tùy chọn)</string>
     <string name="cashu_invoice_bolt11">Hóa đơn Lightning (bolt11)</string>
@@ -1057,23 +1033,19 @@
     <string name="cashu_settings_delete_confirm_title">Rút lại đề xuất?</string>
     <string name="cashu_settings_add_recommendation">Đề xuất một mint</string>
     <string name="cashu_settings_restore_title">Khôi phục từ seed</string>
-    <string name="cashu_settings_restore_subtitle">Tái tạo mọi bí mật cũ và yêu cầu từng mint trả lại bất kỳ chữ ký mù nào vẫn còn lưu trữ. Hữu ích sau khi mất thiết bị hoặc relay xóa nhầm các sự kiện token của bạn.</string>
     <string name="cashu_settings_restore_running">Đang quét các mint…</string>
     <string name="cashu_settings_restore_nothing_found">Không tìm thấy bằng chứng nào có thể khôi phục.</string>
     <string name="cashu_settings_restore_failed">Không thể kiểm tra %1$s: %2$s</string>
     <string name="cashu_settings_restore_unreachable">không thể kết nối tới mint. Hãy kiểm tra kết nối rồi thử lại.</string>
     <string name="cashu_settings_restore_no_seed">bản sao lưu ví vẫn đang tải, nên chưa có seed để quét. Hãy thử lại sau một lát.</string>
     <string name="cashu_settings_stop_nutzaps">Dừng nhận nutzap</string>
-    <string name="cashu_settings_stop_nutzaps_subtitle">Rút lại kind:10019 của bạn để người khác không còn có thể gửi nutzap cho bạn. Ví và số dư của bạn vẫn giữ nguyên.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">Dừng nhận nutzap?</string>
     <string name="cashu_settings_stop_nutzaps_confirm_body">Chúng tôi sẽ thay thế sự kiện thông tin nutzap của bạn bằng một sự kiện trống và yêu cầu xóa nó. Mọi người sẽ không còn có thể gửi nutzap cho bạn. Bạn có thể bật lại bằng cách chỉnh sửa ví. Số dư của bạn không bị ảnh hưởng.</string>
     <string name="cashu_settings_recreate_key">Tạo lại khóa nutzap</string>
-    <string name="cashu_settings_recreate_key_subtitle">Tạo một khóa hoàn toàn mới để nhận nutzap. Hiếm khi cần — thường chỉ khi khóa hiện tại của bạn bị lộ. Các nutzap đã gửi đến khóa cũ của bạn nhưng chưa được đổi sẽ bị mất.</string>
     <string name="cashu_settings_recreate_key_confirm_title">Tạo lại khóa nutzap?</string>
     <string name="cashu_settings_recreate_key_confirm_body">Một khóa P2PK mới sẽ được tạo và đăng trong kind:10019 và kind:17375 của bạn, giữ nguyên các mint hiện tại. Người gửi sẽ bắt đầu khóa nutzap vào khóa mới. Bất kỳ nutzap nào đã được gửi đến khóa cũ của bạn mà bạn chưa đổi sẽ trở nên không thể khôi phục. Điều này hiếm khi cần thiết.</string>
     <string name="cashu_settings_recreate_key_action">Tạo lại khóa</string>
     <string name="cashu_settings_import_key">Nhập khóa nutzap</string>
-    <string name="cashu_settings_import_key_subtitle">Thay thế khóa nutzap của bạn bằng khóa bạn dán vào — ví dụ: để khôi phục ví từ bản sao lưu. Hiếm khi cần. Các nutzap được khóa vào khóa cũ của bạn sẽ không còn có thể đổi được nữa.</string>
     <string name="cashu_settings_import_key_confirm_title">Nhập khóa nutzap?</string>
     <string name="cashu_settings_import_key_confirm_body">Dán khóa riêng tư P2PK (hex) để sử dụng nhận nutzap. Kind:10019 và kind:17375 của bạn sẽ được đăng lại với khóa này, giữ nguyên các mint hiện tại. Các nutzap được khóa vào khóa hiện tại của bạn sẽ không còn có thể đổi được trừ khi khóa đó khớp. Điều này hiếm khi cần thiết.</string>
     <string name="cashu_settings_import_key_field">Khóa riêng tư P2PK (hex)</string>
@@ -1116,7 +1088,6 @@
     <string name="onchain_send_close">Đóng</string>
     <string name="onchain_send_to">Đến</string>
     <string name="onchain_send_post_author">Tác giả bài đăng</string>
-    <string name="onchain_send_recipient">Người nhận</string>
     <string name="onchain_send_recipient_placeholder">tên, NIP-05, npub hoặc địa chỉ Bitcoin</string>
     <string name="onchain_send_change_recipient">Thay đổi người nhận</string>
     <string name="onchain_send_amount">Số lượng</string>
@@ -1158,7 +1129,6 @@
     <string name="calendar_event_all_day">Sự kiện cả ngày</string>
     <string name="calendar_event_start">Bắt đầu</string>
     <string name="calendar_event_end">Kết thúc</string>
-    <string name="calendar_event_hashtags">Hashtag (phân cách bằng dấu phẩy)</string>
     <string name="calendar_event_pick_date">Chọn ngày</string>
     <string name="calendar_event_pick_time">Chọn giờ</string>
     <string name="calendar_event_invalid">Tiêu đề và ngày bắt đầu là bắt buộc.</string>
@@ -1424,8 +1394,6 @@
     <string name="contact_list_screen_title">Danh sách theo dõi</string>
     <string name="contact_list_screen_title_with_count">Danh sách theo dõi (%1$d)</string>
     <string name="follow_pack_creation_name_label">Tên gói</string>
-    <string name="follow_pack_copy_name_label">Tên gói mới</string>
-    <string name="follow_pack_creation_desc_label">Mô tả gói</string>
     <string name="follow_set_broadcast">Phát danh sách</string>
     <string name="follow_pack_broadcast">Phát gói theo dõi</string>
     <string name="follow_set_delete">Xóa danh sách</string>
@@ -1470,7 +1438,6 @@
     <string name="start_with_a_great_feed_by_following_the_same_people_as_someone_you_trust">Bắt đầu với nguồn tin tuyệt vời bằng cách theo dõi những người giống như người bạn tin tưởng.</string>
     <string name="import_follow_list">Nhập danh sách theo dõi</string>
     <string name="select_users_to_follow">Chọn người dùng để theo dõi</string>
-    <string name="profile_to_import_from">Hồ sơ để nhập từ đó</string>
     <string name="name_search_npub1_alice_example_com">tìm kiếm, npub1…, alice@example.com</string>
     <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">Hỗ trợ npub, nprofile, NIP-05, hex và Namecoin (.bit)</string>
     <string name="tip">Mẹo</string>
@@ -1608,9 +1575,7 @@
     <string name="event_sync_date_filter_now">Hiện tại</string>
     <string name="event_sync_date_filter_all_time">Toàn bộ thời gian</string>
     <string name="web_bookmark_title_label">Tiêu đề</string>
-    <string name="web_bookmark_title_placeholder">Tiêu đề dấu trang</string>
     <string name="web_bookmark_description_label">Mô tả</string>
-    <string name="web_bookmark_description_placeholder">Mô tả ngắn</string>
     <string name="web_bookmark_tags_label">Thẻ (phân cách bằng dấu phẩy)</string>
     <string name="web_bookmark_save">Lưu</string>
     <string name="web_bookmark_delete">Xóa</string>
@@ -1619,13 +1584,10 @@
     <string name="goal_closed">Mục tiêu này đã kết thúc</string>
     <string name="fundraiser_ends">Kết thúc %1$s</string>
     <string name="fundraiser_onchain_donation">Đóng góp on-chain</string>
-    <string name="goal_amount_label">Số tiền mục tiêu (sats)</string>
     <string name="goal_description_label">Mô tả mục tiêu của bạn</string>
     <string name="goal_description_placeholder">Bạn đang gây quỹ cho điều gì?</string>
     <string name="goal_summary_label">Tóm tắt ngắn</string>
     <string name="goal_summary_placeholder">Mô tả ngắn hiển thị trong xem trước</string>
-    <string name="goal_image_label">URL hình ảnh (tùy chọn)</string>
-    <string name="goal_website_label">URL trang web (tùy chọn)</string>
     <string name="goal_set_deadline">Đặt thời hạn</string>
     <string name="request_to_vanish_description">Yêu cầu relay xóa vĩnh viễn tất cả dữ liệu của bạn đến ngày đã chọn. Hành động này dựa trên NIP-62 và có giá trị pháp lý ở một số khu vực pháp lý.</string>
     <string name="vanish_target_relay">Relay mục tiêu</string>
@@ -1723,12 +1685,10 @@
     <string name="emoji_pack_management_title">Thêm vào danh sách Emoji</string>
     <string name="add_to_emoji_list">Thêm vào danh sách emoji của tôi</string>
     <string name="remove_from_emoji_list">Xóa khỏi danh sách emoji của tôi</string>
-    <string name="emoji_shortcode_label">Mã ngắn (vd: :smile:)</string>
     <string name="emoji_shortcode_invalid">Chỉ dùng chữ cái, số, dấu gạch ngang và dấu gạch dưới</string>
     <string name="emoji_url_label">URL hình ảnh</string>
     <string name="emoji_pack_address_label">Địa chỉ gói (tùy chọn)</string>
     <string name="emoji_pack_name_label">Tên gói</string>
-    <string name="emoji_pack_description_label">Mô tả (tùy chọn)</string>
     <string name="emoji_pack_image_label">URL ảnh bìa (tùy chọn)</string>
     <string name="emoji_pack_upload_image_cta">Tải lên ảnh bìa</string>
     <string name="emoji_pack_upload_image_hint">Chọn ảnh vuông để đại diện cho gói emoji này.</string>
@@ -1769,8 +1729,6 @@
     <string name="marmot_no_invitations_desc">Khi ai đó thêm bạn vào một nhóm, nó sẽ hiển thị ở đây cho đến khi bạn trả lời.</string>
     <string name="marmot_no_messages_yet">Chưa có tin nhắn nào</string>
     <string name="marmot_group_name">Tên nhóm</string>
-    <string name="marmot_group_name_placeholder">Nhập tên nhóm</string>
-    <string name="marmot_group_description_placeholder">Nhập mô tả nhóm (tùy chọn)</string>
     <string name="marmot_edit_info_footer">Các thay đổi sẽ được cam kết vào nhóm qua MLS và truyền đến tất cả thành viên.</string>
     <!-- Marmot kind:1210 group system rows. Rendered as centered captions in the
          conversation, from the row's structured fields. %1$s is the member who
@@ -1786,7 +1744,6 @@
     <string name="marmot_leave_group_confirm">Bạn có chắc muốn rời "%1$s"? Bạn sẽ không còn nhận tin nhắn từ nhóm này nữa.</string>
     <string name="marmot_keypackage_required">Họ phải đã công bố KeyPackage (kind:30443) để có thể được thêm vào.</string>
     <string name="marmot_add_to_group">Thêm vào nhóm</string>
-    <string name="marmot_add_member">Thêm thành viên</string>
     <string name="marmot_add_member_action">Thêm thành viên</string>
     <string name="marmot_add_member_placeholder">Tên, npub hoặc NIP-05</string>
     <string name="marmot_member_suffix_you"> (bạn)</string>
@@ -1885,7 +1842,6 @@
     <string name="blocked_section_explainer">Amethyst sẽ không bao giờ kết nối đến các relay này</string>
     <string name="blocked_users">Người dùng bị chặn</string>
     <string name="bookmark_list_creation_screen_title">Danh sách Dấu trang Mới</string>
-    <string name="bookmark_list_edit_sub_title">Siêu dữ liệu Danh sách Dấu trang</string>
     <string name="bookmark_list_explainer">Siêu dữ liệu danh sách dấu trang có thể được bất kỳ ai trên Nostr xem. Chỉ các thành viên riêng tư của bạn mới được mã hóa.</string>
     <string name="bookmarks">Dấu trang</string>
     <string name="bottom_bar_settings">Thanh Điều Hướng Dưới</string>
@@ -2160,7 +2116,6 @@
     <string name="follow_pack_creation_dialog_title">Gói theo dõi mới</string>
     <string name="follow_pack_edit_list_metadata">Chỉnh sửa gói theo dõi</string>
     <string name="follow_pack_explainer">Siêu dữ liệu gói theo dõi có thể được bất kỳ ai trên Nostr xem thấy và thường xuyên được công bố trên nhiều trang web dưới dạng bộ khởi động cho người dùng mới.</string>
-    <string name="follow_pack_title">Siêu dữ liệu gói theo dõi</string>
     <string name="follow_packs">Gói theo dõi</string>
     <string name="follow_set_creation_dialog_title">Danh sách theo dõi mới</string>
     <string name="follow_set_edit_list_metadata">Chỉnh sửa danh sách</string>
@@ -2486,7 +2441,6 @@
     <string name="nest_presence_raised_hand">đã giơ tay</string>
     <string name="nest_presence_speaking">đang phát biểu</string>
     <string name="nest_raise_hand">Giơ tay</string>
-    <string name="nests_servers_my_explainer">Được lưu dưới dạng sự kiện có thể thay thế kind-10112 để các client khác có thể đọc tùy chọn của bạn.</string>
     <string name="nests_servers_my_section">Máy chủ của bạn</string>
     <string name="nests_servers_recommended_explainer">Các đề xuất tích hợp sẵn mà bạn có thể thêm vào danh sách chỉ bằng một lần nhấn.</string>
     <string name="nests_servers_recommended_section">Máy chủ được đề xuất</string>
@@ -2597,7 +2551,6 @@
     <string name="payment_targets_section_explainer">Thêm địa chỉ thanh toán cho các mạng khác nhau (ví dụ: bitcoin, lightning, ethereum).</string>
     <string name="pdf_saved_to_the_gallery">PDF đã được lưu vào Downloads/Amethyst</string>
     <string name="people_list_explainer">Siêu dữ liệu danh sách theo dõi có thể được bất kỳ ai trên Nostr xem thấy. Chỉ các thành viên riêng tư của bạn mới được mã hóa.</string>
-    <string name="people_list_title">Siêu dữ liệu danh sách theo dõi</string>
     <string name="pictures">Hình ảnh</string>
     <string name="pin_conversation">Ghim lên đầu</string>
     <string name="pin_to_profile">Ghim vào Hồ sơ</string>
@@ -2645,7 +2598,6 @@
     <string name="public_chat_explainer">Trò chuyện công khai hiển thị với mọi người trên Nostr và bất kỳ ai cũng có thể tham gia. Chúng rất phù hợp cho các cộng đồng mở xung quanh các chủ đề cụ thể. Kiểm duyệt có thể được kiểm soát bằng cách xóa bài đăng trên các relay của nó</string>
     <string name="public_chat_relays_explainer">Nhập từ 1–3 relay lưu trữ nhóm này. Các ứng dụng Nostr sử dụng cài đặt này để biết nơi tải xuống tin nhắn và gửi tin nhắn của bạn.</string>
     <string name="public_chat_relays_title">Relay</string>
-    <string name="public_chat_title">Siêu dữ liệu trò chuyện công khai</string>
     <string name="public_chats">Trò chuyện công khai</string>
     <string name="public_home_section">Relay Outbox/Home Công khai</string>
     <string name="public_home_section_explainer">Loại relay này lưu trữ tất cả nội dung của bạn. Amethyst sẽ gửi bài đăng của bạn tới đây và người khác sẽ dùng các relay này để tìm nội dung của bạn. Nhập từ 1–3 relay. Chúng có thể là relay cá nhân, relay trả phí hoặc relay công khai.</string>
@@ -2668,7 +2620,6 @@
     <string name="read_only_user">Người dùng chỉ đọc</string>
     <string name="record_a_message_description">Nhấn và giữ để ghi âm tin nhắn</string>
     <string name="relay_chat_explainer">Relay chat là các nhóm trò chuyện được kiểm soát bởi relay chủ quản. Chúng hiển thị với mọi người trên Nostr và bất kỳ ai cũng có thể tham gia. Chúng rất phù hợp cho các cộng đồng mở xung quanh các chủ đề cụ thể. Một số nhóm này là tạm thời và do đó tin nhắn trò chuyện sẽ biến mất theo thời gian</string>
-    <string name="relay_chat_title">Relay Chat</string>
     <string name="relay_management_tab_events">Sự kiện</string>
     <string name="relay_management_tab_ips">IP</string>
     <string name="relay_management_tab_kinds">Loại</string>
@@ -4174,4 +4125,49 @@
     <plurals name="slash_commands_count">
         <item quantity="other">%1$d lệnh</item>
     </plurals>
+    <string name="form_more_info">Thêm thông tin</string>
+    <string name="form_show_secret">Hiện</string>
+    <string name="form_hide_secret">Ẩn</string>
+    <string name="new_user_metadata_section_links">Liên kết</string>
+    <string name="new_user_metadata_section_payments">Thanh toán</string>
+    <string name="payment_target_network">Mạng</string>
+    <string name="cashu_settings_restore_subtitle_short">Yêu cầu các mint trả lại ecash họ vẫn giữ cho seed của bạn, ví dụ sau khi mất thiết bị.</string>
+    <string name="cashu_settings_stop_nutzaps_subtitle_short">Người khác không thể gửi nutzap cho bạn nữa. Số dư của bạn vẫn giữ nguyên.</string>
+    <string name="cashu_settings_recreate_key_subtitle_short">Hiếm khi cần. Các nutzap chưa đổi đã gửi tới khóa cũ sẽ bị mất.</string>
+    <string name="cashu_settings_import_key_subtitle_short">Dùng khóa từ bản sao lưu. Các nutzap bị khóa với khóa cũ sẽ không thể đổi được nữa.</string>
+    <string name="zap_amounts_subtitle">Hiển thị khi bạn nhấn zap. Để trống để nhập số tiền mỗi lần.</string>
+    <string name="zap_payto_subtitle">Mở các ứng dụng như Venmo hoặc Monero. Không có gì được đăng lên relay.</string>
+    <string name="zapraiser_target">Mục tiêu</string>
+    <string name="zapraiser_helper">Các ứng dụng hỗ trợ sẽ hiển thị thanh tiến độ tới mục tiêu.</string>
+    <string name="add_sensitive_content_helper">Người đọc sẽ thấy cảnh báo trước. Dành cho nội dung NSFW hoặc gây khó chịu.</string>
+    <string name="form_optional">Không bắt buộc</string>
+    <string name="emoji_shortcode">Mã ngắn</string>
+    <string name="new_community_rules_kinds_edit_hint">Chọn các loại được phép. Nhấn biểu tượng bút trên loại đã chọn để đặt kích thước hoặc giới hạn bài đăng mỗi ngày.</string>
+    <string name="podcast_section_about">Giới thiệu</string>
+    <string name="podcast_section_links">Liên kết</string>
+    <string name="podcast_show_type_episodic_hint">Tập mới nhất trước</string>
+    <string name="podcast_show_type_serial_hint">Phát theo thứ tự, cũ nhất trước</string>
+    <string name="media_duration_label">Thời lượng</string>
+    <string name="media_seconds_suffix">giây</string>
+    <string name="drss_show_field_tags_short">Thẻ</string>
+    <string name="drss_show_comma_helper">Phân tách bằng dấu phẩy</string>
+    <string name="drss_show_field_retention_short">Giữ tập trong</string>
+    <string name="nest_create_field_cover">Ảnh bìa</string>
+    <string name="nest_create_section_server">Máy chủ</string>
+    <string name="buzz_attest_issue_title">Cấp chứng thực</string>
+    <string name="buzz_attest_agent_placeholder">Tên, npub hoặc hex</string>
+    <string name="buzz_attest_conditions_title">Điều kiện</string>
+    <string name="buzz_attest_conditions_subtitle">Không bắt buộc. Để trống để cấp chứng thực không giới hạn.</string>
+    <string name="ots_settings_badge_auto">TỰ ĐỘNG</string>
+    <string name="ots_settings_badge_auto_tor">TỰ ĐỘNG (TOR)</string>
+    <string name="ots_settings_url_invalid">Phải bắt đầu bằng http:// hoặc https://</string>
+    <string name="ots_settings_default_explorer_info">Theo mặc định, mempool.space được dùng khi Tor bật, còn lại dùng blockstream.info.</string>
+    <string name="profile_app_recommendations_hint">Các ứng dụng bạn bật sẽ hiển thị công khai trên hồ sơ của bạn.</string>
+    <string name="new_tor_circuits">Mạch Tor mới</string>
+    <string name="new_tor_circuits_explainer">Gửi các kết nối mới qua mạch mới.</string>
+    <string name="new_tor_circuits_success">Các kết nối mới giờ dùng mạch mới.</string>
+    <string name="new_tor_circuits_bypassed">Tor đã bị bỏ qua cho phiên này.</string>
+    <string name="new_tor_circuits_not_ready">Tor vẫn đang kết nối. Hãy thử lại sau.</string>
+    <string name="new_tor_circuits_cooldown">Hãy thử lại sau vài giây.</string>
+    <string name="new_tor_circuits_failed">Không thể lấy mạch mới.</string>
 </resources>

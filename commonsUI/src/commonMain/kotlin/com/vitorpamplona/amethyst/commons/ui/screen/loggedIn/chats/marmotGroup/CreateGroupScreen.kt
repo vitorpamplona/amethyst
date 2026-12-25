@@ -20,17 +20,13 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.marmotGroup
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,24 +36,29 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.marmot.ui.MarmotRetentionChoice
 import com.vitorpamplona.amethyst.commons.marmot.ui.MarmotRetentionPicker
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.description
+import com.vitorpamplona.amethyst.commons.resources.form_optional
 import com.vitorpamplona.amethyst.commons.resources.marmot_create_group_footer
 import com.vitorpamplona.amethyst.commons.resources.marmot_create_group_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_failed_to_create_group
-import com.vitorpamplona.amethyst.commons.resources.marmot_group_description_placeholder
 import com.vitorpamplona.amethyst.commons.resources.marmot_group_name
 import com.vitorpamplona.amethyst.commons.resources.marmot_keypackage_relays_not_set_message
 import com.vitorpamplona.amethyst.commons.resources.marmot_keypackage_relays_not_set_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_skip_for_now
 import com.vitorpamplona.amethyst.commons.resources.marmot_use_outbox_relays
 import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
-import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.rememberLongNotice
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
@@ -65,6 +66,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.CreatingTopBar
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.marmotGroup.send.uploadMarmotGroupIcon
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.crypto.random.RandomInstance
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
@@ -138,6 +140,7 @@ fun CreateGroupScreen(
     Scaffold(
         topBar = {
             CreatingTopBar(
+                titleRes = Res.string.marmot_create_group_title,
                 onCancel = { nav.popBack() },
                 onPost = {
                     if (!accountViewModel.hasKeyPackageRelayList()) {
@@ -150,74 +153,65 @@ fun CreateGroupScreen(
             )
         },
     ) { padding ->
-        Column(
+        Surface(
             modifier =
                 Modifier
                     .padding(padding)
                     .consumeWindowInsets(padding)
-                    .imePaddingSafe()
-                    // The form is taller than the window once the IME is up, so
-                    // `imePaddingSafe` alone just clips the retention picker and
-                    // the footer off the bottom. Scrolling is what makes them
-                    // reachable while the keyboard covers half the screen.
-                    .keyboardVerticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
+                    .imePaddingSafe(),
         ) {
-            Text(
-                text = stringRes(Res.string.marmot_create_group_title),
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
-            )
+            // The form is taller than the window once the IME is up, so `imePaddingSafe` alone
+            // just clips the retention picker and the footer off the bottom. FormScreenColumn
+            // scrolls, which is what makes them reachable while the keyboard covers half the screen.
+            FormScreenColumn {
+                MarmotGroupIconEditor(
+                    groupId = avatarSeed,
+                    existingImage = null,
+                    pickedMedia = pickedIcon,
+                    removeRequested = false,
+                    enabled = !isCreating,
+                    accountViewModel = accountViewModel,
+                    onPick = { pickedIcon = it },
+                    onRemove = { pickedIcon = null },
+                )
 
-            MarmotGroupIconEditor(
-                groupId = avatarSeed,
-                existingImage = null,
-                pickedMedia = pickedIcon,
-                removeRequested = false,
-                enabled = !isCreating,
-                accountViewModel = accountViewModel,
-                onPick = { pickedIcon = it },
-                onRemove = { pickedIcon = null },
-            )
+                FormSection {
+                    LabeledField(Res.string.marmot_group_name) {
+                        FormTextField(
+                            value = groupName,
+                            onValueChange = { groupName = it },
+                            enabled = !isCreating,
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
+                        )
+                    }
 
-            Spacer(modifier = Modifier.height(16.dp))
+                    LabeledField(Res.string.description) {
+                        FormProseField(
+                            value = groupDescription,
+                            onValueChange = { groupDescription = it },
+                            placeholder = stringRes(Res.string.form_optional),
+                            minLines = 3,
+                            maxLines = 5,
+                            enabled = !isCreating,
+                        )
+                    }
+                }
 
-            OutlinedTextField(
-                value = groupName,
-                onValueChange = { groupName = it },
-                label = { Text(stringRes(Res.string.marmot_group_name)) },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                enabled = !isCreating,
-            )
+                FormSection {
+                    MarmotRetentionPicker(
+                        selected = disappearing,
+                        onSelect = { disappearing = it },
+                        enabled = !isCreating,
+                    )
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            SpellCheckedOutlinedTextField(
-                value = groupDescription,
-                onValueChange = { groupDescription = it },
-                label = { Text(stringRes(Res.string.description)) },
-                placeholder = { Text(stringRes(Res.string.marmot_group_description_placeholder)) },
-                modifier = Modifier.fillMaxWidth(),
-                minLines = 3,
-                maxLines = 5,
-                enabled = !isCreating,
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            MarmotRetentionPicker(
-                selected = disappearing,
-                onSelect = { disappearing = it },
-                enabled = !isCreating,
-            )
-
-            Text(
-                stringRes(Res.string.marmot_create_group_footer),
-                modifier = Modifier.padding(top = 12.dp, bottom = 16.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+                    Text(
+                        stringRes(Res.string.marmot_create_group_footer),
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.grayText,
+                    )
+                }
+            }
         }
     }
 

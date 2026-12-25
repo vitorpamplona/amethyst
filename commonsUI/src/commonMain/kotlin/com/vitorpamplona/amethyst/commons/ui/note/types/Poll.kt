@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -60,6 +61,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalLocaleList
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
@@ -493,14 +495,23 @@ private fun ColumnScope.RenderMultiChoiceOptions(
         }
 
     card.options.forEach { option ->
+        val checked = option.code in multichoice
+        // The whole option toggles, as its checkbox does; a ticked one gets a primary outline.
         Box(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .clip(SmallishBorder)
-                    .border(1.dp, MaterialTheme.colorScheme.grayText, SmallishBorder)
-                    .clickable {
-                        multichoice += option.code
+                    .border(
+                        width = 1.dp,
+                        color = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.grayText,
+                        shape = SmallishBorder,
+                    ).toggleable(value = checked, role = Role.Checkbox) { isChecked ->
+                        if (isChecked) {
+                            multichoice += option.code
+                        } else {
+                            multichoice -= option.code
+                        }
                     },
         ) {
             Row(
@@ -508,14 +519,10 @@ private fun ColumnScope.RenderMultiChoiceOptions(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Checkbox(
-                    checked = option.code in multichoice,
-                    onCheckedChange = { checked ->
-                        if (checked) {
-                            multichoice += option.code
-                        } else {
-                            multichoice -= option.code
-                        }
-                    },
+                    checked = checked,
+                    onCheckedChange = null,
+                    // A null onCheckedChange drops the 48dp touch size; keep the row as tall as before.
+                    modifier = Modifier.padding(14.dp),
                 )
 
                 Column(

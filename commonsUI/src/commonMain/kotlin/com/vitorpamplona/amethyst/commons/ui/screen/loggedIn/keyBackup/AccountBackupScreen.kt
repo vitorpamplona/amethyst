@@ -43,7 +43,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -114,9 +113,12 @@ import com.vitorpamplona.amethyst.commons.resources.failed_to_encrypt_key
 import com.vitorpamplona.amethyst.commons.resources.hide_password
 import com.vitorpamplona.amethyst.commons.resources.secret_key_copied_to_clipboard
 import com.vitorpamplona.amethyst.commons.resources.show_password
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.HideFromScreenshots
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.KeyTranscriptionGrid
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.ShortNotice
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberShortNotice
@@ -486,85 +488,85 @@ private fun EncryptedKeyCard(
                         @Suppress("DEPRECATION")
                         val visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation()
 
-                        OutlinedTextField(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .semantics { contentType = ContentType.NewPassword },
-                            value = password,
-                            onValueChange = { password = it },
-                            // What gets encrypted is the password at tap time: don't let it change underneath.
-                            enabled = !working,
-                            singleLine = true,
-                            label = { Text(stringRes(Res.string.account_backup_encrypted_password)) },
-                            supportingText = {
+                        // Labels above the fields (a floating label would cut into the tonal fill);
+                        // one eye on the first field shows or hides both.
+                        LabeledField(label = Res.string.account_backup_encrypted_password) {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                FormTextField(
+                                    modifier = Modifier.semantics { contentType = ContentType.NewPassword },
+                                    value = password,
+                                    onValueChange = { password = it },
+                                    // What gets encrypted is the password at tap time: don't let it change underneath.
+                                    enabled = !working,
+                                    leadingIcon = MaterialSymbols.Key,
+                                    keyboardOptions =
+                                        KeyboardOptions(
+                                            autoCorrectEnabled = false,
+                                            keyboardType = KeyboardType.Password,
+                                            imeAction = ImeAction.Next,
+                                        ),
+                                    trailingIcon = {
+                                        IconButton(onClick = { showPassword = !showPassword }) {
+                                            Icon(
+                                                symbol = if (showPassword) MaterialSymbols.VisibilityOff else MaterialSymbols.Visibility,
+                                                contentDescription = stringRes(if (showPassword) Res.string.hide_password else Res.string.show_password),
+                                                modifier = Modifier.size(20.dp),
+                                            )
+                                        }
+                                    },
+                                    visualTransformation = visualTransformation,
+                                )
+                                // Turns the accent color once the password is long enough.
                                 Text(
                                     text = pluralStringRes(Res.plurals.account_backup_password_min_length, Nip49.MIN_PASSWORD_LENGTH, Nip49.MIN_PASSWORD_LENGTH),
+                                    style = MaterialTheme.typography.bodySmall,
                                     color = if (longEnough) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 4.dp),
                                 )
-                            },
-                            keyboardOptions =
-                                KeyboardOptions(
-                                    autoCorrectEnabled = false,
-                                    keyboardType = KeyboardType.Password,
-                                    imeAction = ImeAction.Next,
-                                ),
-                            trailingIcon = {
-                                IconButton(onClick = { showPassword = !showPassword }) {
-                                    Icon(
-                                        symbol = if (showPassword) MaterialSymbols.VisibilityOff else MaterialSymbols.Visibility,
-                                        contentDescription = stringRes(if (showPassword) Res.string.hide_password else Res.string.show_password),
-                                    )
-                                }
-                            },
-                            visualTransformation = visualTransformation,
-                        )
+                            }
+                        }
 
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(FormFieldSpacing))
 
-                        OutlinedTextField(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .semantics { contentType = ContentType.NewPassword },
-                            value = repeated,
-                            onValueChange = { repeated = it },
-                            enabled = !working,
-                            singleLine = true,
-                            label = { Text(stringRes(Res.string.account_backup_encrypted_repeat_password)) },
+                        LabeledField(
+                            label = Res.string.account_backup_encrypted_repeat_password,
+                            helper = if (mismatch) stringRes(Res.string.account_backup_encrypted_password_mismatch) else null,
                             isError = mismatch,
-                            supportingText =
-                                if (mismatch) {
-                                    { Text(stringRes(Res.string.account_backup_encrypted_password_mismatch)) }
-                                } else {
-                                    null
-                                },
-                            trailingIcon =
-                                if (canEncrypt) {
-                                    { Icon(MaterialSymbols.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
-                                } else {
-                                    null
-                                },
-                            keyboardOptions =
-                                KeyboardOptions(
-                                    autoCorrectEnabled = false,
-                                    keyboardType = KeyboardType.Password,
-                                    imeAction = ImeAction.Done,
-                                ),
-                            keyboardActions =
-                                KeyboardActions(
-                                    onDone = {
-                                        // Close the keyboard so the result and its buttons are visible. Not via
-                                        // clearFocus(): that hands focus to the embed tab's RemoteImeView, which
-                                        // keeps the keyboard up.
-                                        keyboardController?.hide()
-                                        encrypt()
+                        ) {
+                            FormTextField(
+                                modifier = Modifier.semantics { contentType = ContentType.NewPassword },
+                                value = repeated,
+                                onValueChange = { repeated = it },
+                                enabled = !working,
+                                leadingIcon = MaterialSymbols.Key,
+                                isError = mismatch,
+                                trailingIcon =
+                                    if (canEncrypt) {
+                                        { Icon(MaterialSymbols.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp)) }
+                                    } else {
+                                        null
                                     },
-                                ),
-                            visualTransformation = visualTransformation,
-                        )
+                                keyboardOptions =
+                                    KeyboardOptions(
+                                        autoCorrectEnabled = false,
+                                        keyboardType = KeyboardType.Password,
+                                        imeAction = ImeAction.Done,
+                                    ),
+                                keyboardActions =
+                                    KeyboardActions(
+                                        onDone = {
+                                            // Close the keyboard so the result and its buttons are visible. Not via
+                                            // clearFocus(): that hands focus to the embed tab's RemoteImeView, which
+                                            // keeps the keyboard up.
+                                            keyboardController?.hide()
+                                            encrypt()
+                                        },
+                                    ),
+                                visualTransformation = visualTransformation,
+                            )
+                        }
 
-                        Spacer(Modifier.height(12.dp))
+                        Spacer(Modifier.height(20.dp))
 
                         FilledTonalButton(
                             modifier = Modifier.fillMaxWidth(),

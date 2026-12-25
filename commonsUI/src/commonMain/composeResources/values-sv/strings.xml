@@ -394,7 +394,6 @@
     <string name="clink_offer_label">CLINK-erbjudande (noffer)</string>
     <string name="clink_budget_set">Budget</string>
     <string name="clink_budget_title">Utgiftsbudget</string>
-    <string name="clink_budget_amount_sats">Belopp (sats)</string>
     <string name="clink_budget_request">Begär</string>
     <string name="clink_budget_approved">Budget godkänd</string>
     <string name="clink_debit_pay_only">Endast betalning</string>
@@ -452,21 +451,16 @@
     <string name="channel_name">Kanal Namn</string>
     <string name="my_awesome_group">Min fantastiska grupp</string>
     <string name="picture_url">Bild Url</string>
-    <string name="optional_picture_url">Bild-URL (valfritt)</string>
     <string name="about_us">Om oss.. </string>
     <string name="search_and_add_a_user">Sök och lägg till användare</string>
     <string name="add_a_relay">Lägg till Relä</string>
     <string name="relay_url_not_valid">Inte en giltig reläadress. Använd ett värdnamn eller en IP-adress inom hakparenteser (till exempel [201:d0e:9ba5:8bbc::1]:8080).</string>
-    <string name="my_name">Mitt @tag-namn</string>
     <string name="display_name">Visningsnamn</string>
-    <string name="my_display_name">Mitt visningsnamn</string>
     <string name="my_awesome_name">Struts McAwesome</string>
     <string name="welcome">Välkommen struts!</string>
     <string name="username">Användarnamn</string>
     <string name="about_me">Om mig</string>
     <string name="avatar_url">Profilbild URL</string>
-    <string name="banner_url">Banner URL</string>
-    <string name="website_url">Websida URL</string>
     <string name="pronouns">Pronomen</string>
     <string name="stale_relay_hint_label">Källrelän kan vara föråldrade</string>
     <string name="stale_relay_hint_icon_description">Varning om föråldrat relä</string>
@@ -771,7 +765,6 @@
     <string name="new_community_relay_marker_requests">Förfrågningar</string>
     <string name="new_community_relay_marker_approvals">Godkännanden</string>
     <string name="new_community_rules_hint">Publicerar ett maskinläsbart regeldokument (NIP-9B) tillsammans med gemenskapen. Klienter som stödjer det blockerar inlägg som inte matchar innan de skickas.</string>
-    <string name="new_community_rules_kinds_hint">Tryck för att tillåta en typ. Tryck och håll på en typ för att ställa in storleks- eller dagliga inläggsgränser per händelse.</string>
     <string name="new_community_rules_kind_custom_label">Anpassad typ</string>
     <string name="new_community_rules_kind_add">Lägg till typ</string>
     <string name="new_community_rules_limits_title">Gränser för typ %1$d</string>
@@ -791,13 +784,11 @@
     <string name="reject_badge">Avvisa</string>
     <string name="unaccept_badge">Ta bort från profil</string>
     <string name="badge_name_label">Namn</string>
-    <string name="badge_name_placeholder">Läsbart namn på märket</string>
     <string name="badge_description_label">Beskrivning</string>
     <string name="badge_description_placeholder">Varför delas detta märke ut?</string>
     <string name="badge_upload_image_cta">Ladda upp en bild</string>
     <string name="badge_upload_image_hint">Välj en fyrkantig bild som ska vara ansiktet på ditt märke.</string>
     <string name="award_badge_loading">Laddar märke…</string>
-    <string name="award_badge_search_label">Sök användare</string>
     <string name="award_badge_search_placeholder">Namn, npub eller NIP-05</string>
     <string name="award_badge_remove_recipient">Ta bort</string>
     <string name="badge_untitled">Märke utan namn</string>
@@ -809,7 +800,6 @@
     <string name="profile_apps_header_empty">Appar</string>
     <string name="profile_apps_empty_hint">Rekommendera de Nostr-appar du använder så att andra kan upptäcka dem.</string>
     <string name="profile_app_recommendations_title">Rekommenderade appar</string>
-    <string name="profile_app_recommendations_description">Välj vilka Nostr-appar du offentligt rekommenderar. Rekommendationer visas på din profil och hjälper andra att upptäcka appar för innehåll som den här klienten inte kan öppna.</string>
     <string name="profile_app_recommendations_empty">Inga appar hittades ännu. Appar visas här allteftersom de upptäcks på dina reläer.</string>
     <string name="profile_app_recommendations_search">Sök appar efter namn</string>
     <string name="profile_app_recommendations_search_empty">Inga appar matchar din sökning.</string>
@@ -1267,7 +1257,6 @@
     <string name="nest_create_field_service_hint">Auth-sidecar — standard är nostrnests.com</string>
     <string name="nest_create_field_endpoint">MoQ-relay-endpoint</string>
     <string name="nest_create_field_endpoint_hint">WebTransport-URL — vanligtvis samma värd</string>
-    <string name="nest_create_field_image">Omslagsbild-URL (valfritt)</string>
     <string name="nest_create_cancel">Avbryt</string>
     <string name="nest_create_submit">Starta utrymme</string>
     <string name="nest_create_schedule_toggle">Schemalägg för senare</string>
@@ -1309,7 +1298,6 @@
     <string name="podcast_episode_title_label">Titel</string>
     <string name="podcast_episode_title_placeholder">Avsnittstitel</string>
     <string name="podcast_episode_summary_label">Sammanfattning</string>
-    <string name="podcast_episode_duration_label">Längd (sekunder)</string>
     <string name="podcast_episode_more_details">Fler detaljer</string>
     <string name="podcast_episode_season_label">Säsong</string>
     <string name="podcast_episode_number_label">Avsnitt #</string>
@@ -1337,15 +1325,12 @@
     <string name="podcast_create_show_hint">Ange din podds titel, bild och detaljer</string>
     <string name="podcast_value_editor_hint">Lägg till mottagare för att fördela inkommande sats efter vikt. Lyssnare boostar eller streamar värde till dessa destinationer.</string>
     <string name="podcast_value_add_address">Lägg till adress manuellt</string>
-    <string name="podcast_value_search_user">Lägg till en Nostr-användare</string>
     <string name="podcast_value_search_user_hint">Sök efter namn eller @handtag</string>
     <string name="podcast_value_remove_recipient">Ta bort mottagare</string>
     <string name="podcast_value_recipient_name">Namn (valfritt)</string>
     <string name="podcast_value_type_lnaddress">Lightning-adress</string>
     <string name="podcast_value_type_node">Nod (keysend)</string>
-    <string name="podcast_value_lnaddress">Lightning-adress</string>
     <string name="podcast_value_lnaddress_hint">namn@example.com</string>
-    <string name="podcast_value_node_pubkey">Nodens publika nyckel</string>
     <string name="podcast_value_node_pubkey_hint">02abc… (33-byte hex)</string>
     <string name="podcast_value_weight">Vikt</string>
     <string name="podcast_value_fee">Avgift</string>
@@ -1354,7 +1339,6 @@
     <string name="music_track_artist_label">Artist</string>
     <string name="music_track_artist_placeholder">Artistens namn</string>
     <string name="music_track_album_label">Album (valfritt)</string>
-    <string name="music_track_duration_label">Längd i sekunder (valfritt)</string>
     <string name="music_track_description_label">Sångtext eller medverkande (valfritt)</string>
     <string name="music_track_delete">Ta bort det här spåret</string>
     <string name="music_track_delete_confirm">Publicera en NIP-09-borttagning för det här musikspåret?</string>
@@ -1437,7 +1421,6 @@
     <string name="private_bookmark_add_action_label">Lägg till som privat bokmärke</string>
     <string name="bookmark_remove_action_label">Ta bort från bokmärkeslista</string>
     <string name="quick_zap_amounts">Snabba Zap-belopp</string>
-    <string name="quick_zap_amounts_explainer">Visas när du trycker på Zap-knappen. Tryck på ett belopp för att ta bort det. Om du lämnar det tomt öppnas en dialog för att ange ett belopp varje gång.</string>
     <string name="send_onchain_instead">Skicka on-chain istället</string>
     <string name="reload_mint_title">Fyll på mint</string>
     <string name="reload_mint_sats_amount">%1$s sats</string>
@@ -1478,7 +1461,6 @@
     <string name="ai_suggested_alt_text_hint">AI-föreslagen, redigera mig</string>
     <string name="ai_suggested_alt_text_dismiss">Avfärda AI-förslag</string>
     <string name="zap_type">Zap Typ</string>
-    <string name="zap_type_explainer">Zap Typ för alla alternativ</string>
     <string name="zap_type_public">Publik</string>
     <string name="zap_type_public_explainer">Alla kan se transaktionen och meddelandet</string>
     <string name="zap_type_private">Privat</string>
@@ -1543,16 +1525,12 @@
     <string name="media_server_reorder">Ändra ordning på server</string>
     <string name="payment_targets_explainer">Publicera dina betalningsadresser så att andra kan skicka pengar direkt till dig.</string>
     <string name="no_payment_targets_message">Inga betalningsmottagare inställda. Lägg till en nedan ↓</string>
-    <string name="payment_target_type">Nätverkstyp (t.ex. bitcoin)</string>
     <string name="payment_target_authority">Adress</string>
     <string name="delete_payment_target">Ta bort betalningsmottagare</string>
-    <string name="bolt12_offers_explainer">Publicera återanvändbara BOLT12-erbjudanden så att andra kan zappa dig via Lightning utan en separat faktura varje gång.</string>
     <string name="no_bolt12_offers_message">Inga BOLT12-erbjudanden angivna. Lägg till ett nedan ↓</string>
-    <string name="bolt12_offer">BOLT12-erbjudande (lno1…)</string>
     <string name="invalid_bolt12_offer">Inte ett giltigt BOLT12-erbjudande</string>
     <string name="delete_bolt12_offer">Ta bort BOLT12-erbjudande</string>
     <string name="bolt12_pay_with_wallet">Betala med ansluten plånbok</string>
-    <string name="bolt12_payment_amount_sats">Belopp (sats)</string>
     <string name="uploading_state_ready">Ej påbörjad</string>
     <string name="uploading_state_compressing">Komprimerar</string>
     <string name="uploading_state_uploading">Laddar upp</string>
@@ -1581,9 +1559,6 @@
     <string name="follow_set_man_dialog_title2">Dina listor och %1$s</string>
     <string name="follow_set_copy_dialog_title">Kopiera/Klona följelista</string>
     <string name="follow_set_desc_modify_label">Ändra beskrivning</string>
-    <string name="follow_set_empty_desc_label">Den här listan har ingen beskrivning</string>
-    <string name="follow_set_current_desc_label">Nuvarande beskrivning:</string>
-    <string name="follow_set_copy_indicator_description">Ange ett nytt namn/beskrivning för den klonade listan nedan.</string>
     <string name="follow_set_creation_name_label">Listnamn</string>
     <string name="follow_set_copy_name_label">Nytt listnamn</string>
     <string name="follow_set_creation_desc_label">Listbeskrivning (valfritt)</string>
@@ -1591,9 +1566,6 @@
     <string name="follow_set_creation_action_btn_label">Skapa lista</string>
     <string name="follow_set_copy_action_btn_label">Kopiera/Klona lista</string>
     <string name="follow_set_rename_btn_label">Byt namn på lista</string>
-    <string name="follow_set_desc_modify_btn_label">Ändra</string>
-    <string name="follow_set_rename_dialog_indicator_first_part">Du byter namn från </string>
-    <string name="follow_set_rename_dialog_indicator_second_part"> till..</string>
     <string name="invalid_port_number">Ogiltigt portnummer</string>
     <string name="call_calling">Ringer\u2026</string>
     <string name="call_connecting">Ansluter\u2026</string>
@@ -1812,7 +1784,6 @@
     <string name="music_playlist_remove_track">Ta bort spår från spellista</string>
     <string name="loading_location">Laddar position</string>
     <string name="lack_location_permissions">Inga platsbehörigheter</string>
-    <string name="add_sensitive_content_explainer">Lägger till en varning för känsligt innehåll innan ditt innehåll visas. Detta är idealiskt för NSFW-innehåll (inte säkert för arbete) eller innehåll som vissa personer kan uppleva som stötande eller störande</string>
     <string name="add_sensitive_content_description_placeholder">Anledning (valfritt)</string>
     <string name="messages_create_public_private_chat_description">Ny offentlig eller privat grupp</string>
     <string name="new_conversation_title">Starta en konversation</string>
@@ -1881,8 +1852,6 @@
     <string name="relay_group_section_discovery_desc">Hjälp personer att hitta den här gruppen. Ämnen och en plats gör att den syns under matchande upptäcktsfilter (om värdreläet stöder dem).</string>
     <string name="relay_group_field_topics">Ämnen</string>
     <string name="relay_group_field_topics_hint">bitcoin, nostr, konst</string>
-    <string name="relay_group_field_geohash">Plats (geohash)</string>
-    <string name="relay_group_field_geohash_hint">u0nd</string>
     <string name="relay_group_location_add">Lägg till en plats</string>
     <string name="relay_group_location_add_desc">Fäst din grupp på en karta så att folk i närheten kan upptäcka den.</string>
     <string name="relay_group_location_clear">Ta bort plats</string>
@@ -1919,7 +1888,6 @@
     <string name="relay_group_thread_untitled">Namnlös</string>
     <string name="relay_group_browse_title">Hitta grupper</string>
     <string name="relay_group_browse_description">Bläddra bland grupperna som hostas på ett relä. Klistra in en reläadress eller välj en nedan.</string>
-    <string name="relay_group_browse_relay_label">Reläadress</string>
     <string name="relay_group_browse_go">Bläddra</string>
     <string name="relay_tor_clearnet_title">Kan inte nå denna relay via Tor</string>
     <string name="relay_tor_clearnet_body">%1$s svarar inte via Tor — dess värd kan blockera Tor-exitnoder. Anslut till den via clearnet istället?</string>
@@ -2055,7 +2023,6 @@
     <string name="wallet_pay">Betala</string>
     <string name="wallet_payment_success">Betalning lyckades</string>
     <string name="wallet_payment_sending">Skickar betalning…</string>
-    <string name="wallet_amount_sats">Belopp (sats)</string>
     <string name="wallet_description">Beskrivning (valfritt)</string>
     <string name="wallet_create_invoice">Skapa faktura</string>
     <string name="wallet_creating_invoice">Skapar faktura…</string>
@@ -2132,7 +2099,6 @@
     <string name="cashu_action_send_ln">Skicka LN</string>
     <string name="cashu_action_send_token">Skicka token</string>
     <string name="cashu_action_redeem">Lös in</string>
-    <string name="cashu_amount_sats">Belopp (sats)</string>
     <string name="cashu_pick_mint">Välj en mint</string>
     <string name="cashu_memo_optional">Notering (valfritt)</string>
     <string name="cashu_invoice_bolt11">Lightning-faktura (bolt11)</string>
@@ -2177,23 +2143,19 @@
     <string name="cashu_settings_delete_confirm_title">Dra tillbaka rekommendation?</string>
     <string name="cashu_settings_add_recommendation">Rekommendera en mint</string>
     <string name="cashu_settings_restore_title">Återställ från seed</string>
-    <string name="cashu_settings_restore_subtitle">Härled varje tidigare hemlighet på nytt och be varje mint att returnera alla blinda signaturer som fortfarande finns sparade. Användbart efter en förlorad enhet eller en oseriös relays radering av dina token-händelser.</string>
     <string name="cashu_settings_restore_running">Skannar mints…</string>
     <string name="cashu_settings_restore_nothing_found">Inga återvinningsbara proofs hittades.</string>
     <string name="cashu_settings_restore_failed">Det gick inte att kontrollera %1$s: %2$s</string>
     <string name="cashu_settings_restore_unreachable">minten kan inte nås. Kontrollera anslutningen och försök igen.</string>
     <string name="cashu_settings_restore_no_seed">plånbokens säkerhetskopia läses fortfarande in, så det finns inget seed att skanna med. Försök igen om en stund.</string>
     <string name="cashu_settings_stop_nutzaps">Sluta ta emot nutzaps</string>
-    <string name="cashu_settings_stop_nutzaps_subtitle">Återkalla din kind:10019 så att andra inte längre kan skicka nutzaps till dig. Din plånbok och ditt saldo förblir oförändrade.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">Sluta ta emot nutzaps?</string>
     <string name="cashu_settings_stop_nutzaps_confirm_body">Vi ersätter ditt nutzap-infohändelse med ett tomt och begär dess borttagning. Folk kommer inte längre att kunna nutzapa dig. Du kan slå på det igen genom att redigera din plånbok. Ditt saldo påverkas inte.</string>
     <string name="cashu_settings_recreate_key">Återskapa nutzap-nyckel</string>
-    <string name="cashu_settings_recreate_key_subtitle">Generera en helt ny nyckel för att ta emot nutzaps. Behövs sällan – vanligtvis bara om din nuvarande nyckel har exponerats. Nutzaps som redan skickats till din gamla nyckel men ännu inte lösts in kommer att gå förlorade.</string>
     <string name="cashu_settings_recreate_key_confirm_title">Återskapa nutzap-nyckel?</string>
     <string name="cashu_settings_recreate_key_confirm_body">En ny P2PK-nyckel kommer att genereras och publiceras i din kind:10019 och kind:17375, och dina nuvarande mints behålls. Avsändare börjar låsa nutzaps till den nya nyckeln. Nutzaps som redan skickats till din gamla nyckel och som du inte har löst in ännu kommer att bli oåterkallbara. Detta behövs sällan.</string>
     <string name="cashu_settings_recreate_key_action">Återskapa nyckel</string>
     <string name="cashu_settings_import_key">Importera nutzap-nyckel</string>
-    <string name="cashu_settings_import_key_subtitle">Ersätt din nutzap-nyckel med en du klistrar in – t.ex. för att återställa en plånbok från en säkerhetskopia. Behövs sällan. Nutzaps låsta till din gamla nyckel kommer inte längre att vara inlösningsbara.</string>
     <string name="cashu_settings_import_key_confirm_title">Importera nutzap-nyckel?</string>
     <string name="cashu_settings_import_key_confirm_body">Klistra in den privata P2PK-nyckeln (hex) som ska användas för att ta emot nutzaps. Din kind:10019 och kind:17375 kommer att publiceras om med den, och dina nuvarande mints behålls. Nutzaps låsta till din nuvarande nyckel kommer inte längre att vara inlösningsbara om inte den nyckeln matchar. Detta behövs sällan.</string>
     <string name="cashu_settings_import_key_field">P2PK privat nyckel (hex)</string>
@@ -2238,7 +2200,6 @@
     <string name="onchain_send_close">Stäng</string>
     <string name="onchain_send_to">Till</string>
     <string name="onchain_send_post_author">Inläggets författare</string>
-    <string name="onchain_send_recipient">Mottagare</string>
     <string name="onchain_send_recipient_placeholder">namn, NIP-05, npub eller bitcoinadress</string>
     <string name="onchain_send_change_recipient">Ändra mottagare</string>
     <string name="onchain_send_amount">Belopp</string>
@@ -2283,7 +2244,6 @@
     <string name="calendar_event_all_day">Heldagshändelse</string>
     <string name="calendar_event_start">Börjar</string>
     <string name="calendar_event_end">Slutar</string>
-    <string name="calendar_event_hashtags">Hashtaggar (kommaseparerade)</string>
     <string name="calendar_event_pick_date">Välj datum</string>
     <string name="calendar_event_pick_time">Välj tid</string>
     <string name="calendar_event_invalid">Titel och starttid krävs.</string>
@@ -2827,8 +2787,6 @@
         <item quantity="other">%1$d reläer</item>
     </plurals>
     <string name="follow_pack_creation_name_label">Paketnamn</string>
-    <string name="follow_pack_copy_name_label">Nytt paketnamn</string>
-    <string name="follow_pack_creation_desc_label">Paketbeskrivning</string>
     <string name="follow_set_broadcast">Sänd lista</string>
     <string name="follow_pack_broadcast">Sänd rekommendationspaket</string>
     <string name="follow_set_delete">Ta bort lista</string>
@@ -2886,7 +2844,6 @@
     <string name="start_with_a_great_feed_by_following_the_same_people_as_someone_you_trust">Kom igång med ett bra flöde genom att följa samma personer som någon du litar på.</string>
     <string name="import_follow_list">Importera följarlista</string>
     <string name="select_users_to_follow">Välj användare att följa</string>
-    <string name="profile_to_import_from">Profil att importera från</string>
     <string name="name_search_npub1_alice_example_com">namnsökning, npub1…, alice@example.com</string>
     <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">Stöder npub, NIP-05, hex och Namecoin (.bit / d/ / id/)</string>
     <string name="tip">Tips</string>
@@ -3054,9 +3011,7 @@
     <string name="web_bookmark_url_label">URL</string>
     <string name="web_bookmark_url_placeholder">https://exempel.se</string>
     <string name="web_bookmark_title_label">Titel</string>
-    <string name="web_bookmark_title_placeholder">Bokmärkets titel</string>
     <string name="web_bookmark_description_label">Beskrivning</string>
-    <string name="web_bookmark_description_placeholder">En kort beskrivning</string>
     <string name="web_bookmark_tags_label">Taggar (kommaseparerade)</string>
     <string name="web_bookmark_tags_placeholder">nostr, tech, blog</string>
     <string name="web_bookmark_save">Spara</string>
@@ -3066,15 +3021,12 @@
     <string name="goal_closed">Detta mål har avslutats</string>
     <string name="fundraiser_ends">Slutar %1$s</string>
     <string name="fundraiser_onchain_donation">On-chain-donation</string>
-    <string name="goal_amount_label">Målbelopp (sats)</string>
     <string name="goal_amount_placeholder">100000</string>
     <string name="goal_description_label">Beskriv ditt mål</string>
     <string name="goal_description_placeholder">Vad samlar du in pengar till?</string>
     <string name="goal_summary_label">Kort sammanfattning</string>
     <string name="goal_summary_placeholder">Kort beskrivning som visas i förhandsvisningar</string>
-    <string name="goal_image_label">Bild-URL (valfritt)</string>
     <string name="goal_image_placeholder">https://example.com/image.jpg</string>
-    <string name="goal_website_label">Webbplats-URL (valfritt)</string>
     <string name="goal_website_placeholder">https://exempel.se</string>
     <string name="goal_set_deadline">Sätt en tidsfrist</string>
     <string name="request_to_vanish_description">Begär att reläer permanent raderar all din data fram till det valda datumet. Denna åtgärd bygger på NIP-62 och är juridiskt bindande i vissa jurisdiktioner.</string>
@@ -3205,12 +3157,10 @@
     <string name="emoji_pack_management_title">Lägg till i emoji-lista</string>
     <string name="add_to_emoji_list">Lägg till i min emoji-lista</string>
     <string name="remove_from_emoji_list">Ta bort från min emoji-lista</string>
-    <string name="emoji_shortcode_label">Kortkod (t.ex. :smile:)</string>
     <string name="emoji_shortcode_invalid">Endast bokstäver, siffror, bindestreck och understreck</string>
     <string name="emoji_url_label">Bild-URL</string>
     <string name="emoji_pack_address_label">Paketadress (valfritt)</string>
     <string name="emoji_pack_name_label">Paketnamn</string>
-    <string name="emoji_pack_description_label">Beskrivning (valfritt)</string>
     <string name="emoji_pack_image_label">URL till omslagsbild (valfritt)</string>
     <string name="emoji_pack_upload_image_cta">Ladda upp en omslagsbild</string>
     <string name="emoji_pack_upload_image_hint">Välj en fyrkantig bild som ska representera detta emoji-paket.</string>
@@ -3310,8 +3260,6 @@
     <string name="marmot_no_invitations_desc">När någon lägger till dig i en grupp visas det här tills du svarar.</string>
     <string name="marmot_no_messages_yet">Inga meddelanden ännu</string>
     <string name="marmot_group_name">Gruppnamn</string>
-    <string name="marmot_group_name_placeholder">Ange gruppnamn</string>
-    <string name="marmot_group_description_placeholder">Ange gruppbeskrivning (valfritt)</string>
     <string name="marmot_edit_info_footer">Ändringar kommer att bekräftas till gruppen via MLS och spridas till alla medlemmar.</string>
     <string name="marmot_group_icon">Gruppikon</string>
     <!-- Marmot kind:1210 group system rows. Rendered as centered captions in the
@@ -3344,7 +3292,6 @@
     <string name="marmot_leave_group_confirm">Är du säker på att du vill lämna "%1$s"? Du kommer inte längre att ta emot meddelanden från den här gruppen.</string>
     <string name="marmot_keypackage_required">De måste ha publicerat ett KeyPackage (kind:30443) för att kunna läggas till.</string>
     <string name="marmot_add_to_group">Lägg till i grupp</string>
-    <string name="marmot_add_member">Lägg till medlem</string>
     <string name="marmot_add_member_action">Lägg till medlem</string>
     <string name="marmot_add_member_placeholder">Namn, npub eller NIP-05</string>
     <string name="marmot_member_suffix_you"> (du)</string>
@@ -3439,11 +3386,8 @@
     <string name="buzz_attest_readonly_title">Lokal nyckel krävs</string>
     <string name="buzz_attest_readonly_desc">En NIP-OA-attestering är en signatur över ett hashat åtagande, inte en Nostr-händelse, så den kan bara skapas av en signerare som har din råa privata nyckel. Det här kontot använder en fjärrsignerare (NIP-46-bunker) eller extern signerare (NIP-55), som inte kan signera en attestering.</string>
     <string name="buzz_attest_form_desc">Ge en agents pubnyckel behörighet att publicera i din arbetsyta utan att registrera dess nyckel. Agenten bifogar den signerade taggen nedan till sina händelser.</string>
-    <string name="buzz_attest_agent_label">Agent (sök ett namn, eller klistra in npub / hex)</string>
     <string name="buzz_attest_agent_paste_error">Ange en npub eller en 64 tecken lång hexnyckel.</string>
     <string name="buzz_attest_change_agent">Byt agent</string>
-    <string name="buzz_attest_conditions_hint">Villkor (valfritt) — lämna tomt för en obegränsad attestering.</string>
-    <string name="buzz_attest_kind_label">Begränsa till typ (0–65535)</string>
     <string name="buzz_attest_after_label">Endast händelser efter (unix-sekunder)</string>
     <string name="buzz_attest_before_label">Endast händelser före (unix-sekunder)</string>
     <string name="buzz_attest_generate">Skapa attestering</string>
@@ -3456,11 +3400,6 @@
     <string name="buzz_persona_slug_help">a-z, 0-9, '-' eller '_'. Kan inte ändras efter skapandet.</string>
     <string name="buzz_persona_display_name">Visningsnamn</string>
     <string name="buzz_persona_system_prompt">Systemprompt</string>
-    <string name="buzz_persona_model">Modell (valfritt)</string>
-    <string name="buzz_persona_provider">Leverantör (valfritt)</string>
-    <string name="buzz_persona_runtime">Runtime (valfritt)</string>
-    <string name="buzz_persona_avatar">Avatar-URL (valfritt)</string>
-    <string name="buzz_persona_description">Beskrivning (valfritt)</string>
     <string name="buzz_persona_description_help">Offentlig, högst 280 tecken.</string>
     <string name="buzz_persona_shared">Dela med arbetsytan</string>
     <string name="buzz_persona_shared_help">Andra medlemmar kan se och använda den här personan. Av håller den till dina egna enheter.</string>
@@ -3698,7 +3637,6 @@
     <string name="bolt12_zap_invalid_receipt">Betalt via BOLT12, men betalningsbeviset kunde inte valideras, så inget zapkvitto publicerades.</string>
     <string name="bolt12_zap_paid_no_receipt">Betalt via BOLT12, men plånboken returnerade inget bevis, så inget zapkvitto publicerades.</string>
     <string name="bookmark_list_creation_screen_title">Ny bokmärkeslista</string>
-    <string name="bookmark_list_edit_sub_title">Metadata för bokmärkeslista</string>
     <string name="bookmark_list_explainer">Metadata för bokmärkeslistor kan ses av alla på Nostr. Endast dina privata medlemmar är krypterade.</string>
     <string name="bookmarks">Bokmärken</string>
     <string name="boost">Boosta</string>
@@ -4215,7 +4153,6 @@
     <string name="follow_pack_creation_dialog_title">Nytt rekommendationspaket</string>
     <string name="follow_pack_edit_list_metadata">Redigera rekommendationspaket</string>
     <string name="follow_pack_explainer">Metadata för rekommendationspaket kan ses av alla på Nostr och publiceras ofta på webbplatser som startpaket för nya användare.</string>
-    <string name="follow_pack_title">Metadata för rekommendationspaket</string>
     <string name="follow_packs">Följpaket</string>
     <string name="follow_set_creation_dialog_title">Ny följelista</string>
     <string name="follow_set_edit_list_metadata">Redigera lista</string>
@@ -4597,7 +4534,6 @@
     <string name="remote_signer_scan_title">Anslut din signatär</string>
     <string name="remote_signer_waiting">Väntar på att din signatär ska godkänna…</string>
     <string name="remote_signer_login_failed">Kunde inte logga in med fjärrsignatären: %1$s</string>
-    <string name="remote_signer_relay_label">Ett av dina inkorgsreläer</string>
     <string name="remote_signer_relay_hint">Ansluter inte signeraren? Använd ett av ditt kontos inkorgsreläer i stället.</string>
     <string name="remote_signer_auth_title">Godkänn i din signatär</string>
     <string name="remote_signer_auth_body">Din fjärrsignatär behöver att du loggar in eller godkänner på dess sida. Amethyst fortsätter vänta och går vidare så snart du har gjort det.</string>
@@ -4885,7 +4821,6 @@
     <string name="nest_presence_speaking">talar</string>
     <string name="nest_raise_hand">Räck upp handen</string>
     <string name="nests">Ljudrum</string>
-    <string name="nests_servers_my_explainer">Sparas som en utbytbar händelse av typ kind-10112 så andra klienter kan läsa dina inställningar.</string>
     <string name="nests_servers_my_section">Dina servrar</string>
     <string name="nests_servers_recommended_explainer">Inbyggda förslag som du kan lägga till i din lista med ett tryck.</string>
     <string name="nests_servers_recommended_section">Rekommenderade servrar</string>
@@ -5154,7 +5089,6 @@
     <string name="payto_amount_set_in_app">Betala i %1$s — du väljer beloppet där</string>
     <string name="pdf_saved_to_the_gallery">PDF sparad i Downloads/Amethyst</string>
     <string name="people_list_explainer">Metadata för följlistor kan ses av alla på Nostr. Endast privata medlemmar är krypterade.</string>
-    <string name="people_list_title">Metadata för följlista</string>
     <string name="pictures">Bilder</string>
     <string name="pin_conversation">Fäst högst upp</string>
     <string name="pin_to_profile">Fäst på profil</string>
@@ -5344,7 +5278,6 @@
     <string name="public_chat_explainer">Offentliga chattar är synliga för alla på Nostr och alla kan delta på dem. De är bra för öppna samhällen kring specifika ämnen. Moderation kan kontrolleras genom att ta bort inlägg på reläerna</string>
     <string name="public_chat_relays_explainer">Infoga mellan 1–3 reläer som är värd för denna grupp. Nostr klienter använder denna inställning för att veta var du kan ladda ner meddelanden från och skicka dina meddelanden till.</string>
     <string name="public_chat_relays_title">Reläer</string>
-    <string name="public_chat_title">Metadata för offentlig chatt</string>
     <string name="public_chats">Offentliga chattar</string>
     <string name="public_home_section">Offentliga hemreläer</string>
     <string name="public_home_section_explainer">Denna typ av relä lagrar allt ditt innehåll. Amethyst skickar dina inlägg hit och andra kommer att använda dessa reläer för att hitta ditt innehåll. Sätt in mellan 1–3 reläer. De kan vara personliga reläer, betalda reläer eller offentliga reläer.</string>
@@ -5414,7 +5347,6 @@
     <string name="relay_auth_settings_title">Reläautentisering</string>
     <string name="relay_chat">Relä Chatt</string>
     <string name="relay_chat_explainer">Relä chattar är chattgrupper som kontrolleras av deras hem relä. De är synliga för alla på Nostr och vem som helst kan delta på dem. De är bra för öppna gemenskaper kring specifika ämnen. Några av dessa grupper är kortlivade och därmed försvinner chattmeddelanden över tiden</string>
-    <string name="relay_chat_title">Relä Chattar</string>
     <string name="relay_explain_account_data">Din egen profil, dina inställningar och utkast, på dina hemreläer.</string>
     <string name="relay_explain_community_chats">Reläerna som varje gemenskap publicerar sina plan till.</string>
     <string name="relay_explain_direct_messages">Dina DM-inkorgsreläer, dit gift-wrap-meddelanden levereras.</string>
@@ -5888,7 +5820,6 @@
     <string name="write_to_relay_description">Mängden data i byte som skickades till detta relä, inklusive filter och händelser</string>
     <string name="zap_description">Zap</string>
     <string name="zap_payto_section">Överlämning till betalapp</string>
-    <string name="zap_payto_section_explainer">När författaren publicerar en betalningsmetod som en app på den här telefonen kan öppna (Venmo, Monero, ett IBAN…) kan zap-väljaren erbjuda den. Ett tryck öppnar den appen, som frågar efter beloppet — inget publiceras till reläer, så anteckningens zap-antal ändras inte.</string>
     <string name="zap_payto_toggle">Erbjud författarens betalningsmetoder</string>
     <string name="zaps">Zaps</string>
     <string name="block_hide_user"><![CDATA[Blockera och göm användare]]></string>
@@ -6015,7 +5946,6 @@
     <string name="cordn_migrate_handed_off_desc">Den har slutat skicka och ta emot, eftersom två telefoner som skickar från samma grupp skulle förstöra den för alla i den. Dina grupper finns kvar på den här enheten och inget har raderats.</string>
     <string name="cordn_migrate_cancel">Ta tillbaka den här enheten</string>
     <string name="cordn_migrate_cancel_desc">Använd detta om flytten inte blev klar. Gör det bara om den nya telefonen inte har börjat skicka.</string>
-    <string name="cordn_migrate_receive">Ta emot från en annan telefon</string>
     <string name="cordn_migrate_scan">Skanna koden</string>
     <string name="cordn_migrate_paste">eller klistra in den</string>
     <string name="cordn_migrate_import">Hämta grupperna hit</string>
@@ -6527,7 +6457,6 @@
     <string name="cordn_backup_export">Exportera</string>
     <string name="cordn_backup_exported">Säkerhetskopian sparad.</string>
     <string name="cordn_backup_failed">Det fungerade inte. Kontrollera lösenfrasen och filen.</string>
-    <string name="cordn_backup_passphrase">Lösenfras</string>
     <string name="cordn_backup_restore">Återställ</string>
     <string name="cordn_backup_restore_body">Återställning ersätter cordn-grupperna på den här enheten med dem i filen. Den är till för en telefon som tagit över från en annan — inte ett sätt att använda samma grupper på två enheter samtidigt.</string>
     <string name="cordn_backup_restore_confirm_body">Alla cordn-grupper som nu finns på den här enheten tas bort och ersätts med dem i filen.\n\nÅterställ inte till en andra telefon medan den första fortfarande används. Båda skulle ha samma gruppnycklar, och så snart båda har skickat ett meddelande går gruppen sönder för alla — tyst, och utan väg tillbaka.</string>
@@ -8456,7 +8385,6 @@
     <string name="metadata_panel_title">Titel</string>
     <string name="metadata_panel_summary">Sammanfattning</string>
     <string name="metadata_panel_banner_url">Bannerbildens URL</string>
-    <string name="metadata_panel_add_tag">Lägg till tagg (Enter för att lägga till)</string>
     <string name="metadata_panel_remove_tag">Ta bort %1$s</string>
     <string name="metadata_panel_slug">Slug (d-tagg)</string>
     <string name="metadata_panel_slug_description">Används som unik identifierare för den här artikeln</string>
@@ -8482,7 +8410,6 @@
     <string name="relay_info_filter_search">🔍 %1$s</string>
     <string name="relay_info_filter_count">%1$df</string>
     <string name="long_form_post_remove_header_image">Ta bort rubrikbild</string>
-    <string name="long_form_post_add_tag">Lägg till tagg</string>
     <string name="long_form_post_remove_tag">Ta bort %1$s</string>
     <string name="geohash_chats_open">Öppna</string>
     <string name="geohash_chats_explore_nearby">Utforska i närheten</string>
@@ -8784,16 +8711,12 @@
     <string name="drss_show_field_name">Namn</string>
     <string name="drss_show_field_language">Språk</string>
     <string name="drss_show_field_voice">Röst</string>
-    <string name="drss_show_field_tags">Taggar, separerade med kommatecken</string>
-    <string name="drss_show_field_products">Vad varje avsnitt skapar, separerat med kommatecken</string>
-    <string name="drss_show_field_retention">Behåll avsnitt i (timmar)</string>
     <string name="drss_show_schedule">När den publicerar</string>
     <string name="drss_show_slot_part">Del av dagen</string>
     <string name="drss_show_slot_time">Tid</string>
     <string name="drss_show_slot_zone">Tidszon</string>
     <string name="drss_show_add_slot">Lägg till en tid</string>
     <string name="drss_show_runs_on_drss">drss.io skapar nya poddar och kör en på begäran, från sin egen webbplats.</string>
-    <string name="drss_list_in_folder">%1$s · %2$s</string>
     <string name="drss_skip_back">Bakåt 15 sekunder</string>
     <string name="drss_skip_forward">Framåt 30 sekunder</string>
     <string name="drss_skip_back_short">−15 s</string>
@@ -9170,7 +9093,6 @@
     <string name="git_pr_new_branch">Gren att föreslå</string>
     <string name="git_pr_new_base">Till</string>
     <string name="git_pr_new_description">Beskrivning</string>
-    <string name="git_pr_new_labels">Etiketter (kommaseparerade)</string>
     <string name="git_pr_new_working">Pushar commits och publicerar…</string>
     <string name="git_pr_update_action">Uppdatera gren</string>
     <string name="git_pr_update_title">Peka den här pull requesten mot en nyare commit</string>
@@ -10882,7 +10804,6 @@
     <string name="archived_chat_content_description">Arkiverad chatt</string>
     <string name="marmot_devices_rename">Byt namn</string>
     <string name="marmot_devices_rename_title">Byt namn på enhet</string>
-    <string name="marmot_devices_rename_label">Namn</string>
     <string name="marmot_devices_rename_save">Spara</string>
     <string name="dock_panel_assistant">Assistent</string>
     <string name="dock_panel_devices">Enheter</string>
@@ -12696,4 +12617,49 @@
         <item quantity="one">%1$d kommando</item>
         <item quantity="other">%1$d kommandon</item>
     </plurals>
+    <string name="form_more_info">Mer info</string>
+    <string name="form_show_secret">Visa</string>
+    <string name="form_hide_secret">Dölj</string>
+    <string name="new_user_metadata_section_links">Länkar</string>
+    <string name="new_user_metadata_section_payments">Betalningar</string>
+    <string name="payment_target_network">Nätverk</string>
+    <string name="cashu_settings_restore_subtitle_short">Be dina mintar returnera ecash de fortfarande har för ditt seed, t.ex. efter att du tappat bort en enhet.</string>
+    <string name="cashu_settings_stop_nutzaps_subtitle_short">Andra kan inte längre skicka nutzaps till dig. Ditt saldo finns kvar.</string>
+    <string name="cashu_settings_recreate_key_subtitle_short">Behövs sällan. Ej inlösta nutzaps som skickats till den gamla nyckeln går förlorade.</string>
+    <string name="cashu_settings_import_key_subtitle_short">Använd en nyckel från en säkerhetskopia. Nutzaps låsta till den gamla nyckeln kan inte längre lösas in.</string>
+    <string name="zap_amounts_subtitle">Visas när du trycker på zap. Lämna tomt för att ange ett belopp varje gång.</string>
+    <string name="zap_payto_subtitle">Öppnar appar som Venmo eller Monero. Inget publiceras till reläer.</string>
+    <string name="zapraiser_target">Mål</string>
+    <string name="zapraiser_helper">Appar som stöder det visar en förloppsindikator mot målet.</string>
+    <string name="add_sensitive_content_helper">Läsare ser först en varning. För NSFW eller obehagligt innehåll.</string>
+    <string name="form_optional">Valfritt</string>
+    <string name="emoji_shortcode">Kortkod</string>
+    <string name="new_community_rules_kinds_edit_hint">Välj vilka typer som ska tillåtas. Tryck på pennan vid en vald typ för att ange storlek eller gränser för dagliga inlägg.</string>
+    <string name="podcast_section_about">Om</string>
+    <string name="podcast_section_links">Länkar</string>
+    <string name="podcast_show_type_episodic_hint">Nyaste avsnitten först</string>
+    <string name="podcast_show_type_serial_hint">Spelas i ordning, äldsta först</string>
+    <string name="media_duration_label">Längd</string>
+    <string name="media_seconds_suffix">s</string>
+    <string name="drss_show_field_tags_short">Taggar</string>
+    <string name="drss_show_comma_helper">Separera med kommatecken</string>
+    <string name="drss_show_field_retention_short">Behåll avsnitt i</string>
+    <string name="nest_create_field_cover">Omslagsbild</string>
+    <string name="nest_create_section_server">Server</string>
+    <string name="buzz_attest_issue_title">Utfärda en attestering</string>
+    <string name="buzz_attest_agent_placeholder">Namn, npub eller hex</string>
+    <string name="buzz_attest_conditions_title">Villkor</string>
+    <string name="buzz_attest_conditions_subtitle">Valfritt. Lämna tomt för en attestering utan begränsningar.</string>
+    <string name="ots_settings_badge_auto">AUTO</string>
+    <string name="ots_settings_badge_auto_tor">AUTO (TOR)</string>
+    <string name="ots_settings_url_invalid">Måste börja med http:// eller https://</string>
+    <string name="ots_settings_default_explorer_info">Som standard används mempool.space när Tor är aktivt, annars blockstream.info.</string>
+    <string name="profile_app_recommendations_hint">Appar du slår på visas offentligt i din profil.</string>
+    <string name="new_tor_circuits">Nya Tor-kretsar</string>
+    <string name="new_tor_circuits_explainer">Skicka nya anslutningar genom nya kretsar.</string>
+    <string name="new_tor_circuits_success">Nya anslutningar använder nu nya kretsar.</string>
+    <string name="new_tor_circuits_bypassed">Tor kringgås under den här sessionen.</string>
+    <string name="new_tor_circuits_not_ready">Tor ansluter fortfarande. Försök igen snart.</string>
+    <string name="new_tor_circuits_cooldown">Försök igen om några sekunder.</string>
+    <string name="new_tor_circuits_failed">Det gick inte att få nya kretsar.</string>
 </resources>

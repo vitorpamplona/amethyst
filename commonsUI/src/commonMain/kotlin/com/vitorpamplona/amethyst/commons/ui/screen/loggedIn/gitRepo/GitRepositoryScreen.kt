@@ -43,7 +43,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
@@ -56,6 +55,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -106,6 +107,7 @@ import com.vitorpamplona.amethyst.commons.resources.git_repo_tab_issues
 import com.vitorpamplona.amethyst.commons.resources.git_repo_tab_patches
 import com.vitorpamplona.amethyst.commons.resources.git_status_draft
 import com.vitorpamplona.amethyst.commons.resources.loading_feed
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
@@ -118,6 +120,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.ShorterTopAppBar
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TitleIconModifier
 import com.vitorpamplona.amethyst.commons.ui.note.ArrowBackIcon
+import com.vitorpamplona.amethyst.commons.ui.note.ClearTextIcon
 import com.vitorpamplona.amethyst.commons.ui.note.LoadAddressableNote
 import com.vitorpamplona.amethyst.commons.ui.note.elements.MoreOptionsButton
 import com.vitorpamplona.amethyst.commons.ui.screen.RefresheableFeedView
@@ -826,12 +829,23 @@ private fun StatusFilterChips(
             }
         }
         if (searching) {
-            OutlinedTextField(
+            // Opened from the search icon: take the keyboard at once. A search restored with its
+            // query (rememberSaveable after a config change) stays unfocused.
+            val focusRequester = remember { FocusRequester() }
+            LaunchedEffect(Unit) { if (query.isEmpty()) focusRequester.requestFocus() }
+            FormTextField(
                 value = query,
                 onValueChange = onQuery,
-                singleLine = true,
-                placeholder = { Text(stringRes(Res.string.git_issue_search)) },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                placeholder = stringRes(Res.string.git_issue_search),
+                leadingIcon = MaterialSymbols.Search,
+                trailingIcon =
+                    if (query.isNotEmpty()) {
+                        { IconButton(onClick = { onQuery("") }) { ClearTextIcon() } }
+                    } else {
+                        null
+                    },
+                textStyle = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 8.dp).focusRequester(focusRequester),
             )
         }
         HorizontalDivider(thickness = DividerThickness)

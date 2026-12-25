@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -53,10 +52,10 @@ import com.vitorpamplona.amethyst.commons.resources.login_with_qr_code
 import com.vitorpamplona.amethyst.commons.resources.nsec_npub_hex_private_key
 import com.vitorpamplona.amethyst.commons.resources.show_password
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.formFieldColors
 import com.vitorpamplona.amethyst.commons.ui.painterRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.SimpleQrCodeScanner
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 
 /**
  * The key, `npub` or address to log in with. [acceptsBunker] says so in the placeholder where a
@@ -89,7 +88,9 @@ fun KeyTextField(
                 .semantics { contentType = ContentType.Password },
         value = value,
         onValueChange = { onValueChange(it, false) },
+        // The buttons' corners, in the tonal fill of the form fields.
         shape = LoggedOffShape,
+        colors = formFieldColors(),
         singleLine = true,
         keyboardOptions =
             KeyboardOptions(
@@ -100,7 +101,6 @@ fun KeyTextField(
         placeholder = {
             Text(
                 text = stringRes(if (acceptsBunker) Res.string.login_key_placeholder_bunker else Res.string.nsec_npub_hex_private_key),
-                color = MaterialTheme.colorScheme.placeholderText,
                 maxLines = 1,
             )
         },

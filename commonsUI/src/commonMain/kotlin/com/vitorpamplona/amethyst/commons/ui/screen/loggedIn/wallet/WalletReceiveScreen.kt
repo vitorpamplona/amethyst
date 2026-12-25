@@ -24,12 +24,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -38,7 +40,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -55,6 +56,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,7 +66,6 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.back
 import com.vitorpamplona.amethyst.commons.resources.close
-import com.vitorpamplona.amethyst.commons.resources.wallet_amount_sats
 import com.vitorpamplona.amethyst.commons.resources.wallet_copy_invoice
 import com.vitorpamplona.amethyst.commons.resources.wallet_create_invoice
 import com.vitorpamplona.amethyst.commons.resources.wallet_creating_invoice
@@ -73,10 +74,17 @@ import com.vitorpamplona.amethyst.commons.resources.wallet_details_lud16
 import com.vitorpamplona.amethyst.commons.resources.wallet_receive
 import com.vitorpamplona.amethyst.commons.resources.wallet_sats
 import com.vitorpamplona.amethyst.commons.resources.wallet_show_lud16_qr
+import com.vitorpamplona.amethyst.commons.resources.wallet_tx_amount
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenPadding
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.QrCodeDrawer
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet.ReceiveState
@@ -162,78 +170,84 @@ fun WalletReceiveScreen(
             modifier =
                 Modifier
                     .padding(padding)
+                    .consumeWindowInsets(padding)
+                    .imePaddingSafe()
                     .fillMaxSize()
-                    .padding(24.dp),
+                    .padding(FormScreenPadding),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             when (val state = receiveState) {
                 is ReceiveState.Idle -> {
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    OutlinedTextField(
-                        value = amountText,
-                        onValueChange = { amountText = it.filter { c -> c.isDigit() } },
-                        label = { Text(stringRes(Res.string.wallet_amount_sats)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                    )
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    SpellCheckedOutlinedTextField(
-                        value = descriptionText,
-                        onValueChange = { descriptionText = it },
-                        label = { Text(stringRes(Res.string.wallet_description)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        singleLine = true,
-                    )
-
-                    Spacer(modifier = Modifier.height(24.dp))
-
-                    Button(
-                        onClick = {
-                            val amount = amountText.toLongOrNull()
-                            if (amount != null && amount > 0) {
-                                walletViewModel.createInvoice(
-                                    amountSats = amount,
-                                    description = descriptionText.ifBlank { null },
-                                )
-                            }
-                        },
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .height(56.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        enabled = amountText.isNotBlank() && (amountText.toLongOrNull() ?: 0L) > 0,
-                    ) {
-                        Text(
-                            stringRes(Res.string.wallet_create_invoice),
-                            fontWeight = FontWeight.SemiBold,
-                        )
+                    val canCreate = amountText.isNotBlank() && (amountText.toLongOrNull() ?: 0L) > 0
+                    val createInvoice: () -> Unit = {
+                        val amount = amountText.toLongOrNull()
+                        if (amount != null && amount > 0) {
+                            walletViewModel.createInvoice(
+                                amountSats = amount,
+                                description = descriptionText.ifBlank { null },
+                            )
+                        }
                     }
 
-                    if (lud16 != null) {
-                        Spacer(modifier = Modifier.height(12.dp))
+                    Column(
+                        modifier = Modifier.fillMaxWidth().keyboardVerticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
+                    ) {
+                        LabeledField(Res.string.wallet_tx_amount) {
+                            FormTextField(
+                                value = amountText,
+                                onValueChange = { amountText = it.filter { c -> c.isDigit() } },
+                                placeholder = "21000",
+                                leadingIcon = MaterialSymbols.Bolt,
+                                suffix = stringRes(Res.string.wallet_sats),
+                                textStyle = MaterialTheme.typography.titleMedium,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+                            )
+                        }
 
-                        OutlinedButton(
-                            onClick = { showLud16Qr = true },
+                        LabeledField(Res.string.wallet_description) {
+                            FormProseField(
+                                value = descriptionText,
+                                onValueChange = { descriptionText = it },
+                                minLines = 1,
+                                maxLines = 1,
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Button(
+                            onClick = createInvoice,
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
-                                    .height(48.dp),
+                                    .height(56.dp),
                             shape = RoundedCornerShape(16.dp),
+                            enabled = canCreate,
                         ) {
-                            Icon(
-                                symbol = MaterialSymbols.QrCode2,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
+                            Text(
+                                stringRes(Res.string.wallet_create_invoice),
+                                fontWeight = FontWeight.SemiBold,
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(stringRes(Res.string.wallet_show_lud16_qr))
+                        }
+
+                        if (lud16 != null) {
+                            OutlinedButton(
+                                onClick = { showLud16Qr = true },
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .height(48.dp),
+                                shape = RoundedCornerShape(16.dp),
+                            ) {
+                                Icon(
+                                    symbol = MaterialSymbols.QrCode2,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(stringRes(Res.string.wallet_show_lud16_qr))
+                            }
                         }
                     }
                 }

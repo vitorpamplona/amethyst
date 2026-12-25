@@ -22,17 +22,17 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.cordn
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,10 +43,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.cordn.ui.BusyLabel
-import com.vitorpamplona.amethyst.commons.cordn.ui.SettingsFormBlock
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.cordn.CordnRuntime
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.taggedAs
@@ -69,7 +74,6 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_migrate_importing
 import com.vitorpamplona.amethyst.commons.resources.cordn_migrate_no_groups
 import com.vitorpamplona.amethyst.commons.resources.cordn_migrate_no_server
 import com.vitorpamplona.amethyst.commons.resources.cordn_migrate_paste
-import com.vitorpamplona.amethyst.commons.resources.cordn_migrate_receive
 import com.vitorpamplona.amethyst.commons.resources.cordn_migrate_replaces_warning
 import com.vitorpamplona.amethyst.commons.resources.cordn_migrate_scan
 import com.vitorpamplona.amethyst.commons.resources.cordn_migrate_scan_this
@@ -78,15 +82,20 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_migrate_section_send
 import com.vitorpamplona.amethyst.commons.resources.cordn_migrate_sign_in_first
 import com.vitorpamplona.amethyst.commons.resources.cordn_migrate_title
 import com.vitorpamplona.amethyst.commons.ui.components.EmptyState
-import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.QrCodeDrawer
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.SimpleQrCodeScanner
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsSection
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.marmotDevices.Banner
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.cordn.appMultiDevice.CordnHandoffCode
 import com.vitorpamplona.cordn.appMultiDevice.CordnMigration
@@ -135,40 +144,37 @@ fun CordnMigrateScreen(
 
         val handedOff by runtime.handoff.handedOff.collectAsStateWithLifecycle()
 
-        Column(
-            modifier =
-                Modifier
-                    .padding(padding)
-                    .fillMaxSize()
-                    .keyboardVerticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-        ) {
+        FormScreenColumn(Modifier.padding(padding).consumeWindowInsets(padding).imePaddingSafe()) {
             if (handedOff) {
                 HandedOff(runtime)
-                return@Column
+                return@FormScreenColumn
             }
 
             Text(
                 text = stringRes(Res.string.cordn_migrate_explainer),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.grayText,
             )
 
-            // Two boxes, because they are two different devices' jobs and
+            // Two sections, because they are two different devices' jobs and
             // only one of them is yours today. A rule between them said they
             // were separate without saying which was which — and doing the
             // wrong one here hands your account to another phone.
-            SettingsSection(Res.string.cordn_migrate_section_send) {
-                SettingsFormBlock {
-                    SendSide(runtime, accountViewModel)
-                }
+            FormSection(
+                title = Res.string.cordn_migrate_section_send,
+                subtitle = Res.string.cordn_migrate_sign_in_first,
+            ) {
+                SendSide(runtime, accountViewModel)
             }
 
-            SettingsSection(Res.string.cordn_migrate_section_receive) {
-                SettingsFormBlock {
-                    ReceiveSide(runtime, accountViewModel)
-                }
+            // The warning is the subtitle, said before the button for the same
+            // reason as the exposure card: an import replaces, and MLS state
+            // cannot be merged back afterwards.
+            FormSection(
+                title = Res.string.cordn_migrate_section_receive,
+                subtitle = Res.string.cordn_migrate_replaces_warning,
+            ) {
+                ReceiveSide(runtime, accountViewModel)
             }
         }
     }
@@ -186,38 +192,39 @@ private fun HandedOff(runtime: CordnRuntime) {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
 
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringRes(Res.string.cordn_migrate_handed_off), style = MaterialTheme.typography.titleSmall)
-            Text(
-                text = stringRes(Res.string.cordn_migrate_handed_off_desc),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-
-    Text(
-        text = stringRes(Res.string.cordn_migrate_cancel_desc),
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    Banner(
+        symbol = MaterialSymbols.CheckCircle,
+        title = stringRes(Res.string.cordn_migrate_handed_off),
+        body = stringRes(Res.string.cordn_migrate_handed_off_desc),
+        container = MaterialTheme.colorScheme.secondaryContainer,
+        content = MaterialTheme.colorScheme.onSecondaryContainer,
     )
 
-    OutlinedButton(
-        onClick = {
-            busy = true
-            scope.launch {
-                try {
-                    runtime.cancelHandOff()
-                } finally {
-                    busy = false
+    // The way back sits under its own condition, so the button is never
+    // read without the warning that comes with it.
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            text = stringRes(Res.string.cordn_migrate_cancel_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.grayText,
+        )
+
+        OutlinedButton(
+            onClick = {
+                busy = true
+                scope.launch {
+                    try {
+                        runtime.cancelHandOff()
+                    } finally {
+                        busy = false
+                    }
                 }
-            }
-        },
-        enabled = !busy,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Text(stringRes(Res.string.cordn_migrate_cancel))
+            },
+            enabled = !busy,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            BusyLabel(busy, stringRes(Res.string.cordn_migrate_cancel))
+        }
     }
 }
 
@@ -234,43 +241,49 @@ private fun SendSide(
     val noServer = stringRes(Res.string.cordn_migrate_no_server)
     val noGroups = stringRes(Res.string.cordn_migrate_no_groups)
 
-    Text(
-        text = stringRes(Res.string.cordn_migrate_sign_in_first),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-
     // Said before the button, because this is the moment the decision is made
     // and the upload cannot be taken back afterwards.
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(stringRes(Res.string.cordn_migrate_exposure_title), style = MaterialTheme.typography.titleSmall)
-            Text(
-                text = stringRes(Res.string.cordn_migrate_exposure_body),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
+    Banner(
+        symbol = MaterialSymbols.CloudUpload,
+        title = stringRes(Res.string.cordn_migrate_exposure_title),
+        body = stringRes(Res.string.cordn_migrate_exposure_body),
+        container = MaterialTheme.colorScheme.secondaryContainer,
+        content = MaterialTheme.colorScheme.onSecondaryContainer,
+    )
 
     code?.let {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(stringRes(Res.string.cordn_migrate_scan_this), style = MaterialTheme.typography.titleSmall)
-            QrCodeDrawer(it, Modifier.size(260.dp))
-            SelectionContainer { Text(it, style = MaterialTheme.typography.labelSmall) }
-            Text(
-                text = stringRes(Res.string.cordn_migrate_code_note),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        FormCard {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    stringRes(Res.string.cordn_migrate_scan_this),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                QrCodeDrawer(it, Modifier.size(260.dp))
+                SelectionContainer {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontFamily = FontFamily.Monospace,
+                        color = MaterialTheme.colorScheme.grayText,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                Text(
+                    text = stringRes(Res.string.cordn_migrate_code_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.grayText,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
     }
 
-    error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
+    error?.let { ErrorLine(it) }
 
     Button(
         onClick = {
@@ -326,16 +339,6 @@ private fun ReceiveSide(
     var done by remember { mutableStateOf<Int?>(null) }
     val badCode = stringRes(Res.string.cordn_migrate_scan)
 
-    Text(stringRes(Res.string.cordn_migrate_receive), style = MaterialTheme.typography.titleSmall)
-
-    // Said before the button, for the same reason as the exposure card: an
-    // import replaces, and MLS state cannot be merged back afterwards.
-    Text(
-        text = stringRes(Res.string.cordn_migrate_replaces_warning),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-
     if (scanning) {
         SimpleQrCodeScanner {
             scanning = false
@@ -344,22 +347,33 @@ private fun ReceiveSide(
     }
 
     OutlinedButton(onClick = { scanning = true }, modifier = Modifier.fillMaxWidth()) {
+        Icon(MaterialSymbols.QrCode2, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
         Text(stringRes(Res.string.cordn_migrate_scan))
     }
 
-    OutlinedTextField(
+    // The scan is the usual way in; the field takes a pasted code, so its
+    // placeholder ("or paste it") reads as the second option under the button.
+    FormTextField(
         value = typed,
         onValueChange = {
             typed = it
             error = null
         },
-        label = { Text(stringRes(Res.string.cordn_migrate_paste)) },
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
+        placeholder = stringRes(Res.string.cordn_migrate_paste),
+        leadingIcon = MaterialSymbols.ContentPaste,
+        isError = error != null,
+        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, capitalization = KeyboardCapitalization.None),
     )
 
-    done?.let { Text(pluralStringRes(Res.plurals.cordn_migrate_done, it, it), style = MaterialTheme.typography.bodyMedium) }
-    error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
+    done?.let {
+        Text(
+            pluralStringRes(Res.plurals.cordn_migrate_done, it, it),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.primary,
+        )
+    }
+    error?.let { ErrorLine(it) }
 
     Button(
         onClick = {
@@ -395,4 +409,9 @@ private fun ReceiveSide(
     ) {
         BusyLabel(busy, stringRes(if (busy) Res.string.cordn_migrate_importing else Res.string.cordn_migrate_import))
     }
+}
+
+@Composable
+private fun ErrorLine(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
 }

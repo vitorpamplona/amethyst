@@ -20,52 +20,58 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.lists.list.metadata
 
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.about_us
-import com.vitorpamplona.amethyst.commons.resources.follow_pack_copy_name_label
-import com.vitorpamplona.amethyst.commons.resources.follow_pack_creation_desc_label
+import com.vitorpamplona.amethyst.commons.resources.backup_profile_field_picture
+import com.vitorpamplona.amethyst.commons.resources.description
 import com.vitorpamplona.amethyst.commons.resources.follow_pack_creation_dialog_title
 import com.vitorpamplona.amethyst.commons.resources.follow_pack_creation_name_label
 import com.vitorpamplona.amethyst.commons.resources.follow_pack_edit_list_metadata
 import com.vitorpamplona.amethyst.commons.resources.follow_pack_explainer
-import com.vitorpamplona.amethyst.commons.resources.follow_pack_title
 import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_sign_events
-import com.vitorpamplona.amethyst.commons.resources.picture_url
 import com.vitorpamplona.amethyst.commons.resources.read_only_user
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.SelectSingleFromGallery
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldShape
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.CreatingTopBar
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.SavingTopBar
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.SettingsCategory
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.DoubleVertSpacer
-import com.vitorpamplona.amethyst.commons.ui.theme.SettingsCategoryFirstModifier
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonRow
-import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.mockAccountViewModel
 import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
@@ -112,6 +118,10 @@ private fun DialogContentPreview() {
     }
 }
 
+/**
+ * The pack's name, picture and description, under a notice that this metadata is public and
+ * often shown on websites as a starter kit.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FollowPackMetadataScaffold(
@@ -128,33 +138,23 @@ private fun FollowPackMetadataScaffold(
             )
         },
     ) { pad ->
-        LazyColumn(
-            Modifier
-                .fillMaxSize()
-                .padding(
-                    start = 10.dp,
-                    end = 10.dp,
-                    top = pad.calculateTopPadding(),
-                    bottom = pad.calculateBottomPadding(),
-                ).consumeWindowInsets(pad)
-                .imePaddingSafe(),
+        Surface(
+            modifier =
+                Modifier
+                    .padding(pad)
+                    .consumeWindowInsets(pad)
+                    .imePaddingSafe(),
         ) {
-            item {
-                SettingsCategory(
-                    Res.string.follow_pack_title,
-                    Res.string.follow_pack_explainer,
-                    SettingsCategoryFirstModifier,
-                )
+            FormScreenColumn {
+                FormSection {
+                    PublicMetadataNotice(stringRes(Res.string.follow_pack_explainer))
 
-                ListName(postViewModel)
+                    ListName(postViewModel)
 
-                Spacer(modifier = DoubleVertSpacer)
+                    Picture(postViewModel, accountViewModel)
 
-                Picture(postViewModel, accountViewModel)
-
-                Spacer(modifier = DoubleVertSpacer)
-
-                Description(postViewModel)
+                    Description(postViewModel)
+                }
             }
         }
     }
@@ -209,26 +209,49 @@ fun FollowPackMetadataTopBar(
     }
 }
 
+private val contentDirection = TextStyle(textDirection = TextDirection.Content)
+
+/** A tonal one-line note with a globe: who can read what this screen saves. */
 @Composable
-private fun Description(postViewModel: FollowPackMetadataViewModel) {
-    SpellCheckedOutlinedTextField(
-        label = { Text(text = stringRes(Res.string.follow_pack_creation_desc_label)) },
-        modifier = Modifier.fillMaxWidth(),
-        value = postViewModel.description.value,
-        onValueChange = { postViewModel.description.value = it },
-        placeholder = {
-            Text(
-                text = stringRes(Res.string.about_us),
-                color = MaterialTheme.colorScheme.placeholderText,
-            )
-        },
-        keyboardOptions =
-            KeyboardOptions.Default.copy(
-                capitalization = KeyboardCapitalization.Sentences,
-            ),
-        textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
-        minLines = 3,
-    )
+private fun PublicMetadataNotice(text: String) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(FormFieldShape)
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(
+            symbol = MaterialSymbols.Public,
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun ListName(postViewModel: FollowPackMetadataViewModel) {
+    LabeledField(Res.string.follow_pack_creation_name_label) {
+        FormTextField(
+            value = postViewModel.name.value.text,
+            onValueChange = { postViewModel.name.value = TextFieldValue(it) },
+            textStyle = MaterialTheme.typography.bodyLarge.merge(contentDirection),
+            keyboardOptions =
+                KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Sentences,
+                    imeAction = ImeAction.Next,
+                ),
+        )
+    }
 }
 
 @Composable
@@ -236,46 +259,38 @@ private fun Picture(
     postViewModel: FollowPackMetadataViewModel,
     accountViewModel: AccountViewModel,
 ) {
-    OutlinedTextField(
-        label = { Text(text = stringRes(Res.string.picture_url)) },
-        modifier = Modifier.fillMaxWidth(),
-        value = postViewModel.picture.value,
-        onValueChange = { postViewModel.picture.value = it },
-        placeholder = {
-            Text(
-                text = "https://mygroup.com/logo.jpg",
-                color = MaterialTheme.colorScheme.placeholderText,
-            )
-        },
-        leadingIcon = {
-            SelectSingleFromGallery(
-                isUploading = postViewModel.isUploadingImageForPicture,
-                tint = MaterialTheme.colorScheme.placeholderText,
-                modifier = Modifier.padding(start = 2.dp),
-            ) {
-                postViewModel.uploadForPicture(it, onError = accountViewModel.toastManager::toast)
-            }
-        },
-    )
+    LabeledField(Res.string.backup_profile_field_picture) {
+        FormTextField(
+            value = postViewModel.picture.value.text,
+            onValueChange = { postViewModel.picture.value = TextFieldValue(it) },
+            placeholder = "https://\u2026",
+            keyboardOptions =
+                KeyboardOptions(
+                    keyboardType = KeyboardType.Uri,
+                    autoCorrectEnabled = false,
+                    imeAction = ImeAction.Next,
+                ),
+            leadingContent = {
+                SelectSingleFromGallery(
+                    isUploading = postViewModel.isUploadingImageForPicture,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 2.dp),
+                ) {
+                    postViewModel.uploadForPicture(it, onError = accountViewModel.toastManager::toast)
+                }
+            },
+        )
+    }
 }
 
 @Composable
-private fun ListName(postViewModel: FollowPackMetadataViewModel) {
-    OutlinedTextField(
-        label = { Text(text = stringRes(Res.string.follow_pack_creation_name_label)) },
-        modifier = Modifier.fillMaxWidth(),
-        value = postViewModel.name.value,
-        onValueChange = { postViewModel.name.value = it },
-        placeholder = {
-            Text(
-                text = stringRes(Res.string.follow_pack_copy_name_label),
-                color = MaterialTheme.colorScheme.placeholderText,
-            )
-        },
-        keyboardOptions =
-            KeyboardOptions.Default.copy(
-                capitalization = KeyboardCapitalization.Sentences,
-            ),
-        textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
-    )
+private fun Description(postViewModel: FollowPackMetadataViewModel) {
+    LabeledField(Res.string.description) {
+        FormProseField(
+            value = postViewModel.description.value,
+            onValueChange = { postViewModel.description.value = it },
+            textStyle = MaterialTheme.typography.bodyLarge.merge(contentDirection),
+            minLines = 3,
+        )
+    }
 }

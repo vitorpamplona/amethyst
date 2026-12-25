@@ -122,7 +122,6 @@
     <string name="clink_offer_label">CLINK Teklifi (noffer)</string>
     <string name="clink_budget_set">Bütçe</string>
     <string name="clink_budget_title">Harcama bütçesi</string>
-    <string name="clink_budget_amount_sats">Miktar (sats)</string>
     <string name="clink_budget_request">Talep</string>
     <string name="clink_budget_approved">Bütçe onaylandı</string>
     <string name="clink_debit_pay_only">Yalnızca öde</string>
@@ -177,19 +176,14 @@
     <string name="channel_name">Kanal Adı</string>
     <string name="my_awesome_group">Benim Harika Grubum</string>
     <string name="picture_url">Resim URL'si</string>
-    <string name="optional_picture_url">Resim URL'si (İsteğe bağlı)</string>
     <string name="about_us">Hakkımızda</string>
     <string name="search_and_add_a_user">Kullanıcı ara ve ekle</string>
     <string name="add_a_relay">Relay Ekle</string>
-    <string name="my_name">@etiket adım</string>
     <string name="display_name">Görüntü Adı</string>
-    <string name="my_display_name">Benim görüntü adım</string>
     <string name="welcome">Hoş geldin Ostrich!</string>
     <string name="username">Kullanıcı Adı</string>
     <string name="about_me">Hakkımda</string>
     <string name="avatar_url">Avatar URL'i</string>
-    <string name="banner_url">Bayrakk URL'i</string>
-    <string name="website_url">Website URL'si</string>
     <string name="pronouns">Zamirler</string>
     <string name="stale_relay_hint_label">Kaynak relay'ler güncel olmayabilir</string>
     <string name="stale_relay_hint_icon_description">Güncel olmayan relay uyarısı</string>
@@ -347,7 +341,6 @@
     <string name="new_community_relay_marker_requests">İstekler</string>
     <string name="new_community_relay_marker_approvals">Onaylar</string>
     <string name="new_community_rules_hint">Toplulukla birlikte makine tarafından okunabilir bir kurallar belgesi (NIP-9B) yayımlar. Bunu destekleyen istemciler, göndermeden önce uymayan gönderileri engeller.</string>
-    <string name="new_community_rules_kinds_hint">Bir türe izin vermek için dokunun. Etkinlik başına boyut veya günlük gönderi sınırı belirlemek için bir türe uzun basın.</string>
     <string name="new_community_rules_kind_custom_label">Özel tür</string>
     <string name="new_community_rules_kind_add">Tür ekle</string>
     <string name="new_community_rules_limits_title">%1$d türü için sınırlar</string>
@@ -367,13 +360,11 @@
     <string name="reject_badge">Reddet</string>
     <string name="unaccept_badge">Profilden kaldır</string>
     <string name="badge_name_label">Ad</string>
-    <string name="badge_name_placeholder">İnsan tarafından okunabilir rozet adı</string>
     <string name="badge_description_label">Açıklama</string>
     <string name="badge_description_placeholder">Bu rozet neden veriliyor?</string>
     <string name="badge_upload_image_cta">Bir görsel yükleyin</string>
     <string name="badge_upload_image_hint">Rozetinizin yüzü olacak kare bir görsel seçin.</string>
     <string name="award_badge_loading">Rozet yükleniyor…</string>
-    <string name="award_badge_search_label">Kullanıcı ara</string>
     <string name="award_badge_search_placeholder">Ad, npub veya NIP-05</string>
     <string name="award_badge_remove_recipient">Kaldır</string>
     <string name="badge_untitled">Adsız rozet</string>
@@ -385,7 +376,6 @@
     <string name="profile_apps_header_empty">Uygulamalar</string>
     <string name="profile_apps_empty_hint">Başkalarının keşfedebilmesi için kullandığınız Nostr uygulamalarını önerin.</string>
     <string name="profile_app_recommendations_title">Önerilen uygulamalar</string>
-    <string name="profile_app_recommendations_description">Herkese açık olarak hangi Nostr uygulamalarını önerdiğinizi seçin. Öneriler profilinizde görünür ve bu istemcinin açamadığı içerikler için başkalarının uygulama keşfetmesine yardımcı olur.</string>
     <string name="profile_app_recommendations_empty">Henüz uygulama bulunamadı. Uygulamalar, relay'lerinizde keşfedildikçe burada görünecektir.</string>
     <string name="profile_app_recommendations_search">Uygulamaları ada göre ara</string>
     <string name="profile_app_recommendations_search_empty">Aramanızla eşleşen uygulama yok.</string>
@@ -540,7 +530,6 @@
     <string name="nest_create_field_service_hint">Kimlik doğrulama yardımcısı — varsayılan: nostrnests.com</string>
     <string name="nest_create_field_endpoint">MoQ relay uç noktası</string>
     <string name="nest_create_field_endpoint_hint">WebTransport URL'si — genellikle aynı sunucu</string>
-    <string name="nest_create_field_image">Kapak görseli URL'si (isteğe bağlı)</string>
     <string name="nest_create_cancel">İptal</string>
     <string name="nest_create_submit">Alan başlat</string>
     <string name="nest_create_schedule_toggle">Sonrası için planla</string>
@@ -561,7 +550,6 @@
     <string name="music_track_artist_label">Sanatçı</string>
     <string name="music_track_artist_placeholder">Sanatçı adı</string>
     <string name="music_track_album_label">Albüm (isteğe bağlı)</string>
-    <string name="music_track_duration_label">Süre (saniye cinsinden, isteğe bağlı)</string>
     <string name="music_track_description_label">Sözler veya krediler (isteğe bağlı)</string>
     <string name="music_track_delete">Bu parçayı sil</string>
     <string name="music_track_delete_confirm">Bu müzik parçası için NIP-09 silme isteği yayımlanacak?</string>
@@ -630,7 +618,6 @@
     <string name="private_bookmark_add_action_label">Özel yer işareti olarak ekle</string>
     <string name="bookmark_remove_action_label">Yer İşareti Listesinden Kaldır</string>
     <string name="quick_zap_amounts">Hızlı Zap Miktarları</string>
-    <string name="quick_zap_amounts_explainer">Zap düğmesine basıldığında gösterilir. Her miktar, alıcının desteklediği herhangi bir ray ile ödenebilir — Lightning, Cashu veya zincir üstü (zincir üstü yalnızca büyük miktarlar için). Kaldırmak için bir miktara dokunun. Boş bırakırsanız her seferinde miktar girmek için iletişim kutusu açılır.</string>
     <string name="send_onchain_instead">Bunun yerine zincir üstü gönder</string>
     <string name="reload_mint_title">Mint'i doldur</string>
     <string name="reload_mint_sats_amount">%1$s sat</string>
@@ -669,7 +656,6 @@
     <string name="ai_suggested_alt_text_hint">Yapay zeka önerisi, düzenleyebilirsiniz</string>
     <string name="ai_suggested_alt_text_dismiss">Yapay zeka önerisini reddet</string>
     <string name="zap_type">Zap Türü</string>
-    <string name="zap_type_explainer">Tüm seçenekler için Zap Türü</string>
     <string name="zap_type_public">Herkese Açık</string>
     <string name="zap_type_public_explainer">Herkes işlemi ve mesajı görebilir</string>
     <string name="zap_type_private">Özel</string>
@@ -690,7 +676,6 @@
     <string name="delete_media_server">Medya sunucusunu sil</string>
     <string name="payment_targets_explainer">Başkalarının size doğrudan fon gönderebilmesi için ödeme adreslerinizi yayımlayın.</string>
     <string name="no_payment_targets_message">Hiç ödeme hedefi ayarlanmadı. Aşağıdan bir tane ekleyin ↓</string>
-    <string name="payment_target_type">Ağ türü (ör. bitcoin)</string>
     <string name="payment_target_authority">Adres</string>
     <string name="delete_payment_target">Ödeme hedefini sil</string>
     <string name="uploading_state_ready">Başlamadı</string>
@@ -719,9 +704,6 @@
     <string name="follow_set_man_dialog_title2">Listeleriniz ve %1$s</string>
     <string name="follow_set_copy_dialog_title">Takip Listesini Kopyala/Klonla</string>
     <string name="follow_set_desc_modify_label">Açıklamayı düzenle</string>
-    <string name="follow_set_empty_desc_label">Bu listenin açıklaması yok</string>
-    <string name="follow_set_current_desc_label">Mevcut açıklama:</string>
-    <string name="follow_set_copy_indicator_description">Aşağıda klonlanan liste için yeni bir ad/açıklama belirleyin.</string>
     <string name="follow_set_creation_name_label">Liste adı</string>
     <string name="follow_set_copy_name_label">Yeni Liste adı</string>
     <string name="follow_set_creation_desc_label">Liste açıklaması (isteğe bağlı)</string>
@@ -729,9 +711,6 @@
     <string name="follow_set_creation_action_btn_label">Liste oluştur</string>
     <string name="follow_set_copy_action_btn_label">Listeyi kopyala/klonla</string>
     <string name="follow_set_rename_btn_label">Listeyi yeniden adlandır</string>
-    <string name="follow_set_desc_modify_btn_label">Düzenle</string>
-    <string name="follow_set_rename_dialog_indicator_first_part">Şu isimden yeniden adlandırıyorsunuz: </string>
-    <string name="follow_set_rename_dialog_indicator_second_part"> yeni isim..</string>
     <string name="invalid_port_number">Geçersiz port numarası</string>
     <string name="call_calling">Aranıyor…</string>
     <string name="call_connecting">Bağlanıyor…</string>
@@ -902,7 +881,6 @@
     <string name="music_playlist_remove_track">Parçayı çalma listesinden kaldır</string>
     <string name="loading_location">Konum yükleniyor</string>
     <string name="lack_location_permissions">Konum İzni Yok</string>
-    <string name="add_sensitive_content_explainer">İçeriğinizi göstermeden önce hassas içerik uyarısı ekler. Bu, herhangi bir NSFW içerik veya bazı kişilerin rahatsız edici ya da sarsıcı bulabileceği içerikler için idealdir</string>
     <string name="add_sensitive_content_description_placeholder">Sebep (isteğe bağlı)</string>
     <string name="messages_create_public_private_chat_description">Yeni Herkese Açık veya Gizli Grup</string>
     <string name="messages_new_message_to">Kime</string>
@@ -989,7 +967,6 @@
     <string name="wallet_pay">Öde</string>
     <string name="wallet_payment_success">Ödeme başarılı</string>
     <string name="wallet_payment_sending">Ödeme gönderiliyor…</string>
-    <string name="wallet_amount_sats">Miktar (sats)</string>
     <string name="wallet_description">Açıklama (isteğe bağlı)</string>
     <string name="wallet_create_invoice">Fatura Oluştur</string>
     <string name="wallet_creating_invoice">Fatura oluşturuluyor…</string>
@@ -1032,7 +1009,6 @@
     <string name="cashu_action_send_ln">LN Gönder</string>
     <string name="cashu_action_send_token">Token Gönder</string>
     <string name="cashu_action_redeem">Kullan</string>
-    <string name="cashu_amount_sats">Miktar (sats)</string>
     <string name="cashu_pick_mint">Bir mint seçin</string>
     <string name="cashu_memo_optional">Not (isteğe bağlı)</string>
     <string name="cashu_invoice_bolt11">Lightning faturası (bolt11)</string>
@@ -1077,23 +1053,19 @@
     <string name="cashu_settings_delete_confirm_title">Öneri geri çekilsin mi?</string>
     <string name="cashu_settings_add_recommendation">Bir mint önerin</string>
     <string name="cashu_settings_restore_title">Kurtarma ifadesinden kurtar</string>
-    <string name="cashu_settings_restore_subtitle">Geçmişteki her sırrı yeniden türetin ve her mint'ten hâlâ kayıtlı olan kör imzaları iade etmesini isteyin. Cihaz kaybı veya sahte relay'in token olaylarınızı silmesi durumunda kullanışlıdır.</string>
     <string name="cashu_settings_restore_running">Mint'ler taranıyor…</string>
     <string name="cashu_settings_restore_nothing_found">Kurtarılabilir kanıt bulunamadı.</string>
     <string name="cashu_settings_restore_failed">%1$s kontrol edilemedi: %2$s</string>
     <string name="cashu_settings_restore_unreachable">mint'e ulaşılamadı. Bağlantıyı kontrol edip tekrar deneyin.</string>
     <string name="cashu_settings_restore_no_seed">cüzdan yedeği hâlâ yükleniyor, bu nedenle tarama için kullanılacak kurtarma ifadesi yok. Biraz sonra tekrar deneyin.</string>
     <string name="cashu_settings_stop_nutzaps">Nutzap almayı durdur</string>
-    <string name="cashu_settings_stop_nutzaps_subtitle">kind:10019'unuzu geri çekerek başkalarının artık size nutzap gönderememesini sağlayın. Cüzdanınız ve bakiyeniz olduğu yerde kalır.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">Nutzap almak durdurulsun mu?</string>
     <string name="cashu_settings_stop_nutzaps_confirm_body">Nutzap-info olayınızı boş bir olayla değiştireceğiz ve silinmesini talep edeceğiz. Artık kimse size nutzap gönderemeyecek. Cüzdanınızı düzenleyerek yeniden açabilirsiniz. Bakiyeniz etkilenmez.</string>
     <string name="cashu_settings_recreate_key">Nutzap anahtarını yeniden oluştur</string>
-    <string name="cashu_settings_recreate_key_subtitle">Nutzap almak için yeni bir anahtar oluşturun. Nadiren gereklidir — genellikle yalnızca mevcut anahtarınız ifşa olduysa kullanılır. Eski anahtarınıza gönderilmiş ancak henüz kullanılmamış nutzap'lar kaybolacaktır.</string>
     <string name="cashu_settings_recreate_key_confirm_title">Nutzap anahtarı yeniden oluşturulsun mu?</string>
     <string name="cashu_settings_recreate_key_confirm_body">Yeni bir P2PK anahtarı oluşturulacak ve mevcut mint'leriniz korunarak kind:10019 ve kind:17375'inizde yayınlanacaktır. Göndericiler artık nutzap'ları yeni anahtara kilitleyecektir. Eski anahtarınıza gönderilmiş ancak henüz kullanmadığınız nutzap'lar kurtarılamaz hale gelecektir. Bu nadiren gereklidir.</string>
     <string name="cashu_settings_recreate_key_action">Anahtarı yeniden oluştur</string>
     <string name="cashu_settings_import_key">Nutzap anahtarını içe aktar</string>
-    <string name="cashu_settings_import_key_subtitle">Nutzap anahtarınızı yapıştırdığınız bir anahtarla değiştirin — örneğin bir yedekten cüzdanı geri yüklemek için. Nadiren gereklidir. Eski anahtarınıza kilitli nutzap'lar artık kullanılamayacaktır.</string>
     <string name="cashu_settings_import_key_confirm_title">Nutzap anahtarı içe aktarılsın mı?</string>
     <string name="cashu_settings_import_key_confirm_body">Nutzap almak için kullanılacak P2PK özel anahtarını (hex) yapıştırın. kind:10019 ve kind:17375'iniz mevcut mint'leriniz korunarak yeniden yayınlanacaktır. Mevcut anahtarınıza kilitli nutzap'lar, anahtar eşleşmiyorsa artık kullanılamayacaktır. Bu nadiren gereklidir.</string>
     <string name="cashu_settings_import_key_field">P2PK özel anahtarı (hex)</string>
@@ -1136,7 +1108,6 @@
     <string name="onchain_send_close">Kapat</string>
     <string name="onchain_send_to">Alıcı</string>
     <string name="onchain_send_post_author">Gönderi yazarı</string>
-    <string name="onchain_send_recipient">Alıcı</string>
     <string name="onchain_send_recipient_placeholder">ad, NIP-05, npub veya Bitcoin adresi</string>
     <string name="onchain_send_change_recipient">Alıcıyı değiştir</string>
     <string name="onchain_send_amount">Miktar</string>
@@ -1178,7 +1149,6 @@
     <string name="calendar_event_all_day">Tüm gün etkinliği</string>
     <string name="calendar_event_start">Başlangıç</string>
     <string name="calendar_event_end">Bitiş</string>
-    <string name="calendar_event_hashtags">Hashtag'ler (virgülle ayrılmış)</string>
     <string name="calendar_event_pick_date">Tarih seç</string>
     <string name="calendar_event_pick_time">Saat seç</string>
     <string name="calendar_event_invalid">Başlık ve başlangıç zorunludur.</string>
@@ -1453,8 +1423,6 @@
     <string name="contact_list_screen_title">Takip listesi</string>
     <string name="contact_list_screen_title_with_count">Takip listesi (%1$d)</string>
     <string name="follow_pack_creation_name_label">Paket adı</string>
-    <string name="follow_pack_copy_name_label">Yeni Paket adı</string>
-    <string name="follow_pack_creation_desc_label">Paket açıklaması</string>
     <string name="follow_set_broadcast">Listeyi Yayınla</string>
     <string name="follow_pack_broadcast">Paketi Yayınla</string>
     <string name="follow_set_delete">Listeyi Sil</string>
@@ -1502,7 +1470,6 @@
     <string name="start_with_a_great_feed_by_following_the_same_people_as_someone_you_trust">Güvendiğiniz biriyle aynı kişileri takip ederek harika bir akışla başlayın.</string>
     <string name="import_follow_list">Takip Listesini İçe Aktar</string>
     <string name="select_users_to_follow">Takip Edilecek Kullanıcıları Seçin</string>
-    <string name="profile_to_import_from">İçe Aktarılacak Profil</string>
     <string name="name_search_npub1_alice_example_com">ara, npub1…, alice@example.com</string>
     <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">npub, nprofile, NIP-05, hex ve Namecoin (.bit) destekler</string>
     <string name="tip">İpucu</string>
@@ -1648,9 +1615,7 @@
     <string name="event_sync_date_filter_now">Şimdi</string>
     <string name="event_sync_date_filter_all_time">Tüm zamanlar</string>
     <string name="web_bookmark_title_label">Başlık</string>
-    <string name="web_bookmark_title_placeholder">Yer imi başlığı</string>
     <string name="web_bookmark_description_label">Açıklama</string>
-    <string name="web_bookmark_description_placeholder">Kısa bir açıklama</string>
     <string name="web_bookmark_tags_label">Etiketler (virgülle ayrılmış)</string>
     <string name="web_bookmark_tags_placeholder">nostr, teknoloji, blog</string>
     <string name="web_bookmark_save">Kaydet</string>
@@ -1660,13 +1625,10 @@
     <string name="goal_closed">Bu hedef kapandı</string>
     <string name="fundraiser_ends">Bitiş: %1$s</string>
     <string name="fundraiser_onchain_donation">Zincir üstü bağış</string>
-    <string name="goal_amount_label">Hedef miktarı (sats)</string>
     <string name="goal_description_label">Hedefinizi açıklayın</string>
     <string name="goal_description_placeholder">Ne için bağış topluyorsunuz?</string>
     <string name="goal_summary_label">Kısa özet</string>
     <string name="goal_summary_placeholder">Önizlemelerde gösterilen kısa açıklama</string>
-    <string name="goal_image_label">Resim URL'si (isteğe bağlı)</string>
-    <string name="goal_website_label">Web sitesi URL'si (isteğe bağlı)</string>
     <string name="goal_set_deadline">Son tarih belirle</string>
     <string name="request_to_vanish_description">Relay'lerin seçilen tarihe kadar tüm verilerinizi kalıcı olarak silmesini talep edin. Bu işlem NIP-62'ye dayanmaktadır ve bazı yargı bölgelerinde yasal bağlayıcılığı vardır.</string>
     <string name="vanish_target_relay">Hedef Relay'ler</string>
@@ -1767,12 +1729,10 @@
     <string name="emoji_pack_management_title">Emoji Listesine Ekle</string>
     <string name="add_to_emoji_list">Emoji listeme ekle</string>
     <string name="remove_from_emoji_list">Emoji listemden kaldır</string>
-    <string name="emoji_shortcode_label">Kısa kod (örn. :smile:)</string>
     <string name="emoji_shortcode_invalid">Yalnızca harf, rakam, kısa çizgi ve alt çizgi kullanılabilir</string>
     <string name="emoji_url_label">Resim URL'si</string>
     <string name="emoji_pack_address_label">Paket adresi (isteğe bağlı)</string>
     <string name="emoji_pack_name_label">Paket adı</string>
-    <string name="emoji_pack_description_label">Açıklama (isteğe bağlı)</string>
     <string name="emoji_pack_image_label">Kapak resmi URL'si (isteğe bağlı)</string>
     <string name="emoji_pack_upload_image_cta">Kapak resmi yükle</string>
     <string name="emoji_pack_upload_image_hint">Bu emoji paketini temsil etmek için kare bir resim seçin.</string>
@@ -1814,8 +1774,6 @@
     <string name="marmot_no_invitations_desc">Birisi sizi bir gruba eklediğinde, siz yanıt verene kadar burada görünecektir.</string>
     <string name="marmot_no_messages_yet">Henüz mesaj yok</string>
     <string name="marmot_group_name">Grup adı</string>
-    <string name="marmot_group_name_placeholder">Grup adı girin</string>
-    <string name="marmot_group_description_placeholder">Grup açıklaması girin (isteğe bağlı)</string>
     <string name="marmot_edit_info_footer">Değişiklikler MLS aracılığıyla gruba işlenecek ve tüm üyelere yayılacaktır.</string>
     <!-- Marmot kind:1210 group system rows. Rendered as centered captions in the
          conversation, from the row's structured fields. %1$s is the member who
@@ -1831,7 +1789,6 @@
     <string name="marmot_leave_group_confirm">"%1$s" grubundan ayrılmak istediğinizden emin misiniz? Bu gruptan artık mesaj almayacaksınız.</string>
     <string name="marmot_keypackage_required">Eklenebilmesi için bir KeyPackage (kind:30443) yayımlamış olmaları gerekir.</string>
     <string name="marmot_add_to_group">Gruba ekle</string>
-    <string name="marmot_add_member">Üye ekle</string>
     <string name="marmot_add_member_action">Üye Ekle</string>
     <string name="marmot_add_member_placeholder">Ad, npub veya NIP-05</string>
     <string name="marmot_member_suffix_you"> (siz)</string>
@@ -1931,7 +1888,6 @@
     <string name="blocked_section_explainer">Amethyst bu relay'lere hiçbir zaman bağlanmaz</string>
     <string name="blocked_users">Engellenmiş Kullanıcılar</string>
     <string name="bookmark_list_creation_screen_title">Yeni Yer İşareti Listesi</string>
-    <string name="bookmark_list_edit_sub_title">Yer İşareti Listesi Meta Verisi</string>
     <string name="bookmark_list_explainer">Yer işareti listesi meta verileri Nostr'daki herkes tarafından görülebilir. Yalnızca özel üyeleriniz şifrelenir.</string>
     <string name="bookmarks">Yer İmleri</string>
     <string name="boost">Destekle</string>
@@ -2217,7 +2173,6 @@
     <string name="follow_pack_creation_dialog_title">Yeni Takip Paketi</string>
     <string name="follow_pack_edit_list_metadata">Takip Paketini Düzenle</string>
     <string name="follow_pack_explainer">Takip paketi meta verileri Nostr'daki herkes tarafından görülebilir ve yeni kullanıcılar için başlangıç kiti olarak birçok web sitesinde sıkça yayımlanır.</string>
-    <string name="follow_pack_title">Takip Paketi Meta Verileri</string>
     <string name="follow_packs">Takip Paketleri</string>
     <string name="follow_set_creation_dialog_title">Yeni Takip Listesi</string>
     <string name="follow_set_edit_list_metadata">Listeyi Düzenle</string>
@@ -2549,7 +2504,6 @@
     <string name="nest_presence_raised_hand">elini kaldırdı</string>
     <string name="nest_presence_speaking">konuşuyor</string>
     <string name="nest_raise_hand">El kaldır</string>
-    <string name="nests_servers_my_explainer">Diğer istemcilerin tercihinizi okuyabilmesi için kind-10112 değiştirilebilir olay olarak kaydedilir.</string>
     <string name="nests_servers_my_section">Sunucularınız</string>
     <string name="nests_servers_recommended_explainer">Tek dokunuşla listenize ekleyebileceğiniz yerleşik öneriler.</string>
     <string name="nests_servers_recommended_section">Önerilen sunucular</string>
@@ -2655,7 +2609,6 @@
     <string name="payment_targets_section_explainer">Farklı ağlar için ödeme adresleri ekleyin (ör. bitcoin, lightning, ethereum).</string>
     <string name="pdf_saved_to_the_gallery">PDF İndirilenler/Amethyst klasörüne kaydedildi</string>
     <string name="people_list_explainer">Takip listesi meta verileri Nostr'daki herkes tarafından görülebilir. Yalnızca özel üyeleriniz şifrelenir.</string>
-    <string name="people_list_title">Takip Listesi Meta Verileri</string>
     <string name="pictures">Fotoğraflar</string>
     <string name="pin_conversation">Üste sabitle</string>
     <string name="pin_to_profile">Profile Sabitle</string>
@@ -2705,7 +2658,6 @@
     <string name="public_chat_explainer">Genel sohbetler Nostr'daki herkese görünürdür ve herkes katılabilir. Belirli konular etrafında açık topluluklar için idealdirler. Moderasyon, relay'lerindeki gönderilerin silinmesiyle kontrol edilebilir</string>
     <string name="public_chat_relays_explainer">Bu grubu barındıran 1–3 relay ekleyin. Nostr istemcileri mesajları nereden indireceğini ve mesajlarınızı nereye göndereceğini öğrenmek için bu ayarı kullanır.</string>
     <string name="public_chat_relays_title">relay'ler</string>
-    <string name="public_chat_title">Genel Sohbet Meta Verisi</string>
     <string name="public_chats">Genel Sohbetler</string>
     <string name="public_home_section">Genel Giden Kutusu/Ana Sayfa Relay'leri</string>
     <string name="public_home_section_explainer">Bu relay türü tüm içeriğinizi saklar. Amethyst gönderilerinizi buraya gönderecek ve diğerleri içeriğinizi bulmak için bu relay'leri kullanacaktır. 1–3 relay ekleyin. Kişisel relay'ler, ücretli relay'ler veya genel relay'ler olabilir.</string>
@@ -2729,7 +2681,6 @@
     <string name="record_a_message_description">Sesli mesaj kaydetmek için tıklayıp basılı tutun</string>
     <string name="relay_chat">relay Sohbeti</string>
     <string name="relay_chat_explainer">relay sohbetleri, ana relay'leri tarafından kontrol edilen sohbet gruplarıdır. Nostr'daki herkese görünürdür ve herkes katılabilir. Belirli konular etrafında açık topluluklar için idealdirler. Bu grupların bir kısmı geçici niteliktedir ve bu nedenle sohbet mesajları zamanla silinir</string>
-    <string name="relay_chat_title">relay Sohbetleri</string>
     <string name="relay_management_tab_events">Etkinlikler</string>
     <string name="relay_management_tab_ips">IP'ler</string>
     <string name="relay_management_tab_kinds">Türler</string>
@@ -4358,4 +4309,49 @@
         <item quantity="one">%1$d komut</item>
         <item quantity="other">%1$d komut</item>
     </plurals>
+    <string name="form_more_info">Daha fazla bilgi</string>
+    <string name="form_show_secret">Göster</string>
+    <string name="form_hide_secret">Gizle</string>
+    <string name="new_user_metadata_section_links">Bağlantılar</string>
+    <string name="new_user_metadata_section_payments">Ödemeler</string>
+    <string name="payment_target_network">Ağ</string>
+    <string name="cashu_settings_restore_subtitle_short">Mint'lerinizden seed'iniz için hâlâ tuttukları ecash'i iade etmelerini isteyin; örneğin bir cihazı kaybettikten sonra.</string>
+    <string name="cashu_settings_stop_nutzaps_subtitle_short">Başkaları artık size nutzap gönderemez. Bakiyeniz kalır.</string>
+    <string name="cashu_settings_recreate_key_subtitle_short">Nadiren gerekir. Eski anahtara gönderilmiş, kullanılmamış nutzap'ler kaybolur.</string>
+    <string name="cashu_settings_import_key_subtitle_short">Bir yedekteki anahtarı kullanın. Eski anahtara kilitli nutzap'ler artık kullanılamaz.</string>
+    <string name="zap_amounts_subtitle">Zap'e dokunduğunuzda gösterilir. Her seferinde tutar girmek için boş bırakın.</string>
+    <string name="zap_payto_subtitle">Venmo veya Monero gibi uygulamaları açar. Relaylara hiçbir şey yayınlanmaz.</string>
+    <string name="zapraiser_target">Hedef</string>
+    <string name="zapraiser_helper">Destekleyen uygulamalar hedefe doğru bir ilerleme çubuğu gösterir.</string>
+    <string name="add_sensitive_content_helper">Okuyucular önce bir uyarı görür. NSFW veya rahatsız edici içerik için.</string>
+    <string name="form_optional">İsteğe bağlı</string>
+    <string name="emoji_shortcode">Kısa kod</string>
+    <string name="new_community_rules_kinds_edit_hint">İzin verilecek türleri seçin. Boyut veya günlük gönderi sınırı belirlemek için seçili bir türdeki kaleme dokunun.</string>
+    <string name="podcast_section_about">Hakkında</string>
+    <string name="podcast_section_links">Bağlantılar</string>
+    <string name="podcast_show_type_episodic_hint">En yeni bölümler önce</string>
+    <string name="podcast_show_type_serial_hint">Sırayla oynatılır, en eski önce</string>
+    <string name="media_duration_label">Süre</string>
+    <string name="media_seconds_suffix">sn</string>
+    <string name="drss_show_field_tags_short">Etiketler</string>
+    <string name="drss_show_comma_helper">Virgülle ayırın</string>
+    <string name="drss_show_field_retention_short">Bölümleri sakla</string>
+    <string name="nest_create_field_cover">Kapak görseli</string>
+    <string name="nest_create_section_server">Sunucu</string>
+    <string name="buzz_attest_issue_title">Onay belgesi ver</string>
+    <string name="buzz_attest_agent_placeholder">Ad, npub veya hex</string>
+    <string name="buzz_attest_conditions_title">Koşullar</string>
+    <string name="buzz_attest_conditions_subtitle">İsteğe bağlı. Kısıtlamasız bir onay belgesi için boş bırakın.</string>
+    <string name="ots_settings_badge_auto">OTOMATİK</string>
+    <string name="ots_settings_badge_auto_tor">OTOMATİK (TOR)</string>
+    <string name="ots_settings_url_invalid">http:// veya https:// ile başlamalıdır</string>
+    <string name="ots_settings_default_explorer_info">Varsayılan olarak Tor etkinken mempool.space, aksi halde blockstream.info kullanılır.</string>
+    <string name="profile_app_recommendations_hint">Açtığınız uygulamalar profilinizde herkese açık olarak gösterilir.</string>
+    <string name="new_tor_circuits">Yeni Tor devreleri</string>
+    <string name="new_tor_circuits_explainer">Yeni bağlantıları yeni devreler üzerinden gönderin.</string>
+    <string name="new_tor_circuits_success">Yeni bağlantılar artık yeni devreleri kullanıyor.</string>
+    <string name="new_tor_circuits_bypassed">Tor bu oturum için atlandı.</string>
+    <string name="new_tor_circuits_not_ready">Tor hâlâ bağlanıyor. Birazdan tekrar deneyin.</string>
+    <string name="new_tor_circuits_cooldown">Birkaç saniye sonra tekrar deneyin.</string>
+    <string name="new_tor_circuits_failed">Yeni devreler alınamadı.</string>
 </resources>

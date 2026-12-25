@@ -29,6 +29,7 @@ import fr.acinq.secp256k1.Secp256k1
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import com.vitorpamplona.schnorr256k1.kotlin.Schnorr256k1 as KotlinSchnorr256k1
 
 /**
  * Android benchmark comparing three secp256k1 implementations:
@@ -39,9 +40,6 @@ import org.junit.runner.RunWith
  * Run with: ./gradlew :benchmark:connectedAndroidTest
  */
 @RunWith(AndroidJUnit4::class)
-// Secp256k1 is quartz's deprecated wrapper over schnorr256k1-kotlin. Calling that library directly needs it
-// on this module's compile classpath (quartz brings it at runtime only). Quartz 3.0.0 removes the wrapper.
-@Suppress("DEPRECATION")
 class Secp256k1CBenchmark {
     @get:Rule
     val benchmarkRule = BenchmarkRule()
@@ -55,15 +53,8 @@ class Secp256k1CBenchmark {
     private val nativeXOnlyPub = nativePubKey.copyOfRange(1, 33)
     private val nativeSig = native.signSchnorr(msg32, privKey, auxRand)
 
-    private val kotlinSig =
-        com.vitorpamplona.quartz.utils.secp256k1.Secp256k1
-            .signSchnorr(msg32, privKey, auxRand)
-    private val kotlinXOnlyPub =
-        com.vitorpamplona.quartz.utils.secp256k1.Secp256k1
-            .pubKeyCompress(
-                com.vitorpamplona.quartz.utils.secp256k1.Secp256k1
-                    .pubkeyCreate(privKey),
-            ).copyOfRange(1, 33)
+    private val kotlinSig = KotlinSchnorr256k1.schnorrSign(msg32, privKey, auxRand)!!
+    private val kotlinXOnlyPub = KotlinSchnorr256k1.pubkeyCompress(KotlinSchnorr256k1.pubkeyCreate(privKey)!!)!!.copyOfRange(1, 33)
 
     // ==================== ACINQ C (Reference) ====================
 
@@ -79,38 +70,31 @@ class Secp256k1CBenchmark {
     @Test
     fun verifySchnorrOurs() =
         benchmarkRule.measureRepeated {
-            com.vitorpamplona.quartz.utils.secp256k1.Secp256k1
-                .verifySchnorr(kotlinSig, msg32, kotlinXOnlyPub)
+            KotlinSchnorr256k1.schnorrVerify(kotlinSig, msg32, kotlinXOnlyPub)
         }
 
     @Test
     fun verifySchnorrFastOurs() =
         benchmarkRule.measureRepeated {
-            com.vitorpamplona.quartz.utils.secp256k1.Secp256k1
-                .verifySchnorrFast(kotlinSig, msg32, kotlinXOnlyPub)
+            KotlinSchnorr256k1.schnorrVerifyFast(kotlinSig, msg32, kotlinXOnlyPub)
         }
 
     @Test
     fun signSchnorrOurs() =
         benchmarkRule.measureRepeated {
-            com.vitorpamplona.quartz.utils.secp256k1.Secp256k1
-                .signSchnorr(msg32, privKey, auxRand)
+            KotlinSchnorr256k1.schnorrSign(msg32, privKey, auxRand)
         }
 
     @Test
     fun signSchnorrXOnlyOurs() =
         benchmarkRule.measureRepeated {
-            com.vitorpamplona.quartz.utils.secp256k1.Secp256k1
-                .signSchnorrWithXOnlyPubKey(msg32, privKey, kotlinXOnlyPub, auxRand)
+            KotlinSchnorr256k1.schnorrSignXOnly(msg32, privKey, kotlinXOnlyPub, auxRand)
         }
 
     @Test
     fun pubkeyCreateOurs() =
         benchmarkRule.measureRepeated {
-            com.vitorpamplona.quartz.utils.secp256k1.Secp256k1.pubKeyCompress(
-                com.vitorpamplona.quartz.utils.secp256k1.Secp256k1
-                    .pubkeyCreate(privKey),
-            )
+            KotlinSchnorr256k1.pubkeyCompress(KotlinSchnorr256k1.pubkeyCreate(privKey)!!)
         }
 
     // ==================== Custom C (libschnorr256k1 JNI) ====================
@@ -158,8 +142,7 @@ class Secp256k1CBenchmark {
         val sigs =
             (0 until 16).map { i ->
                 val m = ByteArray(32) { (i * 7 + it).toByte() }
-                com.vitorpamplona.quartz.utils.secp256k1.Secp256k1
-                    .signSchnorr(m, privKey, auxRand)
+                KotlinSchnorr256k1.schnorrSign(m, privKey, auxRand)!!
             }
         val msgs = (0 until 16).map { i -> ByteArray(32) { (i * 7 + it).toByte() } }
         benchmarkRule.measureRepeated {
@@ -186,8 +169,7 @@ class Secp256k1CBenchmark {
         val sigs =
             (0 until 200).map { i ->
                 val m = ByteArray(32) { (i * 7 + it).toByte() }
-                com.vitorpamplona.quartz.utils.secp256k1.Secp256k1
-                    .signSchnorr(m, privKey, auxRand)
+                KotlinSchnorr256k1.schnorrSign(m, privKey, auxRand)!!
             }
         val msgs = (0 until 200).map { i -> ByteArray(32) { (i * 7 + it).toByte() } }
         benchmarkRule.measureRepeated {

@@ -122,7 +122,6 @@
     <string name="clink_offer_label">CLINK অফার (noffer)</string>
     <string name="clink_budget_set">বাজেট</string>
     <string name="clink_budget_title">ব্যয় বাজেট</string>
-    <string name="clink_budget_amount_sats">পরিমাণ (sats)</string>
     <string name="clink_budget_request">অনুরোধ</string>
     <string name="clink_budget_approved">বাজেট অনুমোদিত</string>
     <string name="clink_debit_pay_only">শুধুমাত্র পরিশোধ</string>
@@ -177,19 +176,14 @@
     <string name="channel_name">চ্যানেলের নাম</string>
     <string name="my_awesome_group">আমার অসাধারণ দল</string>
     <string name="picture_url">ছবির Url</string>
-    <string name="optional_picture_url">ছবির URL (ঐচ্ছিক)</string>
     <string name="about_us">আমাদের সম্পর্কে…</string>
     <string name="search_and_add_a_user">ব্যবহারকারী খুঁজুন এবং যোগ করুন</string>
     <string name="add_a_relay">একটি রিলে যুক্ত করুন</string>
-    <string name="my_name">আমার @ট্যাগ নাম</string>
     <string name="display_name">প্রদর্শিত নাম</string>
-    <string name="my_display_name">আমার প্রদর্শিত নাম</string>
     <string name="welcome">স্বাগতম Ostrich!</string>
     <string name="username">ইউজারনেম</string>
     <string name="about_me">আমার সম্পর্কে</string>
     <string name="avatar_url">অবতারের URL</string>
-    <string name="banner_url">ব্যানারের URL</string>
-    <string name="website_url">ওয়েবসাইটের URL</string>
     <string name="pronouns">সর্বনাম</string>
     <string name="stale_relay_hint_label">উৎস relay-গুলি পুরানো হতে পারে</string>
     <string name="stale_relay_hint_icon_description">পুরানো relay সতর্কতা</string>
@@ -346,7 +340,6 @@
     <string name="new_community_relay_marker_requests">অনুরোধ</string>
     <string name="new_community_relay_marker_approvals">অনুমোদন</string>
     <string name="new_community_rules_hint">কমিউনিটির পাশাপাশি একটি মেশিন-পাঠযোগ্য নিয়ম দলিল (NIP-9B) প্রকাশ করে। যেসব ক্লায়েন্ট এটি সমর্থন করে তারা পাঠানোর আগে মেলে না এমন পোস্ট ব্লক করে।</string>
-    <string name="new_community_rules_kinds_hint">একটি ধরন অনুমোদন করতে ট্যাপ করুন। প্রতি-ইভেন্ট আকার বা দৈনিক-পোস্ট সীমা নির্ধারণ করতে একটি ধরনে দীর্ঘ-চাপ দিন।</string>
     <string name="new_community_rules_kind_custom_label">কাস্টম কাইন্ড</string>
     <string name="new_community_rules_kind_add">কাইন্ড যোগ করুন</string>
     <string name="new_community_rules_limits_title">কাইন্ড %1$d-এর সীমা</string>
@@ -366,13 +359,11 @@
     <string name="reject_badge">প্রত্যাখ্যান করুন</string>
     <string name="unaccept_badge">প্রোফাইল থেকে সরিয়ে দিন</string>
     <string name="badge_name_label">নাম</string>
-    <string name="badge_name_placeholder">মানব-পাঠযোগ্য ব্যাজের নাম</string>
     <string name="badge_description_label">বিবরণ</string>
     <string name="badge_description_placeholder">এই ব্যাজ কেন দেওয়া হচ্ছে?</string>
     <string name="badge_upload_image_cta">একটি ছবি আপলোড করুন</string>
     <string name="badge_upload_image_hint">আপনার ব্যাজের মুখ হিসেবে একটি বর্গাকার ছবি বেছে নিন।</string>
     <string name="award_badge_loading">ব্যাজ লোড হচ্ছে…</string>
-    <string name="award_badge_search_label">ব্যবহারকারী খুঁজুন</string>
     <string name="award_badge_search_placeholder">নাম, npub, অথবা NIP-05</string>
     <string name="award_badge_remove_recipient">সরিয়ে দিন</string>
     <string name="badge_untitled">শিরোনামবিহীন ব্যাজ</string>
@@ -384,7 +375,6 @@
     <string name="profile_apps_header_empty">অ্যাপ</string>
     <string name="profile_apps_empty_hint">আপনি যে Nostr অ্যাপগুলো ব্যবহার করেন সেগুলো সুপারিশ করুন যাতে অন্যরা সেগুলো আবিষ্কার করতে পারে।</string>
     <string name="profile_app_recommendations_title">সুপারিশকৃত অ্যাপ</string>
-    <string name="profile_app_recommendations_description">আপনি কোন Nostr অ্যাপগুলো প্রকাশ্যে সুপারিশ করেন তা বেছে নিন। সুপারিশগুলো আপনার প্রোফাইলে দেখা যাবে এবং অন্যদের এমন কন্টেন্টের জন্য অ্যাপ খুঁজে পেতে সাহায্য করবে যা এই ক্লায়েন্ট খুলতে পারে না।</string>
     <string name="profile_app_recommendations_empty">এখনো কোনো অ্যাপ পাওয়া যায়নি। আপনার relay-গুলোতে আবিষ্কৃত হওয়ার সাথে সাথে অ্যাপগুলো এখানে দেখা যাবে।</string>
     <string name="profile_app_recommendations_search">নাম দিয়ে অ্যাপ খুঁজুন</string>
     <string name="profile_app_recommendations_search_empty">আপনার অনুসন্ধানের সাথে কোনো অ্যাপ মেলেনি।</string>
@@ -540,7 +530,6 @@
     <string name="nest_create_field_service_hint">Auth sidecar — ডিফল্ট nostrnests.com</string>
     <string name="nest_create_field_endpoint">MoQ relay এন্ডপয়েন্ট</string>
     <string name="nest_create_field_endpoint_hint">WebTransport URL — সাধারণত একই হোস্ট</string>
-    <string name="nest_create_field_image">কভার ছবির URL (ঐচ্ছিক)</string>
     <string name="nest_create_cancel">বাতিল করুন</string>
     <string name="nest_create_submit">স্পেস শুরু করুন</string>
     <string name="nest_create_schedule_toggle">পরে নির্ধারণ করুন</string>
@@ -558,7 +547,6 @@
     <string name="music_track_artist_label">শিল্পী</string>
     <string name="music_track_artist_placeholder">শিল্পীর নাম</string>
     <string name="music_track_album_label">অ্যালবাম (ঐচ্ছিক)</string>
-    <string name="music_track_duration_label">সেকেন্ডে সময়কাল (ঐচ্ছিক)</string>
     <string name="music_track_description_label">গানের কথা বা ক্রেডিট (ঐচ্ছিক)</string>
     <string name="music_track_delete">এই ট্র্যাক মুছুন</string>
     <string name="music_track_delete_confirm">এই মিউজিক ট্র্যাকের জন্য NIP-09 মুছে ফেলার অনুরোধ প্রকাশ করবেন?</string>
@@ -628,7 +616,6 @@
     <string name="private_bookmark_add_action_label">প্রাইভেট বুকমার্ক হিসেবে যোগ করুন</string>
     <string name="bookmark_remove_action_label">বুকমার্ক তালিকা থেকে সরান</string>
     <string name="quick_zap_amounts">দ্রুত Zap পরিমাণ</string>
-    <string name="quick_zap_amounts_explainer">Zap বোতাম চাপলে দেখা যায়। প্রতিটি পরিমাণ প্রাপক যেকোনো রেল সমর্থন করে পাঠানো যাবে — Lightning, Cashu, বা অন-চেইন (অন-চেইন শুধুমাত্র বড় পরিমাণের জন্য)। সরাতে একটি পরিমাণে ট্যাপ করুন। খালি রাখলে প্রতিবার পরিমাণ দেওয়ার ডায়ালগ খুলবে।</string>
     <string name="send_onchain_instead">পরিবর্তে অন-চেইনে পাঠান</string>
     <string name="reload_mint_title">মিন্ট টপ আপ করুন</string>
     <string name="reload_mint_topup_label">টপ আপের পরিমাণ</string>
@@ -666,7 +653,6 @@
     <string name="ai_suggested_alt_text_hint">AI-প্রস্তাবিত, সম্পাদনা করুন</string>
     <string name="ai_suggested_alt_text_dismiss">AI পরামর্শ খারিজ করুন</string>
     <string name="zap_type">জ্যাপের ধরন</string>
-    <string name="zap_type_explainer">সকল বিকল্পগুলিতে জ্যাপের ধরন</string>
     <string name="zap_type_public">সর্বজনীন</string>
     <string name="zap_type_public_explainer">লেনদেন এবং বার্তা সকলে দেখতে পারেন</string>
     <string name="zap_type_private">ব্যক্তিগত</string>
@@ -688,7 +674,6 @@
     <string name="delete_media_server">মিডিয়া সার্ভার মুছুন</string>
     <string name="payment_targets_explainer">আপনার পেমেন্ট ঠিকানা প্রকাশ করুন যাতে অন্যরা সরাসরি আপনাকে অর্থ পাঠাতে পারে।</string>
     <string name="no_payment_targets_message">কোনো পেমেন্ট লক্ষ্যমাত্রা সেট নেই। নিচে একটি যোগ করুন ↓</string>
-    <string name="payment_target_type">নেটওয়ার্কের ধরন (যেমন bitcoin)</string>
     <string name="payment_target_authority">ঠিকানা</string>
     <string name="delete_payment_target">পেমেন্ট লক্ষ্যমাত্রা মুছুন</string>
     <string name="uploading_state_ready">শুরু হয়নি</string>
@@ -717,9 +702,6 @@
     <string name="follow_set_man_dialog_title2">আপনার তালিকা এবং %1$s</string>
     <string name="follow_set_copy_dialog_title">ফলো তালিকা কপি/ক্লোন করুন</string>
     <string name="follow_set_desc_modify_label">বিবরণ পরিবর্তন করুন</string>
-    <string name="follow_set_empty_desc_label">এই তালিকার কোনো বিবরণ নেই</string>
-    <string name="follow_set_current_desc_label">বর্তমান বিবরণ:</string>
-    <string name="follow_set_copy_indicator_description">নিচে ক্লোন করা তালিকার জন্য একটি নতুন নাম/বিবরণ সেট করুন।</string>
     <string name="follow_set_creation_name_label">তালিকার নাম</string>
     <string name="follow_set_copy_name_label">নতুন তালিকার নাম</string>
     <string name="follow_set_creation_desc_label">তালিকার বিবরণ (ঐচ্ছিক)</string>
@@ -727,9 +709,6 @@
     <string name="follow_set_creation_action_btn_label">তালিকা তৈরি করুন</string>
     <string name="follow_set_copy_action_btn_label">তালিকা কপি/ক্লোন করুন</string>
     <string name="follow_set_rename_btn_label">তালিকার নাম পরিবর্তন করুন</string>
-    <string name="follow_set_desc_modify_btn_label">পরিবর্তন করুন</string>
-    <string name="follow_set_rename_dialog_indicator_first_part">আপনি নাম পরিবর্তন করছেন </string>
-    <string name="follow_set_rename_dialog_indicator_second_part"> থেকে..</string>
     <string name="invalid_port_number">পোর্ট নম্বরটি অকার্যকর</string>
     <string name="call_calling">কল করা হচ্ছে…</string>
     <string name="call_connecting">সংযুক্ত হচ্ছে…</string>
@@ -900,7 +879,6 @@
     <string name="music_playlist_remove_track">প্লেলিস্ট থেকে ট্র্যাক সরান</string>
     <string name="loading_location">লোকেশন লোড হচ্ছে</string>
     <string name="lack_location_permissions">লোকেশন অনুমতি নেই</string>
-    <string name="add_sensitive_content_explainer">আপনার পেশকৃত আধেয় দেখানোর আগে সংবেদনশীল আধেয়-সতর্কতা জারি করে। এটি সেসকল আধেয়র জন্য আদর্শ যেখানে NSFW উপাদান কিংবা এমনকিছু থাকতে পারে যা কারো কারো জন্য আপত্তিকর কিংবা সমস্যাজনক মনে হতে পারে।</string>
     <string name="add_sensitive_content_description_placeholder">কারণ (ঐচ্ছিক)</string>
     <string name="messages_create_public_private_chat_description">নতুন পাবলিক বা প্রাইভেট গ্রুপ</string>
     <string name="messages_new_message_to">প্রতি</string>
@@ -986,7 +964,6 @@
     <string name="wallet_pay">পরিশোধ করুন</string>
     <string name="wallet_payment_success">পেমেন্ট সফল হয়েছে</string>
     <string name="wallet_payment_sending">পেমেন্ট পাঠানো হচ্ছে…</string>
-    <string name="wallet_amount_sats">পরিমাণ (sats)</string>
     <string name="wallet_description">বিবরণ (ঐচ্ছিক)</string>
     <string name="wallet_create_invoice">ইনভয়েস তৈরি করুন</string>
     <string name="wallet_creating_invoice">ইনভয়েস তৈরি হচ্ছে…</string>
@@ -1025,7 +1002,6 @@
     <string name="cashu_action_send_ln">LN পাঠান</string>
     <string name="cashu_action_send_token">টোকেন পাঠান</string>
     <string name="cashu_action_redeem">রিডিম করুন</string>
-    <string name="cashu_amount_sats">পরিমাণ (sats)</string>
     <string name="cashu_pick_mint">একটি mint বেছে নিন</string>
     <string name="cashu_memo_optional">মেমো (ঐচ্ছিক)</string>
     <string name="cashu_invoice_bolt11">Lightning ইনভয়েস (bolt11)</string>
@@ -1070,23 +1046,19 @@
     <string name="cashu_settings_delete_confirm_title">সুপারিশ প্রত্যাহার করবেন?</string>
     <string name="cashu_settings_add_recommendation">একটি mint সুপারিশ করুন</string>
     <string name="cashu_settings_restore_title">সিড থেকে পুনরুদ্ধার করুন</string>
-    <string name="cashu_settings_restore_subtitle">প্রতিটি পুরানো সিক্রেট পুনরায় তৈরি করুন এবং প্রতিটি mint-কে ফাইলে থাকা যেকোনো ব্লাইন্ড সিগনেচার ফেরত দিতে বলুন। ডিভাইস হারানোর পরে বা আপনার টোকেন ইভেন্টগুলির রোগ-relay মুছে ফেলার পরে কার্যকর।</string>
     <string name="cashu_settings_restore_running">Mints স্ক্যান করা হচ্ছে…</string>
     <string name="cashu_settings_restore_nothing_found">কোনো পুনরুদ্ধারযোগ্য প্রমাণ পাওয়া যায়নি।</string>
     <string name="cashu_settings_restore_failed">%1$s পরীক্ষা করা যায়নি: %2$s</string>
     <string name="cashu_settings_restore_unreachable">mint-এ পৌঁছানো যায়নি। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।</string>
     <string name="cashu_settings_restore_no_seed">ওয়ালেট ব্যাকআপ এখনও লোড হচ্ছে, তাই স্ক্যান করার জন্য কোনো সিড নেই। একটু পরে আবার চেষ্টা করুন।</string>
     <string name="cashu_settings_stop_nutzaps">nutzap গ্রহণ বন্ধ করুন</string>
-    <string name="cashu_settings_stop_nutzaps_subtitle">আপনার kind:10019 প্রত্যাহার করুন যাতে অন্যরা আর আপনাকে nutzap পাঠাতে না পারে। আপনার ওয়ালেট এবং ব্যালেন্স অপরিবর্তিত থাকবে।</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">nutzap গ্রহণ বন্ধ করবেন?</string>
     <string name="cashu_settings_stop_nutzaps_confirm_body">আমরা আপনার nutzap-info ইভেন্টটি একটি খালি ইভেন্ট দিয়ে প্রতিস্থাপন করব এবং এর মুছে ফেলার অনুরোধ করব। লোকেরা আর আপনাকে nutzap করতে পারবে না। আপনার ওয়ালেট সম্পাদনা করে এটি আবার চালু করা যাবে। আপনার ব্যালেন্স প্রভাবিত হবে না।</string>
     <string name="cashu_settings_recreate_key">nutzap কী পুনরায় তৈরি করুন</string>
-    <string name="cashu_settings_recreate_key_subtitle">nutzap গ্রহণের জন্য একটি সম্পূর্ণ নতুন কী তৈরি করুন। খুব কমই প্রয়োজন হয় — সাধারণত শুধুমাত্র যদি আপনার বর্তমান কী প্রকাশিত হয়ে পড়ে। আপনার পুরানো কীতে ইতিমধ্যে পাঠানো কিন্তু এখনো রিডিম না করা nutzap হারিয়ে যাবে।</string>
     <string name="cashu_settings_recreate_key_confirm_title">nutzap কী পুনরায় তৈরি করবেন?</string>
     <string name="cashu_settings_recreate_key_confirm_body">আপনার বর্তমান mints রেখে একটি নতুন P2PK কী তৈরি করা হবে এবং আপনার kind:10019 এবং kind:17375-এ প্রকাশিত হবে। প্রেরকরা নতুন কীতে nutzap লক করা শুরু করবে। আপনার পুরানো কীতে ইতিমধ্যে পাঠানো যেসব nutzap আপনি এখনো রিডিম করেননি সেগুলো অপুনরুদ্ধারযোগ্য হয়ে যাবে। এটি খুব কমই প্রয়োজন হয়।</string>
     <string name="cashu_settings_recreate_key_action">কী পুনরায় তৈরি করুন</string>
     <string name="cashu_settings_import_key">nutzap কী আমদানি করুন</string>
-    <string name="cashu_settings_import_key_subtitle">আপনার nutzap কীটি পেস্ট করা একটি দিয়ে প্রতিস্থাপন করুন — উদা. ব্যাকআপ থেকে ওয়ালেট পুনরুদ্ধার করতে। খুব কমই প্রয়োজন হয়। আপনার পুরানো কীতে লক করা nutzap আর রিডিম করা যাবে না।</string>
     <string name="cashu_settings_import_key_confirm_title">nutzap কী আমদানি করবেন?</string>
     <string name="cashu_settings_import_key_confirm_body">nutzap গ্রহণের জন্য ব্যবহার করতে P2PK প্রাইভেট কী (hex) পেস্ট করুন। আপনার বর্তমান mints রেখে এটির সাথে আপনার kind:10019 এবং kind:17375 পুনরায় প্রকাশিত হবে। আপনার বর্তমান কীতে লক করা nutzap আর রিডিম করা যাবে না যদি না সেই কীটি মিলে যায়। এটি খুব কমই প্রয়োজন হয়।</string>
     <string name="cashu_settings_import_key_field">P2PK প্রাইভেট কী (hex)</string>
@@ -1129,7 +1101,6 @@
     <string name="onchain_send_close">বন্ধ করুন</string>
     <string name="onchain_send_to">প্রাপক</string>
     <string name="onchain_send_post_author">পোস্টের লেখক</string>
-    <string name="onchain_send_recipient">প্রাপক</string>
     <string name="onchain_send_recipient_placeholder">নাম, NIP-05, npub বা বিটকয়েন ঠিকানা</string>
     <string name="onchain_send_change_recipient">প্রাপক পরিবর্তন করুন</string>
     <string name="onchain_send_amount">পরিমাণ</string>
@@ -1171,7 +1142,6 @@
     <string name="calendar_event_all_day">সারাদিনের ইভেন্ট</string>
     <string name="calendar_event_start">শুরু হয়</string>
     <string name="calendar_event_end">শেষ হয়</string>
-    <string name="calendar_event_hashtags">হ্যাশট্যাগ (কমা দিয়ে আলাদা করা)</string>
     <string name="calendar_event_pick_date">তারিখ বেছে নিন</string>
     <string name="calendar_event_pick_time">সময় বেছে নিন</string>
     <string name="calendar_event_invalid">শিরোনাম এবং শুরুর সময় আবশ্যক।</string>
@@ -1445,8 +1415,6 @@
     <string name="contact_list_screen_title">ফলো তালিকা</string>
     <string name="contact_list_screen_title_with_count">ফলো তালিকা (%1$d)</string>
     <string name="follow_pack_creation_name_label">প্যাকের নাম</string>
-    <string name="follow_pack_copy_name_label">নতুন প্যাকের নাম</string>
-    <string name="follow_pack_creation_desc_label">প্যাকের বিবরণ</string>
     <string name="follow_set_broadcast">তালিকা প্রচার করুন</string>
     <string name="follow_pack_broadcast">প্যাক প্রচার করুন</string>
     <string name="follow_set_delete">তালিকা মুছুন</string>
@@ -1494,7 +1462,6 @@
     <string name="start_with_a_great_feed_by_following_the_same_people_as_someone_you_trust">আপনার বিশ্বাসযোগ্য কারো মতো একই মানুষদের অনুসরণ করে একটি দুর্দান্ত ফিড দিয়ে শুরু করুন।</string>
     <string name="import_follow_list">ফলো তালিকা আমদানি করুন</string>
     <string name="select_users_to_follow">অনুসরণ করার জন্য ব্যবহারকারী নির্বাচন করুন</string>
-    <string name="profile_to_import_from">আমদানির জন্য প্রোফাইল</string>
     <string name="name_search_npub1_alice_example_com">অনুসন্ধান, npub1…, alice@example.com</string>
     <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">npub, nprofile, NIP-05, hex, এবং Namecoin (.bit) সমর্থন করে</string>
     <string name="tip">টিপ</string>
@@ -1641,9 +1608,7 @@
     <string name="event_sync_date_filter_now">এখন</string>
     <string name="event_sync_date_filter_all_time">সব সময়</string>
     <string name="web_bookmark_title_label">শিরোনাম</string>
-    <string name="web_bookmark_title_placeholder">বুকমার্কের শিরোনাম</string>
     <string name="web_bookmark_description_label">বিবরণ</string>
-    <string name="web_bookmark_description_placeholder">একটি সংক্ষিপ্ত বিবরণ</string>
     <string name="web_bookmark_tags_label">ট্যাগ (কমা দিয়ে আলাদা)</string>
     <string name="web_bookmark_save">সংরক্ষণ করুন</string>
     <string name="web_bookmark_delete">মুছুন</string>
@@ -1652,13 +1617,10 @@
     <string name="goal_closed">এই লক্ষ্য বন্ধ হয়ে গেছে</string>
     <string name="fundraiser_ends">%1$s-এ শেষ হবে</string>
     <string name="fundraiser_onchain_donation">অন-চেইন দান</string>
-    <string name="goal_amount_label">লক্ষ্যমাত্রার পরিমাণ (sats)</string>
     <string name="goal_description_label">আপনার লক্ষ্য বর্ণনা করুন</string>
     <string name="goal_description_placeholder">আপনি কোন কারণে অর্থ সংগ্রহ করছেন?</string>
     <string name="goal_summary_label">সংক্ষিপ্ত সারসংক্ষেপ</string>
     <string name="goal_summary_placeholder">প্রিভিউতে দেখানো সংক্ষিপ্ত বিবরণ</string>
-    <string name="goal_image_label">ছবির URL (ঐচ্ছিক)</string>
-    <string name="goal_website_label">ওয়েবসাইট URL (ঐচ্ছিক)</string>
     <string name="goal_set_deadline">একটি সময়সীমা নির্ধারণ করুন</string>
     <string name="request_to_vanish_description">নির্বাচিত তারিখ পর্যন্ত আপনার সমস্ত ডেটা স্থায়ীভাবে মুছে ফেলার জন্য relay-গুলোতে অনুরোধ করুন। এই কাজটি NIP-62 এর উপর ভিত্তি করে এবং কিছু বিচারব্যবস্থায় আইনগতভাবে বাধ্যবাধকতামূলক।</string>
     <string name="vanish_target_relay">লক্ষ্য Relay</string>
@@ -1760,12 +1722,10 @@
     <string name="emoji_pack_management_title">ইমোজি তালিকায় যোগ করুন</string>
     <string name="add_to_emoji_list">আমার ইমোজি তালিকায় যোগ করুন</string>
     <string name="remove_from_emoji_list">আমার ইমোজি তালিকা থেকে সরান</string>
-    <string name="emoji_shortcode_label">শর্টকোড (যেমন: :smile:)</string>
     <string name="emoji_shortcode_invalid">শুধুমাত্র অক্ষর, সংখ্যা, হাইফেন এবং আন্ডারস্কোর</string>
     <string name="emoji_url_label">ছবির URL</string>
     <string name="emoji_pack_address_label">প্যাক ঠিকানা (ঐচ্ছিক)</string>
     <string name="emoji_pack_name_label">প্যাকের নাম</string>
-    <string name="emoji_pack_description_label">বিবরণ (ঐচ্ছিক)</string>
     <string name="emoji_pack_image_label">কভার ছবির URL (ঐচ্ছিক)</string>
     <string name="emoji_pack_upload_image_cta">একটি কভার ছবি আপলোড করুন</string>
     <string name="emoji_pack_upload_image_hint">এই ইমোজি প্যাকটি উপস্থাপন করতে একটি বর্গাকার ছবি বেছে নিন।</string>
@@ -1807,8 +1767,6 @@
     <string name="marmot_no_invitations_desc">কেউ আপনাকে একটি গ্রুপে যোগ করলে আপনি উত্তর না দেওয়া পর্যন্ত এখানে দেখাবে।</string>
     <string name="marmot_no_messages_yet">এখনো কোনো বার্তা নেই</string>
     <string name="marmot_group_name">গ্রুপের নাম</string>
-    <string name="marmot_group_name_placeholder">গ্রুপের নাম লিখুন</string>
-    <string name="marmot_group_description_placeholder">গ্রুপের বিবরণ লিখুন (ঐচ্ছিক)</string>
     <string name="marmot_edit_info_footer">পরিবর্তনগুলো MLS-এর মাধ্যমে গ্রুপে প্রতিশ্রুতি করা হবে এবং সকল সদস্যের কাছে ছড়িয়ে দেওয়া হবে।</string>
     <!-- Marmot kind:1210 group system rows. Rendered as centered captions in the
          conversation, from the row's structured fields. %1$s is the member who
@@ -1824,7 +1782,6 @@
     <string name="marmot_leave_group_confirm">আপনি কি সত্যিই "%1$s" ছেড়ে যেতে চান? আপনি আর এই গ্রুপ থেকে বার্তা পাবেন না।</string>
     <string name="marmot_keypackage_required">তাদের অবশ্যই একটি KeyPackage (kind:30443) প্রকাশ করতে হবে যোগ করার জন্য।</string>
     <string name="marmot_add_to_group">গ্রুপে যোগ করুন</string>
-    <string name="marmot_add_member">সদস্য যোগ করুন</string>
     <string name="marmot_add_member_action">সদস্য যোগ করুন</string>
     <string name="marmot_add_member_placeholder">নাম, npub, বা NIP-05</string>
     <string name="marmot_member_suffix_you"> (আপনি)</string>
@@ -1924,7 +1881,6 @@
     <string name="blocked_section_explainer">Amethyst কখনও এই relay গুলোতে সংযুক্ত হবে না</string>
     <string name="blocked_users">ব্লক করে রাখা ব্যবহারকারীরা</string>
     <string name="bookmark_list_creation_screen_title">নতুন বুকমার্ক তালিকা</string>
-    <string name="bookmark_list_edit_sub_title">বুকমার্ক তালিকার মেটাডেটা</string>
     <string name="bookmark_list_explainer">বুকমার্ক তালিকার মেটাডেটা Nostr-এ যে কেউ দেখতে পারে। শুধুমাত্র আপনার প্রাইভেট সদস্যরা এনক্রিপ্টেড।</string>
     <string name="bookmarks">বুকমার্ক করুন</string>
     <string name="boost">বুস্ট</string>
@@ -2217,7 +2173,6 @@
     <string name="follow_pack_creation_dialog_title">নতুন ফলো প্যাক</string>
     <string name="follow_pack_edit_list_metadata">ফলো প্যাক সম্পাদনা করুন</string>
     <string name="follow_pack_explainer">ফলো প্যাকের মেটাডেটা Nostr-এ যে কেউ দেখতে পারে এবং নতুন ব্যবহারকারীদের জন্য স্টার্টআপ কিট হিসেবে প্রায়ই অনেক ওয়েবসাইটে প্রকাশিত হয়।</string>
-    <string name="follow_pack_title">ফলো প্যাকের মেটাডেটা</string>
     <string name="follow_packs">ফলো প্যাক</string>
     <string name="follow_set_creation_dialog_title">নতুন ফলো তালিকা</string>
     <string name="follow_set_edit_list_metadata">তালিকা সম্পাদনা করুন</string>
@@ -2560,7 +2515,6 @@
     <string name="nest_presence_raised_hand">হাত তুলেছে</string>
     <string name="nest_presence_speaking">কথা বলছে</string>
     <string name="nest_raise_hand">হাত তুলুন</string>
-    <string name="nests_servers_my_explainer">kind-10112 রিপ্লেসযোগ্য ইভেন্ট হিসেবে সংরক্ষিত যাতে অন্য ক্লায়েন্টরা আপনার পছন্দ পড়তে পারে।</string>
     <string name="nests_servers_my_section">আপনার সার্ভার</string>
     <string name="nests_servers_recommended_explainer">বিল্ট-ইন পরামর্শ যা এক ট্যাপে আপনার তালিকায় যোগ করা যাবে।</string>
     <string name="nests_servers_recommended_section">প্রস্তাবিত সার্ভার</string>
@@ -2676,7 +2630,6 @@
     <string name="payment_targets_section_explainer">বিভিন্ন নেটওয়ার্কের জন্য পেমেন্ট ঠিকানা যোগ করুন (যেমন bitcoin, lightning, ethereum)।</string>
     <string name="pdf_saved_to_the_gallery">Downloads/Amethyst-এ PDF সেভ করা হয়েছে</string>
     <string name="people_list_explainer">ফলো তালিকার মেটাডেটা Nostr-এ যে কেউ দেখতে পারে। শুধুমাত্র আপনার ব্যক্তিগত সদস্যরা এনক্রিপ্টেড।</string>
-    <string name="people_list_title">ফলো তালিকার মেটাডেটা</string>
     <string name="pictures">ছবি</string>
     <string name="pin_conversation">শীর্ষে পিন করুন</string>
     <string name="pin_to_profile">প্রোফাইলে পিন করুন</string>
@@ -2726,7 +2679,6 @@
     <string name="public_chat_explainer">পাবলিক চ্যাটগুলো Nostr-এর সবার কাছে দৃশ্যমান এবং যে কেউ এতে অংশগ্রহণ করতে পারে। নির্দিষ্ট বিষয়ের চারপাশে উন্মুক্ত সম্প্রদায়ের জন্য এগুলো দুর্দান্ত। এর relay-তে পোস্ট মুছে পরিচালনা নিয়ন্ত্রণ করা যায়</string>
     <string name="public_chat_relays_explainer">এই গ্রুপটি হোস্ট করে এমন ১-৩ টি relay যোগ করুন। Nostr ক্লায়েন্টগুলো এই সেটিং ব্যবহার করে জানে যে কোথা থেকে বার্তা ডাউনলোড করতে হবে এবং আপনার বার্তা কোথায় পাঠাতে হবে।</string>
     <string name="public_chat_relays_title">Relay-গুলি</string>
-    <string name="public_chat_title">পাবলিক চ্যাট মেটাডেটা</string>
     <string name="public_chats">পাবলিক চ্যাট</string>
     <string name="public_home_section">পাবলিক আউটবক্স/হোম Relay</string>
     <string name="public_home_section_explainer">এই relay ধরনটি আপনার সমস্ত কন্টেন্ট সংরক্ষণ করে। Amethyst এখানে আপনার পোস্ট পাঠাবে এবং অন্যরা আপনার কন্টেন্ট খুঁজে পেতে এই relay গুলো ব্যবহার করবে। ১–৩টি relay ঢোকান। সেগুলো ব্যক্তিগত relay, পেইড relay বা পাবলিক relay হতে পারে।</string>
@@ -2750,7 +2702,6 @@
     <string name="record_a_message_description">একটি বার্তা রেকর্ড করতে ক্লিক করুন এবং ধরে রাখুন</string>
     <string name="relay_chat">Relay চ্যাট</string>
     <string name="relay_chat_explainer">Relay চ্যাটগুলো হলো চ্যাট গ্রুপ যা তাদের হোম relay দ্বারা নিয়ন্ত্রিত হয়। এগুলো Nostr-এর সবার কাছে দৃশ্যমান এবং যে কেউ এতে অংশগ্রহণ করতে পারে। নির্দিষ্ট বিষয়ের চারপাশে উন্মুক্ত সম্প্রদায়ের জন্য এগুলো দুর্দান্ত। এই গ্রুপগুলোর কিছু ক্ষণস্থায়ী এবং সেজন্য চ্যাট বার্তাগুলো সময়ের সাথে মুছে যায়</string>
-    <string name="relay_chat_title">Relay চ্যাট</string>
     <string name="relay_management_tab_events">ইভেন্ট</string>
     <string name="relay_management_tab_ips">আইপি</string>
     <string name="relay_management_tab_kinds">ধরন</string>
@@ -4281,4 +4232,49 @@
         <item quantity="one">%1$dটি কমান্ড</item>
         <item quantity="other">%1$dটি কমান্ড</item>
     </plurals>
+    <string name="form_more_info">আরও তথ্য</string>
+    <string name="form_show_secret">দেখান</string>
+    <string name="form_hide_secret">লুকান</string>
+    <string name="new_user_metadata_section_links">লিংক</string>
+    <string name="new_user_metadata_section_payments">পেমেন্ট</string>
+    <string name="payment_target_network">নেটওয়ার্ক</string>
+    <string name="cashu_settings_restore_subtitle_short">আপনার মিন্টগুলিকে আপনার সিডের জন্য এখনও রাখা ecash ফেরত দিতে বলুন, যেমন কোনো ডিভাইস হারানোর পরে।</string>
+    <string name="cashu_settings_stop_nutzaps_subtitle_short">অন্যরা আর আপনাকে nutzap পাঠাতে পারবে না। আপনার ব্যালেন্স থেকে যাবে।</string>
+    <string name="cashu_settings_recreate_key_subtitle_short">কদাচিৎ প্রয়োজন। পুরনো কী-তে পাঠানো অভাঙানো nutzap হারিয়ে যাবে।</string>
+    <string name="cashu_settings_import_key_subtitle_short">ব্যাকআপ থেকে একটি কী ব্যবহার করুন। পুরনো কী-তে লক করা nutzap আর ভাঙানো যাবে না।</string>
+    <string name="zap_amounts_subtitle">জ্যাপ ট্যাপ করলে দেখানো হয়। প্রতিবার পরিমাণ লিখতে খালি রাখুন।</string>
+    <string name="zap_payto_subtitle">Venmo বা Monero-এর মতো অ্যাপ খোলে। রিলেতে কিছুই প্রকাশিত হয় না।</string>
+    <string name="zapraiser_target">লক্ষ্য</string>
+    <string name="zapraiser_helper">সহায়তাকারী অ্যাপগুলি এর দিকে একটি অগ্রগতি বার দেখায়।</string>
+    <string name="add_sensitive_content_helper">পাঠকেরা প্রথমে একটি সতর্কতা দেখেন। NSFW বা অস্বস্তিকর বিষয়বস্তুর জন্য।</string>
+    <string name="form_optional">ঐচ্ছিক</string>
+    <string name="emoji_shortcode">শর্টকোড</string>
+    <string name="new_community_rules_kinds_edit_hint">অনুমোদিত ধরনগুলি নির্বাচন করুন। আকার বা দৈনিক পোস্টের সীমা ঠিক করতে নির্বাচিত ধরনের পেন্সিলে ট্যাপ করুন।</string>
+    <string name="podcast_section_about">সম্পর্কে</string>
+    <string name="podcast_section_links">লিংক</string>
+    <string name="podcast_show_type_episodic_hint">নতুন পর্বগুলি আগে</string>
+    <string name="podcast_show_type_serial_hint">ক্রমানুসারে, পুরনোগুলি আগে</string>
+    <string name="media_duration_label">সময়কাল</string>
+    <string name="media_seconds_suffix">সেকেন্ড</string>
+    <string name="drss_show_field_tags_short">ট্যাগ</string>
+    <string name="drss_show_comma_helper">কমা দিয়ে আলাদা করুন</string>
+    <string name="drss_show_field_retention_short">পর্বগুলি রাখুন</string>
+    <string name="nest_create_field_cover">কভার ছবি</string>
+    <string name="nest_create_section_server">সার্ভার</string>
+    <string name="buzz_attest_issue_title">একটি প্রত্যয়ন জারি করুন</string>
+    <string name="buzz_attest_agent_placeholder">নাম, npub বা hex</string>
+    <string name="buzz_attest_conditions_title">শর্তাবলী</string>
+    <string name="buzz_attest_conditions_subtitle">ঐচ্ছিক। সীমাহীন প্রত্যয়নের জন্য খালি রাখুন।</string>
+    <string name="ots_settings_badge_auto">AUTO</string>
+    <string name="ots_settings_badge_auto_tor">AUTO (TOR)</string>
+    <string name="ots_settings_url_invalid">http:// বা https:// দিয়ে শুরু হতে হবে</string>
+    <string name="ots_settings_default_explorer_info">ডিফল্টভাবে, Tor সক্রিয় থাকলে mempool.space এবং অন্যথায় blockstream.info ব্যবহার করা হয়।</string>
+    <string name="profile_app_recommendations_hint">আপনি যে অ্যাপগুলি চালু করেন সেগুলি আপনার প্রোফাইলে প্রকাশ্যে দেখানো হয়।</string>
+    <string name="new_tor_circuits">নতুন Tor সার্কিট</string>
+    <string name="new_tor_circuits_explainer">নতুন সংযোগ নতুন সার্কিটের মাধ্যমে পাঠান।</string>
+    <string name="new_tor_circuits_success">নতুন সংযোগ এখন নতুন সার্কিট ব্যবহার করছে।</string>
+    <string name="new_tor_circuits_bypassed">এই সেশনে Tor এড়িয়ে যাওয়া হয়েছে।</string>
+    <string name="new_tor_circuits_not_ready">Tor এখনো সংযুক্ত হচ্ছে। একটু পরে আবার চেষ্টা করুন।</string>
+    <string name="new_tor_circuits_cooldown">কয়েক সেকেন্ড পরে আবার চেষ্টা করুন।</string>
+    <string name="new_tor_circuits_failed">নতুন সার্কিট পাওয়া যায়নি।</string>
 </resources>
