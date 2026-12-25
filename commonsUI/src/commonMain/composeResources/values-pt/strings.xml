@@ -12826,6 +12826,11 @@
     <string name="cordn_pending_checking">Verificando se chegou antes de enviar de novo</string>
     <string name="cordn_pending_rejected">Não enviada: o coordenador a recusou</string>
     <string name="cordn_pending_failed">Não enviada</string>
+    <string name="cordn_pending_attachment_expired">Não enviado: o grupo mudou enquanto o arquivo esperava. Anexe-o de novo.</string>
+    <string name="cordn_pending_attachment">Anexo</string>
+    <string name="cordn_pending_voice">Mensagem de voz</string>
+    <string name="cordn_pending_reaction">Reação %1$s</string>
+    <string name="cordn_pending_poll">Enquete: %1$s</string>
     <string name="cordn_hub_section_privacy">Privacidade</string>
     <string name="cordn_show_online">Mostrar quando estou online</string>
     <string name="cordn_show_online_desc">Avisa a conversa aberta que você está aqui. Desligado, você também não vê mais ninguém online.</string>

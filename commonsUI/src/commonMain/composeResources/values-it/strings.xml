@@ -12801,6 +12801,11 @@
     <string name="cordn_pending_checking">Verifica se è arrivato prima di inviarlo di nuovo</string>
     <string name="cordn_pending_rejected">Non inviato: il coordinatore l'ha rifiutato</string>
     <string name="cordn_pending_failed">Non inviato</string>
+    <string name="cordn_pending_attachment_expired">Non inviato: il gruppo è cambiato mentre il file aspettava. Allegalo di nuovo.</string>
+    <string name="cordn_pending_attachment">Allegato</string>
+    <string name="cordn_pending_voice">Messaggio vocale</string>
+    <string name="cordn_pending_reaction">Reazione %1$s</string>
+    <string name="cordn_pending_poll">Sondaggio: %1$s</string>
     <string name="cordn_hub_section_privacy">Privacy</string>
     <string name="cordn_show_online">Mostra quando sono online</string>
     <string name="cordn_show_online_desc">Dice alla chat aperta che sei qui. Disattivato, non vedi online nemmeno gli altri.</string>

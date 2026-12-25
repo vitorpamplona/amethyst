@@ -12817,6 +12817,11 @@
     <string name="cordn_pending_checking">Controleren of het is aangekomen voordat het opnieuw wordt verzonden</string>
     <string name="cordn_pending_rejected">Niet verzonden: de coördinator heeft het geweigerd</string>
     <string name="cordn_pending_failed">Niet verzonden</string>
+    <string name="cordn_pending_attachment_expired">Niet verzonden: de groep is veranderd terwijl het bestand wachtte. Voeg het opnieuw toe.</string>
+    <string name="cordn_pending_attachment">Bijlage</string>
+    <string name="cordn_pending_voice">Spraakbericht</string>
+    <string name="cordn_pending_reaction">Reactie %1$s</string>
+    <string name="cordn_pending_poll">Peiling: %1$s</string>
     <string name="cordn_hub_section_privacy">Privacy</string>
     <string name="cordn_show_online">Tonen wanneer ik online ben</string>
     <string name="cordn_show_online_desc">Laat de open chat weten dat je er bent. Uit zie je ook niemand anders online.</string>

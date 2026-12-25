@@ -12817,6 +12817,11 @@
     <string name="cordn_pending_checking">Ellenőrzés, hogy megérkezett-e, mielőtt újra elküldené</string>
     <string name="cordn_pending_rejected">Nem ment el: a koordinátor elutasította</string>
     <string name="cordn_pending_failed">Nem ment el</string>
+    <string name="cordn_pending_attachment_expired">Nem ment el: a csoport megváltozott, amíg a fájl várt. Csatold újra.</string>
+    <string name="cordn_pending_attachment">Melléklet</string>
+    <string name="cordn_pending_voice">Hangüzenet</string>
+    <string name="cordn_pending_reaction">Reakció %1$s</string>
+    <string name="cordn_pending_poll">Szavazás: %1$s</string>
     <string name="cordn_hub_section_privacy">Adatvédelem</string>
     <string name="cordn_show_online">Mutassa, ha online vagyok</string>
     <string name="cordn_show_online_desc">Jelzi a megnyitott csevegésnek, hogy itt vagy. Kikapcsolva te sem látsz mást online.</string>

@@ -12291,6 +12291,11 @@
     <string name="cordn_pending_checking">再送する前に届いたかどうか確認しています</string>
     <string name="cordn_pending_rejected">送信されませんでした：コーディネーターが拒否しました</string>
     <string name="cordn_pending_failed">送信されませんでした</string>
+    <string name="cordn_pending_attachment_expired">未送信: ファイルの待機中にグループが変わりました。もう一度添付してください。</string>
+    <string name="cordn_pending_attachment">添付ファイル</string>
+    <string name="cordn_pending_voice">ボイスメモ</string>
+    <string name="cordn_pending_reaction">リアクション %1$s</string>
+    <string name="cordn_pending_poll">投票: %1$s</string>
     <string name="cordn_hub_section_privacy">プライバシー</string>
     <string name="cordn_show_online">オンライン中であることを表示</string>
     <string name="cordn_show_online_desc">開いているチャットにあなたがいることを知らせます。オフにすると、ほかの人のオンラインも表示されません。</string>

@@ -12227,6 +12227,11 @@
     <string name="cordn_pending_checking">在重新傳送前檢查它是否已送達</string>
     <string name="cordn_pending_rejected">未傳送：協調者拒絕了它</string>
     <string name="cordn_pending_failed">未傳送</string>
+    <string name="cordn_pending_attachment_expired">未傳送：檔案等候期間群組已變更。請重新附加。</string>
+    <string name="cordn_pending_attachment">附件</string>
+    <string name="cordn_pending_voice">語音訊息</string>
+    <string name="cordn_pending_reaction">回應 %1$s</string>
+    <string name="cordn_pending_poll">投票：%1$s</string>
     <string name="cordn_hub_section_privacy">私隱</string>
     <string name="cordn_show_online">顯示我在線</string>
     <string name="cordn_show_online_desc">告訴你開啟的聊天你在這裏。關閉後，你也看不到其他人在線。</string>

@@ -12790,6 +12790,11 @@
     <string name="cordn_pending_checking">மீண்டும் அனுப்பும் முன் அது சென்றடைந்ததா எனச் சரிபார்க்கிறது</string>
     <string name="cordn_pending_rejected">அனுப்பப்படவில்லை: ஒருங்கிணைப்பாளர் அதை மறுத்தார்</string>
     <string name="cordn_pending_failed">அனுப்பப்படவில்லை</string>
+    <string name="cordn_pending_attachment_expired">அனுப்பப்படவில்லை: கோப்பு காத்திருக்கும்போது குழு மாறியது. மீண்டும் இணைக்கவும்.</string>
+    <string name="cordn_pending_attachment">இணைப்பு</string>
+    <string name="cordn_pending_voice">குரல் குறிப்பு</string>
+    <string name="cordn_pending_reaction">எதிர்வினை %1$s</string>
+    <string name="cordn_pending_poll">வாக்கெடுப்பு: %1$s</string>
     <string name="cordn_hub_section_privacy">தனியுரிமை</string>
     <string name="cordn_show_online">நான் ஆன்லைனில் இருக்கும்போது காட்டு</string>
     <string name="cordn_show_online_desc">நீங்கள் திறந்துள்ள அரட்டைக்கு நீங்கள் இங்கே இருப்பதைத் தெரிவிக்கிறது. அணைத்தால், மற்றவர்கள் ஆன்லைனில் இருப்பதும் உங்களுக்குத் தெரியாது.</string>

@@ -12712,6 +12712,11 @@
     <string name="cordn_pending_checking">Đang kiểm tra xem đã đến chưa trước khi gửi lại</string>
     <string name="cordn_pending_rejected">Chưa gửi: điều phối viên đã từ chối</string>
     <string name="cordn_pending_failed">Chưa gửi</string>
+    <string name="cordn_pending_attachment_expired">Chưa gửi: nhóm đã thay đổi trong lúc tệp chờ. Hãy đính kèm lại.</string>
+    <string name="cordn_pending_attachment">Tệp đính kèm</string>
+    <string name="cordn_pending_voice">Tin nhắn thoại</string>
+    <string name="cordn_pending_reaction">Bày tỏ cảm xúc %1$s</string>
+    <string name="cordn_pending_poll">Bình chọn: %1$s</string>
     <string name="cordn_hub_section_privacy">Quyền riêng tư</string>
     <string name="cordn_show_online">Hiện khi tôi trực tuyến</string>
     <string name="cordn_show_online_desc">Cho cuộc trò chuyện đang mở biết bạn đang ở đây. Khi tắt, bạn cũng không thấy ai khác trực tuyến.</string>

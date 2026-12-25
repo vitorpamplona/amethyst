@@ -12790,6 +12790,11 @@
     <string name="cordn_pending_checking">Έλεγχος αν έφτασε πριν σταλεί ξανά</string>
     <string name="cordn_pending_rejected">Δεν στάλθηκε: ο συντονιστής το απέρριψε</string>
     <string name="cordn_pending_failed">Δεν στάλθηκε</string>
+    <string name="cordn_pending_attachment_expired">Δεν στάλθηκε: η ομάδα άλλαξε όσο το αρχείο περίμενε. Επισύναψέ το ξανά.</string>
+    <string name="cordn_pending_attachment">Συνημμένο</string>
+    <string name="cordn_pending_voice">Φωνητικό μήνυμα</string>
+    <string name="cordn_pending_reaction">Αντίδραση %1$s</string>
+    <string name="cordn_pending_poll">Δημοσκόπηση: %1$s</string>
     <string name="cordn_hub_section_privacy">Απόρρητο</string>
     <string name="cordn_show_online">Εμφάνιση όταν είμαι συνδεδεμένος</string>
     <string name="cordn_show_online_desc">Ενημερώνει τη συνομιλία που έχετε ανοιχτή ότι είστε εδώ. Όταν είναι ανενεργό, δεν βλέπετε ούτε κανέναν άλλο συνδεδεμένο.</string>

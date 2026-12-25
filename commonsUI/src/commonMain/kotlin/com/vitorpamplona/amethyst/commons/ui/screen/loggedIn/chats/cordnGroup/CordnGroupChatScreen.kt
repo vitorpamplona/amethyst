@@ -158,6 +158,7 @@ import com.vitorpamplona.cordn.appEncryptedMedia.CordnMediaCipher
 import com.vitorpamplona.cordn.appEncryptedMedia.CordnMediaTag
 import com.vitorpamplona.cordn.client.CordnGroupException
 import com.vitorpamplona.cordn.client.CordnGroupManager
+import com.vitorpamplona.cordn.client.CordnSession
 import com.vitorpamplona.cordn.spec02Envelopes.CordnAnnotationIndex
 import com.vitorpamplona.cordn.spec02Envelopes.CordnCalendar
 import com.vitorpamplona.cordn.spec02Envelopes.CordnCallAnnouncement
@@ -166,6 +167,7 @@ import com.vitorpamplona.cordn.spec02Envelopes.CordnMessageKinds
 import com.vitorpamplona.cordn.spec02Envelopes.CordnMessageReferences
 import com.vitorpamplona.cordn.spec02Envelopes.CordnPolls
 import com.vitorpamplona.cordn.spec02Envelopes.CordnStreamRows
+import com.vitorpamplona.mls.group.MlsGroup
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip94FileMetadata.tags.DimensionTag
 import com.vitorpamplona.quartz.utils.Log
@@ -327,18 +329,36 @@ private fun CordnGroupChat(
 
     val runtime = accountViewModel.account.cordnRuntime
 
-    // Typing and presence (live signals): taken while this chat is on screen and the app is in
-    // front, given back when either ends. Where the coordinator has no live signals these send
-    // nothing and nobody shows as online or typing.
+    // Typing and presence (live signals). Showing this chat moves it to the front of the twenty
+    // recent chats, which hold presence while the app is in front (CordnRuntime.openChat, the
+    // foreground rule); leaving it stops typing only. Where the coordinator has no live signals
+    // these send nothing and nobody shows as online or typing.
     // Looked up on every use rather than remembered: a relay change replaces the coordinator's
     // manager, and with it the leases (CordnRuntime.liveLeases).
     fun liveLeases() = runtime?.liveLeases(room.coordinatorPubKey)
     LifecycleResumeEffect(room) {
-        liveLeases()?.holdPresence(room.gid)
+        runtime?.openChat(room.coordinatorPubKey, room.gid)
         onPauseOrDispose {
             liveLeases()?.stopTyping(room.gid)
-            liveLeases()?.releasePresence(room.gid)
         }
+    }
+
+    // Everything this chat sends goes through its coordinator's queue (CordnOutbox), like a
+    // typed message: one the group is not ready for waits in the chat as pending and goes by
+    // itself. False with no session, which is the one case the caller keeps its draft for.
+    suspend fun queue(
+        kind: Int,
+        content: String,
+        tags: Array<Array<String>>,
+    ): Boolean {
+        val outbox = runtime?.outbox(room.coordinatorPubKey)
+        if (outbox == null) {
+            sendError = noSession
+            return false
+        }
+        outbox.enqueue(room.gid, kind, content, tags)
+        sendError = null
+        return true
     }
     val live = rememberCordnLiveRoom(room, accountViewModel)
 
@@ -407,7 +427,7 @@ private fun CordnGroupChat(
             priorityPubkeys = { room.members.value.toSet() },
             onCreate = { question, labels, multiple, endsAt ->
                 val type = if (multiple) CordnPolls.Type.MULTIPLE else CordnPolls.Type.SINGLE
-                trySend { it.send(room.gid, content = question, kind = CordnMessageKinds.POLL, tags = CordnPolls.pollTags(question, labels, type, endsAt)) }
+                queue(CordnMessageKinds.POLL, question, CordnPolls.pollTags(question, labels, type, endsAt))
             },
             onDismiss = { showPollSheet = false },
         )
@@ -415,7 +435,7 @@ private fun CordnGroupChat(
 
     if (showEventDialog) {
         CordnCalendarEventDialog(
-            onCreate = { event -> trySend { it.send(room.gid, content = event.content, kind = event.kind, tags = event.tags) } },
+            onCreate = { event -> queue(event.kind, event.content, event.tags) },
             onDismiss = { showEventDialog = false },
         )
     }
@@ -652,35 +672,29 @@ private fun CordnGroupChat(
                                         onReact = { emoji ->
                                             // A custom emoji goes as `:name:` plus its `emoji` tag, as cordn-web reads it.
                                             val reaction = CordnReactionOutbound.of(emoji, message.target())
-                                            scope.launch { trySend { it.send(room.gid, reaction.content, reaction.kind, reaction.tags) } }
+                                            scope.launch { queue(reaction.kind, reaction.content, reaction.tags) }
                                         },
                                         onVote = { optionIds ->
                                             // A vote is the whole selection, built by CordnPolls as cordn-web
                                             // builds it, with the "Voted: …" text a client without polls shows.
                                             val definition = CordnPolls.definition(message.envelope.kind, message.envelope.content, message.envelope.tags)
                                             scope.launch {
-                                                trySend {
-                                                    it.send(
-                                                        gid = room.gid,
-                                                        content = CordnPolls.describe(definition, optionIds),
-                                                        kind = CordnMessageKinds.POLL_RESPONSE,
-                                                        tags = CordnPolls.voteTags(message.target(), optionIds),
-                                                    )
-                                                }
+                                                queue(
+                                                    kind = CordnMessageKinds.POLL_RESPONSE,
+                                                    content = CordnPolls.describe(definition, optionIds),
+                                                    tags = CordnPolls.voteTags(message.target(), optionIds),
+                                                )
                                             }
                                         },
                                         // Any member answers; the newest RSVP per account counts (calendar-events.md §7).
                                         // A cancelled event offers no answer (CordnCalendarCard).
                                         onRsvp = { status ->
                                             scope.launch {
-                                                trySend {
-                                                    it.send(
-                                                        gid = room.gid,
-                                                        content = CordnCalendar.rsvpLabel(status),
-                                                        kind = CordnMessageKinds.CALENDAR_RSVP,
-                                                        tags = CordnCalendar.rsvpTags(message.envelope, status),
-                                                    )
-                                                }
+                                                queue(
+                                                    kind = CordnMessageKinds.CALENDAR_RSVP,
+                                                    content = CordnCalendar.rsvpLabel(status),
+                                                    tags = CordnCalendar.rsvpTags(message.envelope, status),
+                                                )
                                             }
                                         },
                                         // A cancellation is a kind 5 with the event's `a` and `e`, as
@@ -695,14 +709,11 @@ private fun CordnGroupChat(
                                             },
                                         onCancelEvent = {
                                             scope.launch {
-                                                trySend {
-                                                    it.send(
-                                                        gid = room.gid,
-                                                        content = CordnCalendar.CANCEL_CONTENT,
-                                                        kind = CordnMessageKinds.DELETION,
-                                                        tags = CordnCalendar.cancelTags(message.envelope),
-                                                    )
-                                                }
+                                                queue(
+                                                    kind = CordnMessageKinds.DELETION,
+                                                    content = CordnCalendar.CANCEL_CONTENT,
+                                                    tags = CordnCalendar.cancelTags(message.envelope),
+                                                )
                                             }
                                         },
                                     )
@@ -1286,9 +1297,9 @@ private suspend fun sendAttachment(
     val session =
         accountViewModel.account.cordnRuntime?.sessionOrNull(room.coordinatorPubKey)
             ?: throw CordnAttachmentException(loadStringRes(Res.string.cordn_send_no_session))
-    val group =
-        session.manager.group(room.gid)
-            ?: throw CordnAttachmentException(loadStringRes(Res.string.cordn_send_no_session))
+    val group = groupAtItsEnd(session, room)
+    // The file's key is this epoch's (encrypted-media.md §7): the queued message goes only at it.
+    val sealedForEpoch = group.epoch
 
     // The gallery inside the dialog can delete what was picked, which leaves an empty
     // orchestrator rather than a null one. canPost() now refuses that, but indexing it
@@ -1364,7 +1375,7 @@ private suspend fun sendAttachment(
                 // send, not post, carries the `imeta`, so the caption's mentions get their `p` tags here:
                 // a mention notifies through its `p`, never through the text alone (cordn-web).
                 val caption = (item.options.altOrNull ?: state.caption).trim()
-                room.add(session.manager.send(room.gid, content = caption, tags = CordnMessageReferences.withMentions(arrayOf(tag), caption)))
+                queueAttachment(accountViewModel, room, caption, tag, sealedForEpoch)
             } finally {
                 // Compressing and stripping each write a new file, and both hold the
                 // attachment in the clear. Leaving them in the cache would keep plaintext
@@ -1562,9 +1573,9 @@ private suspend fun sendVoiceNote(
     val session =
         accountViewModel.account.cordnRuntime?.sessionOrNull(room.coordinatorPubKey)
             ?: throw CordnAttachmentException(loadStringRes(Res.string.cordn_send_no_session))
-    val group =
-        session.manager.group(room.gid)
-            ?: throw CordnAttachmentException(loadStringRes(Res.string.cordn_send_no_session))
+    val group = groupAtItsEnd(session, room)
+    // The file's key is this epoch's (encrypted-media.md §7): the queued message goes only at it.
+    val sealedForEpoch = group.epoch
 
     try {
         val bytes = withContext(Dispatchers.IO) { platformFileSystem.read(recording.file) { readByteArray() } }
@@ -1587,10 +1598,49 @@ private suspend fun sendVoiceNote(
         // attachment of your own echoes back as an Echo and would otherwise be
         // invisible to the person who sent it.
         val text = caption.trim()
-        room.add(session.manager.send(room.gid, content = text, tags = CordnMessageReferences.withMentions(arrayOf(tag), text)))
+        queueAttachment(accountViewModel, room, text, tag, sealedForEpoch)
     } finally {
         withContext(Dispatchers.IO) { discardRecording(recording.file) }
     }
+}
+
+/**
+ * [room]'s group, read to its end first when the coordinator answers, so the file is sealed under
+ * the epoch the queued message is about to go at. A read that fails is not an error here: the
+ * queue reads again before it sends, and holds the message if it still cannot.
+ */
+private suspend fun groupAtItsEnd(
+    session: CordnSession,
+    room: CordnGroupChatroom,
+): MlsGroup {
+    try {
+        session.manager.readToEnd(room.gid)
+    } catch (e: Exception) {
+        currentCoroutineContext().ensureActive()
+        Log.d("CordnGroupChat") { "attachment in ${room.gid.take(8)}: no read before the upload (${e.message})" }
+    }
+    return session.manager.group(room.gid)
+        ?: throw CordnAttachmentException(loadStringRes(Res.string.cordn_send_no_session))
+}
+
+/**
+ * Queues an uploaded attachment's message (CordnOutbox): the file went up once, and the message
+ * waits like a typed one, pending in the chat, without uploading again. It goes only at
+ * [sealedForEpoch]; if the group moves past it first, the pending bubble says to attach it again.
+ */
+private suspend fun queueAttachment(
+    accountViewModel: AccountViewModel,
+    room: CordnGroupChatroom,
+    caption: String,
+    tag: Array<String>,
+    sealedForEpoch: Long,
+) {
+    // send, not post, carries the `imeta`, so the caption's mentions get their `p` tags here:
+    // a mention notifies through its `p`, never through the text alone (cordn-web).
+    val outbox =
+        accountViewModel.account.cordnRuntime?.outbox(room.coordinatorPubKey)
+            ?: throw CordnAttachmentException(loadStringRes(Res.string.cordn_send_no_session))
+    outbox.enqueue(room.gid, CordnGroupManager.CHAT_KIND, caption, CordnMessageReferences.withMentions(arrayOf(tag), caption), sealedForEpoch = sealedForEpoch)
 }
 
 /**

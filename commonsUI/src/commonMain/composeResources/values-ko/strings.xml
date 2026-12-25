@@ -12266,6 +12266,11 @@
     <string name="cordn_pending_checking">다시 보내기 전에 도착했는지 확인하는 중</string>
     <string name="cordn_pending_rejected">전송되지 않음: 코디네이터가 거부했습니다</string>
     <string name="cordn_pending_failed">전송되지 않음</string>
+    <string name="cordn_pending_attachment_expired">보내지 못함: 파일이 기다리는 동안 그룹이 바뀌었습니다. 다시 첨부하세요.</string>
+    <string name="cordn_pending_attachment">첨부 파일</string>
+    <string name="cordn_pending_voice">음성 메모</string>
+    <string name="cordn_pending_reaction">반응 %1$s</string>
+    <string name="cordn_pending_poll">투표: %1$s</string>
     <string name="cordn_hub_section_privacy">개인정보</string>
     <string name="cordn_show_online">온라인일 때 표시</string>
     <string name="cordn_show_online_desc">열어 둔 채팅에 내가 여기 있다고 알립니다. 끄면 다른 사람의 온라인 상태도 보이지 않습니다.</string>

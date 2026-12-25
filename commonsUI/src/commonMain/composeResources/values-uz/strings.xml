@@ -12790,6 +12790,11 @@
     <string name="cordn_pending_checking">Qayta yuborishdan oldin yetib borgani tekshirilmoqda</string>
     <string name="cordn_pending_rejected">Yuborilmadi: koordinator rad etdi</string>
     <string name="cordn_pending_failed">Yuborilmadi</string>
+    <string name="cordn_pending_attachment_expired">Yuborilmadi: fayl kutayotganda guruh o‘zgardi. Uni qayta biriktiring.</string>
+    <string name="cordn_pending_attachment">Ilova</string>
+    <string name="cordn_pending_voice">Ovozli xabar</string>
+    <string name="cordn_pending_reaction">Reaksiya %1$s</string>
+    <string name="cordn_pending_poll">So‘rovnoma: %1$s</string>
     <string name="cordn_hub_section_privacy">Maxfiylik</string>
     <string name="cordn_show_online">Onlayn ekanimni ko‘rsatish</string>
     <string name="cordn_show_online_desc">Ochiq suhbatga shu yerda ekaningizni bildiradi. O‘chirilsa, siz ham boshqalarning onlayn ekanini ko‘rmaysiz.</string>

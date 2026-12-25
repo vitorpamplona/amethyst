@@ -14886,6 +14886,11 @@
     <string name="cordn_pending_checking">جارٍ التحقق مما إذا كانت قد وصلت قبل إرسالها مرة أخرى</string>
     <string name="cordn_pending_rejected">لم تُرسل: رفضها المنسّق</string>
     <string name="cordn_pending_failed">لم تُرسل</string>
+    <string name="cordn_pending_attachment_expired">لم يُرسل: تغيّرت المجموعة أثناء انتظار الملف. أرفقه مرة أخرى.</string>
+    <string name="cordn_pending_attachment">مرفق</string>
+    <string name="cordn_pending_voice">رسالة صوتية</string>
+    <string name="cordn_pending_reaction">تفاعل %1$s</string>
+    <string name="cordn_pending_poll">استطلاع: %1$s</string>
     <string name="cordn_hub_section_privacy">الخصوصية</string>
     <string name="cordn_show_online">إظهار أنني متصل</string>
     <string name="cordn_show_online_desc">يخبر المحادثة المفتوحة لديك بأنك هنا. عند إيقافه، لن ترى أي شخص آخر متصلًا أيضًا.</string>

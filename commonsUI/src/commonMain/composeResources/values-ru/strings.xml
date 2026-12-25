@@ -13869,6 +13869,11 @@
     <string name="cordn_pending_checking">Проверка, дошло ли сообщение, перед повторной отправкой</string>
     <string name="cordn_pending_rejected">Не отправлено: координатор отклонил его</string>
     <string name="cordn_pending_failed">Не отправлено</string>
+    <string name="cordn_pending_attachment_expired">Не отправлено: группа изменилась, пока файл ждал. Прикрепите его снова.</string>
+    <string name="cordn_pending_attachment">Вложение</string>
+    <string name="cordn_pending_voice">Голосовое сообщение</string>
+    <string name="cordn_pending_reaction">Реакция %1$s</string>
+    <string name="cordn_pending_poll">Опрос: %1$s</string>
     <string name="cordn_hub_section_privacy">Конфиденциальность</string>
     <string name="cordn_show_online">Показывать, когда я в сети</string>
     <string name="cordn_show_online_desc">Сообщает открытому чату, что вы здесь. Если выключено, вы тоже не видите, кто ещё в сети.</string>

@@ -12266,6 +12266,11 @@
     <string name="cordn_pending_checking">Memeriksa apakah sudah sampai sebelum mengirim lagi</string>
     <string name="cordn_pending_rejected">Tidak terkirim: koordinator menolaknya</string>
     <string name="cordn_pending_failed">Tidak terkirim</string>
+    <string name="cordn_pending_attachment_expired">Tidak terkirim: grup berubah saat berkas menunggu. Lampirkan lagi.</string>
+    <string name="cordn_pending_attachment">Lampiran</string>
+    <string name="cordn_pending_voice">Pesan suara</string>
+    <string name="cordn_pending_reaction">Reaksi %1$s</string>
+    <string name="cordn_pending_poll">Polling: %1$s</string>
     <string name="cordn_hub_section_privacy">Privasi</string>
     <string name="cordn_show_online">Tampilkan saat saya online</string>
     <string name="cordn_show_online_desc">Memberi tahu obrolan yang Anda buka bahwa Anda ada di sini. Jika mati, Anda juga tidak melihat orang lain online.</string>

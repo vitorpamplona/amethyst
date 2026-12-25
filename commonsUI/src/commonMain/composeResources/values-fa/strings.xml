@@ -12790,6 +12790,11 @@
     <string name="cordn_pending_checking">بررسی اینکه آیا رسیده است، پیش از ارسال دوباره</string>
     <string name="cordn_pending_rejected">ارسال نشد: هماهنگ‌کننده آن را رد کرد</string>
     <string name="cordn_pending_failed">ارسال نشد</string>
+    <string name="cordn_pending_attachment_expired">ارسال نشد: گروه در حالی که فایل منتظر بود تغییر کرد. دوباره پیوستش کنید.</string>
+    <string name="cordn_pending_attachment">پیوست</string>
+    <string name="cordn_pending_voice">پیام صوتی</string>
+    <string name="cordn_pending_reaction">واکنش %1$s</string>
+    <string name="cordn_pending_poll">نظرسنجی: %1$s</string>
     <string name="cordn_hub_section_privacy">حریم خصوصی</string>
     <string name="cordn_show_online">نمایش وقتی آنلاین هستم</string>
     <string name="cordn_show_online_desc">به گفت‌وگوی بازِ شما اطلاع می‌دهد که اینجا هستید. اگر خاموش باشد، شما هم کس دیگری را آنلاین نمی‌بینید.</string>

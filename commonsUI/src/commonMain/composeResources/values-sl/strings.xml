@@ -13869,6 +13869,11 @@
     <string name="cordn_pending_checking">Preverjanje, ali je prispelo, preden se pošlje znova</string>
     <string name="cordn_pending_rejected">Ni poslano: koordinator ga je zavrnil</string>
     <string name="cordn_pending_failed">Ni poslano</string>
+    <string name="cordn_pending_attachment_expired">Ni poslano: skupina se je spremenila, medtem ko je datoteka čakala. Priloži jo znova.</string>
+    <string name="cordn_pending_attachment">Priloga</string>
+    <string name="cordn_pending_voice">Glasovno sporočilo</string>
+    <string name="cordn_pending_reaction">Odziv %1$s</string>
+    <string name="cordn_pending_poll">Anketa: %1$s</string>
     <string name="cordn_hub_section_privacy">Zasebnost</string>
     <string name="cordn_show_online">Pokaži, ko sem na spletu</string>
     <string name="cordn_show_online_desc">Odprtemu klepetu sporoči, da ste tu. Izklopljeno tudi vi ne vidite nikogar drugega na spletu.</string>

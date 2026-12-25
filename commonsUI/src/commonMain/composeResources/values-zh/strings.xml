@@ -12328,6 +12328,11 @@
     <string name="cordn_pending_checking">在重新发送前检查它是否已送达</string>
     <string name="cordn_pending_rejected">未发送：协调者拒绝了它</string>
     <string name="cordn_pending_failed">未发送</string>
+    <string name="cordn_pending_attachment_expired">未发送：文件等待期间群组已变化。请重新附加。</string>
+    <string name="cordn_pending_attachment">附件</string>
+    <string name="cordn_pending_voice">语音消息</string>
+    <string name="cordn_pending_reaction">回应 %1$s</string>
+    <string name="cordn_pending_poll">投票：%1$s</string>
     <string name="cordn_hub_section_privacy">隐私</string>
     <string name="cordn_show_online">显示我在线</string>
     <string name="cordn_show_online_desc">告诉你打开的聊天你在这里。关闭后，你也看不到其他人在线。</string>

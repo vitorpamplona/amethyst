@@ -12790,6 +12790,11 @@
     <string name="cordn_pending_checking">Kontrolante, ĉu ĝi alvenis, antaŭ ol sendi denove</string>
     <string name="cordn_pending_rejected">Ne sendita: la kunordiganto rifuzis ĝin</string>
     <string name="cordn_pending_failed">Ne sendita</string>
+    <string name="cordn_pending_attachment_expired">Ne sendita: la grupo ŝanĝiĝis dum la dosiero atendis. Kunsendu ĝin denove.</string>
+    <string name="cordn_pending_attachment">Kunsendaĵo</string>
+    <string name="cordn_pending_voice">Voĉmesaĝo</string>
+    <string name="cordn_pending_reaction">Reago %1$s</string>
+    <string name="cordn_pending_poll">Enketo: %1$s</string>
     <string name="cordn_hub_section_privacy">Privateco</string>
     <string name="cordn_show_online">Montri, kiam mi estas enreta</string>
     <string name="cordn_show_online_desc">Sciigas la malfermitan babilejon, ke vi ĉeestas. Malŝaltite, vi ankaŭ vidas neniun alian enreta.</string>

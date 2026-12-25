@@ -12790,6 +12790,11 @@
     <string name="cordn_pending_checking">Yeniden göndermeden önce ulaşıp ulaşmadığı kontrol ediliyor</string>
     <string name="cordn_pending_rejected">Gönderilmedi: koordinatör reddetti</string>
     <string name="cordn_pending_failed">Gönderilmedi</string>
+    <string name="cordn_pending_attachment_expired">Gönderilmedi: dosya beklerken grup değişti. Yeniden ekleyin.</string>
+    <string name="cordn_pending_attachment">Ek</string>
+    <string name="cordn_pending_voice">Sesli not</string>
+    <string name="cordn_pending_reaction">Tepki %1$s</string>
+    <string name="cordn_pending_poll">Anket: %1$s</string>
     <string name="cordn_hub_section_privacy">Gizlilik</string>
     <string name="cordn_show_online">Çevrimiçi olduğumu göster</string>
     <string name="cordn_show_online_desc">Açık sohbetinize burada olduğunuzu bildirir. Kapalıyken siz de başka kimseyi çevrimiçi görmezsiniz.</string>

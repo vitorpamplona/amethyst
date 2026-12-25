@@ -13838,6 +13838,11 @@
     <string name="cordn_pending_checking">Перевірка, чи дійшло, перед повторним надсиланням</string>
     <string name="cordn_pending_rejected">Не надіслано: координатор відхилив його</string>
     <string name="cordn_pending_failed">Не надіслано</string>
+    <string name="cordn_pending_attachment_expired">Не надіслано: група змінилася, поки файл чекав. Прикріпіть його знову.</string>
+    <string name="cordn_pending_attachment">Вкладення</string>
+    <string name="cordn_pending_voice">Голосове повідомлення</string>
+    <string name="cordn_pending_reaction">Реакція %1$s</string>
+    <string name="cordn_pending_poll">Опитування: %1$s</string>
     <string name="cordn_hub_section_privacy">Приватність</string>
     <string name="cordn_show_online">Показувати, коли я в мережі</string>
     <string name="cordn_show_online_desc">Повідомляє відкритий чат, що ви тут. Якщо вимкнено, ви теж не бачите, хто ще в мережі.</string>

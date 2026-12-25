@@ -13311,6 +13311,11 @@
     <string name="cordn_pending_checking">Pārbauda, vai tas pienāca, pirms sūtīt vēlreiz</string>
     <string name="cordn_pending_rejected">Nav nosūtīts: koordinators to noraidīja</string>
     <string name="cordn_pending_failed">Nav nosūtīts</string>
+    <string name="cordn_pending_attachment_expired">Nav nosūtīts: grupa mainījās, kamēr fails gaidīja. Pievieno to vēlreiz.</string>
+    <string name="cordn_pending_attachment">Pielikums</string>
+    <string name="cordn_pending_voice">Balss ziņa</string>
+    <string name="cordn_pending_reaction">Reakcija %1$s</string>
+    <string name="cordn_pending_poll">Aptauja: %1$s</string>
     <string name="cordn_hub_section_privacy">Privātums</string>
     <string name="cordn_show_online">Rādīt, kad esmu tiešsaistē</string>
     <string name="cordn_show_online_desc">Paziņo atvērtajai tērzēšanai, ka esat šeit. Izslēgts – jūs arī neredzat nevienu citu tiešsaistē.</string>

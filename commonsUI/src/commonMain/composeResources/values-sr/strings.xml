@@ -13314,6 +13314,11 @@
     <string name="cordn_pending_checking">Проверава се да ли је стигла пре поновног слања</string>
     <string name="cordn_pending_rejected">Није послато: координатор ју је одбио</string>
     <string name="cordn_pending_failed">Није послато</string>
+    <string name="cordn_pending_attachment_expired">Није послато: група се променила док је датотека чекала. Приложи је поново.</string>
+    <string name="cordn_pending_attachment">Прилог</string>
+    <string name="cordn_pending_voice">Гласовна порука</string>
+    <string name="cordn_pending_reaction">Реакција %1$s</string>
+    <string name="cordn_pending_poll">Анкета: %1$s</string>
     <string name="cordn_hub_section_privacy">Приватност</string>
     <string name="cordn_show_online">Прикажи када сам на мрежи</string>
     <string name="cordn_show_online_desc">Обавештава отворено ћаскање да сте ту. Када је искључено, ни ви не видите никог другог на мрежи.</string>

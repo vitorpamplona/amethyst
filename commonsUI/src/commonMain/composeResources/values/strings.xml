@@ -12956,6 +12956,11 @@
     <string name="cordn_pending_checking">Checking whether it arrived before sending again</string>
     <string name="cordn_pending_rejected">Not sent: the coordinator refused it</string>
     <string name="cordn_pending_failed">Not sent</string>
+    <string name="cordn_pending_attachment_expired">Not sent: the group changed while the file waited. Attach it again.</string>
+    <string name="cordn_pending_attachment">Attachment</string>
+    <string name="cordn_pending_voice">Voice note</string>
+    <string name="cordn_pending_reaction">Reaction %1$s</string>
+    <string name="cordn_pending_poll">Poll: %1$s</string>
     <string name="cordn_hub_section_privacy">Privacy</string>
     <string name="cordn_show_online">Show when I'm online</string>
     <string name="cordn_show_online_desc">Tells the chat you have open that you are here. Off, you also see nobody else online.</string>

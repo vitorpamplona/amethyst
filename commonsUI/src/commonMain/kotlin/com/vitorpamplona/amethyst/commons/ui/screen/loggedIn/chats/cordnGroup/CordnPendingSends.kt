@@ -43,18 +43,24 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cancel
+import com.vitorpamplona.amethyst.commons.resources.cordn_pending_attachment
+import com.vitorpamplona.amethyst.commons.resources.cordn_pending_attachment_expired
 import com.vitorpamplona.amethyst.commons.resources.cordn_pending_checking
 import com.vitorpamplona.amethyst.commons.resources.cordn_pending_failed
 import com.vitorpamplona.amethyst.commons.resources.cordn_pending_held
 import com.vitorpamplona.amethyst.commons.resources.cordn_pending_offline
+import com.vitorpamplona.amethyst.commons.resources.cordn_pending_poll
+import com.vitorpamplona.amethyst.commons.resources.cordn_pending_reaction
 import com.vitorpamplona.amethyst.commons.resources.cordn_pending_rejected
 import com.vitorpamplona.amethyst.commons.resources.cordn_pending_sending
+import com.vitorpamplona.amethyst.commons.resources.cordn_pending_voice
 import com.vitorpamplona.amethyst.commons.resources.cordn_pending_waiting
 import com.vitorpamplona.amethyst.commons.resources.retry
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.cordn.client.CordnHeldReason
 import com.vitorpamplona.cordn.client.CordnOutboxEntry
 import com.vitorpamplona.cordn.client.CordnOutboxState
+import com.vitorpamplona.cordn.spec02Envelopes.CordnMessageKinds
 import org.jetbrains.compose.resources.StringResource
 
 /**
@@ -92,7 +98,7 @@ private fun CordnPendingSend(
     ) {
         Column(Modifier.padding(start = 12.dp, end = 4.dp, top = 8.dp)) {
             Text(
-                text = entry.content,
+                text = pendingLabel(entry),
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
@@ -108,7 +114,8 @@ private fun CordnPendingSend(
                     color = if (failed) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f, fill = false).padding(start = 6.dp).semantics { liveRegion = LiveRegionMode.Polite },
                 )
-                if (failed) {
+                // An attachment whose epoch is gone fails the same way every time: only Cancel.
+                if (failed && !entry.attachmentExpired) {
                     TextButton(onClick = { onRetry(entry.id) }) { Text(stringRes(Res.string.retry)) }
                 }
                 if (entry.state != CordnOutboxState.SENDING) {
@@ -121,9 +128,52 @@ private fun CordnPendingSend(
 
 private fun statusOf(entry: CordnOutboxEntry): StringResource =
     when (entry.state) {
-        CordnOutboxState.QUEUED -> Res.string.cordn_pending_waiting
-        CordnOutboxState.SENDING -> Res.string.cordn_pending_sending
-        CordnOutboxState.HELD -> if (entry.held == CordnHeldReason.OFFLINE) Res.string.cordn_pending_offline else Res.string.cordn_pending_held
-        CordnOutboxState.IN_DOUBT -> Res.string.cordn_pending_checking
-        CordnOutboxState.FAILED -> if (entry.rejected) Res.string.cordn_pending_rejected else Res.string.cordn_pending_failed
+        CordnOutboxState.QUEUED -> {
+            Res.string.cordn_pending_waiting
+        }
+
+        CordnOutboxState.SENDING -> {
+            Res.string.cordn_pending_sending
+        }
+
+        CordnOutboxState.HELD -> {
+            if (entry.held == CordnHeldReason.OFFLINE) Res.string.cordn_pending_offline else Res.string.cordn_pending_held
+        }
+
+        CordnOutboxState.IN_DOUBT -> {
+            Res.string.cordn_pending_checking
+        }
+
+        CordnOutboxState.FAILED -> {
+            when {
+                entry.rejected -> Res.string.cordn_pending_rejected
+                entry.attachmentExpired -> Res.string.cordn_pending_attachment_expired
+                else -> Res.string.cordn_pending_failed
+            }
+        }
     }
+
+/** What a pending bubble shows of [entry]: the text for a message, a word for what else it is. */
+@Composable
+private fun pendingLabel(entry: CordnOutboxEntry): String {
+    val imeta = entry.tags.firstOrNull { it.firstOrNull() == "imeta" }
+    return when {
+        imeta != null -> {
+            val voice = imeta.any { it.startsWith("m audio/") }
+            val what = stringRes(if (voice) Res.string.cordn_pending_voice else Res.string.cordn_pending_attachment)
+            if (entry.content.isBlank()) what else "$what · ${entry.content}"
+        }
+
+        entry.kind == CordnMessageKinds.REACTION -> {
+            stringRes(Res.string.cordn_pending_reaction, entry.content)
+        }
+
+        entry.kind == CordnMessageKinds.POLL -> {
+            stringRes(Res.string.cordn_pending_poll, entry.content)
+        }
+
+        else -> {
+            entry.content
+        }
+    }
+}

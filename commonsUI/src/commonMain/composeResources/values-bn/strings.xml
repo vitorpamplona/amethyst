@@ -12790,6 +12790,11 @@
     <string name="cordn_pending_checking">আবার পাঠানোর আগে এটি পৌঁছেছে কিনা দেখা হচ্ছে</string>
     <string name="cordn_pending_rejected">পাঠানো হয়নি: সমন্বয়ক এটি প্রত্যাখ্যান করেছে</string>
     <string name="cordn_pending_failed">পাঠানো হয়নি</string>
+    <string name="cordn_pending_attachment_expired">পাঠানো হয়নি: ফাইলটি অপেক্ষার সময় গ্রুপ বদলে গেছে। আবার সংযুক্ত করুন।</string>
+    <string name="cordn_pending_attachment">সংযুক্তি</string>
+    <string name="cordn_pending_voice">ভয়েস নোট</string>
+    <string name="cordn_pending_reaction">প্রতিক্রিয়া %1$s</string>
+    <string name="cordn_pending_poll">ভোট: %1$s</string>
     <string name="cordn_hub_section_privacy">গোপনীয়তা</string>
     <string name="cordn_show_online">আমি অনলাইনে থাকলে দেখাও</string>
     <string name="cordn_show_online_desc">আপনার খোলা চ্যাটকে জানায় যে আপনি এখানে আছেন। বন্ধ থাকলে আপনিও অন্য কাউকে অনলাইনে দেখবেন না।</string>

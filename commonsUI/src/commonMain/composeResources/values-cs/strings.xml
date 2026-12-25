@@ -13869,6 +13869,11 @@
     <string name="cordn_pending_checking">Ověřuje se, zda dorazila, než se odešle znovu</string>
     <string name="cordn_pending_rejected">Neodesláno: koordinátor ji odmítl</string>
     <string name="cordn_pending_failed">Neodesláno</string>
+    <string name="cordn_pending_attachment_expired">Neodesláno: skupina se změnila, zatímco soubor čekal. Přiložte ho znovu.</string>
+    <string name="cordn_pending_attachment">Příloha</string>
+    <string name="cordn_pending_voice">Hlasová zpráva</string>
+    <string name="cordn_pending_reaction">Reakce %1$s</string>
+    <string name="cordn_pending_poll">Anketa: %1$s</string>
     <string name="cordn_hub_section_privacy">Soukromí</string>
     <string name="cordn_show_online">Ukazovat, když jsem online</string>
     <string name="cordn_show_online_desc">Dá otevřenému chatu vědět, že jste tu. Když je vypnuto, neuvidíte online ani nikoho jiného.</string>

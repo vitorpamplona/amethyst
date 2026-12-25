@@ -12817,6 +12817,11 @@
     <string name="cordn_pending_checking">फिर से भेजने से पहले जाँचा जा रहा है कि यह पहुँचा या नहीं</string>
     <string name="cordn_pending_rejected">नहीं भेजा गया: समन्वयक ने इसे अस्वीकार किया</string>
     <string name="cordn_pending_failed">नहीं भेजा गया</string>
+    <string name="cordn_pending_attachment_expired">नहीं भेजा गया: फ़ाइल के इंतज़ार के दौरान समूह बदल गया। इसे फिर से संलग्न करें।</string>
+    <string name="cordn_pending_attachment">अनुलग्नक</string>
+    <string name="cordn_pending_voice">वॉइस नोट</string>
+    <string name="cordn_pending_reaction">प्रतिक्रिया %1$s</string>
+    <string name="cordn_pending_poll">मतदान: %1$s</string>
     <string name="cordn_hub_section_privacy">गोपनीयता</string>
     <string name="cordn_show_online">मेरे ऑनलाइन होने पर दिखाएँ</string>
     <string name="cordn_show_online_desc">आपकी खुली चैट को बताता है कि आप यहाँ हैं। बंद होने पर आपको भी कोई और ऑनलाइन नहीं दिखेगा।</string>

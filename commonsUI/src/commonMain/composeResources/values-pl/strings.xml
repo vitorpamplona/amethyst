@@ -13869,6 +13869,11 @@
     <string name="cordn_pending_checking">Sprawdzanie, czy dotarła, przed ponownym wysłaniem</string>
     <string name="cordn_pending_rejected">Nie wysłano: koordynator ją odrzucił</string>
     <string name="cordn_pending_failed">Nie wysłano</string>
+    <string name="cordn_pending_attachment_expired">Nie wysłano: grupa zmieniła się, gdy plik czekał. Załącz go ponownie.</string>
+    <string name="cordn_pending_attachment">Załącznik</string>
+    <string name="cordn_pending_voice">Notatka głosowa</string>
+    <string name="cordn_pending_reaction">Reakcja %1$s</string>
+    <string name="cordn_pending_poll">Ankieta: %1$s</string>
     <string name="cordn_hub_section_privacy">Prywatność</string>
     <string name="cordn_show_online">Pokazuj, gdy jestem online</string>
     <string name="cordn_show_online_desc">Informuje otwarty czat, że tu jesteś. Po wyłączeniu nie widzisz też nikogo innego online.</string>

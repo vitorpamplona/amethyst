@@ -12817,6 +12817,11 @@
     <string name="cordn_pending_checking">Kontrollerar om det kom fram innan det skickas igen</string>
     <string name="cordn_pending_rejected">Inte skickat: koordinatorn avvisade det</string>
     <string name="cordn_pending_failed">Inte skickat</string>
+    <string name="cordn_pending_attachment_expired">Inte skickat: gruppen ändrades medan filen väntade. Bifoga den igen.</string>
+    <string name="cordn_pending_attachment">Bilaga</string>
+    <string name="cordn_pending_voice">Röstmeddelande</string>
+    <string name="cordn_pending_reaction">Reaktion %1$s</string>
+    <string name="cordn_pending_poll">Omröstning: %1$s</string>
     <string name="cordn_hub_section_privacy">Integritet</string>
     <string name="cordn_show_online">Visa när jag är online</string>
     <string name="cordn_show_online_desc">Talar om för chatten du har öppen att du är här. Av ser du inte heller någon annan online.</string>

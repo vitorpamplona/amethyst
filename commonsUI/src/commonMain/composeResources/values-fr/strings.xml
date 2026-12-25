@@ -12828,6 +12828,11 @@
     <string name="cordn_pending_checking">Vérification de son arrivée avant de le renvoyer</string>
     <string name="cordn_pending_rejected">Non envoyé : le coordinateur l'a refusé</string>
     <string name="cordn_pending_failed">Non envoyé</string>
+    <string name="cordn_pending_attachment_expired">Non envoyé : le groupe a changé pendant que le fichier attendait. Joignez-le à nouveau.</string>
+    <string name="cordn_pending_attachment">Pièce jointe</string>
+    <string name="cordn_pending_voice">Message vocal</string>
+    <string name="cordn_pending_reaction">Réaction %1$s</string>
+    <string name="cordn_pending_poll">Sondage : %1$s</string>
     <string name="cordn_hub_section_privacy">Confidentialité</string>
     <string name="cordn_show_online">Montrer quand je suis en ligne</string>
     <string name="cordn_show_online_desc">Indique à la discussion ouverte que vous êtes là. Désactivé, vous ne voyez personne d'autre en ligne non plus.</string>
