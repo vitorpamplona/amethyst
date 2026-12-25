@@ -4358,4 +4358,11 @@
         <item quantity="one">%1$d கட்டளை</item>
         <item quantity="other">%1$d கட்டளைகள்</item>
     </plurals>
+    <string name="new_tor_circuits">புதிய Tor சுற்றுகள்</string>
+    <string name="new_tor_circuits_explainer">புதிய இணைப்புகளைப் புதிய சுற்றுகள் வழியாக அனுப்பவும்.</string>
+    <string name="new_tor_circuits_success">புதிய இணைப்புகள் இப்போது புதிய சுற்றுகளைப் பயன்படுத்துகின்றன.</string>
+    <string name="new_tor_circuits_bypassed">இந்த அமர்வுக்கு Tor தவிர்க்கப்பட்டுள்ளது.</string>
+    <string name="new_tor_circuits_not_ready">Tor இன்னும் இணைகிறது. விரைவில் மீண்டும் முயலவும்.</string>
+    <string name="new_tor_circuits_cooldown">சில விநாடிகளுக்குப் பிறகு மீண்டும் முயலவும்.</string>
+    <string name="new_tor_circuits_failed">புதிய சுற்றுகளைப் பெற முடியவில்லை.</string>
 </resources>

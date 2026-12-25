@@ -12696,4 +12696,11 @@
         <item quantity="one">%1$d kommando</item>
         <item quantity="other">%1$d kommandon</item>
     </plurals>
+    <string name="new_tor_circuits">Nya Tor-kretsar</string>
+    <string name="new_tor_circuits_explainer">Skicka nya anslutningar genom nya kretsar.</string>
+    <string name="new_tor_circuits_success">Nya anslutningar använder nu nya kretsar.</string>
+    <string name="new_tor_circuits_bypassed">Tor kringgås under den här sessionen.</string>
+    <string name="new_tor_circuits_not_ready">Tor ansluter fortfarande. Försök igen snart.</string>
+    <string name="new_tor_circuits_cooldown">Försök igen om några sekunder.</string>
+    <string name="new_tor_circuits_failed">Det gick inte att få nya kretsar.</string>
 </resources>

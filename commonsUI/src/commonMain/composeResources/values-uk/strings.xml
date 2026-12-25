@@ -4658,4 +4658,11 @@
         <item quantity="many">%1$d команд</item>
         <item quantity="other">%1$d команди</item>
     </plurals>
+    <string name="new_tor_circuits">Нові ланцюжки Tor</string>
+    <string name="new_tor_circuits_explainer">Надсилайте нові підключення через нові ланцюжки.</string>
+    <string name="new_tor_circuits_success">Нові підключення тепер використовують нові ланцюжки.</string>
+    <string name="new_tor_circuits_bypassed">Tor пропущено для цього сеансу.</string>
+    <string name="new_tor_circuits_not_ready">Tor ще підключається. Спробуйте незабаром.</string>
+    <string name="new_tor_circuits_cooldown">Спробуйте знову за кілька секунд.</string>
+    <string name="new_tor_circuits_failed">Не вдалося отримати нові ланцюжки.</string>
 </resources>

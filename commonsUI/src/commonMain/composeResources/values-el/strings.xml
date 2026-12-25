@@ -4224,4 +4224,11 @@
         <item quantity="one">%1$d εντολή</item>
         <item quantity="other">%1$d εντολές</item>
     </plurals>
+    <string name="new_tor_circuits">Νέα κυκλώματα Tor</string>
+    <string name="new_tor_circuits_explainer">Στείλτε τις νέες συνδέσεις μέσω νέων κυκλωμάτων.</string>
+    <string name="new_tor_circuits_success">Οι νέες συνδέσεις χρησιμοποιούν πλέον νέα κυκλώματα.</string>
+    <string name="new_tor_circuits_bypassed">Το Tor παρακάμπτεται για αυτή τη συνεδρία.</string>
+    <string name="new_tor_circuits_not_ready">Το Tor συνδέεται ακόμη. Δοκιμάστε ξανά σύντομα.</string>
+    <string name="new_tor_circuits_cooldown">Δοκιμάστε ξανά σε λίγα δευτερόλεπτα.</string>
+    <string name="new_tor_circuits_failed">Δεν ήταν δυνατή η λήψη νέων κυκλωμάτων.</string>
 </resources>

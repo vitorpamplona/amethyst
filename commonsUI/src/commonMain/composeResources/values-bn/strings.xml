@@ -4281,4 +4281,11 @@
         <item quantity="one">%1$dটি কমান্ড</item>
         <item quantity="other">%1$dটি কমান্ড</item>
     </plurals>
+    <string name="new_tor_circuits">নতুন Tor সার্কিট</string>
+    <string name="new_tor_circuits_explainer">নতুন সংযোগ নতুন সার্কিটের মাধ্যমে পাঠান।</string>
+    <string name="new_tor_circuits_success">নতুন সংযোগ এখন নতুন সার্কিট ব্যবহার করছে।</string>
+    <string name="new_tor_circuits_bypassed">এই সেশনে Tor এড়িয়ে যাওয়া হয়েছে।</string>
+    <string name="new_tor_circuits_not_ready">Tor এখনো সংযুক্ত হচ্ছে। একটু পরে আবার চেষ্টা করুন।</string>
+    <string name="new_tor_circuits_cooldown">কয়েক সেকেন্ড পরে আবার চেষ্টা করুন।</string>
+    <string name="new_tor_circuits_failed">নতুন সার্কিট পাওয়া যায়নি।</string>
 </resources>

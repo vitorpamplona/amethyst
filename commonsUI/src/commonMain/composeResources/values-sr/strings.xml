@@ -4404,4 +4404,11 @@
         <item quantity="few">%1$d komande</item>
         <item quantity="other">%1$d komandi</item>
     </plurals>
+    <string name="new_tor_circuits">Novi Tor krugovi</string>
+    <string name="new_tor_circuits_explainer">Usmeri nove veze kroz sveže krugove.</string>
+    <string name="new_tor_circuits_success">Nove veze sada koriste sveže krugove.</string>
+    <string name="new_tor_circuits_bypassed">Tor je zaobiđen u ovoj sesiji.</string>
+    <string name="new_tor_circuits_not_ready">Tor se još povezuje. Pokušajte ponovo uskoro.</string>
+    <string name="new_tor_circuits_cooldown">Pokušajte ponovo za nekoliko sekundi.</string>
+    <string name="new_tor_circuits_failed">Nije moguće dobiti nove krugove.</string>
 </resources>

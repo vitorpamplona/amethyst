@@ -12700,4 +12700,11 @@
         <item quantity="one">%1$d comando</item>
         <item quantity="other">%1$d comandos</item>
     </plurals>
+    <string name="new_tor_circuits">Novos circuitos do Tor</string>
+    <string name="new_tor_circuits_explainer">Envie novas conexões por circuitos novos.</string>
+    <string name="new_tor_circuits_success">As novas conexões agora usam circuitos novos.</string>
+    <string name="new_tor_circuits_bypassed">O Tor está sendo contornado nesta sessão.</string>
+    <string name="new_tor_circuits_not_ready">O Tor ainda está conectando. Tente de novo em breve.</string>
+    <string name="new_tor_circuits_cooldown">Tente de novo em alguns segundos.</string>
+    <string name="new_tor_circuits_failed">Não foi possível obter novos circuitos.</string>
 </resources>

@@ -11574,4 +11574,11 @@
         <item quantity="one">%1$d parancs</item>
         <item quantity="other">%1$d parancs</item>
     </plurals>
+    <string name="new_tor_circuits">Új Tor-áramkörök</string>
+    <string name="new_tor_circuits_explainer">Az új kapcsolatok friss áramkörökön menjenek.</string>
+    <string name="new_tor_circuits_success">Az új kapcsolatok mostantól friss áramköröket használnak.</string>
+    <string name="new_tor_circuits_bypassed">A Tor ki van kerülve erre a munkamenetre.</string>
+    <string name="new_tor_circuits_not_ready">A Tor még csatlakozik. Próbáld újra hamarosan.</string>
+    <string name="new_tor_circuits_cooldown">Próbáld újra néhány másodperc múlva.</string>
+    <string name="new_tor_circuits_failed">Nem sikerült új áramköröket kapni.</string>
 </resources>

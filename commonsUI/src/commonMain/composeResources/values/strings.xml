@@ -12833,4 +12833,11 @@
     <string name="discord" translatable="false">Discord Message w/ Proof</string>
     <string name="bluesky_proof_url_template" translatable="false">https://bsky.app/profile/&lt;user&gt;/post/&lt;proof post&gt;</string>
     <string name="discord_proof_url_template" translatable="false">https://discord.com/channels/&lt;server&gt;/&lt;channel&gt;/&lt;proof message&gt;</string>
+    <string name="new_tor_circuits">New Tor circuits</string>
+    <string name="new_tor_circuits_explainer">Send new connections through fresh circuits.</string>
+    <string name="new_tor_circuits_success">New connections now use fresh circuits.</string>
+    <string name="new_tor_circuits_bypassed">Tor is bypassed for this session.</string>
+    <string name="new_tor_circuits_not_ready">Tor is still connecting. Try again soon.</string>
+    <string name="new_tor_circuits_cooldown">Try again in a few seconds.</string>
+    <string name="new_tor_circuits_failed">Couldn't get new circuits.</string>
 </resources>

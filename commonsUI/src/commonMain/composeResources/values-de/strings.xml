@@ -12735,4 +12735,11 @@
         <item quantity="one">%1$d Befehl</item>
         <item quantity="other">%1$d Befehle</item>
     </plurals>
+    <string name="new_tor_circuits">Neue Tor-Verbindungsketten</string>
+    <string name="new_tor_circuits_explainer">Leite neue Verbindungen über frische Verbindungsketten.</string>
+    <string name="new_tor_circuits_success">Neue Verbindungen nutzen jetzt frische Verbindungsketten.</string>
+    <string name="new_tor_circuits_bypassed">Tor wird in dieser Sitzung umgangen.</string>
+    <string name="new_tor_circuits_not_ready">Tor verbindet sich noch. Versuche es gleich erneut.</string>
+    <string name="new_tor_circuits_cooldown">Versuche es in ein paar Sekunden erneut.</string>
+    <string name="new_tor_circuits_failed">Keine neuen Verbindungsketten erhalten.</string>
 </resources>

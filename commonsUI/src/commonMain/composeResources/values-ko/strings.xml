@@ -4117,4 +4117,11 @@
     <plurals name="slash_commands_count">
         <item quantity="other">명령어 %1$d개</item>
     </plurals>
+    <string name="new_tor_circuits">새 Tor 회로</string>
+    <string name="new_tor_circuits_explainer">새 연결을 새 회로로 보냅니다.</string>
+    <string name="new_tor_circuits_success">이제 새 연결은 새 회로를 사용합니다.</string>
+    <string name="new_tor_circuits_bypassed">이번 세션에서는 Tor를 우회하고 있습니다.</string>
+    <string name="new_tor_circuits_not_ready">Tor가 아직 연결 중입니다. 잠시 후 다시 시도하세요.</string>
+    <string name="new_tor_circuits_cooldown">몇 초 후에 다시 시도하세요.</string>
+    <string name="new_tor_circuits_failed">새 회로를 가져오지 못했습니다.</string>
 </resources>

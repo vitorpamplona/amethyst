@@ -4174,4 +4174,11 @@
     <plurals name="slash_commands_count">
         <item quantity="other">%1$d lệnh</item>
     </plurals>
+    <string name="new_tor_circuits">Mạch Tor mới</string>
+    <string name="new_tor_circuits_explainer">Gửi các kết nối mới qua mạch mới.</string>
+    <string name="new_tor_circuits_success">Các kết nối mới giờ dùng mạch mới.</string>
+    <string name="new_tor_circuits_bypassed">Tor đã bị bỏ qua cho phiên này.</string>
+    <string name="new_tor_circuits_not_ready">Tor vẫn đang kết nối. Hãy thử lại sau.</string>
+    <string name="new_tor_circuits_cooldown">Hãy thử lại sau vài giây.</string>
+    <string name="new_tor_circuits_failed">Không thể lấy mạch mới.</string>
 </resources>

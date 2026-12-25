@@ -4358,4 +4358,11 @@
         <item quantity="one">%1$d komando</item>
         <item quantity="other">%1$d komandoj</item>
     </plurals>
+    <string name="new_tor_circuits">Novaj Tor-cirkvitoj</string>
+    <string name="new_tor_circuits_explainer">Sendu novajn konektojn tra freŝaj cirkvitoj.</string>
+    <string name="new_tor_circuits_success">Novaj konektoj nun uzas freŝajn cirkvitojn.</string>
+    <string name="new_tor_circuits_bypassed">Tor estas preterirata dum ĉi tiu seanco.</string>
+    <string name="new_tor_circuits_not_ready">Tor ankoraŭ konektiĝas. Reprovu baldaŭ.</string>
+    <string name="new_tor_circuits_cooldown">Reprovu post kelkaj sekundoj.</string>
+    <string name="new_tor_circuits_failed">Ne eblis akiri novajn cirkvitojn.</string>
 </resources>

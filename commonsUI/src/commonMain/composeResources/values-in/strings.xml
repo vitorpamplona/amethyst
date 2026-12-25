@@ -4208,4 +4208,11 @@
     <plurals name="slash_commands_count">
         <item quantity="other">%1$d perintah</item>
     </plurals>
+    <string name="new_tor_circuits">Sirkuit Tor baru</string>
+    <string name="new_tor_circuits_explainer">Kirim koneksi baru melalui sirkuit baru.</string>
+    <string name="new_tor_circuits_success">Koneksi baru kini menggunakan sirkuit baru.</string>
+    <string name="new_tor_circuits_bypassed">Tor dilewati untuk sesi ini.</string>
+    <string name="new_tor_circuits_not_ready">Tor masih terhubung. Coba lagi sebentar lagi.</string>
+    <string name="new_tor_circuits_cooldown">Coba lagi dalam beberapa detik.</string>
+    <string name="new_tor_circuits_failed">Tidak dapat memperoleh sirkuit baru.</string>
 </resources>

@@ -12530,4 +12530,11 @@
         <item quantity="many">%1$d команд</item>
         <item quantity="other">%1$d команды</item>
     </plurals>
+    <string name="new_tor_circuits">Новые цепочки Tor</string>
+    <string name="new_tor_circuits_explainer">Направлять новые соединения через новые цепочки.</string>
+    <string name="new_tor_circuits_success">Новые соединения теперь используют новые цепочки.</string>
+    <string name="new_tor_circuits_bypassed">Tor отключён на время этого сеанса.</string>
+    <string name="new_tor_circuits_not_ready">Tor ещё подключается. Повторите попытку позже.</string>
+    <string name="new_tor_circuits_cooldown">Повторите попытку через несколько секунд.</string>
+    <string name="new_tor_circuits_failed">Не удалось получить новые цепочки.</string>
 </resources>

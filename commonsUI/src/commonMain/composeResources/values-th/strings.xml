@@ -4208,4 +4208,11 @@
     <plurals name="slash_commands_count">
         <item quantity="other">%1$d คำสั่ง</item>
     </plurals>
+    <string name="new_tor_circuits">วงจร Tor ใหม่</string>
+    <string name="new_tor_circuits_explainer">ส่งการเชื่อมต่อใหม่ผ่านวงจรใหม่</string>
+    <string name="new_tor_circuits_success">การเชื่อมต่อใหม่ใช้วงจรใหม่แล้ว</string>
+    <string name="new_tor_circuits_bypassed">ข้าม Tor สำหรับเซสชันนี้</string>
+    <string name="new_tor_circuits_not_ready">Tor ยังเชื่อมต่อไม่เสร็จ ลองอีกครั้งในอีกสักครู่</string>
+    <string name="new_tor_circuits_cooldown">ลองอีกครั้งในอีกไม่กี่วินาที</string>
+    <string name="new_tor_circuits_failed">ไม่สามารถรับวงจรใหม่ได้</string>
 </resources>
