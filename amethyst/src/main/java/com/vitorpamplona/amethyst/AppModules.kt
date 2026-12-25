@@ -248,6 +248,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onCompletion
@@ -1722,7 +1723,11 @@ class AppModules(
         // ui state, robohash) while still landing the warmup well before a typical user can
         // scroll to and tap a video. The previous 10 s delay was long enough that a fast user
         // (or a deep link) could lose the lazy { } race and trigger main-thread init.
+        // Waits for the first time an activity is started: a background start (FCM push, a
+        // worker, boot, the always-on service) never plays a feed video, so it would pay the
+        // index walk for nothing. Background playback still builds it lazily when it needs it.
         applicationIOScope.launch {
+            foregroundTracker.isForeground.first { it }
             delay(1_500)
             videoCache
         }
