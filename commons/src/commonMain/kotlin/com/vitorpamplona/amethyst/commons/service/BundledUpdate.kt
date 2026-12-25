@@ -30,6 +30,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.concurrent.Volatile
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.AtomicReference
@@ -180,6 +181,10 @@ class BasicBundledInsert<T>(
     private val pending = AtomicReference<Node<T>?>(null)
     private val running = AtomicBoolean(false)
 
+    // The last batch handed to onUpdate, held through the delay that follows it (see run).
+    @Volatile
+    private var retained: Set<T>? = null
+
     fun invalidateList(
         newObject: T,
         onUpdate: suspend (Set<T>) -> Unit,
@@ -223,9 +228,16 @@ class BasicBundledInsert<T>(
                     continue
                 }
                 onUpdate(batch)
+                // The cache holds notes weakly, so a note nothing else references yet (a relay list
+                // fetched just before a send reads it) would be collectable the moment its batch was
+                // handed on. Keep the batch reachable through the delay, as the per-call coroutine
+                // this replaced did by accident: callers have come to rely on that grace period.
+                retained = batch
                 delay(delay)
+                retained = null
             }
         } finally {
+            retained = null
             // Cancelled or failed: hand the slot back so the next invalidateList starts a new run.
             // Objects still queued wait for it, as they did behind the old mutex.
             if (holding) running.store(false)
