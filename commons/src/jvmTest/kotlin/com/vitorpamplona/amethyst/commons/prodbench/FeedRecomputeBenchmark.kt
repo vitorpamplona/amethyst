@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.prodbench
 
 import com.vitorpamplona.amethyst.commons.feeds.AdditiveFeedFilter
+import com.vitorpamplona.amethyst.commons.feeds.DefaultFeedMergeOrder
 import com.vitorpamplona.amethyst.commons.feeds.sortedByDefaultFeedOrder
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.Note
@@ -104,6 +105,18 @@ class FeedRecomputeBenchmark {
         override fun applyFilter(newItems: Set<Note>): Set<Note> = newItems
 
         override fun sort(items: Set<Note>): List<Note> = items.sortedByDefaultFeedOrder()
+
+        override fun mergeOrder() = DefaultFeedMergeOrder
+    }
+
+    /** What FeedContentState commits for a bundle: the merged list, distinct unless unchanged. */
+    private fun shownAfter(
+        filter: DefaultOrderFilter,
+        old: List<Note>,
+        bundle: Set<Note>,
+    ): List<Note> {
+        val updated = filter.updateListWith(old, bundle)
+        return if (updated === old) old else updated.distinctBy { it.idHex }
     }
 
     @Test
@@ -126,16 +139,10 @@ class FeedRecomputeBenchmark {
 
         var k = 0
         bench("additive merge, 500 shown + 20 new", warmup = 20_000, iterations = 20_000) {
-            filter
-                .updateListWith(old, bundles[k++ and 63])
-                .distinctBy { it.idHex }
-                .size
+            shownAfter(filter, old, bundles[k++ and 63]).size
         }
         bench("additive merge, 500 shown + 20 older than the tail", warmup = 20_000, iterations = 20_000) {
-            filter
-                .updateListWith(old, olderBundles[k++ and 63])
-                .distinctBy { it.idHex }
-                .size
+            shownAfter(filter, old, olderBundles[k++ and 63]).size
         }
 
         val big = (0 until 10_000).map { textNote(id(4, it), 1_000_000L + (it * 7919L) % 100_000) }.toSet()

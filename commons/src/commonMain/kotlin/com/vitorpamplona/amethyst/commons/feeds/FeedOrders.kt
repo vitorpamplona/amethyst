@@ -46,6 +46,14 @@ val NotificationFeedOrderCard: Comparator<Card> =
         .thenByDescending { it.createdAt() }
         .thenBy { it.id() }
 
+/**
+ * The order [sortedByDefaultFeedOrder] sorts by, as a comparator, for
+ * [AdditiveFeedFilter.mergeOrder]: newest first, a note without a date as if from 1970, then by id.
+ * It reads the date live, so it is for comparing (a merge), not for sorting a large list.
+ */
+val DefaultFeedMergeOrder: Comparator<Note> =
+    compareByDescending<Note> { it.createdAt() ?: 0L }.thenBy { it.idHex }
+
 // Snapshots createdAt once per note so the comparator stays consistent even if
 // another thread swaps a Note's event mid-sort (e.g. a newer AddressableEvent
 // arriving from a relay). Avoids TimSort's "Comparison method violates its

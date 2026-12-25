@@ -356,10 +356,9 @@ class FeedContentState(
                                 }.toImmutableList()
                         }
 
-                    localFilter
-                        .updateListWith(oldList, newItems)
-                        .distinctBy { it.idHex }
-                        .toImmutableList()
+                    val updated = localFilter.updateListWith(oldList, newItems)
+                    // The same list back means nothing changed: it is already distinct.
+                    if (updated === oldList) oldList else updated.distinctBy { it.idHex }.toImmutableList()
                 } else if (oldNotesState is FeedState.Empty) {
                     localFilter
                         .updateListWith(emptyList(), newItems)
