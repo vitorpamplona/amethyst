@@ -25,7 +25,6 @@ import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.ExplainedFil
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip53LiveActivities.streaming.LiveActivitiesEvent
 
 fun filterLiveStreamUpdatesByAddress(
     relay: NormalizedRelayUrl,
@@ -39,7 +38,7 @@ fun filterLiveStreamUpdatesByAddress(
             filter =
                 ExplainedFilter(
                     purpose = SubPurpose.LIVE_ROOMS,
-                    kinds = listOf(LiveActivitiesEvent.KIND),
+                    kinds = channels.map { it.address.kind }.distinct(),
                     tags = mapOf("d" to channels.map { it.address.dTag }),
                     authors = channels.map { it.address.pubKeyHex },
                     since = since,

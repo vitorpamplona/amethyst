@@ -10406,10 +10406,6 @@
     <string name="hidden_words_lists_hint">Para se inscrever em uma lista, abra uma que alguém compartilhou e toque em Inscrever-se.</string>
     <string name="hidden_words_lists_new_list">Nova lista</string>
     <string name="hidden_words_lists_untitled">Lista sem título</string>
-    <plurals name="hidden_words_lists_word_count_updated">
-        <item quantity="one">%1$d palavra · atualizada %2$s</item>
-        <item quantity="other">%1$d palavras · atualizada %2$s</item>
-    </plurals>
     <plurals name="hidden_words_lists_by_curator_word_count_updated">
         <item quantity="one">por %1$s · %2$d palavra · atualizada %3$s</item>
         <item quantity="other">por %1$s · %2$d palavras · atualizada %3$s</item>
@@ -10433,7 +10429,6 @@
         <item quantity="one">%1$d palavra</item>
         <item quantity="other">%1$d palavras</item>
     </plurals>
-    <string name="hidden_words_lists_add_word">Adicionar uma palavra ou link</string>
     <plurals name="hidden_words_lists_word_too_short">
         <item quantity="one">As palavras precisam ter pelo menos %1$d caractere.</item>
         <item quantity="other">As palavras precisam ter pelo menos %1$d caracteres.</item>
@@ -10454,10 +10449,6 @@
     <string name="hidden_words_lists_subscribe">Inscrever-se</string>
     <string name="hidden_words_lists_unsubscribe">Cancelar inscrição</string>
     <string name="hidden_words_lists_subscribe_explainer">As publicações que contêm qualquer uma destas palavras serão ocultadas. %1$s pode alterar a lista a qualquer momento, e você receberá cada alteração automaticamente.</string>
-    <plurals name="hidden_words_lists_subscribed_hiding">
-        <item quantity="one">Inscrito · ocultando %1$d palavra</item>
-        <item quantity="other">Inscrito · ocultando %1$d palavras</item>
-    </plurals>
     <string name="hidden_words_lists_subscribed_over_limit">Inscrito, mas a lista não foi aplicada: limite de palavras atingido</string>
     <plurals name="hidden_words_lists_too_long">
         <item quantity="one">Esta lista é longa demais para ser aplicada por inteiro: só a primeira %1$s palavra é aplicada.</item>
@@ -12674,4 +12665,39 @@
     <string name="git_diff_no_files_match">Nenhum arquivo corresponde</string>
     <string name="git_diff_expand_all">Expandir tudo</string>
     <string name="git_diff_collapse_all">Recolher tudo</string>
+    <string name="relay_management_tab_claims">Convites</string>
+    <string name="relay_management_no_roles">Nenhuma função ainda</string>
+    <string name="relay_management_role_color">Cor</string>
+    <string name="relay_management_role_order">Ordem de exibição</string>
+    <string name="relay_management_delete_role_message">%1$s será excluída, e todos os membros que a têm vão perdê-la.</string>
+    <string name="relay_management_claims">Códigos de convite</string>
+    <string name="relay_management_new_claim">Novo código de convite</string>
+    <string name="relay_management_no_claims">Nenhum código de convite</string>
+    <string name="social_proof_instructions">Publique este texto em cada conta e depois cole o link da publicação.</string>
+    <string name="discord_username">Usuário do Discord</string>
+    <string name="hidden_words_lists_add_entry">Adicionar uma palavra, link, #hashtag, perfil ou tópico</string>
+    <string name="app_catalog_section">Relays de catálogo de apps</string>
+    <string name="app_catalog_section_explainer">Relays onde as telas de Aplicativos procuram software (NIP-82, kind 10067). Quando você tem uma lista, somente esses catálogos são consultados. Sem ela, o relay da Zapstore é consultado.</string>
+    <string name="slash_command_label">Comando de barra</string>
+    <string name="slash_commands_title">Comandos de barra</string>
+    <plurals name="hidden_words_lists_word_count_updated">
+        <item quantity="one">%1$d palavra · atualizada %2$s</item>
+        <item quantity="other">%1$d palavras · atualizada %2$s</item>
+    </plurals>
+    <plurals name="hidden_words_lists_subscribed_hiding">
+        <item quantity="one">Inscrito · ocultando %1$d palavra</item>
+        <item quantity="other">Inscrito · ocultando %1$d palavras</item>
+    </plurals>
+    <plurals name="hidden_words_lists_entry_count_updated">
+        <item quantity="one">%1$d item · atualizada %2$s</item>
+        <item quantity="other">%1$d itens · atualizada %2$s</item>
+    </plurals>
+    <plurals name="hidden_words_lists_subscribed_hiding_entries">
+        <item quantity="one">Inscrito · ocultando %1$d item</item>
+        <item quantity="other">Inscrito · ocultando %1$d itens</item>
+    </plurals>
+    <plurals name="slash_commands_count">
+        <item quantity="one">%1$d comando</item>
+        <item quantity="other">%1$d comandos</item>
+    </plurals>
 </resources>

@@ -4236,4 +4236,31 @@
     <string name="git_diff_no_files_match">Ei vastaavia tiedostoja</string>
     <string name="git_diff_expand_all">Laajenna kaikki</string>
     <string name="git_diff_collapse_all">Supista kaikki</string>
+    <string name="relay_management_tab_claims">Kutsut</string>
+    <string name="relay_management_no_roles">Ei vielä rooleja</string>
+    <string name="relay_management_role_color">Väri</string>
+    <string name="relay_management_role_order">Näyttöjärjestys</string>
+    <string name="relay_management_delete_role_message">%1$s poistetaan, ja kaikki jäsenet, joilla se on, menettävät sen.</string>
+    <string name="relay_management_claims">Kutsukoodit</string>
+    <string name="relay_management_new_claim">Uusi kutsukoodi</string>
+    <string name="relay_management_no_claims">Ei kutsukoodeja</string>
+    <string name="social_proof_instructions">Julkaise tämä teksti jokaisella tilillä ja liitä sitten linkki julkaisuun.</string>
+    <string name="discord_username">Discord-käyttäjänimi</string>
+    <string name="hidden_words_lists_add_entry">Lisää sana, linkki, #aihetunniste, profiili tai ketju</string>
+    <string name="app_catalog_section">Sovellusluettelon relait</string>
+    <string name="app_catalog_section_explainer">Relait, joista Sovellukset-näytöt etsivät ohjelmistoja (NIP-82, kind 10067). Kun sinulla on lista, vain näiltä luetteloilta kysytään. Ilman listaa kysytään Zapstoren relaylta.</string>
+    <string name="slash_command_label">Vinoviivakomento</string>
+    <string name="slash_commands_title">Vinoviivakomennot</string>
+    <plurals name="hidden_words_lists_entry_count_updated">
+        <item quantity="one">%1$d kohde · päivitetty %2$s</item>
+        <item quantity="other">%1$d kohdetta · päivitetty %2$s</item>
+    </plurals>
+    <plurals name="hidden_words_lists_subscribed_hiding_entries">
+        <item quantity="one">Tilattu · piilottaa %1$d kohteen</item>
+        <item quantity="other">Tilattu · piilottaa %1$d kohdetta</item>
+    </plurals>
+    <plurals name="slash_commands_count">
+        <item quantity="one">%1$d komento</item>
+        <item quantity="other">%1$d komentoa</item>
+    </plurals>
 </resources>

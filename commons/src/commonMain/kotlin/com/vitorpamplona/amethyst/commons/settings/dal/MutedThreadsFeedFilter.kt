@@ -33,7 +33,8 @@ class MutedThreadsFeedFilter(
     override fun showHiddenKey(): Boolean = true
 
     override fun feed(): List<Note> =
-        account.hiddenUsers.flow.value.mutedThreads
+        account.hiddenUsers.flow.value
+            .ownMutedThreads()
             .map { LocalCache.getOrCreateNote(it) }
             .sortedByDescending { it.createdAt() }
 }

@@ -20,7 +20,6 @@
  */
 package com.vitorpamplona.amethyst.commons.viewmodels.thread
 
-import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -44,7 +43,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 
@@ -55,7 +53,11 @@ abstract class LevelFeedViewModel(
 ) : FeedViewModel(localFilter, cacheProvider) {
     var llState: LazyListState by mutableStateOf(LazyListState(0, 0))
 
-    val hasDragged = mutableStateOf(false)
+    /**
+     * Whether the reader has moved the list, which stops the thread from keeping the opened note
+     * in place while it loads. Kept here so coming back to the thread doesn't move it either.
+     */
+    val userHasScrolled = mutableStateOf(false)
 
     /**
      * Reply notes (by id hex) the user has collapsed in the thread view. A collapsed note
@@ -81,20 +83,8 @@ abstract class LevelFeedViewModel(
         collapsedReplies[idHex] = !isCollapsed(idHex, collapsedByDefault)
         // Collapsing is an explicit interaction, so stop the thread from auto-scrolling
         // to the focused note afterwards.
-        hasDragged.value = true
+        userHasScrolled.value = true
     }
-
-    val selectedIDHex =
-        llState.interactionSource.interactions
-            .onEach {
-                if (it is DragInteraction.Start) {
-                    hasDragged.value = true
-                }
-            }.stateIn(
-                viewModelScope,
-                SharingStarted.Eagerly,
-                null,
-            )
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val levelCacheFlow: StateFlow<Map<Note, Int>> =

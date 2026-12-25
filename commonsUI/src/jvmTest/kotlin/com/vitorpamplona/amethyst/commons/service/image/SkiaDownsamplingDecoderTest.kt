@@ -20,21 +20,32 @@
  */
 package com.vitorpamplona.amethyst.commons.service.image
 
+import coil3.ImageLoader
 import coil3.PlatformContext
+import coil3.decode.DataSource
 import coil3.decode.DecodeResult
 import coil3.decode.ImageSource
+import coil3.fetch.SourceFetchResult
 import coil3.request.Options
 import coil3.size.Precision
 import coil3.size.Scale
 import coil3.size.Size
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.test.runTest
 import okio.Buffer
 import okio.FileSystem
+import okio.ForwardingSource
+import okio.buffer
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Image
 import java.awt.Color
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
+import java.util.concurrent.atomic.AtomicInteger
 import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -105,10 +116,52 @@ class SkiaDownsamplingDecoderTest {
             assertEquals(30, bitmap.height)
         }
 
+    @Test
+    fun aFeedFullOfPicturesDecodesAFewAtATime() =
+        runBlocking {
+            val png = checkerboard(40, 40)
+            val running = AtomicInteger()
+            val most = AtomicInteger()
+            val factory = SkiaDownsamplingDecoder.Factory(parallelDecodes = 3)
+            val loader = ImageLoader(PlatformContext.INSTANCE)
+            // Each picture takes a while to read, so without a limit they would all overlap.
+            val decodes =
+                List(12) {
+                    async(Dispatchers.IO) {
+                        val slow =
+                            object : ForwardingSource(Buffer().write(png)) {
+                                private var started = false
+
+                                override fun read(
+                                    sink: Buffer,
+                                    byteCount: Long,
+                                ): Long {
+                                    if (!started) {
+                                        started = true
+                                        most.accumulateAndGet(running.incrementAndGet(), ::maxOf)
+                                        Thread.sleep(30)
+                                    }
+                                    return super.read(sink, byteCount)
+                                }
+
+                                override fun close() {
+                                    running.decrementAndGet()
+                                    super.close()
+                                }
+                            }
+                        val fetched = SourceFetchResult(ImageSource(slow.buffer(), FileSystem.SYSTEM), "image/png", DataSource.NETWORK)
+                        factory.create(fetched, options(Size(20, 20)), loader).decode()
+                    }
+                }.awaitAll()
+
+            assertEquals(12, decodes.size)
+            assertEquals(3, most.get())
+        }
+
     private suspend fun decode(
         bytes: ByteArray,
         options: Options,
-    ): DecodeResult = SkiaDownsamplingDecoder(source(bytes), options).decode()
+    ): DecodeResult = SkiaDownsamplingDecoder(source(bytes), options, Semaphore(1)).decode()
 
     @Test
     fun aBigJpegDecodesAtAFractionOfItsSize() =

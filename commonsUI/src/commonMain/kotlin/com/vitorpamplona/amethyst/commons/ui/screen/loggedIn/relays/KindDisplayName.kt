@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays
 
 import androidx.compose.runtime.Composable
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.app_catalog_section
 import com.vitorpamplona.amethyst.commons.resources.attestation
 import com.vitorpamplona.amethyst.commons.resources.attestation_request
 import com.vitorpamplona.amethyst.commons.resources.attestor_proficiency
@@ -192,6 +193,8 @@ import com.vitorpamplona.amethyst.commons.resources.kind_zap_goals
 import com.vitorpamplona.amethyst.commons.resources.kind_zap_poll
 import com.vitorpamplona.amethyst.commons.resources.kind_zap_req
 import com.vitorpamplona.amethyst.commons.resources.kind_zaps
+import com.vitorpamplona.amethyst.commons.resources.slash_command_label
+import com.vitorpamplona.amethyst.commons.resources.slash_commands_title
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.quartz.experimental.attestations.attestation.AttestationEvent
@@ -210,6 +213,7 @@ import com.vitorpamplona.quartz.experimental.interactiveStories.InteractiveStory
 import com.vitorpamplona.quartz.experimental.medical.FhirResourceEvent
 import com.vitorpamplona.quartz.experimental.music.playlist.MusicPlaylistEvent
 import com.vitorpamplona.quartz.experimental.music.track.MusicTrackEvent
+import com.vitorpamplona.quartz.experimental.nip82SoftwareApps.catalogRelays.AppCatalogRelayListEvent
 import com.vitorpamplona.quartz.experimental.nip95.data.FileStorageEvent
 import com.vitorpamplona.quartz.experimental.nip95.header.FileStorageHeaderEvent
 import com.vitorpamplona.quartz.experimental.nipsOnNostr.NipTextEvent
@@ -358,6 +362,8 @@ import com.vitorpamplona.quartz.nipB0WebBookmarks.WebBookmarkEvent
 import com.vitorpamplona.quartz.nipB1Bolt12Zaps.zap.Bolt12ZapEvent
 import com.vitorpamplona.quartz.nipB7Blossom.BlossomAuthorizationEvent
 import com.vitorpamplona.quartz.nipB7Blossom.BlossomServersEvent
+import com.vitorpamplona.quartz.nipCDSlashCommands.definition.SlashCommandEvent
+import com.vitorpamplona.quartz.nipCDSlashCommands.installed.InstalledSlashCommandsEvent
 import com.vitorpamplona.quartz.nipF4Podcasts.authored.AuthoredPodcastsEvent
 import com.vitorpamplona.quartz.nipF4Podcasts.episode.PodcastEpisodeEvent
 import com.vitorpamplona.quartz.nipF4Podcasts.favorites.FavoritePodcastsListEvent
@@ -464,6 +470,9 @@ fun kindDisplayName(kind: Int): StringResource? =
         InterestListEvent.KIND -> Res.string.kind_hashtag_follows
         HighlightEvent.KIND -> Res.string.kind_highlights
         HTTPAuthorizationEvent.KIND -> Res.string.kind_http_auth
+        AppCatalogRelayListEvent.KIND -> Res.string.app_catalog_section
+        SlashCommandEvent.KIND -> Res.string.slash_command_label
+        InstalledSlashCommandsEvent.KIND -> Res.string.slash_commands_title
         IndexerRelayListEvent.KIND -> Res.string.kind_index_relay_list
         InteractiveStoryPrologueEvent.KIND -> Res.string.kind_adventure_prologue
         InteractiveStorySceneEvent.KIND -> Res.string.kind_adventure_scene

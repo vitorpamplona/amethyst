@@ -39,6 +39,8 @@ data class OwnedMuteSet(
     val words: List<String>,
     /** When the latest version was signed, in seconds. */
     val createdAt: Long,
+    /** The people, hashtags and threads it holds. */
+    val entries: MuteSetEntries = MuteSetEntries.EMPTY,
 ) {
     /** The set's `d` tag. */
     val identifier: String get() = address.dTag
@@ -61,6 +63,7 @@ data class OwnedMuteSet(
                 description = event.description(),
                 words = event.words(),
                 createdAt = event.createdAt,
+                entries = MuteSetEntries.of(event),
             )
     }
 }

@@ -11553,4 +11553,31 @@
     <string name="git_diff_no_files_match">Aucun fichier ne correspond</string>
     <string name="git_diff_expand_all">Tout déplier</string>
     <string name="git_diff_collapse_all">Tout replier</string>
+    <string name="relay_management_tab_claims">Invitations</string>
+    <string name="relay_management_no_roles">Aucun rôle pour l'instant</string>
+    <string name="relay_management_role_color">Couleur</string>
+    <string name="relay_management_role_order">Ordre d'affichage</string>
+    <string name="relay_management_delete_role_message">%1$s sera supprimé et tous les membres qui ont ce rôle le perdront.</string>
+    <string name="relay_management_claims">Codes d'invitation</string>
+    <string name="relay_management_new_claim">Nouveau code d'invitation</string>
+    <string name="relay_management_no_claims">Aucun code d'invitation</string>
+    <string name="social_proof_instructions">Publiez ce texte sur chaque compte, puis collez le lien vers la publication.</string>
+    <string name="discord_username">Nom d'utilisateur Discord</string>
+    <string name="hidden_words_lists_add_entry">Ajouter un mot, un lien, un #hashtag, un profil ou un fil</string>
+    <string name="app_catalog_section">Relais de catalogue d'applications</string>
+    <string name="app_catalog_section_explainer">Relais où les écrans Applications cherchent des logiciels (NIP-82, kind 10067). Dès que vous avez une liste, seuls ces catalogues sont interrogés. Sans liste, c'est le relais de Zapstore.</string>
+    <string name="slash_command_label">Commande slash</string>
+    <string name="slash_commands_title">Commandes slash</string>
+    <plurals name="hidden_words_lists_entry_count_updated">
+        <item quantity="one">%1$d entrée · mise à jour %2$s</item>
+        <item quantity="other">%1$d entrées · mise à jour %2$s</item>
+    </plurals>
+    <plurals name="hidden_words_lists_subscribed_hiding_entries">
+        <item quantity="one">Abonné · masque %1$d entrée</item>
+        <item quantity="other">Abonné · masque %1$d entrées</item>
+    </plurals>
+    <plurals name="slash_commands_count">
+        <item quantity="one">%1$d commande</item>
+        <item quantity="other">%1$d commandes</item>
+    </plurals>
 </resources>

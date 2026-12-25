@@ -4093,4 +4093,28 @@
     <string name="git_diff_no_files_match">일치하는 파일 없음</string>
     <string name="git_diff_expand_all">모두 펼치기</string>
     <string name="git_diff_collapse_all">모두 접기</string>
+    <string name="relay_management_tab_claims">초대</string>
+    <string name="relay_management_no_roles">아직 역할이 없습니다</string>
+    <string name="relay_management_role_color">색상</string>
+    <string name="relay_management_role_order">표시 순서</string>
+    <string name="relay_management_delete_role_message">%1$s 역할이 삭제되며, 이 역할을 가진 모든 멤버가 역할을 잃습니다.</string>
+    <string name="relay_management_claims">초대 코드</string>
+    <string name="relay_management_new_claim">새 초대 코드</string>
+    <string name="relay_management_no_claims">초대 코드 없음</string>
+    <string name="social_proof_instructions">각 계정에 이 텍스트를 게시한 다음 게시물 링크를 붙여넣으세요.</string>
+    <string name="discord_username">Discord 사용자 이름</string>
+    <string name="hidden_words_lists_add_entry">단어, 링크, #해시태그, 프로필 또는 스레드 추가</string>
+    <string name="app_catalog_section">앱 카탈로그 relay</string>
+    <string name="app_catalog_section_explainer">앱 화면이 소프트웨어를 찾는 relay입니다(NIP-82, kind 10067). 목록이 있으면 이 카탈로그에만 요청합니다. 목록이 없으면 Zapstore의 relay에 요청합니다.</string>
+    <string name="slash_command_label">슬래시 명령어</string>
+    <string name="slash_commands_title">슬래시 명령어</string>
+    <plurals name="hidden_words_lists_entry_count_updated">
+        <item quantity="other">항목 %1$d개 · %2$s 업데이트됨</item>
+    </plurals>
+    <plurals name="hidden_words_lists_subscribed_hiding_entries">
+        <item quantity="other">구독 중 · 항목 %1$d개 숨김</item>
+    </plurals>
+    <plurals name="slash_commands_count">
+        <item quantity="other">명령어 %1$d개</item>
+    </plurals>
 </resources>

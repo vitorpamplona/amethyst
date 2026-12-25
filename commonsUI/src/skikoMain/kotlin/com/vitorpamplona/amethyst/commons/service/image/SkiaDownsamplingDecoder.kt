@@ -32,6 +32,8 @@ import coil3.size.Dimension
 import coil3.size.Precision
 import coil3.size.Scale
 import coil3.size.isOriginal
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import okio.use
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Codec
@@ -53,12 +55,21 @@ import kotlin.math.roundToInt
  * A JPEG much larger than its slot is first decoded at 1/2, 1/4 or 1/8 of its size, which libjpeg
  * does natively: a 6000 x 4000 phone photo in a feed card decodes in a quarter of the time,
  * through a 1.5 MB bitmap instead of a 96 MB one.
+ *
+ * A [Factory] lets only so many run at once, the rest wait their turn, as Coil's own Android decoder
+ * does it. Coil calls decoders on `Dispatchers.IO`, up to 64 threads: a feed scrolling into new posts
+ * had up to 19 of them decoding within a tenth of a second, which takes every core of the machine from
+ * the app's own UI thread and from whatever else is running. A picture whose card has scrolled away
+ * while it waited is never decoded.
  */
 class SkiaDownsamplingDecoder(
     private val source: ImageSource,
     private val options: Options,
+    private val turns: Semaphore,
 ) : Decoder {
-    override suspend fun decode(): DecodeResult {
+    override suspend fun decode(): DecodeResult = turns.withPermit { decodeNow() }
+
+    private fun decodeNow(): DecodeResult {
         val bytes = source.source().use { it.readByteArray() }
         if (isJpeg(bytes)) shrinkJpeg(bytes, options)?.let { return it }
         val image = Image.makeFromEncoded(bytes)
@@ -69,12 +80,21 @@ class SkiaDownsamplingDecoder(
         }
     }
 
-    class Factory : Decoder.Factory {
+    /**
+     * [parallelDecodes]: a feed picture takes 5 to 50 ms, so two keep up with a scroll. With 60 arriving
+     * at once on 4 cores, 6 ms of UI work took 10 with no limit and 6 with two decoders, for pictures
+     * that finished a quarter of a second later; more cores can afford more.
+     */
+    class Factory(
+        parallelDecodes: Int = 2,
+    ) : Decoder.Factory {
+        private val turns = Semaphore(parallelDecodes)
+
         override fun create(
             result: SourceFetchResult,
             options: Options,
             imageLoader: ImageLoader,
-        ): Decoder = SkiaDownsamplingDecoder(result.source, options)
+        ): Decoder = SkiaDownsamplingDecoder(result.source, options, turns)
     }
 }
 

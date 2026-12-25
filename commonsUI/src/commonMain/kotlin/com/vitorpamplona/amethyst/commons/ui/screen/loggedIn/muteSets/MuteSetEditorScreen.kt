@@ -52,6 +52,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -62,7 +63,7 @@ import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.OwnedMuteSet
 import com.vitorpamplona.amethyst.commons.muteSets.MuteSetEditorViewModel
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cancel
-import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_add_word
+import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_add_entry
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_delete_explainer
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_delete_list
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_delete_title
@@ -91,6 +92,7 @@ import com.vitorpamplona.amethyst.commons.ui.theme.StdPadding
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonColumn
 import com.vitorpamplona.amethyst.commons.util.formatGrouped
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 
@@ -125,6 +127,7 @@ fun MuteSetEditorScreen(
         onDelete = { viewModel.delete(onDeleted = nav::popBack) },
         share = rememberMuteSetShareActions(viewModel.note, muteSetTitle(set?.title), nav),
         nav = nav,
+        userLabel = { MuteSetUserLabel(it, accountViewModel, nav) },
     )
 }
 
@@ -151,6 +154,7 @@ fun MuteSetEditor(
     onDelete: () -> Unit,
     share: MuteSetShareActions,
     nav: INav,
+    userLabel: @Composable (HexKey) -> Unit = { Text(it, maxLines = 1, overflow = TextOverflow.MiddleEllipsis) },
 ) {
     var confirmingDelete by remember { mutableStateOf(false) }
 
@@ -200,6 +204,7 @@ fun MuteSetEditor(
                 isSwitching = isSwitching,
                 onSubscribedChange = { subscribed -> signing { onSubscribedChange(subscribed) } },
                 onRemove = { word -> signing { onRemove(word) } },
+                userLabel = userLabel,
                 modifier = Modifier.padding(padding),
             )
         }
@@ -266,6 +271,7 @@ private fun MuteSetWords(
     isSwitching: Boolean,
     onSubscribedChange: (Boolean) -> Unit,
     onRemove: (String) -> Unit,
+    userLabel: @Composable (HexKey) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val words = set.distinctWords
@@ -287,6 +293,7 @@ private fun MuteSetWords(
             MuteSetWordRow(word, onRemove = { onRemove(word) })
             HorizontalDivider(thickness = DividerThickness)
         }
+        muteSetEntries(set.entries, userLabel) { entry -> RemoveButton(onClick = { onRemove(entry) }) }
     }
 }
 
@@ -317,7 +324,7 @@ private fun AddWordField(
     OutlinedTextField(
         value = wordToAdd,
         onValueChange = onWordToAddChange,
-        label = { Text(stringRes(Res.string.hidden_words_lists_add_word)) },
+        label = { Text(stringRes(Res.string.hidden_words_lists_add_entry)) },
         isError = refusal != null,
         supportingText = refusal?.let { { Text(refusalMessage(it)) } },
         modifier = Modifier.fillMaxWidth().padding(10.dp),

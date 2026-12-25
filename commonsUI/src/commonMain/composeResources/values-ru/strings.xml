@@ -12497,4 +12497,37 @@
     <string name="git_diff_no_files_match">Нет подходящих файлов</string>
     <string name="git_diff_expand_all">Развернуть все</string>
     <string name="git_diff_collapse_all">Свернуть все</string>
+    <string name="relay_management_tab_claims">Приглашения</string>
+    <string name="relay_management_no_roles">Ролей пока нет</string>
+    <string name="relay_management_role_color">Цвет</string>
+    <string name="relay_management_role_order">Порядок отображения</string>
+    <string name="relay_management_delete_role_message">Роль %1$s будет удалена, и все участники, у которых она есть, её потеряют.</string>
+    <string name="relay_management_claims">Коды приглашений</string>
+    <string name="relay_management_new_claim">Новый код приглашения</string>
+    <string name="relay_management_no_claims">Нет кодов приглашений</string>
+    <string name="social_proof_instructions">Опубликуйте этот текст в каждом аккаунте, затем вставьте ссылку на публикацию.</string>
+    <string name="discord_username">Имя пользователя Discord</string>
+    <string name="hidden_words_lists_add_entry">Добавьте слово, ссылку, #хэштег, профиль или ветку</string>
+    <string name="app_catalog_section">Relay каталога приложений</string>
+    <string name="app_catalog_section_explainer">Relay, где экраны приложений ищут программы (NIP-82, kind 10067). Когда у вас есть список, опрашиваются только эти каталоги. Без него опрашивается relay Zapstore.</string>
+    <string name="slash_command_label">Слэш-команда</string>
+    <string name="slash_commands_title">Слэш-команды</string>
+    <plurals name="hidden_words_lists_entry_count_updated">
+        <item quantity="one">%1$d запись · обновлено %2$s</item>
+        <item quantity="few">%1$d записи · обновлено %2$s</item>
+        <item quantity="many">%1$d записей · обновлено %2$s</item>
+        <item quantity="other">%1$d записи · обновлено %2$s</item>
+    </plurals>
+    <plurals name="hidden_words_lists_subscribed_hiding_entries">
+        <item quantity="one">Подписка · скрывает %1$d запись</item>
+        <item quantity="few">Подписка · скрывает %1$d записи</item>
+        <item quantity="many">Подписка · скрывает %1$d записей</item>
+        <item quantity="other">Подписка · скрывает %1$d записи</item>
+    </plurals>
+    <plurals name="slash_commands_count">
+        <item quantity="one">%1$d команда</item>
+        <item quantity="few">%1$d команды</item>
+        <item quantity="many">%1$d команд</item>
+        <item quantity="other">%1$d команды</item>
+    </plurals>
 </resources>

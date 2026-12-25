@@ -4254,4 +4254,31 @@
     <string name="git_diff_no_files_match">কোনো ফাইল মেলেনি</string>
     <string name="git_diff_expand_all">সব প্রসারিত করুন</string>
     <string name="git_diff_collapse_all">সব সংকুচিত করুন</string>
+    <string name="relay_management_tab_claims">আমন্ত্রণ</string>
+    <string name="relay_management_no_roles">এখনও কোনো ভূমিকা নেই</string>
+    <string name="relay_management_role_color">রং</string>
+    <string name="relay_management_role_order">প্রদর্শনের ক্রম</string>
+    <string name="relay_management_delete_role_message">%1$s মুছে ফেলা হবে, এবং যে সদস্যদের এটি আছে তারা সবাই এটি হারাবেন।</string>
+    <string name="relay_management_claims">আমন্ত্রণ কোড</string>
+    <string name="relay_management_new_claim">নতুন আমন্ত্রণ কোড</string>
+    <string name="relay_management_no_claims">কোনো আমন্ত্রণ কোড নেই</string>
+    <string name="social_proof_instructions">প্রতিটি অ্যাকাউন্টে এই লেখাটি পোস্ট করুন, তারপর পোস্টের লিঙ্ক পেস্ট করুন।</string>
+    <string name="discord_username">Discord ইউজারনেম</string>
+    <string name="hidden_words_lists_add_entry">একটি শব্দ, লিঙ্ক, #হ্যাশট্যাগ, প্রোফাইল বা থ্রেড যোগ করুন</string>
+    <string name="app_catalog_section">অ্যাপ ক্যাটালগ relay</string>
+    <string name="app_catalog_section_explainer">যে relay-গুলোতে অ্যাপ স্ক্রিন সফটওয়্যার খোঁজে (NIP-82, kind 10067)। আপনার তালিকা থাকলে শুধু এই ক্যাটালগগুলোকে জিজ্ঞাসা করা হয়। তালিকা না থাকলে Zapstore-এর relay-কে জিজ্ঞাসা করা হয়।</string>
+    <string name="slash_command_label">স্ল্যাশ কমান্ড</string>
+    <string name="slash_commands_title">স্ল্যাশ কমান্ড</string>
+    <plurals name="hidden_words_lists_entry_count_updated">
+        <item quantity="one">%1$dটি এন্ট্রি · আপডেট %2$s</item>
+        <item quantity="other">%1$dটি এন্ট্রি · আপডেট %2$s</item>
+    </plurals>
+    <plurals name="hidden_words_lists_subscribed_hiding_entries">
+        <item quantity="one">সাবস্ক্রাইব করা · %1$dটি এন্ট্রি লুকানো হচ্ছে</item>
+        <item quantity="other">সাবস্ক্রাইব করা · %1$dটি এন্ট্রি লুকানো হচ্ছে</item>
+    </plurals>
+    <plurals name="slash_commands_count">
+        <item quantity="one">%1$dটি কমান্ড</item>
+        <item quantity="other">%1$dটি কমান্ড</item>
+    </plurals>
 </resources>

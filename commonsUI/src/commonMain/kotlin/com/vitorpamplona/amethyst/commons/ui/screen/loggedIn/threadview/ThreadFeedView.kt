@@ -49,7 +49,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -382,32 +381,8 @@ fun RenderThreadFeed(
         }
     val position = visibleItems.indexOfFirst { it.idHex == noteId }
 
-    LaunchedEffect(noteId, position) {
-        // hack to allow multiple scrolls to Item while posts on the screen load.
-        // This is important when clicking on a reply of an older thread in Notifications
-        // In that case, this screen will open with 0-1 items, and the scrollToItem below
-        // will not change the state of the screen (too few items, scroll is not available)
-        // as the app loads the reaming of the thread the position of the reply changes
-        // and because there wasn't a possibility to scroll before and now there is one,
-        // the screen stays at the top. Once the thread has enough replies, the lazy column
-        // updates with new items correctly. It just needs a few items to start the scroll.
-        //
-        // This hack allows the list 1 second to fill up with more
-        // records before setting up the position on the feed.
-        //
-        // It jumps around, but it is the best we can do.
-
-        if (position >= 0 && !viewModel.hasDragged.value) {
-            val offset =
-                if (position > visibleItems.size - 3) {
-                    0
-                } else {
-                    -200
-                }
-
-            listState.scrollToItem(position, offset)
-        }
-    }
+    val onKeyScroll = remember(viewModel) { { viewModel.userHasScrolled.value = true } }
+    KeepOpenedNoteInPlace(listState, noteId, position, visibleItems.size, viewModel.userHasScrolled)
 
     val contentPadding = rememberFeedContentPadding(FeedPadding)
     val density = LocalDensity.current
@@ -416,7 +391,7 @@ fun RenderThreadFeed(
     val replyLevelStyle = rememberReplyLevelStyle()
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().markdownAnchorViewport(anchors).keyboardScrollable(listState),
+        modifier = Modifier.fillMaxSize().markdownAnchorViewport(anchors).keyboardScrollable(listState, onKeyScroll),
         contentPadding = contentPadding,
         state = listState,
     ) {

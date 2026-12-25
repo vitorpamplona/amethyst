@@ -65,10 +65,9 @@ import com.vitorpamplona.amethyst.commons.model.buzz.BuzzCommunityGrants
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzCommunityStanding
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.nip43RelayMembers.ui.RelayRoleChips
-import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
-import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.taggedAs
 import com.vitorpamplona.amethyst.commons.relayManagement.nip43.requestRelayJoin
 import com.vitorpamplona.amethyst.commons.relayManagement.nip43.requestRelayLeave
+import com.vitorpamplona.amethyst.commons.relays.nip43.relayRoster
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.relay_members_count
 import com.vitorpamplona.amethyst.commons.resources.relay_members_empty
@@ -93,22 +92,14 @@ import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonColumn
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.buzz.relayAdmin.tags.CommunityGrant
-import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
-import com.vitorpamplona.quartz.nip01Core.relay.client.reqs.fetchAsFlow
-import com.vitorpamplona.quartz.nip01Core.relay.client.reqs.subscribeAsFlow
-import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.displayUrl
-import com.vitorpamplona.quartz.nip43RelayMembers.list.RelayMembershipListEvent
 import com.vitorpamplona.quartz.nip43RelayMembers.list.tags.RelayMember
 import com.vitorpamplona.quartz.nip43RelayMembers.roles.RelayRole
-import com.vitorpamplona.quartz.nip43RelayMembers.roles.RelayRoleEvent
-import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
-import kotlinx.coroutines.flow.lastOrNull
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -162,39 +153,13 @@ fun RelayMembersScreen(
                 return@launch
             }
 
-            val authors = listOf(self)
-            val filters =
-                listOf(
-                    Filter(kinds = listOf(RelayMembershipListEvent.KIND), authors = authors, limit = 1),
-                    Filter(kinds = listOf(RelayRoleEvent.KIND), authors = authors),
-                )
-            val client = accountViewModel.account.client.taggedAs(SubPurpose.RELAY_INFO, "Members")
-
-            // Everything the relay has served so far, by id (the live flow re-sends its whole list on
-            // each event): the newest list and each role's newest definition win, whichever read
-            // they came from.
-            val seenById = LinkedHashMap<String, Event>()
-
-            fun show(events: Collection<Event>) {
-                events.forEach { seenById[it.id] = it }
-                val seen = seenById.values
-                val membershipEvent =
-                    seen
-                        .mapNotNull { it as? RelayMembershipListEvent }
-                        .filter { it.pubKey == self }
-                        .maxByOrNull { it.createdAt }
-
-                roles =
-                    seen
-                        .mapNotNull { it as? RelayRoleEvent }
-                        .filter { it.pubKey == self }
-                        .groupBy { it.roleId() }
-                        .mapValues { (_, versions) -> versions.maxBy { it.createdAt }.role() }
-
-                val memberList = membershipEvent?.membersWithRoles() ?: emptyList()
-                standings = membershipEvent?.let { BuzzCommunityGrants.standingsOf(it) } ?: emptyMap()
-                members = memberList
-                val nowMember = memberList.any { it.pubKey == accountViewModel.account.signer.pubKey }
+            // The relay answers a join or leave request (or an admin's change) with a new list, so the
+            // flow goes on while the screen is open.
+            accountViewModel.account.client.relayRoster(normalizedRelayUrl, self).collect { roster ->
+                roles = roster.roles
+                standings = roster.membership?.let { BuzzCommunityGrants.standingsOf(it) } ?: emptyMap()
+                members = roster.members
+                val nowMember = members.any { it.pubKey == accountViewModel.account.signer.pubKey }
                 if (nowMember != isMember) {
                     // The relay answered: a pending join or leave is done, so the screen offers the
                     // other action again. The invite code was spent on the join.
@@ -203,17 +168,9 @@ fun RelayMembersScreen(
                     if (nowMember) inviteCode = ""
                 }
                 isMember = nowMember
+                isUnverifiable = false
+                isLoading = false
             }
-
-            // What the relay holds now, read to its EOSE so an empty answer still ends the loading.
-            val askedAt = TimeUtils.now()
-            show(client.fetchAsFlow(normalizedRelayUrl, filters).lastOrNull().orEmpty())
-            isUnverifiable = false
-            isLoading = false
-
-            // Then what it publishes while the screen is open: the relay answers a join or leave
-            // request (or an admin's change) with a new list, which used to show only on reopening.
-            client.subscribeAsFlow(normalizedRelayUrl, filters.map { it.copy(since = askedAt) }).collect { events -> show(events) }
         }
     }
 

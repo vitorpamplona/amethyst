@@ -31,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.LinkInteractionListener
 import androidx.compose.ui.text.buildAnnotatedString
@@ -56,6 +57,7 @@ import com.vitorpamplona.amethyst.commons.ui.theme.replyModifier
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip73ExternalIds.ExternalId
 import com.vitorpamplona.quartz.nip73ExternalIds.location.GeohashId
+import com.vitorpamplona.quartz.nip73ExternalIds.location.OsmId
 import com.vitorpamplona.quartz.nip73ExternalIds.topics.HashtagId
 import com.vitorpamplona.quartz.nip73ExternalIds.urls.UrlId
 
@@ -84,6 +86,10 @@ fun DisplayExternalId(
 
         is UrlId -> {
             DisplayUrlExternalId(externalId, accountViewModel, nav)
+        }
+
+        is OsmId -> {
+            DisplayOsmExternalId(externalId)
         }
 
         else -> {
@@ -126,6 +132,21 @@ fun DisplayUrlExternalId(
         }
     }
 }
+
+/** An OpenStreetMap place, which opens on openstreetmap.org. */
+@Composable
+fun DisplayOsmExternalId(externalId: OsmId) {
+    val uriHandler = LocalUriHandler.current
+    DisplayExternalIdChip(
+        symbol = MaterialSymbols.LocationOn,
+        contentDescription = stringRes(id = Res.string.external_id_scope),
+        label = externalId.toDisplayLabel(),
+        linkInteractionListener = { val _ = runCatching { uriHandler.openUri(externalId.toUrl()) } },
+    )
+}
+
+/** `OpenStreetMap way/5013364`: how openstreetmap.org itself writes an object. */
+fun OsmId.toDisplayLabel() = "OpenStreetMap ${type.code}/$id"
 
 @Composable
 fun DisplayGenericExternalId(externalId: ExternalId) {

@@ -11547,4 +11547,31 @@
     <string name="git_diff_no_files_match">Geen bestanden gevonden</string>
     <string name="git_diff_expand_all">Alles uitklappen</string>
     <string name="git_diff_collapse_all">Alles inklappen</string>
+    <string name="relay_management_tab_claims">Uitnodigingen</string>
+    <string name="relay_management_no_roles">Nog geen rollen</string>
+    <string name="relay_management_role_color">Kleur</string>
+    <string name="relay_management_role_order">Weergavevolgorde</string>
+    <string name="relay_management_delete_role_message">%1$s wordt verwijderd en elk lid met deze rol raakt die kwijt.</string>
+    <string name="relay_management_claims">Uitnodigingscodes</string>
+    <string name="relay_management_new_claim">Nieuwe uitnodigingscode</string>
+    <string name="relay_management_no_claims">Geen uitnodigingscodes</string>
+    <string name="social_proof_instructions">Plaats deze tekst op elk account en plak daarna de link naar het bericht.</string>
+    <string name="discord_username">Discord-gebruikersnaam</string>
+    <string name="hidden_words_lists_add_entry">Voeg een woord, link, #hashtag, profiel of discussie toe</string>
+    <string name="app_catalog_section">Appcatalogus-relays</string>
+    <string name="app_catalog_section_explainer">Relays waar de Apps-schermen naar software zoeken (NIP-82, kind 10067). Zodra je een lijst hebt, worden alleen deze catalogi gevraagd. Zonder lijst wordt de relay van Zapstore gevraagd.</string>
+    <string name="slash_command_label">Slash-opdracht</string>
+    <string name="slash_commands_title">Slash-opdrachten</string>
+    <plurals name="hidden_words_lists_entry_count_updated">
+        <item quantity="one">%1$d item · bijgewerkt %2$s</item>
+        <item quantity="other">%1$d items · bijgewerkt %2$s</item>
+    </plurals>
+    <plurals name="hidden_words_lists_subscribed_hiding_entries">
+        <item quantity="one">Geabonneerd · verbergt %1$d item</item>
+        <item quantity="other">Geabonneerd · verbergt %1$d items</item>
+    </plurals>
+    <plurals name="slash_commands_count">
+        <item quantity="one">%1$d opdracht</item>
+        <item quantity="other">%1$d opdrachten</item>
+    </plurals>
 </resources>

@@ -60,3 +60,19 @@ fun observeAccountIsHiddenUser(
 
     return flow.collectAsStateWithLifecycle(account.isHidden(user))
 }
+
+/** Whether an unblock would undo what hides [user]: false when only a subscribed mute set does. */
+@Composable
+fun observeAccountIsBlockingUser(
+    account: Account,
+    user: User,
+): State<Boolean> {
+    val flow =
+        remember(account, user) {
+            account.hiddenUsers.flow
+                .map { it.isUserHiddenByAccount(user.pubkeyHex) }
+                .distinctUntilChanged()
+        }
+
+    return flow.collectAsStateWithLifecycle(account.isHiddenByAccount(user.pubkeyHex))
+}

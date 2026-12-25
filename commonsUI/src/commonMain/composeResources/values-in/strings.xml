@@ -4184,4 +4184,28 @@
     <string name="git_diff_no_files_match">Tidak ada file yang cocok</string>
     <string name="git_diff_expand_all">Bentangkan semua</string>
     <string name="git_diff_collapse_all">Ciutkan semua</string>
+    <string name="relay_management_tab_claims">Undangan</string>
+    <string name="relay_management_no_roles">Belum ada peran</string>
+    <string name="relay_management_role_color">Warna</string>
+    <string name="relay_management_role_order">Urutan tampilan</string>
+    <string name="relay_management_delete_role_message">%1$s akan dihapus, dan setiap anggota yang memilikinya akan kehilangannya.</string>
+    <string name="relay_management_claims">Kode undangan</string>
+    <string name="relay_management_new_claim">Kode undangan baru</string>
+    <string name="relay_management_no_claims">Tidak ada kode undangan</string>
+    <string name="social_proof_instructions">Posting teks ini di setiap akun, lalu tempel tautan ke postingan tersebut.</string>
+    <string name="discord_username">Nama pengguna Discord</string>
+    <string name="hidden_words_lists_add_entry">Tambahkan kata, tautan, #tagar, profil, atau utas</string>
+    <string name="app_catalog_section">Relay katalog aplikasi</string>
+    <string name="app_catalog_section_explainer">Relay tempat layar Aplikasi mencari perangkat lunak (NIP-82, kind 10067). Setelah Anda memiliki daftar, hanya katalog ini yang ditanya. Tanpa daftar, relay Zapstore yang ditanya.</string>
+    <string name="slash_command_label">Perintah garis miring</string>
+    <string name="slash_commands_title">Perintah garis miring</string>
+    <plurals name="hidden_words_lists_entry_count_updated">
+        <item quantity="other">%1$d entri · diperbarui %2$s</item>
+    </plurals>
+    <plurals name="hidden_words_lists_subscribed_hiding_entries">
+        <item quantity="other">Berlangganan · menyembunyikan %1$d entri</item>
+    </plurals>
+    <plurals name="slash_commands_count">
+        <item quantity="other">%1$d perintah</item>
+    </plurals>
 </resources>

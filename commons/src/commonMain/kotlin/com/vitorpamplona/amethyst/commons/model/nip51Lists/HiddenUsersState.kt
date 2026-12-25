@@ -23,8 +23,10 @@ package com.vitorpamplona.amethyst.commons.model.nip51Lists
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.LiveHiddenUsers
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetEntries
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSet
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hasMoreHashtagsThan
 import com.vitorpamplona.quartz.nip10Notes.threadRootIdOrSelf
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.EventTag
@@ -55,6 +57,8 @@ class HiddenUsersState(
     val scope: CoroutineScope,
     val settings: AccountSettings,
 ) {
+    private val myPubKey = settings.keyPair.pubKey.toHexKey()
+
     var transientHiddenUsers: MutableStateFlow<Set<String>> = MutableStateFlow(setOf())
 
     /**
@@ -93,14 +97,16 @@ class HiddenUsersState(
         blockList: List<MuteTag>,
         muteList: List<MuteTag>,
         local: LocalState,
-        listWords: Set<String>,
+        lists: AppliedMuteSets,
         showSensitiveContent: Boolean?,
         maxHashtagLimit: Int,
     ): LiveHiddenUsers =
         liveHiddenUsers(
             blockList = blockList,
             muteList = muteList,
-            listWords = listWords,
+            listWords = lists.words,
+            listEntries = lists.entries,
+            myPubKey = myPubKey,
             showSensitiveContent = showSensitiveContent,
             maxHashtagLimit = maxHashtagLimit,
             transientHiddenUsers = local.transientHiddenUsers,
@@ -110,8 +116,16 @@ class HiddenUsersState(
             matcher = ::matcherFor,
         )
 
-    // Only the words: a set version that changes its title alone must not rebuild the hidden users.
-    private val appliedListWordsFlow = subscribedMuteSets.map(::appliedListWords).distinctUntilChanged()
+    /** What the subscribed sets that apply hide, over every such set. */
+    private data class AppliedMuteSets(
+        val words: Set<String>,
+        val entries: MuteSetEntries,
+    )
+
+    private fun appliedMuteSets(sets: List<SubscribedMuteSet>) = AppliedMuteSets(appliedListWords(sets), appliedListEntries(sets))
+
+    // Only what they hide: a set version that changes its title alone must not rebuild the hidden users.
+    private val appliedMuteSetsFlow = subscribedMuteSets.map(::appliedMuteSets).distinctUntilChanged()
 
     // Paired so the five-flow combine below takes all six inputs.
     private val securitySettingsFlow =
@@ -146,17 +160,17 @@ class HiddenUsersState(
             blockList,
             muteList,
             transientAndPending,
-            appliedListWordsFlow,
+            appliedMuteSetsFlow,
             securitySettingsFlow,
-        ) { blockList, muteList, local, listWords, (showSensitiveContent, maxHashtagLimit) ->
-            assembleLiveHiddenUsers(blockList, muteList, local, listWords, showSensitiveContent, maxHashtagLimit)
+        ) { blockList, muteList, local, lists, (showSensitiveContent, maxHashtagLimit) ->
+            assembleLiveHiddenUsers(blockList, muteList, local, lists, showSensitiveContent, maxHashtagLimit)
         }.onStart {
             emit(
                 assembleLiveHiddenUsers(
                     blockList.value,
                     muteList.value,
                     localStateNow(),
-                    appliedListWords(subscribedMuteSets.value),
+                    appliedMuteSets(subscribedMuteSets.value),
                     settings.syncedSettings.security.showSensitiveContent.value,
                     settings.syncedSettings.security.maxHashtagLimit.value,
                 ),
@@ -251,12 +265,15 @@ class HiddenUsersState(
         /**
          * Who and what [blockList] and [muteList] hide, with this device's [transientHiddenUsers]
          * (spam) and the hides, shows and deletions being signed. The app's hidden users, and
-         * `amy`'s for its feed and thread over the same lists.
+         * `amy`'s for its feed and thread over the same lists. [listWords] and [listEntries] are
+         * what the subscribed mute sets add; they can't hide [myPubKey], the account itself.
          */
         fun liveHiddenUsers(
             blockList: List<MuteTag>,
             muteList: List<MuteTag>,
             listWords: Set<String> = emptySet(),
+            listEntries: MuteSetEntries = MuteSetEntries.EMPTY,
+            myPubKey: HexKey? = null,
             showSensitiveContent: Boolean? = null,
             maxHashtagLimit: Int = DEFAULT_MAX_HASHTAG_LIMIT,
             transientHiddenUsers: Set<String> = emptySet(),
@@ -274,18 +291,33 @@ class HiddenUsersState(
             val hiddenHashtags = blockList.mapNotNullTo(mutableSetOf()) { if (it is HashtagTag) it.hashtag.lowercase() else null } + muteList.mapNotNull { if (it is HashtagTag) it.hashtag.lowercase() else null }
             val mutedThreads = muteList.mapNotNullTo(mutableSetOf()) { if (it is EventTag) it.eventId else null }
 
+            // Only what the lists add: an entry the account also has is its own. A list can't hide the
+            // account from itself, and an unmute being signed shows someone a list names too.
+            val added =
+                if (listEntries.isEmpty()) {
+                    MuteSetEntries.EMPTY
+                } else {
+                    MuteSetEntries(
+                        users = listEntries.users - hiddenUsers - setOfNotNull(myPubKey) - pendingShownUsers,
+                        hashtags = listEntries.hashtags - hiddenHashtags,
+                        threads = listEntries.threads - mutedThreads,
+                    )
+                }
+            val allHiddenUsers = hiddenUsers + added.users
+
             return LiveHiddenUsers(
                 showSensitiveContent = showSensitiveContent,
                 hiddenWordsMatcher = matcher(hiddenWords, listWords),
-                hiddenUsersHashCodes = hiddenUsers.mapTo(HashSet()) { it.hashCode() },
+                hiddenUsersHashCodes = allHiddenUsers.mapTo(HashSet()) { it.hashCode() },
                 spammersHashCodes = transientHiddenUsers.mapTo(HashSet()) { it.hashCode() },
-                hiddenUsers = hiddenUsers,
+                hiddenUsers = allHiddenUsers,
                 spammers = transientHiddenUsers,
                 hiddenWords = hiddenWords,
-                hiddenHashtags = hiddenHashtags,
+                hiddenHashtags = hiddenHashtags + added.hashtags,
                 maxHashtagLimit = maxHashtagLimit,
-                mutedThreads = mutedThreads,
+                mutedThreads = mutedThreads + added.threads,
                 listWords = listWords,
+                listEntries = added,
                 pendingDeletedNotes = pendingDeletedNotes,
             )
         }
@@ -317,5 +349,8 @@ class HiddenUsersState(
             sets.forEach { words.addAll(it.appliedWords) }
             return words
         }
+
+        /** The people, hashtags and threads of the [sets] whose state applies. */
+        fun appliedListEntries(sets: List<SubscribedMuteSet>): MuteSetEntries = sets.fold(MuteSetEntries.EMPTY) { all, set -> all + set.appliedEntries }
     }
 }

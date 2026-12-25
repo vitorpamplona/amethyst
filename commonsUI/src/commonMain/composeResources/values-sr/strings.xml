@@ -4374,4 +4374,34 @@
     <string name="git_diff_no_files_match">Nijedna datoteka se ne poklapa</string>
     <string name="git_diff_expand_all">Proširi sve</string>
     <string name="git_diff_collapse_all">Skupi sve</string>
+    <string name="relay_management_tab_claims">Pozivnice</string>
+    <string name="relay_management_no_roles">Još nema uloga</string>
+    <string name="relay_management_role_color">Boja</string>
+    <string name="relay_management_role_order">Redosled prikaza</string>
+    <string name="relay_management_delete_role_message">Uloga %1$s će biti obrisana i svi članovi koji je imaju izgubiće je.</string>
+    <string name="relay_management_claims">Kodovi pozivnica</string>
+    <string name="relay_management_new_claim">Novi kod pozivnice</string>
+    <string name="relay_management_no_claims">Nema kodova pozivnica</string>
+    <string name="social_proof_instructions">Objavite ovaj tekst na svakom nalogu, a zatim nalepite link do objave.</string>
+    <string name="discord_username">Discord korisničko ime</string>
+    <string name="hidden_words_lists_add_entry">Dodajte reč, link, #hešteg, profil ili nit</string>
+    <string name="app_catalog_section">Relay-i kataloga aplikacija</string>
+    <string name="app_catalog_section_explainer">Relay-i na kojima ekrani Aplikacije traže softver (NIP-82, kind 10067). Kada imate listu, pitaju se samo ovi katalozi. Bez liste se pita Zapstore relay.</string>
+    <string name="slash_command_label">Komanda sa kosom crtom</string>
+    <string name="slash_commands_title">Komande sa kosom crtom</string>
+    <plurals name="hidden_words_lists_entry_count_updated">
+        <item quantity="one">%1$d stavka · ažurirano %2$s</item>
+        <item quantity="few">%1$d stavke · ažurirano %2$s</item>
+        <item quantity="other">%1$d stavki · ažurirano %2$s</item>
+    </plurals>
+    <plurals name="hidden_words_lists_subscribed_hiding_entries">
+        <item quantity="one">Pretplaćeno · skriva %1$d stavku</item>
+        <item quantity="few">Pretplaćeno · skriva %1$d stavke</item>
+        <item quantity="other">Pretplaćeno · skriva %1$d stavki</item>
+    </plurals>
+    <plurals name="slash_commands_count">
+        <item quantity="one">%1$d komanda</item>
+        <item quantity="few">%1$d komande</item>
+        <item quantity="other">%1$d komandi</item>
+    </plurals>
 </resources>

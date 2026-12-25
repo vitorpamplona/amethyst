@@ -45,14 +45,12 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_by_curator
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_card_label
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_not_found
-import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_word_count_updated
 import com.vitorpamplona.amethyst.commons.ui.components.UserAvatar
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
-import com.vitorpamplona.amethyst.commons.ui.note.timeAgo
-import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.observeUserNameByHex
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.muteSets.MuteSetSubscribeButton
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.muteSets.muteSetCountUpdated
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.muteSets.muteSetTitle
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.muteSets.toastReadOnly
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -162,9 +160,8 @@ fun MuteSetCard(
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
-            val count = set.distinctWords.size
             Text(
-                text = pluralStringRes(Res.plurals.hidden_words_lists_word_count_updated, count, count, timeAgo(set.createdAt, prefix = "")),
+                text = muteSetCountUpdated(set),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),

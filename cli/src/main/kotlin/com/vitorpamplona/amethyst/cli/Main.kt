@@ -923,7 +923,7 @@ private fun printUsage() {
         |Relays: `relay NOUN [add|remove|set|clear|list] …` (bare NOUN lists it)
         |  NOUN = outbox|inbox|nip65 (kind:10002)  dm (10050)  key-package (10051)
         |         search (10007)  private (10013)  blocked|trusted|proxy|indexer|
-        |         broadcast|feeds (NIP-51, encrypted)
+        |         broadcast|feeds (NIP-51, encrypted)  app-catalog (10067)
         |  relay outbox add URL          add URL as a write relay (read-only → both)
         |  relay inbox add URL           add URL as a read relay (write-only → both)
         |  relay outbox remove URL       drop write (both → read; write-only → gone)

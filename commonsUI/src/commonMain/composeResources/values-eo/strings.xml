@@ -4331,4 +4331,31 @@
     <string name="git_diff_no_files_match">Neniu dosiero kongruas</string>
     <string name="git_diff_expand_all">Malfaldi ĉiujn</string>
     <string name="git_diff_collapse_all">Faldi ĉiujn</string>
+    <string name="relay_management_tab_claims">Invitoj</string>
+    <string name="relay_management_no_roles">Ankoraŭ neniuj roloj</string>
+    <string name="relay_management_role_color">Koloro</string>
+    <string name="relay_management_role_order">Montra ordo</string>
+    <string name="relay_management_delete_role_message">%1$s estos forigita, kaj ĉiu membro, kiu havas ĝin, perdos ĝin.</string>
+    <string name="relay_management_claims">Invitkodoj</string>
+    <string name="relay_management_new_claim">Nova invitkodo</string>
+    <string name="relay_management_no_claims">Neniuj invitkodoj</string>
+    <string name="social_proof_instructions">Afiŝu ĉi tiun tekston en ĉiu konto, poste algluu la ligilon al la afiŝo.</string>
+    <string name="discord_username">Discord-uzantnomo</string>
+    <string name="hidden_words_lists_add_entry">Aldonu vorton, ligilon, #hashtag-on, profilon aŭ fadenon</string>
+    <string name="app_catalog_section">Relay-oj de aplika katalogo</string>
+    <string name="app_catalog_section_explainer">Relay-oj, kie la ekranoj Aplikoj serĉas programojn (NIP-82, kind 10067). Kiam vi havas liston, nur ĉi tiuj katalogoj estas demandataj. Sen listo, la relay de Zapstore estas demandata.</string>
+    <string name="slash_command_label">Oblikva komando</string>
+    <string name="slash_commands_title">Oblikvaj komandoj</string>
+    <plurals name="hidden_words_lists_entry_count_updated">
+        <item quantity="one">%1$d ero · ĝisdatigita %2$s</item>
+        <item quantity="other">%1$d eroj · ĝisdatigita %2$s</item>
+    </plurals>
+    <plurals name="hidden_words_lists_subscribed_hiding_entries">
+        <item quantity="one">Abonita · kaŝas %1$d eron</item>
+        <item quantity="other">Abonita · kaŝas %1$d erojn</item>
+    </plurals>
+    <plurals name="slash_commands_count">
+        <item quantity="one">%1$d komando</item>
+        <item quantity="other">%1$d komandoj</item>
+    </plurals>
 </resources>

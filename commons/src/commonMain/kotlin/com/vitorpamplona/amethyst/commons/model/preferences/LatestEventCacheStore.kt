@@ -85,6 +85,12 @@ enum class LatestEventSlot(
 
     /** The account's NIP-34 GRASP server list (kind 10317). */
     GRASP_LIST("latestGraspList", existedInLegacyPrefs = false),
+
+    /** The account's NIP-82 app catalog relays (kind 10067). */
+    APP_CATALOG_RELAY_LIST("latestAppCatalogRelayList", existedInLegacyPrefs = false),
+
+    /** The account's NIP-CD installed slash commands (kind 10992). */
+    INSTALLED_SLASH_COMMANDS("latestInstalledSlashCommands", existedInLegacyPrefs = false),
     ;
 
     val key: Preferences.Key<String> = stringPreferencesKey(prefKey)

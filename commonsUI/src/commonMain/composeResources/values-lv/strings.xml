@@ -4394,4 +4394,34 @@
     <string name="git_diff_no_files_match">Neviens fails neatbilst</string>
     <string name="git_diff_expand_all">Izvērst visu</string>
     <string name="git_diff_collapse_all">Sakļaut visu</string>
+    <string name="relay_management_tab_claims">Ielūgumi</string>
+    <string name="relay_management_no_roles">Vēl nav lomu</string>
+    <string name="relay_management_role_color">Krāsa</string>
+    <string name="relay_management_role_order">Rādīšanas secība</string>
+    <string name="relay_management_delete_role_message">%1$s tiks dzēsta, un visi dalībnieki, kuriem tā ir, to zaudēs.</string>
+    <string name="relay_management_claims">Ielūguma kodi</string>
+    <string name="relay_management_new_claim">Jauns ielūguma kods</string>
+    <string name="relay_management_no_claims">Nav ielūguma kodu</string>
+    <string name="social_proof_instructions">Publicējiet šo tekstu katrā kontā un pēc tam ielīmējiet saiti uz ierakstu.</string>
+    <string name="discord_username">Discord lietotājvārds</string>
+    <string name="hidden_words_lists_add_entry">Pievienojiet vārdu, saiti, #hashtagu, profilu vai pavedienu</string>
+    <string name="app_catalog_section">Lietotņu kataloga relay</string>
+    <string name="app_catalog_section_explainer">Relay, kuros lietotņu ekrāni meklē programmatūru (NIP-82, kind 10067). Ja jums ir saraksts, tiek vaicāts tikai šiem katalogiem. Bez saraksta tiek vaicāts Zapstore relay.</string>
+    <string name="slash_command_label">Slīpsvītras komanda</string>
+    <string name="slash_commands_title">Slīpsvītras komandas</string>
+    <plurals name="hidden_words_lists_entry_count_updated">
+        <item quantity="zero">%1$d ierakstu · atjaunināts %2$s</item>
+        <item quantity="one">%1$d ieraksts · atjaunināts %2$s</item>
+        <item quantity="other">%1$d ieraksti · atjaunināts %2$s</item>
+    </plurals>
+    <plurals name="hidden_words_lists_subscribed_hiding_entries">
+        <item quantity="zero">Abonēts · slēpj %1$d ierakstu</item>
+        <item quantity="one">Abonēts · slēpj %1$d ierakstu</item>
+        <item quantity="other">Abonēts · slēpj %1$d ierakstus</item>
+    </plurals>
+    <plurals name="slash_commands_count">
+        <item quantity="zero">%1$d komandu</item>
+        <item quantity="one">%1$d komanda</item>
+        <item quantity="other">%1$d komandas</item>
+    </plurals>
 </resources>

@@ -162,8 +162,15 @@ fun KeyboardNavigationHost(
     }
 }
 
-/** Lets the arrows, Page Up/Down and Home/End scroll this list (see [KeyboardNavigationHost]). */
-fun Modifier.keyboardScrollable(state: LazyListState): Modifier = this then KeyboardScrollElement(LazyListScrollAdapter(state))
+/**
+ * Lets the arrows, Page Up/Down and Home/End scroll this list (see [KeyboardNavigationHost]).
+ * [onScroll] runs on every key that scrolls it: Home and End jump in one step, which
+ * `state.isScrollInProgress` is never seen reporting. Pass a remembered lambda.
+ */
+fun Modifier.keyboardScrollable(
+    state: LazyListState,
+    onScroll: (() -> Unit)? = null,
+): Modifier = this then KeyboardScrollElement(LazyListScrollAdapter(state, onScroll))
 
 /** Lets the arrows, Page Up/Down and Home/End scroll this grid (see [KeyboardNavigationHost]). */
 fun Modifier.keyboardScrollable(state: LazyGridState): Modifier = this then KeyboardScrollElement(LazyGridScrollAdapter(state))
@@ -377,6 +384,9 @@ internal interface ScrollAdapter {
     suspend fun toStart()
 
     suspend fun toEnd()
+
+    /** A key is about to scroll it. */
+    fun onKeyScroll() {}
 }
 
 internal class ItemStart(
@@ -386,7 +396,12 @@ internal class ItemStart(
 
 private class LazyListScrollAdapter(
     override val state: LazyListState,
+    private val onScroll: (() -> Unit)?,
 ) : ScrollAdapter {
+    override fun onKeyScroll() {
+        onScroll?.invoke()
+    }
+
     override val reversed get() = state.layoutInfo.reverseLayout
 
     override fun visibleHeight(viewportHeight: Int): Int {
@@ -411,7 +426,7 @@ private class LazyListScrollAdapter(
         state.scrollBy(Float.MAX_VALUE / 2)
     }
 
-    override fun equals(other: Any?) = other is LazyListScrollAdapter && other.state === state
+    override fun equals(other: Any?) = other is LazyListScrollAdapter && other.state === state && other.onScroll === onScroll
 
     override fun hashCode() = state.hashCode()
 }
@@ -550,6 +565,7 @@ internal class KeyboardScrollNode(
         if (delta > 0 && !state.canScrollForward) return
         if (delta < 0 && !state.canScrollBackward) return
 
+        adapter.onKeyScroll()
         val myGeneration = ++generation
         val total = remaining + delta
         remaining = total
@@ -621,6 +637,7 @@ internal class KeyboardScrollNode(
     }
 
     private fun jumpTo(index: Int) {
+        adapter.onKeyScroll()
         ++generation
         remaining = 0f
         job?.cancel()
@@ -633,6 +650,7 @@ internal class KeyboardScrollNode(
 
     private fun jump(toEnd: Boolean) {
         if (!isAttached) return
+        adapter.onKeyScroll()
         ++generation
         remaining = 0f
         job?.cancel()

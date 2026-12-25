@@ -39,7 +39,7 @@ import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeFor
 import com.vitorpamplona.amethyst.commons.profile.ui.FollowButton
 import com.vitorpamplona.amethyst.commons.profile.ui.ListButton
 import com.vitorpamplona.amethyst.commons.profile.ui.UnfollowButton
-import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.observeAccountIsHiddenUser
+import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.observeAccountIsBlockingUser
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserAboutMe
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.follow
@@ -94,7 +94,7 @@ fun UserActionOptions(
 ) {
     if (accountViewModel.isLoggedUser(baseAuthor)) return
 
-    val isHidden by observeAccountIsHiddenUser(accountViewModel.account, baseAuthor)
+    val isHidden by observeAccountIsBlockingUser(accountViewModel.account, baseAuthor)
     if (isHidden) {
         ShowUserButton { accountViewModel.show(baseAuthor) }
     } else {
