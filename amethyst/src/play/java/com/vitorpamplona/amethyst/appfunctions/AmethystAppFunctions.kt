@@ -4017,6 +4017,75 @@ abstract class AmethystAppFunctions : AppFunctionService() {
     suspend fun relaySessions(): AssistantToolResult = AssistantToolBridge.call("relay_sessions")
 
     /**
+     * Everything the app knows right now about one relay in its own pool, for diagnosing it: connected or
+     * not, ping, connection attempts, bytes and errors this session; the subscriptions (REQ with filters)
+     * and counts the app has open on it; the events still waiting for its OK; and the last 100 things the
+     * relay told the app, with their times: NOTICEs, CLOSED and OK-false reasons, connection errors, spam.
+     * Says whether the relay is watched (relay_watch).
+     *
+     * @param relay The relay's address (wss://...).
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun relayDiagnostics(relay: String): AssistantToolResult =
+        AssistantToolBridge.call("relay_diagnostics") {
+            put("relay", relay)
+        }
+
+    /**
+     * Starts recording every frame the app's own pool exchanges with one relay while the user uses the
+     * app: each REQ, CLOSE, COUNT, EVENT, AUTH, NEG frame it sends and each EVENT, EOSE, CLOSED, OK,
+     * NOTICE, AUTH the relay answers, plus connects, drops and failures. It only listens: the app behaves
+     * as it would unwatched. Events are cut to id, kind and author unless `full_events`. Read with
+     * relay_watch_read; stop with relay_watch_stop. At most 6 relays at once. Unlike relay_open, this is
+     * the app's real traffic, not your own socket.
+     *
+     * @param relay The relay's address (wss://...).
+     * @param fullEvents Keep whole events (content, tags, sig); default false. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun relayWatch(
+        relay: String,
+        fullEvents: Boolean? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("relay_watch") {
+            put("relay", relay)
+            fullEvents?.let { put("full_events", it) }
+        }
+
+    /**
+     * Returns the frames a watched relay exchanged with the app since the last read, oldest first, each
+     * with its time since the watch began (→ the app sent, ← the relay sent, • the connection), and a
+     * tally by verb. Waits up to `wait_ms` when nothing is new.
+     *
+     * @param relay The watched relay; may be left out when only one is watched. Optional.
+     * @param waitMs Default 3000, at most 30000. Optional.
+     * @param maxFrames Default 200. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun relayWatchRead(
+        relay: String? = null,
+        waitMs: Long? = null,
+        maxFrames: Long? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("relay_watch_read") {
+            relay?.let { put("relay", it) }
+            waitMs?.let { put("wait_ms", it) }
+            maxFrames?.let { put("max_frames", it) }
+        }
+
+    /**
+     * Stops watching a relay ("all" stops every watch), returning its frames still unread. The recording
+     * is dropped.
+     *
+     * @param relay The watched relay, or "all". Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun relayWatchStop(relay: String? = null): AssistantToolResult =
+        AssistantToolBridge.call("relay_watch_stop") {
+            relay?.let { put("relay", it) }
+        }
+
+    /**
      * Lists the blobs a user has on Blossom media servers (BUD-02 /list): hash, size, type, upload time,
      * link, and on how many of the servers each one is. The user's own blobs on their own servers when
      * left out.

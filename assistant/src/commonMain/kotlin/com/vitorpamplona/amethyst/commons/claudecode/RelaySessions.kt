@@ -28,6 +28,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.sockets.WebSocket
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.WebSocketListener
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.WebsocketBuilder
 import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -50,6 +51,100 @@ class SessionFrame(
 }
 
 /**
+ * The frames a [RelaySession] or a [RelayWatch] keeps for the assistant, numbered as they come.
+ * [cursor] is how far the assistant has read, so each read hands over only what is new. At most
+ * [maxFrames] are kept: a relay that floods drops the oldest, and [droppedUnread] says how many
+ * the assistant never saw.
+ */
+class FrameLog(
+    private val maxFrames: Int,
+) {
+    // Frames arrive on socket threads while tools read them: one lock over the buffer, and
+    // [latest] (the newest sequence number) for waiters, so neither side copies or rescans it.
+    private val lock = KmpLock()
+    private val buffer = ArrayDeque<SessionFrame>()
+    private var nextSeq = 1L
+    private val latest = MutableStateFlow(0L)
+
+    /** The sequence number of the last frame the assistant has been shown. */
+    @Volatile var cursor: Long = 0
+        private set
+
+    fun append(
+        direction: SessionFrame.Direction,
+        text: String,
+    ) {
+        val seq =
+            lock.withLock {
+                val frame = SessionFrame(nextSeq++, direction, text, TimeUtils.nowMillis())
+                buffer.addLast(frame)
+                if (buffer.size > maxFrames) buffer.removeFirst()
+                frame.seq
+            }
+        latest.update { maxOf(it, seq) }
+    }
+
+    /** Every frame still kept, oldest first. */
+    fun frames(): List<SessionFrame> = lock.withLock { buffer.toList() }
+
+    /** The frames after [cursor], oldest first. */
+    fun unread(): List<SessionFrame> = after(cursor)
+
+    /** The frames after [seq], oldest first. */
+    fun after(seq: Long): List<SessionFrame> =
+        lock.withLock {
+            // Sequence numbers rise by one, so the first frame after [seq] sits at a known offset.
+            val first = buffer.firstOrNull()?.seq ?: return emptyList()
+            val from = (seq + 1 - first).coerceAtLeast(0).toInt()
+            if (from >= buffer.size) emptyList() else buffer.subList(from, buffer.size).toList()
+        }
+
+    /** How many frames after [cursor] fell out of the buffer before the assistant read them. */
+    fun droppedUnread(): Long =
+        lock.withLock {
+            val first = buffer.firstOrNull()?.seq ?: return 0
+            (first - 1 - cursor).coerceAtLeast(0)
+        }
+
+    /** Marks everything up to [seq] as read. */
+    fun markRead(seq: Long) {
+        if (seq > cursor) cursor = seq
+    }
+
+    /** The sequence number of the newest frame: "everything so far". */
+    fun lastSeq(): Long = latest.value
+
+    /**
+     * Waits up to [timeoutMs] for a frame after [after] that [stop] accepts, or until [isEnded]
+     * (checked again whenever [ended] emits); true when one came.
+     */
+    suspend fun awaitFrame(
+        after: Long,
+        timeoutMs: Long,
+        ended: Flow<*>,
+        isEnded: () -> Boolean,
+        stop: (SessionFrame) -> Boolean,
+    ): Boolean {
+        var checked = after
+        return withTimeoutOrNull(timeoutMs) {
+            var found = false
+            while (!found) {
+                // Each frame is looked at once, however many arrive while waiting.
+                val fresh = after(checked)
+                found = fresh.any(stop)
+                fresh.lastOrNull()?.let { checked = it.seq }
+                if (!found && isEnded()) break
+                if (!found) {
+                    val seen = checked
+                    merge(latest, ended).first { latest.value > seen || isEnded() }
+                }
+            }
+            found
+        } ?: false
+    }
+}
+
+/**
  * A raw WebSocket to one relay that the assistant drives frame by frame, like the Relay Console
  * ([RelayConsoleViewModel]): nothing automatic (no AUTH, no reconnects, no subscription
  * bookkeeping), so what the assistant reads is exactly what the relay sent. The socket comes
@@ -66,12 +161,7 @@ class RelaySession(
 ) {
     enum class State { CONNECTING, OPEN, CLOSED }
 
-    // Frames arrive on the socket's thread while tools read them: one lock over the buffer, and
-    // [latest] (the newest sequence number) for waiters, so neither side copies or rescans it.
-    private val lock = KmpLock()
-    private val buffer = ArrayDeque<SessionFrame>()
-    private var nextSeq = 1L
-    private val latest = MutableStateFlow(0L)
+    private val log = FrameLog(maxFrames)
 
     private val _state = MutableStateFlow(State.CONNECTING)
     val state: StateFlow<State> = _state
@@ -81,8 +171,7 @@ class RelaySession(
         private set
 
     /** The sequence number of the last frame the assistant has been shown. */
-    @Volatile var cursor: Long = 0
-        private set
+    val cursor: Long get() = log.cursor
 
     @Volatile private var socket: WebSocket? = null
 
@@ -135,7 +224,7 @@ class RelaySession(
     }
 
     /** Every frame still kept, oldest first. */
-    fun frames(): List<SessionFrame> = lock.withLock { buffer.toList() }
+    fun frames(): List<SessionFrame> = log.frames()
 
     /** Waits up to [timeoutMs] for the socket to open or fail; the state it ended in. */
     suspend fun awaitConnected(timeoutMs: Long): State = withTimeoutOrNull(timeoutMs) { _state.first { it != State.CONNECTING } } ?: _state.value
@@ -161,21 +250,10 @@ class RelaySession(
     }
 
     /** The frames after [cursor], oldest first. */
-    fun unread(): List<SessionFrame> = after(cursor)
-
-    /** The frames after [seq], oldest first. */
-    private fun after(seq: Long): List<SessionFrame> =
-        lock.withLock {
-            // Sequence numbers rise by one, so the first frame after [seq] sits at a known offset.
-            val first = buffer.firstOrNull()?.seq ?: return emptyList()
-            val from = (seq + 1 - first).coerceAtLeast(0).toInt()
-            if (from >= buffer.size) emptyList() else buffer.subList(from, buffer.size).toList()
-        }
+    fun unread(): List<SessionFrame> = log.unread()
 
     /** Marks everything up to [seq] as read. */
-    fun markRead(seq: Long) {
-        if (seq > cursor) cursor = seq
-    }
+    fun markRead(seq: Long) = log.markRead(seq)
 
     /**
      * Waits up to [timeoutMs] for a frame after [after] that [stop] accepts, or for the socket to
@@ -185,52 +263,30 @@ class RelaySession(
         after: Long,
         timeoutMs: Long,
         stop: (SessionFrame) -> Boolean,
-    ): Boolean {
-        var checked = after
-        return withTimeoutOrNull(timeoutMs) {
-            var found = false
-            while (!found) {
-                // Each frame is looked at once, however many arrive while waiting.
-                val fresh = after(checked)
-                found = fresh.any(stop)
-                fresh.lastOrNull()?.let { checked = it.seq }
-                if (!found && _state.value == State.CLOSED) break
-                if (!found) {
-                    val seen = checked
-                    merge(latest, _state).first { latest.value > seen || _state.value == State.CLOSED }
-                }
-            }
-            found
-        } ?: false
-    }
+    ): Boolean = log.awaitFrame(after, timeoutMs, _state, { _state.value == State.CLOSED }, stop)
 
     /** The sequence number of the newest frame: "everything so far". */
-    fun lastSeq(): Long = latest.value
+    fun lastSeq(): Long = log.lastSeq()
 
-    private fun system(text: String) = append(SessionFrame.Direction.SYSTEM, text)
+    private fun system(text: String) = log.append(SessionFrame.Direction.SYSTEM, text)
 
     private fun append(
         direction: SessionFrame.Direction,
         text: String,
-    ) {
-        val seq =
-            lock.withLock {
-                val frame = SessionFrame(nextSeq++, direction, text, TimeUtils.nowMillis())
-                buffer.addLast(frame)
-                if (buffer.size > maxFrames) buffer.removeFirst()
-                frame.seq
-            }
-        latest.update { maxOf(it, seq) }
-    }
+    ) = log.append(direction, text)
 
     companion object {
         const val MAX_FRAMES = 2_000
     }
 }
 
-/** The assistant's open [RelaySession]s, by id, at most [max] at a time. */
+/**
+ * The assistant's open [RelaySession]s, by id, at most [max] at a time, and its [watches] on the
+ * app's own pool. [closeAll] ends both when the assistant goes away.
+ */
 class RelaySessions(
     private val max: Int = MAX_SESSIONS,
+    val watches: RelayWatches = RelayWatches(),
 ) {
     /** Guards [sessions] and [counter]. */
     private val opening = KmpLock()
@@ -265,8 +321,15 @@ class RelaySessions(
         return true
     }
 
-    fun closeAll() {
+    /** Closes every raw session; the watches go on. */
+    fun closeSessions() {
         opening.withLock { sessions.keys.toList() }.forEach(::close)
+    }
+
+    /** Closes every raw session and stops every watch. */
+    fun closeAll() {
+        closeSessions()
+        watches.stopAll()
     }
 
     companion object {

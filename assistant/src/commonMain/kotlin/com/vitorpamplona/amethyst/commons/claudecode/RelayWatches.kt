@@ -1,0 +1,319 @@
+/*
+ * Copyright (c) 2025 Vitor Pamplona
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+ * Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+ * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package com.vitorpamplona.amethyst.commons.claudecode
+
+import com.vitorpamplona.amethyst.commons.util.KmpLock
+import com.vitorpamplona.amethyst.commons.util.withLock
+import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
+import com.vitorpamplona.quartz.nip01Core.relay.client.listeners.RelayConnectionListener
+import com.vitorpamplona.quartz.nip01Core.relay.client.single.IRelayClient
+import com.vitorpamplona.quartz.nip01Core.relay.client.stats.ErrorDebugMessage
+import com.vitorpamplona.quartz.nip01Core.relay.client.stats.IRelayDebugMessage
+import com.vitorpamplona.quartz.nip01Core.relay.client.stats.NoticeDebugMessage
+import com.vitorpamplona.quartz.nip01Core.relay.client.stats.RelayStat
+import com.vitorpamplona.quartz.nip01Core.relay.client.stats.SpamDebugMessage
+import com.vitorpamplona.quartz.nip01Core.relay.commands.toClient.EventMessage
+import com.vitorpamplona.quartz.nip01Core.relay.commands.toClient.Message
+import com.vitorpamplona.quartz.nip01Core.relay.commands.toRelay.Command
+import com.vitorpamplona.quartz.nip01Core.relay.commands.toRelay.EventCmd
+import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.serialization.json.JsonPrimitive
+
+/**
+ * Records what the app's own relay pool says to one relay and hears back, for the assistant to
+ * diagnose it: every REQ, CLOSE, COUNT, EVENT, AUTH and NEG frame either way, and the
+ * connection's news (connecting, connected, dropped, couldn't connect, gave up on an event).
+ *
+ * It records only between [start] and [stop]: nothing is kept for a relay nobody watches. It
+ * listens to the pool, it doesn't drive it, so the app behaves exactly as it would unwatched.
+ * EVENT frames are cut to their id, kind, author and size unless [fullEvents], so a busy feed
+ * doesn't fill the buffer (and the model's context) with notes.
+ */
+class RelayWatch(
+    val relay: NormalizedRelayUrl,
+    private val client: INostrClient,
+    val fullEvents: Boolean,
+    maxFrames: Int = MAX_FRAMES,
+) {
+    val log = FrameLog(maxFrames)
+
+    private val stopped = MutableStateFlow(false)
+    val isStopped: Boolean get() = stopped.value
+
+    val startedAtMillis: Long = TimeUtils.nowMillis()
+
+    // Frames arrive on relay threads; [tallyLock] guards both maps.
+    private val tallyLock = KmpLock()
+    private val sentByVerb = LinkedHashMap<String, Int>()
+    private val receivedByVerb = LinkedHashMap<String, Int>()
+
+    private val listener =
+        object : RelayConnectionListener {
+            override fun onConnecting(relay: IRelayClient) {
+                if (relay.url == this@RelayWatch.relay) system("The app is connecting")
+            }
+
+            override fun onConnected(
+                relay: IRelayClient,
+                pingMillis: Int,
+                compressed: Boolean,
+            ) {
+                if (relay.url == this@RelayWatch.relay) system("Connected in ${pingMillis}ms" + if (compressed) " (compressed)" else "")
+            }
+
+            override fun onSent(
+                relay: IRelayClient,
+                cmdStr: String,
+                cmd: Command,
+                success: Boolean,
+            ) {
+                if (relay.url != this@RelayWatch.relay) return
+                count(sentByVerb, cmd.label())
+                val text = if (cmd is EventCmd && !fullEvents) eventSummary(cmd.label(), null, cmd.event, cmdStr.length) else cmdStr
+                log.append(SessionFrame.Direction.SENT, if (success) text else "$text (not sent: the socket wasn't open)")
+            }
+
+            override suspend fun onIncomingMessage(
+                relay: IRelayClient,
+                msgStr: String,
+                msg: Message,
+            ) {
+                if (relay.url != this@RelayWatch.relay) return
+                count(receivedByVerb, msg.label())
+                val text = if (msg is EventMessage && !fullEvents) eventSummary(msg.label(), msg.subId, msg.event, msgStr.length) else msgStr
+                log.append(SessionFrame.Direction.RECEIVED, text)
+            }
+
+            override fun onDisconnected(relay: IRelayClient) {
+                if (relay.url == this@RelayWatch.relay) system("Disconnected")
+            }
+
+            override fun onCannotConnect(
+                relay: IRelayClient,
+                errorMessage: String,
+            ) {
+                if (relay.url == this@RelayWatch.relay) system("Couldn't connect: $errorMessage")
+            }
+
+            override fun onEventGaveUp(
+                relay: IRelayClient,
+                event: Event,
+            ) {
+                if (relay.url == this@RelayWatch.relay) system("The app gave up sending event ${event.id} (kind ${event.kind}) after its retries, with no OK")
+            }
+        }
+
+    fun start() {
+        system("Watching the app's traffic with ${relay.url}" + if (client.connectedRelaysFlow().value.contains(relay)) " (connected now)" else " (not connected now)")
+        // relay_watch already said so: a first read waits for traffic instead of handing this line back.
+        log.markRead(log.lastSeq())
+        client.addConnectionListener(listener)
+    }
+
+    fun stop() {
+        if (stopped.value) return
+        client.removeConnectionListener(listener)
+        system("Stopped watching")
+        stopped.value = true
+    }
+
+    /** Waits up to [timeoutMs] for any frame after [after]; true when one came. */
+    suspend fun awaitFrame(
+        after: Long,
+        timeoutMs: Long,
+    ): Boolean = log.awaitFrame(after, timeoutMs, stopped, { stopped.value }) { true }
+
+    /** "12 sent (REQ 8, CLOSE 4); 340 received (EVENT 320, EOSE 8, …)" since [start]. */
+    fun tally(): String =
+        tallyLock.withLock {
+            "${verbs(sentByVerb)} sent; ${verbs(receivedByVerb)} received"
+        }
+
+    private fun verbs(byVerb: Map<String, Int>): String {
+        val total = byVerb.values.sum()
+        if (total == 0) return "0"
+        return "$total (" + byVerb.entries.sortedByDescending { it.value }.joinToString(", ") { "${it.key} ${it.value}" } + ")"
+    }
+
+    private fun count(
+        byVerb: MutableMap<String, Int>,
+        verb: String,
+    ) = tallyLock.withLock { byVerb[verb] = (byVerb[verb] ?: 0) + 1 }
+
+    private fun system(text: String) = log.append(SessionFrame.Direction.SYSTEM, text)
+
+    companion object {
+        const val MAX_FRAMES = 2_000
+
+        /** An EVENT frame without the event's content, tags and signature: what it is, and how big it was. */
+        internal fun eventSummary(
+            label: String,
+            subId: String?,
+            event: Event,
+            chars: Int,
+        ): String =
+            buildString {
+                append("[\"").append(label).append("\",")
+                if (subId != null) append(JsonPrimitive(subId).toString()).append(',')
+                append("{\"id\":\"").append(event.id)
+                append("\",\"pubkey\":\"").append(event.pubKey)
+                append("\",\"kind\":").append(event.kind)
+                append(",\"created_at\":").append(event.createdAt)
+                append("}] (").append(chars).append(" chars; content, tags and sig left out)")
+            }
+    }
+}
+
+/** The assistant's [RelayWatch]es, one per relay, at most [max] at a time. */
+class RelayWatches(
+    private val max: Int = MAX_WATCHES,
+) {
+    private val lock = KmpLock()
+    private val watches = LinkedHashMap<NormalizedRelayUrl, RelayWatch>()
+
+    fun all(): List<RelayWatch> = lock.withLock { watches.values.toList() }
+
+    operator fun get(relay: NormalizedRelayUrl): RelayWatch? = lock.withLock { watches[relay] }
+
+    /** Starts watching [relay] on [client], or null when [max] relays are watched already. A relay watched already keeps its watch. */
+    fun start(
+        relay: NormalizedRelayUrl,
+        client: INostrClient,
+        fullEvents: Boolean,
+    ): RelayWatch? {
+        val watch =
+            lock.withLock {
+                watches[relay]?.let { return it }
+                if (watches.size >= max) return null
+                RelayWatch(relay, client, fullEvents).also { watches[relay] = it }
+            }
+        watch.start()
+        return watch
+    }
+
+    fun stop(relay: NormalizedRelayUrl): RelayWatch? = lock.withLock { watches.remove(relay) }?.also { it.stop() }
+
+    fun stopAll() {
+        lock.withLock { watches.values.toList().also { watches.clear() } }.forEach { it.stop() }
+    }
+
+    companion object {
+        const val MAX_WATCHES = 6
+    }
+}
+
+/** What the app knows about one relay right now, as the assistant reads it: [RelayToolServer]'s relay_diagnostics. */
+internal object RelayDiagnostics {
+    private const val MAX_FILTER_CHARS = 1_500
+
+    fun report(
+        relay: NormalizedRelayUrl,
+        client: INostrClient,
+        stat: RelayStat?,
+        watch: RelayWatch?,
+        now: Long = TimeUtils.now(),
+    ): String =
+        buildString {
+            append(relay.url).append(" in the app's relay pool\n")
+            val connected = relay in client.connectedRelaysFlow().value
+            val inPool = relay in client.availableRelaysFlow().value
+            append("Connection: ")
+            append(
+                when {
+                    connected -> "connected" + (stat?.pingInMs?.takeIf { it > 0 }?.let { ", $it ms ping" } ?: "") + if (stat?.compression == true) ", compressed" else ""
+                    inPool -> "in the pool, not connected now"
+                    else -> "not in the pool now (the app connects only when something needs it)"
+                },
+            )
+            append('\n')
+            if (stat != null) {
+                append("This session: ${plural(stat.connectionTentatives, "connection attempt")}, ${stat.connectionCompleted} got through; ")
+                append("about ${sizeOf(stat.sentBytes)} sent, ${sizeOf(stat.receivedBytes)} received; ")
+                append("${plural(stat.errorCounter, "error")}, ${plural(stat.spamCounter, "spam hit")}\n")
+            }
+
+            val requests = client.activeRequests(relay)
+            append("\nOpen subscriptions (REQ) the app has on it: ${requests.size}\n")
+            requests.forEach { (subId, filters) ->
+                append("- ")
+                    .append(subId)
+                    .append(": ")
+                    .append(filtersText(filters))
+                    .append('\n')
+            }
+            val counts = client.activeCounts(relay)
+            if (counts.isNotEmpty()) {
+                append("Open counts (COUNT): ${counts.size}\n")
+                counts.forEach { (subId, filters) ->
+                    append("- ")
+                        .append(subId)
+                        .append(": ")
+                        .append(filtersText(filters))
+                        .append('\n')
+                }
+            }
+            val pending = client.activeOutboxEvents(relay)
+            append("Events sent to it still waiting for its OK: ${pending.size}\n")
+            pending.forEach { append("- ${it.id} (kind ${it.kind}, made ${agoOf(it.createdAt, now)})\n") }
+
+            val messages =
+                stat
+                    ?.messages
+                    ?.snapshot()
+                    ?.keys
+                    ?.sortedByDescending { it.time }
+                    .orEmpty()
+            append("\nWhat it told the app, newest first (the app keeps the last 100: NOTICEs, CLOSED and OK-false reasons, connection errors, spam): ${messages.size}\n")
+            messages.forEach { append("- ").append(messageLine(it, now)).append('\n') }
+
+            append('\n')
+            if (watch == null) {
+                append("Not watched: relay_watch records every frame the app and this relay exchange from now on.")
+            } else {
+                append("Watched for ${ageOf(watch.startedAtMillis / 1000, now)}: ${watch.tally()}. relay_watch_read shows the frames.")
+            }
+        }
+
+    private fun filtersText(filters: List<Filter>): String = clip(filters.joinToString(",", "[", "]") { it.toJson() }, MAX_FILTER_CHARS)
+
+    private fun messageLine(
+        message: IRelayDebugMessage,
+        now: Long,
+    ): String {
+        val at = "${AssistantTime.formatShort(message.time)} (${agoOf(message.time, now)})"
+        return when (message) {
+            is NoticeDebugMessage -> "$at ${message.message}"
+            is ErrorDebugMessage -> "$at error: ${message.message}"
+            is SpamDebugMessage -> "$at spam: the same links came twice (${message.link1}, ${message.link2})"
+        }
+    }
+
+    internal fun sizeOf(bytes: Int): String =
+        when {
+            bytes < 1_024 -> "$bytes B"
+            bytes < 1_024 * 1_024 -> "${bytes / 1_024} KB"
+            else -> "${AssistantTime.oneDecimal(bytes / (1_024.0 * 1_024.0))} MB"
+        }
+}
