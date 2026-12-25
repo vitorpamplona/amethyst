@@ -93,7 +93,10 @@ class OwnAccessTest {
     @Test
     fun caddyAsksGeodeBeforeACertificateForAnotherName() {
         val script = SetupScript.render(ServerRecipes.GEODE_PERSONAL, settings)
-        assertTrue("on_demand_tls {\n\t\task http://geode:7448/\n\t}" in script)
+        assertTrue("on_demand_tls {\n\t\task http://127.0.0.1:7449/\n\t}" in script)
+        // A handshake without SNI asks for the address itself: Caddy says yes to that one and asks
+        // geode for every other name.
+        assertTrue("http://127.0.0.1:7449 {\n\tbind 127.0.0.1\n\t@address query domain=@ADDRESS@\n\trespond @address 200\n\treverse_proxy geode:7448\n}" in script)
         assertTrue("https:// {\n\ttls {\n\t\ton_demand\n\t}\n\treverse_proxy geode:7447\n}" in script)
         assertTrue("domain_ask_port = 7448" in script)
         // The port is never published: only Caddy, on the Docker network, reaches it.

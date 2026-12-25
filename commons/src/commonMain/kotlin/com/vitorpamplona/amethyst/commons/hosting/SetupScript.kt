@@ -180,6 +180,9 @@ object SetupScript {
     /** Where geode answers Caddy's on-demand `ask` for the owner's domain: on the Docker network only, never published. */
     private const val ASK_PORT = 7448
 
+    /** Where Caddy answers its own `ask`, on its loopback, before it asks geode (see [CADDYFILE]). */
+    private const val CADDY_ASK_PORT = 7449
+
     /** The folder the host shares with geode: update wishes and results, and the host's reports. */
     private const val SHARED = "/opt/amethyst/update"
 
@@ -360,12 +363,16 @@ object SetupScript {
     // and fails with an internal-error alert.
     // Any other name is the owner's domain ([PersonalServerDomain]): Caddy gets its certificate on
     // the first request for it, once geode's ask listener says it is the one the owner set.
+    // A handshake with no SNI matches only the catch-all's connection policy, so Caddy runs the
+    // on-demand ask for the default_sni address too, and geode says no to anything but the domain.
+    // Caddy answers the ask itself on loopback: yes for the address, whose certificate its own
+    // site keeps, and geode's answer for every other name.
     private val CADDYFILE =
         """
         {
         	default_sni $ADDRESS
         	on_demand_tls {
-        		ask http://geode:$ASK_PORT/
+        		ask http://127.0.0.1:$CADDY_ASK_PORT/
         	}
         }
 
@@ -384,6 +391,13 @@ object SetupScript {
         		}
         	}
         	reverse_proxy geode:7447
+        }
+
+        http://127.0.0.1:$CADDY_ASK_PORT {
+        	bind 127.0.0.1
+        	@address query domain=$ADDRESS
+        	respond @address 200
+        	reverse_proxy geode:$ASK_PORT
         }
 
         http://$ADDRESS {
