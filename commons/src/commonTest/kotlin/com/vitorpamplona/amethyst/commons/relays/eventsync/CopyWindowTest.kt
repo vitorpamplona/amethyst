@@ -47,6 +47,7 @@ class CopyWindowTest {
         val sent = mutableListOf<Pair<HexKey, NormalizedRelayUrl>>()
         val answers = mutableListOf<Pair<NormalizedRelayUrl, CopyOutcome>>()
         val settled = mutableListOf<HexKey>()
+        val out = mutableListOf<Pair<NormalizedRelayUrl, CopyWindow.Out>>()
 
         override fun onSent(
             id: HexKey,
@@ -66,6 +67,13 @@ class CopyWindowTest {
 
         override fun onSettled(id: HexKey) {
             settled += id
+        }
+
+        override fun onTargetOut(
+            target: NormalizedRelayUrl,
+            why: CopyWindow.Out,
+        ) {
+            out += target to why
         }
     }
 
@@ -136,5 +144,55 @@ class CopyWindowTest {
 
             window.answered(event(1).id, one, CopyOutcome.COPIED)
             assertEquals(setOf(one), window.admit(event(4), source, setOf(one)))
+        }
+
+    @Test
+    fun aTargetThatKeepsTheOthersWaitingIsSetAside() =
+        runTest {
+            val window = CopyWindow(60_000, owedTo = { setOf(one, two) }, log, maxEvents = 4, maxBytes = 1_000_000, lagMs = 50)
+            repeat(4) { window.admit(event(it), source, setOf(one, two)) }
+            repeat(4) { window.answered(event(it).id, one, CopyOutcome.COPIED) }
+
+            // Two holds all four places, and one has nothing to do.
+            assertEquals(setOf(one), window.admit(event(4), source, setOf(one, two)))
+            assertEquals(listOf(two to CopyWindow.Out.BEHIND), log.out)
+
+            // Its backlog is still its own to answer.
+            window.answered(event(4).id, one, CopyOutcome.COPIED)
+            repeat(4) { window.answered(event(it).id, two, CopyOutcome.COPIED) }
+            window.drain()
+            assertEquals(9, log.answers.size)
+            assertEquals(emptySet(), window.admit(event(5), source, setOf(two)), "until the end of the copy")
+        }
+
+    @Test
+    fun theOnlyTargetIsNeverSetAside() =
+        runTest {
+            val window = CopyWindow(60_000, owedTo = { setOf(one) }, log, maxEvents = 1, maxBytes = 1_000_000, lagMs = 0)
+            window.admit(event(1), source, setOf(one))
+            val next = async { window.admit(event(2), source, setOf(one)) }
+            runCurrent()
+            window.answered(event(1).id, one, CopyOutcome.COPIED)
+            assertEquals(setOf(one), next.await())
+            assertTrue(log.out.isEmpty())
+        }
+
+    @Test
+    fun howAnEventEndedIsToldToWhoSentIt() =
+        runTest {
+            val window = window()
+            val ends = mutableListOf<Pair<NormalizedRelayUrl, CopyWindow.End>>()
+
+            suspend fun send(n: Int) = window.admit(event(n), source, setOf(one)) { target, end -> ends += target to end }
+            send(1)
+            window.answered(event(1).id, one, CopyOutcome.REFUSED)
+            send(2)
+            window.sent(event(2).id, one)
+            window.gaveUp(event(2).id, one)
+            send(3)
+            window.refusedForNow(event(3).id, one, 1_000, throttled = true)
+            window.gaveUp(event(3).id, one)
+            assertEquals(listOf(CopyWindow.End.ANSWERED, CopyWindow.End.LOST, CopyWindow.End.PUT_OFF), ends.map { it.second })
+            assertTrue(log.out.isEmpty(), "one event lost is not a relay gone")
         }
 }

@@ -11574,4 +11574,16 @@
         <item quantity="one">%1$d parancs</item>
         <item quantity="other">%1$d parancs</item>
     </plurals>
+    <string name="event_sync_incomplete_title">A szinkronizálás hiányos</string>
+    <string name="event_sync_stopped_title">A szinkronizálás leállt</string>
+    <string name="event_sync_missed_relay">A(z) %1$s már nem válaszol, és még hiányoznak róla események.</string>
+    <string name="event_sync_resume_body">A folytatással onnan megy tovább, ahol abbamaradt.</string>
+    <string name="event_sync_start_over">Újrakezdés</string>
+    <string name="event_sync_catching_up">Visszatérés a lemaradt átjátszókhoz</string>
+    <string name="event_sync_destination_later">A többi később</string>
+    <string name="event_sync_destination_missed">Nem válaszol</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d átjátszó a vége előtt abbahagyta a küldést.</item>
+        <item quantity="other">%1$d átjátszó a vége előtt abbahagyta a küldést.</item>
+    </plurals>
 </resources>

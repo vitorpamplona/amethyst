@@ -164,7 +164,9 @@ class EventCopierMemoryTest {
             assertEquals(notes.size, result.found)
             assertEquals(notes.size, result.copied, "all of them on the relay that answers")
             assertEquals(notes.size, rig.count(d, Filter(authors = listOf(me))))
-            assertTrue(silent.received.get() <= MAX_WAITING, "${silent.received} events went to a relay that answers nothing")
+            assertEquals(setOf(c), result.missedTargets)
+            // One window of events when it goes quiet, and one more when it is tried again at the end.
+            assertTrue(silent.received.get() <= 2 * MAX_WAITING, "${silent.received} events went to a relay that answers nothing")
         }
 
     /** Its answers must not queue behind the events it is sending us, or the two wait on each other. */

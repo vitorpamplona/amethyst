@@ -12696,4 +12696,16 @@
         <item quantity="one">%1$d kommando</item>
         <item quantity="other">%1$d kommandon</item>
     </plurals>
+    <string name="event_sync_incomplete_title">Synkroniseringen är ofullständig</string>
+    <string name="event_sync_stopped_title">Synkroniseringen stoppades</string>
+    <string name="event_sync_missed_relay">%1$s slutade svara och saknar fortfarande händelser.</string>
+    <string name="event_sync_resume_body">Fortsätt där den slutade.</string>
+    <string name="event_sync_start_over">Börja om</string>
+    <string name="event_sync_catching_up">Går tillbaka till reläerna som inte hann med</string>
+    <string name="event_sync_destination_later">Resten senare</string>
+    <string name="event_sync_destination_missed">Svarar inte</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d relä slutade skicka före slutet.</item>
+        <item quantity="other">%1$d reläer slutade skicka före slutet.</item>
+    </plurals>
 </resources>

@@ -4270,4 +4270,16 @@
         <item quantity="one">%1$dta buyruq</item>
         <item quantity="other">%1$dta buyruq</item>
     </plurals>
+    <string name="event_sync_incomplete_title">Sinxronizatsiya to'liq emas</string>
+    <string name="event_sync_stopped_title">Sinxronizatsiya to'xtadi</string>
+    <string name="event_sync_missed_relay">%1$s javob bermay qo'ydi va unda hali voqealar yetishmaydi.</string>
+    <string name="event_sync_resume_body">To'xtagan joyidan boshlash uchun davom ettiring.</string>
+    <string name="event_sync_start_over">Qaytadan boshlash</string>
+    <string name="event_sync_catching_up">Orqada qolgan relaylarga qaytilmoqda</string>
+    <string name="event_sync_destination_later">Qolgani keyinroq</string>
+    <string name="event_sync_destination_missed">Javob bermayapti</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d ta relay oxiriga yetmasdan yuborishni to'xtatdi.</item>
+        <item quantity="other">%1$d ta relay oxiriga yetmasdan yuborishni to'xtatdi.</item>
+    </plurals>
 </resources>

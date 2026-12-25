@@ -63,16 +63,20 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vitorpamplona.amethyst.commons.relays.eventsync.CopyTargetState
 import com.vitorpamplona.amethyst.commons.relays.eventsync.EventSync
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.event_sync_activity_log
 import com.vitorpamplona.amethyst.commons.resources.event_sync_activity_log_finished
 import com.vitorpamplona.amethyst.commons.resources.event_sync_cancel
+import com.vitorpamplona.amethyst.commons.resources.event_sync_catching_up
 import com.vitorpamplona.amethyst.commons.resources.event_sync_date_filter_all_time
 import com.vitorpamplona.amethyst.commons.resources.event_sync_date_filter_now
 import com.vitorpamplona.amethyst.commons.resources.event_sync_date_filter_since
 import com.vitorpamplona.amethyst.commons.resources.event_sync_date_filter_title
 import com.vitorpamplona.amethyst.commons.resources.event_sync_date_filter_until
+import com.vitorpamplona.amethyst.commons.resources.event_sync_destination_later
+import com.vitorpamplona.amethyst.commons.resources.event_sync_destination_missed
 import com.vitorpamplona.amethyst.commons.resources.event_sync_dm_relays
 import com.vitorpamplona.amethyst.commons.resources.event_sync_done_accepted
 import com.vitorpamplona.amethyst.commons.resources.event_sync_done_duration
@@ -81,14 +85,18 @@ import com.vitorpamplona.amethyst.commons.resources.event_sync_done_title
 import com.vitorpamplona.amethyst.commons.resources.event_sync_error_title
 import com.vitorpamplona.amethyst.commons.resources.event_sync_events_sent
 import com.vitorpamplona.amethyst.commons.resources.event_sync_inbox_relays
+import com.vitorpamplona.amethyst.commons.resources.event_sync_incomplete_title
 import com.vitorpamplona.amethyst.commons.resources.event_sync_less_than_until
 import com.vitorpamplona.amethyst.commons.resources.event_sync_log_new
 import com.vitorpamplona.amethyst.commons.resources.event_sync_log_recv
 import com.vitorpamplona.amethyst.commons.resources.event_sync_log_sent
+import com.vitorpamplona.amethyst.commons.resources.event_sync_missed_relay
 import com.vitorpamplona.amethyst.commons.resources.event_sync_outbox_relays
 import com.vitorpamplona.amethyst.commons.resources.event_sync_relays_progress
+import com.vitorpamplona.amethyst.commons.resources.event_sync_resume_body
 import com.vitorpamplona.amethyst.commons.resources.event_sync_sending_to
 import com.vitorpamplona.amethyst.commons.resources.event_sync_start
+import com.vitorpamplona.amethyst.commons.resources.event_sync_start_over
 import com.vitorpamplona.amethyst.commons.resources.event_sync_status_completed
 import com.vitorpamplona.amethyst.commons.resources.event_sync_status_connecting
 import com.vitorpamplona.amethyst.commons.resources.event_sync_status_downloading
@@ -96,10 +104,13 @@ import com.vitorpamplona.amethyst.commons.resources.event_sync_status_error
 import com.vitorpamplona.amethyst.commons.resources.event_sync_step1
 import com.vitorpamplona.amethyst.commons.resources.event_sync_step2
 import com.vitorpamplona.amethyst.commons.resources.event_sync_step3
+import com.vitorpamplona.amethyst.commons.resources.event_sync_stopped_title
 import com.vitorpamplona.amethyst.commons.resources.event_sync_title
+import com.vitorpamplona.amethyst.commons.resources.event_sync_unfinished_sources
 import com.vitorpamplona.amethyst.commons.resources.event_sync_what_happens_body
 import com.vitorpamplona.amethyst.commons.resources.event_sync_what_happens_title
 import com.vitorpamplona.amethyst.commons.resources.event_sync_wifi_warning
+import com.vitorpamplona.amethyst.commons.resources.relay_move_resume
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.note.DateTimeStyle
@@ -123,6 +134,9 @@ fun EventSyncScreen(
     val isMobileOrMetered by accountViewModel.settings.isMobileOrMeteredConnection.collectAsStateWithLifecycle()
     val syncState by syncViewModel.syncState.collectAsStateWithLifecycle()
     val liveActivity by syncViewModel.liveActivity.collectAsStateWithLifecycle()
+    val checkpoint by syncViewModel.checkpoint.collectAsStateWithLifecycle()
+
+    LaunchedEffect(syncViewModel) { syncViewModel.loadCheckpoint() }
 
     Scaffold(
         topBar = {
@@ -141,6 +155,7 @@ fun EventSyncScreen(
                 onUntilChanged = { syncViewModel.untilSecs.value = it },
                 onStart = syncViewModel::start,
                 onCancel = syncViewModel::cancel,
+                onResume = if (checkpoint != null) syncViewModel::resume else null,
             )
         }
     }
@@ -155,6 +170,8 @@ fun EventScreenBody(
     onUntilChanged: (Long?) -> Unit = {},
     onStart: () -> Unit = {},
     onCancel: () -> Unit = {},
+    /** Goes on with a sync that did not get to its end; null when there is none. */
+    onResume: (() -> Unit)? = null,
 ) {
     LazyColumn(
         modifier =
@@ -166,10 +183,25 @@ fun EventScreenBody(
         item {
             // ---- Progress / Status area ----
             when (syncState) {
-                is EventSync.SyncState.Idle -> ExplanationCard(isMobileOrMetered, onSinceChanged, onUntilChanged, onStart)
-                is EventSync.SyncState.Running -> SyncProgressCard(state = syncState, onCancel)
-                is EventSync.SyncState.Done -> DoneCard(state = syncState, isMobileOrMetered, onSinceChanged, onUntilChanged, onStart)
-                is EventSync.SyncState.Error -> ErrorCard(syncState, isMobileOrMetered, onSinceChanged, onUntilChanged, onStart)
+                is EventSync.SyncState.Idle -> {
+                    if (onResume != null) {
+                        InterruptedCard(isMobileOrMetered, onResume)
+                        Spacer(Modifier.height(16.dp))
+                    }
+                    ExplanationCard(isMobileOrMetered, onSinceChanged, onUntilChanged, onStart)
+                }
+
+                is EventSync.SyncState.Running -> {
+                    SyncProgressCard(state = syncState, onCancel)
+                }
+
+                is EventSync.SyncState.Done -> {
+                    DoneCard(state = syncState, isMobileOrMetered, onSinceChanged, onUntilChanged, onStart, onResume)
+                }
+
+                is EventSync.SyncState.Error -> {
+                    ErrorCard(syncState, isMobileOrMetered, onSinceChanged, onUntilChanged, onStart, onResume)
+                }
             }
         }
 
@@ -230,24 +262,35 @@ fun EventScreenBody(
     }
 }
 
+/** Start, or with a sync to continue, Resume and Start over. */
+@Composable
+private fun SyncButtons(
+    isMobileOrMetered: Boolean,
+    onStart: () -> Unit,
+    onResume: (() -> Unit)?,
+) {
+    if (onResume == null) {
+        StartSyncButton(isMobileOrMetered, onStart)
+    } else {
+        StartSyncButton(isMobileOrMetered, onResume, stringRes(Res.string.relay_move_resume))
+        StartSyncButton(isMobileOrMetered, onStart, stringRes(Res.string.event_sync_start_over), isPrimary = false)
+    }
+}
+
 @Composable
 private fun StartSyncButton(
     isMobileOrMetered: Boolean,
     onClick: () -> Unit,
+    label: String = stringRes(Res.string.event_sync_start),
+    isPrimary: Boolean = true,
 ) {
     var showMobileDataDialog by remember { mutableStateOf(false) }
+    val confirmAndRun = { if (isMobileOrMetered) showMobileDataDialog = true else onClick() }
 
-    Button(
-        onClick = {
-            if (isMobileOrMetered) {
-                showMobileDataDialog = true
-            } else {
-                onClick()
-            }
-        },
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Text(stringRes(Res.string.event_sync_start))
+    if (isPrimary) {
+        Button(onClick = confirmAndRun, modifier = Modifier.fillMaxWidth()) { Text(label) }
+    } else {
+        OutlinedButton(onClick = confirmAndRun, modifier = Modifier.fillMaxWidth()) { Text(label) }
     }
 
     // ---- Mobile-data confirmation dialog ----
@@ -259,6 +302,33 @@ private fun StartSyncButton(
             },
             onDismiss = { showMobileDataDialog = false },
         )
+    }
+}
+
+/** A sync of an earlier session that did not get to its end. */
+@Composable
+private fun InterruptedCard(
+    isMobileOrMetered: Boolean,
+    onResume: () -> Unit,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = stringRes(Res.string.event_sync_stopped_title),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = stringRes(Res.string.event_sync_resume_body),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Spacer(Modifier.height(10.dp))
+            StartSyncButton(isMobileOrMetered, onResume, stringRes(Res.string.relay_move_resume))
+        }
     }
 }
 
@@ -337,6 +407,14 @@ private fun SyncProgressCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
+            val catchingUp by state.catchingUp.collectAsStateWithLifecycle()
+            if (catchingUp) {
+                Text(
+                    text = stringRes(Res.string.event_sync_catching_up),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Spacer(Modifier.height(4.dp))
+            }
             RelayStatement(state)
             Spacer(Modifier.height(8.dp))
             EventsReceivedStatement(state)
@@ -398,45 +476,61 @@ private fun DoneCard(
     onSinceChanged: (Long?) -> Unit = {},
     onUntilChanged: (Long?) -> Unit = {},
     onStart: () -> Unit = { },
+    onResume: (() -> Unit)? = null,
 ) {
+    val container = if (state.isComplete) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer
+    val content = if (state.isComplete) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSecondaryContainer
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors =
             CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                containerColor = container,
             ),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = stringRes(Res.string.event_sync_done_title),
+                text =
+                    stringRes(
+                        when {
+                            state.isComplete -> Res.string.event_sync_done_title
+                            state.interrupted -> Res.string.event_sync_stopped_title
+                            else -> Res.string.event_sync_incomplete_title
+                        },
+                    ),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                color = content,
             )
             Spacer(Modifier.height(6.dp))
             Text(
                 text = pluralStringRes(Res.plurals.event_sync_done_sent, state.totalEventsSent, state.totalEventsSent, state.totalEventsReceived),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                color = content,
             )
             Spacer(Modifier.height(2.dp))
             Text(
                 text = pluralStringRes(Res.plurals.event_sync_done_accepted, state.totalEventsAccepted, state.totalEventsAccepted),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                color = content,
             )
-            Spacer(Modifier.height(4.dp))
-            val seconds = (state.durationMs / 1000).toInt()
-            Text(
-                text = pluralStringRes(Res.plurals.event_sync_done_duration, seconds, seconds),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
-            )
+            if (state.isComplete) {
+                Spacer(Modifier.height(4.dp))
+                val seconds = (state.durationMs / 1000).toInt()
+                Text(
+                    text = pluralStringRes(Res.plurals.event_sync_done_duration, seconds, seconds),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = content.copy(alpha = 0.7f),
+                )
+            } else {
+                Spacer(Modifier.height(8.dp))
+                WhatIsMissing(state, content)
+            }
             Spacer(Modifier.height(14.dp))
 
             DateRangeFilterCard(
-                backgroundColor = MaterialTheme.colorScheme.primaryContainer,
+                backgroundColor = container,
                 onSinceStartValue = state.sinceFilter,
                 onUntilStartValue = state.untilFilter,
                 onSinceChanged = onSinceChanged,
@@ -444,8 +538,38 @@ private fun DoneCard(
             )
 
             Spacer(Modifier.height(10.dp))
-            StartSyncButton(isMobileOrMetered, onStart)
+            SyncButtons(isMobileOrMetered, onStart, onResume)
         }
+    }
+}
+
+/** Which relays a sync did not finish with, and that it can go on. */
+@Composable
+private fun WhatIsMissing(
+    state: EventSync.SyncState.Done,
+    color: Color,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        state.missedTargets.sortedBy { it.url }.forEach {
+            Text(
+                text = stringRes(Res.string.event_sync_missed_relay, it.displayHost()),
+                style = MaterialTheme.typography.bodyMedium,
+                color = color,
+            )
+        }
+        val unfinished = state.unfinishedSources.size
+        if (unfinished > 0) {
+            Text(
+                text = pluralStringRes(Res.plurals.event_sync_unfinished_sources, unfinished, unfinished),
+                style = MaterialTheme.typography.bodyMedium,
+                color = color,
+            )
+        }
+        Text(
+            text = stringRes(Res.string.event_sync_resume_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = color,
+        )
     }
 }
 
@@ -456,6 +580,7 @@ private fun ErrorCard(
     onSinceChanged: (Long?) -> Unit = {},
     onUntilChanged: (Long?) -> Unit = {},
     onStart: () -> Unit = {},
+    onResume: (() -> Unit)? = null,
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -487,7 +612,7 @@ private fun ErrorCard(
                 onUntilChanged = onUntilChanged,
             )
             Spacer(Modifier.height(10.dp))
-            StartSyncButton(isMobileOrMetered, onStart)
+            SyncButtons(isMobileOrMetered, onStart, onResume)
         }
     }
 }
@@ -578,6 +703,7 @@ private fun DestinationRelayRow(
     color: androidx.compose.ui.graphics.Color,
 ) {
     val eventsSent by info.eventsSent.collectAsStateWithLifecycle()
+    val state by info.state.collectAsStateWithLifecycle()
 
     Row(
         modifier =
@@ -602,6 +728,17 @@ private fun DestinationRelayRow(
             overflow = TextOverflow.StartEllipsis,
             modifier = Modifier.weight(1f),
         )
+        when (state) {
+            CopyTargetState.RECEIVING -> {}
+
+            CopyTargetState.LATER -> {
+                DestinationNote(stringRes(Res.string.event_sync_destination_later), MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+
+            CopyTargetState.NOT_ANSWERING -> {
+                DestinationNote(stringRes(Res.string.event_sync_destination_missed), MaterialTheme.colorScheme.error)
+            }
+        }
         if (eventsSent > 0) {
             val eventsAccepted by info.eventsAccepted.collectAsStateWithLifecycle()
             Text(
@@ -625,6 +762,19 @@ private fun DestinationRelayRow(
             )
         }
     }
+}
+
+@Composable
+private fun DestinationNote(
+    text: String,
+    color: Color,
+) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = color,
+        maxLines = 1,
+    )
 }
 
 @Composable
@@ -947,6 +1097,25 @@ fun SyncProgressCardPreview() {
                     eventsReceived = 10000,
                 ),
             onCancel = {},
+        )
+    }
+}
+
+@Composable
+@Preview
+fun IncompleteCardPreview() {
+    ThemeComparisonColumn {
+        DoneCard(
+            state =
+                EventSync.SyncState.Done(
+                    totalEventsReceived = 10000,
+                    totalEventsSent = 4821,
+                    totalEventsAccepted = 12,
+                    durationMs = 125_000,
+                    missedTargets = setOf(NormalizedRelayUrl("wss://relay.damus.io")),
+                    unfinishedSources = setOf(NormalizedRelayUrl("wss://nos.lol")),
+                ),
+            onResume = {},
         )
     }
 }

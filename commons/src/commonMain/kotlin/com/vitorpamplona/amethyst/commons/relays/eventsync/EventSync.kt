@@ -32,10 +32,18 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.coroutines.cancellation.CancellationException
@@ -57,6 +65,9 @@ import kotlin.coroutines.cancellation.CancellationException
  * Live activity is emitted via [liveActivity] so the UI can show a per-relay log of events
  * received and events accepted by destination relays.
  *
+ * A sync that ends early, or that a relay did not answer to the end, leaves a [CopyCheckpoint]:
+ * [resume] goes on from there, also after the app was closed.
+ *
  * Scoped to the AccountViewModel so the sync survives navigation within the same session.
  */
 @OptIn(ExperimentalAtomicApi::class)
@@ -67,10 +78,14 @@ class EventSync(
     private val outboxTargets: () -> Set<NormalizedRelayUrl>,
     private val inboxTargets: () -> Set<NormalizedRelayUrl>,
     private val dmTargets: () -> Set<NormalizedRelayUrl>,
-    private val clientBuilder: () -> INostrClient,
+    clientBuilder: () -> INostrClient,
     private val scope: CoroutineScope,
     /** Whether a relay's NIP-11 lists NIP-77; null when unknown (it is then tried). */
     nip77Hint: (NormalizedRelayUrl) -> Boolean? = { null },
+    /** Where a sync that was cut short is kept; null keeps it in memory only, until the app closes. */
+    private val checkpoints: CopyCheckpoints? = null,
+    /** The copy engine. Relay Move and the Checkup's "Copy missing" run their own [CopySpec]s on it. */
+    val copier: EventCopier = EventCopier(clientBuilder, nip77Hint),
 ) {
     companion object {
         /** Maximum number of relays queried at the same time. */
@@ -81,10 +96,10 @@ class EventSync(
 
         /** Maximum number of completed-relay entries kept in the activity log. */
         const val MAX_ACTIVITY_LOG = 5000
-    }
 
-    /** The copy engine. Relay Move and the Checkup's "Copy missing" run their own [CopySpec]s on it. */
-    val copier = EventCopier(clientBuilder, nip77Hint)
+        /** How often a running sync writes down how far it got. */
+        const val CHECKPOINT_MS = 10_000L
+    }
 
     // -------------------------------------------------------------------------
     // Public state
@@ -101,6 +116,8 @@ class EventSync(
             val eventsAccepted: MutableStateFlow<Int>,
             val sinceFilter: Long? = null,
             val untilFilter: Long? = null,
+            /** Reading a second time, for the relays that could not keep up or stopped answering. */
+            val catchingUp: MutableStateFlow<Boolean> = MutableStateFlow(false),
         ) : SyncState() {
             constructor(relaysCompleted: Int, totalRelays: Int, eventsSent: Int, eventsReceived: Int, eventsAccepted: Int, sinceFilter: Long? = null, untilFilter: Long? = null) :
                 this(
@@ -121,7 +138,15 @@ class EventSync(
             val durationMs: Long,
             val sinceFilter: Long? = null,
             val untilFilter: Long? = null,
-        ) : SyncState()
+            /** It was stopped before it got to the end. */
+            val interrupted: Boolean = false,
+            /** Destinations that still lack events, because they stopped answering. */
+            val missedTargets: Set<NormalizedRelayUrl> = emptySet(),
+            /** Sources that stopped answering before they had sent everything. */
+            val unfinishedSources: Set<NormalizedRelayUrl> = emptySet(),
+        ) : SyncState() {
+            val isComplete: Boolean get() = !interrupted && missedTargets.isEmpty() && unfinishedSources.isEmpty()
+        }
 
         data class Error(
             val message: String,
@@ -217,15 +242,17 @@ class EventSync(
          * @param relay  The destination relay URL.
          * @param eventsSent  Number of events sent to this relay.
          * @param eventsAccepted  Number of OK=true responses received from this relay.
+         * @param state  Whether it keeps up with the sync.
          */
         @Stable
         data class DestinationRelayInfo(
             val relay: NormalizedRelayUrl,
             val eventsSent: MutableStateFlow<Int>,
             val eventsAccepted: MutableStateFlow<Int>,
+            val state: MutableStateFlow<CopyTargetState> = MutableStateFlow(CopyTargetState.RECEIVING),
         ) {
-            constructor(relay: NormalizedRelayUrl, eventsSent: Int, eventsAccepted: Int) :
-                this(relay, MutableStateFlow(eventsSent), MutableStateFlow(eventsAccepted))
+            constructor(relay: NormalizedRelayUrl, eventsSent: Int, eventsAccepted: Int, state: CopyTargetState = CopyTargetState.RECEIVING) :
+                this(relay, MutableStateFlow(eventsSent), MutableStateFlow(eventsAccepted), MutableStateFlow(state))
         }
     }
 
@@ -243,6 +270,35 @@ class EventSync(
 
     private val _liveActivity = MutableStateFlow(LiveSyncActivity())
     val liveActivity: StateFlow<LiveSyncActivity> = _liveActivity
+
+    private val _checkpoint = MutableStateFlow<CopyCheckpoint?>(null)
+
+    /** The last sync, when it left something to do. Null until [loadCheckpoint] for one of an earlier session. */
+    val checkpoint: StateFlow<CopyCheckpoint?> = _checkpoint
+
+    private val checkpointLock = Mutex()
+    private var checkpointLoaded = false
+
+    /** Looks for a sync an earlier session left unfinished. Only the first call reads the disk. */
+    suspend fun loadCheckpoint(): CopyCheckpoint? =
+        checkpointLock.withLock {
+            if (!checkpointLoaded) {
+                checkpointLoaded = true
+                val stored = withContext(Dispatchers.IO) { checkpoints?.load() }
+                if (stored?.spec?.pubKey == accountPubKey) _checkpoint.compareAndSet(null, stored)
+            }
+            _checkpoint.value
+        }
+
+    private suspend fun keep(checkpoint: CopyCheckpoint?) =
+        checkpointLock.withLock {
+            checkpointLoaded = true
+            if (_checkpoint.value == checkpoint) return@withLock
+            _checkpoint.value = checkpoint
+            withContext(Dispatchers.IO) {
+                if (checkpoint == null) checkpoints?.clear() else checkpoints?.save(checkpoint)
+            }
+        }
 
     private fun emitLiveSnapshot(
         runningRelays: Set<NormalizedRelayUrl> = emptySet(),
@@ -336,6 +392,12 @@ class EventSync(
             }
     }
 
+    /** Goes on with the sync that was cut short; does nothing when there is none. */
+    fun resume() {
+        if (_syncState.value is SyncState.Running) return
+        syncJob = scope.launch(Dispatchers.IO) { resumeSync() }
+    }
+
     fun cancel() {
         syncJob?.cancel()
     }
@@ -360,9 +422,26 @@ class EventSync(
     suspend fun runSync(
         filterSince: Long? = null,
         filterUntil: Long? = null,
-    ) = runCopy(defaultSpec(filterSince, filterUntil))
+    ) = run(defaultSpec(filterSince, filterUntil), emptyMap(), followsLists = true)
 
-    suspend fun runCopy(spec: CopySpec) {
+    suspend fun runCopy(spec: CopySpec) = run(spec, emptyMap(), followsLists = false)
+
+    suspend fun resumeSync() {
+        val saved = loadCheckpoint() ?: return
+        val spec =
+            if (saved.followsLists) {
+                saved.spec.copy(targets = CopyTargets(authored = outboxTargets(), mentions = inboxTargets(), dms = dmTargets()))
+            } else {
+                saved.spec
+            }
+        run(spec, saved.positionsFor(spec.targets), saved.followsLists)
+    }
+
+    private suspend fun run(
+        spec: CopySpec,
+        positions: Map<CopyLane, Long>,
+        followsLists: Boolean,
+    ) {
         val filterSince = spec.since
         val filterUntil = spec.until
         val startTime = currentTimeMillis()
@@ -415,11 +494,13 @@ class EventSync(
             object : CopyObserver {
                 override fun onSourceStart(relay: NormalizedRelayUrl) {
                     _liveActivity.update {
-                        it.copy(
-                            runningRelays =
-                                it.runningRelays +
-                                    Pair(relay, SourceRelayInfo(relay, LiveSyncActivity.ConnectionStatus.Connecting, 0, 0)),
-                        )
+                        // Read a second time, it goes on counting.
+                        val info = it.completedRelays[relay] ?: SourceRelayInfo(relay, LiveSyncActivity.ConnectionStatus.Connecting, 0, 0)
+                        it.copy(runningRelays = it.runningRelays + (relay to info), completedRelays = it.completedRelays - relay)
+                    }
+                    _liveActivity.value.runningRelays[relay]?.let {
+                        it.status.value = LiveSyncActivity.ConnectionStatus.Connecting
+                        it.pageUntil.value = null
                     }
                 }
 
@@ -530,34 +611,70 @@ class EventSync(
                 override fun onSettled(eventId: HexKey) {
                     inFlight.remove(eventId)
                 }
+
+                override fun onTargetState(
+                    target: NormalizedRelayUrl,
+                    state: CopyTargetState,
+                ) {
+                    CopyCategory.entries.forEach { destinations(it)[target]?.state?.value = state }
+                }
+
+                override fun onCatchUp(
+                    targets: Set<NormalizedRelayUrl>,
+                    sources: Int,
+                ) {
+                    runningState.relaysCompleted.value = 0
+                    runningState.totalRelays.value = sources
+                    runningState.catchingUp.value = true
+                }
             }
+
+        val progress = CopyProgress(positions)
+
+        fun checkpoint() = CopyCheckpoint(spec, progress.positions(), followsLists)
+
+        fun done(
+            interrupted: Boolean,
+            result: CopyResult?,
+        ) = SyncState.Done(
+            totalEventsReceived = runningState.eventsReceived.value,
+            totalEventsSent = runningState.eventsSent.value,
+            totalEventsAccepted = runningState.eventsAccepted.value,
+            durationMs = currentTimeMillis() - startTime,
+            sinceFilter = filterSince,
+            untilFilter = filterUntil,
+            interrupted = interrupted,
+            missedTargets = result?.missedTargets.orEmpty(),
+            unfinishedSources = result?.unfinishedSources.orEmpty(),
+        )
 
         _syncState.emit(runningState)
 
+        // The one before is over: from here on this sync is the one to continue.
+        keep(checkpoint())
         try {
-            copier.copy(spec, observer)
-
-            _syncState.value =
-                SyncState.Done(
-                    totalEventsReceived = runningState.eventsReceived.value,
-                    totalEventsSent = runningState.eventsSent.value,
-                    totalEventsAccepted = runningState.eventsAccepted.value,
-                    durationMs = currentTimeMillis() - startTime,
-                    sinceFilter = filterSince,
-                    untilFilter = filterUntil,
-                )
+            val result =
+                coroutineScope {
+                    val saving =
+                        launch {
+                            while (true) {
+                                delay(CHECKPOINT_MS)
+                                keep(checkpoint())
+                            }
+                        }
+                    copier.copy(spec, observer, progress).also { saving.cancelAndJoin() }
+                }
+            val done = done(interrupted = false, result)
+            keep(if (done.isComplete) null else checkpoint())
+            _syncState.value = done
         } catch (e: Exception) {
-            _syncState.value =
-                SyncState.Done(
-                    totalEventsReceived = runningState.eventsReceived.value,
-                    totalEventsSent = runningState.eventsSent.value,
-                    totalEventsAccepted = runningState.eventsAccepted.value,
-                    durationMs = currentTimeMillis() - startTime,
-                    sinceFilter = filterSince,
-                    untilFilter = filterUntil,
-                )
-
-            if (e is CancellationException) throw e
+            _liveActivity.update { it.copy(runningRelays = emptyMap(), completedRelays = it.completedRelays + it.runningRelays) }
+            // With the scope gone the account may be too, and its files with it: the last save has to do.
+            if (scope.isActive) withContext(NonCancellable) { keep(checkpoint()) }
+            if (e is CancellationException) {
+                _syncState.value = done(interrupted = true, null)
+                throw e
+            }
             _syncState.value = SyncState.Error(e.message ?: "Unknown error", filterSince, filterUntil)
         }
     }

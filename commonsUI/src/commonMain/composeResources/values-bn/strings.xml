@@ -4281,4 +4281,16 @@
         <item quantity="one">%1$dটি কমান্ড</item>
         <item quantity="other">%1$dটি কমান্ড</item>
     </plurals>
+    <string name="event_sync_incomplete_title">সিঙ্ক অসম্পূর্ণ</string>
+    <string name="event_sync_stopped_title">সিঙ্ক থেমে গেছে</string>
+    <string name="event_sync_missed_relay">%1$s উত্তর দেওয়া বন্ধ করেছে, সেখানে এখনও কিছু ইভেন্ট নেই।</string>
+    <string name="event_sync_resume_body">যেখানে থেমেছিল সেখান থেকে চালিয়ে যেতে আবার শুরু করুন।</string>
+    <string name="event_sync_start_over">নতুন করে শুরু করুন</string>
+    <string name="event_sync_catching_up">যেসব relay পিছিয়ে পড়েছে সেগুলোতে ফিরে যাওয়া হচ্ছে</string>
+    <string name="event_sync_destination_later">বাকিটা পরে</string>
+    <string name="event_sync_destination_missed">উত্তর দিচ্ছে না</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$dটি relay শেষ হওয়ার আগেই পাঠানো বন্ধ করেছে।</item>
+        <item quantity="other">%1$dটি relay শেষ হওয়ার আগেই পাঠানো বন্ধ করেছে।</item>
+    </plurals>
 </resources>

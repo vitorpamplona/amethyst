@@ -4117,4 +4117,15 @@
     <plurals name="slash_commands_count">
         <item quantity="other">명령어 %1$d개</item>
     </plurals>
+    <string name="event_sync_incomplete_title">동기화 미완료</string>
+    <string name="event_sync_stopped_title">동기화 중지됨</string>
+    <string name="event_sync_missed_relay">%1$s의 응답이 멈췄으며 아직 누락된 이벤트가 있습니다.</string>
+    <string name="event_sync_resume_body">재개하면 멈춘 지점부터 계속합니다.</string>
+    <string name="event_sync_start_over">처음부터 다시 시작</string>
+    <string name="event_sync_catching_up">뒤처진 relay로 돌아가는 중</string>
+    <string name="event_sync_destination_later">나머지는 나중에</string>
+    <string name="event_sync_destination_missed">응답 없음</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="other">relay %1$d개가 끝나기 전에 전송을 멈췄습니다.</item>
+    </plurals>
 </resources>

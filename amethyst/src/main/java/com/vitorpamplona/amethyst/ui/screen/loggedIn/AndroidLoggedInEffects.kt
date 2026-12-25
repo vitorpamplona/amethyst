@@ -39,12 +39,14 @@ import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
 import com.vitorpamplona.amethyst.LocalPreferences
 import com.vitorpamplona.amethyst.commons.model.innermostSigner
+import com.vitorpamplona.amethyst.commons.relays.eventsync.EventSync
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.error_opening_external_signer
 import com.vitorpamplona.amethyst.commons.resources.error_opening_external_signer_description
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.service.notifications.PushNotificationUtils
 import com.vitorpamplona.amethyst.service.relays.RelayMoveForegroundService
+import com.vitorpamplona.amethyst.service.relays.RelaySyncForegroundService
 import com.vitorpamplona.quartz.nip55AndroidSigner.client.IActivityLauncher
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.Dispatchers
@@ -63,6 +65,7 @@ fun AndroidLoggedInEffects(accountViewModel: AccountViewModel) {
 
     // A Relay Move's copy keeps going, with a notification, after the user leaves the app.
     KeepRelayMoveAlive(accountViewModel)
+    KeepRelaySyncAlive(accountViewModel)
 }
 
 @Composable
@@ -76,6 +79,19 @@ private fun KeepRelayMoveAlive(accountViewModel: AccountViewModel) {
             .map { RelayMoveForegroundService.isWorking(it) }
             .distinctUntilChanged()
             .collect { working -> if (working) RelayMoveForegroundService.start(context, move) }
+    }
+}
+
+@Composable
+private fun KeepRelaySyncAlive(accountViewModel: AccountViewModel) {
+    val context = LocalContext.current.applicationContext
+    LaunchedEffect(accountViewModel) {
+        val sync = accountViewModel.eventSync
+        // As above: it starts running on a press of Start or Resume, and the service stops itself.
+        sync.syncState
+            .map { it is EventSync.SyncState.Running }
+            .distinctUntilChanged()
+            .collect { running -> if (running) RelaySyncForegroundService.start(context, sync) }
     }
 }
 

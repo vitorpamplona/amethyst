@@ -4097,4 +4097,15 @@
     <plurals name="slash_commands_count">
         <item quantity="other">%1$d 個指令</item>
     </plurals>
+    <string name="event_sync_incomplete_title">同步未完成</string>
+    <string name="event_sync_stopped_title">同步已停止</string>
+    <string name="event_sync_missed_relay">%1$s 停止回應，仍缺少一些事件。</string>
+    <string name="event_sync_resume_body">點按「繼續」，從中斷處接著同步。</string>
+    <string name="event_sync_start_over">重新開始</string>
+    <string name="event_sync_catching_up">正在返回落後的 relay</string>
+    <string name="event_sync_destination_later">其餘稍後</string>
+    <string name="event_sync_destination_missed">無回應</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="other">%1$d 個 relay 在結束前停止了傳送。</item>
+    </plurals>
 </resources>

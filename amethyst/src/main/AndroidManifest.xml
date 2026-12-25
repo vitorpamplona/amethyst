@@ -681,6 +681,14 @@
             android:stopWithTask="false"
             android:exported="false" />
 
+        <!-- Keeps a Relay Sync alive after the user leaves the app: it reads every known relay, which
+             can take an hour. dataSync, from the foreground, like the move above. -->
+        <service
+            android:name=".service.relays.RelaySyncForegroundService"
+            android:foregroundServiceType="dataSync"
+            android:stopWithTask="false"
+            android:exported="false" />
+
         <!-- Keeps a front page print the reader started alive after they leave the app: a print
              can run past shortService's ~3 min, and dataSync (6 h a day on Android 15) covers it.
              It starts when the reader presses Print, so always from the foreground. -->

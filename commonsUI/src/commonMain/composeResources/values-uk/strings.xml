@@ -4658,4 +4658,18 @@
         <item quantity="many">%1$d команд</item>
         <item quantity="other">%1$d команди</item>
     </plurals>
+    <string name="event_sync_incomplete_title">Синхронізацію не завершено</string>
+    <string name="event_sync_stopped_title">Синхронізацію зупинено</string>
+    <string name="event_sync_missed_relay">%1$s перестав відповідати, на ньому ще бракує подій.</string>
+    <string name="event_sync_resume_body">Продовжте з місця, де вона зупинилася.</string>
+    <string name="event_sync_start_over">Почати знову</string>
+    <string name="event_sync_catching_up">Повернення до relay, що відстали</string>
+    <string name="event_sync_destination_later">Решта пізніше</string>
+    <string name="event_sync_destination_missed">Не відповідає</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d relay припинив надсилання до завершення.</item>
+        <item quantity="few">%1$d relay припинили надсилання до завершення.</item>
+        <item quantity="many">%1$d relay припинили надсилання до завершення.</item>
+        <item quantity="other">%1$d relay припинили надсилання до завершення.</item>
+    </plurals>
 </resources>

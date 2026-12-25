@@ -11574,4 +11574,16 @@
         <item quantity="one">%1$d आदेश</item>
         <item quantity="other">%1$d आदेश</item>
     </plurals>
+    <string name="event_sync_incomplete_title">समचरणीकरण अपूर्ण</string>
+    <string name="event_sync_stopped_title">समचरणीकरण रुका</string>
+    <string name="event_sync_missed_relay">%1$s ने उत्तर देना बन्द कर दिया तथा उसमें अभी भी घटनाएँ अनुपलब्ध हैं।</string>
+    <string name="event_sync_resume_body">जहाँ रुका था वहाँ से आगे बढने के लिए पुनः आरम्भ करें।</string>
+    <string name="event_sync_start_over">फिर से शुरू करें</string>
+    <string name="event_sync_catching_up">पीछे रह गए पुनःप्रसारकों पर लौट रहे हैं</string>
+    <string name="event_sync_destination_later">शेष बाद में</string>
+    <string name="event_sync_destination_missed">उत्तर नहीं दे रहा</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d पुनःप्रसारक ने समाप्ति से पहले भेजना बन्द कर दिया।</item>
+        <item quantity="other">%1$d पुनःप्रसारकों ने समाप्ति से पहले भेजना बन्द कर दिया।</item>
+    </plurals>
 </resources>

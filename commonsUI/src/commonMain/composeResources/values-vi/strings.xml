@@ -4174,4 +4174,16 @@
     <plurals name="slash_commands_count">
         <item quantity="other">%1$d lệnh</item>
     </plurals>
+    <string name="event_sync_incomplete_title">Đồng bộ chưa hoàn tất</string>
+    <string name="event_sync_stopped_title">Đồng bộ đã dừng</string>
+    <string name="event_sync_missed_relay">%1$s ngừng phản hồi và vẫn còn thiếu sự kiện.</string>
+    <string name="event_sync_resume_body">Tiếp tục từ chỗ đã dừng.</string>
+    <string name="event_sync_start_over">Bắt đầu lại</string>
+    <string name="event_sync_catching_up">Quay lại các relay bị tụt lại</string>
+    <string name="event_sync_destination_later">Phần còn lại sau</string>
+    <string name="event_sync_destination_missed">Không phản hồi</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d relay ngừng gửi trước khi xong.</item>
+        <item quantity="other">%1$d relay ngừng gửi trước khi xong.</item>
+    </plurals>
 </resources>

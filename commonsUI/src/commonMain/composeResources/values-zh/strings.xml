@@ -11134,4 +11134,15 @@
     <plurals name="slash_commands_count">
         <item quantity="other">%1$d 个命令</item>
     </plurals>
+    <string name="event_sync_incomplete_title">同步未完成</string>
+    <string name="event_sync_stopped_title">同步已停止</string>
+    <string name="event_sync_missed_relay">%1$s 停止响应，仍缺少一些事件。</string>
+    <string name="event_sync_resume_body">点按“继续”，从中断处接着同步。</string>
+    <string name="event_sync_start_over">重新开始</string>
+    <string name="event_sync_catching_up">正在返回落后的中继</string>
+    <string name="event_sync_destination_later">其余稍后</string>
+    <string name="event_sync_destination_missed">无响应</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="other">%1$d 个中继在结束前停止了发送。</item>
+    </plurals>
 </resources>

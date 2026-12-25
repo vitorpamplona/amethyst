@@ -4424,4 +4424,17 @@
         <item quantity="one">%1$d komanda</item>
         <item quantity="other">%1$d komandas</item>
     </plurals>
+    <string name="event_sync_incomplete_title">Sinhronizācija nav pilnīga</string>
+    <string name="event_sync_stopped_title">Sinhronizācija apturēta</string>
+    <string name="event_sync_missed_relay">%1$s pārstāja atbildēt, un tam joprojām trūkst notikumu.</string>
+    <string name="event_sync_resume_body">Turpiniet no vietas, kur tā apstājās.</string>
+    <string name="event_sync_start_over">Sākt no jauna</string>
+    <string name="event_sync_catching_up">Atgriežas pie relay, kas atpalika</string>
+    <string name="event_sync_destination_later">Pārējais vēlāk</string>
+    <string name="event_sync_destination_missed">Neatbild</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="zero">%1$d relay pārstāja sūtīt pirms beigām.</item>
+        <item quantity="one">%1$d relay pārstāja sūtīt pirms beigām.</item>
+        <item quantity="other">%1$d relay pārstāja sūtīt pirms beigām.</item>
+    </plurals>
 </resources>

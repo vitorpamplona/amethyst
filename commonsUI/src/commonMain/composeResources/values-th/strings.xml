@@ -4208,4 +4208,15 @@
     <plurals name="slash_commands_count">
         <item quantity="other">%1$d คำสั่ง</item>
     </plurals>
+    <string name="event_sync_incomplete_title">ซิงค์ไม่สมบูรณ์</string>
+    <string name="event_sync_stopped_title">ซิงค์หยุดแล้ว</string>
+    <string name="event_sync_missed_relay">%1$s หยุดตอบกลับและยังขาด event อยู่</string>
+    <string name="event_sync_resume_body">กดทำต่อเพื่อดำเนินการจากจุดที่หยุดไว้</string>
+    <string name="event_sync_start_over">เริ่มใหม่</string>
+    <string name="event_sync_catching_up">กำลังกลับไปยัง relay ที่ตามไม่ทัน</string>
+    <string name="event_sync_destination_later">ที่เหลือภายหลัง</string>
+    <string name="event_sync_destination_missed">ไม่ตอบกลับ</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="other">relay %1$d แห่งหยุดส่งก่อนจะเสร็จ</item>
+    </plurals>
 </resources>

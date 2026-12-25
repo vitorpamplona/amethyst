@@ -4358,4 +4358,16 @@
         <item quantity="one">%1$d கட்டளை</item>
         <item quantity="other">%1$d கட்டளைகள்</item>
     </plurals>
+    <string name="event_sync_incomplete_title">ஒத்திசைவு முழுமையடையவில்லை</string>
+    <string name="event_sync_stopped_title">ஒத்திசைவு நின்றது</string>
+    <string name="event_sync_missed_relay">%1$s பதிலளிப்பதை நிறுத்தியது, அதில் இன்னும் சில நிகழ்வுகள் இல்லை.</string>
+    <string name="event_sync_resume_body">நின்ற இடத்திலிருந்து தொடர, தொடர் என்பதை அழுத்தவும்.</string>
+    <string name="event_sync_start_over">மீண்டும் தொடங்கு</string>
+    <string name="event_sync_catching_up">பின்தங்கிய relays-க்குத் திரும்புகிறது</string>
+    <string name="event_sync_destination_later">மீதி பின்னர்</string>
+    <string name="event_sync_destination_missed">பதில் இல்லை</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d relay முடிவதற்கு முன் அனுப்புவதை நிறுத்தியது.</item>
+        <item quantity="other">%1$d relays முடிவதற்கு முன் அனுப்புவதை நிறுத்தின.</item>
+    </plurals>
 </resources>

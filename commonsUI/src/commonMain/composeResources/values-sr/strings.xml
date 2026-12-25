@@ -4404,4 +4404,17 @@
         <item quantity="few">%1$d komande</item>
         <item quantity="other">%1$d komandi</item>
     </plurals>
+    <string name="event_sync_incomplete_title">Sinhronizacija nije potpuna</string>
+    <string name="event_sync_stopped_title">Sinhronizacija zaustavljena</string>
+    <string name="event_sync_missed_relay">%1$s je prestao da odgovara i još mu nedostaju događaji.</string>
+    <string name="event_sync_resume_body">Nastavite odande gde je stala.</string>
+    <string name="event_sync_start_over">Počni iznova</string>
+    <string name="event_sync_catching_up">Povratak na relay-e koji su zaostali</string>
+    <string name="event_sync_destination_later">Ostatak kasnije</string>
+    <string name="event_sync_destination_missed">Ne odgovara</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d relay je prestao da šalje pre kraja.</item>
+        <item quantity="few">%1$d relay-a su prestala da šalju pre kraja.</item>
+        <item quantity="other">%1$d relay-a je prestalo da šalje pre kraja.</item>
+    </plurals>
 </resources>

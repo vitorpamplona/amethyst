@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.ios
 
 import com.vitorpamplona.amethyst.commons.account.AccountInfo
 import com.vitorpamplona.amethyst.commons.model.location.DeviceLocation
+import com.vitorpamplona.amethyst.commons.relays.eventsync.FileCopyCheckpoints
 import com.vitorpamplona.amethyst.commons.relays.health.RelayHealthStore
 import com.vitorpamplona.amethyst.commons.service.lnurl.LnurlHttpTransport
 import com.vitorpamplona.amethyst.commons.service.pow.PoWJobFailure
@@ -64,6 +65,8 @@ class IosAccountViewModelHost(
 
     // Relay health and latency for the relay screens, as on Android and the desktop.
     override val relayHealth: RelayHealthStore get() = modules.relayLatencyMonitor.store
+
+    override fun relaySyncCheckpoints(pubKey: HexKey) = FileCopyCheckpoints.ofAccount(modules.filesPath, pubKey)
 
     override val websocketBuilder: WebsocketBuilder get() = modules.websocketBuilder
 

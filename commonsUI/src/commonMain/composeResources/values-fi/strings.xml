@@ -4263,4 +4263,16 @@
         <item quantity="one">%1$d komento</item>
         <item quantity="other">%1$d komentoa</item>
     </plurals>
+    <string name="event_sync_incomplete_title">Synkronointi jäi kesken</string>
+    <string name="event_sync_stopped_title">Synkronointi pysäytetty</string>
+    <string name="event_sync_missed_relay">%1$s lakkasi vastaamasta, ja siltä puuttuu vielä tapahtumia.</string>
+    <string name="event_sync_resume_body">Jatka siitä, mihin synkronointi jäi.</string>
+    <string name="event_sync_start_over">Aloita alusta</string>
+    <string name="event_sync_catching_up">Palataan relayihin, jotka jäivät jälkeen</string>
+    <string name="event_sync_destination_later">Loput myöhemmin</string>
+    <string name="event_sync_destination_missed">Ei vastaa</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d relay lopetti lähettämisen ennen loppua.</item>
+        <item quantity="other">%1$d relaytä lopetti lähettämisen ennen loppua.</item>
+    </plurals>
 </resources>

@@ -154,6 +154,8 @@
     <string name="nest_notification_channel">Nests</string>
     <string name="napplet_cap_identity">Identity</string>
     <string name="napplet_cap_relay">Relays</string>
+    <string name="event_sync_title">การซิงค์ Relay</string>
+    <string name="event_sync_cancel">ยกเลิก</string>
     <string name="relay_move_channel_name">ย้ายรีเลย์</string>
     <string name="relay_move_channel_description">คุณออกจากหน้านี้ได้ การคัดลอกจะทำต่อไป</string>
     <string name="relay_move_notification_copying">กำลังคัดลอกไปยัง %1$s</string>

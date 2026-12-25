@@ -422,6 +422,7 @@ open class BaseAccountViewModel(
             // creates a new client to make sure these events don't end up polluting the local cache.
             clientBuilder = { buildCopyClient() },
             scope = viewModelScope,
+            checkpoints = host.relaySyncCheckpoints(account.signer.pubKey),
         )
 
     /**

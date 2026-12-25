@@ -4239,4 +4239,16 @@
         <item quantity="one">%1$d comando</item>
         <item quantity="other">%1$d comandi</item>
     </plurals>
+    <string name="event_sync_incomplete_title">Sincronizzazione incompleta</string>
+    <string name="event_sync_stopped_title">Sincronizzazione interrotta</string>
+    <string name="event_sync_missed_relay">%1$s ha smesso di rispondere e gli mancano ancora degli eventi.</string>
+    <string name="event_sync_resume_body">Riprendi per continuare da dove si era fermata.</string>
+    <string name="event_sync_start_over">Ricomincia</string>
+    <string name="event_sync_catching_up">Ritorno ai relay rimasti indietro</string>
+    <string name="event_sync_destination_later">Il resto dopo</string>
+    <string name="event_sync_destination_missed">Non risponde</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d relay ha smesso di inviare prima della fine.</item>
+        <item quantity="other">%1$d relay hanno smesso di inviare prima della fine.</item>
+    </plurals>
 </resources>

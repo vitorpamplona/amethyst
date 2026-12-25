@@ -11574,4 +11574,16 @@
         <item quantity="one">%1$d opdracht</item>
         <item quantity="other">%1$d opdrachten</item>
     </plurals>
+    <string name="event_sync_incomplete_title">Synchronisatie onvolledig</string>
+    <string name="event_sync_stopped_title">Synchronisatie gestopt</string>
+    <string name="event_sync_missed_relay">%1$s reageert niet meer en mist nog berichten.</string>
+    <string name="event_sync_resume_body">Hervat om verder te gaan waar het gestopt is.</string>
+    <string name="event_sync_start_over">Opnieuw beginnen</string>
+    <string name="event_sync_catching_up">Terug naar de relays die achterbleven</string>
+    <string name="event_sync_destination_later">De rest later</string>
+    <string name="event_sync_destination_missed">Reageert niet</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d relay stopte met verzenden voor het einde.</item>
+        <item quantity="other">%1$d relays stopten met verzenden voor het einde.</item>
+    </plurals>
 </resources>

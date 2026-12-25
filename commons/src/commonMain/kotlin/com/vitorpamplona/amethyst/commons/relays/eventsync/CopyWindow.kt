@@ -40,6 +40,10 @@ import kotlin.time.TimeSource
  * A target settles an event by answering it, or when the client gave the event up there, or when
  * the target went silent for [silenceMs] with events outstanding. A silent target gets no more
  * events, so that it cannot hold the others back, until it answers something again.
+ *
+ * Neither can a slow one: a target that keeps the window full while another has nothing to do is
+ * set aside after [lagMs] ([Listener.onTargetOut]). What it was already sent stays its own to answer,
+ * outside the window; the copy sends it the rest later, by itself.
  */
 internal class CopyWindow(
     private val silenceMs: Long,
@@ -48,7 +52,30 @@ internal class CopyWindow(
     private val listener: Listener,
     private val maxEvents: Int = MAX_EVENTS,
     private val maxBytes: Long = MAX_BYTES,
+    /** How long a target may keep the others waiting, over the copy. */
+    private val lagMs: Long = LAG_MS,
 ) {
+    /** Why a target gets no more events. */
+    enum class Out {
+        /** It answered nothing for [silenceMs], or can't be reached. */
+        SILENT,
+
+        /** It answers, much slower than the others. */
+        BEHIND,
+    }
+
+    /** How the wait for a target's answer to an event ended. */
+    enum class End {
+        /** With a verdict: taken, already there, or refused. */
+        ANSWERED,
+
+        /** The target kept putting it off with a rate limit until the client stopped trying. */
+        PUT_OFF,
+
+        /** Without a word about it. */
+        LOST,
+    }
+
     interface Listener {
         /** Once per pair, the first time [id] is known to have reached [target]'s socket. */
         fun onSent(
@@ -66,6 +93,12 @@ internal class CopyWindow(
 
         /** No target of [id] will change anything any more. */
         fun onSettled(id: HexKey)
+
+        /** [target] gets no more events. Its pending ones still settle, after this call. */
+        fun onTargetOut(
+            target: NormalizedRelayUrl,
+            why: Out,
+        ) {}
     }
 
     private class Delivery(
@@ -73,8 +106,11 @@ internal class CopyWindow(
     ) {
         var sent = false
 
-        /** Refused, but the client will send it again: after an AUTH, or a rate limit's back-off. */
+        /** Refused until an AUTH the client may still get accepted: the verdict if it never is. */
         var refusedForNow = false
+
+        /** Its last word was a rate limit. */
+        var putOff = false
 
         /** When this delivery was first seen missing from the client's outbox, still without an answer. */
         var notOwedSince: TimeSource.Monotonic.ValueTimeMark? = null
@@ -84,7 +120,11 @@ internal class CopyWindow(
         val source: NormalizedRelayUrl,
         val bytes: Long,
         val pending: ArrayList<Delivery>,
+        val onEnd: ((target: NormalizedRelayUrl, end: End) -> Unit)?,
     ) {
+        /** Takes up room: false once only targets that were set aside still owe it an answer. */
+        var counted = true
+
         /**
          * What keeps the event in the window: its pending deliveries, and the listener calls still
          * running for it. So [drain] returns only after the listener heard of everything.
@@ -99,13 +139,25 @@ internal class CopyWindow(
         /** Extra silence the relay asked for with a `rate-limited:` back-off. */
         var backOffMs = 0L
         var silent = false
+
+        /** Set aside for being slow, until the end of the copy. */
+        var aside = false
+
+        /** How long it kept others waiting. */
+        var heldMs = 0L
+
+        /** Events the client gave up on, one after the other, without an answer in between. */
+        var lostInARow = 0
     }
 
     // Guards every field below. Never held while calling [listener] or [owedTo].
     private val lock = PlatformLock()
     private val entries = HashMap<HexKey, Entry>()
     private val targets = HashMap<NormalizedRelayUrl, Target>()
+    private var room = 0
     private var bytes = 0L
+    private var asideCount = 0
+    private var firstAdmit: TimeSource.Monotonic.ValueTimeMark? = null
 
     // One source at a time waits for room, in arrival order.
     private val admission = Mutex()
@@ -114,18 +166,24 @@ internal class CopyWindow(
     /**
      * Waits until [event] fits and takes its place, for the relays of [to] that still answer.
      * Returns those: the event must then be published to them, or not at all when there are none.
+     *
+     * [onEnd] is called once for each of the relays returned, and tells how the event ended there. An event that is still waiting for another walk's targets waits for them too.
      */
     suspend fun admit(
         event: Event,
         source: NormalizedRelayUrl,
         to: Set<NormalizedRelayUrl>,
+        onEnd: ((target: NormalizedRelayUrl, end: End) -> Unit)? = null,
     ): Set<NormalizedRelayUrl> {
         val size = approximateSize(event)
         return admission.withLock {
-            var admitted = tryAdmit(event.id, size, source, to)
+            var admitted = tryAdmit(event.id, size, source, to, onEnd)
             while (admitted == null) {
+                val holding = targetsHoldingOthersBack()
+                val since = TimeSource.Monotonic.markNow()
                 awaitChange()
-                admitted = tryAdmit(event.id, size, source, to)
+                setAside(holding, since.elapsedNow().inWholeMilliseconds)
+                admitted = tryAdmit(event.id, size, source, to, onEnd)
             }
             admitted
         }
@@ -137,13 +195,17 @@ internal class CopyWindow(
         size: Long,
         source: NormalizedRelayUrl,
         to: Set<NormalizedRelayUrl>,
+        onEnd: ((target: NormalizedRelayUrl, end: End) -> Unit)?,
     ): Set<NormalizedRelayUrl>? =
         lock.withLock {
-            val answering = to.filterTo(mutableSetOf()) { targets[it]?.silent != true }
+            val answering = to.filterTo(mutableSetOf()) { targets[it]?.let { t -> t.silent || t.aside } != true }
             if (answering.isEmpty()) return@withLock answering
             // An event larger than the whole window goes alone.
-            if (entries.isNotEmpty() && (entries.size >= maxEvents || bytes + size > maxBytes)) return@withLock null
-            entries[id] = Entry(source, size, answering.mapTo(ArrayList(answering.size)) { Delivery(it) })
+            if (room > 0 && (room >= maxEvents || bytes + size > maxBytes)) return@withLock null
+            if (id in entries) return@withLock null
+            if (firstAdmit == null) firstAdmit = TimeSource.Monotonic.markNow()
+            entries[id] = Entry(source, size, answering.mapTo(ArrayList(answering.size)) { Delivery(it) }, onEnd)
+            room++
             bytes += size
             answering.forEach {
                 val target = targets.getOrPut(it) { Target() }
@@ -176,16 +238,23 @@ internal class CopyWindow(
         settle(id, target, outcome)
     }
 
-    /** [target] refused [id] for now and the client will send it again, after [backOffMs] when the relay said so. */
+    /**
+     * [target] refused [id] for now and the client will send it again, after [backOffMs] when the relay
+     * said so. If that never works out, a refusal is its verdict, unless it was only [throttled].
+     */
     fun refusedForNow(
         id: HexKey,
         target: NormalizedRelayUrl,
         backOffMs: Long,
+        throttled: Boolean = false,
     ) {
         sent(id, target)
         lock.withLock {
             targets[target]?.heard(backOffMs.coerceIn(0, MAX_BACK_OFF_MS))
-            entries[id]?.deliveryTo(target)?.refusedForNow = true
+            entries[id]?.deliveryTo(target)?.let {
+                it.refusedForNow = !throttled
+                it.putOff = throttled
+            }
         }
     }
 
@@ -193,7 +262,19 @@ internal class CopyWindow(
     fun gaveUp(
         id: HexKey,
         target: NormalizedRelayUrl,
-    ) = settle(id, target, null)
+    ) {
+        val unreachable =
+            lock.withLock {
+                val state = targets[target]
+                val pending = entries[id]?.deliveryTo(target)
+                if (state == null || pending == null || state.silent) return@withLock false
+                // One event may be too much for a relay. A run of them, or one that never even reached
+                // the socket, is a relay that is gone.
+                (++state.lostInARow >= LOST_IN_A_ROW || !pending.sent).also { if (it) state.silent = true }
+            }
+        if (unreachable) listener.onTargetOut(target, Out.SILENT)
+        settle(id, target, null)
+    }
 
     /** Waits until every event is settled. Ends on its own: a target that stops answering is given up. */
     suspend fun drain() {
@@ -208,17 +289,56 @@ internal class CopyWindow(
         }
     }
 
+    /**
+     * The targets most of the full window waits for, while another target of the copy has next to
+     * nothing left to answer.
+     */
+    private fun targetsHoldingOthersBack(): List<Target> =
+        lock.withLock {
+            val going = targets.values.filter { !it.silent && !it.aside }
+            if (going.none { it.outstanding * 4 < room }) return@withLock emptyList()
+            going.filter { it.outstanding * 2 > room }
+        }
+
+    /** Books [ms] of waiting to [holding], and sets aside the ones that have cost too much of it. */
+    private fun setAside(
+        holding: List<Target>,
+        ms: Long,
+    ) {
+        if (holding.isEmpty()) return
+        val out = ArrayList<NormalizedRelayUrl>()
+        lock.withLock {
+            val soFar = firstAdmit?.elapsedNow()?.inWholeMilliseconds ?: 0
+            holding.forEach { target ->
+                target.heldMs += ms
+                if (target.aside || target.silent || asideCount >= MAX_ASIDE) return@forEach
+                if (target.heldMs < lagMs || target.heldMs * 2 < soFar) return@forEach
+                target.aside = true
+                asideCount++
+                targets.forEach { (url, t) -> if (t === target) out.add(url) }
+            }
+            if (out.isNotEmpty()) entries.values.forEach { it.freeRoomIfAside() }
+        }
+        out.forEach {
+            Log.d(TAG) { "${it.url} is much slower than the others: the rest goes to it later" }
+            listener.onTargetOut(it, Out.BEHIND)
+        }
+    }
+
     private fun giveUpSilentTargets() {
         val lost = ArrayList<Pair<HexKey, NormalizedRelayUrl>>()
+        val out = ArrayList<NormalizedRelayUrl>()
         lock.withLock {
             targets.forEach { (url, target) ->
                 if (target.outstanding == 0 || target.lastSign.elapsedNow().inWholeMilliseconds < silenceMs + target.backOffMs) return@forEach
                 Log.w(TAG) { "${url.url} answered nothing for ${silenceMs}ms with ${target.outstanding} events outstanding: sending it no more" }
                 target.silent = true
+                out.add(url)
                 entries.forEach { (id, entry) -> if (entry.deliveryTo(url) != null) lost.add(id to url) }
             }
         }
-        lost.forEach { (id, target) -> gaveUp(id, target) }
+        out.forEach { listener.onTargetOut(it, Out.SILENT) }
+        lost.forEach { (id, target) -> settle(id, target, null) }
     }
 
     /**
@@ -228,6 +348,7 @@ internal class CopyWindow(
      */
     private fun giveUpWhatTheClientForgot() {
         val lost = ArrayList<Pair<HexKey, NormalizedRelayUrl>>()
+        val refused = HashSet<NormalizedRelayUrl>()
         lock.withLock { entries.keys.toList() }.forEach { id ->
             val owed = owedTo(id).orEmpty()
             lock.withLock {
@@ -238,12 +359,16 @@ internal class CopyWindow(
                     }
                     val since = delivery.notOwedSince ?: TimeSource.Monotonic.markNow().also { delivery.notOwedSince = it }
                     if (since.elapsedNow().inWholeMilliseconds < SETTLE_MS) return@forEach
-                    if (!delivery.sent) targets[delivery.target]?.silent = true
+                    if (!delivery.sent) refused.add(delivery.target)
                     lost.add(id to delivery.target)
                 }
             }
         }
-        lost.forEach { (id, target) -> gaveUp(id, target) }
+        refused.forEach { target ->
+            val first = lock.withLock { targets[target]?.let { t -> !t.silent.also { t.silent = true } } == true }
+            if (first) listener.onTargetOut(target, Out.SILENT)
+        }
+        lost.forEach { (id, target) -> settle(id, target, null) }
     }
 
     /** Ends the pair, once: a pair already settled is left alone. A null [outcome] is no answer. */
@@ -254,6 +379,7 @@ internal class CopyWindow(
     ) {
         var firstSent = false
         var verdict = outcome
+        var end = End.ANSWERED
         // The delivery's own hold is released below, after the listener calls.
         val entry =
             lock.withLock {
@@ -261,13 +387,17 @@ internal class CopyWindow(
                 val delivery = entry.deliveryTo(target) ?: return
                 // An answer can get here before the socket's writer reports the send.
                 if (outcome != null) firstSent = delivery.markSent()
-                if (verdict == null && delivery.refusedForNow) verdict = CopyOutcome.REFUSED
+                if (verdict == null) {
+                    if (delivery.refusedForNow) verdict = CopyOutcome.REFUSED else end = if (delivery.putOff) End.PUT_OFF else End.LOST
+                }
                 entry.pending.remove(delivery)
                 targets[target]?.let { it.outstanding-- }
+                entry.freeRoomIfAside()
                 entry
             }
         if (firstSent) listener.onSent(id, target)
         verdict?.let { listener.onAnswer(id, target, it, entry.source) }
+        entry.onEnd?.invoke(target, end)
         release(id, entry)
     }
 
@@ -276,17 +406,30 @@ internal class CopyWindow(
         id: HexKey,
         entry: Entry,
     ) {
-        val last =
-            lock.withLock {
-                if (--entry.holds > 0) return@withLock false
-                entries.remove(id)
-                bytes -= entry.bytes
-                true
-            }
-        if (last) {
-            listener.onSettled(id)
+        if (lock.withLock { --entry.holds > 0 }) return
+        // Before the event leaves: it may come back in, for another walk's targets.
+        listener.onSettled(id)
+        lock.withLock {
+            entries.remove(id)
+            entry.freeRoom()
+        }
+        roomFreed.trySend(Unit)
+    }
+
+    // Under [lock].
+    private fun Entry.freeRoomIfAside() {
+        if (pending.isNotEmpty() && pending.all { targets[it.target]?.aside == true }) {
+            freeRoom()
             roomFreed.trySend(Unit)
         }
+    }
+
+    // Under [lock].
+    private fun Entry.freeRoom() {
+        if (!counted) return
+        counted = false
+        room--
+        this@CopyWindow.bytes -= bytes
     }
 
     // Under [lock].
@@ -299,6 +442,7 @@ internal class CopyWindow(
     private fun Target.heard(backOff: Long = 0) {
         lastSign = TimeSource.Monotonic.markNow()
         backOffMs = backOff
+        lostInARow = 0
         silent = false
     }
 
@@ -313,6 +457,15 @@ internal class CopyWindow(
          * socket queues its own serialized copy, so this also stays well inside OkHttp's 16 MiB.
          */
         const val MAX_BYTES = 4L * 1024 * 1024
+
+        /** How long a target may keep the others waiting before it is set aside. */
+        const val LAG_MS = 10_000L
+
+        /** Each target set aside keeps up to a window of its own in memory; past this many, the copy waits. */
+        const val MAX_ASIDE = 3
+
+        /** Events a relay may lose in a row before it counts as gone. */
+        const val LOST_IN_A_ROW = 10
 
         /** How often a full window looks for targets that will not answer. */
         const val TEND_MS = 100L

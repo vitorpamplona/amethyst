@@ -12530,4 +12530,18 @@
         <item quantity="many">%1$d poleceń</item>
         <item quantity="other">%1$d polecenia</item>
     </plurals>
+    <string name="event_sync_incomplete_title">Synchronizacja niepełna</string>
+    <string name="event_sync_stopped_title">Synchronizacja zatrzymana</string>
+    <string name="event_sync_missed_relay">%1$s przestał odpowiadać i nadal brakuje mu wydarzeń.</string>
+    <string name="event_sync_resume_body">Wznów, aby kontynuować od miejsca przerwania.</string>
+    <string name="event_sync_start_over">Zacznij od nowa</string>
+    <string name="event_sync_catching_up">Powrót do transmiterów, które nie nadążały</string>
+    <string name="event_sync_destination_later">Reszta później</string>
+    <string name="event_sync_destination_missed">Nie odpowiada</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d transmiter przestał wysyłać przed końcem.</item>
+        <item quantity="few">%1$d transmitery przestały wysyłać przed końcem.</item>
+        <item quantity="many">%1$d transmiterów przestało wysyłać przed końcem.</item>
+        <item quantity="other">%1$d transmitera przestało wysyłać przed końcem.</item>
+    </plurals>
 </resources>

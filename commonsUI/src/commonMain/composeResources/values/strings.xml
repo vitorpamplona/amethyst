@@ -3839,6 +3839,18 @@
         <item quantity="one">Completed in %1$d second.</item>
         <item quantity="other">Completed in %1$d seconds.</item>
     </plurals>
+    <string name="event_sync_incomplete_title">Sync incomplete</string>
+    <string name="event_sync_stopped_title">Sync stopped</string>
+    <string name="event_sync_missed_relay">%1$s stopped answering and is still missing events.</string>
+    <string name="event_sync_resume_body">Resume to continue from where it left off.</string>
+    <string name="event_sync_start_over">Start over</string>
+    <string name="event_sync_catching_up">Going back to the relays that fell behind</string>
+    <string name="event_sync_destination_later">The rest later</string>
+    <string name="event_sync_destination_missed">Not answering</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d relay stopped sending before the end.</item>
+        <item quantity="other">%1$d relays stopped sending before the end.</item>
+    </plurals>
     <string name="event_sync_error_title">Sync error</string>
     <string name="event_sync_sending_to">Sending To</string>
     <string name="event_sync_outbox_relays">Outbox</string>

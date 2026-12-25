@@ -4358,4 +4358,16 @@
         <item quantity="one">%1$d فرمان</item>
         <item quantity="other">%1$d فرمان</item>
     </plurals>
+    <string name="event_sync_incomplete_title">همگام‌سازی ناقص است</string>
+    <string name="event_sync_stopped_title">همگام‌سازی متوقف شد</string>
+    <string name="event_sync_missed_relay">%1$s دیگر پاسخ نمی‌دهد و هنوز برخی رویدادها را ندارد.</string>
+    <string name="event_sync_resume_body">برای ادامه از همان جایی که متوقف شد، ادامه را بزنید.</string>
+    <string name="event_sync_start_over">شروع دوباره</string>
+    <string name="event_sync_catching_up">بازگشت به relay هایی که عقب ماندند</string>
+    <string name="event_sync_destination_later">بقیه بعداً</string>
+    <string name="event_sync_destination_missed">پاسخ نمی‌دهد</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d relay پیش از پایان، ارسال را متوقف کرد.</item>
+        <item quantity="other">%1$d relay پیش از پایان، ارسال را متوقف کردند.</item>
+    </plurals>
 </resources>

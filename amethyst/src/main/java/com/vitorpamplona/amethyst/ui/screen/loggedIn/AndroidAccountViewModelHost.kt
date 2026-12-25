@@ -29,6 +29,7 @@ import com.vitorpamplona.amethyst.commons.account.AccountInfo
 import com.vitorpamplona.amethyst.commons.audio.AnonymizedResult
 import com.vitorpamplona.amethyst.commons.audio.VoicePreset
 import com.vitorpamplona.amethyst.commons.model.location.DeviceLocation
+import com.vitorpamplona.amethyst.commons.relays.eventsync.FileCopyCheckpoints
 import com.vitorpamplona.amethyst.commons.relays.health.RelayHealthStore
 import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPostStore
 import com.vitorpamplona.amethyst.commons.service.ai.WritingAssistant
@@ -81,6 +82,8 @@ class AndroidAccountViewModelHost(
     override val relayStats: RelayStats get() = modules.relayStats
 
     override val relayHealth: RelayHealthStore get() = modules.relayLatencyMonitor.store
+
+    override fun relaySyncCheckpoints(pubKey: HexKey) = FileCopyCheckpoints.ofAccount(modules.appContext.filesDir.toOkioPath(), pubKey)
 
     override val websocketBuilder: WebsocketBuilder get() = modules.websocketBuilder
 

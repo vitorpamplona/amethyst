@@ -12735,4 +12735,16 @@
         <item quantity="one">%1$d Befehl</item>
         <item quantity="other">%1$d Befehle</item>
     </plurals>
+    <string name="event_sync_incomplete_title">Synchronisierung unvollständig</string>
+    <string name="event_sync_stopped_title">Synchronisierung angehalten</string>
+    <string name="event_sync_missed_relay">%1$s antwortet nicht mehr, dort fehlen noch Ereignisse.</string>
+    <string name="event_sync_resume_body">Setze fort, um dort weiterzumachen, wo sie aufgehört hat.</string>
+    <string name="event_sync_start_over">Neu beginnen</string>
+    <string name="event_sync_catching_up">Zurück zu den Relays, die nicht mitgekommen sind</string>
+    <string name="event_sync_destination_later">Rest später</string>
+    <string name="event_sync_destination_missed">Antwortet nicht</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d Relay hat vor dem Ende aufgehört zu senden.</item>
+        <item quantity="other">%1$d Relays haben vor dem Ende aufgehört zu senden.</item>
+    </plurals>
 </resources>

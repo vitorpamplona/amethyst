@@ -4358,4 +4358,16 @@
         <item quantity="one">%1$d komut</item>
         <item quantity="other">%1$d komut</item>
     </plurals>
+    <string name="event_sync_incomplete_title">Senkronizasyon eksik</string>
+    <string name="event_sync_stopped_title">Senkronizasyon durdu</string>
+    <string name="event_sync_missed_relay">%1$s yanıt vermeyi bıraktı ve hâlâ eksik etkinlikleri var.</string>
+    <string name="event_sync_resume_body">Kaldığı yerden sürdürmek için devam et.</string>
+    <string name="event_sync_start_over">Baştan başla</string>
+    <string name="event_sync_catching_up">Geride kalan relay'lere dönülüyor</string>
+    <string name="event_sync_destination_later">Kalanı sonra</string>
+    <string name="event_sync_destination_missed">Yanıt vermiyor</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d relay bitmeden göndermeyi bıraktı.</item>
+        <item quantity="other">%1$d relay bitmeden göndermeyi bıraktı.</item>
+    </plurals>
 </resources>

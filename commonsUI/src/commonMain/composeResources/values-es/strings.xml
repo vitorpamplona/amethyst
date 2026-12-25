@@ -11798,4 +11798,16 @@
         <item quantity="one">%1$d comando</item>
         <item quantity="other">%1$d comandos</item>
     </plurals>
+    <string name="event_sync_incomplete_title">Sincronización incompleta</string>
+    <string name="event_sync_stopped_title">Sincronización detenida</string>
+    <string name="event_sync_missed_relay">%1$s dejó de responder y todavía le faltan eventos.</string>
+    <string name="event_sync_resume_body">Reanuda para continuar desde donde se quedó.</string>
+    <string name="event_sync_start_over">Empezar de nuevo</string>
+    <string name="event_sync_catching_up">Volviendo a los relés que se quedaron atrás</string>
+    <string name="event_sync_destination_later">El resto después</string>
+    <string name="event_sync_destination_missed">No responde</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d relé dejó de enviar antes del final.</item>
+        <item quantity="other">%1$d relés dejaron de enviar antes del final.</item>
+    </plurals>
 </resources>

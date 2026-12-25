@@ -11580,4 +11580,16 @@
         <item quantity="one">%1$d commande</item>
         <item quantity="other">%1$d commandes</item>
     </plurals>
+    <string name="event_sync_incomplete_title">Synchronisation incomplète</string>
+    <string name="event_sync_stopped_title">Synchronisation arrêtée</string>
+    <string name="event_sync_missed_relay">%1$s ne répond plus et il lui manque encore des événements.</string>
+    <string name="event_sync_resume_body">Reprenez pour continuer là où elle s'est arrêtée.</string>
+    <string name="event_sync_start_over">Recommencer</string>
+    <string name="event_sync_catching_up">Retour aux relais qui ont pris du retard</string>
+    <string name="event_sync_destination_later">Le reste plus tard</string>
+    <string name="event_sync_destination_missed">Ne répond pas</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d relais a cessé d'envoyer avant la fin.</item>
+        <item quantity="other">%1$d relais ont cessé d'envoyer avant la fin.</item>
+    </plurals>
 </resources>

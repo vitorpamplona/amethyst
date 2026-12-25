@@ -13738,4 +13738,18 @@
         <item quantity="many">%1$d příkazu</item>
         <item quantity="other">%1$d příkazů</item>
     </plurals>
+    <string name="event_sync_incomplete_title">Synchronizace neúplná</string>
+    <string name="event_sync_stopped_title">Synchronizace zastavena</string>
+    <string name="event_sync_missed_relay">%1$s přestalo odpovídat a stále mu chybí události.</string>
+    <string name="event_sync_resume_body">Pokračujte tam, kde synchronizace skončila.</string>
+    <string name="event_sync_start_over">Začít znovu</string>
+    <string name="event_sync_catching_up">Návrat k relé, která nestíhala</string>
+    <string name="event_sync_destination_later">Zbytek později</string>
+    <string name="event_sync_destination_missed">Neodpovídá</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d relé přestalo odesílat před koncem.</item>
+        <item quantity="few">%1$d relé přestala odesílat před koncem.</item>
+        <item quantity="many">%1$d relé přestalo odesílat před koncem.</item>
+        <item quantity="other">%1$d relé přestalo odesílat před koncem.</item>
+    </plurals>
 </resources>

@@ -1,0 +1,53 @@
+# Relay Sync: resume, name what is missing, don't wait for the slowest
+
+Relay Sync reads every relay the app knows and sends the user's events to their outbox, inbox and DM
+relays. It can run for an hour on a phone. Three things went wrong after it stopped running out of
+memory:
+
+- closing the app, or Cancel, threw away everything it had read;
+- a destination that stopped answering was dropped without a word, and the screen said "Sync complete";
+- every destination got events at the pace of the slowest one.
+
+All three need the same knowledge: how far each source was read for each destination.
+
+## Lanes
+
+`CopyProgress` keeps one position per lane: a walk (what the user wrote, or what tags them), a source
+and a destination. The position is a `created_at`: the destination has answered for everything the
+source served above it. It only moves at page ends, past pages whose every event was answered, so a
+position is always safe to start from; the cost of an interruption is the pages in flight.
+
+An event several sources serve is sent once and belongs to the lane of the first source. Another
+source may move past it, because the first does not until it was answered. The reverse is the trap: on
+a resumed copy, a source that is *through* with a destination may serve an event first that a second
+source still owes it. `EventCopier.passedOver` keeps those, so the second source sends it.
+`EventCopierResumeTest.anEventIsStillSentWhenTheFirstToServeItIsThroughWithTheTarget` covers it, and
+`nothingIsLostWhateverStopsWhen` runs random overlaps and stops.
+
+## Passes
+
+`EventCopier.copy` reads for every destination first. `CopyWindow` takes a destination out of a pass
+when it is silent (30 s without an answer) or when it kept the others waiting for 10 s, at least half
+of the time. Later passes read the sources again for the ones left out, each from its own position.
+A slow one always gets another pass; a silent one, or a source that broke off, gets one. What is still
+missing then comes back in `CopyResult.missedTargets` and `unfinishedSources`.
+
+A source that never answered at all does not make a sync incomplete: with hundreds of known relays,
+some are always gone.
+
+## Checkpoint
+
+`EventSync` writes the spec and the positions to `relay_sync/<pubkey>.json` every 10 s and when it
+stops, and deletes the file when nothing is missing. Resume takes the sources from the file and the
+destinations from the account's current lists; one that takes more kinds of events than before starts
+from the top. Removing the account removes the file.
+
+## Android
+
+`RelaySyncForegroundService` (`dataSync`) keeps it running in the background. Android 15 allows six
+hours a day; when that runs out, the sync is cancelled and can be resumed.
+
+## Not done
+
+NIP-77 for Relay Sync is still off by default (`EventSync.useNegentropy`). Lanes read over NIP-77 only
+move when the source is finished.

@@ -4263,4 +4263,16 @@
         <item quantity="one">amri %1$d</item>
         <item quantity="other">amri %1$d</item>
     </plurals>
+    <string name="event_sync_incomplete_title">Usawazishaji haujakamilika</string>
+    <string name="event_sync_stopped_title">Usawazishaji umesimama</string>
+    <string name="event_sync_missed_relay">%1$s imeacha kujibu na bado inakosa matukio.</string>
+    <string name="event_sync_resume_body">Endelea kutoka pale iliposimama.</string>
+    <string name="event_sync_start_over">Anza upya</string>
+    <string name="event_sync_catching_up">Inarudi kwa relay zilizobaki nyuma</string>
+    <string name="event_sync_destination_later">Zilizobaki baadaye</string>
+    <string name="event_sync_destination_missed">Haijibu</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">Relay %1$d iliacha kutuma kabla ya mwisho.</item>
+        <item quantity="other">Relay %1$d ziliacha kutuma kabla ya mwisho.</item>
+    </plurals>
 </resources>

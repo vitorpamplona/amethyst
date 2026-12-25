@@ -4871,4 +4871,20 @@
         <item quantity="many">%1$d أمرًا</item>
         <item quantity="other">%1$d أمر</item>
     </plurals>
+    <string name="event_sync_incomplete_title">المزامنة غير مكتملة</string>
+    <string name="event_sync_stopped_title">توقفت المزامنة</string>
+    <string name="event_sync_missed_relay">توقف %1$s عن الرد ولا تزال تنقصه أحداث.</string>
+    <string name="event_sync_resume_body">استأنف للمتابعة من حيث توقفت.</string>
+    <string name="event_sync_start_over">البدء من جديد</string>
+    <string name="event_sync_catching_up">العودة إلى المرحّلات التي تأخرت</string>
+    <string name="event_sync_destination_later">الباقي لاحقًا</string>
+    <string name="event_sync_destination_missed">لا يرد</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="zero">لم يتوقف أي مرحّل عن الإرسال قبل النهاية (%1$d).</item>
+        <item quantity="one">توقف مرحّل واحد (%1$d) عن الإرسال قبل النهاية.</item>
+        <item quantity="two">توقف مرحّلان (%1$d) عن الإرسال قبل النهاية.</item>
+        <item quantity="few">توقفت %1$d مرحّلات عن الإرسال قبل النهاية.</item>
+        <item quantity="many">توقف %1$d مرحّلًا عن الإرسال قبل النهاية.</item>
+        <item quantity="other">توقف %1$d مرحّل عن الإرسال قبل النهاية.</item>
+    </plurals>
 </resources>

@@ -635,7 +635,23 @@ class AccountToolServer(
             }
 
             is EventSync.SyncState.Done -> {
-                "Done in ${state.durationMs / 1000} s: ${state.totalEventsReceived} events found, ${state.totalEventsSent} sent, ${state.totalEventsAccepted} accepted."
+                val totals = "${state.totalEventsReceived} events found, ${state.totalEventsSent} sent, ${state.totalEventsAccepted} accepted."
+                val seconds = state.durationMs / 1000
+                when {
+                    state.isComplete -> {
+                        "Done in $seconds s: $totals"
+                    }
+
+                    state.interrupted -> {
+                        "Stopped after $seconds s, before the end: $totals The user can resume it on the Relay Sync screen."
+                    }
+
+                    else -> {
+                        val missed = state.missedTargets.joinToString { it.url }.ifEmpty { "none" }
+                        "Incomplete after $seconds s: $totals Relays that stopped answering and still miss events: $missed. " +
+                            "Relays that stopped sending before the end: ${state.unfinishedSources.size}. The user can resume it on the Relay Sync screen."
+                    }
+                }
             }
 
             is EventSync.SyncState.Error -> {
