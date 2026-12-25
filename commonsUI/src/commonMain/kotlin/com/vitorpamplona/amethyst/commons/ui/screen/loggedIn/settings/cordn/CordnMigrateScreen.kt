@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.cordn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -85,6 +86,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.FormCard
 import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
 import com.vitorpamplona.amethyst.commons.ui.components.FormSection
 import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
@@ -142,7 +144,7 @@ fun CordnMigrateScreen(
 
         val handedOff by runtime.handoff.handedOff.collectAsStateWithLifecycle()
 
-        FormScreenColumn(Modifier.padding(padding)) {
+        FormScreenColumn(Modifier.padding(padding).consumeWindowInsets(padding).imePaddingSafe()) {
             if (handedOff) {
                 HandedOff(runtime)
                 return@FormScreenColumn

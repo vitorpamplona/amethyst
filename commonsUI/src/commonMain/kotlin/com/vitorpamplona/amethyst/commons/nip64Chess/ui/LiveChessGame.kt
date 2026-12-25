@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -90,6 +91,7 @@ import com.vitorpamplona.amethyst.commons.resources.chess_resign_confirm_title
 import com.vitorpamplona.amethyst.commons.resources.new_chess_game
 import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
@@ -124,8 +126,9 @@ fun NewChessGameDialog(
             // One step under surfaceContainerHigh, the opponent field's own fill.
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         ) {
+            // Scrolls: with the keyboard up on a landscape phone the side tiles, field and buttons outgrow the dialog.
             Column(
-                modifier = Modifier.padding(20.dp),
+                modifier = Modifier.keyboardVerticalScroll(rememberScrollState()).padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 Text(

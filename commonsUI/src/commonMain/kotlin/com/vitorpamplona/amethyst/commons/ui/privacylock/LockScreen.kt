@@ -24,12 +24,18 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
@@ -69,6 +75,8 @@ import com.vitorpamplona.amethyst.commons.resources.privacy_lock_unlock
 import com.vitorpamplona.amethyst.commons.resources.privacy_lock_wallet_locked
 import com.vitorpamplona.amethyst.commons.resources.privacy_lock_wallet_locked_description
 import com.vitorpamplona.amethyst.commons.ui.components.FormSecretField
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.delay
@@ -102,7 +110,16 @@ internal fun LockScreen(
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(32.dp),
+            // It stands in for a whole screen, bars and all: clear of the system bars and the
+            // keyboard, and scrolling once a short window (a phone in landscape) can't fit it.
+            // fillMaxSize before the scroll keeps the window's height as its minimum, so it centers.
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))
+                    .imePaddingSafe()
+                    .keyboardVerticalScroll(rememberScrollState())
+                    .padding(32.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

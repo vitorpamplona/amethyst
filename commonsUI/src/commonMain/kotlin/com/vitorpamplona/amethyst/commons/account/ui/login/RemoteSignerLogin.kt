@@ -106,6 +106,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
 import com.vitorpamplona.amethyst.commons.ui.platform.NostrConnectApp
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.QrCodeDrawer
@@ -179,7 +180,8 @@ private fun NostrConnectDialog(loginViewModel: LoginViewModel) {
                 modifier = Modifier.padding(16.dp).widthIn(max = 400.dp),
             ) {
                 Column(
-                    modifier = Modifier.keyboardVerticalScroll(rememberScrollState()).padding(20.dp),
+                    // The relay field at the bottom stays above the keyboard, as in the zap dialog.
+                    modifier = Modifier.imePaddingSafe().keyboardVerticalScroll(rememberScrollState()).padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {

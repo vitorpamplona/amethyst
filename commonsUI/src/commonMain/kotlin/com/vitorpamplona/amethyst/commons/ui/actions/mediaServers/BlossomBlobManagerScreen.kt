@@ -1100,7 +1100,10 @@ private fun BlossomReportDialog(
         icon = { Icon(symbol = MaterialSymbols.Report, contentDescription = null) },
         title = { Text(stringRes(Res.string.blossom_report_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(FormFieldSpacing)) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
+                modifier = Modifier.keyboardVerticalScroll(rememberScrollState()),
+            ) {
                 // The picked type shows as the field's value; the arrow opens the list.
                 FormSpinnerField(
                     placeholder = type.code,

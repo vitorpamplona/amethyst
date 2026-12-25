@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -54,7 +55,9 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.bounty_label
 import com.vitorpamplona.amethyst.commons.resources.pledge_amount_in_sats
 import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.note.HeaderPill
 import com.vitorpamplona.amethyst.commons.ui.note.ZapSatsField
 import com.vitorpamplona.amethyst.commons.ui.note.buttons.CloseButton
@@ -201,7 +204,14 @@ fun AddBountyAmountDialog(
             color = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
             Column(
-                modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 20.dp).width(IntrinsicSize.Min),
+                // Insets before the scroll, as ZapCustomDialog does: a short landscape window with the
+                // keyboard up can't fit even this small dialog, so it scrolls instead of clipping.
+                modifier =
+                    Modifier
+                        .imePaddingSafe()
+                        .keyboardVerticalScroll(rememberScrollState())
+                        .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 20.dp)
+                        .width(IntrinsicSize.Min),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Row(

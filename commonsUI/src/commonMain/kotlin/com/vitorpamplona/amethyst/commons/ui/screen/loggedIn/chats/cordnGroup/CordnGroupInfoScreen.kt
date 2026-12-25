@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -131,6 +132,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
@@ -344,6 +346,11 @@ private fun CordnGroupInfo(
         Column(
             Modifier
                 .padding(padding)
+                // The add-member field sits low on this page: without the IME inset the scroll
+                // brings it into view under the keyboard. Consumed first so it unions with the
+                // nav-bar part of `padding` instead of stacking on it.
+                .consumeWindowInsets(padding)
+                .imePaddingSafe()
                 .fillMaxSize()
                 .keyboardVerticalScroll(rememberScrollState())
                 .padding(16.dp),

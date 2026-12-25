@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -80,6 +81,8 @@ import com.vitorpamplona.amethyst.commons.ui.components.FormCard
 import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
 import com.vitorpamplona.amethyst.commons.ui.components.FormSwitchRow
 import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 
@@ -110,6 +113,9 @@ fun QuietFollowsListPicker(
             },
             onKeepFollowing = viewModel::setKeepFollowing,
             onAddPrivately = viewModel::setAddPrivately,
+            // The new-list field sits low in the sheet: lift it over the keyboard, and scroll
+            // when the lifted sheet is taller than what the keyboard leaves of a small phone.
+            modifier = Modifier.imePaddingSafe().keyboardVerticalScroll(rememberScrollState()),
         )
     }
 }

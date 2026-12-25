@@ -128,6 +128,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberLongNotice
 import com.vitorpamplona.amethyst.commons.ui.components.rememberShortNotice
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
@@ -220,6 +221,10 @@ fun Nip46SignerScreen(
                     // Under the bottom bar, padded by its height at the end: a glass bar (iOS) shows
                     // the screen through it, and the last card still scrolls clear of it.
                     .padding(top = padding.calculateTopPadding())
+                    // The paste field sits low: end the viewport at the keyboard. The full IME
+                    // inset, not consumed against the bar, since the bar's height is already
+                    // padded inside the scroll.
+                    .imePaddingSafe()
                     .keyboardVerticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
                     .padding(top = 16.dp, bottom = 16.dp + padding.calculateBottomPadding()),

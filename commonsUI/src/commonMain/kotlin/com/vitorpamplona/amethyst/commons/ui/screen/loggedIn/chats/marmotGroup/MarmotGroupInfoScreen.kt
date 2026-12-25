@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -138,6 +139,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberLongNotice
 import com.vitorpamplona.amethyst.commons.ui.components.rememberShortNotice
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
@@ -873,7 +875,13 @@ private fun ChangeRetentionDialog(
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        text = { MarmotRetentionPicker(selected = choice, onSelect = { choice = it }, enabled = true) },
+        // Title, four choices and the footer outgrow a landscape phone; AlertDialog's text slot
+        // clips rather than scrolls.
+        text = {
+            Column(Modifier.keyboardVerticalScroll(rememberScrollState())) {
+                MarmotRetentionPicker(selected = choice, onSelect = { choice = it }, enabled = true)
+            }
+        },
         confirmButton = {
             TextButton(onClick = { onConfirm(choice.seconds?.toLong() ?: 0L) }) {
                 Text(stringRes(Res.string.save))

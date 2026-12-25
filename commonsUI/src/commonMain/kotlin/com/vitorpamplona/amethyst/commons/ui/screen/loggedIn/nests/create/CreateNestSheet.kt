@@ -93,6 +93,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.note.DateTimeStyle
 import com.vitorpamplona.amethyst.commons.ui.note.formatDateTime
 import com.vitorpamplona.amethyst.commons.ui.note.rememberIs24HourClock
@@ -147,6 +148,7 @@ fun CreateNestSheet(
             modifier =
                 Modifier
                     .fillMaxWidth()
+                    .imePaddingSafe()
                     .padding(horizontal = 20.dp, vertical = 8.dp)
                     .keyboardVerticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(24.dp),

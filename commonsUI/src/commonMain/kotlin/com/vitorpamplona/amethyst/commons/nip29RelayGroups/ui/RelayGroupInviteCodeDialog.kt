@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.nip29RelayGroups.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -34,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -45,6 +47,7 @@ import com.vitorpamplona.amethyst.commons.resources.relay_group_join_title
 import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
 import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 
 /**
@@ -69,7 +72,10 @@ fun RelayGroupInviteCodeDialog(
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(stringRes(Res.string.relay_group_join_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(FormFieldSpacing)) {
+            Column(
+                modifier = Modifier.keyboardVerticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
+            ) {
                 LabeledField(
                     label = Res.string.relay_group_join_code_label,
                     helper = stringRes(Res.string.relay_group_join_code_hint),

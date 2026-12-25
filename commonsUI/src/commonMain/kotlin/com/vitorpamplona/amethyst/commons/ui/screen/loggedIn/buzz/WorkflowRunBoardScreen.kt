@@ -169,6 +169,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.note.LoadUser
@@ -830,6 +831,7 @@ private fun NewRunSheet(
         Column(
             modifier =
                 Modifier
+                    .imePaddingSafe()
                     .padding(horizontal = 20.dp)
                     .keyboardVerticalScroll(rememberScrollState())
                     .padding(bottom = 32.dp),

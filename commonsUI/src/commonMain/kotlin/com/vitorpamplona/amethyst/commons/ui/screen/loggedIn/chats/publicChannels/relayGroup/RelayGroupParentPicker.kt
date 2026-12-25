@@ -84,6 +84,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.FormSection
 import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.RobohashFallbackAsyncImage
 import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.LocalDisplaySettings
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.relayGroup.datasource.RelayGroupCardWarmupSubscription
@@ -285,7 +286,9 @@ private fun ParentGroupPickerSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalSheetState(skipPartiallyExpanded = true),
     ) {
-        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
+        // The search field sits above the list: the sheet rides above the keyboard and the list
+        // shrinks into what is left. imePaddingSafe, not imePadding (see SafeImeInsets).
+        Column(Modifier.imePaddingSafe().padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
             Text(
                 text = stringRes(Res.string.relay_group_parent_pick_title),
                 style = MaterialTheme.typography.headlineSmall,

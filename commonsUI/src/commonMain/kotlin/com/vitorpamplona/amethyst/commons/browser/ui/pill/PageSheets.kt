@@ -150,7 +150,8 @@ internal fun PageCard(content: @Composable () -> Unit) {
         border = PillDefaults.hairline(),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(Modifier.padding(24.dp)) { content() }
+        // Scrolls: a prompt's field, block row and buttons outgrow a landscape phone with the keyboard up.
+        Column(Modifier.keyboardVerticalScroll(rememberScrollState()).padding(24.dp)) { content() }
     }
 }
 

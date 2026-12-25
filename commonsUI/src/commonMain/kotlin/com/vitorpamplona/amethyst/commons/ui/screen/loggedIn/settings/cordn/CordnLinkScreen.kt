@@ -24,6 +24,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -76,6 +77,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.FormSection
 import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.util.getText
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.SimpleQrCodeScanner
@@ -130,7 +132,7 @@ fun CordnLinkScreen(
     Scaffold(
         topBar = { TopBarWithBackButton(stringRes(Res.string.cordn_link_title), nav) },
     ) { insets ->
-        FormScreenColumn(Modifier.padding(insets)) {
+        FormScreenColumn(Modifier.padding(insets).consumeWindowInsets(insets).imePaddingSafe()) {
             // The field, its buttons and the scanner are one thing to do; the
             // verdict below is another. The section says where the screen asks
             // something of you, and its subtitle says why.

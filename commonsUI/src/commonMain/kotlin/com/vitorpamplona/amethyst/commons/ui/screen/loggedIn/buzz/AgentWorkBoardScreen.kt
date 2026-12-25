@@ -46,6 +46,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -127,8 +128,10 @@ import com.vitorpamplona.amethyst.commons.ui.components.FormCard
 import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
 import com.vitorpamplona.amethyst.commons.ui.components.FormSwitchRow
 import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.note.LoadUser
@@ -553,8 +556,17 @@ private fun NewTaskSheet(
     var task by remember { mutableStateOf("") }
     var requireApproval by remember { mutableStateOf(true) }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        // Insets before the scroll, so its viewport ends above the keyboard: on a short phone
+        // (landscape) the field and the button scroll instead of being cut off. imePaddingSafe,
+        // not imePadding (see SafeImeInsets).
         Column(
-            modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 32.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .imePaddingSafe()
+                    .keyboardVerticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Text(stringRes(Res.string.agent_work_new_task), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)

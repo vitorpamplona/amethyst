@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -76,6 +77,7 @@ import com.vitorpamplona.amethyst.commons.resources.select_list_to_filter
 import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.RobohashAsyncImage
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.FeedFilterSpinner
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.ShorterTopAppBar
@@ -234,7 +236,14 @@ fun ProfileAppRecommendationsScreen(
             AppRecommendationsTopBar(accountViewModel, nav)
         },
     ) { pad ->
-        Column(Modifier.padding(pad).fillMaxSize()) {
+        // The list ends above the keyboard while the search field has it, so its last apps stay reachable.
+        Column(
+            Modifier
+                .padding(pad)
+                .consumeWindowInsets(pad)
+                .imePaddingSafe()
+                .fillMaxSize(),
+        ) {
             // One quiet line says what the switches do; the search sits right under it.
             Column(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),

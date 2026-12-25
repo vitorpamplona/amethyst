@@ -399,7 +399,11 @@ private fun GeohashNicknameDialog(
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringRes(Res.string.cancel)) } },
         title = { Text(stringRes(Res.string.geohash_chat_nickname_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // Scrolls when a landscape phone's keyboard leaves the dialog less room than it needs.
+            Column(
+                modifier = Modifier.keyboardVerticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 FormTextField(
                     value = text,
                     onValueChange = { text = it },

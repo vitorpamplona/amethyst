@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.cordn
 
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
@@ -66,6 +67,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
 import com.vitorpamplona.amethyst.commons.ui.components.FormSecretField
 import com.vitorpamplona.amethyst.commons.ui.components.FormSection
 import com.vitorpamplona.amethyst.commons.ui.components.rememberFileBytesAccess
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.marmotDevices.Banner
@@ -192,7 +194,7 @@ fun CordnBackupScreen(
             return@Scaffold
         }
 
-        FormScreenColumn(Modifier.padding(padding)) {
+        FormScreenColumn(Modifier.padding(padding).consumeWindowInsets(padding).imePaddingSafe()) {
             Text(
                 text = stringRes(Res.string.cordn_backup_explainer),
                 style = MaterialTheme.typography.bodyMedium,

@@ -48,6 +48,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -113,8 +114,10 @@ import com.vitorpamplona.amethyst.commons.resources.job_board_task_hint
 import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
 import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
 import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.note.LoadUser
@@ -483,7 +486,19 @@ private fun NewTaskSheet(
 ) {
     var text by remember { mutableStateOf("") }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(FormFieldSpacing)) {
+        // Insets before the scroll, so its viewport ends above the keyboard: on a short phone
+        // (landscape) the field and the button scroll instead of being cut off. imePaddingSafe,
+        // not imePadding (see SafeImeInsets).
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .imePaddingSafe()
+                    .keyboardVerticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
+        ) {
             Text(stringRes(Res.string.job_board_ask_agent_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             // The prompt is the label; who sees the task and what the agent does with it is the
             // helper line under the field instead of a paragraph above it.

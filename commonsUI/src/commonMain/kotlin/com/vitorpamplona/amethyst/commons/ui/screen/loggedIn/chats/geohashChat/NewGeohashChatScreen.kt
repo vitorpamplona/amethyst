@@ -133,13 +133,16 @@ fun NewGeohashChatScreen(
         Column(
             Modifier
                 .fillMaxSize()
-                .padding(top = pad.calculateTopPadding(), bottom = pad.calculateBottomPadding())
-                .padding(horizontal = 16.dp)
-                // consume the scaffold insets so the trailing imePadding() only adds the part of
-                // the IME the nav-bar padding above doesn't already cover (union, not a sum).
+                // All of `pad`, sides too: in landscape the nav bar and cutout sit at the side.
+                .padding(pad)
+                // consume the scaffold insets so imePaddingSafe() only adds the part of the IME
+                // the nav-bar padding above doesn't already cover (union, not a sum). It goes
+                // before the scroll so the viewport ends at the keyboard and the scroll brings the
+                // focused geohash field above it, not into padding under it.
                 .consumeWindowInsets(pad)
+                .imePaddingSafe()
                 .keyboardVerticalScroll(rememberScrollState())
-                .imePaddingSafe(),
+                .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Box(Modifier.padding(top = 8.dp))

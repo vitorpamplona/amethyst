@@ -38,6 +38,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -143,7 +144,9 @@ import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardTabs
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.layouts.listItem.SlimListItem
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.AboutDisplay
@@ -344,6 +347,7 @@ private fun RelayManagementContent(
             Modifier
                 .padding(pad)
                 .consumeWindowInsets(pad)
+                .imePaddingSafe()
                 .fillMaxSize()
                 .keyboardTabs(selectedTab.coerceAtMost(tabs.size - 1), tabs.size) { selectedTab = it },
     ) {
@@ -1179,7 +1183,10 @@ internal fun UserSearchDialog(
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(title) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(FormFieldSpacing)) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
+                modifier = Modifier.keyboardVerticalScroll(rememberScrollState()),
+            ) {
                 val selected = selectedUser
                 if (selected != null) {
                     SelectedUserRow(selected, accountViewModel) {
@@ -1349,7 +1356,10 @@ private fun HexInputDialog(
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(title) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(FormFieldSpacing)) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
+                modifier = Modifier.keyboardVerticalScroll(rememberScrollState()),
+            ) {
                 LabeledField(label) {
                     FormTextField(
                         value = hexValue,

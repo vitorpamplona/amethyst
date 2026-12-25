@@ -135,74 +135,83 @@ fun BuzzNewDmScreen(
                     .padding(FormScreenPadding),
             verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
         ) {
-            // Workspace relay — a DM lives on exactly one Buzz relay (its tenant).
-            if (relays.isNotEmpty()) {
-                FormSection(title = Res.string.buzz_dm_workspace) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        relays.forEach { relay ->
-                            FilterChip(
-                                selected = relay == selectedRelay,
-                                onClick = { viewModel.selectRelay(relay) },
-                                label = { Text(relay.displayUrl(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            // The pickers, the field and the results scroll as one list above the pinned Start
+            // button, so on a short phone with the keyboard up the field and the button both stay
+            // reachable instead of the button being squeezed off the bottom. Search results —
+            // workspace members first — follow the field.
+            LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                item(key = NEW_DM_HEADER_KEY) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = FormFieldSpacing),
+                        verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
+                    ) {
+                        // Workspace relay — a DM lives on exactly one Buzz relay (its tenant).
+                        if (relays.isNotEmpty()) {
+                            FormSection(title = Res.string.buzz_dm_workspace) {
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    relays.forEach { relay ->
+                                        FilterChip(
+                                            selected = relay == selectedRelay,
+                                            onClick = { viewModel.selectRelay(relay) },
+                                            label = { Text(relay.displayUrl(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        // Recipients: the chips of who's in, then the search / paste field.
+                        FormSection(title = Res.string.buzz_dm_recipients) {
+                            if (participants.isNotEmpty()) {
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    participants.forEach { hex ->
+                                        ParticipantChip(hex, accountViewModel, nav) { viewModel.removeParticipant(hex) }
+                                    }
+                                }
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                FormTextField(
+                                    value = query,
+                                    onValueChange = {
+                                        viewModel.updateQuery(it)
+                                        inputError = null
+                                    },
+                                    placeholder = stringRes(Res.string.buzz_dm_add_hint),
+                                    leadingIcon = MaterialSymbols.Search,
+                                    isError = inputError != null,
+                                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
+                                    keyboardActions =
+                                        KeyboardActions(
+                                            // Enter accepts a pasted npub/hex directly — the escape hatch for someone
+                                            // not yet in the local cache, so they'd never surface in the search list.
+                                            onDone = {
+                                                if (query.isNotBlank()) {
+                                                    inputError = viewModel.addRawKey(query)
+                                                }
+                                            },
+                                        ),
+                                )
+                                inputError?.let {
+                                    Text(
+                                        text = problemText(it),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.error,
+                                        modifier = Modifier.padding(horizontal = 4.dp),
+                                    )
+                                }
+                            }
+                        }
+
+                        (status as? BuzzNewDmViewModel.Status.Error)?.let {
+                            Text(
+                                text = problemText(it.problem),
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.padding(horizontal = 4.dp),
                             )
                         }
                     }
                 }
-            }
-
-            // Recipients: the chips of who's in, then the search / paste field.
-            FormSection(title = Res.string.buzz_dm_recipients) {
-                if (participants.isNotEmpty()) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        participants.forEach { hex ->
-                            ParticipantChip(hex, accountViewModel, nav) { viewModel.removeParticipant(hex) }
-                        }
-                    }
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FormTextField(
-                        value = query,
-                        onValueChange = {
-                            viewModel.updateQuery(it)
-                            inputError = null
-                        },
-                        placeholder = stringRes(Res.string.buzz_dm_add_hint),
-                        leadingIcon = MaterialSymbols.Search,
-                        isError = inputError != null,
-                        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
-                        keyboardActions =
-                            KeyboardActions(
-                                // Enter accepts a pasted npub/hex directly — the escape hatch for someone
-                                // not yet in the local cache, so they'd never surface in the search list.
-                                onDone = {
-                                    if (query.isNotBlank()) {
-                                        inputError = viewModel.addRawKey(query)
-                                    }
-                                },
-                            ),
-                    )
-                    inputError?.let {
-                        Text(
-                            text = problemText(it),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.padding(horizontal = 4.dp),
-                        )
-                    }
-                }
-            }
-
-            (status as? BuzzNewDmViewModel.Status.Error)?.let {
-                Text(
-                    text = problemText(it.problem),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
-            }
-
-            // Search results — workspace members first — fill the space above the pinned Start button.
-            LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 items(suggestions, key = { it }) { hex ->
                     // Surface the same errors the Enter/paste path shows (e.g. the participant ceiling),
                     // instead of a tap that silently does nothing.
@@ -236,6 +245,9 @@ fun BuzzNewDmScreen(
         }
     }
 }
+
+/** The list key of the pickers-and-field item above the results (a result's key is a hex pubkey). */
+private const val NEW_DM_HEADER_KEY = "new-dm-header"
 
 /** One tappable search result — avatar + resolved name — that adds the user as a recipient. */
 @Composable

@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -142,7 +143,10 @@ fun ReportDialog(
             Column(
                 modifier =
                     Modifier
-                        .padding(top = pad.calculateTopPadding(), bottom = pad.calculateBottomPadding())
+                        .padding(pad)
+                        // Consumed, so the IME padding below adds only what the keyboard covers past
+                        // the navigation bar the Scaffold already padded for.
+                        .consumeWindowInsets(pad)
                         // Edge to edge on phones, so the window no longer shrinks for the keyboard:
                         // pad for it and scroll, or it covers the reason field and Post Report.
                         .imePaddingSafe()
