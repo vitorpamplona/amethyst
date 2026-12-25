@@ -53,17 +53,19 @@ class SessionFrame(
 /**
  * The frames a [RelaySession] or a [RelayWatch] keeps for the assistant, numbered as they come.
  * [cursor] is how far the assistant has read, so each read hands over only what is new. At most
- * [maxFrames] are kept: a relay that floods drops the oldest, and [droppedUnread] says how many
- * the assistant never saw.
+ * [maxFrames] are kept, holding at most [maxChars] of text together: a relay that floods drops the
+ * oldest, and [droppedUnread] says how many the assistant never saw.
  */
 class FrameLog(
     private val maxFrames: Int,
+    private val maxChars: Long = Long.MAX_VALUE,
 ) {
     // Frames arrive on socket threads while tools read them: one lock over the buffer, and
     // [latest] (the newest sequence number) for waiters, so neither side copies or rescans it.
     private val lock = KmpLock()
     private val buffer = ArrayDeque<SessionFrame>()
     private var nextSeq = 1L
+    private var chars = 0L
     private val latest = MutableStateFlow(0L)
 
     /** The sequence number of the last frame the assistant has been shown. */
@@ -78,7 +80,9 @@ class FrameLog(
             lock.withLock {
                 val frame = SessionFrame(nextSeq++, direction, text, TimeUtils.nowMillis())
                 buffer.addLast(frame)
-                if (buffer.size > maxFrames) buffer.removeFirst()
+                chars += text.length
+                // The newest frame always stays, whatever its size.
+                while (buffer.size > 1 && (buffer.size > maxFrames || chars > maxChars)) chars -= buffer.removeFirst().text.length
                 frame.seq
             }
         latest.update { maxOf(it, seq) }

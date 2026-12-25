@@ -121,9 +121,9 @@ class RelayWatchToolsTest {
 
             // The app subscribes on its own, as a feed would: not through any assistant tool.
             client.subscribe("feed1", mapOf(open to listOf(Filter(kinds = listOf(1), authors = listOf(author.pubKey))), gated to listOf(Filter(kinds = listOf(1)))))
-            val read = call(RelayToolServer.WATCH_READ, """{"wait_ms":5000}""")
-            // Let the EOSE land when the first read caught only the REQ.
-            val all = if (read.text.contains("EOSE")) read.text else read.text + call(RelayToolServer.WATCH_READ, """{"wait_ms":5000}""").text
+            // A read returns as soon as something is new: read until the EOSE lands.
+            var all = ""
+            repeat(10) { if (!all.contains("EOSE")) all += call(RelayToolServer.WATCH_READ, """{"wait_ms":3000}""").text }
 
             assertContains(all, "→ [\"REQ\",\"feed1\"")
             assertContains(all, "← [\"EVENT\",\"feed1\",{\"id\":\"${seeded[0].id}\"")
@@ -191,6 +191,56 @@ class RelayWatchToolsTest {
             val read = call(RelayToolServer.WATCH_READ, """{"wait_ms":600}""")
             assertTrue(System.currentTimeMillis() - started >= 500, "returned before waiting")
             assertContains(read.text, "(nothing new)")
+        }
+
+    @Test
+    fun aHugeReqIsCutWhenRecorded() =
+        runBlocking {
+            call(RelayToolServer.WATCH, """{"relay":"${open.url}"}""")
+            val authors = List(400) { i -> i.toString().padStart(64, '0') }
+            client.subscribe("big1", mapOf(open to listOf(Filter(kinds = listOf(1), authors = authors))))
+            val watch = sessions.watches[open]!!
+            watch.awaitFrame(0, 5_000)
+            val req = watch.log.frames().first { it.label == "REQ" }
+            assertTrue(req.text.length < RelayWatch.FRAME_CHARS + 100, "kept ${req.text.length} chars")
+            assertContains(req.text, "more characters)")
+        }
+
+    @Test
+    fun theFrameLogKeepsWithinItsTextBudget() {
+        val log = FrameLog(maxFrames = 100, maxChars = 1_000)
+        repeat(10) { log.append(SessionFrame.Direction.RECEIVED, "x".repeat(300)) }
+        val kept = log.frames()
+        assertTrue(kept.sumOf { it.text.length } <= 1_000)
+        assertTrue(kept.last().seq == 10L)
+        assertTrue(log.droppedUnread() > 0)
+        // One frame over the budget on its own still stays.
+        log.append(SessionFrame.Direction.RECEIVED, "y".repeat(5_000))
+        assertTrue(
+            log
+                .frames()
+                .single()
+                .text.length == 5_000,
+        )
+    }
+
+    @Test
+    fun aStopBeforeTheStartLeavesNoListener() {
+        val watch = RelayWatch(open, client, fullEvents = false)
+        watch.stop()
+        watch.start()
+        client.subscribe("late1", mapOf(open to listOf(Filter(kinds = listOf(1), limit = 1))))
+        Thread.sleep(500)
+        assertTrue(watch.log.frames().none { it.label == "REQ" }, watch.log.frames().joinToString { it.text })
+    }
+
+    @Test
+    fun diagnosticsDoNotAddAStatsEntry() =
+        runBlocking {
+            val unused = RelayUrlNormalizer.normalizeOrNull("wss://never.used.test")!!
+            val report = call(RelayToolServer.DIAGNOSE, """{"relay":"${unused.url}"}""").text
+            assertContains(report, "the app hasn't used it")
+            assertFalse(unused in stats.snapshot())
         }
 
     @Test

@@ -57,10 +57,19 @@ class RelayWatch(
     val fullEvents: Boolean,
     maxFrames: Int = MAX_FRAMES,
 ) {
-    val log = FrameLog(maxFrames)
+    /**
+     * The longest frame kept, cut when recorded: a home feed's REQ can carry hundreds of KB of
+     * author keys, and holding them whole would cost far more memory than a read ever shows.
+     */
+    val frameChars: Int = if (fullEvents) FULL_FRAME_CHARS else FRAME_CHARS
+
+    val log = FrameLog(maxFrames, MAX_CHARS)
 
     private val stopped = MutableStateFlow(false)
     val isStopped: Boolean get() = stopped.value
+
+    /** Orders [start] and [stop], so a stop that lands while starting can't leave the listener on the pool. */
+    private val lifecycle = KmpLock()
 
     val startedAtMillis: Long = TimeUtils.nowMillis()
 
@@ -89,9 +98,9 @@ class RelayWatch(
                 cmd: Command,
                 success: Boolean,
             ) {
-                if (relay.url != this@RelayWatch.relay) return
+                if (relay.url != this@RelayWatch.relay || stopped.value) return
                 count(sentByVerb, cmd.label())
-                val text = if (cmd is EventCmd && !fullEvents) eventSummary(cmd.label(), null, cmd.event, cmdStr.length) else cmdStr
+                val text = if (cmd is EventCmd && !fullEvents) eventSummary(cmd.label(), null, cmd.event, cmdStr.length) else clip(cmdStr, frameChars)
                 log.append(SessionFrame.Direction.SENT, if (success) text else "$text (not sent: the socket wasn't open)")
             }
 
@@ -100,9 +109,9 @@ class RelayWatch(
                 msgStr: String,
                 msg: Message,
             ) {
-                if (relay.url != this@RelayWatch.relay) return
+                if (relay.url != this@RelayWatch.relay || stopped.value) return
                 count(receivedByVerb, msg.label())
-                val text = if (msg is EventMessage && !fullEvents) eventSummary(msg.label(), msg.subId, msg.event, msgStr.length) else msgStr
+                val text = if (msg is EventMessage && !fullEvents) eventSummary(msg.label(), msg.subId, msg.event, msgStr.length) else clip(msgStr, frameChars)
                 log.append(SessionFrame.Direction.RECEIVED, text)
             }
 
@@ -125,18 +134,27 @@ class RelayWatch(
             }
         }
 
-    fun start() {
-        system("Watching the app's traffic with ${relay.url}" + if (client.connectedRelaysFlow().value.contains(relay)) " (connected now)" else " (not connected now)")
-        // relay_watch already said so: a first read waits for traffic instead of handing this line back.
-        log.markRead(log.lastSeq())
-        client.addConnectionListener(listener)
-    }
+    fun start() =
+        lifecycle.withLock {
+            if (stopped.value) return@withLock
+            system("Watching the app's traffic with ${relay.url}" + if (client.connectedRelaysFlow().value.contains(relay)) " (connected now)" else " (not connected now)")
+            // relay_watch already said so: a first read waits for traffic instead of handing this line back.
+            log.markRead(log.lastSeq())
+            client.addConnectionListener(listener)
+        }
 
-    fun stop() {
-        if (stopped.value) return
-        client.removeConnectionListener(listener)
-        system("Stopped watching")
-        stopped.value = true
+    fun stop() =
+        lifecycle.withLock {
+            if (stopped.value) return@withLock
+            stopped.value = true
+            client.removeConnectionListener(listener)
+            system("Stopped watching")
+        }
+
+    /** How long it has watched: `12 s`, `5 min`. */
+    fun duration(nowMillis: Long = TimeUtils.nowMillis()): String {
+        val seconds = ((nowMillis - startedAtMillis) / 1000).coerceAtLeast(0)
+        return if (seconds < 60) "$seconds s" else ageOf(startedAtMillis / 1000, nowMillis / 1000)
     }
 
     /** Waits up to [timeoutMs] for any frame after [after]; true when one came. */
@@ -166,6 +184,15 @@ class RelayWatch(
 
     companion object {
         const val MAX_FRAMES = 2_000
+
+        /** How long a kept frame can be: what a read shows of one. */
+        const val FRAME_CHARS = 4_000
+
+        /** With whole events: room for a long note or a contact list, still bounded. */
+        const val FULL_FRAME_CHARS = 16_000
+
+        /** All of one watch's frames together, about 8 MB of text at most. */
+        const val MAX_CHARS = 4_000_000L
 
         /** An EVENT frame without the event's content, tags and signature: what it is, and how big it was. */
         internal fun eventSummary(
@@ -248,7 +275,9 @@ internal object RelayDiagnostics {
                 },
             )
             append('\n')
-            if (stat != null) {
+            if (stat == null) {
+                append("This session: the app hasn't used it\n")
+            } else {
                 append("This session: ${plural(stat.connectionTentatives, "connection attempt")}, ${stat.connectionCompleted} got through; ")
                 append("about ${sizeOf(stat.sentBytes)} sent, ${sizeOf(stat.receivedBytes)} received; ")
                 append("${plural(stat.errorCounter, "error")}, ${plural(stat.spamCounter, "spam hit")}\n")
@@ -292,7 +321,7 @@ internal object RelayDiagnostics {
             if (watch == null) {
                 append("Not watched: relay_watch records every frame the app and this relay exchange from now on.")
             } else {
-                append("Watched for ${ageOf(watch.startedAtMillis / 1000, now)}: ${watch.tally()}. relay_watch_read shows the frames.")
+                append("Watched for ${watch.duration()}: ${watch.tally()}. relay_watch_read shows the frames.")
             }
         }
 

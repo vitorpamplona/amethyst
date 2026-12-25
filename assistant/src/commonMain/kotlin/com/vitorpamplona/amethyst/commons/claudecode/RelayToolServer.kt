@@ -414,14 +414,19 @@ class RelayToolServer(
 
     private fun diagnose(arguments: JsonObject): HostToolResult {
         val relay = relayArg(arguments) ?: return HostToolResult(RELAY_SHAPE, isError = true)
-        val stat = relayStatsOf()?.get(relay)
+        // A peek: RelayStats.get would make an entry for a relay the app never used.
+        val stat = relayStatsOf()?.snapshot()?.get(relay)
         return HostToolResult(clip(RelayDiagnostics.report(relay, account.client, stat, sessions.watches[relay]), OUTPUT_BUDGET))
     }
 
     private suspend fun watch(arguments: JsonObject): HostToolResult {
         val relay = relayArg(arguments) ?: return HostToolResult(RELAY_SHAPE, isError = true)
         val full = arguments.bool("full_events") == true
-        sessions.watches[relay]?.let { return HostToolResult("Already watching ${relay.url} (for ${ageOf(it.startedAtMillis / 1000)}). $WATCH_READ shows what came since.") }
+        sessions.watches[relay]?.let {
+            val mode = if (it.fullEvents) "with whole events" else "with events cut to id, kind and author"
+            val change = if (it.fullEvents != full) " To change that, $WATCH_STOP it and watch it again." else ""
+            return HostToolResult("Already watching ${relay.url} $mode, for ${it.duration()}. $WATCH_READ shows what came since.$change")
+        }
         val watch =
             sessions.watches.start(relay, account.client, full)
                 ?: return HostToolResult("${RelayWatches.MAX_WATCHES} relays are watched already: stop one with $WATCH_STOP first.\n${watchesText()}", isError = true)
@@ -467,10 +472,10 @@ class RelayToolServer(
     private fun watchesText(): String {
         val all = sessions.watches.all()
         if (all.isEmpty()) return "No relay is watched. $WATCH starts one."
-        return "Watched:\n" + all.joinToString("\n") { "- ${it.relay.url}, for ${ageOf(it.startedAtMillis / 1000)}, ${it.log.unread().size} unread" }
+        return "Watched:\n" + all.joinToString("\n") { "- ${it.relay.url}, for ${it.duration()}, ${it.log.unread().size} unread" }
     }
 
-    private fun watchHead(watch: RelayWatch): String = "${watch.relay.url}, watched for ${ageOf(watch.startedAtMillis / 1000)}: ${watch.tally()}."
+    private fun watchHead(watch: RelayWatch): String = "${watch.relay.url}, watched for ${watch.duration()}: ${watch.tally()}."
 
     /**
      * The unread frames of [watch], at most [max], marked read: → the app sent, ← the relay sent,
@@ -495,7 +500,8 @@ class RelayToolServer(
                     SessionFrame.Direction.RECEIVED -> "← "
                     SessionFrame.Direction.SYSTEM -> "• "
                 }
-            val line = "+" + secondsSince(watch.startedAtMillis, frame.atMillis) + " " + arrow + clip(frame.text, MAX_FRAME_CHARS)
+            // Frames were cut to the watch's frameChars when recorded.
+            val line = "+" + secondsSince(watch.startedAtMillis, frame.atMillis) + " " + arrow + frame.text
             if (text.length + line.length > OUTPUT_BUDGET && shown > 0) break
             text.append(line).append('\n')
             last = frame.seq
