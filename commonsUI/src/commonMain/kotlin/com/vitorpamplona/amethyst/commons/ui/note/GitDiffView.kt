@@ -82,6 +82,8 @@ import com.vitorpamplona.amethyst.commons.resources.git_diff_split
 import com.vitorpamplona.amethyst.commons.resources.git_diff_unified
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.layouts.LocalScreenLayout
+import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
+import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.isLight
 import com.vitorpamplona.quartz.nip34Git.patch.CharSpan
 import com.vitorpamplona.quartz.nip34Git.patch.GitDiffFile
@@ -93,8 +95,6 @@ import com.vitorpamplona.quartz.nip34Git.patch.ParsedPatch
 import dev.snipme.highlights.model.SyntaxLanguage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.jetbrains.compose.resources.pluralStringResource
-import org.jetbrains.compose.resources.stringResource
 
 internal val AddColor = Color(0xFF1F883D)
 internal val DeleteColor = Color(0xFFCF222E)
@@ -218,9 +218,9 @@ fun GitDiffHeader(
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) { GitDiffStatSummary(parsed) }
         if (wide) {
-            FilterChip(selected = !split, onClick = { onSplit(false) }, label = { Text(stringResource(Res.string.git_diff_unified)) })
+            FilterChip(selected = !split, onClick = { onSplit(false) }, label = { Text(stringRes(Res.string.git_diff_unified)) })
             Spacer(Modifier.width(6.dp))
-            FilterChip(selected = split, onClick = { onSplit(true) }, label = { Text(stringResource(Res.string.git_diff_split)) })
+            FilterChip(selected = split, onClick = { onSplit(true) }, label = { Text(stringRes(Res.string.git_diff_split)) })
         }
         if (onOpenAll != null) {
             IconButton(onClick = onOpenAll) {
@@ -271,7 +271,7 @@ fun GitDiffStatSummary(parsed: ParsedPatch) {
     ) {
         val fileCount = parsed.files.size
         Text(
-            text = pluralStringResource(Res.plurals.git_diff_files_changed, fileCount, fileCount),
+            text = pluralStringRes(Res.plurals.git_diff_files_changed, fileCount, fileCount),
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Medium,
             color = MaterialTheme.colorScheme.onSurface,
@@ -348,7 +348,7 @@ private fun DiffFileCard(
         if (expanded) {
             if (file.isBinary) {
                 Text(
-                    text = stringResource(Res.string.git_diff_binary),
+                    text = stringRes(Res.string.git_diff_binary),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(12.dp),

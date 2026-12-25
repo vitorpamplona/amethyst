@@ -42,7 +42,7 @@ import com.vitorpamplona.amethyst.commons.resources.action_refresh
 import com.vitorpamplona.amethyst.commons.resources.action_try_again
 import com.vitorpamplona.amethyst.commons.resources.error_loading_feed
 import com.vitorpamplona.amethyst.commons.resources.feed_empty
-import org.jetbrains.compose.resources.stringResource
+import com.vitorpamplona.amethyst.commons.ui.stringRes
 
 /**
  * A centered loading state with a progress indicator and message.
@@ -83,7 +83,7 @@ fun EmptyState(
     onRefresh: (() -> Unit)? = null,
     refreshLabel: String? = null,
 ) {
-    val actualRefreshLabel = refreshLabel ?: stringResource(Res.string.action_refresh)
+    val actualRefreshLabel = refreshLabel ?: stringRes(Res.string.action_refresh)
 
     Column(
         modifier = modifier.fillMaxSize().padding(horizontal = 24.dp),
@@ -129,7 +129,7 @@ fun ErrorState(
     onRetry: (() -> Unit)? = null,
     retryLabel: String? = null,
 ) {
-    val actualRetryLabel = retryLabel ?: stringResource(Res.string.action_try_again)
+    val actualRetryLabel = retryLabel ?: stringRes(Res.string.action_try_again)
 
     Column(
         modifier = modifier.fillMaxSize(),
@@ -161,7 +161,7 @@ fun FeedEmptyState(
     title: String? = null,
     onRefresh: (() -> Unit)? = null,
 ) {
-    val actualTitle = title ?: stringResource(Res.string.feed_empty)
+    val actualTitle = title ?: stringRes(Res.string.feed_empty)
 
     EmptyState(
         title = actualTitle,
@@ -179,7 +179,7 @@ fun FeedErrorState(
     modifier: Modifier = Modifier,
     onRetry: (() -> Unit)? = null,
 ) {
-    val formattedMessage = stringResource(Res.string.error_loading_feed, errorMessage)
+    val formattedMessage = stringRes(Res.string.error_loading_feed, errorMessage)
 
     ErrorState(
         message = formattedMessage,

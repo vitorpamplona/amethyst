@@ -56,11 +56,11 @@ import com.vitorpamplona.amethyst.commons.resources.relay_monitor_rtt_open
 import com.vitorpamplona.amethyst.commons.resources.relay_monitor_rtt_read
 import com.vitorpamplona.amethyst.commons.resources.relay_monitor_rtt_write
 import com.vitorpamplona.amethyst.commons.resources.relay_monitor_supported_nips
+import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.allGoodColor
 import com.vitorpamplona.amethyst.commons.ui.theme.warningColor
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.displayUrl
 import com.vitorpamplona.quartz.nip66RelayMonitor.discovery.RelayDiscoveryEvent
-import org.jetbrains.compose.resources.stringResource
 
 /**
  * Card for a NIP-66 relay discovery / monitor announcement: the relay URL, RTT
@@ -112,13 +112,13 @@ fun RelayDiscoveryCard(noteEvent: RelayDiscoveryEvent) {
                 horizontalArrangement = Arrangement.SpaceEvenly,
             ) {
                 rttOpen?.let {
-                    RttMetricChip(stringResource(Res.string.relay_monitor_rtt_open), it)
+                    RttMetricChip(stringRes(Res.string.relay_monitor_rtt_open), it)
                 }
                 rttRead?.let {
-                    RttMetricChip(stringResource(Res.string.relay_monitor_rtt_read), it)
+                    RttMetricChip(stringRes(Res.string.relay_monitor_rtt_read), it)
                 }
                 rttWrite?.let {
-                    RttMetricChip(stringResource(Res.string.relay_monitor_rtt_write), it)
+                    RttMetricChip(stringRes(Res.string.relay_monitor_rtt_write), it)
                 }
             }
         }
@@ -127,7 +127,7 @@ fun RelayDiscoveryCard(noteEvent: RelayDiscoveryEvent) {
         if (networkTypes.isNotEmpty()) {
             DiscoveryInfoRow(
                 icon = MaterialSymbols.Language,
-                label = stringResource(Res.string.relay_monitor_network),
+                label = stringRes(Res.string.relay_monitor_network),
                 value = networkValue,
             )
         }
@@ -136,7 +136,7 @@ fun RelayDiscoveryCard(noteEvent: RelayDiscoveryEvent) {
         if (relayTypes.isNotEmpty()) {
             DiscoveryInfoRow(
                 icon = MaterialSymbols.Dns,
-                label = stringResource(Res.string.relay_monitor_relay_type),
+                label = stringRes(Res.string.relay_monitor_relay_type),
                 value = relayTypeValue,
             )
         }
@@ -145,7 +145,7 @@ fun RelayDiscoveryCard(noteEvent: RelayDiscoveryEvent) {
         if (requirements.isNotEmpty()) {
             DiscoveryInfoRow(
                 icon = if (requirementsLocked) MaterialSymbols.Lock else MaterialSymbols.LockOpen,
-                label = stringResource(Res.string.relay_monitor_requirements),
+                label = stringRes(Res.string.relay_monitor_requirements),
                 value = requirementsValue,
             )
         }
@@ -154,7 +154,7 @@ fun RelayDiscoveryCard(noteEvent: RelayDiscoveryEvent) {
         if (supportedNips.isNotEmpty()) {
             DiscoveryInfoRow(
                 icon = MaterialSymbols.Numbers,
-                label = stringResource(Res.string.relay_monitor_supported_nips),
+                label = stringRes(Res.string.relay_monitor_supported_nips),
                 value = supportedNipsValue,
             )
         }
@@ -163,7 +163,7 @@ fun RelayDiscoveryCard(noteEvent: RelayDiscoveryEvent) {
         if (acceptedKinds.isNotEmpty()) {
             DiscoveryInfoRow(
                 icon = MaterialSymbols.Dns,
-                label = stringResource(Res.string.relay_discovery_accepted_kinds),
+                label = stringRes(Res.string.relay_discovery_accepted_kinds),
                 value = acceptedKindsValue,
             )
         }
@@ -196,7 +196,7 @@ fun RelayDiscoveryCard(noteEvent: RelayDiscoveryEvent) {
         if (geohashes.isNotEmpty()) {
             DiscoveryInfoRow(
                 icon = MaterialSymbols.TravelExplore,
-                label = stringResource(Res.string.relay_discovery_geohash),
+                label = stringRes(Res.string.relay_discovery_geohash),
                 value = geohashesValue,
             )
         }
@@ -236,7 +236,7 @@ private fun RttMetricChip(
             color = color.copy(alpha = 0.15f),
         ) {
             Text(
-                text = stringResource(Res.string.relay_monitor_ms, ms.toInt()),
+                text = stringRes(Res.string.relay_monitor_ms, ms.toInt()),
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,

@@ -39,10 +39,10 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.calendar_collection_count
+import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.StdVertSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.replyModifier
 import com.vitorpamplona.quartz.nip52Calendar.calendar.CalendarCollectionEvent
-import org.jetbrains.compose.resources.pluralStringResource
 
 /** Card for a NIP-52 calendar collection (kind 31924): title, description, and event count. */
 @Composable
@@ -85,7 +85,7 @@ fun CalendarCollectionCard(event: CalendarCollectionEvent) {
 
         Spacer(modifier = StdVertSpacer)
         Text(
-            text = pluralStringResource(Res.plurals.calendar_collection_count, eventCount, eventCount),
+            text = pluralStringRes(Res.plurals.calendar_collection_count, eventCount, eventCount),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(start = 10.dp, end = 10.dp, bottom = 12.dp),

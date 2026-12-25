@@ -41,11 +41,11 @@ import com.vitorpamplona.amethyst.commons.resources.sno_avatar_unpaid
 import com.vitorpamplona.amethyst.commons.resources.sno_object_scale
 import com.vitorpamplona.amethyst.commons.sno.SnoDefaultAvatar
 import com.vitorpamplona.amethyst.commons.sno.ui.SnoThumbnail
+import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.ui.theme.replyModifier
 import com.vitorpamplona.quartz.cyberspace.CyberspaceScale
 import com.vitorpamplona.quartz.cyberspace.deck0003Sno.SnoPayload
-import org.jetbrains.compose.resources.stringResource
 
 private val AVATAR_THUMBNAIL_SIZE = 96.dp
 
@@ -77,7 +77,7 @@ fun SnoAvatarCard(
 
         Column(Modifier.weight(1f)) {
             Text(
-                text = name ?: payload.name.ifBlank { stringResource(Res.string.sno_avatar_title) },
+                text = name ?: payload.name.ifBlank { stringRes(Res.string.sno_avatar_title) },
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -93,7 +93,7 @@ fun SnoAvatarCard(
             // as well as detail), so it is the one card where the scale is not
             // only informative but the reason the work came out as it did.
             Text(
-                text = stringResource(Res.string.sno_object_scale, CyberspaceScale.describeUnit(payload.unit)),
+                text = stringRes(Res.string.sno_object_scale, CyberspaceScale.describeUnit(payload.unit)),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.placeholderText,
                 maxLines = 1,
@@ -123,20 +123,20 @@ fun SnoAvatarDefaultCard(eventId: String) {
             payload = SnoDefaultAvatar.payload,
             eventId = eventId,
             size = AVATAR_THUMBNAIL_SIZE,
-            contentDescription = stringResource(Res.string.sno_avatar_default),
+            contentDescription = stringRes(Res.string.sno_avatar_default),
         )
 
         Spacer(Modifier.width(12.dp))
 
         Column(Modifier.weight(1f)) {
             Text(
-                text = stringResource(Res.string.sno_avatar_default),
+                text = stringRes(Res.string.sno_avatar_default),
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = stringResource(Res.string.sno_avatar_default_details),
+                text = stringRes(Res.string.sno_avatar_default_details),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.placeholderText,
                 maxLines = 2,
@@ -160,7 +160,7 @@ fun SnoAvatarDefaultCard(eventId: String) {
 fun SnoAvatarUnpaidCard() {
     Column(MaterialTheme.colorScheme.replyModifier.padding(10.dp)) {
         Text(
-            text = stringResource(Res.string.sno_avatar_unpaid),
+            text = stringRes(Res.string.sno_avatar_unpaid),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.placeholderText,
         )

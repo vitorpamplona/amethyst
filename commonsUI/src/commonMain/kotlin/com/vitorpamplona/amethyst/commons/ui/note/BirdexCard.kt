@@ -53,13 +53,13 @@ import com.vitorpamplona.amethyst.commons.resources.birdex_species_more
 import com.vitorpamplona.amethyst.commons.resources.show_less
 import com.vitorpamplona.amethyst.commons.ui.components.ClickableTextPrimary
 import com.vitorpamplona.amethyst.commons.ui.components.ClickableUrl
+import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
+import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.ui.theme.replyModifier
 import com.vitorpamplona.quartz.experimental.birdstar.BirdDetectionEvent
 import com.vitorpamplona.quartz.experimental.birdstar.BirdexEvent
 import com.vitorpamplona.quartz.experimental.birdstar.BirdexSpecies
-import org.jetbrains.compose.resources.pluralStringResource
-import org.jetbrains.compose.resources.stringResource
 
 /** How many species names to list before the rest go behind the "+N more" toggle. */
 private const val SPECIES_PREVIEW_LIMIT = 6
@@ -95,7 +95,7 @@ fun BirdexCard(noteEvent: BirdexEvent) {
 
     Column(MaterialTheme.colorScheme.replyModifier.padding(10.dp)) {
         Text(
-            text = BIRD_PREFIX + pluralStringResource(Res.plurals.birdex_species_count, species.size, species.size),
+            text = BIRD_PREFIX + pluralStringRes(Res.plurals.birdex_species_count, species.size, species.size),
             style = MaterialTheme.typography.titleMedium,
         )
 
@@ -117,13 +117,13 @@ fun BirdexCard(noteEvent: BirdexEvent) {
         if (hidden > 0) {
             Spacer(Modifier.height(4.dp))
             ClickableTextPrimary(
-                text = pluralStringResource(Res.plurals.birdex_species_more, hidden, hidden),
+                text = pluralStringRes(Res.plurals.birdex_species_more, hidden, hidden),
                 style = MaterialTheme.typography.bodyMedium,
             ) { revealed = shown + SPECIES_PAGE_SIZE }
         } else if (species.size > SPECIES_PREVIEW_LIMIT) {
             Spacer(Modifier.height(4.dp))
             ClickableTextPrimary(
-                text = stringResource(Res.string.show_less),
+                text = stringRes(Res.string.show_less),
                 style = MaterialTheme.typography.bodyMedium,
             ) { revealed = SPECIES_PREVIEW_LIMIT }
         }
@@ -193,7 +193,7 @@ fun BirdDetectionCard(noteEvent: BirdDetectionEvent) {
 
     Column(MaterialTheme.colorScheme.replyModifier.padding(10.dp)) {
         Text(
-            text = BIRD_PREFIX + (detection.commonName ?: stringResource(Res.string.bird_detection_title)),
+            text = BIRD_PREFIX + (detection.commonName ?: stringRes(Res.string.bird_detection_title)),
             style = MaterialTheme.typography.titleMedium,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,

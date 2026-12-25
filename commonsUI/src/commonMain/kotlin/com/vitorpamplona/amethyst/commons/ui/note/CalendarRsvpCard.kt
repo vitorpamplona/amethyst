@@ -47,10 +47,10 @@ import com.vitorpamplona.amethyst.commons.resources.calendar_rsvp_going
 import com.vitorpamplona.amethyst.commons.resources.calendar_rsvp_loading_event
 import com.vitorpamplona.amethyst.commons.resources.calendar_rsvp_maybe
 import com.vitorpamplona.amethyst.commons.resources.calendar_rsvp_not_going
+import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.replyModifier
 import com.vitorpamplona.quartz.nip52Calendar.appt.tags.RSVPStatusTag
 import com.vitorpamplona.quartz.nip52Calendar.rsvp.CalendarRSVPEvent
-import org.jetbrains.compose.resources.stringResource
 
 /**
  * A NIP-52 calendar RSVP (kind 31925) as one card: the author's note as post text, then a single
@@ -99,7 +99,7 @@ fun CalendarRsvpCard(
                 appointment()
             } else {
                 Text(
-                    text = stringResource(Res.string.calendar_rsvp_loading_event),
+                    text = stringRes(Res.string.calendar_rsvp_loading_event),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(12.dp),
@@ -161,15 +161,15 @@ private data class RsvpStatusLook(
 private fun rsvpStatusLook(status: RSVPStatusTag.STATUS?): RsvpStatusLook =
     when (status) {
         RSVPStatusTag.STATUS.ACCEPTED -> {
-            RsvpStatusLook(stringResource(Res.string.calendar_rsvp_going), MaterialTheme.colorScheme.primary, MaterialSymbols.CheckCircle)
+            RsvpStatusLook(stringRes(Res.string.calendar_rsvp_going), MaterialTheme.colorScheme.primary, MaterialSymbols.CheckCircle)
         }
 
         RSVPStatusTag.STATUS.TENTATIVE -> {
-            RsvpStatusLook(stringResource(Res.string.calendar_rsvp_maybe), MaterialTheme.colorScheme.tertiary, MaterialSymbols.Schedule)
+            RsvpStatusLook(stringRes(Res.string.calendar_rsvp_maybe), MaterialTheme.colorScheme.tertiary, MaterialSymbols.Schedule)
         }
 
         RSVPStatusTag.STATUS.DECLINED -> {
-            RsvpStatusLook(stringResource(Res.string.calendar_rsvp_not_going), MaterialTheme.colorScheme.error, MaterialSymbols.Cancel)
+            RsvpStatusLook(stringRes(Res.string.calendar_rsvp_not_going), MaterialTheme.colorScheme.error, MaterialSymbols.Cancel)
         }
 
         null -> {
