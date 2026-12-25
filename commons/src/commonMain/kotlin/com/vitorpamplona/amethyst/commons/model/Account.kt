@@ -995,7 +995,7 @@ class Account(
     /** True for a Concord rumor whose own `expiration` has passed: never displayed (CORD-08 §3). */
     private fun isConcordExpired(note: Note): Boolean {
         val event = note.event ?: return false
-        if (note.inGatherers?.any { it is ConcordChannel } != true) return false
+        if (note.roomGatherers().none { it is ConcordChannel }) return false
         return ConcordDisappearing.isExpired(event)
     }
 
@@ -1006,7 +1006,7 @@ class Account(
      */
     private fun isUnbelievedConcordTimerNotice(note: Note): Boolean {
         val event = note.event as? ConcordTimerNoticeEvent ?: return false
-        val channel = note.inGatherers?.firstNotNullOfOrNull { it as? ConcordChannel } ?: return true
+        val channel = note.roomGatherers().firstNotNullOfOrNull { it as? ConcordChannel } ?: return true
         val authority =
             concordSessions
                 .sessionFor(channel.channelId.communityId)
@@ -5134,7 +5134,7 @@ class Account(
      * next feed pass.
      */
     private fun isConcordBanned(note: Note): Boolean {
-        val channel = note.inGatherers?.firstNotNullOfOrNull { it as? ConcordChannel } ?: return false
+        val channel = note.roomGatherers().firstNotNullOfOrNull { it as? ConcordChannel } ?: return false
         val author = note.author?.pubkeyHex ?: note.event?.pubKey ?: return false
         val authority =
             concordSessions

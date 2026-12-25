@@ -155,21 +155,37 @@ open class Note(
         rumorHost = HostStub(envelope.id, envelope.pubKey, envelope.kind, envelope.createdAt)
     }
 
-    var inGatherers: List<NotesGatherer>? = null
+    // Every note that links this one (each reaction, reply, zap...) is one of its gatherers, so a
+    // popular note has thousands: the list is persistent with a membership set past a few entries
+    // ([NoteChildIndex.gatherers]), replaced under [syncLock], instead of copied whole on each add.
+    @Volatile
+    private var gatherersSnapshot: PersistentList<NotesGatherer>? = null
 
-    fun inGatherers() = inGatherers ?: listOf<NotesGatherer>().also { inGatherers = it }
+    // The gatherers that aren't notes (channels, chatrooms, groups), in the same order: a handful
+    // at most, so a lookup for a room doesn't scan every note that links this one.
+    @Volatile
+    private var roomGatherersSnapshot: PersistentList<NotesGatherer> = persistentListOf()
+
+    val inGatherers: List<NotesGatherer>? get() = gatherersSnapshot
+
+    fun inGatherers(): List<NotesGatherer> = gatherersSnapshot ?: persistentListOf()
+
+    /** The [inGatherers] that are not notes (channels, chatrooms, groups), in the same order. */
+    fun roomGatherers(): List<NotesGatherer> = roomGatherersSnapshot
 
     fun addGatherer(gatherer: NotesGatherer) {
-        val list = inGatherers()
-        if (gatherer !in list) {
-            inGatherers = inGatherers() + gatherer
+        syncLock.withLock {
+            val next = appendIfAbsent(gatherersSnapshot ?: persistentListOf(), gatherer, childIndex?.gatherers) { childIndex().gatherers = it } ?: return
+            gatherersSnapshot = next
+            if (gatherer !is Note) roomGatherersSnapshot = roomGatherersSnapshot.adding(gatherer)
         }
     }
 
     fun removeGatherer(gatherer: NotesGatherer) {
-        val list = inGatherers()
-        if (gatherer in list) {
-            inGatherers = inGatherers() - gatherer
+        syncLock.withLock {
+            val current = gatherersSnapshot ?: return
+            gatherersSnapshot = removeIfPresent(current, gatherer, childIndex?.gatherers) ?: return
+            if (gatherer !is Note) roomGatherersSnapshot = roomGatherersSnapshot.removing(gatherer)
         }
     }
 
@@ -425,7 +441,7 @@ open class Note(
             }
 
             is IsInPublicChatChannel -> {
-                inGatherers?.forEach {
+                roomGatherersSnapshot.forEach {
                     if (it is Channel) {
                         it.relays().firstOrNull()?.let { return it }
                     }
@@ -437,7 +453,7 @@ open class Note(
             }
 
             is LiveActivitiesChatMessageEvent -> {
-                inGatherers?.forEach {
+                roomGatherersSnapshot.forEach {
                     if (it is Channel) {
                         it.relays().firstOrNull()?.let { return it }
                     }
@@ -625,7 +641,8 @@ open class Note(
                 bolt12Zaps.values.map { it.source }
 
         syncLock.withLock {
-            childIndex = null
+            // Gatherers aren't children: keep their index.
+            childIndex = childIndex?.gatherers?.let { gatherers -> NoteChildIndex().also { it.gatherers = gatherers } }
             repliesSnapshot = persistentListOf()
             reactionsSnapshot = persistentMapOf()
             boostsSnapshot = persistentListOf()

@@ -35,6 +35,7 @@ internal class NoteChildIndex {
     var boosts: HashSet<Note>? = null
     var edits: HashSet<Note>? = null
     var timestamps: HashSet<Note>? = null
+    var gatherers: HashSet<NotesGatherer>? = null
     val reactions = HashMap<String, HashSet<Note>>()
     val reports = HashMap<User, HashSet<Note>>()
     val labels = HashMap<String, HashSet<Note>>()

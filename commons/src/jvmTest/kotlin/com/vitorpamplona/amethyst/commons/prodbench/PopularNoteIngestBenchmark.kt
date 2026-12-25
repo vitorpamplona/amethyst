@@ -270,7 +270,7 @@ class PopularNoteIngestBenchmark {
     }
 
     // The lookup Account's Concord checks run (ConcordChannel is a Channel).
-    private fun channelOf(note: Note): Channel? = note.inGatherers?.firstNotNullOfOrNull { it as? Channel }
+    private fun channelOf(note: Note): Channel? = note.roomGatherers().firstNotNullOfOrNull { it as? Channel }
 
     /**
      * `Note.loadEvent` alone, the step that shares (interns) every tag value of a kept event:
