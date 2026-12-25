@@ -28,6 +28,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * The account's single gift-wrap subscription picks the narrowest filter the enabled features need:
@@ -78,5 +79,30 @@ class GiftWrapInboxTest {
         assertEquals(listOf(me), filter.filter.tags?.get("p"))
         assertEquals(listOf("3313"), filter.filter.tags?.get("k"))
         assertNull(filter.filter.since)
+    }
+
+    @Test
+    fun wideInboxesSendNoSeparateInviteFilter() {
+        val relays = listOf(relay, NormalizedRelayUrl("wss://inbox2.example/"))
+        for (inbox in listOf(GiftWrapInbox.EVERYTHING, GiftWrapInbox.MARMOT_WELCOMES)) {
+            // A cold invite cursor (null = all time) must not open an all-time `k=3313` REQ beside the tail.
+            val filters = giftWrapInboxFilters(inbox, relays, me, since = 1_000_000L) { null }
+            assertEquals(relays.size, filters.size, "$inbox: one filter per relay")
+            assertTrue(filters.none { it.filter.tags?.containsKey("k") == true }, "$inbox: no k=3313 filter")
+            assertTrue(filters.all { GiftWrapEvent.KIND in it.filter.kinds.orEmpty() }, "$inbox: tail carries kind 1059")
+        }
+    }
+
+    @Test
+    fun concordOnlyInboxAsksForInvitesFromTheCursor() {
+        val filters = giftWrapInboxFilters(GiftWrapInbox.CONCORD_INVITES, listOf(relay), me, since = 1_000_000L) { 42L }
+        val filter = filters.single()
+        assertEquals(listOf("3313"), filter.filter.tags?.get("k"))
+        assertEquals(42L, filter.filter.since)
+    }
+
+    @Test
+    fun noInboxAsksForNothing() {
+        assertTrue(giftWrapInboxFilters(GiftWrapInbox.NONE, listOf(relay), me, since = 1L) { 1L }.isEmpty())
     }
 }
