@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.prodbench
 
+import com.sun.management.ThreadMXBean
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
 import com.vitorpamplona.amethyst.commons.relayClient.event.EventFinderQueryState
@@ -41,7 +42,13 @@ import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip85TrustedAssertions.list.tags.ServiceProviderTag
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
+import java.lang.management.ManagementFactory
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -83,6 +90,18 @@ class RelaySubAssemblerBenchmark {
         return samples.sorted()[samples.size / 2]
     }
 
+    /** Bytes the calling thread allocates per run of [body], averaged over [ops] runs. */
+    private fun bytesPerOp(
+        ops: Int,
+        body: () -> Unit,
+    ): Long {
+        val bean = ManagementFactory.getThreadMXBean() as ThreadMXBean
+        val thread = Thread.currentThread().id
+        val before = bean.getThreadAllocatedBytes(thread)
+        repeat(ops) { body() }
+        return (bean.getThreadAllocatedBytes(thread) - before) / ops
+    }
+
     private fun report(
         name: String,
         value: String,
@@ -115,7 +134,8 @@ class RelaySubAssemblerBenchmark {
         // Any re-plan the burst asked for runs at most 500 ms after it.
         Thread.sleep(700)
         val elapsedMs = (System.nanoTime() - start) / 1_000_000
-        report("userWatcher live event, 2000 authors", "%.1f us/event; %d re-plans in %d ms".format(perEvent / 1000, replans.get(), elapsedMs))
+        val bytes = bytesPerOp(ops) { runBlocking { watcher.sub.listener.onEvent(event, true, relay, filters) } }
+        report("userWatcher live event, 2000 authors", "%.1f us/event, %d B/event; %d re-plans in %d ms".format(perEvent / 1000, bytes, replans.get(), elapsedMs))
         watcher.destroy()
     }
 
@@ -137,7 +157,8 @@ class RelaySubAssemblerBenchmark {
         val ops = if (full) 2_000 else 50
         val repeats = if (full) 9 else 1
         val perEvent = medianNanos(repeats, ops) { runBlocking { watcher.sub.listener.onEvent(event, true, relay, sent) } }
-        report("eventWatcher live event, 300 notes, ${sent.size} filters", "%.1f us/event".format(perEvent / 1000))
+        val bytes = bytesPerOp(ops) { runBlocking { watcher.sub.listener.onEvent(event, true, relay, sent) } }
+        report("eventWatcher live event, 300 notes, ${sent.size} filters", "%.1f us/event, %d B/event".format(perEvent / 1000, bytes))
         assertTrue(notes.all { it.childCursorsOrNull()?.since(relay) != null }, "every note stays caught up")
         watcher.destroy()
     }
@@ -203,6 +224,19 @@ class RelaySubAssemblerBenchmark {
         report("addressableAuthorLoader pass", "%.1f us/pass".format(perPass / 1000))
         loader.destroy()
         userFinder.destroy()
+    }
+
+    /**
+     * What each `LifecycleAwareKeyDataSourceSubscription` effect paid on mount and dispose before it
+     * made its grace scope lazily: a scope on the IO dispatcher with its own job, cancelled again.
+     */
+    @Test
+    fun graceScopePerEffect() {
+        val ops = if (full) 200_000 else 1_000
+        val repeats = if (full) 9 else 1
+        val perEffect = medianNanos(repeats, ops) { CoroutineScope(Dispatchers.IO + SupervisorJob()).cancel() }
+        val bytes = bytesPerOp(ops) { CoroutineScope(Dispatchers.IO + SupervisorJob()).cancel() }
+        report("lifecycle effect grace scope, made and cancelled", "%.0f ns/effect, %d B/effect".format(perEffect, bytes))
     }
 
     private class StubAccount : UserFinderAccount {
