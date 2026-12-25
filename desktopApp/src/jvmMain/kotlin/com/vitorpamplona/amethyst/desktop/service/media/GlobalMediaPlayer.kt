@@ -225,6 +225,9 @@ object GlobalMediaPlayer {
 
     private const val CLOCK_POLL_MS = 250L
 
+    /** About 2 s of polling after a wake or an open before the audio poll may sleep again. */
+    private const val AUDIO_WAKE_GRACE_TICKS = 8
+
     // How long a read of an engine's clock may take before the engine counts as stuck (see EngineClock).
     // A healthy one answers in well under a millisecond.
     private const val CLOCK_TIMEOUT_MS = 3_000L
@@ -1778,11 +1781,16 @@ object GlobalMediaPlayer {
         audioSyncJob?.cancel()
         audioSyncJob =
             scope.launch {
+                // Ticks still polled after a wake or an open, whatever the engine reads: a verb or
+                // play(url) can land before the engine reports it (the old, paused track is read
+                // until the new one's first callback), and nothing wakes the poll once it does.
+                var grace = 0
                 while (true) {
                     delay(CLOCK_POLL_MS)
                     if (player !== audioPlayer) return@launch
                     if (_audioState.value.url == null) {
                         audioSyncWake.receive()
+                        grace = AUDIO_WAKE_GRACE_TICKS
                         continue
                     }
                     val engine = player.currentPlayerState()
@@ -1801,13 +1809,20 @@ object GlobalMediaPlayer {
                             errorReason = error ?: current.errorReason,
                         )
                     }
+                    val opening = audioOpenJob?.isActive == true
+                    if (opening) grace = AUDIO_WAKE_GRACE_TICKS
                     val moving =
                         engine == AudioPlayerState.PLAYING ||
                             engine == AudioPlayerState.BUFFERING ||
                             audioStarting ||
                             audioDownloading ||
-                            audioOpenJob?.isActive == true
-                    if (!moving) audioSyncWake.receive()
+                            opening ||
+                            grace > 0
+                    if (grace > 0) grace--
+                    if (!moving) {
+                        audioSyncWake.receive()
+                        grace = AUDIO_WAKE_GRACE_TICKS
+                    }
                 }
             }
     }
