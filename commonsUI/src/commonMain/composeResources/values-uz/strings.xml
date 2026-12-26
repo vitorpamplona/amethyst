@@ -2044,8 +2044,6 @@
     </plurals>
     <string name="compose_settings">Yozish sozlamalari</string>
     <string name="connect_through_your_orbot_setup_short">Standart port: 9050</string>
-    <string name="connected_section">Ulangan Relay lar</string>
-    <string name="connected_section_description">Hozirda ishlatiladigan relay larning joriy ro'yxati</string>
     <string name="connection_success_rate_description">Relay ga muvaffaqiyatli ulanishlar foizi</string>
     <string name="connectivity_type_always">Doimo</string>
     <string name="connectivity_type_never">Hech qachon</string>
@@ -2277,7 +2275,6 @@
     <string name="it_s_not_possible_to_zap_to_a_draft_note">Qoralama eslatmasiga Zap berish mumkin emas</string>
     <string name="key_is_required">Kalit talab etiladi</string>
     <string name="keypackage_section">KeyPackage Relay lari</string>
-    <string name="keypackage_section_explainer">Sizning MLS KeyPackage laringiz nashr etiladigan relay lar (MIP-00). Boshqa foydalanuvchilar sizni Marmot guruh chatlariga taklif qilish uchun ushbu KeyPackage larni oladi. Sizdan KeyPackage hodisalarini qabul qiladigan va ommaviy o'qishga ruxsat beradigan 1–3 ta relay kiriting.</string>
     <string name="keypackages">KeyPackage lar</string>
     <string name="kind_accepted_badge_set">Qabul qilingan nishonlar to'plami</string>
     <string name="kind_adventure_prologue">Sarguzasht kirish qismi</string>
@@ -3284,7 +3281,6 @@
     <string name="relay_checkup_metered_warning">Siz mobil internetdan foydalanayotganga o'xshaysiz. Tekshiruv relaylaringizdan bir necha megabayt yuklab oladi.</string>
     <string name="relay_checkup_metered_confirm">Baribir tekshirish</string>
     <string name="relay_checkup_row_all_healthy">Barcha relay'lar yaxshi</string>
-    <string name="relay_checkup_row_never_run">Relaylarimni tekshirish</string>
     <string name="relay_checkup_mark_description">Oxirgi tekshiruv: %1$s</string>
     <string name="relay_checkup_failure_title">Tekshiruvni ishga tushirib bo'lmadi</string>
     <string name="relay_checkup_failure_no_relays">Ro'yxatlaringizda hali relay yo'q. Relay sozlamalarida bir nechtasini qo'shing, keyin tekshiruvni ishga tushiring.</string>
@@ -3368,10 +3364,6 @@
     <string name="relay_checkup_verdict_offline">Oflayn</string>
     <string name="relay_checkup_verdict_not_tested">Hali tekshirilmagan</string>
     <string name="relay_checkup_pill_up_to_date">Yangilangan</string>
-    <plurals name="relay_checkup_pill_issues">
-        <item quantity="one">%1$d ta muammo</item>
-        <item quantity="other">%1$d ta muammo</item>
-    </plurals>
     <string name="relay_checkup_advice_empty">Bu yerda relayingiz yo'q. Ideal son 3 ta.</string>
     <plurals name="relay_checkup_holds_notes">
         <item quantity="one">%2$s ta postdan %1$s tasi</item>
@@ -4274,4 +4266,82 @@
     <string name="relay_defaults_confirm_body">Ro'yxatingiz quyidagi relaylar bilan almashtiriladi:</string>
     <string name="relay_defaults_confirm_button">Ro'yxatni almashtirish</string>
     <string name="relay_defaults_applied">Ro'yxat ilova standartlari bilan almashtirildi</string>
+    <string name="relay_job_outbox">Postlaringiz</string>
+    <string name="relay_job_inbox">Javoblar va zaplar</string>
+    <string name="relay_job_dm_inbox">Shaxsiy xabarlar</string>
+    <string name="relay_job_key_package">Guruh takliflari</string>
+    <string name="relay_job_indexer">Odamlarni topish</string>
+    <string name="relay_job_private_home">Qoralamalar</string>
+    <string name="relay_job_local">Uydagi nusxa</string>
+    <string name="relay_job_favorite">Relay lentalari</string>
+    <string name="relay_job_grasp">Git serverlari</string>
+    <string name="relay_job_app_catalog">Ilovalar katalogi</string>
+    <string name="relay_job_blocked">Bloklangan</string>
+    <string name="relay_settings_group_reach">Odamlar siz bilan qanday bog'lanadi</string>
+    <string name="relay_settings_group_look">Ilova qayerdan qidiradi</string>
+    <string name="relay_settings_group_private">Faqat siz uchun</string>
+    <string name="relay_settings_group_special">Maxsus qoidalar</string>
+    <string name="relay_settings_by_job">Vazifa bo'yicha</string>
+    <string name="relay_settings_by_relay">Relay bo'yicha</string>
+    <plurals name="relay_settings_attention">
+        <item quantity="one">%1$d ta narsa e'tibor talab qiladi</item>
+        <item quantity="other">%1$d ta narsa e'tibor talab qiladi</item>
+    </plurals>
+    <string name="relay_settings_never_checked">Relaylaringiz ishlayaptimi?</string>
+    <plurals name="relay_settings_relay_count">
+        <item quantity="one">%1$d ta relay</item>
+        <item quantity="other">%1$d ta relay</item>
+    </plurals>
+    <string name="relay_settings_check_now">Hozir tekshirish</string>
+    <string name="relay_settings_no_relays">Hali relaylar yo'q</string>
+    <string name="relay_settings_choose_relays">Relaylarni tanlash</string>
+    <string name="relay_settings_replace_with">%1$s bilan almashtirish</string>
+    <string name="relay_settings_choose_another">Boshqasini tanlash</string>
+    <string name="relay_settings_status_working">Ishlamoqda</string>
+    <plurals name="relay_settings_room_for">
+        <item quantity="one">Yana %1$d ta uchun joy bor</item>
+        <item quantity="other">Yana %1$d ta uchun joy bor</item>
+    </plurals>
+    <plurals name="relay_settings_more_than_needed">
+        <item quantity="one">%1$d ta relay, %2$d tasi yetarli</item>
+        <item quantity="other">%1$d ta relay, %2$d tasi yetarli</item>
+    </plurals>
+    <string name="relay_settings_using_defaults">Ilova standartlari ishlatilmoqda</string>
+    <string name="relay_settings_optional">Ixtiyoriy</string>
+    <string name="relay_settings_off">O'chirilgan</string>
+    <string name="relay_settings_count_of_ideal">Tavsiya etilgan %2$d tadan %1$d tasi</string>
+    <string name="relay_settings_remove_named">%1$s ni olib tashlash</string>
+    <string name="relay_settings_add_named">%1$s ni qo'shish</string>
+    <string name="relay_settings_suggested">Tavsiya etilgan relaylar</string>
+    <string name="relay_settings_reason_default">Ilova standartlaridan biri</string>
+    <string name="relay_settings_reason_yours">Allaqachon relaylaringizdan biri</string>
+    <string name="relay_settings_find_more">Yana relay topish</string>
+    <string name="relay_settings_use_defaults">Ilova standartlarini ishlatish…</string>
+    <string name="relay_settings_snack_removed">%1$s olib tashlandi</string>
+    <string name="relay_settings_snack_added">%1$s qo'shildi</string>
+    <string name="relay_settings_snack_replaced">%1$s o'rniga %2$s qo'yildi</string>
+    <string name="relay_settings_snack_blocked">%1$s bloklandi</string>
+    <string name="relay_settings_snack_unblocked">%1$s blokdan chiqarildi</string>
+    <string name="relay_settings_snack_moved">Tartib o'zgartirildi</string>
+    <string name="relay_settings_relay_jobs">Bu relay siz uchun nima qiladi</string>
+    <string name="relay_settings_no_job">Bu relayga hech qanday vazifa bermagansiz.</string>
+    <string name="relay_settings_since_open">Ilova ochilgandan beri</string>
+    <string name="relay_settings_stat_downloaded">Yuklab olingan</string>
+    <string name="relay_settings_stat_uploaded">Yuklangan</string>
+    <string name="relay_settings_stat_connections">Muvaffaqiyatli ulanishlar</string>
+    <string name="relay_settings_state_not_connected">Ulanmagan</string>
+    <string name="relay_settings_copy_address">Manzilni nusxalash</string>
+    <string name="relay_settings_about_relay">Bu relay haqida</string>
+    <string name="relay_settings_last_check">Oxirgi tekshiruvni ko'rish</string>
+    <string name="relay_settings_move_data">Ma'lumotlarimni boshqa joyga ko'chirish</string>
+    <string name="relay_settings_block">Relayni bloklash</string>
+    <string name="relay_settings_unblock">Relayni blokdan chiqarish</string>
+    <string name="relay_settings_connected_now">Hozir ulangan</string>
+    <plurals name="relay_settings_connected_count">
+        <item quantity="one">%2$d ta relaydan %1$d tasi</item>
+        <item quantity="other">%2$d ta relaydan %1$d tasi</item>
+    </plurals>
+    <string name="relay_settings_connected_explainer">Ilova o'z ro'yxatlaringizdan tashqari siz kuzatayotgan odamlar post qiladigan relaylarga ham ulanadi.</string>
+    <string name="relay_settings_board_relay">Relay</string>
+    <string name="relay_settings_board_hint">Relayga vazifa berish yoki uni qaytarib olish uchun katakni bosing. Hoshiyali kataklar ilova standartlaridir.</string>
 </resources>

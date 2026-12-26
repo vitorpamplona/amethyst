@@ -25,7 +25,6 @@ import androidx.compose.ui.Modifier
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.relays.nip11RelayInfo.Nip11CachedRetriever
-import com.vitorpamplona.amethyst.commons.relays.ui.RelayCountResult
 import com.vitorpamplona.amethyst.commons.relays.ui.RelayDragState
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.screen.LocalDisplaySettings
@@ -39,7 +38,6 @@ fun BasicRelaySetupInfoDialog(
     nip11CachedRetriever: Nip11CachedRetriever,
     modifier: Modifier = Modifier,
     onDelete: ((BasicRelaySetupInfo) -> Unit)?,
-    countResult: RelayCountResult? = null,
     index: Int = -1,
     dragState: RelayDragState? = null,
     role: RelayRole? = null,
@@ -56,7 +54,6 @@ fun BasicRelaySetupInfoDialog(
         modifier = modifier,
         index = index,
         dragState = dragState,
-        countResult = countResult,
         role = role,
         accountViewModel = accountViewModel,
         nav = nav,

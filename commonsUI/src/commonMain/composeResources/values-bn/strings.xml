@@ -2054,8 +2054,6 @@
     </plurals>
     <string name="compose_settings">কম্পোজ সেটিংস</string>
     <string name="connect_through_your_orbot_setup_short">ডিফল্ট পোর্ট হলো 9050</string>
-    <string name="connected_section">সংযুক্ত Relay</string>
-    <string name="connected_section_description">বর্তমানে ব্যবহৃত relay-এর তালিকা</string>
     <string name="connection_success_rate_description">relay-এ সফল সংযোগের শতাংশ</string>
     <string name="connectivity_type_always">সবসময়</string>
     <string name="connectivity_type_never">কখনো না</string>
@@ -2288,7 +2286,6 @@
     <string name="it_s_not_possible_to_zap_to_a_draft_note">একটি ড্রাফট নোট Zap করা সম্ভব নয়</string>
     <string name="key_is_required">চাবি প্রয়োজন</string>
     <string name="keypackage_section">KeyPackage Relay</string>
-    <string name="keypackage_section_explainer">Relay যেখানে আপনার MLS KeyPackages প্রকাশিত হয় (MIP-00)। অন্য ব্যবহারকারীরা আপনাকে Marmot গ্রুপ চ্যাটে আমন্ত্রণ জানাতে এই KeyPackages আনে। ১–৩টি relay ঢোকান যা আপনার কাছ থেকে KeyPackage ইভেন্ট গ্রহণ করে এবং পাবলিক রিড অনুমতি দেয়।</string>
     <string name="kind_accepted_badge_set">গৃহীত ব্যাজ সেট</string>
     <string name="kind_adventure_prologue">অ্যাডভেঞ্চার প্রলোগ</string>
     <string name="kind_adventure_reading">অ্যাডভেঞ্চার পাঠ</string>
@@ -3295,7 +3292,6 @@
     <string name="relay_checkup_metered_warning">মনে হচ্ছে আপনি মোবাইল ডেটা ব্যবহার করছেন। চেকআপ আপনার relay থেকে কয়েক মেগাবাইট ডাউনলোড করে।</string>
     <string name="relay_checkup_metered_confirm">তবুও পরীক্ষা করুন</string>
     <string name="relay_checkup_row_all_healthy">সব Relay ঠিক আছে</string>
-    <string name="relay_checkup_row_never_run">আমার Relay চেক করুন</string>
     <string name="relay_checkup_mark_description">শেষ চেকআপ: %1$s</string>
     <string name="relay_checkup_failure_title">চেকআপ চালানো যায়নি</string>
     <string name="relay_checkup_failure_no_relays">আপনার তালিকায় এখনো কোনো relay নেই। relay সেটিংসে কিছু যোগ করুন, তারপর চেকআপ চালান।</string>
@@ -3379,10 +3375,6 @@
     <string name="relay_checkup_verdict_offline">অফলাইন</string>
     <string name="relay_checkup_verdict_not_tested">এখনো পরীক্ষা করা হয়নি</string>
     <string name="relay_checkup_pill_up_to_date">হালনাগাদ</string>
-    <plurals name="relay_checkup_pill_issues">
-        <item quantity="one">%1$d টি সমস্যা</item>
-        <item quantity="other">%1$d টি সমস্যা</item>
-    </plurals>
     <string name="relay_checkup_advice_empty">এখানে আপনার কোনো relay নেই। আদর্শ সংখ্যা হলো 3।</string>
     <plurals name="relay_checkup_holds_notes">
         <item quantity="one">%2$s টি পোস্টের মধ্যে %1$s টি</item>
@@ -4285,4 +4277,82 @@
     <string name="relay_defaults_confirm_body">আপনার তালিকার জায়গায় এই relay গুলো বসবে:</string>
     <string name="relay_defaults_confirm_button">তালিকা প্রতিস্থাপন করুন</string>
     <string name="relay_defaults_applied">তালিকার জায়গায় অ্যাপের ডিফল্ট বসানো হয়েছে</string>
+    <string name="relay_job_outbox">আপনার পোস্ট</string>
+    <string name="relay_job_inbox">উত্তর ও জ্যাপ</string>
+    <string name="relay_job_dm_inbox">সরাসরি বার্তা</string>
+    <string name="relay_job_key_package">গ্রুপের আমন্ত্রণ</string>
+    <string name="relay_job_indexer">মানুষ খোঁজা</string>
+    <string name="relay_job_private_home">খসড়া</string>
+    <string name="relay_job_local">বাড়িতে কপি</string>
+    <string name="relay_job_favorite">Relay ফিড</string>
+    <string name="relay_job_grasp">Git সার্ভার</string>
+    <string name="relay_job_app_catalog">অ্যাপ ক্যাটালগ</string>
+    <string name="relay_job_blocked">ব্লক করা</string>
+    <string name="relay_settings_group_reach">অন্যরা যেভাবে আপনার কাছে পৌঁছায়</string>
+    <string name="relay_settings_group_look">অ্যাপ যেখানে খোঁজে</string>
+    <string name="relay_settings_group_private">শুধু আপনার জন্য</string>
+    <string name="relay_settings_group_special">বিশেষ নিয়ম</string>
+    <string name="relay_settings_by_job">কাজ অনুযায়ী</string>
+    <string name="relay_settings_by_relay">Relay অনুযায়ী</string>
+    <plurals name="relay_settings_attention">
+        <item quantity="one">%1$dটি বিষয়ে মনোযোগ দরকার</item>
+        <item quantity="other">%1$dটি বিষয়ে মনোযোগ দরকার</item>
+    </plurals>
+    <string name="relay_settings_never_checked">আপনার relay গুলো কি কাজ করছে?</string>
+    <plurals name="relay_settings_relay_count">
+        <item quantity="one">%1$dটি relay</item>
+        <item quantity="other">%1$dটি relay</item>
+    </plurals>
+    <string name="relay_settings_check_now">এখনই পরীক্ষা করুন</string>
+    <string name="relay_settings_no_relays">এখনও কোনো relay নেই</string>
+    <string name="relay_settings_choose_relays">Relay বেছে নিন</string>
+    <string name="relay_settings_replace_with">%1$s দিয়ে প্রতিস্থাপন করুন</string>
+    <string name="relay_settings_choose_another">অন্য একটি বেছে নিন</string>
+    <string name="relay_settings_status_working">কাজ করছে</string>
+    <plurals name="relay_settings_room_for">
+        <item quantity="one">আরও %1$dটির জায়গা আছে</item>
+        <item quantity="other">আরও %1$dটির জায়গা আছে</item>
+    </plurals>
+    <plurals name="relay_settings_more_than_needed">
+        <item quantity="one">%1$dটি relay, %2$dটিই যথেষ্ট</item>
+        <item quantity="other">%1$dটি relay, %2$dটিই যথেষ্ট</item>
+    </plurals>
+    <string name="relay_settings_using_defaults">অ্যাপের ডিফল্ট ব্যবহার হচ্ছে</string>
+    <string name="relay_settings_optional">ঐচ্ছিক</string>
+    <string name="relay_settings_off">বন্ধ</string>
+    <string name="relay_settings_count_of_ideal">প্রস্তাবিত %2$dটির মধ্যে %1$dটি</string>
+    <string name="relay_settings_remove_named">%1$s সরান</string>
+    <string name="relay_settings_add_named">%1$s যোগ করুন</string>
+    <string name="relay_settings_suggested">প্রস্তাবিত relay</string>
+    <string name="relay_settings_reason_default">অ্যাপের ডিফল্টগুলোর একটি</string>
+    <string name="relay_settings_reason_yours">আগে থেকেই আপনার relay গুলোর একটি</string>
+    <string name="relay_settings_find_more">আরও relay খুঁজুন</string>
+    <string name="relay_settings_use_defaults">অ্যাপের ডিফল্ট ব্যবহার করুন…</string>
+    <string name="relay_settings_snack_removed">%1$s সরানো হয়েছে</string>
+    <string name="relay_settings_snack_added">%1$s যোগ করা হয়েছে</string>
+    <string name="relay_settings_snack_replaced">%1$s-এর জায়গায় %2$s বসানো হয়েছে</string>
+    <string name="relay_settings_snack_blocked">%1$s ব্লক করা হয়েছে</string>
+    <string name="relay_settings_snack_unblocked">%1$s আনব্লক করা হয়েছে</string>
+    <string name="relay_settings_snack_moved">ক্রম বদলানো হয়েছে</string>
+    <string name="relay_settings_relay_jobs">এই relay আপনার জন্য যা করে</string>
+    <string name="relay_settings_no_job">আপনি এই relay-কে কোনো কাজ দেননি।</string>
+    <string name="relay_settings_since_open">অ্যাপ খোলার পর থেকে</string>
+    <string name="relay_settings_stat_downloaded">ডাউনলোড হয়েছে</string>
+    <string name="relay_settings_stat_uploaded">আপলোড হয়েছে</string>
+    <string name="relay_settings_stat_connections">সফল সংযোগ</string>
+    <string name="relay_settings_state_not_connected">সংযুক্ত নয়</string>
+    <string name="relay_settings_copy_address">ঠিকানা কপি করুন</string>
+    <string name="relay_settings_about_relay">এই relay সম্পর্কে</string>
+    <string name="relay_settings_last_check">শেষ পরীক্ষাটি দেখুন</string>
+    <string name="relay_settings_move_data">আমার ডেটা অন্য কোথাও সরান</string>
+    <string name="relay_settings_block">Relay ব্লক করুন</string>
+    <string name="relay_settings_unblock">Relay আনব্লক করুন</string>
+    <string name="relay_settings_connected_now">এই মুহূর্তে সংযুক্ত</string>
+    <plurals name="relay_settings_connected_count">
+        <item quantity="one">%2$dটির মধ্যে %1$dটি relay</item>
+        <item quantity="other">%2$dটির মধ্যে %1$dটি relay</item>
+    </plurals>
+    <string name="relay_settings_connected_explainer">আপনার নিজের তালিকা ছাড়াও, আপনি যাদের ফলো করেন তারা যেসব relay-তে পোস্ট করেন, অ্যাপ সেগুলোর সঙ্গে সংযুক্ত হয়।</string>
+    <string name="relay_settings_board_relay">Relay</string>
+    <string name="relay_settings_board_hint">কোনো relay-কে কাজ দিতে বা তা ফিরিয়ে নিতে একটি ঘরে ক্লিক করুন। রেখা দিয়ে ঘেরা ঘরগুলো অ্যাপের ডিফল্ট।</string>
 </resources>

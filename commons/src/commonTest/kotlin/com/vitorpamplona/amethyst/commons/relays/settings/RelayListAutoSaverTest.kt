@@ -20,7 +20,7 @@
  */
 @file:OptIn(ExperimentalCoroutinesApi::class)
 
-package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common
+package com.vitorpamplona.amethyst.commons.relays.settings
 
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CompletableDeferred

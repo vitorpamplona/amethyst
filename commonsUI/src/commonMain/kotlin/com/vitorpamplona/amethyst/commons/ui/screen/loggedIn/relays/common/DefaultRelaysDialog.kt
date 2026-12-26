@@ -24,48 +24,18 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cancel
-import com.vitorpamplona.amethyst.commons.resources.default_relays
 import com.vitorpamplona.amethyst.commons.resources.relay_defaults_confirm_body
 import com.vitorpamplona.amethyst.commons.resources.relay_defaults_confirm_button
 import com.vitorpamplona.amethyst.commons.resources.relay_defaults_confirm_title
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.displayUrl
-
-/** The "Default" button of a relay list section: [onReset] runs once the user agreed to swap the list for [defaults]. */
-@Composable
-fun DefaultRelaysButton(
-    defaults: Collection<NormalizedRelayUrl>,
-    onReset: () -> Unit,
-) {
-    var asking by remember { mutableStateOf(false) }
-
-    OutlinedButton(onClick = { asking = true }) {
-        Text(stringRes(Res.string.default_relays))
-    }
-
-    if (asking) {
-        DefaultRelaysDialog(
-            defaults = defaults,
-            onDismiss = { asking = false },
-            onConfirm = {
-                asking = false
-                onReset()
-            },
-        )
-    }
-}
 
 /** Names the relays that would replace the list: the change is published as soon as it is made. */
 @Composable

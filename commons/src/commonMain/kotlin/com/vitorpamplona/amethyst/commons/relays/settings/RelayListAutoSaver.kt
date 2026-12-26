@@ -18,13 +18,14 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common
+package com.vitorpamplona.amethyst.commons.relays.settings
 
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -57,8 +58,19 @@ class RelayListAutoSaver<T>(
      */
     var persisted: T? = null
 
+    /** An edit is waiting for its quiet period. */
+    val isPending: Boolean get() = pending != null
+
     /** No edit is waiting for its quiet period and no save is queued or being signed. */
     val isIdle: Boolean get() = pending == null && inFlight.value == 0
+
+    /** A save is queued or being signed. */
+    val isSaving: Boolean get() = inFlight.value > 0
+
+    /** Returns once no save is queued or being signed. */
+    suspend fun awaitSaves() {
+        inFlight.first { it == 0 }
+    }
 
     /** (Re)starts the quiet period; [flush] runs once edits stop for [DEBOUNCE_MS]. */
     fun schedule(flush: () -> Unit) {
@@ -79,11 +91,13 @@ class RelayListAutoSaver<T>(
     /**
      * Publishes [snapshot] through [publish] unless it equals [persisted]. [launch] runs the work
      * on a scope that outlives the editor (the signer's); the save counts as in flight from this
-     * call on, so [isIdle] covers the hop to that scope too.
+     * call on, so [isIdle] covers the hop to that scope too. [onDone] runs when it is over, on
+     * [launch]'s scope, whether it was published, failed or had nothing to publish.
      */
     fun save(
         snapshot: T,
         launch: (suspend () -> Unit) -> Unit,
+        onDone: () -> Unit = {},
         publish: suspend (T) -> Unit,
     ) {
         inFlight.update { it + 1 }
@@ -103,6 +117,7 @@ class RelayListAutoSaver<T>(
                 }
             } finally {
                 inFlight.update { it - 1 }
+                onDone()
             }
         }
     }

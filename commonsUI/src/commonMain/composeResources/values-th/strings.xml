@@ -1994,8 +1994,6 @@
     </plurals>
     <string name="compose_settings">การตั้งค่าการแต่ง</string>
     <string name="connect_through_your_orbot_setup_short">Port เริ่มต้นคือ 9050</string>
-    <string name="connected_section">Relays ที่เชื่อมต่อ</string>
-    <string name="connected_section_description">รายการ relay ปัจจุบันที่กำลังใช้งาน</string>
     <string name="connection_success_rate_description">เปอร์เซ็นต์การเชื่อมต่อสำเร็จกับ relay</string>
     <string name="connectivity_type_always">ตลอดเวลา</string>
     <string name="connectivity_type_never">ไม่ต้องแสดง</string>
@@ -2215,7 +2213,6 @@
     <string name="it_s_not_possible_to_reply_to_a_draft_note">ไม่สามารถตอบกลับโน้ตฉบับร่างได้</string>
     <string name="it_s_not_possible_to_zap_to_a_draft_note">ไม่สามารถ zap โน้ตฉบับร่างได้</string>
     <string name="key_is_required">ต้องใช้ key</string>
-    <string name="keypackage_section_explainer">Relays ที่เผยแพร่ MLS KeyPackages ของคุณ (MIP-00) ผู้ใช้รายอื่นดึง KeyPackages เหล่านี้เพื่อเชิญคุณเข้ากลุ่มแชท Marmot ใส่ relay 1–3 รายการที่รับเหตุการณ์ KeyPackage จากคุณและอนุญาตให้อ่านแบบสาธารณะ</string>
     <string name="kind_appointment">นัดหมาย</string>
     <string name="kind_blogs">บล็อก</string>
     <string name="kind_bookmark_list">รายการบุ๊กมาร์ก</string>
@@ -3295,7 +3292,6 @@
     <string name="relay_checkup_metered_warning">ดูเหมือนคุณกำลังใช้อินเทอร์เน็ตมือถือ การตรวจจะดาวน์โหลดข้อมูลไม่กี่เมกะไบต์จากรีเลย์ของคุณ</string>
     <string name="relay_checkup_metered_confirm">ตรวจต่อไป</string>
     <string name="relay_checkup_row_all_healthy">รีเลย์ทั้งหมดปกติดี</string>
-    <string name="relay_checkup_row_never_run">ตรวจรีเลย์ของฉัน</string>
     <string name="relay_checkup_mark_description">ตรวจล่าสุด: %1$s</string>
     <string name="relay_checkup_failure_title">ไม่สามารถเริ่มการตรวจได้</string>
     <string name="relay_checkup_failure_no_relays">ยังไม่มีรีเลย์ในรายการของคุณ เพิ่มรีเลย์ในการตั้งค่ารีเลย์ก่อน แล้วค่อยตรวจ</string>
@@ -3373,9 +3369,6 @@
     <string name="relay_checkup_verdict_offline">ออฟไลน์</string>
     <string name="relay_checkup_verdict_not_tested">ยังไม่ได้ตรวจ</string>
     <string name="relay_checkup_pill_up_to_date">เป็นปัจจุบัน</string>
-    <plurals name="relay_checkup_pill_issues">
-        <item quantity="other">%1$d ปัญหา</item>
-    </plurals>
     <string name="relay_checkup_advice_empty">คุณยังไม่มีรีเลย์ที่นี่ จำนวนที่เหมาะคือ 3</string>
     <plurals name="relay_checkup_holds_notes">
         <item quantity="other">%1$s จาก %2$s โพสต์</item>
@@ -4212,4 +4205,77 @@
     <string name="relay_defaults_confirm_body">รายการของคุณจะถูกแทนที่ด้วยรีเลย์เหล่านี้:</string>
     <string name="relay_defaults_confirm_button">แทนที่รายการ</string>
     <string name="relay_defaults_applied">แทนที่รายการด้วยค่าเริ่มต้นของแอปแล้ว</string>
+    <string name="relay_job_outbox">โพสต์ของคุณ</string>
+    <string name="relay_job_inbox">การตอบกลับและ Zap</string>
+    <string name="relay_job_dm_inbox">ข้อความส่วนตัว</string>
+    <string name="relay_job_key_package">คำเชิญเข้ากลุ่ม</string>
+    <string name="relay_job_indexer">ค้นหาผู้คน</string>
+    <string name="relay_job_private_home">ฉบับร่าง</string>
+    <string name="relay_job_local">สำเนาที่บ้าน</string>
+    <string name="relay_job_favorite">ฟีดรีเลย์</string>
+    <string name="relay_job_grasp">เซิร์ฟเวอร์ Git</string>
+    <string name="relay_job_app_catalog">แคตตาล็อกแอป</string>
+    <string name="relay_job_blocked">บล็อกแล้ว</string>
+    <string name="relay_settings_group_reach">ช่องทางที่ผู้คนติดต่อคุณ</string>
+    <string name="relay_settings_group_look">แหล่งที่แอปค้นหา</string>
+    <string name="relay_settings_group_private">สำหรับคุณเท่านั้น</string>
+    <string name="relay_settings_group_special">กฎพิเศษ</string>
+    <string name="relay_settings_by_job">ตามหน้าที่</string>
+    <string name="relay_settings_by_relay">ตามรีเลย์</string>
+    <plurals name="relay_settings_attention">
+        <item quantity="other">มี %1$d รายการที่ต้องตรวจสอบ</item>
+    </plurals>
+    <string name="relay_settings_never_checked">รีเลย์ของคุณทำงานอยู่ไหม</string>
+    <plurals name="relay_settings_relay_count">
+        <item quantity="other">รีเลย์ %1$d ตัว</item>
+    </plurals>
+    <string name="relay_settings_check_now">ตรวจสอบเลย</string>
+    <string name="relay_settings_no_relays">ยังไม่มีรีเลย์</string>
+    <string name="relay_settings_choose_relays">เลือกรีเลย์</string>
+    <string name="relay_settings_replace_with">แทนที่ด้วย %1$s</string>
+    <string name="relay_settings_choose_another">เลือกตัวอื่น</string>
+    <string name="relay_settings_status_working">ทำงานปกติ</string>
+    <plurals name="relay_settings_room_for">
+        <item quantity="other">เพิ่มได้อีก %1$d ตัว</item>
+    </plurals>
+    <plurals name="relay_settings_more_than_needed">
+        <item quantity="other">มีรีเลย์ %1$d ตัว แค่ %2$d ตัวก็พอ</item>
+    </plurals>
+    <string name="relay_settings_using_defaults">กำลังใช้ค่าเริ่มต้นของแอป</string>
+    <string name="relay_settings_optional">ไม่บังคับ</string>
+    <string name="relay_settings_off">ปิด</string>
+    <string name="relay_settings_count_of_ideal">%1$d จาก %2$d ตัวที่แนะนำ</string>
+    <string name="relay_settings_remove_named">ลบ %1$s</string>
+    <string name="relay_settings_add_named">เพิ่ม %1$s</string>
+    <string name="relay_settings_suggested">รีเลย์ที่แนะนำ</string>
+    <string name="relay_settings_reason_default">หนึ่งในค่าเริ่มต้นของแอป</string>
+    <string name="relay_settings_reason_yours">เป็นรีเลย์ของคุณอยู่แล้ว</string>
+    <string name="relay_settings_find_more">หารีเลย์เพิ่มเติม</string>
+    <string name="relay_settings_use_defaults">ใช้ค่าเริ่มต้นของแอป…</string>
+    <string name="relay_settings_snack_removed">ลบ %1$s แล้ว</string>
+    <string name="relay_settings_snack_added">เพิ่ม %1$s แล้ว</string>
+    <string name="relay_settings_snack_replaced">แทนที่ %1$s ด้วย %2$s แล้ว</string>
+    <string name="relay_settings_snack_blocked">บล็อก %1$s แล้ว</string>
+    <string name="relay_settings_snack_unblocked">เลิกบล็อก %1$s แล้ว</string>
+    <string name="relay_settings_snack_moved">เปลี่ยนลำดับแล้ว</string>
+    <string name="relay_settings_relay_jobs">สิ่งที่รีเลย์นี้ทำให้คุณ</string>
+    <string name="relay_settings_no_job">คุณยังไม่ได้กำหนดหน้าที่ให้รีเลย์นี้</string>
+    <string name="relay_settings_since_open">ตั้งแต่เปิดแอป</string>
+    <string name="relay_settings_stat_downloaded">ดาวน์โหลดแล้ว</string>
+    <string name="relay_settings_stat_uploaded">อัปโหลดแล้ว</string>
+    <string name="relay_settings_stat_connections">เชื่อมต่อสำเร็จ</string>
+    <string name="relay_settings_state_not_connected">ไม่ได้เชื่อมต่อ</string>
+    <string name="relay_settings_copy_address">คัดลอกที่อยู่</string>
+    <string name="relay_settings_about_relay">เกี่ยวกับรีเลย์นี้</string>
+    <string name="relay_settings_last_check">ดูผลการตรวจสอบล่าสุด</string>
+    <string name="relay_settings_move_data">ย้ายข้อมูลของฉันไปที่อื่น</string>
+    <string name="relay_settings_block">บล็อกรีเลย์</string>
+    <string name="relay_settings_unblock">เลิกบล็อกรีเลย์</string>
+    <string name="relay_settings_connected_now">เชื่อมต่ออยู่ตอนนี้</string>
+    <plurals name="relay_settings_connected_count">
+        <item quantity="other">%1$d จาก %2$d รีเลย์</item>
+    </plurals>
+    <string name="relay_settings_connected_explainer">นอกจากรีเลย์ในรายการของคุณ แอปยังเชื่อมต่อกับรีเลย์ที่คนที่คุณติดตามใช้โพสต์ด้วย</string>
+    <string name="relay_settings_board_relay">รีเลย์</string>
+    <string name="relay_settings_board_hint">คลิกช่องเพื่อกำหนดหรือยกเลิกหน้าที่ของรีเลย์ ช่องที่มีกรอบคือค่าเริ่มต้นของแอป</string>
 </resources>

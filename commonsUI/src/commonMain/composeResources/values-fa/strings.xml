@@ -2064,8 +2064,6 @@
     </plurals>
     <string name="compose_settings">تنظیمات نوشتن</string>
     <string name="connect_through_your_orbot_setup_short">درگاه پیش فرض 9050 است</string>
-    <string name="connected_section">relay های متصل</string>
-    <string name="connected_section_description">لیست فعلی relay های در حال استفاده</string>
     <string name="connection_success_rate_description">درصد اتصال‌های موفق به relay</string>
     <string name="connectivity_type_always">همیشه</string>
     <string name="connectivity_type_never">هرگز</string>
@@ -2299,7 +2297,6 @@
     <string name="it_s_not_possible_to_zap_to_a_draft_note">زپ زدن به پیش نویس یادداشت ممکن نیست.</string>
     <string name="key_is_required">کلید الزامیست</string>
     <string name="keypackage_section">relay های KeyPackage</string>
-    <string name="keypackage_section_explainer">relay هایی که KeyPackage های MLS شما در آن‌ها منتشر می‌شوند (MIP-00). سایر کاربران این KeyPackage ها را برای دعوت شما به گروه‌های چت Marmot واکشی می‌کنند. بین ۱ تا ۳ relay که رویدادهای KeyPackage را از شما قبول می‌کنند و امکان خواندن عمومی را دارند وارد کنید.</string>
     <string name="kind_accepted_badge_set">مجموعه نشان‌های پذیرفته شده</string>
     <string name="kind_adventure_prologue">مقدمه ماجرا</string>
     <string name="kind_adventure_reading">مطالعه ماجرا</string>
@@ -3372,7 +3369,6 @@
     <string name="relay_checkup_metered_warning">به نظر می\u200Cرسد از داده موبایل استفاده می\u200Cکنید. بررسی چند مگابایت از رله\u200Cهای شما دانلود می\u200Cکند.</string>
     <string name="relay_checkup_metered_confirm">در هر صورت بررسی کن</string>
     <string name="relay_checkup_row_all_healthy">همه رله\u200Cها سالم هستند</string>
-    <string name="relay_checkup_row_never_run">بررسی رله\u200Cهای من</string>
     <string name="relay_checkup_mark_description">آخرین بررسی: %1$s</string>
     <string name="relay_checkup_failure_title">بررسی اجرا نشد</string>
     <string name="relay_checkup_failure_no_relays">هنوز هیچ رله\u200Cای در فهرست\u200Cهایتان ندارید. چند رله در تنظیمات رله اضافه کنید، سپس بررسی را اجرا کنید.</string>
@@ -3456,10 +3452,6 @@
     <string name="relay_checkup_verdict_offline">آفلاین</string>
     <string name="relay_checkup_verdict_not_tested">هنوز بررسی نشده</string>
     <string name="relay_checkup_pill_up_to_date">به\u200Cروز</string>
-    <plurals name="relay_checkup_pill_issues">
-        <item quantity="one">%1$d مشکل</item>
-        <item quantity="other">%1$d مشکل</item>
-    </plurals>
     <string name="relay_checkup_advice_empty">اینجا هیچ رله\u200Cای ندارید. تعداد ایده\u200Cآل 3 است.</string>
     <plurals name="relay_checkup_holds_notes">
         <item quantity="one">%1$s از %2$s پست</item>
@@ -4362,4 +4354,82 @@
     <string name="relay_defaults_confirm_body">این رله\u200Cها جایگزین فهرست شما می\u200Cشوند:</string>
     <string name="relay_defaults_confirm_button">جایگزینی فهرست</string>
     <string name="relay_defaults_applied">پیش\u200Cفرض\u200Cهای برنامه جایگزین فهرست شد</string>
+    <string name="relay_job_outbox">پست\u200Cهای شما</string>
+    <string name="relay_job_inbox">پاسخ\u200Cها و زپ\u200Cها</string>
+    <string name="relay_job_dm_inbox">پیام\u200Cهای خصوصی</string>
+    <string name="relay_job_key_package">دعوت به گروه</string>
+    <string name="relay_job_indexer">یافتن افراد</string>
+    <string name="relay_job_private_home">پیش\u200Cنویس\u200Cها</string>
+    <string name="relay_job_local">نسخه خانگی</string>
+    <string name="relay_job_favorite">فیدهای رله</string>
+    <string name="relay_job_grasp">سرورهای Git</string>
+    <string name="relay_job_app_catalog">کاتالوگ برنامه\u200Cها</string>
+    <string name="relay_job_blocked">مسدودشده</string>
+    <string name="relay_settings_group_reach">دیگران چطور به شما می\u200Cرسند</string>
+    <string name="relay_settings_group_look">برنامه کجا را می\u200Cگردد</string>
+    <string name="relay_settings_group_private">فقط برای شما</string>
+    <string name="relay_settings_group_special">قواعد ویژه</string>
+    <string name="relay_settings_by_job">بر اساس کار</string>
+    <string name="relay_settings_by_relay">بر اساس رله</string>
+    <plurals name="relay_settings_attention">
+        <item quantity="one">%1$d مورد نیاز به توجه دارد</item>
+        <item quantity="other">%1$d مورد نیاز به توجه دارند</item>
+    </plurals>
+    <string name="relay_settings_never_checked">آیا رله\u200Cهای شما کار می\u200Cکنند؟</string>
+    <plurals name="relay_settings_relay_count">
+        <item quantity="one">%1$d رله</item>
+        <item quantity="other">%1$d رله</item>
+    </plurals>
+    <string name="relay_settings_check_now">اکنون بررسی کن</string>
+    <string name="relay_settings_no_relays">هنوز رله\u200Cای نیست</string>
+    <string name="relay_settings_choose_relays">انتخاب رله\u200Cها</string>
+    <string name="relay_settings_replace_with">جایگزینی با %1$s</string>
+    <string name="relay_settings_choose_another">انتخاب رله دیگر</string>
+    <string name="relay_settings_status_working">کار می\u200Cکند</string>
+    <plurals name="relay_settings_room_for">
+        <item quantity="one">جا برای %1$d رله دیگر</item>
+        <item quantity="other">جا برای %1$d رله دیگر</item>
+    </plurals>
+    <plurals name="relay_settings_more_than_needed">
+        <item quantity="one">%1$d رله، %2$d تا کافی است</item>
+        <item quantity="other">%1$d رله، %2$d تا کافی است</item>
+    </plurals>
+    <string name="relay_settings_using_defaults">در حال استفاده از پیش\u200Cفرض\u200Cهای برنامه</string>
+    <string name="relay_settings_optional">اختیاری</string>
+    <string name="relay_settings_off">خاموش</string>
+    <string name="relay_settings_count_of_ideal">%1$d از %2$d رله توصیه\u200Cشده</string>
+    <string name="relay_settings_remove_named">حذف %1$s</string>
+    <string name="relay_settings_add_named">افزودن %1$s</string>
+    <string name="relay_settings_suggested">رله\u200Cهای پیشنهادی</string>
+    <string name="relay_settings_reason_default">یکی از پیش\u200Cفرض\u200Cهای برنامه</string>
+    <string name="relay_settings_reason_yours">از قبل یکی از رله\u200Cهای شماست</string>
+    <string name="relay_settings_find_more">یافتن رله\u200Cهای بیشتر</string>
+    <string name="relay_settings_use_defaults">استفاده از پیش\u200Cفرض\u200Cهای برنامه…</string>
+    <string name="relay_settings_snack_removed">%1$s حذف شد</string>
+    <string name="relay_settings_snack_added">%1$s اضافه شد</string>
+    <string name="relay_settings_snack_replaced">%2$s جایگزین %1$s شد</string>
+    <string name="relay_settings_snack_blocked">%1$s مسدود شد</string>
+    <string name="relay_settings_snack_unblocked">%1$s از مسدودی درآمد</string>
+    <string name="relay_settings_snack_moved">ترتیب تغییر کرد</string>
+    <string name="relay_settings_relay_jobs">این رله برای شما چه می\u200Cکند</string>
+    <string name="relay_settings_no_job">به این رله کاری نسپرده\u200Cاید.</string>
+    <string name="relay_settings_since_open">از زمان باز شدن برنامه</string>
+    <string name="relay_settings_stat_downloaded">دانلودشده</string>
+    <string name="relay_settings_stat_uploaded">آپلودشده</string>
+    <string name="relay_settings_stat_connections">اتصال\u200Cهای موفق</string>
+    <string name="relay_settings_state_not_connected">متصل نیست</string>
+    <string name="relay_settings_copy_address">کپی آدرس</string>
+    <string name="relay_settings_about_relay">درباره این رله</string>
+    <string name="relay_settings_last_check">دیدن آخرین بررسی</string>
+    <string name="relay_settings_move_data">انتقال داده\u200Cهای من به جای دیگر</string>
+    <string name="relay_settings_block">مسدود کردن رله</string>
+    <string name="relay_settings_unblock">رفع مسدودی رله</string>
+    <string name="relay_settings_connected_now">هم\u200Cاکنون متصل</string>
+    <plurals name="relay_settings_connected_count">
+        <item quantity="one">%1$d از %2$d رله</item>
+        <item quantity="other">%1$d از %2$d رله</item>
+    </plurals>
+    <string name="relay_settings_connected_explainer">علاوه بر فهرست\u200Cهای خودتان، برنامه به رله\u200Cهایی وصل می\u200Cشود که افراد دنبال\u200Cشده شما در آن\u200Cها پست می\u200Cگذارند.</string>
+    <string name="relay_settings_board_relay">رله</string>
+    <string name="relay_settings_board_hint">برای سپردن کاری به یک رله یا گرفتن آن، روی یک خانه کلیک کنید. خانه\u200Cهای کادردار پیش\u200Cفرض\u200Cهای برنامه هستند.</string>
 </resources>

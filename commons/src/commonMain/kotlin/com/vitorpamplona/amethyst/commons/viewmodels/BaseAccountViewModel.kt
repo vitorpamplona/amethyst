@@ -102,6 +102,8 @@ import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckup
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayToolsDeps
 import com.vitorpamplona.amethyst.commons.relays.eventsync.EventSync
 import com.vitorpamplona.amethyst.commons.relays.move.RelayMove
+import com.vitorpamplona.amethyst.commons.relays.settings.AccountRelayJobLists
+import com.vitorpamplona.amethyst.commons.relays.settings.RelaySettingsEditor
 import com.vitorpamplona.amethyst.commons.service.InvoiceOutcome
 import com.vitorpamplona.amethyst.commons.service.V4VPaymentHandler
 import com.vitorpamplona.amethyst.commons.service.ZapPaymentHandler
@@ -442,6 +444,9 @@ open class BaseAccountViewModel(
 
     /** The Relay Checkup, account-scoped so a run and its last report survive navigation. */
     val relayCheckup by lazy { RelayCheckup(relayToolsDeps) }
+
+    /** Every relay list as the relay settings edit it, account-scoped so its screens share one copy and its undo. */
+    val relaySettings by lazy { RelaySettingsEditor(AccountRelayJobLists(account), viewModelScope) { save -> launchSigner { save() } } }
 
     /** Relay Move, account-scoped so a copy keeps going when the user leaves the screen. */
     val relayMove by lazy { RelayMove(relayToolsDeps, relayCheckup) }

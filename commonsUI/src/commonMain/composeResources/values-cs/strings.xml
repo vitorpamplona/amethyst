@@ -4168,8 +4168,6 @@
         <item quantity="other">%1$d nových zpráv</item>
     </plurals>
     <string name="connect_through_your_orbot_setup_short">Výchozí port je 9050</string>
-    <string name="connected_section">Připojené přenašeče</string>
-    <string name="connected_section_description">Aktuální seznam používaných přenašečů</string>
     <string name="connection_success_rate_description">Procento úspěšných připojení k relé</string>
     <string name="connectivity_type_always">Vždy</string>
     <string name="connectivity_type_never">Nikdy</string>
@@ -4518,7 +4516,6 @@
     <string name="it_s_not_possible_to_zap_to_a_draft_note">Není možné poslat zap konceptu</string>
     <string name="key_is_required">Klíč je povinný</string>
     <string name="keypackage_section">KeyPackage relays</string>
-    <string name="keypackage_section_explainer">Relays, kde jsou publikovány vaše MLS KeyPackages (MIP-00). Ostatní uživatelé je stahují, aby vás mohli pozvat do Marmot skupinových chatů. Vložte 1–3 relays, které přijímají KeyPackage události od vás a umožňují veřejné čtení.</string>
     <string name="keypackages">KeyPackages</string>
     <string name="kind_accepted_badge_set">Přijatá sada odznaků</string>
     <string name="kind_adventure_prologue">Prolog dobrodružství</string>
@@ -12643,7 +12640,6 @@
     <string name="relay_checkup_metered_warning">Zdá se, že používáte mobilní data. Kontrola stáhne z vašich relé několik megabajtů.</string>
     <string name="relay_checkup_metered_confirm">Přesto zkontrolovat</string>
     <string name="relay_checkup_row_all_healthy">Všechna relé jsou v pořádku</string>
-    <string name="relay_checkup_row_never_run">Zkontrolovat moje relé</string>
     <string name="relay_checkup_mark_description">Poslední kontrola: %1$s</string>
     <string name="relay_checkup_failure_title">Kontrolu nešlo spustit</string>
     <string name="relay_checkup_failure_no_relays">Ve svých seznamech zatím nemáte žádná relé. Přidejte nějaká v nastavení relé a pak spusťte kontrolu.</string>
@@ -12739,12 +12735,6 @@
     <string name="relay_checkup_verdict_offline">Offline</string>
     <string name="relay_checkup_verdict_not_tested">Zatím nezkontrolováno</string>
     <string name="relay_checkup_pill_up_to_date">Aktuální</string>
-    <plurals name="relay_checkup_pill_issues">
-        <item quantity="one">%1$d problém</item>
-        <item quantity="few">%1$d problémy</item>
-        <item quantity="many">%1$d problému</item>
-        <item quantity="other">%1$d problémů</item>
-    </plurals>
     <string name="relay_checkup_advice_empty">Nemáte tu žádná relé. Ideální počet jsou 3.</string>
     <plurals name="relay_checkup_holds_notes">
         <item quantity="one">%1$s z %2$s příspěvku</item>
@@ -13742,4 +13732,92 @@
     <string name="relay_defaults_confirm_body">Váš seznam bude nahrazen těmito relé:</string>
     <string name="relay_defaults_confirm_button">Nahradit seznam</string>
     <string name="relay_defaults_applied">Seznam byl nahrazen výchozími relé aplikace</string>
+    <string name="relay_job_outbox">Vaše příspěvky</string>
+    <string name="relay_job_inbox">Odpovědi a zapy</string>
+    <string name="relay_job_dm_inbox">Přímé zprávy</string>
+    <string name="relay_job_key_package">Pozvánky do skupin</string>
+    <string name="relay_job_indexer">Hledání lidí</string>
+    <string name="relay_job_private_home">Koncepty</string>
+    <string name="relay_job_local">Kopie doma</string>
+    <string name="relay_job_favorite">Feedy relé</string>
+    <string name="relay_job_grasp">Git servery</string>
+    <string name="relay_job_app_catalog">Katalog aplikací</string>
+    <string name="relay_job_blocked">Blokovaná</string>
+    <string name="relay_settings_group_reach">Jak vás lidé zastihnou</string>
+    <string name="relay_settings_group_look">Kde aplikace hledá</string>
+    <string name="relay_settings_group_private">Jen pro vás</string>
+    <string name="relay_settings_group_special">Zvláštní pravidla</string>
+    <string name="relay_settings_by_job">Podle úlohy</string>
+    <string name="relay_settings_by_relay">Podle relé</string>
+    <plurals name="relay_settings_attention">
+        <item quantity="one">%1$d věc vyžaduje pozornost</item>
+        <item quantity="few">%1$d věci vyžadují pozornost</item>
+        <item quantity="many">%1$d věci vyžaduje pozornost</item>
+        <item quantity="other">%1$d věcí vyžaduje pozornost</item>
+    </plurals>
+    <string name="relay_settings_never_checked">Fungují vaše relé?</string>
+    <plurals name="relay_settings_relay_count">
+        <item quantity="one">%1$d relé</item>
+        <item quantity="few">%1$d relé</item>
+        <item quantity="many">%1$d relé</item>
+        <item quantity="other">%1$d relé</item>
+    </plurals>
+    <string name="relay_settings_check_now">Zkontrolovat</string>
+    <string name="relay_settings_no_relays">Zatím žádná relé</string>
+    <string name="relay_settings_choose_relays">Vybrat relé</string>
+    <string name="relay_settings_replace_with">Nahradit za %1$s</string>
+    <string name="relay_settings_choose_another">Vybrat jiné</string>
+    <string name="relay_settings_status_working">Funguje</string>
+    <plurals name="relay_settings_room_for">
+        <item quantity="one">Místo ještě pro %1$d relé</item>
+        <item quantity="few">Místo ještě pro %1$d relé</item>
+        <item quantity="many">Místo ještě pro %1$d relé</item>
+        <item quantity="other">Místo ještě pro %1$d relé</item>
+    </plurals>
+    <plurals name="relay_settings_more_than_needed">
+        <item quantity="one">%1$d relé, stačí %2$d</item>
+        <item quantity="few">%1$d relé, stačí %2$d</item>
+        <item quantity="many">%1$d relé, stačí %2$d</item>
+        <item quantity="other">%1$d relé, stačí %2$d</item>
+    </plurals>
+    <string name="relay_settings_using_defaults">Používají se výchozí relé aplikace</string>
+    <string name="relay_settings_optional">Volitelné</string>
+    <string name="relay_settings_off">Vypnuto</string>
+    <string name="relay_settings_count_of_ideal">%1$d z %2$d doporučených</string>
+    <string name="relay_settings_remove_named">Odebrat %1$s</string>
+    <string name="relay_settings_add_named">Přidat %1$s</string>
+    <string name="relay_settings_suggested">Doporučená relé</string>
+    <string name="relay_settings_reason_default">Jedno z výchozích relé aplikace</string>
+    <string name="relay_settings_reason_yours">Už patří mezi vaše relé</string>
+    <string name="relay_settings_find_more">Najít další relé</string>
+    <string name="relay_settings_use_defaults">Použít výchozí relé aplikace…</string>
+    <string name="relay_settings_snack_removed">Relé %1$s odebráno</string>
+    <string name="relay_settings_snack_added">Relé %1$s přidáno</string>
+    <string name="relay_settings_snack_replaced">Relé %1$s nahrazeno za %2$s</string>
+    <string name="relay_settings_snack_blocked">Relé %1$s zablokováno</string>
+    <string name="relay_settings_snack_unblocked">Relé %1$s odblokováno</string>
+    <string name="relay_settings_snack_moved">Pořadí změněno</string>
+    <string name="relay_settings_relay_jobs">Co pro vás toto relé dělá</string>
+    <string name="relay_settings_no_job">Tomuto relé jste nepřidělili žádnou úlohu.</string>
+    <string name="relay_settings_since_open">Od otevření aplikace</string>
+    <string name="relay_settings_stat_downloaded">Staženo</string>
+    <string name="relay_settings_stat_uploaded">Odesláno</string>
+    <string name="relay_settings_stat_connections">Úspěšná připojení</string>
+    <string name="relay_settings_state_not_connected">Nepřipojeno</string>
+    <string name="relay_settings_copy_address">Kopírovat adresu</string>
+    <string name="relay_settings_about_relay">O tomto relé</string>
+    <string name="relay_settings_last_check">Zobrazit poslední kontrolu</string>
+    <string name="relay_settings_move_data">Přesunout moje data jinam</string>
+    <string name="relay_settings_block">Zablokovat relé</string>
+    <string name="relay_settings_unblock">Odblokovat relé</string>
+    <string name="relay_settings_connected_now">Právě připojeno</string>
+    <plurals name="relay_settings_connected_count">
+        <item quantity="one">%1$d z %2$d relé</item>
+        <item quantity="few">%1$d z %2$d relé</item>
+        <item quantity="many">%1$d z %2$d relé</item>
+        <item quantity="other">%1$d z %2$d relé</item>
+    </plurals>
+    <string name="relay_settings_connected_explainer">Kromě vašich vlastních seznamů se aplikace připojuje k relé, kam přispívají lidé, které sledujete.</string>
+    <string name="relay_settings_board_relay">Relé</string>
+    <string name="relay_settings_board_hint">Kliknutím na buňku relé přidělíte úlohu, nebo mu ji odeberete. Orámované buňky jsou výchozí nastavení aplikace.</string>
 </resources>

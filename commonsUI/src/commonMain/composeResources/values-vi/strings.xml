@@ -2005,8 +2005,6 @@
     </plurals>
     <string name="compose_settings">Cài đặt soạn thảo</string>
     <string name="connect_through_your_orbot_setup_short">Cổng mặc định là 9050</string>
-    <string name="connected_section">Relay đã kết nối</string>
-    <string name="connected_section_description">Danh sách relay hiện đang được sử dụng</string>
     <string name="connection_success_rate_description">Tỷ lệ phần trăm kết nối thành công đến relay</string>
     <string name="connectivity_type_always">Luôn luôn</string>
     <string name="connectivity_type_never">Không bao giờ</string>
@@ -2231,7 +2229,6 @@
     <string name="it_s_not_possible_to_zap_to_a_draft_note">Không thể zap một ghi chú nháp</string>
     <string name="key_is_required">Khóa là bắt buộc</string>
     <string name="keypackage_section">Relay KeyPackage</string>
-    <string name="keypackage_section_explainer">Relay nơi các MLS KeyPackage của bạn được công bố (MIP-00). Người dùng khác lấy các KeyPackage này để mời bạn vào nhóm chat Marmot. Nhập từ 1–3 relay chấp nhận sự kiện KeyPackage từ bạn và cho phép đọc công khai.</string>
     <string name="kind_accepted_badge_set">Bộ huy hiệu đã chấp nhận</string>
     <string name="kind_adventure_prologue">Mở đầu phiêu lưu</string>
     <string name="kind_adventure_reading">Đọc phiêu lưu</string>
@@ -3195,7 +3192,6 @@
     <string name="relay_checkup_metered_warning">Có vẻ bạn đang dùng dữ liệu di động. Bài kiểm tra sẽ tải vài megabyte từ các relay của bạn.</string>
     <string name="relay_checkup_metered_confirm">Vẫn kiểm tra</string>
     <string name="relay_checkup_row_all_healthy">Tất cả relay đều ổn</string>
-    <string name="relay_checkup_row_never_run">Kiểm tra relay của tôi</string>
     <string name="relay_checkup_mark_description">Lần kiểm tra gần nhất: %1$s</string>
     <string name="relay_checkup_failure_title">Không thể chạy kiểm tra</string>
     <string name="relay_checkup_failure_no_relays">Danh sách của bạn chưa có relay nào. Hãy thêm trong cài đặt relay rồi chạy kiểm tra.</string>
@@ -3279,10 +3275,6 @@
     <string name="relay_checkup_verdict_offline">Ngoại tuyến</string>
     <string name="relay_checkup_verdict_not_tested">Chưa kiểm tra</string>
     <string name="relay_checkup_pill_up_to_date">Đã cập nhật</string>
-    <plurals name="relay_checkup_pill_issues">
-        <item quantity="one">%1$d vấn đề</item>
-        <item quantity="other">%1$d vấn đề</item>
-    </plurals>
     <string name="relay_checkup_advice_empty">Bạn chưa có relay nào ở đây. Số lượng lý tưởng là 3.</string>
     <plurals name="relay_checkup_holds_notes">
         <item quantity="one">%1$s trên %2$s bài đăng</item>
@@ -4178,4 +4170,82 @@
     <string name="relay_defaults_confirm_body">Danh sách của bạn sẽ được thay bằng các relay sau:</string>
     <string name="relay_defaults_confirm_button">Thay danh sách</string>
     <string name="relay_defaults_applied">Đã thay danh sách bằng mặc định của ứng dụng</string>
+    <string name="relay_job_outbox">Bài đăng của bạn</string>
+    <string name="relay_job_inbox">Phản hồi và zap</string>
+    <string name="relay_job_dm_inbox">Tin nhắn trực tiếp</string>
+    <string name="relay_job_key_package">Lời mời vào nhóm</string>
+    <string name="relay_job_indexer">Tìm người</string>
+    <string name="relay_job_private_home">Bản nháp</string>
+    <string name="relay_job_local">Bản sao tại nhà</string>
+    <string name="relay_job_favorite">Bảng tin relay</string>
+    <string name="relay_job_grasp">Máy chủ Git</string>
+    <string name="relay_job_app_catalog">Danh mục ứng dụng</string>
+    <string name="relay_job_blocked">Bị chặn</string>
+    <string name="relay_settings_group_reach">Cách mọi người liên lạc với bạn</string>
+    <string name="relay_settings_group_look">Nơi ứng dụng tìm kiếm</string>
+    <string name="relay_settings_group_private">Chỉ dành cho bạn</string>
+    <string name="relay_settings_group_special">Quy tắc đặc biệt</string>
+    <string name="relay_settings_by_job">Theo vai trò</string>
+    <string name="relay_settings_by_relay">Theo relay</string>
+    <plurals name="relay_settings_attention">
+        <item quantity="one">%1$d mục cần chú ý</item>
+        <item quantity="other">%1$d mục cần chú ý</item>
+    </plurals>
+    <string name="relay_settings_never_checked">Các relay của bạn có hoạt động không?</string>
+    <plurals name="relay_settings_relay_count">
+        <item quantity="one">%1$d relay</item>
+        <item quantity="other">%1$d relay</item>
+    </plurals>
+    <string name="relay_settings_check_now">Kiểm tra ngay</string>
+    <string name="relay_settings_no_relays">Chưa có relay nào</string>
+    <string name="relay_settings_choose_relays">Chọn relay</string>
+    <string name="relay_settings_replace_with">Thay bằng %1$s</string>
+    <string name="relay_settings_choose_another">Chọn relay khác</string>
+    <string name="relay_settings_status_working">Đang hoạt động</string>
+    <plurals name="relay_settings_room_for">
+        <item quantity="one">Còn chỗ cho %1$d relay nữa</item>
+        <item quantity="other">Còn chỗ cho %1$d relay nữa</item>
+    </plurals>
+    <plurals name="relay_settings_more_than_needed">
+        <item quantity="one">%1$d relay, chỉ cần %2$d là đủ</item>
+        <item quantity="other">%1$d relay, chỉ cần %2$d là đủ</item>
+    </plurals>
+    <string name="relay_settings_using_defaults">Đang dùng mặc định của ứng dụng</string>
+    <string name="relay_settings_optional">Không bắt buộc</string>
+    <string name="relay_settings_off">Tắt</string>
+    <string name="relay_settings_count_of_ideal">%1$d trên %2$d relay được khuyên dùng</string>
+    <string name="relay_settings_remove_named">Xóa %1$s</string>
+    <string name="relay_settings_add_named">Thêm %1$s</string>
+    <string name="relay_settings_suggested">Relay được đề xuất</string>
+    <string name="relay_settings_reason_default">Một trong các relay mặc định của ứng dụng</string>
+    <string name="relay_settings_reason_yours">Đã là relay của bạn</string>
+    <string name="relay_settings_find_more">Tìm thêm relay</string>
+    <string name="relay_settings_use_defaults">Dùng mặc định của ứng dụng…</string>
+    <string name="relay_settings_snack_removed">Đã xóa %1$s</string>
+    <string name="relay_settings_snack_added">Đã thêm %1$s</string>
+    <string name="relay_settings_snack_replaced">Đã thay %1$s bằng %2$s</string>
+    <string name="relay_settings_snack_blocked">Đã chặn %1$s</string>
+    <string name="relay_settings_snack_unblocked">Đã bỏ chặn %1$s</string>
+    <string name="relay_settings_snack_moved">Đã đổi thứ tự</string>
+    <string name="relay_settings_relay_jobs">Relay này làm gì cho bạn</string>
+    <string name="relay_settings_no_job">Bạn chưa giao vai trò nào cho relay này.</string>
+    <string name="relay_settings_since_open">Từ khi mở ứng dụng</string>
+    <string name="relay_settings_stat_downloaded">Đã tải xuống</string>
+    <string name="relay_settings_stat_uploaded">Đã tải lên</string>
+    <string name="relay_settings_stat_connections">Kết nối thành công</string>
+    <string name="relay_settings_state_not_connected">Chưa kết nối</string>
+    <string name="relay_settings_copy_address">Sao chép địa chỉ</string>
+    <string name="relay_settings_about_relay">Về relay này</string>
+    <string name="relay_settings_last_check">Xem lần kiểm tra gần nhất</string>
+    <string name="relay_settings_move_data">Chuyển dữ liệu của tôi sang nơi khác</string>
+    <string name="relay_settings_block">Chặn relay</string>
+    <string name="relay_settings_unblock">Bỏ chặn relay</string>
+    <string name="relay_settings_connected_now">Hiện đã kết nối</string>
+    <plurals name="relay_settings_connected_count">
+        <item quantity="one">%1$d trên %2$d relay</item>
+        <item quantity="other">%1$d trên %2$d relay</item>
+    </plurals>
+    <string name="relay_settings_connected_explainer">Ngoài các danh sách của bạn, ứng dụng còn kết nối với các relay nơi những người bạn theo dõi đăng bài.</string>
+    <string name="relay_settings_board_relay">Relay</string>
+    <string name="relay_settings_board_hint">Nhấp vào một ô để giao hoặc bỏ vai trò của relay. Các ô có viền là mặc định của ứng dụng.</string>
 </resources>

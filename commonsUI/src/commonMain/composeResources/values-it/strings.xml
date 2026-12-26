@@ -2020,8 +2020,6 @@
     </plurals>
     <string name="compose_settings">Impostazioni Composizione</string>
     <string name="connect_through_your_orbot_setup_short">La porta predefinita è 9050</string>
-    <string name="connected_section">Relay connessi</string>
-    <string name="connected_section_description">Lista attuale dei relay in uso</string>
     <string name="connection_success_rate_description">Percentuale di connessioni riuscite al relay</string>
     <string name="connectivity_type_always">Sempre</string>
     <string name="connectivity_type_never">Mai</string>
@@ -2249,7 +2247,6 @@
     <string name="it_s_not_possible_to_zap_to_a_draft_note">Non è possibile zappare una nota in bozza</string>
     <string name="key_is_required">La chiave è obbligatoria</string>
     <string name="keypackage_section">Relay KeyPackage</string>
-    <string name="keypackage_section_explainer">Relay dove vengono pubblicati i tuoi MLS KeyPackage (MIP-00). Gli altri utenti recuperano questi KeyPackage per invitarti nelle chat di gruppo Marmot. Inserisci tra 1 e 3 relay che accettano eventi KeyPackage da te e consentono letture pubbliche.</string>
     <string name="kind_accepted_badge_set">Set badge accettati</string>
     <string name="kind_adventure_prologue">Prologo avventura</string>
     <string name="kind_adventure_reading">Lettura avventura</string>
@@ -3247,7 +3244,6 @@
     <string name="relay_checkup_metered_warning">Sembra che tu stia usando i dati mobili. Il controllo scarica alcuni megabyte dai tuoi relay.</string>
     <string name="relay_checkup_metered_confirm">Controlla comunque</string>
     <string name="relay_checkup_row_all_healthy">Tutti i relay sono a posto</string>
-    <string name="relay_checkup_row_never_run">Controlla i miei relay</string>
     <string name="relay_checkup_mark_description">Ultimo controllo: %1$s</string>
     <string name="relay_checkup_failure_title">Impossibile eseguire il controllo</string>
     <string name="relay_checkup_failure_no_relays">Non hai ancora relay nelle tue liste. Aggiungine alcuni nelle impostazioni dei relay, poi esegui il controllo.</string>
@@ -3331,10 +3327,6 @@
     <string name="relay_checkup_verdict_offline">Offline</string>
     <string name="relay_checkup_verdict_not_tested">Non ancora controllato</string>
     <string name="relay_checkup_pill_up_to_date">Aggiornato</string>
-    <plurals name="relay_checkup_pill_issues">
-        <item quantity="one">%1$d problema</item>
-        <item quantity="other">%1$d problemi</item>
-    </plurals>
     <string name="relay_checkup_advice_empty">Non hai relay qui. Il numero ideale è 3.</string>
     <plurals name="relay_checkup_holds_notes">
         <item quantity="one">%1$s di %2$s post</item>
@@ -4243,4 +4235,87 @@
     <string name="relay_defaults_confirm_body">La tua lista verrà sostituita con questi relay:</string>
     <string name="relay_defaults_confirm_button">Sostituisci lista</string>
     <string name="relay_defaults_applied">Lista sostituita con i relay predefiniti dell'app</string>
+    <string name="relay_job_outbox">I tuoi post</string>
+    <string name="relay_job_inbox">Risposte e zap</string>
+    <string name="relay_job_dm_inbox">Messaggi diretti</string>
+    <string name="relay_job_key_package">Inviti ai gruppi</string>
+    <string name="relay_job_indexer">Trovare persone</string>
+    <string name="relay_job_private_home">Bozze</string>
+    <string name="relay_job_local">Copia a casa</string>
+    <string name="relay_job_favorite">Feed relay</string>
+    <string name="relay_job_grasp">Server Git</string>
+    <string name="relay_job_app_catalog">Catalogo app</string>
+    <string name="relay_job_blocked">Bloccati</string>
+    <string name="relay_settings_group_reach">Come ti raggiungono gli altri</string>
+    <string name="relay_settings_group_look">Dove cerca l'app</string>
+    <string name="relay_settings_group_private">Solo per te</string>
+    <string name="relay_settings_group_special">Regole speciali</string>
+    <string name="relay_settings_by_job">Per funzione</string>
+    <string name="relay_settings_by_relay">Per relay</string>
+    <plurals name="relay_settings_attention">
+        <item quantity="one">%1$d cosa richiede attenzione</item>
+        <item quantity="many">%1$d cose richiedono attenzione</item>
+        <item quantity="other">%1$d cose richiedono attenzione</item>
+    </plurals>
+    <string name="relay_settings_never_checked">I tuoi relay funzionano?</string>
+    <plurals name="relay_settings_relay_count">
+        <item quantity="one">%1$d relay</item>
+        <item quantity="many">%1$d relay</item>
+        <item quantity="other">%1$d relay</item>
+    </plurals>
+    <string name="relay_settings_check_now">Controlla ora</string>
+    <string name="relay_settings_no_relays">Ancora nessun relay</string>
+    <string name="relay_settings_choose_relays">Scegli i relay</string>
+    <string name="relay_settings_replace_with">Sostituisci con %1$s</string>
+    <string name="relay_settings_choose_another">Scegline un altro</string>
+    <string name="relay_settings_status_working">Funziona</string>
+    <plurals name="relay_settings_room_for">
+        <item quantity="one">C'è posto per %1$d altro</item>
+        <item quantity="many">C'è posto per altri %1$d</item>
+        <item quantity="other">C'è posto per altri %1$d</item>
+    </plurals>
+    <plurals name="relay_settings_more_than_needed">
+        <item quantity="one">%1$d relay, ne bastano %2$d</item>
+        <item quantity="many">%1$d relay, ne bastano %2$d</item>
+        <item quantity="other">%1$d relay, ne bastano %2$d</item>
+    </plurals>
+    <string name="relay_settings_using_defaults">In uso i relay predefiniti dell'app</string>
+    <string name="relay_settings_optional">Facoltativo</string>
+    <string name="relay_settings_off">Disattivato</string>
+    <string name="relay_settings_count_of_ideal">%1$d di %2$d consigliati</string>
+    <string name="relay_settings_remove_named">Rimuovi %1$s</string>
+    <string name="relay_settings_add_named">Aggiungi %1$s</string>
+    <string name="relay_settings_suggested">Relay suggeriti</string>
+    <string name="relay_settings_reason_default">Uno dei predefiniti dell'app</string>
+    <string name="relay_settings_reason_yours">È già uno dei tuoi relay</string>
+    <string name="relay_settings_find_more">Trova altri relay</string>
+    <string name="relay_settings_use_defaults">Usa i relay predefiniti dell'app…</string>
+    <string name="relay_settings_snack_removed">%1$s rimosso</string>
+    <string name="relay_settings_snack_added">%1$s aggiunto</string>
+    <string name="relay_settings_snack_replaced">%1$s sostituito con %2$s</string>
+    <string name="relay_settings_snack_blocked">%1$s bloccato</string>
+    <string name="relay_settings_snack_unblocked">%1$s sbloccato</string>
+    <string name="relay_settings_snack_moved">Ordine modificato</string>
+    <string name="relay_settings_relay_jobs">Cosa fa per te questo relay</string>
+    <string name="relay_settings_no_job">Non hai assegnato nessuna funzione a questo relay.</string>
+    <string name="relay_settings_since_open">Da quando l'app è aperta</string>
+    <string name="relay_settings_stat_downloaded">Scaricati</string>
+    <string name="relay_settings_stat_uploaded">Inviati</string>
+    <string name="relay_settings_stat_connections">Connessioni riuscite</string>
+    <string name="relay_settings_state_not_connected">Non connesso</string>
+    <string name="relay_settings_copy_address">Copia indirizzo</string>
+    <string name="relay_settings_about_relay">Informazioni su questo relay</string>
+    <string name="relay_settings_last_check">Vedi l'ultimo controllo</string>
+    <string name="relay_settings_move_data">Sposta i miei dati altrove</string>
+    <string name="relay_settings_block">Blocca relay</string>
+    <string name="relay_settings_unblock">Sblocca relay</string>
+    <string name="relay_settings_connected_now">Connessi in questo momento</string>
+    <plurals name="relay_settings_connected_count">
+        <item quantity="one">%1$d di %2$d relay</item>
+        <item quantity="many">%1$d di %2$d relay</item>
+        <item quantity="other">%1$d di %2$d relay</item>
+    </plurals>
+    <string name="relay_settings_connected_explainer">Oltre alle tue liste, l'app si connette ai relay in cui pubblicano le persone che segui.</string>
+    <string name="relay_settings_board_relay">Relay</string>
+    <string name="relay_settings_board_hint">Fai clic su una cella per assegnare una funzione a un relay o per toglierla. Le celle con il bordo sono i predefiniti dell'app.</string>
 </resources>

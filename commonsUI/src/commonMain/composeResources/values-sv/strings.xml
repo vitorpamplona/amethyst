@@ -4004,8 +4004,6 @@
         <item quantity="other">%1$d nya meddelanden</item>
     </plurals>
     <string name="connect_through_your_orbot_setup_short">Standardporten är 9050</string>
-    <string name="connected_section">Anslutna reläer</string>
-    <string name="connected_section_description">Aktuell lista över reläer som används</string>
     <string name="connection_success_rate_description">Andel lyckade anslutningar till reläet</string>
     <string name="connectivity_type_always">Alltid</string>
     <string name="connectivity_type_never">Aldrig</string>
@@ -4334,7 +4332,6 @@
     <string name="it_s_not_possible_to_zap_to_a_draft_note">Det går inte att zappa ett utkast</string>
     <string name="key_is_required">Nyckel krävs</string>
     <string name="keypackage_section">KeyPackage-relays</string>
-    <string name="keypackage_section_explainer">Relays där dina MLS KeyPackages publiceras (MIP-00). Andra användare hämtar dessa KeyPackages för att bjuda in dig till Marmot-gruppchatter. Lägg till mellan 1–3 relays som accepterar KeyPackage-händelser från dig och tillåter offentlig läsning.</string>
     <string name="keypackages">KeyPackages</string>
     <string name="kind_accepted_badge_set">Accepterad emblemuppsättning</string>
     <string name="kind_adventure_prologue">Äventyrsprolog</string>
@@ -11743,7 +11740,6 @@
     <string name="relay_checkup_metered_warning">Du verkar använda mobildata. Kontrollen laddar ner några megabyte från dina reläer.</string>
     <string name="relay_checkup_metered_confirm">Kontrollera ändå</string>
     <string name="relay_checkup_row_all_healthy">Alla reläer mår bra</string>
-    <string name="relay_checkup_row_never_run">Kontrollera mina reläer</string>
     <string name="relay_checkup_mark_description">Senaste kontroll: %1$s</string>
     <string name="relay_checkup_failure_title">Kontrollen kunde inte köras</string>
     <string name="relay_checkup_failure_no_relays">Du har inga reläer i dina listor än. Lägg till några i reläinställningarna och kör sedan kontrollen.</string>
@@ -11827,10 +11823,6 @@
     <string name="relay_checkup_verdict_offline">Offline</string>
     <string name="relay_checkup_verdict_not_tested">Inte kontrollerat än</string>
     <string name="relay_checkup_pill_up_to_date">Aktuell</string>
-    <plurals name="relay_checkup_pill_issues">
-        <item quantity="one">%1$d problem</item>
-        <item quantity="other">%1$d problem</item>
-    </plurals>
     <string name="relay_checkup_advice_empty">Du har inga reläer här. 3 är det idealiska antalet.</string>
     <plurals name="relay_checkup_holds_notes">
         <item quantity="one">%1$s av %2$s inlägg</item>
@@ -12700,4 +12692,82 @@
     <string name="relay_defaults_confirm_body">Din lista ersätts med de här reläerna:</string>
     <string name="relay_defaults_confirm_button">Ersätt listan</string>
     <string name="relay_defaults_applied">Listan ersattes med appens standardreläer</string>
+    <string name="relay_job_outbox">Dina inlägg</string>
+    <string name="relay_job_inbox">Svar och zaps</string>
+    <string name="relay_job_dm_inbox">Direktmeddelanden</string>
+    <string name="relay_job_key_package">Gruppinbjudningar</string>
+    <string name="relay_job_indexer">Hitta personer</string>
+    <string name="relay_job_private_home">Utkast</string>
+    <string name="relay_job_local">Kopia hemma</string>
+    <string name="relay_job_favorite">Reläflöden</string>
+    <string name="relay_job_grasp">Git-servrar</string>
+    <string name="relay_job_app_catalog">Appkatalog</string>
+    <string name="relay_job_blocked">Blockerade</string>
+    <string name="relay_settings_group_reach">Så når andra dig</string>
+    <string name="relay_settings_group_look">Var appen letar</string>
+    <string name="relay_settings_group_private">Bara för dig</string>
+    <string name="relay_settings_group_special">Särskilda regler</string>
+    <string name="relay_settings_by_job">Efter uppgift</string>
+    <string name="relay_settings_by_relay">Efter relä</string>
+    <plurals name="relay_settings_attention">
+        <item quantity="one">%1$d sak behöver åtgärdas</item>
+        <item quantity="other">%1$d saker behöver åtgärdas</item>
+    </plurals>
+    <string name="relay_settings_never_checked">Fungerar dina reläer?</string>
+    <plurals name="relay_settings_relay_count">
+        <item quantity="one">%1$d relä</item>
+        <item quantity="other">%1$d reläer</item>
+    </plurals>
+    <string name="relay_settings_check_now">Kontrollera nu</string>
+    <string name="relay_settings_no_relays">Inga reläer än</string>
+    <string name="relay_settings_choose_relays">Välj reläer</string>
+    <string name="relay_settings_replace_with">Ersätt med %1$s</string>
+    <string name="relay_settings_choose_another">Välj ett annat</string>
+    <string name="relay_settings_status_working">Fungerar</string>
+    <plurals name="relay_settings_room_for">
+        <item quantity="one">Plats för %1$d till</item>
+        <item quantity="other">Plats för %1$d till</item>
+    </plurals>
+    <plurals name="relay_settings_more_than_needed">
+        <item quantity="one">%1$d relä, %2$d räcker</item>
+        <item quantity="other">%1$d reläer, %2$d räcker</item>
+    </plurals>
+    <string name="relay_settings_using_defaults">Använder appens standardreläer</string>
+    <string name="relay_settings_optional">Valfritt</string>
+    <string name="relay_settings_off">Av</string>
+    <string name="relay_settings_count_of_ideal">%1$d av %2$d rekommenderade</string>
+    <string name="relay_settings_remove_named">Ta bort %1$s</string>
+    <string name="relay_settings_add_named">Lägg till %1$s</string>
+    <string name="relay_settings_suggested">Föreslagna reläer</string>
+    <string name="relay_settings_reason_default">Ett av appens standardreläer</string>
+    <string name="relay_settings_reason_yours">Redan ett av dina reläer</string>
+    <string name="relay_settings_find_more">Hitta fler reläer</string>
+    <string name="relay_settings_use_defaults">Använd appens standardreläer…</string>
+    <string name="relay_settings_snack_removed">Tog bort %1$s</string>
+    <string name="relay_settings_snack_added">Lade till %1$s</string>
+    <string name="relay_settings_snack_replaced">Ersatte %1$s med %2$s</string>
+    <string name="relay_settings_snack_blocked">Blockerade %1$s</string>
+    <string name="relay_settings_snack_unblocked">Avblockerade %1$s</string>
+    <string name="relay_settings_snack_moved">Ordningen ändrad</string>
+    <string name="relay_settings_relay_jobs">Vad det här reläet gör för dig</string>
+    <string name="relay_settings_no_job">Du har inte gett det här reläet någon uppgift.</string>
+    <string name="relay_settings_since_open">Sedan appen öppnades</string>
+    <string name="relay_settings_stat_downloaded">Nedladdat</string>
+    <string name="relay_settings_stat_uploaded">Uppladdat</string>
+    <string name="relay_settings_stat_connections">Lyckade anslutningar</string>
+    <string name="relay_settings_state_not_connected">Inte anslutet</string>
+    <string name="relay_settings_copy_address">Kopiera adress</string>
+    <string name="relay_settings_about_relay">Om det här reläet</string>
+    <string name="relay_settings_last_check">Visa senaste kontrollen</string>
+    <string name="relay_settings_move_data">Flytta mina data någon annanstans</string>
+    <string name="relay_settings_block">Blockera relä</string>
+    <string name="relay_settings_unblock">Avblockera relä</string>
+    <string name="relay_settings_connected_now">Anslutna just nu</string>
+    <plurals name="relay_settings_connected_count">
+        <item quantity="one">%1$d av %2$d relä</item>
+        <item quantity="other">%1$d av %2$d reläer</item>
+    </plurals>
+    <string name="relay_settings_connected_explainer">Utöver dina egna listor ansluter appen till reläerna där personer du följer publicerar inlägg.</string>
+    <string name="relay_settings_board_relay">Relä</string>
+    <string name="relay_settings_board_hint">Klicka på en cell för att ge ett relä en uppgift eller ta bort den. Celler med kantlinje är appens standardval.</string>
 </resources>

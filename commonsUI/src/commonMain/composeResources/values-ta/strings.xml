@@ -2045,8 +2045,6 @@
     </plurals>
     <string name="compose_settings">எழுதும் அமைப்புகள்</string>
     <string name="connect_through_your_orbot_setup_short">இயல்புநிலை போர்ட் 9050</string>
-    <string name="connected_section">இணைந்த Relays</string>
-    <string name="connected_section_description">தற்போது பயன்படுத்தப்படும் relays பட்டியல்</string>
     <string name="connection_success_rate_description">relay உடனான வெற்றிகரமான இணைப்புகளின் சதவீதம்</string>
     <string name="connectivity_type_always">எப்போதும்</string>
     <string name="connectivity_type_never">ஒருபோதும் இல்லை</string>
@@ -2274,7 +2272,6 @@
     <string name="it_s_not_possible_to_reply_to_a_draft_note">வரைவு குறிப்புக்கு பதில் அளிக்க முடியாது</string>
     <string name="it_s_not_possible_to_zap_to_a_draft_note">வரைவு குறிப்பை zap செய்ய முடியாது</string>
     <string name="key_is_required">சாவி தேவை</string>
-    <string name="keypackage_section_explainer">உங்கள் MLS KeyPackages வெளியிடப்படும் Relays (MIP-00). மற்ற பயனர்கள் உங்களை Marmot குழு அரட்டைகளில் அழைக்க இந்த KeyPackages பெறுகிறார்கள். KeyPackage நிகழ்வுகளை ஏற்றுக்கொள்ளும் மற்றும் பொது வாசிப்பை அனுமதிக்கும் 1–3 relays சேர்க்கவும்.</string>
     <string name="kind_accepted_badge_set">ஏற்றுக்கொள்ளப்பட்ட பேட்ஜ் தொகுப்பு</string>
     <string name="kind_adventure_prologue">சாகச முன்னுரை</string>
     <string name="kind_adventure_reading">சாகச வாசிப்பு</string>
@@ -3372,7 +3369,6 @@
     <string name="relay_checkup_metered_warning">நீங்கள் மொபைல் டேட்டாவில் இருப்பதாகத் தெரிகிறது. பரிசோதனை உங்கள் ரிலேக்களிலிருந்து சில மெகாபைட்டுகளைப் பதிவிறக்கும்.</string>
     <string name="relay_checkup_metered_confirm">பரவாயில்லை, சோதி</string>
     <string name="relay_checkup_row_all_healthy">எல்லா ரிலேக்களும் சரியாக உள்ளன</string>
-    <string name="relay_checkup_row_never_run">என் ரிலேக்களைச் சோதி</string>
     <string name="relay_checkup_mark_description">கடைசி பரிசோதனை: %1$s</string>
     <string name="relay_checkup_failure_title">பரிசோதனையை இயக்க முடியவில்லை</string>
     <string name="relay_checkup_failure_no_relays">உங்கள் பட்டியல்களில் இன்னும் ரிலேக்கள் இல்லை. ரிலே அமைப்புகளில் சிலவற்றைச் சேர்த்து, பின் பரிசோதனையை இயக்குங்கள்.</string>
@@ -3456,10 +3452,6 @@
     <string name="relay_checkup_verdict_offline">ஆஃப்லைன்</string>
     <string name="relay_checkup_verdict_not_tested">இன்னும் சோதிக்கவில்லை</string>
     <string name="relay_checkup_pill_up_to_date">புதுப்பித்தது</string>
-    <plurals name="relay_checkup_pill_issues">
-        <item quantity="one">%1$d சிக்கல்</item>
-        <item quantity="other">%1$d சிக்கல்கள்</item>
-    </plurals>
     <string name="relay_checkup_advice_empty">இங்கே உங்களிடம் ரிலேக்கள் இல்லை. சிறந்த எண்ணிக்கை 3.</string>
     <plurals name="relay_checkup_holds_notes">
         <item quantity="one">%2$s இடுகையில் %1$s</item>
@@ -4362,4 +4354,82 @@
     <string name="relay_defaults_confirm_body">உங்கள் பட்டியலுக்குப் பதிலாக இந்த ரிலேக்கள் வரும்:</string>
     <string name="relay_defaults_confirm_button">பட்டியலை மாற்று</string>
     <string name="relay_defaults_applied">பட்டியல் செயலியின் இயல்புநிலைகளுக்கு மாற்றப்பட்டது</string>
+    <string name="relay_job_outbox">உங்கள் இடுகைகள்</string>
+    <string name="relay_job_inbox">பதில்கள், ஜாப்கள்</string>
+    <string name="relay_job_dm_inbox">நேரடிச் செய்திகள்</string>
+    <string name="relay_job_key_package">குழு அழைப்புகள்</string>
+    <string name="relay_job_indexer">மக்களைக் கண்டறிதல்</string>
+    <string name="relay_job_private_home">வரைவுகள்</string>
+    <string name="relay_job_local">வீட்டில் நகல்</string>
+    <string name="relay_job_favorite">ரிலே ஊட்டங்கள்</string>
+    <string name="relay_job_grasp">Git சேவையகங்கள்</string>
+    <string name="relay_job_app_catalog">செயலிப் பட்டியல்</string>
+    <string name="relay_job_blocked">தடுக்கப்பட்டவை</string>
+    <string name="relay_settings_group_reach">பிறர் உங்களை அடையும் வழி</string>
+    <string name="relay_settings_group_look">செயலி தேடும் இடங்கள்</string>
+    <string name="relay_settings_group_private">உங்களுக்கு மட்டும்</string>
+    <string name="relay_settings_group_special">சிறப்பு விதிகள்</string>
+    <string name="relay_settings_by_job">பணி வாரியாக</string>
+    <string name="relay_settings_by_relay">ரிலே வாரியாக</string>
+    <plurals name="relay_settings_attention">
+        <item quantity="one">%1$d விஷயத்தைக் கவனிக்க வேண்டும்</item>
+        <item quantity="other">%1$d விஷயங்களைக் கவனிக்க வேண்டும்</item>
+    </plurals>
+    <string name="relay_settings_never_checked">உங்கள் ரிலேக்கள் வேலை செய்கின்றனவா?</string>
+    <plurals name="relay_settings_relay_count">
+        <item quantity="one">%1$d ரிலே</item>
+        <item quantity="other">%1$d ரிலேக்கள்</item>
+    </plurals>
+    <string name="relay_settings_check_now">இப்போது சோதி</string>
+    <string name="relay_settings_no_relays">இன்னும் ரிலேக்கள் இல்லை</string>
+    <string name="relay_settings_choose_relays">ரிலேக்களைத் தேர்ந்தெடு</string>
+    <string name="relay_settings_replace_with">%1$s கொண்டு மாற்று</string>
+    <string name="relay_settings_choose_another">வேறொன்றைத் தேர்ந்தெடு</string>
+    <string name="relay_settings_status_working">வேலை செய்கிறது</string>
+    <plurals name="relay_settings_room_for">
+        <item quantity="one">இன்னும் %1$d ரிலேக்கு இடமுண்டு</item>
+        <item quantity="other">இன்னும் %1$d ரிலேக்களுக்கு இடமுண்டு</item>
+    </plurals>
+    <plurals name="relay_settings_more_than_needed">
+        <item quantity="one">%1$d ரிலே, %2$d போதும்</item>
+        <item quantity="other">%1$d ரிலேக்கள், %2$d போதும்</item>
+    </plurals>
+    <string name="relay_settings_using_defaults">செயலியின் இயல்புநிலைகள் பயன்பாட்டில்</string>
+    <string name="relay_settings_optional">விருப்பத்தேர்வு</string>
+    <string name="relay_settings_off">அணைக்கப்பட்டது</string>
+    <string name="relay_settings_count_of_ideal">பரிந்துரைத்த %2$d-இல் %1$d</string>
+    <string name="relay_settings_remove_named">%1$s ஐ அகற்று</string>
+    <string name="relay_settings_add_named">%1$s ஐச் சேர்</string>
+    <string name="relay_settings_suggested">பரிந்துரைக்கப்படும் ரிலேக்கள்</string>
+    <string name="relay_settings_reason_default">செயலியின் இயல்புநிலைகளில் ஒன்று</string>
+    <string name="relay_settings_reason_yours">ஏற்கனவே உங்கள் ரிலேக்களில் ஒன்று</string>
+    <string name="relay_settings_find_more">மேலும் ரிலேக்களைக் கண்டுபிடி</string>
+    <string name="relay_settings_use_defaults">செயலியின் இயல்புநிலைகளைப் பயன்படுத்து…</string>
+    <string name="relay_settings_snack_removed">%1$s அகற்றப்பட்டது</string>
+    <string name="relay_settings_snack_added">%1$s சேர்க்கப்பட்டது</string>
+    <string name="relay_settings_snack_replaced">%1$s க்குப் பதிலாக %2$s சேர்க்கப்பட்டது</string>
+    <string name="relay_settings_snack_blocked">%1$s தடுக்கப்பட்டது</string>
+    <string name="relay_settings_snack_unblocked">%1$s மீதான தடை நீக்கப்பட்டது</string>
+    <string name="relay_settings_snack_moved">வரிசை மாற்றப்பட்டது</string>
+    <string name="relay_settings_relay_jobs">இந்த ரிலே உங்களுக்குச் செய்வது</string>
+    <string name="relay_settings_no_job">இந்த ரிலேக்கு நீங்கள் எந்தப் பணியும் தரவில்லை.</string>
+    <string name="relay_settings_since_open">செயலி திறந்ததிலிருந்து</string>
+    <string name="relay_settings_stat_downloaded">பதிவிறக்கியது</string>
+    <string name="relay_settings_stat_uploaded">பதிவேற்றியது</string>
+    <string name="relay_settings_stat_connections">வெற்றிகரமான இணைப்புகள்</string>
+    <string name="relay_settings_state_not_connected">இணைக்கப்படவில்லை</string>
+    <string name="relay_settings_copy_address">முகவரியை நகலெடு</string>
+    <string name="relay_settings_about_relay">இந்த ரிலே பற்றி</string>
+    <string name="relay_settings_last_check">கடைசிப் பரிசோதனையைப் பார்</string>
+    <string name="relay_settings_move_data">என் தரவை வேறிடத்திற்கு நகர்த்து</string>
+    <string name="relay_settings_block">ரிலேயைத் தடு</string>
+    <string name="relay_settings_unblock">ரிலேயின் தடையை நீக்கு</string>
+    <string name="relay_settings_connected_now">இப்போது இணைப்பில்</string>
+    <plurals name="relay_settings_connected_count">
+        <item quantity="one">%2$d ரிலேயில் %1$d</item>
+        <item quantity="other">%2$d ரிலேக்களில் %1$d</item>
+    </plurals>
+    <string name="relay_settings_connected_explainer">உங்கள் சொந்தப் பட்டியல்களுடன், நீங்கள் பின்தொடர்பவர்கள் இடுகையிடும் ரிலேக்களுடனும் செயலி இணைகிறது.</string>
+    <string name="relay_settings_board_relay">ரிலே</string>
+    <string name="relay_settings_board_hint">ஒரு ரிலேக்குப் பணி தர அல்லது அதைத் திரும்பப் பெற, ஒரு கட்டத்தைக் கிளிக் செய்யவும். கோடிட்ட எல்லை கொண்ட கட்டங்கள் செயலியின் இயல்புநிலைகள்.</string>
 </resources>

@@ -243,7 +243,6 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.redirect.LoadRedire
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relay.RelayFeedScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relayList.RelayListMembersScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relayauth.RelayAuthSettingsScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.AllRelayListScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.RelayInformationScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.RelayCheckupReportScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.RelayCheckupScreen
@@ -253,6 +252,10 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.local.LocalR
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.move.RelayMoveScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.nip43.RelayMembersScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.nip86.RelayManagementScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.settings.ConnectedRelaysScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.settings.RelayDetailsScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.settings.RelayJobScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.settings.RelaySettingsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.subscriptions.ActiveSubscriptionsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.vanish.RequestToVanishScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.vanish.VanishEventsScreen
@@ -543,7 +546,10 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     }
     composableFromEndArgs<Route.Nip47NWCSetup> { NIP47SetupScreen(accountViewModel, nav, it.nip47) }
     composableFromEndArgs<Route.UpdateZapAmount> { UpdateZapAmountScreen(accountViewModel, nav, it.nip47) }
-    composableFromEndArgs<Route.EditRelays> { AllRelayListScreen(accountViewModel, nav) }
+    composableFromEndArgs<Route.EditRelays>(capWidth = false) { RelaySettingsScreen(accountViewModel, nav) }
+    composableFromEndArgs<Route.RelayJobSettings> { RelayJobScreen(it.job, accountViewModel, nav) }
+    composableFromEndArgs<Route.RelayDetails> { RelayDetailsScreen(it.url, accountViewModel, nav) }
+    composableFromEndArgs<Route.ConnectedRelays> { ConnectedRelaysScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.ActiveSubscriptions> { ActiveSubscriptionsScreen(accountViewModel, nav) }
     composableFromEnd<Route.EventSync> { EventSyncScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.RelayCheckup>(capWidth = false) { RelayCheckupScreen(accountViewModel, nav, it.roles.toSet()) }

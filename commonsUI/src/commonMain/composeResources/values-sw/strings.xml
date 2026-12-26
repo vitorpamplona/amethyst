@@ -2045,8 +2045,6 @@
     </plurals>
     <string name="compose_settings">Mipangilio ya Kutunga</string>
     <string name="connect_through_your_orbot_setup_short">Bandari ya kawaida ni 9050</string>
-    <string name="connected_section">Relay Zilizounganishwa</string>
-    <string name="connected_section_description">Orodha ya sasa ya relay zinazotumika</string>
     <string name="connection_success_rate_description">Asilimia ya miunganiko iliyofaulu kwa relay</string>
     <string name="connectivity_type_always">Daima</string>
     <string name="connectivity_type_never">Kamwe</string>
@@ -2277,7 +2275,6 @@
     <string name="it_s_not_possible_to_zap_to_a_draft_note">Haiwezekani ku-zap kumbuka ya rasimu</string>
     <string name="key_is_required">Ufunguo unahitajika</string>
     <string name="keypackage_section">Relay za KeyPackage</string>
-    <string name="keypackage_section_explainer">Relay ambapo MLS KeyPackages zako zimechapishwa (MIP-00). Watumiaji wengine wanaletea KeyPackages hizi kukualika kwenye mazungumzo ya kikundi cha Marmot. Ingiza kati ya relay 1–3 zinazokubali matukio ya KeyPackage kutoka kwako na kuruhusu usomaji wa umma.</string>
     <string name="kind_accepted_badge_set">Seti ya Beji Zilizokubaliwa</string>
     <string name="kind_adventure_prologue">Utangulizi wa Safari</string>
     <string name="kind_adventure_reading">Usomaji wa Safari</string>
@@ -3277,7 +3274,6 @@
     <string name="relay_checkup_metered_warning">Inaonekana unatumia data ya simu. Ukaguzi unapakua megabaiti chache kutoka kwa relay zako.</string>
     <string name="relay_checkup_metered_confirm">Kagua hata hivyo</string>
     <string name="relay_checkup_row_all_healthy">Relay zote ziko sawa</string>
-    <string name="relay_checkup_row_never_run">Kagua relay zangu</string>
     <string name="relay_checkup_mark_description">Ukaguzi wa mwisho: %1$s</string>
     <string name="relay_checkup_failure_title">Ukaguzi haukuweza kuendeshwa</string>
     <string name="relay_checkup_failure_no_relays">Bado huna relay katika orodha zako. Ongeza baadhi katika mipangilio ya relay, kisha endesha ukaguzi.</string>
@@ -3361,10 +3357,6 @@
     <string name="relay_checkup_verdict_offline">Nje ya mtandao</string>
     <string name="relay_checkup_verdict_not_tested">Bado haijakaguliwa</string>
     <string name="relay_checkup_pill_up_to_date">Ya kisasa</string>
-    <plurals name="relay_checkup_pill_issues">
-        <item quantity="one">Tatizo %1$d</item>
-        <item quantity="other">Matatizo %1$d</item>
-    </plurals>
     <string name="relay_checkup_advice_empty">Huna relay hapa. Idadi bora ni 3.</string>
     <plurals name="relay_checkup_holds_notes">
         <item quantity="one">%1$s kati ya chapisho %2$s</item>
@@ -4267,4 +4259,82 @@
     <string name="relay_defaults_confirm_body">Orodha yako itabadilishwa na relay hizi:</string>
     <string name="relay_defaults_confirm_button">Badilisha orodha</string>
     <string name="relay_defaults_applied">Orodha imebadilishwa na chaguo-msingi za programu</string>
+    <string name="relay_job_outbox">Machapisho yako</string>
+    <string name="relay_job_inbox">Majibu na zap</string>
+    <string name="relay_job_dm_inbox">Ujumbe wa moja kwa moja</string>
+    <string name="relay_job_key_package">Mialiko ya vikundi</string>
+    <string name="relay_job_indexer">Kutafuta watu</string>
+    <string name="relay_job_private_home">Rasimu</string>
+    <string name="relay_job_local">Nakala nyumbani</string>
+    <string name="relay_job_favorite">Milisho ya relay</string>
+    <string name="relay_job_grasp">Seva za Git</string>
+    <string name="relay_job_app_catalog">Katalogi ya programu</string>
+    <string name="relay_job_blocked">Zilizozuiwa</string>
+    <string name="relay_settings_group_reach">Jinsi watu wanavyokufikia</string>
+    <string name="relay_settings_group_look">Mahali programu inapotafuta</string>
+    <string name="relay_settings_group_private">Kwa ajili yako tu</string>
+    <string name="relay_settings_group_special">Kanuni maalum</string>
+    <string name="relay_settings_by_job">Kwa kazi</string>
+    <string name="relay_settings_by_relay">Kwa relay</string>
+    <plurals name="relay_settings_attention">
+        <item quantity="one">Jambo %1$d linahitaji kushughulikiwa</item>
+        <item quantity="other">Mambo %1$d yanahitaji kushughulikiwa</item>
+    </plurals>
+    <string name="relay_settings_never_checked">Je, relay zako zinafanya kazi?</string>
+    <plurals name="relay_settings_relay_count">
+        <item quantity="one">Relay %1$d</item>
+        <item quantity="other">Relay %1$d</item>
+    </plurals>
+    <string name="relay_settings_check_now">Kagua sasa</string>
+    <string name="relay_settings_no_relays">Bado hakuna relay</string>
+    <string name="relay_settings_choose_relays">Chagua relay</string>
+    <string name="relay_settings_replace_with">Badilisha na %1$s</string>
+    <string name="relay_settings_choose_another">Chagua nyingine</string>
+    <string name="relay_settings_status_working">Inafanya kazi</string>
+    <plurals name="relay_settings_room_for">
+        <item quantity="one">Kuna nafasi ya %1$d zaidi</item>
+        <item quantity="other">Kuna nafasi ya %1$d zaidi</item>
+    </plurals>
+    <plurals name="relay_settings_more_than_needed">
+        <item quantity="one">Relay %1$d, %2$d zinatosha</item>
+        <item quantity="other">Relay %1$d, %2$d zinatosha</item>
+    </plurals>
+    <string name="relay_settings_using_defaults">Inatumia chaguo-msingi za programu</string>
+    <string name="relay_settings_optional">Si lazima</string>
+    <string name="relay_settings_off">Imezimwa</string>
+    <string name="relay_settings_count_of_ideal">%1$d kati ya %2$d zinazopendekezwa</string>
+    <string name="relay_settings_remove_named">Ondoa %1$s</string>
+    <string name="relay_settings_add_named">Ongeza %1$s</string>
+    <string name="relay_settings_suggested">Relay zinazopendekezwa</string>
+    <string name="relay_settings_reason_default">Mojawapo ya chaguo-msingi za programu</string>
+    <string name="relay_settings_reason_yours">Tayari ni mojawapo ya relay zako</string>
+    <string name="relay_settings_find_more">Tafuta relay zaidi</string>
+    <string name="relay_settings_use_defaults">Tumia chaguo-msingi za programu…</string>
+    <string name="relay_settings_snack_removed">%1$s imeondolewa</string>
+    <string name="relay_settings_snack_added">%1$s imeongezwa</string>
+    <string name="relay_settings_snack_replaced">%1$s imebadilishwa na %2$s</string>
+    <string name="relay_settings_snack_blocked">%1$s imezuiwa</string>
+    <string name="relay_settings_snack_unblocked">%1$s imeondolewa kizuizi</string>
+    <string name="relay_settings_snack_moved">Mpangilio umebadilishwa</string>
+    <string name="relay_settings_relay_jobs">Relay hii inakufanyia nini</string>
+    <string name="relay_settings_no_job">Hujaipa relay hii kazi yoyote.</string>
+    <string name="relay_settings_since_open">Tangu programu ifunguliwe</string>
+    <string name="relay_settings_stat_downloaded">Imepakuliwa</string>
+    <string name="relay_settings_stat_uploaded">Imepakiwa</string>
+    <string name="relay_settings_stat_connections">Miunganisho iliyofaulu</string>
+    <string name="relay_settings_state_not_connected">Haijaunganishwa</string>
+    <string name="relay_settings_copy_address">Nakili anwani</string>
+    <string name="relay_settings_about_relay">Kuhusu relay hii</string>
+    <string name="relay_settings_last_check">Tazama ukaguzi wa mwisho</string>
+    <string name="relay_settings_move_data">Hamishia data yangu kwingine</string>
+    <string name="relay_settings_block">Zuia relay</string>
+    <string name="relay_settings_unblock">Ondolea relay kizuizi</string>
+    <string name="relay_settings_connected_now">Imeunganishwa sasa hivi</string>
+    <plurals name="relay_settings_connected_count">
+        <item quantity="one">Relay %1$d kati ya %2$d</item>
+        <item quantity="other">Relay %1$d kati ya %2$d</item>
+    </plurals>
+    <string name="relay_settings_connected_explainer">Mbali na orodha zako mwenyewe, programu huunganishwa na relay ambako watu unaowafuata huchapisha.</string>
+    <string name="relay_settings_board_relay">Relay</string>
+    <string name="relay_settings_board_hint">Bofya kisanduku ili kuipa relay kazi au kuiondolea. Visanduku vyenye mpaka ni chaguo-msingi za programu.</string>
 </resources>

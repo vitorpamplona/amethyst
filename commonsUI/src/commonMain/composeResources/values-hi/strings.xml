@@ -4026,8 +4026,6 @@
         <item quantity="other">%1$d नए सन्देश</item>
     </plurals>
     <string name="connect_through_your_orbot_setup_short">मूलविकल्प द्वार ९०५० है</string>
-    <string name="connected_section">संयोजित पुनःप्रसारक</string>
-    <string name="connected_section_description">वर्तमान उपयुक्त पुनःप्रसारकों की सूची</string>
     <string name="connection_success_rate_description">सफल संयोजनों का प्रतिशत पुनःप्रसारक के साथ</string>
     <string name="connectivity_type_always">सर्वदा</string>
     <string name="connectivity_type_never">कभी नहीं</string>
@@ -4358,7 +4356,6 @@
     <string name="it_s_not_possible_to_zap_to_a_draft_note">एक टीका पाण्डुलिपि को ज्साप नहीं कर सकते</string>
     <string name="key_is_required">कुंचिका अनिवार्य</string>
     <string name="keypackage_section">कुंचिकापोटली पुनःप्रसारक</string>
-    <string name="keypackage_section_explainer">पुनःप्रसारक जहाँ आपके एमएलएस कुंचिकापोटलियाँ प्रकाशित होंगे (मिप॰शून्य)। अन्य प्रयोक्ता इन कुंचिकापोटलियों को प्राप्त करेंगे आपको आमन्त्रित करने के लिए मार्मोट समूह चर्चाओं में। एक से तीन पुनःप्रसारकों को जोडें जो आप से कुंचिकापोटली घटनाएँ स्वीकारते हों तथा सार्वजनिक पठन की अनुमती देते हों।</string>
     <string name="keypackages">कुंचिकापोटलियाँ</string>
     <string name="kind_accepted_badge_set">स्वीकृत पदक समुच्चय</string>
     <string name="kind_adventure_prologue">साहसिक प्रस्तावना</string>
@@ -10599,7 +10596,6 @@
     <string name="relay_checkup_metered_warning">लगता है आप चलदूरभाष सामग्री पर हैं। यह जाँच आपके पुनःप्रसारकों से कुछ मेगाबाइट का अवरोहण करती है।</string>
     <string name="relay_checkup_metered_confirm">फिर भी जाँचें</string>
     <string name="relay_checkup_row_all_healthy">सभी पुनःप्रसारक ठीक हैं</string>
-    <string name="relay_checkup_row_never_run">मेरे पुनःप्रसारक जाँचें</string>
     <string name="relay_checkup_mark_description">पिछली जाँच: %1$s</string>
     <string name="relay_checkup_failure_title">जाँच नहीं चल सकी</string>
     <string name="relay_checkup_failure_no_relays">आपकी सूचियों में अब तक कोई पुनःप्रसारक नहीं। पुनःप्रसारक विन्यास में कुछ जोडें, फिर जाँच चलाएँ।</string>
@@ -10683,10 +10679,6 @@
     <string name="relay_checkup_verdict_offline">असंयोजित</string>
     <string name="relay_checkup_verdict_not_tested">अभी जाँचा नहीं गया</string>
     <string name="relay_checkup_pill_up_to_date">नवीनतम</string>
-    <plurals name="relay_checkup_pill_issues">
-        <item quantity="one">%1$d समस्या</item>
-        <item quantity="other">%1$d समस्याएँ</item>
-    </plurals>
     <string name="relay_checkup_advice_empty">यहाँ आपका कोई पुनःप्रसारक नहीं। ३ आदर्श संख्या है।</string>
     <plurals name="relay_checkup_holds_notes">
         <item quantity="one">%2$s में से %1$s पत्र</item>
@@ -11578,4 +11570,82 @@
     <string name="relay_defaults_confirm_body">आपकी सूची के स्थान पर ये पुनःप्रसारक रखे जाएँगे :</string>
     <string name="relay_defaults_confirm_button">सूची बदलें</string>
     <string name="relay_defaults_applied">सूची के स्थान पर क्रमक के मूलविकल्प रखे गए</string>
+    <string name="relay_job_outbox">आपके पत्र</string>
+    <string name="relay_job_inbox">प्रतिवचन तथा ज्साप</string>
+    <string name="relay_job_dm_inbox">सीधे सन्देश</string>
+    <string name="relay_job_key_package">समूह आमन्त्रण</string>
+    <string name="relay_job_indexer">लोगों की खोज</string>
+    <string name="relay_job_private_home">पाण्डुलिपियाँ</string>
+    <string name="relay_job_local">घर पर प्रति</string>
+    <string name="relay_job_favorite">पुनःप्रसारक सूचनावलियाँ</string>
+    <string name="relay_job_grasp">Git सेवासंगणक</string>
+    <string name="relay_job_app_catalog">क्रमक सूचीपत्र</string>
+    <string name="relay_job_blocked">बाधित</string>
+    <string name="relay_settings_group_reach">लोग आप तक कैसे पहुँचते हैं</string>
+    <string name="relay_settings_group_look">क्रमक कहाँ खोजता है</string>
+    <string name="relay_settings_group_private">केवल आपके लिए</string>
+    <string name="relay_settings_group_special">विशेष नियम</string>
+    <string name="relay_settings_by_job">कार्य अनुसार</string>
+    <string name="relay_settings_by_relay">पुनःप्रसारक अनुसार</string>
+    <plurals name="relay_settings_attention">
+        <item quantity="one">%1$d विषय पर ध्यान आवश्यक</item>
+        <item quantity="other">%1$d विषयों पर ध्यान आवश्यक</item>
+    </plurals>
+    <string name="relay_settings_never_checked">क्या आपके पुनःप्रसारक कार्य कर रहे हैं?</string>
+    <plurals name="relay_settings_relay_count">
+        <item quantity="one">%1$d पुनःप्रसारक</item>
+        <item quantity="other">%1$d पुनःप्रसारक</item>
+    </plurals>
+    <string name="relay_settings_check_now">अब जाँच करें</string>
+    <string name="relay_settings_no_relays">अभी कोई पुनःप्रसारक नहीं</string>
+    <string name="relay_settings_choose_relays">पुनःप्रसारक चुनें</string>
+    <string name="relay_settings_replace_with">इसके स्थान पर %1$s रखें</string>
+    <string name="relay_settings_choose_another">कोई अन्य चुनें</string>
+    <string name="relay_settings_status_working">कार्य कर रहा है</string>
+    <plurals name="relay_settings_room_for">
+        <item quantity="one">%1$d और के लिए स्थान</item>
+        <item quantity="other">%1$d और के लिए स्थान</item>
+    </plurals>
+    <plurals name="relay_settings_more_than_needed">
+        <item quantity="one">%1$d पुनःप्रसारक। %2$d पर्याप्त हैं</item>
+        <item quantity="other">%1$d पुनःप्रसारक। %2$d पर्याप्त हैं</item>
+    </plurals>
+    <string name="relay_settings_using_defaults">क्रमक के मूलविकल्प प्रयुक्त</string>
+    <string name="relay_settings_optional">वैकल्पिक</string>
+    <string name="relay_settings_off">निष्क्रिय</string>
+    <string name="relay_settings_count_of_ideal">अनुशम्सित %2$d में से %1$d</string>
+    <string name="relay_settings_remove_named">%1$s हटाएँ</string>
+    <string name="relay_settings_add_named">%1$s जोडें</string>
+    <string name="relay_settings_suggested">सुझावित पुनःप्रसारक</string>
+    <string name="relay_settings_reason_default">क्रमक के मूलविकल्पों में से एक</string>
+    <string name="relay_settings_reason_yours">पहले से आपके पुनःप्रसारकों में से एक</string>
+    <string name="relay_settings_find_more">और पुनःप्रसारक ढूँढें</string>
+    <string name="relay_settings_use_defaults">क्रमक के मूलविकल्पों का प्रयोग करें…</string>
+    <string name="relay_settings_snack_removed">%1$s हटाया गया</string>
+    <string name="relay_settings_snack_added">%1$s जोडा गया</string>
+    <string name="relay_settings_snack_replaced">%1$s के स्थान पर %2$s रखा गया</string>
+    <string name="relay_settings_snack_blocked">%1$s बाधित किया गया</string>
+    <string name="relay_settings_snack_unblocked">%1$s की बाधा हटाई गई</string>
+    <string name="relay_settings_snack_moved">क्रम बदला गया</string>
+    <string name="relay_settings_relay_jobs">यह पुनःप्रसारक आपके लिए क्या करता है</string>
+    <string name="relay_settings_no_job">आपने इस पुनःप्रसारक को कोई कार्य नहीं दिया है।</string>
+    <string name="relay_settings_since_open">क्रमक खुलने के बाद से</string>
+    <string name="relay_settings_stat_downloaded">अवरोहित</string>
+    <string name="relay_settings_stat_uploaded">आरोहित</string>
+    <string name="relay_settings_stat_connections">सफल संयोजन</string>
+    <string name="relay_settings_state_not_connected">असंयोजित</string>
+    <string name="relay_settings_copy_address">पता अनुकृति</string>
+    <string name="relay_settings_about_relay">इस पुनःप्रसारक के विषय में</string>
+    <string name="relay_settings_last_check">पिछली जाँच देखें</string>
+    <string name="relay_settings_move_data">मेरी सामग्री अन्यत्र ले जाएँ</string>
+    <string name="relay_settings_block">पुनःप्रसारक बाधित करें</string>
+    <string name="relay_settings_unblock">पुनःप्रसारक की बाधा हटाएँ</string>
+    <string name="relay_settings_connected_now">इस समय संयोजित</string>
+    <plurals name="relay_settings_connected_count">
+        <item quantity="one">%2$d में से %1$d पुनःप्रसारक</item>
+        <item quantity="other">%2$d में से %1$d पुनःप्रसारक</item>
+    </plurals>
+    <string name="relay_settings_connected_explainer">आपकी अपनी सूचियों के अतिरिक्त क्रमक उन पुनःप्रसारकों से संयोजित होता है जहाँ आपके अनुचरित लोग प्रकाशित करते हैं।</string>
+    <string name="relay_settings_board_relay">पुनःप्रसारक</string>
+    <string name="relay_settings_board_hint">किसी पुनःप्रसारक को कार्य देने अथवा उससे कार्य वापस लेने के लिए कोष्ठ दबाएँ। रेखा से घिरे कोष्ठ क्रमक के मूलविकल्प हैं।</string>
 </resources>

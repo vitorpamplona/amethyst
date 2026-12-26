@@ -21,7 +21,6 @@
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -61,8 +60,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Renders the Checkup's marks in the relay settings (the dot on each relay row, the status row on
- * top) light and dark to `commonsUI/build/relay-checkup/`, and checks which (relay, role) pairs get
+ * Renders the Checkup's marks in the relay settings (the dot on each relay row) light
+ * and dark to `commonsUI/build/relay-checkup/`, and checks which (relay, role) pairs get
  * a mark.
  */
 class RelaySettingsHealthRenderTest {
@@ -130,18 +129,6 @@ class RelaySettingsHealthRenderTest {
                 row("nostr.wine", RelayHealthMark(RelayVerdict.PAID, snoozed = true))
                 row("a.very.long.relay.hostname.that.does.not.fit.example.com", RelayHealthMark(RelayVerdict.NEEDS_LOGIN, snoozed = false))
                 row("never.checked.example", null)
-            }
-        }
-    }
-
-    @Test
-    fun statusRows() {
-        render("settings-status-row", 300) {
-            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                RelayCheckupStatusRow(RelayCheckupSamples.idle()) {}
-                RelayCheckupStatusRow(RelayCheckupSamples.running()) {}
-                RelayCheckupStatusRow(RelayCheckupSamples.doneWithProblems()) {}
-                RelayCheckupStatusRow(RelayCheckupSamples.doneAllGood()) {}
             }
         }
     }

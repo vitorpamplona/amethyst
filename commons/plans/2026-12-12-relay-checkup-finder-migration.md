@@ -9,6 +9,9 @@ consumers: commonsUI, amethyst, desktopApp, iosApp, cli
 
 # feat(relays): Relay Checkup, Relay Finder and Relay Move
 
+> The relay settings this plan calls `AllRelayListScreen` were rebuilt since:
+> [2026-12-26-relay-settings-by-job.md](2026-12-26-relay-settings-by-job.md).
+
 > **Status:** proposal. Nothing is implemented yet. This document reviews every relay list the
 > account keeps: what each is for, who reads it, who writes to it, and which of the user's
 > events should live there. It then proposes three tools built on that review, which replace

@@ -4028,8 +4028,6 @@
         <item quantity="other">%1$d nieuwe berichten</item>
     </plurals>
     <string name="connect_through_your_orbot_setup_short">Standaardpoort is 9050</string>
-    <string name="connected_section">Verbonden relays</string>
-    <string name="connected_section_description">Momenteel verbonden relays</string>
     <string name="connection_success_rate_description">Percentage succesvolle verbindingen met deze relay</string>
     <string name="connectivity_type_always">Altijd</string>
     <string name="connectivity_type_never">Nooit</string>
@@ -4360,7 +4358,6 @@
     <string name="it_s_not_possible_to_zap_to_a_draft_note">Het is niet mogelijk om een concept te zappen</string>
     <string name="key_is_required">Sleutel is verplicht</string>
     <string name="keypackage_section">KeyPackage-relays</string>
-    <string name="keypackage_section_explainer">Relays waar je MLS KeyPackages worden gepubliceerd (MIP-00). Andere gebruikers halen deze KeyPackages op om je uit te nodigen voor Marmot-groepchats. Voeg 1–3 relays toe die KeyPackage-events van jou accepteren en openbare leestoegang toestaan.</string>
     <string name="keypackages">KeyPackages</string>
     <string name="kind_accepted_badge_set">Geaccepteerde badge-set</string>
     <string name="kind_adventure_prologue">Avontuur-proloog</string>
@@ -10599,7 +10596,6 @@
     <string name="relay_checkup_metered_warning">Je lijkt mobiele data te gebruiken. De check downloadt een paar megabyte van je relays.</string>
     <string name="relay_checkup_metered_confirm">Toch checken</string>
     <string name="relay_checkup_row_all_healthy">Alle relays in orde</string>
-    <string name="relay_checkup_row_never_run">Mijn relays checken</string>
     <string name="relay_checkup_mark_description">Laatste check: %1$s</string>
     <string name="relay_checkup_failure_title">De check kon niet worden uitgevoerd</string>
     <string name="relay_checkup_failure_no_relays">Je hebt nog geen relays in je lijsten. Voeg er een paar toe in de relay-instellingen en voer dan de check uit.</string>
@@ -10683,10 +10679,6 @@
     <string name="relay_checkup_verdict_offline">Offline</string>
     <string name="relay_checkup_verdict_not_tested">Nog niet gecheckt</string>
     <string name="relay_checkup_pill_up_to_date">Actueel</string>
-    <plurals name="relay_checkup_pill_issues">
-        <item quantity="one">%1$d probleem</item>
-        <item quantity="other">%1$d problemen</item>
-    </plurals>
     <string name="relay_checkup_advice_empty">Je hebt hier geen relays. 3 is het ideale aantal.</string>
     <plurals name="relay_checkup_holds_notes">
         <item quantity="one">%1$s van %2$s post</item>
@@ -11578,4 +11570,82 @@
     <string name="relay_defaults_confirm_body">Je lijst wordt vervangen door deze relays:</string>
     <string name="relay_defaults_confirm_button">Lijst vervangen</string>
     <string name="relay_defaults_applied">Lijst vervangen door de standaardrelays van de app</string>
+    <string name="relay_job_outbox">Je posts</string>
+    <string name="relay_job_inbox">Reacties en zaps</string>
+    <string name="relay_job_dm_inbox">Privéberichten</string>
+    <string name="relay_job_key_package">Groepsuitnodigingen</string>
+    <string name="relay_job_indexer">Mensen vinden</string>
+    <string name="relay_job_private_home">Concepten</string>
+    <string name="relay_job_local">Kopie thuis</string>
+    <string name="relay_job_favorite">Relay-feeds</string>
+    <string name="relay_job_grasp">Git-servers</string>
+    <string name="relay_job_app_catalog">App-catalogus</string>
+    <string name="relay_job_blocked">Geblokkeerd</string>
+    <string name="relay_settings_group_reach">Hoe mensen je bereiken</string>
+    <string name="relay_settings_group_look">Waar de app zoekt</string>
+    <string name="relay_settings_group_private">Alleen voor jou</string>
+    <string name="relay_settings_group_special">Speciale regels</string>
+    <string name="relay_settings_by_job">Per taak</string>
+    <string name="relay_settings_by_relay">Per relay</string>
+    <plurals name="relay_settings_attention">
+        <item quantity="one">%1$d ding vraagt aandacht</item>
+        <item quantity="other">%1$d dingen vragen aandacht</item>
+    </plurals>
+    <string name="relay_settings_never_checked">Werken je relays?</string>
+    <plurals name="relay_settings_relay_count">
+        <item quantity="one">%1$d relay</item>
+        <item quantity="other">%1$d relays</item>
+    </plurals>
+    <string name="relay_settings_check_now">Nu checken</string>
+    <string name="relay_settings_no_relays">Nog geen relays</string>
+    <string name="relay_settings_choose_relays">Relays kiezen</string>
+    <string name="relay_settings_replace_with">Vervangen door %1$s</string>
+    <string name="relay_settings_choose_another">Een andere kiezen</string>
+    <string name="relay_settings_status_working">Werkt</string>
+    <plurals name="relay_settings_room_for">
+        <item quantity="one">Ruimte voor nog %1$d</item>
+        <item quantity="other">Ruimte voor nog %1$d</item>
+    </plurals>
+    <plurals name="relay_settings_more_than_needed">
+        <item quantity="one">%1$d relay, %2$d is genoeg</item>
+        <item quantity="other">%1$d relays, %2$d is genoeg</item>
+    </plurals>
+    <string name="relay_settings_using_defaults">Gebruikt de standaardrelays van de app</string>
+    <string name="relay_settings_optional">Optioneel</string>
+    <string name="relay_settings_off">Uit</string>
+    <string name="relay_settings_count_of_ideal">%1$d van %2$d aanbevolen</string>
+    <string name="relay_settings_remove_named">%1$s verwijderen</string>
+    <string name="relay_settings_add_named">%1$s toevoegen</string>
+    <string name="relay_settings_suggested">Voorgestelde relays</string>
+    <string name="relay_settings_reason_default">Een van de standaardrelays van de app</string>
+    <string name="relay_settings_reason_yours">Al een van je relays</string>
+    <string name="relay_settings_find_more">Meer relays zoeken</string>
+    <string name="relay_settings_use_defaults">Standaardrelays van de app gebruiken…</string>
+    <string name="relay_settings_snack_removed">%1$s verwijderd</string>
+    <string name="relay_settings_snack_added">%1$s toegevoegd</string>
+    <string name="relay_settings_snack_replaced">%1$s vervangen door %2$s</string>
+    <string name="relay_settings_snack_blocked">%1$s geblokkeerd</string>
+    <string name="relay_settings_snack_unblocked">%1$s gedeblokkeerd</string>
+    <string name="relay_settings_snack_moved">Volgorde gewijzigd</string>
+    <string name="relay_settings_relay_jobs">Wat deze relay voor je doet</string>
+    <string name="relay_settings_no_job">Je hebt deze relay geen taak gegeven.</string>
+    <string name="relay_settings_since_open">Sinds de app is geopend</string>
+    <string name="relay_settings_stat_downloaded">Gedownload</string>
+    <string name="relay_settings_stat_uploaded">Geüpload</string>
+    <string name="relay_settings_stat_connections">Gelukte verbindingen</string>
+    <string name="relay_settings_state_not_connected">Niet verbonden</string>
+    <string name="relay_settings_copy_address">Adres kopiëren</string>
+    <string name="relay_settings_about_relay">Over deze relay</string>
+    <string name="relay_settings_last_check">Laatste check bekijken</string>
+    <string name="relay_settings_move_data">Mijn gegevens elders onderbrengen</string>
+    <string name="relay_settings_block">Relay blokkeren</string>
+    <string name="relay_settings_unblock">Relay deblokkeren</string>
+    <string name="relay_settings_connected_now">Nu verbonden</string>
+    <plurals name="relay_settings_connected_count">
+        <item quantity="one">%1$d van %2$d relay</item>
+        <item quantity="other">%1$d van %2$d relays</item>
+    </plurals>
+    <string name="relay_settings_connected_explainer">Naast je eigen lijsten maakt de app verbinding met de relays waar mensen die je volgt posten.</string>
+    <string name="relay_settings_board_relay">Relay</string>
+    <string name="relay_settings_board_hint">Klik op een cel om een relay een taak te geven of die weg te halen. Omlijnde cellen zijn de standaardrelays van de app.</string>
 </resources>

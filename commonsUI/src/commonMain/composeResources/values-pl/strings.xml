@@ -4162,8 +4162,6 @@
         <item quantity="other">%1$d nowe wiadomości</item>
     </plurals>
     <string name="connect_through_your_orbot_setup_short">Domyślny port to 9050</string>
-    <string name="connected_section">Podłączone Transmitery</string>
-    <string name="connected_section_description">Aktualna lista używanych transmiterów</string>
     <string name="connection_success_rate_description">Odsetek udanych połączeń z transmiterem</string>
     <string name="connectivity_type_always">Zawsze</string>
     <string name="connectivity_type_never">Nigdy</string>
@@ -4512,7 +4510,6 @@
     <string name="it_s_not_possible_to_zap_to_a_draft_note">Nie jest możliwy zap dla szkicu wpisu</string>
     <string name="key_is_required">Klucz jest wymagany</string>
     <string name="keypackage_section">Transmitery pakietu kluczy</string>
-    <string name="keypackage_section_explainer">Transmitery, na których publikowane są Twoje pakiety kluczy MLS (MIP-00). Inni użytkownicy pobierają te pakiety kluczy, aby zaprosić Cię do czatów grupowych w aplikacji Marmot. Wprowadź od 1 do 3 transmiterów, które akceptują zdarzenia związane z pakietami kluczy od Ciebie i zezwalają na publiczny dostęp do tych danych.</string>
     <string name="keypackages">Pakiety kluczy</string>
     <string name="kind_accepted_badge_set">Zestaw odznak „Przyjęty”</string>
     <string name="kind_adventure_prologue">Wstęp do przygody</string>
@@ -11411,7 +11408,6 @@
     <string name="relay_checkup_metered_warning">Wygląda na to, że korzystasz z danych komórkowych. Przegląd pobierze kilka megabajtów z twoich transmiterów.</string>
     <string name="relay_checkup_metered_confirm">Sprawdź mimo to</string>
     <string name="relay_checkup_row_all_healthy">Wszystkie transmitery w porządku</string>
-    <string name="relay_checkup_row_never_run">Sprawdź moje transmitery</string>
     <string name="relay_checkup_mark_description">Ostatni przegląd: %1$s</string>
     <string name="relay_checkup_failure_title">Nie udało się uruchomić przeglądu</string>
     <string name="relay_checkup_failure_no_relays">Nie masz jeszcze żadnych transmiterów na swoich listach. Dodaj kilka w ustawieniach transmiterów, a potem uruchom przegląd.</string>
@@ -11507,12 +11503,6 @@
     <string name="relay_checkup_verdict_offline">Offline</string>
     <string name="relay_checkup_verdict_not_tested">Jeszcze nie sprawdzony</string>
     <string name="relay_checkup_pill_up_to_date">Aktualne</string>
-    <plurals name="relay_checkup_pill_issues">
-        <item quantity="one">%1$d problem</item>
-        <item quantity="few">%1$d problemy</item>
-        <item quantity="many">%1$d problemów</item>
-        <item quantity="other">%1$d problemu</item>
-    </plurals>
     <string name="relay_checkup_advice_empty">Nie masz tu żadnych transmiterów. Najlepiej mieć 3.</string>
     <plurals name="relay_checkup_holds_notes">
         <item quantity="one">%1$s z %2$s posta</item>
@@ -12534,4 +12524,92 @@
     <string name="relay_defaults_confirm_body">Twoja lista zostanie zastąpiona tymi transmiterami:</string>
     <string name="relay_defaults_confirm_button">Zastąp listę</string>
     <string name="relay_defaults_applied">Listę zastąpiono domyślnymi transmiterami aplikacji</string>
+    <string name="relay_job_outbox">Twoje posty</string>
+    <string name="relay_job_inbox">Odpowiedzi i zapy</string>
+    <string name="relay_job_dm_inbox">Wiadomości bezpośrednie</string>
+    <string name="relay_job_key_package">Zaproszenia do grup</string>
+    <string name="relay_job_indexer">Szukanie osób</string>
+    <string name="relay_job_private_home">Wersje robocze</string>
+    <string name="relay_job_local">Kopia w domu</string>
+    <string name="relay_job_favorite">Kanały transmiterów</string>
+    <string name="relay_job_grasp">Serwery Git</string>
+    <string name="relay_job_app_catalog">Katalog aplikacji</string>
+    <string name="relay_job_blocked">Zablokowane</string>
+    <string name="relay_settings_group_reach">Jak inni do ciebie docierają</string>
+    <string name="relay_settings_group_look">Gdzie szuka aplikacja</string>
+    <string name="relay_settings_group_private">Tylko dla ciebie</string>
+    <string name="relay_settings_group_special">Specjalne zasady</string>
+    <string name="relay_settings_by_job">Według zadań</string>
+    <string name="relay_settings_by_relay">Według transmiterów</string>
+    <plurals name="relay_settings_attention">
+        <item quantity="one">%1$d rzecz wymaga uwagi</item>
+        <item quantity="few">%1$d rzeczy wymagają uwagi</item>
+        <item quantity="many">%1$d rzeczy wymaga uwagi</item>
+        <item quantity="other">%1$d rzeczy wymaga uwagi</item>
+    </plurals>
+    <string name="relay_settings_never_checked">Czy twoje transmitery działają?</string>
+    <plurals name="relay_settings_relay_count">
+        <item quantity="one">%1$d transmiter</item>
+        <item quantity="few">%1$d transmitery</item>
+        <item quantity="many">%1$d transmiterów</item>
+        <item quantity="other">%1$d transmitera</item>
+    </plurals>
+    <string name="relay_settings_check_now">Sprawdź teraz</string>
+    <string name="relay_settings_no_relays">Nie ma jeszcze transmiterów</string>
+    <string name="relay_settings_choose_relays">Wybierz transmitery</string>
+    <string name="relay_settings_replace_with">Zastąp przez %1$s</string>
+    <string name="relay_settings_choose_another">Wybierz inny</string>
+    <string name="relay_settings_status_working">Działa</string>
+    <plurals name="relay_settings_room_for">
+        <item quantity="one">Możesz dodać jeszcze %1$d</item>
+        <item quantity="few">Możesz dodać jeszcze %1$d</item>
+        <item quantity="many">Możesz dodać jeszcze %1$d</item>
+        <item quantity="other">Możesz dodać jeszcze %1$d</item>
+    </plurals>
+    <plurals name="relay_settings_more_than_needed">
+        <item quantity="one">%1$d transmiter, wystarczą %2$d</item>
+        <item quantity="few">%1$d transmitery, wystarczą %2$d</item>
+        <item quantity="many">%1$d transmiterów, wystarczą %2$d</item>
+        <item quantity="other">%1$d transmitera, wystarczą %2$d</item>
+    </plurals>
+    <string name="relay_settings_using_defaults">Używane są domyślne transmitery aplikacji</string>
+    <string name="relay_settings_optional">Opcjonalne</string>
+    <string name="relay_settings_off">Wyłączone</string>
+    <string name="relay_settings_count_of_ideal">%1$d z %2$d zalecanych</string>
+    <string name="relay_settings_remove_named">Usuń %1$s</string>
+    <string name="relay_settings_add_named">Dodaj %1$s</string>
+    <string name="relay_settings_suggested">Sugerowane transmitery</string>
+    <string name="relay_settings_reason_default">Jeden z domyślnych transmiterów aplikacji</string>
+    <string name="relay_settings_reason_yours">Jest już wśród twoich transmiterów</string>
+    <string name="relay_settings_find_more">Znajdź więcej transmiterów</string>
+    <string name="relay_settings_use_defaults">Użyj domyślnych transmiterów aplikacji…</string>
+    <string name="relay_settings_snack_removed">Usunięto %1$s</string>
+    <string name="relay_settings_snack_added">Dodano %1$s</string>
+    <string name="relay_settings_snack_replaced">Zastąpiono %1$s przez %2$s</string>
+    <string name="relay_settings_snack_blocked">Zablokowano %1$s</string>
+    <string name="relay_settings_snack_unblocked">Odblokowano %1$s</string>
+    <string name="relay_settings_snack_moved">Zmieniono kolejność</string>
+    <string name="relay_settings_relay_jobs">Co ten transmiter dla ciebie robi</string>
+    <string name="relay_settings_no_job">Ten transmiter nie ma jeszcze przydzielonego zadania.</string>
+    <string name="relay_settings_since_open">Od otwarcia aplikacji</string>
+    <string name="relay_settings_stat_downloaded">Pobrano</string>
+    <string name="relay_settings_stat_uploaded">Wysłano</string>
+    <string name="relay_settings_stat_connections">Udane połączenia</string>
+    <string name="relay_settings_state_not_connected">Brak połączenia</string>
+    <string name="relay_settings_copy_address">Kopiuj adres</string>
+    <string name="relay_settings_about_relay">O tym transmiterze</string>
+    <string name="relay_settings_last_check">Zobacz ostatni przegląd</string>
+    <string name="relay_settings_move_data">Przenieś moje dane gdzie indziej</string>
+    <string name="relay_settings_block">Zablokuj transmiter</string>
+    <string name="relay_settings_unblock">Odblokuj transmiter</string>
+    <string name="relay_settings_connected_now">Połączone w tej chwili</string>
+    <plurals name="relay_settings_connected_count">
+        <item quantity="one">%1$d z %2$d transmitera</item>
+        <item quantity="few">%1$d z %2$d transmiterów</item>
+        <item quantity="many">%1$d z %2$d transmiterów</item>
+        <item quantity="other">%1$d z %2$d transmitera</item>
+    </plurals>
+    <string name="relay_settings_connected_explainer">Oprócz transmiterów z twoich list aplikacja łączy się z tymi, na których publikują obserwowane przez ciebie osoby.</string>
+    <string name="relay_settings_board_relay">Transmiter</string>
+    <string name="relay_settings_board_hint">Kliknij komórkę, aby przydzielić transmiterowi zadanie lub je odebrać. Komórki z obramowaniem to ustawienia domyślne aplikacji.</string>
 </resources>

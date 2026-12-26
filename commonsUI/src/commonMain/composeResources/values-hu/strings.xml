@@ -4028,8 +4028,6 @@
         <item quantity="other">%1$d új üzenet</item>
     </plurals>
     <string name="connect_through_your_orbot_setup_short">Alapértelmezett port: 9050</string>
-    <string name="connected_section">Kapcsolódott átjátszók</string>
-    <string name="connected_section_description">Jelenlegi használatban lévő átjátszók listája</string>
     <string name="connection_success_rate_description">Az átjátszóhoz való sikeres kapcsolatok százalékos aránya</string>
     <string name="connectivity_type_always">Mindig</string>
     <string name="connectivity_type_never">Soha</string>
@@ -4360,7 +4358,6 @@
     <string name="it_s_not_possible_to_zap_to_a_draft_note">A piszkozatokra nem lehet zapet küldeni</string>
     <string name="key_is_required">Kulcs megadása kötelező</string>
     <string name="keypackage_section">Kulcscsomag-átjátszók</string>
-    <string name="keypackage_section_explainer">Azok az átjátszók, ahol az Ön MLS-kulcscsomagjai közzétételre kerülnek (MIP-00). Más felhasználók ezeket a kulcscsomagokat lekérve tudják Önt meghívni a Marmot csoportos beszélgetésekbe. Adjon meg 1-3 olyan átjátszót, amely fogadja az Ön kulcscsomag-eseményeit, és lehetővé teszi azok nyilvános olvasását.</string>
     <string name="keypackages">Kulcscsomagok</string>
     <string name="kind_accepted_badge_set">Elfogadott kitűzőlista</string>
     <string name="kind_adventure_prologue">Kalandprológus</string>
@@ -10599,7 +10596,6 @@
     <string name="relay_checkup_metered_warning">Úgy tűnik, mobiladatot használ. Az ellenőrzés néhány megabájtot tölt le az átjátszóiról.</string>
     <string name="relay_checkup_metered_confirm">Ellenőrzés mégis</string>
     <string name="relay_checkup_row_all_healthy">Minden átjátszó rendben van</string>
-    <string name="relay_checkup_row_never_run">Átjátszóim ellenőrzése</string>
     <string name="relay_checkup_mark_description">Legutóbbi ellenőrzés: %1$s</string>
     <string name="relay_checkup_failure_title">Az ellenőrzés nem futott le</string>
     <string name="relay_checkup_failure_no_relays">Még nincsenek átjátszók a listáiban. Adjon hozzá néhányat az átjátszóbeállításokban, majd futtassa az ellenőrzést.</string>
@@ -10683,10 +10679,6 @@
     <string name="relay_checkup_verdict_offline">Offline</string>
     <string name="relay_checkup_verdict_not_tested">Még nincs ellenőrizve</string>
     <string name="relay_checkup_pill_up_to_date">Naprakész</string>
-    <plurals name="relay_checkup_pill_issues">
-        <item quantity="one">%1$d probléma</item>
-        <item quantity="other">%1$d probléma</item>
-    </plurals>
     <string name="relay_checkup_advice_empty">Itt nincsenek átjátszói. A 3 az ideális szám.</string>
     <plurals name="relay_checkup_holds_notes">
         <item quantity="one">%1$s / %2$s bejegyzés</item>
@@ -11578,4 +11570,82 @@
     <string name="relay_defaults_confirm_body">A listája ezekre az átjátszókra lesz lecserélve:</string>
     <string name="relay_defaults_confirm_button">Lista cseréje</string>
     <string name="relay_defaults_applied">A lista lecserélve az alkalmazás alapértelmezett átjátszóira</string>
+    <string name="relay_job_outbox">Bejegyzései</string>
+    <string name="relay_job_inbox">Válaszok és zapek</string>
+    <string name="relay_job_dm_inbox">Közvetlen üzenetek</string>
+    <string name="relay_job_key_package">Csoportmeghívók</string>
+    <string name="relay_job_indexer">Emberek keresése</string>
+    <string name="relay_job_private_home">Piszkozatok</string>
+    <string name="relay_job_local">Otthoni másolat</string>
+    <string name="relay_job_favorite">Átjátszó-hírfolyamok</string>
+    <string name="relay_job_grasp">Git-kiszolgálók</string>
+    <string name="relay_job_app_catalog">Alkalmazáskatalógus</string>
+    <string name="relay_job_blocked">Letiltva</string>
+    <string name="relay_settings_group_reach">Hogyan érik el Önt mások</string>
+    <string name="relay_settings_group_look">Hol keres az alkalmazás</string>
+    <string name="relay_settings_group_private">Csak Önnek</string>
+    <string name="relay_settings_group_special">Különleges szabályok</string>
+    <string name="relay_settings_by_job">Feladat szerint</string>
+    <string name="relay_settings_by_relay">Átjátszó szerint</string>
+    <plurals name="relay_settings_attention">
+        <item quantity="one">%1$d dolog figyelmet igényel</item>
+        <item quantity="other">%1$d dolog figyelmet igényel</item>
+    </plurals>
+    <string name="relay_settings_never_checked">Működnek az átjátszói?</string>
+    <plurals name="relay_settings_relay_count">
+        <item quantity="one">%1$d átjátszó</item>
+        <item quantity="other">%1$d átjátszó</item>
+    </plurals>
+    <string name="relay_settings_check_now">Ellenőrzés most</string>
+    <string name="relay_settings_no_relays">Még nincsenek átjátszók</string>
+    <string name="relay_settings_choose_relays">Átjátszók kiválasztása</string>
+    <string name="relay_settings_replace_with">Csere erre: %1$s</string>
+    <string name="relay_settings_choose_another">Másik kiválasztása</string>
+    <string name="relay_settings_status_working">Működik</string>
+    <plurals name="relay_settings_room_for">
+        <item quantity="one">Még %1$d átjátszó fér el</item>
+        <item quantity="other">Még %1$d átjátszó fér el</item>
+    </plurals>
+    <plurals name="relay_settings_more_than_needed">
+        <item quantity="one">%1$d átjátszó, %2$d is elég</item>
+        <item quantity="other">%1$d átjátszó, %2$d is elég</item>
+    </plurals>
+    <string name="relay_settings_using_defaults">Az alkalmazás alapértelmezett átjátszóit használja</string>
+    <string name="relay_settings_optional">Nem kötelező</string>
+    <string name="relay_settings_off">Kikapcsolva</string>
+    <string name="relay_settings_count_of_ideal">%1$d / %2$d ajánlott</string>
+    <string name="relay_settings_remove_named">%1$s eltávolítása</string>
+    <string name="relay_settings_add_named">%1$s hozzáadása</string>
+    <string name="relay_settings_suggested">Javasolt átjátszók</string>
+    <string name="relay_settings_reason_default">Az alkalmazás egyik alapértelmezett átjátszója</string>
+    <string name="relay_settings_reason_yours">Már az átjátszói között van</string>
+    <string name="relay_settings_find_more">További átjátszók keresése</string>
+    <string name="relay_settings_use_defaults">Az alkalmazás alapértelmezett átjátszóinak használata…</string>
+    <string name="relay_settings_snack_removed">%1$s eltávolítva</string>
+    <string name="relay_settings_snack_added">%1$s hozzáadva</string>
+    <string name="relay_settings_snack_replaced">%1$s lecserélve erre: %2$s</string>
+    <string name="relay_settings_snack_blocked">%1$s letiltva</string>
+    <string name="relay_settings_snack_unblocked">%1$s letiltása feloldva</string>
+    <string name="relay_settings_snack_moved">Sorrend módosítva</string>
+    <string name="relay_settings_relay_jobs">Mit tesz Önért ez az átjátszó</string>
+    <string name="relay_settings_no_job">Még nem adott feladatot ennek az átjátszónak.</string>
+    <string name="relay_settings_since_open">Az alkalmazás megnyitása óta</string>
+    <string name="relay_settings_stat_downloaded">Letöltve</string>
+    <string name="relay_settings_stat_uploaded">Feltöltve</string>
+    <string name="relay_settings_stat_connections">Sikeres kapcsolódások</string>
+    <string name="relay_settings_state_not_connected">Nincs kapcsolódva</string>
+    <string name="relay_settings_copy_address">Cím másolása</string>
+    <string name="relay_settings_about_relay">Az átjátszóról</string>
+    <string name="relay_settings_last_check">Legutóbbi ellenőrzés megtekintése</string>
+    <string name="relay_settings_move_data">Adataim áthelyezése máshová</string>
+    <string name="relay_settings_block">Átjátszó letiltása</string>
+    <string name="relay_settings_unblock">Átjátszó letiltásának feloldása</string>
+    <string name="relay_settings_connected_now">Jelenleg kapcsolódva</string>
+    <plurals name="relay_settings_connected_count">
+        <item quantity="one">%1$d / %2$d átjátszó</item>
+        <item quantity="other">%1$d / %2$d átjátszó</item>
+    </plurals>
+    <string name="relay_settings_connected_explainer">A saját listáin kívül az alkalmazás azokhoz az átjátszókhoz is kapcsolódik, ahol a követettjei posztolnak.</string>
+    <string name="relay_settings_board_relay">Átjátszó</string>
+    <string name="relay_settings_board_hint">Kattintson egy cellára, hogy feladatot adjon egy átjátszónak, vagy elvegye tőle. A bekeretezett cellák az alkalmazás alapértelmezései.</string>
 </resources>

@@ -4196,8 +4196,6 @@
         <item quantity="other">%1$d novih sporočil</item>
     </plurals>
     <string name="connect_through_your_orbot_setup_short">Prevzeta vrata so 9050</string>
-    <string name="connected_section">Povezani releji</string>
-    <string name="connected_section_description">Trenutni seznam relejev v uporabi</string>
     <string name="connection_success_rate_description">Delež uspešnih povezav z relejem</string>
     <string name="connectivity_type_always">Vedno</string>
     <string name="connectivity_type_never">Nikoli</string>
@@ -4548,7 +4546,6 @@
     <string name="it_s_not_possible_to_zap_to_a_draft_note">Osnutke zapisa ni mogoče Zap-niti</string>
     <string name="key_is_required">Potreben je ključ</string>
     <string name="keypackage_section">KeyPackage Releji</string>
-    <string name="keypackage_section_explainer">Releji, kjer so objavljeni vaši MLS KeyPackage-i (MIP-00). Drugi uporabniki jih pridobijo, da vas lahko povabijo v skupinske klepete Marmot. Vstavite od 1 do 3 releje, ki sprejemajo vaše KeyPackage dogodke in omogočajo javno branje.</string>
     <string name="keypackages">KeyPackage-i</string>
     <string name="kind_accepted_badge_set">Sprejet nabor značk</string>
     <string name="kind_adventure_prologue">Pustolovski prolog</string>
@@ -11411,7 +11408,6 @@
     <string name="relay_checkup_metered_warning">Videti je, da uporabljaš mobilne podatke. Pregled s tvojih relejev prenese nekaj megabajtov.</string>
     <string name="relay_checkup_metered_confirm">Vseeno preveri</string>
     <string name="relay_checkup_row_all_healthy">Vsi releji so v redu</string>
-    <string name="relay_checkup_row_never_run">Preveri moje releje</string>
     <string name="relay_checkup_mark_description">Zadnji pregled: %1$s</string>
     <string name="relay_checkup_failure_title">Pregleda ni bilo mogoče zagnati</string>
     <string name="relay_checkup_failure_no_relays">Na svojih seznamih še nimaš relejev. Dodaj jih v nastavitvah relejev, nato zaženi pregled.</string>
@@ -11507,12 +11503,6 @@
     <string name="relay_checkup_verdict_offline">Nedosegljiv</string>
     <string name="relay_checkup_verdict_not_tested">Še ni preverjeno</string>
     <string name="relay_checkup_pill_up_to_date">Posodobljeno</string>
-    <plurals name="relay_checkup_pill_issues">
-        <item quantity="one">%1$d težava</item>
-        <item quantity="two">%1$d težavi</item>
-        <item quantity="few">%1$d težave</item>
-        <item quantity="other">%1$d težav</item>
-    </plurals>
     <string name="relay_checkup_advice_empty">Tukaj nimaš relejev. Idealno število je 3.</string>
     <plurals name="relay_checkup_holds_notes">
         <item quantity="one">%1$s od %2$s objave</item>
@@ -12534,4 +12524,92 @@
     <string name="relay_defaults_confirm_body">Tvoj seznam bodo zamenjali ti releji:</string>
     <string name="relay_defaults_confirm_button">Zamenjaj seznam</string>
     <string name="relay_defaults_applied">Seznam je zamenjan s privzetimi releji aplikacije</string>
+    <string name="relay_job_outbox">Tvoje objave</string>
+    <string name="relay_job_inbox">Odgovori in zapi</string>
+    <string name="relay_job_dm_inbox">Zasebna sporočila</string>
+    <string name="relay_job_key_package">Povabila v skupine</string>
+    <string name="relay_job_indexer">Iskanje ljudi</string>
+    <string name="relay_job_private_home">Osnutki</string>
+    <string name="relay_job_local">Domača kopija</string>
+    <string name="relay_job_favorite">Viri relejev</string>
+    <string name="relay_job_grasp">Strežniki Git</string>
+    <string name="relay_job_app_catalog">Katalog aplikacij</string>
+    <string name="relay_job_blocked">Blokirani</string>
+    <string name="relay_settings_group_reach">Kako te ljudje dosežejo</string>
+    <string name="relay_settings_group_look">Kje išče aplikacija</string>
+    <string name="relay_settings_group_private">Samo zate</string>
+    <string name="relay_settings_group_special">Posebna pravila</string>
+    <string name="relay_settings_by_job">Po nalogah</string>
+    <string name="relay_settings_by_relay">Po relejih</string>
+    <plurals name="relay_settings_attention">
+        <item quantity="one">%1$d stvar zahteva pozornost</item>
+        <item quantity="two">%1$d stvari zahtevata pozornost</item>
+        <item quantity="few">%1$d stvari zahtevajo pozornost</item>
+        <item quantity="other">%1$d stvari zahteva pozornost</item>
+    </plurals>
+    <string name="relay_settings_never_checked">Ali tvoji releji delujejo?</string>
+    <plurals name="relay_settings_relay_count">
+        <item quantity="one">%1$d rele</item>
+        <item quantity="two">%1$d releja</item>
+        <item quantity="few">%1$d releji</item>
+        <item quantity="other">%1$d relejev</item>
+    </plurals>
+    <string name="relay_settings_check_now">Preveri zdaj</string>
+    <string name="relay_settings_no_relays">Ni še relejev</string>
+    <string name="relay_settings_choose_relays">Izberi releje</string>
+    <string name="relay_settings_replace_with">Zamenjaj z relejem %1$s</string>
+    <string name="relay_settings_choose_another">Izberi drugega</string>
+    <string name="relay_settings_status_working">Deluje</string>
+    <plurals name="relay_settings_room_for">
+        <item quantity="one">Prostora je še za %1$d</item>
+        <item quantity="two">Prostora je še za %1$d</item>
+        <item quantity="few">Prostora je še za %1$d</item>
+        <item quantity="other">Prostora je še za %1$d</item>
+    </plurals>
+    <plurals name="relay_settings_more_than_needed">
+        <item quantity="one">%1$d rele, dovolj so %2$d</item>
+        <item quantity="two">%1$d releja, dovolj so %2$d</item>
+        <item quantity="few">%1$d releji, dovolj so %2$d</item>
+        <item quantity="other">%1$d relejev, dovolj so %2$d</item>
+    </plurals>
+    <string name="relay_settings_using_defaults">V uporabi so privzeti releji aplikacije</string>
+    <string name="relay_settings_optional">Neobvezno</string>
+    <string name="relay_settings_off">Izklopljeno</string>
+    <string name="relay_settings_count_of_ideal">%1$d od %2$d priporočenih</string>
+    <string name="relay_settings_remove_named">Odstrani %1$s</string>
+    <string name="relay_settings_add_named">Dodaj %1$s</string>
+    <string name="relay_settings_suggested">Predlagani releji</string>
+    <string name="relay_settings_reason_default">Eden od privzetih relejev aplikacije</string>
+    <string name="relay_settings_reason_yours">Že med tvojimi releji</string>
+    <string name="relay_settings_find_more">Poišči več relejev</string>
+    <string name="relay_settings_use_defaults">Uporabi privzete releje aplikacije…</string>
+    <string name="relay_settings_snack_removed">Odstranjen %1$s</string>
+    <string name="relay_settings_snack_added">Dodan %1$s</string>
+    <string name="relay_settings_snack_replaced">Namesto %1$s je zdaj %2$s</string>
+    <string name="relay_settings_snack_blocked">Blokiran %1$s</string>
+    <string name="relay_settings_snack_unblocked">Odblokiran %1$s</string>
+    <string name="relay_settings_snack_moved">Vrstni red je spremenjen</string>
+    <string name="relay_settings_relay_jobs">Kaj ta rele počne zate</string>
+    <string name="relay_settings_no_job">Temu releju še ni dodeljena nobena naloga.</string>
+    <string name="relay_settings_since_open">Od odprtja aplikacije</string>
+    <string name="relay_settings_stat_downloaded">Preneseno</string>
+    <string name="relay_settings_stat_uploaded">Poslano</string>
+    <string name="relay_settings_stat_connections">Uspešne povezave</string>
+    <string name="relay_settings_state_not_connected">Ni povezan</string>
+    <string name="relay_settings_copy_address">Kopiraj naslov</string>
+    <string name="relay_settings_about_relay">O tem releju</string>
+    <string name="relay_settings_last_check">Oglej si zadnji pregled</string>
+    <string name="relay_settings_move_data">Prenesi moje podatke drugam</string>
+    <string name="relay_settings_block">Blokiraj rele</string>
+    <string name="relay_settings_unblock">Odblokiraj rele</string>
+    <string name="relay_settings_connected_now">Trenutno povezani</string>
+    <plurals name="relay_settings_connected_count">
+        <item quantity="one">%1$d od %2$d releja</item>
+        <item quantity="two">%1$d od %2$d relejev</item>
+        <item quantity="few">%1$d od %2$d relejev</item>
+        <item quantity="other">%1$d od %2$d relejev</item>
+    </plurals>
+    <string name="relay_settings_connected_explainer">Poleg relejev s tvojih seznamov se aplikacija poveže tudi z releji, na katerih objavljajo ljudje, ki jim slediš.</string>
+    <string name="relay_settings_board_relay">Rele</string>
+    <string name="relay_settings_board_hint">Klikni celico, da releju dodeliš nalogo ali mu jo odvzameš. Obrobljene celice so privzete nastavitve aplikacije.</string>
 </resources>

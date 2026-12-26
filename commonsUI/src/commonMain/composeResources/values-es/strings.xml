@@ -2047,8 +2047,6 @@
     </plurals>
     <string name="compose_settings">Ajustes de composición</string>
     <string name="connect_through_your_orbot_setup_short">El puerto predeterminado es 9050</string>
-    <string name="connected_section">Relés conectados</string>
-    <string name="connected_section_description">Lista actual de relés en uso</string>
     <string name="connection_success_rate_description">Porcentaje de conexiones exitosas al relé</string>
     <string name="connectivity_type_always">Siempre</string>
     <string name="connectivity_type_never">Nunca</string>
@@ -2280,7 +2278,6 @@
     <string name="it_s_not_possible_to_zap_to_a_draft_note">No es posible zapear un borrador de nota</string>
     <string name="key_is_required">Se requiere la clave</string>
     <string name="keypackage_section">Relays de KeyPackage</string>
-    <string name="keypackage_section_explainer">Relays donde se publican tus MLS KeyPackages (MIP-00). Otros usuarios obtienen estas KeyPackages para invitarte a chats de grupo Marmot. Introduce entre 1 y 3 relays que acepten eventos KeyPackage de tu parte y permitan lecturas públicas.</string>
     <string name="keypackages">Paquetes de claves</string>
     <string name="kind_accepted_badge_set">Conjunto de insignias aceptadas</string>
     <string name="kind_adventure_prologue">Prólogo de aventura</string>
@@ -10816,7 +10813,6 @@
     <string name="relay_checkup_metered_warning">Parece que usas datos móviles. La revisión descarga unos pocos megabytes de tus relés.</string>
     <string name="relay_checkup_metered_confirm">Revisar de todas formas</string>
     <string name="relay_checkup_row_all_healthy">Todos los relés están bien</string>
-    <string name="relay_checkup_row_never_run">Revisar mis relés</string>
     <string name="relay_checkup_mark_description">Última revisión: %1$s</string>
     <string name="relay_checkup_failure_title">No se pudo hacer la revisión</string>
     <string name="relay_checkup_failure_no_relays">Aún no tienes relés en tus listas. Agrega algunos en la configuración de relés y luego haz la revisión.</string>
@@ -10900,10 +10896,6 @@
     <string name="relay_checkup_verdict_offline">Sin conexión</string>
     <string name="relay_checkup_verdict_not_tested">Aún no revisado</string>
     <string name="relay_checkup_pill_up_to_date">Al día</string>
-    <plurals name="relay_checkup_pill_issues">
-        <item quantity="one">%1$d problema</item>
-        <item quantity="other">%1$d problemas</item>
-    </plurals>
     <string name="relay_checkup_advice_empty">No tienes relés aquí. Lo ideal es tener 3.</string>
     <plurals name="relay_checkup_holds_notes">
         <item quantity="one">%1$s de %2$s publicación</item>
@@ -11802,4 +11794,87 @@
     <string name="relay_defaults_confirm_body">Tu lista se reemplazará por estos relés:</string>
     <string name="relay_defaults_confirm_button">Reemplazar lista</string>
     <string name="relay_defaults_applied">Lista reemplazada por los relés predeterminados de la app</string>
+    <string name="relay_job_outbox">Tus publicaciones</string>
+    <string name="relay_job_inbox">Respuestas y zaps</string>
+    <string name="relay_job_dm_inbox">Mensajes directos</string>
+    <string name="relay_job_key_package">Invitaciones a grupos</string>
+    <string name="relay_job_indexer">Encontrar personas</string>
+    <string name="relay_job_private_home">Borradores</string>
+    <string name="relay_job_local">Copia en casa</string>
+    <string name="relay_job_favorite">Feeds de relés</string>
+    <string name="relay_job_grasp">Servidores Git</string>
+    <string name="relay_job_app_catalog">Catálogo de apps</string>
+    <string name="relay_job_blocked">Bloqueados</string>
+    <string name="relay_settings_group_reach">Cómo te contactan los demás</string>
+    <string name="relay_settings_group_look">Dónde busca la app</string>
+    <string name="relay_settings_group_private">Solo para ti</string>
+    <string name="relay_settings_group_special">Reglas especiales</string>
+    <string name="relay_settings_by_job">Por función</string>
+    <string name="relay_settings_by_relay">Por relé</string>
+    <plurals name="relay_settings_attention">
+        <item quantity="one">%1$d elemento requiere atención</item>
+        <item quantity="many">%1$d de elementos requieren atención</item>
+        <item quantity="other">%1$d elementos requieren atención</item>
+    </plurals>
+    <string name="relay_settings_never_checked">¿Funcionan tus relés?</string>
+    <plurals name="relay_settings_relay_count">
+        <item quantity="one">%1$d relé</item>
+        <item quantity="many">%1$d de relés</item>
+        <item quantity="other">%1$d relés</item>
+    </plurals>
+    <string name="relay_settings_check_now">Comprobar ahora</string>
+    <string name="relay_settings_no_relays">Aún no hay relés</string>
+    <string name="relay_settings_choose_relays">Elegir relés</string>
+    <string name="relay_settings_replace_with">Reemplazar por %1$s</string>
+    <string name="relay_settings_choose_another">Elegir otro</string>
+    <string name="relay_settings_status_working">Funciona</string>
+    <plurals name="relay_settings_room_for">
+        <item quantity="one">Espacio para %1$d más</item>
+        <item quantity="many">Espacio para %1$d más</item>
+        <item quantity="other">Espacio para %1$d más</item>
+    </plurals>
+    <plurals name="relay_settings_more_than_needed">
+        <item quantity="one">%1$d relé, con %2$d basta</item>
+        <item quantity="many">%1$d de relés, con %2$d basta</item>
+        <item quantity="other">%1$d relés, con %2$d basta</item>
+    </plurals>
+    <string name="relay_settings_using_defaults">Usando los relés predeterminados de la app</string>
+    <string name="relay_settings_optional">Opcional</string>
+    <string name="relay_settings_off">Desactivado</string>
+    <string name="relay_settings_count_of_ideal">%1$d de %2$d recomendados</string>
+    <string name="relay_settings_remove_named">Quitar %1$s</string>
+    <string name="relay_settings_add_named">Agregar %1$s</string>
+    <string name="relay_settings_suggested">Relés sugeridos</string>
+    <string name="relay_settings_reason_default">Uno de los relés predeterminados de la app</string>
+    <string name="relay_settings_reason_yours">Ya es uno de tus relés</string>
+    <string name="relay_settings_find_more">Buscar más relés</string>
+    <string name="relay_settings_use_defaults">Usar los relés predeterminados de la app…</string>
+    <string name="relay_settings_snack_removed">Se quitó %1$s</string>
+    <string name="relay_settings_snack_added">Se agregó %1$s</string>
+    <string name="relay_settings_snack_replaced">Se reemplazó %1$s por %2$s</string>
+    <string name="relay_settings_snack_blocked">Se bloqueó %1$s</string>
+    <string name="relay_settings_snack_unblocked">Se desbloqueó %1$s</string>
+    <string name="relay_settings_snack_moved">Orden cambiado</string>
+    <string name="relay_settings_relay_jobs">Qué hace este relé por ti</string>
+    <string name="relay_settings_no_job">No le has dado ninguna función a este relé.</string>
+    <string name="relay_settings_since_open">Desde que se abrió la app</string>
+    <string name="relay_settings_stat_downloaded">Descargado</string>
+    <string name="relay_settings_stat_uploaded">Subido</string>
+    <string name="relay_settings_stat_connections">Conexiones exitosas</string>
+    <string name="relay_settings_state_not_connected">No conectado</string>
+    <string name="relay_settings_copy_address">Copiar dirección</string>
+    <string name="relay_settings_about_relay">Acerca de este relé</string>
+    <string name="relay_settings_last_check">Ver la última comprobación</string>
+    <string name="relay_settings_move_data">Mover mis datos a otro lugar</string>
+    <string name="relay_settings_block">Bloquear relé</string>
+    <string name="relay_settings_unblock">Desbloquear relé</string>
+    <string name="relay_settings_connected_now">Conectados ahora mismo</string>
+    <plurals name="relay_settings_connected_count">
+        <item quantity="one">%1$d de %2$d relé</item>
+        <item quantity="many">%1$d de %2$d de relés</item>
+        <item quantity="other">%1$d de %2$d relés</item>
+    </plurals>
+    <string name="relay_settings_connected_explainer">Además de tus propias listas, la app se conecta a los relés donde publican las personas que sigues.</string>
+    <string name="relay_settings_board_relay">Relé</string>
+    <string name="relay_settings_board_hint">Haz clic en una celda para darle una función a un relé o quitársela. Las celdas con contorno son los valores predeterminados de la app.</string>
 </resources>

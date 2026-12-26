@@ -23,25 +23,14 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.nip65
 import androidx.compose.runtime.Stable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65List
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.nip65ListOf
-import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
-import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.taggedAs
-import com.vitorpamplona.amethyst.commons.relays.ui.RelayCountResult
-import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.events_from_you
-import com.vitorpamplona.amethyst.commons.resources.events_to_you
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.BasicRelaySetupInfo
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelayListAutoSaver
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.relaySetupInfoBuilder
 import com.vitorpamplona.amethyst.commons.util.replace
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
-import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.count
-import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip65RelayList.tags.AdvertisedRelayInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -60,43 +49,16 @@ class Nip65RelayListViewModel : ViewModel() {
     private val _notificationRelays = MutableStateFlow<List<BasicRelaySetupInfo>>(emptyList())
     val notificationRelays = _notificationRelays.asStateFlow()
 
-    private val _homeCountResults = MutableStateFlow<Map<NormalizedRelayUrl, RelayCountResult>>(emptyMap())
-    val homeCountResults = _homeCountResults.asStateFlow()
-
-    private val _notifCountResults = MutableStateFlow<Map<NormalizedRelayUrl, RelayCountResult>>(emptyMap())
-    val notifCountResults = _notifCountResults.asStateFlow()
-
     var hasModified = false
 
-    /** Signs and publishes every edit instead of waiting for [create]; see BasicRelaySetupInfoModel.autoSave. */
-    var autoSave = false
-        private set
-
-    /** Snapshots are (outbox, inbox), the order the screen shows them in. */
-    private val autoSaver = RelayListAutoSaver<Pair<List<NormalizedRelayUrl>, List<NormalizedRelayUrl>>>(viewModelScope)
-
-    fun init(
-        accountViewModel: AccountViewModel,
-        autoSave: Boolean = false,
-    ) {
+    fun init(accountViewModel: AccountViewModel) {
         this.accountViewModel = accountViewModel
         this.account = accountViewModel.account
-        this.autoSave = autoSave
     }
 
     fun load() {
-        // Same rules as BasicRelaySetupInfoModel.load: keep the lists while an edit is pending,
-        // and only reload when the account's lists moved away from the ones on screen.
-        if (autoSave) {
-            if (!autoSaver.isIdle) return
-            val lists = account.nip65RelayList
-            if (Pair(lists.ownWriteRelays().distinct(), lists.ownReadRelays().distinct()) == autoSaver.persisted) return
-        }
-
         clear()
-        autoSaver.persisted = snapshot()
         loadRelayDocuments()
-        loadCounts()
     }
 
     fun create() {
@@ -109,24 +71,10 @@ class Nip65RelayListViewModel : ViewModel() {
         }
     }
 
-    /** Publishes the pending auto-save edit now instead of after the debounce, e.g. on leaving. */
-    fun flushAutoSave() {
-        autoSaver.cancelPending()
-        if (!autoSave || !hasModified) return
-        hasModified = false
-
-        autoSaver.save(
-            snapshot = snapshot(),
-            launch = { save -> accountViewModel.launchSigner { save() } },
-            publish = ::publish,
-        )
-    }
-
     private fun snapshot() = Pair(_homeRelays.value.map { it.relay }, _notificationRelays.value.map { it.relay })
 
     private fun markModified() {
         hasModified = true
-        if (autoSave) autoSaver.schedule(::flushAutoSave)
     }
 
     private suspend fun publish(lists: Pair<List<NormalizedRelayUrl>, List<NormalizedRelayUrl>>) {
@@ -154,51 +102,6 @@ class Nip65RelayListViewModel : ViewModel() {
                     },
                     onError = { _, _, _ -> },
                 )
-            }
-        }
-    }
-
-    private fun loadCounts() {
-        _homeCountResults.value = emptyMap()
-        _notifCountResults.value = emptyMap()
-
-        val client = accountViewModel.account.client
-
-        _homeRelays.value.forEach { item ->
-            viewModelScope.launch(Dispatchers.IO) {
-                val result = client.taggedAs(SubPurpose.RELAY_INFO).count(item.relay, Filter(authors = listOf(account.pubKey)))
-                if (result != null) {
-                    val countResult =
-                        RelayCountResult(
-                            listOf(
-                                RelayCountResult.CountEntry(
-                                    label = Res.string.events_from_you,
-                                    count = result.count,
-                                    approximate = result.approximate,
-                                ),
-                            ),
-                        )
-                    _homeCountResults.update { it + (item.relay to countResult) }
-                }
-            }
-        }
-
-        _notificationRelays.value.forEach { item ->
-            viewModelScope.launch(Dispatchers.IO) {
-                val result = client.taggedAs(SubPurpose.RELAY_INFO).count(item.relay, Filter(tags = mapOf("p" to listOf(account.pubKey))))
-                if (result != null) {
-                    val countResult =
-                        RelayCountResult(
-                            listOf(
-                                RelayCountResult.CountEntry(
-                                    label = Res.string.events_to_you,
-                                    count = result.count,
-                                    approximate = result.approximate,
-                                ),
-                            ),
-                        )
-                    _notifCountResults.update { it + (item.relay to countResult) }
-                }
             }
         }
     }
@@ -237,49 +140,6 @@ class Nip65RelayListViewModel : ViewModel() {
         markModified()
     }
 
-    fun deleteHomeAll() {
-        _homeRelays.update { _ -> emptyList() }
-        markModified()
-    }
-
-    /** Replaces the outbox with the write relays of [DefaultNIP65List]; the inbox is left alone. Returns the list it replaced. */
-    fun resetHomeToDefaults(): List<BasicRelaySetupInfo> {
-        val previous = _homeRelays.value
-        _homeRelays.value = defaultSetupInfo { it.type.isWrite() }
-        markModified()
-        loadRelayDocuments()
-        return previous
-    }
-
-    /** Puts back an outbox [resetHomeToDefaults] replaced. */
-    fun restoreHome(previous: List<BasicRelaySetupInfo>) {
-        _homeRelays.value = previous
-        markModified()
-    }
-
-    /** Replaces the inbox with the read relays of [DefaultNIP65List]; the outbox is left alone. Returns the list it replaced. */
-    fun resetNotifToDefaults(): List<BasicRelaySetupInfo> {
-        val previous = _notificationRelays.value
-        _notificationRelays.value = defaultSetupInfo { it.type.isRead() }
-        markModified()
-        loadRelayDocuments()
-        return previous
-    }
-
-    /** Puts back an inbox [resetNotifToDefaults] replaced. */
-    fun restoreNotif(previous: List<BasicRelaySetupInfo>) {
-        _notificationRelays.value = previous
-        markModified()
-    }
-
-    private fun defaultSetupInfo(keep: (AdvertisedRelayInfo) -> Boolean): List<BasicRelaySetupInfo> {
-        val torEvaluation = accountViewModel.host.torRelayEvaluation.value
-        return DefaultNIP65List
-            .filter(keep)
-            .map { relaySetupInfoBuilder(it.relayUrl, forcesTor = torEvaluation.useTor(it.relayUrl)) }
-            .distinctBy { it.relay }
-    }
-
     fun toggleHomePaidRelay(
         relay: BasicRelaySetupInfo,
         paid: Boolean,
@@ -308,11 +168,6 @@ class Nip65RelayListViewModel : ViewModel() {
 
     fun deleteNotifRelay(relay: BasicRelaySetupInfo) {
         _notificationRelays.update { it.minus(relay) }
-        markModified()
-    }
-
-    fun deleteNotifAll() {
-        _notificationRelays.update { _ -> emptyList() }
         markModified()
     }
 

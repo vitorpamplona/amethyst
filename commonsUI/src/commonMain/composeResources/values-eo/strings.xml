@@ -2063,8 +2063,6 @@
     </plurals>
     <string name="compose_settings">Agordoj de Verkado</string>
     <string name="connect_through_your_orbot_setup_short">Defaŭlta pordo estas 9050</string>
-    <string name="connected_section">Konektitaj Relay-oj</string>
-    <string name="connected_section_description">Aktuala listo de uzataj relay-oj</string>
     <string name="connection_success_rate_description">Procento de sukcesaj konektoj al la relay</string>
     <string name="connectivity_type_always">Ĉiam</string>
     <string name="connectivity_type_never">Neniam</string>
@@ -2296,7 +2294,6 @@
     <string name="it_s_not_possible_to_zap_to_a_draft_note">Ne eblas zap malnetajn noton</string>
     <string name="key_is_required">Ŝlosilo estas nepra</string>
     <string name="keypackage_section">KeyPackage Relay-oj</string>
-    <string name="keypackage_section_explainer">Relay-oj kie viaj MLS KeyPackages estas publikigitaj (MIP-00). Aliaj uzantoj alprenas ĉi tiujn KeyPackages por inviti vin en Marmot-grupajn babiladojn. Enigu inter 1–3 relay-ojn kiuj akceptas KeyPackage-eventojn de vi kaj permesas publikajn legojn.</string>
     <string name="kind_accepted_badge_set">Akceptita Insigna Aro</string>
     <string name="kind_adventure_prologue">Aventura Prologo</string>
     <string name="kind_adventure_reading">Aventura Legado</string>
@@ -3372,7 +3369,6 @@
     <string name="relay_checkup_metered_warning">Ŝajnas, ke vi uzas mobilajn datumojn. La kontrolo elŝutas kelkajn megabajtojn de viaj relay-oj.</string>
     <string name="relay_checkup_metered_confirm">Kontroli tamen</string>
     <string name="relay_checkup_row_all_healthy">Ĉiuj relay-oj en ordo</string>
-    <string name="relay_checkup_row_never_run">Kontroli miajn relay-ojn</string>
     <string name="relay_checkup_mark_description">Lasta kontrolo: %1$s</string>
     <string name="relay_checkup_failure_title">La kontrolo ne povis ruliĝi</string>
     <string name="relay_checkup_failure_no_relays">Vi ankoraŭ ne havas relay-ojn en viaj listoj. Aldonu kelkajn en la agordoj de relay-oj, poste rulu la kontrolon.</string>
@@ -3456,10 +3452,6 @@
     <string name="relay_checkup_verdict_offline">Eksterrete</string>
     <string name="relay_checkup_verdict_not_tested">Ankoraŭ ne kontrolita</string>
     <string name="relay_checkup_pill_up_to_date">Ĝisdata</string>
-    <plurals name="relay_checkup_pill_issues">
-        <item quantity="one">%1$d problemo</item>
-        <item quantity="other">%1$d problemoj</item>
-    </plurals>
     <string name="relay_checkup_advice_empty">Vi havas neniujn relay-ojn ĉi tie. 3 estas la ideala nombro.</string>
     <plurals name="relay_checkup_holds_notes">
         <item quantity="one">%1$s el %2$s afiŝo</item>
@@ -4362,4 +4354,82 @@
     <string name="relay_defaults_confirm_body">Via listo estos anstataŭigita per ĉi tiuj relay-oj:</string>
     <string name="relay_defaults_confirm_button">Anstataŭigi liston</string>
     <string name="relay_defaults_applied">Listo anstataŭigita per la defaŭltoj de la aplikaĵo</string>
+    <string name="relay_job_outbox">Viaj afiŝoj</string>
+    <string name="relay_job_inbox">Respondoj kaj zap-oj</string>
+    <string name="relay_job_dm_inbox">Rektaj mesaĝoj</string>
+    <string name="relay_job_key_package">Grupaj invitoj</string>
+    <string name="relay_job_indexer">Trovi homojn</string>
+    <string name="relay_job_private_home">Skizoj</string>
+    <string name="relay_job_local">Kopio hejme</string>
+    <string name="relay_job_favorite">Relay-fluoj</string>
+    <string name="relay_job_grasp">Git-serviloj</string>
+    <string name="relay_job_app_catalog">Aplikaĵa katalogo</string>
+    <string name="relay_job_blocked">Blokitaj</string>
+    <string name="relay_settings_group_reach">Kiel homoj atingas vin</string>
+    <string name="relay_settings_group_look">Kie la aplikaĵo serĉas</string>
+    <string name="relay_settings_group_private">Nur por vi</string>
+    <string name="relay_settings_group_special">Specialaj reguloj</string>
+    <string name="relay_settings_by_job">Laŭ tasko</string>
+    <string name="relay_settings_by_relay">Laŭ relay-o</string>
+    <plurals name="relay_settings_attention">
+        <item quantity="one">%1$d afero bezonas atenton</item>
+        <item quantity="other">%1$d aferoj bezonas atenton</item>
+    </plurals>
+    <string name="relay_settings_never_checked">Ĉu viaj relay-oj funkcias?</string>
+    <plurals name="relay_settings_relay_count">
+        <item quantity="one">%1$d relay-o</item>
+        <item quantity="other">%1$d relay-oj</item>
+    </plurals>
+    <string name="relay_settings_check_now">Kontroli nun</string>
+    <string name="relay_settings_no_relays">Ankoraŭ neniuj relay-oj</string>
+    <string name="relay_settings_choose_relays">Elekti relay-ojn</string>
+    <string name="relay_settings_replace_with">Anstataŭigi per %1$s</string>
+    <string name="relay_settings_choose_another">Elekti alian</string>
+    <string name="relay_settings_status_working">Funkcias</string>
+    <plurals name="relay_settings_room_for">
+        <item quantity="one">Loko por ankoraŭ %1$d</item>
+        <item quantity="other">Loko por ankoraŭ %1$d</item>
+    </plurals>
+    <plurals name="relay_settings_more_than_needed">
+        <item quantity="one">%1$d relay-o, %2$d sufiĉas</item>
+        <item quantity="other">%1$d relay-oj, %2$d sufiĉas</item>
+    </plurals>
+    <string name="relay_settings_using_defaults">Uzas la defaŭltojn de la aplikaĵo</string>
+    <string name="relay_settings_optional">Nedeviga</string>
+    <string name="relay_settings_off">Malŝaltita</string>
+    <string name="relay_settings_count_of_ideal">%1$d el %2$d rekomendataj</string>
+    <string name="relay_settings_remove_named">Forigi %1$s</string>
+    <string name="relay_settings_add_named">Aldoni %1$s</string>
+    <string name="relay_settings_suggested">Proponataj relay-oj</string>
+    <string name="relay_settings_reason_default">Unu el la defaŭltoj de la aplikaĵo</string>
+    <string name="relay_settings_reason_yours">Jam unu el viaj relay-oj</string>
+    <string name="relay_settings_find_more">Trovi pliajn relay-ojn</string>
+    <string name="relay_settings_use_defaults">Uzi la defaŭltojn de la aplikaĵo…</string>
+    <string name="relay_settings_snack_removed">Forigis %1$s</string>
+    <string name="relay_settings_snack_added">Aldonis %1$s</string>
+    <string name="relay_settings_snack_replaced">Anstataŭigis %1$s per %2$s</string>
+    <string name="relay_settings_snack_blocked">Blokis %1$s</string>
+    <string name="relay_settings_snack_unblocked">Malblokis %1$s</string>
+    <string name="relay_settings_snack_moved">Ordo ŝanĝita</string>
+    <string name="relay_settings_relay_jobs">Kion ĉi tiu relay-o faras por vi</string>
+    <string name="relay_settings_no_job">Vi ne donis taskon al ĉi tiu relay-o.</string>
+    <string name="relay_settings_since_open">De kiam la aplikaĵo malfermiĝis</string>
+    <string name="relay_settings_stat_downloaded">Elŝutita</string>
+    <string name="relay_settings_stat_uploaded">Alŝutita</string>
+    <string name="relay_settings_stat_connections">Sukcesaj konektoj</string>
+    <string name="relay_settings_state_not_connected">Ne konektita</string>
+    <string name="relay_settings_copy_address">Kopii adreson</string>
+    <string name="relay_settings_about_relay">Pri ĉi tiu relay-o</string>
+    <string name="relay_settings_last_check">Vidi la lastan kontrolon</string>
+    <string name="relay_settings_move_data">Movi miajn datumojn aliloken</string>
+    <string name="relay_settings_block">Bloki relay-on</string>
+    <string name="relay_settings_unblock">Malbloki relay-on</string>
+    <string name="relay_settings_connected_now">Konektitaj ĝuste nun</string>
+    <plurals name="relay_settings_connected_count">
+        <item quantity="one">%1$d el %2$d relay-o</item>
+        <item quantity="other">%1$d el %2$d relay-oj</item>
+    </plurals>
+    <string name="relay_settings_connected_explainer">Krom al viaj propraj listoj, la aplikaĵo konektiĝas al la relay-oj, kie afiŝas homoj, kiujn vi sekvas.</string>
+    <string name="relay_settings_board_relay">Relay-o</string>
+    <string name="relay_settings_board_hint">Alklaku ĉelon por doni taskon al relay-o aŭ forpreni ĝin. Konturitaj ĉeloj estas la defaŭltoj de la aplikaĵo.</string>
 </resources>

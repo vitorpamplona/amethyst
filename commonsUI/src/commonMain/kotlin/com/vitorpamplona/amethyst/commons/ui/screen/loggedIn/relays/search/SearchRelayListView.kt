@@ -31,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
-import com.vitorpamplona.amethyst.commons.relays.ui.RelayCountResult
 import com.vitorpamplona.amethyst.commons.relays.ui.RelayDragState
 import com.vitorpamplona.amethyst.commons.relays.ui.rememberRelayDragState
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -45,7 +44,6 @@ import com.vitorpamplona.amethyst.commons.ui.theme.HorzHalfVertPadding
 import com.vitorpamplona.amethyst.commons.ui.theme.HorzPadding
 import com.vitorpamplona.amethyst.commons.ui.theme.StdVertSpacer
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 
 @Composable
 fun SearchRelayList(
@@ -77,7 +75,6 @@ fun LazyListScope.renderSearchItems(
     postViewModel: SearchRelayListViewModel,
     accountViewModel: AccountViewModel,
     nav: INav,
-    countResults: Map<NormalizedRelayUrl, RelayCountResult> = emptyMap(),
     dragState: RelayDragState? = null,
 ) {
     itemsIndexed(feedState, key = { _, item -> "Search" + item.relay.url }) { index, item ->
@@ -87,7 +84,6 @@ fun LazyListScope.renderSearchItems(
             onDelete = { postViewModel.deleteRelay(item) },
             nip11CachedRetriever = LocalCache.appHost.nip11Cache,
             modifier = HorzHalfVertPadding,
-            countResult = countResults[item.relay],
             index = index,
             dragState = dragState,
             accountViewModel = accountViewModel,
