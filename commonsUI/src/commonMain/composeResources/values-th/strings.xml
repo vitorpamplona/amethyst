@@ -4231,4 +4231,9 @@
     <string name="web_start_no_storage">เบราว์เซอร์นี้ไม่อนุญาตให้ Amethyst จัดเก็บข้อมูล ออกจากโหมดส่วนตัว หรือเปิดเว็บไซต์นี้ผ่าน https</string>
     <string name="web_start_storage_failed">Amethyst ไม่สามารถอ่านข้อมูลที่จัดเก็บไว้ในเบราว์เซอร์นี้</string>
     <string name="web_storage_failing">ขณะนี้เบราว์เซอร์นี้จัดเก็บข้อมูลของ Amethyst ไม่ได้ การเปลี่ยนแปลงจะหายไปเมื่อคุณปิดแท็บนี้</string>
+    <string name="qr_scanner_camera_blocked_web">เบราว์เซอร์ไม่อนุญาตให้ Amethyst ใช้กล้อง โปรดอนุญาตในการตั้งค่าเบราว์เซอร์สำหรับไซต์นี้ หรือสแกนรูปภาพของโค้ด</string>
+    <string name="qr_scanner_camera_unavailable_web">กล้องไม่พร้อมใช้งาน เปิดรูปภาพของโค้ด หรือคัดลอกโค้ด (เป็นรูปภาพหรือข้อความ) แล้ววางที่นี่</string>
+    <string name="web_notifications">การแจ้งเตือนของเบราว์เซอร์</string>
+    <string name="web_notifications_description">แสดงการกล่าวถึง การตอบกลับ ปฏิกิริยา Zap และข้อความขณะที่ Amethyst เปิดอยู่ในแท็บอื่น</string>
+    <string name="web_notifications_blocked">เบราว์เซอร์บล็อกการแจ้งเตือนจาก Amethyst โปรดอนุญาตในการตั้งค่าของเบราว์เซอร์สำหรับไซต์นี้</string>
 </resources>

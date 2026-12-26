@@ -25,6 +25,7 @@ package com.vitorpamplona.amethyst.web
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.merge
 import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.JsAny
 import kotlin.js.js
@@ -67,6 +68,12 @@ private fun networkInformation(): JsAny? = js("globalThis.navigator.connection |
 internal fun visibilityChanges(): Flow<Unit> = events(document(), "visibilitychange")
 
 internal fun isPageVisible(): Boolean = js("globalThis.document.visibilityState === 'visible'")
+
+/** The window got or lost the keyboard. */
+internal fun focusChanges(): Flow<Unit> = merge(events(window(), "focus"), events(window(), "blur"))
+
+/** Whether the user is in this tab: shown, and its window the one in front. */
+internal fun isPageFocused(): Boolean = js("globalThis.document.visibilityState === 'visible' && globalThis.document.hasFocus()")
 
 /** The user moved in the browser's history, or typed another address for this page. */
 internal fun historyMoves(): Flow<Unit> = events(window(), "popstate")

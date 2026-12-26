@@ -96,7 +96,6 @@ import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
 import com.google.accompanist.permissions.shouldShowRationale
 import com.vitorpamplona.amethyst.commons.qrcode.ImageCodesOutcome
-import com.vitorpamplona.amethyst.commons.qrcode.ScanResult
 import com.vitorpamplona.amethyst.commons.qrcode.classifyScannedPayload
 import com.vitorpamplona.amethyst.commons.qrcode.ui.QrImageCodeChooser
 import com.vitorpamplona.amethyst.commons.qrcode.ui.ScanOutcomeSheet
@@ -104,9 +103,8 @@ import com.vitorpamplona.amethyst.commons.qrcode.ui.scanner.FrameScan
 import com.vitorpamplona.amethyst.commons.qrcode.ui.scanner.QrScannerControls
 import com.vitorpamplona.amethyst.commons.qrcode.ui.scanner.QrScannerState
 import com.vitorpamplona.amethyst.commons.qrcode.ui.scanner.ScanViewMapping
-import com.vitorpamplona.amethyst.commons.qrcode.ui.scanner.centerInView
 import com.vitorpamplona.amethyst.commons.qrcode.ui.scanner.drawViewfinderBrackets
-import com.vitorpamplona.amethyst.commons.qrcode.ui.scanner.longestSideInView
+import com.vitorpamplona.amethyst.commons.qrcode.ui.scanner.pickCandidateAt
 import com.vitorpamplona.amethyst.commons.qrcode.ui.scanner.toViewPath
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.close
@@ -591,30 +589,6 @@ private fun ScanOverlayCanvas(
     }
 }
 
-/** The visible code nearest the tap, or null when the tap was not on one. */
-private fun pickCandidateAt(
-    tap: Offset,
-    state: QrScannerState,
-    viewSize: IntSize,
-): ScanResult? {
-    if (state.candidates.size <= 1) return null
-    val mapping = ScanViewMapping.of(state.frame, viewSize) ?: return null
-
-    // Parts of a multi-part code are outlined so the user can see them being read, but each is a
-    // fragment of something else: tapping one must not submit it.
-    return state.candidates
-        .filterNot { it.isPartOfSequence }
-        .mapNotNull { candidate ->
-            val bounds = candidate.bounds ?: return@mapNotNull null
-            val center = bounds.centerInView(mapping)
-            // In view pixels, to match `distance`. bounds.longestSide is image-space.
-            val radius = maxOf(bounds.longestSideInView(mapping), MIN_TAP_RADIUS_PX)
-            val distance = (center - tap).getDistance()
-            if (distance <= radius) candidate to distance else null
-        }.minByOrNull { it.second }
-        ?.first
-}
-
 private fun focusAt(
     previewView: PreviewView,
     camera: Camera?,
@@ -683,4 +657,3 @@ private const val NOTICE_DURATION_MS = 3_000L
 private const val RESIZE_SETTLE_MS = 300L
 private const val FOCUS_RING_DURATION_MS = 800L
 private const val FOCUS_AUTO_CANCEL_SECONDS = 4L
-private const val MIN_TAP_RADIUS_PX = 120f

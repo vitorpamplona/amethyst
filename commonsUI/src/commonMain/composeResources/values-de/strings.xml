@@ -10275,6 +10275,8 @@
     <string name="nest_mute">Stummschalten</string>
     <string name="nest_unmute">Stummschaltung aufheben</string>
     <string name="qr_scanner_camera_blocked_ios">Der Kamerazugriff ist für Amethyst ausgeschaltet. Du kannst ihn in den Einstellungen unter Amethyst wieder einschalten.</string>
+    <string name="qr_scanner_camera_blocked_web">Der Browser lässt Amethyst die Kamera nicht verwenden. Erlaube sie in den Browsereinstellungen für diese Website oder scanne ein Bild des Codes.</string>
+    <string name="qr_scanner_camera_unavailable_web">Die Kamera ist nicht verfügbar. Öffne ein Bild des Codes oder kopiere den Code (als Bild oder als Text) und füge ihn hier ein.</string>
     <string name="concord_invite_links_create">Einladungslink erstellen</string>
     <string name="concord_private_channel_unnamed">Privater Kanal</string>
     <string name="napplet_failed_route_device">Tor läuft nicht, daher wurde %1$s nicht geöffnet. Nichts hat dieses Gerät verlassen.</string>
@@ -12729,4 +12731,7 @@
     <string name="web_start_no_storage">Dieser Browser lässt Amethyst keine Daten speichern. Verlasse den privaten Modus oder öffne diese Seite über https.</string>
     <string name="web_start_storage_failed">Amethyst konnte seine in diesem Browser gespeicherten Daten nicht lesen.</string>
     <string name="web_storage_failing">Dieser Browser kann die Daten von Amethyst gerade nicht speichern. Änderungen gehen verloren, wenn du diesen Tab schließt.</string>
+    <string name="web_notifications">Browser-Benachrichtigungen</string>
+    <string name="web_notifications_description">Erwähnungen, Antworten, Reaktionen, Zaps und Nachrichten anzeigen, während Amethyst in einem anderen Tab geöffnet ist.</string>
+    <string name="web_notifications_blocked">Der Browser hat Benachrichtigungen von Amethyst blockiert. Erlaube sie in seinen Einstellungen für diese Website.</string>
 </resources>

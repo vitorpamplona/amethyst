@@ -41,10 +41,10 @@ import androidx.compose.ui.window.ComposeViewport
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import com.vitorpamplona.amethyst.commons.icons.symbols.LocalIconFontsReadAhead
+import com.vitorpamplona.amethyst.commons.icons.symbols.preloadIconFonts
 import com.vitorpamplona.amethyst.commons.model.preferences.WebSecretKey
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.amethyst_icons
-import com.vitorpamplona.amethyst.commons.resources.material_symbols_outlined
 import com.vitorpamplona.amethyst.commons.resources.web_start_no_storage
 import com.vitorpamplona.amethyst.commons.resources.web_start_other_tab
 import com.vitorpamplona.amethyst.commons.resources.web_start_storage_failed
@@ -80,7 +80,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.jetbrains.compose.resources.LocalResourceReader
-import org.jetbrains.compose.resources.preloadFont
 
 /**
  * The page's entry point. Everything the browser only answers asynchronously (the tab lock, the
@@ -123,7 +122,7 @@ private suspend fun start() {
 private fun show(modules: WebAppModules) {
     val root = WebAppRoot(modules)
     val services = WebAppServices(modules)
-    val platform = WebAppPlatform()
+    val platform = WebAppPlatform(modules.notifications)
     val notes = WebNotePlatform(modules)
     val playback = WebPlaybackPlatform(modules.keyCache, modules::downloadVideoBytes)
     modules.sessionManager.loginWithDefaultAccountIfLoggedOff()
@@ -146,24 +145,30 @@ private fun show(modules: WebAppModules) {
         val files = LocalResourceReader.current
         val resources = remember { WebResourceReader(files) }
         CompositionLocalProvider(LocalResourceReader provides resources) {
-            if (!iconsAreHere()) return@CompositionLocalProvider
+            val icons = preloadIconFonts()
+            // Drawn before they are here, each icon is an empty box: the start page stays until then.
+            if (icons == null && !waitedForIcons()) return@CompositionLocalProvider
             LaunchedEffect(Unit) {
+                // The first call answers before the app's first frame is drawn, the second after.
+                withFrameNanos {}
                 withFrameNanos {}
                 removeStartPage()
             }
-            WebTheme(modules) {
-                CompositionLocalProvider(
-                    LocalViewModelStoreOwner provides viewModels,
-                    LocalAppServices provides services,
-                    LocalAppPlatform provides platform,
-                    LocalNotePlatform provides notes,
-                    LocalPlaybackPlatform provides playback,
-                    LocalRichTextPlatform provides DefaultRichTextPlatform,
-                ) {
-                    Box(Modifier.fillMaxSize()) {
-                        AmethystApp(modules.sessionManager, root)
-                        KeyPromptDialogs(modules.keyPrompts)
-                        SnackbarHost(platform.snackbarHostState, Modifier.align(Alignment.BottomCenter).padding(bottom = 64.dp))
+            CompositionLocalProvider(LocalIconFontsReadAhead provides icons) {
+                WebTheme(modules) {
+                    CompositionLocalProvider(
+                        LocalViewModelStoreOwner provides viewModels,
+                        LocalAppServices provides services,
+                        LocalAppPlatform provides platform,
+                        LocalNotePlatform provides notes,
+                        LocalPlaybackPlatform provides playback,
+                        LocalRichTextPlatform provides DefaultRichTextPlatform,
+                    ) {
+                        Box(Modifier.fillMaxSize()) {
+                            AmethystApp(modules.sessionManager, root)
+                            KeyPromptDialogs(modules.keyPrompts)
+                            SnackbarHost(platform.snackbarHostState, Modifier.align(Alignment.BottomCenter).padding(bottom = 64.dp))
+                        }
                     }
                 }
             }
@@ -197,18 +202,9 @@ private const val RESOURCES_PATIENCE_MS = 5_000L
 
 private const val OTHER_TAB_RETRY_MS = 1_000L
 
-/**
- * The icons are two fonts the browser downloads; drawn before that, each is an empty box. The start
- * page stays until they are here.
- */
-@OptIn(ExperimentalResourceApi::class)
 @Composable
-private fun iconsAreHere(): Boolean {
-    val symbols by preloadFont(Res.font.material_symbols_outlined)
-    val ownIcons by preloadFont(Res.font.amethyst_icons)
-    val waitedLong by produceState(false) {
+private fun waitedForIcons(): Boolean =
+    produceState(false) {
         delay(RESOURCES_PATIENCE_MS)
         value = true
-    }
-    return waitedLong || (symbols != null && ownIcons != null)
-}
+    }.value

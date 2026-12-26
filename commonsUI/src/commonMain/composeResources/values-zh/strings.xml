@@ -11128,4 +11128,9 @@
     <string name="web_start_no_storage">此浏览器不允许 Amethyst 存储数据。请退出无痕浏览，或通过 https 打开此网站。</string>
     <string name="web_start_storage_failed">Amethyst 无法读取它在此浏览器中存储的数据。</string>
     <string name="web_storage_failing">此浏览器目前无法存储 Amethyst 的数据。关闭此标签页后，更改将会丢失。</string>
+    <string name="qr_scanner_camera_blocked_web">浏览器不允许 Amethyst 使用相机。请在浏览器设置中允许此网站使用，或扫描二维码的图片。</string>
+    <string name="qr_scanner_camera_unavailable_web">相机不可用。请打开二维码的图片，或复制二维码（图片或文本）并粘贴到此处。</string>
+    <string name="web_notifications">浏览器通知</string>
+    <string name="web_notifications_description">当 Amethyst 在其他标签页中打开时，显示提及、回复、回应、打闪和消息。</string>
+    <string name="web_notifications_blocked">浏览器阻止了 Amethyst 的通知。请在浏览器设置中允许此网站发送通知。</string>
 </resources>

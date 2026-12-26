@@ -12527,4 +12527,9 @@
     <string name="web_start_no_storage">Ta przeglądarka nie pozwala Amethyst zapisywać danych. Wyjdź z trybu prywatnego lub otwórz tę stronę przez https.</string>
     <string name="web_start_storage_failed">Amethyst nie mógł odczytać danych zapisanych w tej przeglądarce.</string>
     <string name="web_storage_failing">Ta przeglądarka nie może teraz zapisać danych Amethyst. Zmiany zostaną utracone po zamknięciu tej karty.</string>
+    <string name="qr_scanner_camera_blocked_web">Przeglądarka nie pozwala Amethyst używać aparatu. Zezwól na to w ustawieniach przeglądarki dla tej witryny lub zeskanuj obraz kodu.</string>
+    <string name="qr_scanner_camera_unavailable_web">Aparat jest niedostępny. Otwórz obraz kodu albo skopiuj kod (jako obraz lub tekst) i wklej go tutaj.</string>
+    <string name="web_notifications">Powiadomienia przeglądarki</string>
+    <string name="web_notifications_description">Wyświetlaj wzmianki, odpowiedzi, reakcje, zapy i wiadomości, gdy Amethyst jest otwarty na innej karcie.</string>
+    <string name="web_notifications_blocked">Przeglądarka zablokowała powiadomienia od Amethyst. Zezwól na nie w jej ustawieniach dla tej witryny.</string>
 </resources>

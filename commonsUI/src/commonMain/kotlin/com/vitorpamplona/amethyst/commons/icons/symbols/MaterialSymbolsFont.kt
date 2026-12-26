@@ -26,6 +26,7 @@ import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
@@ -47,6 +48,19 @@ val LocalMaterialSymbolsFilledFontFamily: ProvidableCompositionLocal<FontFamily?
 // Shared TextMeasurer so its internal LRU cache is hit by every icon draw in the tree.
 val LocalMaterialSymbolsTextMeasurer: ProvidableCompositionLocal<TextMeasurer?> = staticCompositionLocalOf { null }
 
+/**
+ * The icon fonts, for a front end that waits for them before its first frame. In a browser each use of
+ * a font otherwise loads apart, behind every event the relays sent, and draws empty boxes meanwhile.
+ */
+class IconFonts(
+    val weight: Int,
+    val symbols: Font,
+    val filledSymbols: Font,
+    val amethystIcons: Font,
+)
+
+val LocalIconFontsReadAhead: ProvidableCompositionLocal<IconFonts?> = staticCompositionLocalOf { null }
+
 private const val TEXT_MEASURER_CACHE_SIZE = 64
 
 /**
@@ -63,8 +77,9 @@ fun ProvideMaterialSymbols(
     content: @Composable () -> Unit,
 ) {
     val adjustment = systemFontWeightAdjustment()
-    val font = symbolFont(weight, MaterialSymbolsDefaults.FILL, adjustment)
-    val filledFont = symbolFont(weight, MaterialSymbolsDefaults.FILL_ON, adjustment)
+    val readAhead = LocalIconFontsReadAhead.current?.takeIf { it.weight == weight }
+    val font = readAhead?.symbols ?: symbolFont(weight, MaterialSymbolsDefaults.FILL, adjustment)
+    val filledFont = readAhead?.filledSymbols ?: symbolFont(weight, MaterialSymbolsDefaults.FILL_ON, adjustment)
     // Keyed on the font: it changes with the weight (a platform or preview override), and on the web,
     // where it starts empty and is replaced once downloaded.
     val fontFamily = remember(font) { FontFamily(font) }
@@ -100,12 +115,16 @@ private fun symbolFont(
 ) = Font(
     resource = Res.font.material_symbols_outlined,
     weight = FontWeight(weight),
-    variationSettings =
-        FontVariation.Settings(
-            FontVariation.weight((weight - adjustment).coerceIn(1, 1000)),
-            FontVariation.Setting("FILL", fill),
-            // No grade or optical size: the bundled font has them fixed (see MaterialSymbolsDefaults).
-        ),
+    variationSettings = symbolAxes(weight - adjustment, fill),
+)
+
+internal fun symbolAxes(
+    weight: Int,
+    fill: Float,
+) = FontVariation.Settings(
+    FontVariation.weight(weight.coerceIn(1, 1000)),
+    FontVariation.Setting("FILL", fill),
+    // No grade or optical size: the bundled font has them fixed (see MaterialSymbolsDefaults).
 )
 
 @Composable

@@ -18,7 +18,7 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package com.vitorpamplona.amethyst.desktop.ui.notifications
+package com.vitorpamplona.amethyst.commons.notifications
 
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.ICacheEventStream
@@ -29,9 +29,7 @@ import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationS
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationSpec
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationTarget
 import com.vitorpamplona.amethyst.commons.moderation.notifications.PermissionState
-import com.vitorpamplona.amethyst.commons.moderation.notifications.nowEpochSeconds
 import com.vitorpamplona.amethyst.commons.moderation.notifications.sanitizeForToast
-import com.vitorpamplona.amethyst.commons.notifications.NotificationMessage
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.calendar_reminder_default_title
 import com.vitorpamplona.amethyst.commons.resources.claude_code_notify_finished
@@ -62,6 +60,7 @@ import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip61Nutzaps.nutzap.NutzapEvent
 import com.vitorpamplona.quartz.nipBCOnchainZaps.zap.OnchainZapEvent
 import com.vitorpamplona.quartz.utils.Log
+import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -70,7 +69,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Subscribes to [DesktopLocalCache]'s new-event stream and fires OS toasts
+ * Subscribes to the cache's new-event stream and fires OS toasts
  * through [NotificationDispatcher] for events that pass the shared
  * `tagsAnEventForUser` semantic gate + a lightweight suppression pipeline
  * (master toggle, per-kind toggle, DND, window focus, cold-boot,
@@ -85,7 +84,7 @@ private const val TAG = "AutoDispatch"
 /** How long a notification waits for its shared text before it goes out with the generic line. */
 private const val COMPOSE_TIMEOUT_MS = 5_000L
 
-class DesktopNotificationAutoDispatcher(
+class NewEventNotifier(
     private val dispatcher: NotificationDispatcher,
     private val settings: NotificationSettings,
     private val myPubKeyHex: String,
@@ -112,6 +111,8 @@ class DesktopNotificationAutoDispatcher(
     private val scope: CoroutineScope,
     /** The account's name when more than one account is notified (see NotificationAccountLabel), else null. */
     private val accountLabel: () -> String? = { null },
+    /** An event this old, in seconds, is no longer news. More where the platform holds events up before this sees them. */
+    private val newsForSec: Long = 30,
 ) {
     private val recentFires = HashMap<String, Long>()
 
@@ -158,7 +159,7 @@ class DesktopNotificationAutoDispatcher(
             return
         }
 
-        val now = nowEpochSeconds()
+        val now = TimeUtils.now()
         if (settings.dnd.value.isActive(now)) {
             logSkip(eid, kind.name) { "dnd-active" }
             return
@@ -172,7 +173,7 @@ class DesktopNotificationAutoDispatcher(
             logSkip(eid, kind.name) { "pre-session (created=${event.createdAt} < start=$sessionStartSec)" }
             return
         }
-        if ((now - event.createdAt) > 30) {
+        if ((now - event.createdAt) > newsForSec) {
             logSkip(eid, kind.name) { "stale (${now - event.createdAt}s old)" }
             return
         }
@@ -317,7 +318,7 @@ class DesktopNotificationAutoDispatcher(
                     loadStringRes(Res.string.calendar_reminder_default_title)
                 }
 
-                // Posted by DesktopNotifications.watchClaudeCode, never classified from an event.
+                // Posted by the desktop app, never classified from an event.
                 NotifKind.AGENT -> {
                     loadStringRes(Res.string.claude_code_notify_finished, "Claude")
                 }

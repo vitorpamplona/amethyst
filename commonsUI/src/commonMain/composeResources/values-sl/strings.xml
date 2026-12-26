@@ -12527,4 +12527,9 @@
     <string name="web_start_no_storage">Ta brskalnik Amethystu ne dovoli shranjevanja podatkov. Zapusti zasebno brskanje ali odpri to spletno mesto prek https.</string>
     <string name="web_start_storage_failed">Amethyst ni mogel prebrati podatkov, ki jih je shranil v tem brskalniku.</string>
     <string name="web_storage_failing">Ta brskalnik trenutno ne more shraniti podatkov Amethysta. Spremembe bodo izgubljene, ko zapreš ta zavihek.</string>
+    <string name="qr_scanner_camera_blocked_web">Brskalnik Amethystu ne dovoli uporabe kamere. Dovoli jo za to spletno mesto v nastavitvah brskalnika ali skeniraj sliko kode.</string>
+    <string name="qr_scanner_camera_unavailable_web">Kamera ni na voljo. Odpri sliko kode ali kodo kopiraj (kot sliko ali besedilo) in jo prilepi sem.</string>
+    <string name="web_notifications">Obvestila brskalnika</string>
+    <string name="web_notifications_description">Prikaži omembe, odgovore, odzive, zape in sporočila, ko je Amethyst odprt v drugem zavihku.</string>
+    <string name="web_notifications_blocked">Brskalnik je blokiral obvestila iz Amethysta. Dovoli jih v njegovih nastavitvah za to spletno mesto.</string>
 </resources>

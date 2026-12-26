@@ -26,6 +26,9 @@ import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotifKind
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationClick
+import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationClickPlan
+import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationClickRouter
+import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationClickRules
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationTarget
 import com.vitorpamplona.amethyst.desktop.service.frontpage.DesktopFrontPageNotifier
 import io.mockk.mockk

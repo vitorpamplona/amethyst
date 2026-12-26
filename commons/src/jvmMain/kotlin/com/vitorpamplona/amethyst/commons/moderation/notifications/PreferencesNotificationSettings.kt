@@ -111,6 +111,3 @@ class PreferencesNotificationSettings(
         private fun keyForKind(kind: NotifKind): String = "kind_" + kind.name.lowercase()
     }
 }
-
-/** Wall-clock seconds. JVM-only until KMP targets need cross-platform time. */
-fun nowEpochSeconds(): Long = System.currentTimeMillis() / 1000

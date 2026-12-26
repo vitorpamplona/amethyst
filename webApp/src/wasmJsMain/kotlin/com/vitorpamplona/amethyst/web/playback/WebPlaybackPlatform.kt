@@ -191,20 +191,20 @@ class WebPlaybackPlatform(
 
     @Composable
     override fun KeepScreenOnWhilePlaying(player: AmethystPlayer) {
-        var isPlaying by remember(player) { mutableStateOf(player.isPlaying) }
+        var keepsOn by remember(player) { mutableStateOf(player.isPlaying) }
         DisposableEffect(player) {
             val listener =
                 object : AmethystPlayer.Listener {
-                    override fun onIsPlayingChanged(playing: Boolean) {
-                        isPlaying = playing
+                    override fun onIsPlayingChanged(isPlaying: Boolean) {
+                        keepsOn = isPlaying
                     }
                 }
             player.addListener(listener)
-            isPlaying = player.isPlaying
+            keepsOn = player.isPlaying
             onDispose { player.removeListener(listener) }
         }
         // Only the wake lock, here: a page can't change the brightness.
-        if (isPlaying) KeepScreenBrightAndAwake()
+        if (keepsOn) KeepScreenBrightAndAwake()
     }
 
     // Picture in picture: the browser's window, with a picture only. It refuses audio.

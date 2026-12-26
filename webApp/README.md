@@ -14,6 +14,7 @@ be served over HTTPS or from `localhost`, since the encryption key needs Web Cry
 | `WebAppServices`, `WebAppPlatform`, `WebAppRoot`, `WebAccountViewModelHost`, `WebNotePlatform` | The ports the shared UI asks for |
 | `WebExtensionSigner.kt` | Login with a NIP-07 extension (`window.nostr`, signer in quartz) |
 | `WebHistory.kt` | The address bar and the back button, over `RouteUrlCodec` and `BrowserHistoryMirror` in `commons` |
+| `WebNotifications.kt`, `notifications-worker.js` | The browser's notifications while the tab is open, and the service worker that shows them |
 | `playback/` | Video and audio, as media elements drawn into the canvas |
 | `src/wasmJsMain/resources/` | `index.html`, the start page's style and the icon |
 
@@ -56,5 +57,14 @@ browser's console.
   text needs them, so Google sees the reader's address. `fontFallbackUrl` in `ComposeViewport`'s
   configuration points it at another host.
 
-Not on the web: Tor, audio rooms, calls, scheduled posts, NIP-55, system notifications and voice
-recording.
+- **Notifications stop with the tab.** There is no Web Push, and group messages raise none yet. An iPhone's browser has them only for a
+  site added to the home screen, which needs a web app manifest this site doesn't have yet, so the
+  switch is hidden there.
+- **Voice messages** are recorded in the browser's own format: AAC where it can, else Opus in MP4,
+  WebM or Ogg, which an older iPhone may not play.
+- **QR codes** are read by `QrDecoder` (`commonsUI`, plain Kotlin), since most browsers have no
+  `BarcodeDetector`.
+- **The icon fonts and the texts** are read before the first frame (`preloadIconFonts`), or the app
+  would open on empty boxes.
+
+Not on the web: Tor, audio rooms, calls, scheduled posts and NIP-55.

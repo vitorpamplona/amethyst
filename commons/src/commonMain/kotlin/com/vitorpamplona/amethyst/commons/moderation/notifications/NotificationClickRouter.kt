@@ -18,15 +18,13 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package com.vitorpamplona.amethyst.desktop.app
+package com.vitorpamplona.amethyst.commons.moderation.notifications
 
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeFor
 import com.vitorpamplona.amethyst.commons.model.navigation.uri.uriToRoute
-import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationClick
-import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationTarget
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.channels.BufferOverflow
@@ -37,9 +35,9 @@ import kotlinx.coroutines.flow.asSharedFlow
 
 /**
  * Where a click on one of the app's OS notifications goes. The notifier reports it from the OS's
- * own thread ([onClick]); the window comes forward at once ([raises], collected by the window in
- * `main`), and the logged-in shell opens what the notification was about ([pending], collected in
- * `DesktopAppRoot.NavigationEffects`), switching accounts first when it was another's.
+ * own thread ([onClick]); the window comes forward at once ([raises], where the platform doesn't
+ * raise it itself), and the logged-in shell opens what the notification was about ([pending],
+ * collected in the app root's `NavigationEffects`), switching accounts first when it was another's.
  */
 class NotificationClickRouter {
     /** The newest click waiting for a logged-in shell; the shell clears it as it opens it. */

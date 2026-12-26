@@ -4382,4 +4382,9 @@
     <string name="web_start_no_storage">Bu tarayıcı Amethyst'in veri saklamasına izin vermiyor. Gizli gezinmeden çıkın veya bu siteyi https ile açın.</string>
     <string name="web_start_storage_failed">Amethyst bu tarayıcıda sakladığı verileri okuyamadı.</string>
     <string name="web_storage_failing">Bu tarayıcı şu anda Amethyst'in verilerini saklayamıyor. Bu sekmeyi kapattığınızda değişiklikler kaybolacak.</string>
+    <string name="qr_scanner_camera_blocked_web">Tarayıcı, Amethyst'in kamerayı kullanmasına izin vermiyor. Tarayıcı ayarlarında bu siteye izin verin veya kodun bir resmini tarayın.</string>
+    <string name="qr_scanner_camera_unavailable_web">Kamera kullanılamıyor. Kodun bir resmini açın ya da kodu (resim veya metin olarak) kopyalayıp buraya yapıştırın.</string>
+    <string name="web_notifications">Tarayıcı bildirimleri</string>
+    <string name="web_notifications_description">Amethyst başka bir sekmede açıkken bahsetmeleri, yanıtları, tepkileri, zap'leri ve mesajları göster.</string>
+    <string name="web_notifications_blocked">Tarayıcı, Amethyst bildirimlerini engelledi. Tarayıcı ayarlarında bu site için izin verin.</string>
 </resources>

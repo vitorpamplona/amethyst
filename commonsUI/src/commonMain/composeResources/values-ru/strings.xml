@@ -12527,4 +12527,9 @@
     <string name="web_start_no_storage">Этот браузер не позволяет Amethyst хранить данные. Выйдите из приватного режима или откройте этот сайт по https.</string>
     <string name="web_start_storage_failed">Amethyst не смог прочитать данные, сохранённые в этом браузере.</string>
     <string name="web_storage_failing">Этот браузер сейчас не может сохранить данные Amethyst. Изменения пропадут, когда вы закроете эту вкладку.</string>
+    <string name="qr_scanner_camera_blocked_web">Браузер не разрешает Amethyst использовать камеру. Разрешите это для сайта в настройках браузера или отсканируйте изображение кода.</string>
+    <string name="qr_scanner_camera_unavailable_web">Камера недоступна. Откройте изображение кода или скопируйте код (как изображение или текст) и вставьте его сюда.</string>
+    <string name="web_notifications">Уведомления браузера</string>
+    <string name="web_notifications_description">Показывать упоминания, ответы, реакции, запы и сообщения, пока Amethyst открыт на другой вкладке.</string>
+    <string name="web_notifications_blocked">Браузер заблокировал уведомления от Amethyst. Разрешите их для этого сайта в настройках браузера.</string>
 </resources>

@@ -4231,4 +4231,9 @@
     <string name="web_start_no_storage">Browser ini tidak mengizinkan Amethyst menyimpan data. Keluar dari penjelajahan pribadi, atau buka situs ini melalui https.</string>
     <string name="web_start_storage_failed">Amethyst tidak dapat membaca data yang disimpannya di browser ini.</string>
     <string name="web_storage_failing">Browser ini sedang tidak dapat menyimpan data Amethyst. Perubahan akan hilang saat Anda menutup tab ini.</string>
+    <string name="qr_scanner_camera_blocked_web">Browser tidak mengizinkan Amethyst memakai kamera. Izinkan di pengaturan browser untuk situs ini, atau pindai gambar kodenya.</string>
+    <string name="qr_scanner_camera_unavailable_web">Kamera tidak tersedia. Buka gambar kodenya, atau salin kodenya (sebagai gambar atau teks) lalu tempel di sini.</string>
+    <string name="web_notifications">Notifikasi browser</string>
+    <string name="web_notifications_description">Tampilkan sebutan, balasan, reaksi, zap, dan pesan saat Amethyst terbuka di tab lain.</string>
+    <string name="web_notifications_blocked">Browser memblokir notifikasi dari Amethyst. Izinkan di pengaturannya untuk situs ini.</string>
 </resources>

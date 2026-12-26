@@ -378,12 +378,25 @@ internal object QrEncoder {
         }
     }
 
-    private val TYPE_INFO_X = intArrayOf(8, 8, 8, 8, 8, 8, 8, 8, 7, 5, 4, 3, 2, 1, 0)
-    private val TYPE_INFO_Y = intArrayOf(0, 1, 2, 3, 4, 5, 7, 8, 8, 8, 8, 8, 8, 8, 8)
+    val TYPE_INFO_X = intArrayOf(8, 8, 8, 8, 8, 8, 8, 8, 7, 5, 4, 3, 2, 1, 0)
+    val TYPE_INFO_Y = intArrayOf(0, 1, 2, 3, 4, 5, 7, 8, 8, 8, 8, 8, 8, 8, 8)
 
     private const val TYPE_INFO_POLY = 0x537
     private const val TYPE_INFO_MASK = 0x5412
     private const val VERSION_INFO_POLY = 0x1F25
+
+    /** The 15 bits drawn for [typeInfo]: the level's bits, then the mask. */
+    fun typeInfoBits(typeInfo: Int): Int = ((typeInfo shl 10) or bchCode(typeInfo, TYPE_INFO_POLY)) xor TYPE_INFO_MASK
+
+    /** Which modules of a [version] symbol are its fixed patterns, not data, row by row. */
+    fun fixedModules(version: Int): BooleanArray {
+        val matrix = ByteMatrix(17 + 4 * version)
+        matrix.cells.fill(EMPTY)
+        embedBasicPatterns(version, matrix)
+        embedTypeInfo(Level.Q, 0, matrix)
+        embedVersionInfo(version, matrix)
+        return BooleanArray(matrix.cells.size) { matrix.cells[it] != EMPTY }
+    }
 
     private fun embedTypeInfo(
         level: Level,
@@ -391,7 +404,7 @@ internal object QrEncoder {
         matrix: ByteMatrix,
     ) {
         val typeInfo = (level.bits shl 3) or mask
-        val bits = ((typeInfo shl 10) or bchCode(typeInfo, TYPE_INFO_POLY)) xor TYPE_INFO_MASK
+        val bits = typeInfoBits(typeInfo)
         val size = matrix.size
         for (i in 0 until 15) {
             // Least significant bit first.
@@ -470,7 +483,7 @@ internal object QrEncoder {
         }
     }
 
-    private fun dataMaskBit(
+    fun dataMaskBit(
         mask: Int,
         x: Int,
         y: Int,
@@ -623,9 +636,9 @@ internal object QrEncoder {
     }
 
     /** Reed-Solomon over GF(256) with the QR polynomial x^8 + x^4 + x^3 + x^2 + 1, generator base 0. */
-    private object ReedSolomon {
-        private val exp = IntArray(512)
-        private val log = IntArray(256)
+    object ReedSolomon {
+        val exp = IntArray(512)
+        val log = IntArray(256)
 
         init {
             var x = 1
@@ -638,7 +651,7 @@ internal object QrEncoder {
             for (i in 255 until 512) exp[i] = exp[i - 255]
         }
 
-        private fun multiply(
+        fun multiply(
             a: Int,
             b: Int,
         ): Int = if (a == 0 || b == 0) 0 else exp[log[a] + log[b]]
@@ -676,7 +689,7 @@ internal object QrEncoder {
     }
 
     /** Codewords in a symbol of each version, 1 to 40. */
-    private val TOTAL_CODEWORDS =
+    val TOTAL_CODEWORDS =
         intArrayOf(
             26,
             44,
@@ -721,7 +734,7 @@ internal object QrEncoder {
         )
 
     /** Error-correction codewords in each block, by version and then level (L, M, Q, H). */
-    private val EC_CODEWORDS_PER_BLOCK =
+    val EC_CODEWORDS_PER_BLOCK =
         intArrayOf(
             7,
             10,
@@ -886,7 +899,7 @@ internal object QrEncoder {
         )
 
     /** Reed-Solomon blocks, by version and then level (L, M, Q, H). */
-    private val EC_BLOCKS =
+    val EC_BLOCKS =
         intArrayOf(
             1,
             1,
@@ -1051,7 +1064,7 @@ internal object QrEncoder {
         )
 
     /** Alignment pattern centres of each version, 1 to 40. */
-    private val ALIGNMENT_CENTERS =
+    val ALIGNMENT_CENTERS =
         arrayOf(
             intArrayOf(),
             intArrayOf(6, 18),

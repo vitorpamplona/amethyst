@@ -4382,4 +4382,9 @@
     <string name="web_start_no_storage">இந்த உலாவி Amethyst தரவைச் சேமிக்க அனுமதிக்கவில்லை. தனிப்பட்ட உலாவலிலிருந்து வெளியேறவும் அல்லது இந்தத் தளத்தை https வழியாகத் திறக்கவும்.</string>
     <string name="web_start_storage_failed">இந்த உலாவியில் சேமித்ததை Amethyst படிக்க முடியவில்லை.</string>
     <string name="web_storage_failing">இந்த உலாவியால் இப்போது Amethyst தரவைச் சேமிக்க முடியவில்லை. இந்தத் தாவலை மூடினால் மாற்றங்கள் இழக்கப்படும்.</string>
+    <string name="qr_scanner_camera_blocked_web">உலாவி Amethyst கேமராவைப் பயன்படுத்த அனுமதிக்கவில்லை. உலாவியின் அமைப்புகளில் இந்தத் தளத்திற்கு அனுமதிக்கவும், அல்லது குறியீட்டின் படத்தை ஸ்கேன் செய்யவும்.</string>
+    <string name="qr_scanner_camera_unavailable_web">கேமரா கிடைக்கவில்லை. குறியீட்டின் படத்தைத் திறக்கவும், அல்லது குறியீட்டை (படமாகவோ உரையாகவோ) நகலெடுத்து இங்கே ஒட்டவும்.</string>
+    <string name="web_notifications">உலாவி அறிவிப்புகள்</string>
+    <string name="web_notifications_description">வேறு தாவலில் Amethyst திறந்திருக்கும்போது குறிப்பிடல்கள், பதில்கள், எதிர்வினைகள், ஜாப்கள் மற்றும் செய்திகளைக் காட்டு.</string>
+    <string name="web_notifications_blocked">உலாவி Amethyst அறிவிப்புகளைத் தடுத்துள்ளது. அதன் அமைப்புகளில் இந்தத் தளத்திற்கு அனுமதிக்கவும்.</string>
 </resources>

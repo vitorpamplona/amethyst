@@ -11569,4 +11569,9 @@
     <string name="web_start_no_storage">Ez a böngésző nem engedi, hogy az Amethyst adatokat tároljon. Lépjen ki a privát böngészésből, vagy nyissa meg ezt az oldalt https-en.</string>
     <string name="web_start_storage_failed">Az Amethyst nem tudta beolvasni, amit ebben a böngészőben tárolt.</string>
     <string name="web_storage_failing">Ez a böngésző most nem tudja tárolni az Amethyst adatait. A módosítások elvesznek, ha bezárja ezt a lapot.</string>
+    <string name="qr_scanner_camera_blocked_web">A böngésző nem engedi, hogy az Amethyst használja a kamerát. Engedélyezze a böngésző beállításaiban ehhez a webhelyhez, vagy olvasson be egy képet a kódról.</string>
+    <string name="qr_scanner_camera_unavailable_web">A kamera nem érhető el. Nyisson meg egy képet a kódról, vagy másolja ki a kódot (képként vagy szövegként), és illessze be ide.</string>
+    <string name="web_notifications">Böngészőértesítések</string>
+    <string name="web_notifications_description">Az említések, válaszok, reakciók, zap-ek és üzenetek megjelenítése, amíg az Amethyst egy másik lapon van nyitva.</string>
+    <string name="web_notifications_blocked">A böngésző blokkolta az Amethyst értesítéseit. Engedélyezze őket a beállításaiban ehhez a webhelyhez.</string>
 </resources>

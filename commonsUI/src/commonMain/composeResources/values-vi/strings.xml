@@ -4200,4 +4200,9 @@
     <string name="web_start_no_storage">Trình duyệt này không cho phép Amethyst lưu dữ liệu. Hãy thoát chế độ duyệt web riêng tư hoặc mở trang này qua https.</string>
     <string name="web_start_storage_failed">Amethyst không thể đọc dữ liệu đã lưu trong trình duyệt này.</string>
     <string name="web_storage_failing">Trình duyệt này hiện không thể lưu dữ liệu của Amethyst. Các thay đổi sẽ mất khi bạn đóng thẻ này.</string>
+    <string name="qr_scanner_camera_blocked_web">Trình duyệt không cho Amethyst dùng máy ảnh. Hãy cho phép trong cài đặt trình duyệt cho trang này, hoặc quét một hình ảnh của mã.</string>
+    <string name="qr_scanner_camera_unavailable_web">Máy ảnh không khả dụng. Mở một hình ảnh của mã, hoặc sao chép mã (dạng hình ảnh hoặc văn bản) rồi dán vào đây.</string>
+    <string name="web_notifications">Thông báo của trình duyệt</string>
+    <string name="web_notifications_description">Hiển thị lượt nhắc đến, trả lời, phản ứng, zap và tin nhắn khi Amethyst đang mở trong một thẻ khác.</string>
+    <string name="web_notifications_blocked">Trình duyệt đã chặn thông báo từ Amethyst. Hãy cho phép trong cài đặt của trình duyệt cho trang này.</string>
 </resources>

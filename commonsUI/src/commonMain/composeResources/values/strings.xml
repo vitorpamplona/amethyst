@@ -290,6 +290,8 @@
     <string name="qr_scanner_grant_camera">Allow camera</string>
     <string name="qr_scanner_camera_blocked">Camera access is turned off for Amethyst. You can turn it back on in Android settings.</string>
     <string name="qr_scanner_camera_blocked_ios">Camera access is turned off for Amethyst. You can turn it back on in Settings, under Amethyst.</string>
+    <string name="qr_scanner_camera_blocked_web">The browser is not letting Amethyst use the camera. Allow it in the browser's settings for this site, or scan a picture of the code.</string>
+    <string name="qr_scanner_camera_unavailable_web">The camera isn't available. Open a picture of the code, or copy the code (as a picture or as text) and paste it here.</string>
     <string name="qr_scanner_open_settings">Open settings</string>
     <string name="qr_scanner_unavailable">The QR decoder could not start on this device. You can still paste the code as text.</string>
     <string name="qr_scanner_torch_on">Turn on the light</string>
@@ -5754,6 +5756,9 @@
     <string name="web_start_no_storage">This browser does not let Amethyst store data. Leave private browsing, or open this site over https.</string>
     <string name="web_start_storage_failed">Amethyst could not read what it stored in this browser.</string>
     <string name="web_storage_failing">This browser cannot store Amethyst's data right now. Changes will be lost when you close this tab.</string>
+    <string name="web_notifications">Browser notifications</string>
+    <string name="web_notifications_description">Show mentions, replies, reactions, zaps and messages while Amethyst is open in another tab.</string>
+    <string name="web_notifications_blocked">The browser blocked notifications from Amethyst. Allow them in its settings for this site.</string>
     <string name="desktop_key_not_kept_title">Your key was not saved</string>
     <string name="desktop_key_not_kept_description">This computer has no keyring Amethyst can use, so your private key is kept only until Amethyst closes. You will need to log in again next time.</string>
     <string name="desktop_tray_tooltip">Amethyst: signing for your connected apps</string>

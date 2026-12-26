@@ -4121,4 +4121,9 @@
     <string name="web_start_no_storage">此瀏覽器不允許 Amethyst 儲存資料。請離開無痕瀏覽，或透過 https 開啟此網站。</string>
     <string name="web_start_storage_failed">Amethyst 無法讀取它在此瀏覽器中儲存的資料。</string>
     <string name="web_storage_failing">此瀏覽器目前無法儲存 Amethyst 的資料。關閉此分頁後，變更將會遺失。</string>
+    <string name="qr_scanner_camera_blocked_web">瀏覽器不允許 Amethyst 使用相機。請在瀏覽器設定中允許此網站使用，或掃描 QR 碼的圖片。</string>
+    <string name="qr_scanner_camera_unavailable_web">相機無法使用。請開啟 QR 碼的圖片，或複製 QR 碼（圖片或文字）並貼到這裡。</string>
+    <string name="web_notifications">瀏覽器通知</string>
+    <string name="web_notifications_description">當 Amethyst 在其他分頁中開啟時，顯示提及、回覆、回應、打閃和訊息。</string>
+    <string name="web_notifications_blocked">瀏覽器封鎖了 Amethyst 的通知。請在瀏覽器設定中允許此網站傳送通知。</string>
 </resources>

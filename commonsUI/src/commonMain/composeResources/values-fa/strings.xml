@@ -4382,4 +4382,9 @@
     <string name="web_start_no_storage">این مرورگر به Amethyst اجازه ذخیره داده نمی‌دهد. از مرور خصوصی خارج شوید یا این سایت را با https باز کنید.</string>
     <string name="web_start_storage_failed">Amethyst نتوانست آنچه را در این مرورگر ذخیره کرده بود بخواند.</string>
     <string name="web_storage_failing">این مرورگر اکنون نمی‌تواند داده‌های Amethyst را ذخیره کند. با بستن این زبانه تغییرات از بین می‌روند.</string>
+    <string name="qr_scanner_camera_blocked_web">مرورگر اجازه نمی‌دهد Amethyst از دوربین استفاده کند. در تنظیمات مرورگر برای این سایت اجازه دهید، یا تصویری از کد را اسکن کنید.</string>
+    <string name="qr_scanner_camera_unavailable_web">دوربین در دسترس نیست. تصویری از کد را باز کنید، یا کد را (به‌صورت تصویر یا متن) کپی کرده و اینجا جای‌گذاری کنید.</string>
+    <string name="web_notifications">اعلان‌های مرورگر</string>
+    <string name="web_notifications_description">نمایش اشاره‌ها، پاسخ‌ها، واکنش‌ها، زپ‌ها و پیام‌ها وقتی Amethyst در زبانهٔ دیگری باز است.</string>
+    <string name="web_notifications_blocked">مرورگر اعلان‌های Amethyst را مسدود کرده است. در تنظیمات آن برای این سایت اجازه دهید.</string>
 </resources>

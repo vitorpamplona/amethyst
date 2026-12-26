@@ -4430,4 +4430,9 @@
     <string name="web_start_no_storage">Овај прегледач не дозвољава Amethyst-у да чува податке. Изађите из приватног прегледања или отворите овај сајт преко https.</string>
     <string name="web_start_storage_failed">Amethyst није могао да прочита оно што је сачувао у овом прегледачу.</string>
     <string name="web_storage_failing">Овај прегледач тренутно не може да сачува податке Amethyst-а. Измене ће бити изгубљене када затворите ову картицу.</string>
+    <string name="qr_scanner_camera_blocked_web">Прегледач не дозвољава Amethyst-у да користи камеру. Дозволите то у подешавањима прегледача за овај сајт или скенирајте слику кода.</string>
+    <string name="qr_scanner_camera_unavailable_web">Камера није доступна. Отворите слику кода или копирајте код (као слику или текст) и налепите га овде.</string>
+    <string name="web_notifications">Обавештења прегледача</string>
+    <string name="web_notifications_description">Приказуј помињања, одговоре, реакције, запове и поруке док је Amethyst отворен у другој картици.</string>
+    <string name="web_notifications_blocked">Прегледач је блокирао обавештења од Amethyst-а. Дозволите их у његовим подешавањима за овај сајт.</string>
 </resources>

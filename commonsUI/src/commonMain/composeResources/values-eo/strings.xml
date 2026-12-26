@@ -4382,4 +4382,9 @@
     <string name="web_start_no_storage">Ĉi tiu retumilo ne permesas al Amethyst konservi datumojn. Forlasu la privatan retumadon, aŭ malfermu ĉi tiun retejon per https.</string>
     <string name="web_start_storage_failed">Amethyst ne povis legi tion, kion ĝi konservis en ĉi tiu retumilo.</string>
     <string name="web_storage_failing">Ĉi tiu retumilo nun ne povas konservi la datumojn de Amethyst. Ŝanĝoj perdiĝos, kiam vi fermos ĉi tiun langeton.</string>
+    <string name="qr_scanner_camera_blocked_web">La retumilo ne permesas al Amethyst uzi la kameraon. Permesu tion en la agordoj de la retumilo por ĉi tiu retejo, aŭ skanu bildon de la kodo.</string>
+    <string name="qr_scanner_camera_unavailable_web">La kamerao ne estas disponebla. Malfermu bildon de la kodo, aŭ kopiu la kodon (kiel bildon aŭ kiel tekston) kaj algluu ĝin ĉi tie.</string>
+    <string name="web_notifications">Retumilaj sciigoj</string>
+    <string name="web_notifications_description">Montri menciojn, respondojn, reagojn, zapojn kaj mesaĝojn dum Amethyst estas malfermita en alia langeto.</string>
+    <string name="web_notifications_blocked">La retumilo blokis sciigojn de Amethyst. Permesu ilin en ĝiaj agordoj por ĉi tiu retejo.</string>
 </resources>

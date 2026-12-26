@@ -20,35 +20,22 @@
  */
 package com.vitorpamplona.amethyst.desktop.app
 
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import com.vitorpamplona.amethyst.commons.claudecode.ChatAttention
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeService
 import com.vitorpamplona.amethyst.commons.model.Account
-import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
-import com.vitorpamplona.amethyst.commons.model.marmot.isReadMarmotMessage
-import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
 import com.vitorpamplona.amethyst.commons.moderation.notifications.AwtTrayNotifier
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotifKind
+import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationClickRouter
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationDispatcher
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationSettings
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationSpec
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NucleusNotificationDispatcher
-import com.vitorpamplona.amethyst.commons.moderation.notifications.PermissionState
 import com.vitorpamplona.amethyst.commons.moderation.notifications.PreferencesNotificationSettings
 import com.vitorpamplona.amethyst.commons.moderation.notifications.SendResult
-import com.vitorpamplona.amethyst.commons.moderation.notifications.nowEpochSeconds
-import com.vitorpamplona.amethyst.commons.notifications.NotificationMessage
-import com.vitorpamplona.amethyst.commons.notifications.composers.MentionNotificationComposer
-import com.vitorpamplona.amethyst.commons.notifications.composers.StandardNotificationComposer
-import com.vitorpamplona.amethyst.commons.notifications.dal.NotificationFeedFilter
+import com.vitorpamplona.amethyst.commons.notifications.AccountNotifier
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.claude_code_notify_asks
 import com.vitorpamplona.amethyst.commons.resources.claude_code_notify_finished
@@ -58,22 +45,14 @@ import com.vitorpamplona.amethyst.commons.resources.desktop_notification_open
 import com.vitorpamplona.amethyst.commons.resources.desktop_notifications
 import com.vitorpamplona.amethyst.commons.resources.desktop_notifications_denied
 import com.vitorpamplona.amethyst.commons.resources.desktop_notifications_description
-import com.vitorpamplona.amethyst.commons.resources.desktop_notifications_preview
-import com.vitorpamplona.amethyst.commons.resources.desktop_notifications_preview_description
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsRow
-import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.desktop.ui.notifications.DesktopNotificationAutoDispatcher
-import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SystemNotificationSettings
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -102,45 +81,15 @@ class DesktopNotifications(
         )
     }
 
-    /** Events older than the app are history, not news. */
-    private val sessionStartSec = nowEpochSeconds()
+    private val accountNotifier = AccountNotifier(scope, settings, dispatcher = { withContext(Dispatchers.IO) { dispatcher } })
 
-    /**
-     * Notifies [account] of new events for it, except while [holdBack] is true (the account is on
-     * screen in a focused window). Watches the event stream only while notifications are on (they
-     * start off), and loads the native notifier off the UI thread the first time they are. A toast
-     * goes out only for what the Notifications tab would list under its current top-nav filter,
-     * read at each event so a change applies at once. [accountLabel] names the account in the
-     * toast when more than one is notified.
-     */
+    /** Notifies [account] of new events for it: see [AccountNotifier.watch]. */
     fun watch(
         account: Account,
         cache: LocalCache,
         holdBack: StateFlow<Boolean>,
         accountLabel: () -> String? = { null },
-    ): Job =
-        scope.launch {
-            settings.enabled.collectLatest { on ->
-                if (!on) return@collectLatest
-                val notifier = withContext(Dispatchers.IO) { dispatcher }
-                coroutineScope {
-                    DesktopNotificationAutoDispatcher(
-                        dispatcher = notifier,
-                        settings = settings,
-                        myPubKeyHex = account.signer.pubKey,
-                        eventStream = cache.getEventStream(),
-                        authorOf = { id -> cache.getNoteIfExists(id)?.event?.pubKey },
-                        displayNameOf = { pubKey -> cache.getUserIfExists(pubKey)?.toBestDisplayName() },
-                        compose = { event -> composeNotification(account, event) },
-                        isAcceptable = notifiesAbout(account),
-                        isWindowFocused = holdBack,
-                        sessionStartSec = sessionStartSec,
-                        scope = this,
-                        accountLabel = accountLabel,
-                    ).start()
-                }
-            }
-        }
+    ): Job = accountNotifier.watch(account, cache, holdBack, accountLabel)
 
     /**
      * Tells the user when a Claude Code session waits on their approval or finishes its turn,
@@ -168,74 +117,21 @@ class DesktopNotifications(
             }
         }
 
-    /** A new top-level note that tags the user is a mention; every other kind goes to its shared composer. */
-    private suspend fun composeNotification(
-        account: Account,
-        event: Event,
-    ): NotificationMessage? {
-        val draft =
-            if (event is TextNoteEvent) {
-                MentionNotificationComposer.compose(account, event)
-            } else {
-                StandardNotificationComposer.compose(account, event)
-            }
-        return draft?.render()
-    }
-
     companion object {
         private const val BUNDLE_ID = "com.vitorpamplona.amethyst.desktop"
         private const val APP_LABEL = "Amethyst"
         private const val CLAUDE_CODE_THREAD = "claude-code"
         private const val TAG = "DesktopNotifications"
-
-        /**
-         * Whether a note may raise a toast for [account]: the Notifications tab would list it under
-         * the top-nav filter picked right now (Curated, All Follows, a list...), or with split
-         * notifications under the Everyone tab (which holds the Following tab's people too, with
-         * its own Web of Trust switch), and its author is not muted, blocked or reported.
-         */
-        internal fun notifiesAbout(account: Account): (Note) -> Boolean {
-            val singleFeed = NotificationFeedFilter(account)
-            val everyoneTab = NotificationFeedFilter(account, TopFilter.Global)
-            // A Marmot message its chat already read (history a linked device delivered is read on
-            // import) stays in Notifications but raises no toast.
-            return { note ->
-                val feedFilter = if (account.settings.splitNotificationsEnabled.value) everyoneTab else singleFeed
-                account.isAcceptable(note) && !account.isReadMarmotMessage(note) && feedFilter.acceptableEvent(note, feedFilter.buildFilterParams(account))
-            }
-        }
     }
 }
 
 /** The notification settings' delivery section on desktop: the OS notifications switch and preview. */
 @Composable
-fun DesktopNotificationDeliverySettings(notifications: DesktopNotifications) {
-    val enabled by notifications.settings.enabled.collectAsState()
-    val preview by notifications.settings.previewInToast.collectAsState()
-    val permission by notifications.dispatcher.permission.collectAsState()
-    val scope = rememberCoroutineScope()
-
-    LaunchedEffect(Unit) { notifications.dispatcher.refreshPermission() }
-
-    SettingsRow(Res.string.desktop_notifications, Res.string.desktop_notifications_description) {
-        Switch(
-            checked = enabled,
-            onCheckedChange = { on ->
-                notifications.settings.setEnabled(on)
-                if (on) scope.launch { notifications.dispatcher.requestPermission() }
-            },
-        )
-    }
-
-    if (enabled && permission == PermissionState.Denied) {
-        Text(
-            stringRes(Res.string.desktop_notifications_denied),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error,
-        )
-    }
-
-    SettingsRow(Res.string.desktop_notifications_preview, Res.string.desktop_notifications_preview_description) {
-        Switch(checked = preview, enabled = enabled, onCheckedChange = notifications.settings::setPreviewInToast)
-    }
-}
+fun DesktopNotificationDeliverySettings(notifications: DesktopNotifications) =
+    SystemNotificationSettings(
+        settings = notifications.settings,
+        dispatcher = notifications.dispatcher,
+        title = Res.string.desktop_notifications,
+        description = Res.string.desktop_notifications_description,
+        blocked = Res.string.desktop_notifications_denied,
+    )

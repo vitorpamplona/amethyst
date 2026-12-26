@@ -4900,4 +4900,9 @@
     <string name="web_start_no_storage">لا يسمح هذا المتصفح لـ Amethyst بتخزين البيانات. اخرج من التصفح الخاص، أو افتح هذا الموقع عبر https.</string>
     <string name="web_start_storage_failed">تعذّر على Amethyst قراءة ما خزّنه في هذا المتصفح.</string>
     <string name="web_storage_failing">لا يستطيع هذا المتصفح تخزين بيانات Amethyst الآن. ستُفقد التغييرات عند إغلاق علامة التبويب هذه.</string>
+    <string name="qr_scanner_camera_blocked_web">لا يسمح المتصفح لـ Amethyst باستخدام الكاميرا. اسمح بذلك في إعدادات المتصفح لهذا الموقع، أو امسح صورة للرمز.</string>
+    <string name="qr_scanner_camera_unavailable_web">الكاميرا غير متاحة. افتح صورة للرمز، أو انسخ الرمز (كصورة أو كنص) والصقه هنا.</string>
+    <string name="web_notifications">إشعارات المتصفح</string>
+    <string name="web_notifications_description">عرض الإشارات والردود والتفاعلات والزابات والرسائل عندما يكون Amethyst مفتوحًا في علامة تبويب أخرى.</string>
+    <string name="web_notifications_blocked">حظر المتصفح إشعارات Amethyst. اسمح بها في إعدادات المتصفح لهذا الموقع.</string>
 </resources>

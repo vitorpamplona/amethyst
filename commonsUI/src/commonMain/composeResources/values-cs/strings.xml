@@ -11016,6 +11016,8 @@
     <string name="nest_mute">Ztlumit</string>
     <string name="nest_unmute">Zrušit ztlumení</string>
     <string name="qr_scanner_camera_blocked_ios">Přístup k fotoaparátu je pro Amethyst vypnutý. Znovu ho můžete zapnout v Nastavení, v části Amethyst.</string>
+    <string name="qr_scanner_camera_blocked_web">Prohlížeč nedovoluje Amethystu používat kameru. Povolte ji pro tento web v nastavení prohlížeče, nebo naskenujte obrázek kódu.</string>
+    <string name="qr_scanner_camera_unavailable_web">Kamera není k dispozici. Otevřete obrázek kódu, nebo kód zkopírujte (jako obrázek nebo text) a vložte ho sem.</string>
     <string name="concord_invite_links_create">Vytvořit odkaz pro pozvání</string>
     <string name="concord_private_channel_unnamed">Soukromý kanál</string>
     <string name="napplet_failed_route_device">Tor neběží, takže se %1$s nepodařilo otevřít. Z tohoto zařízení nic neodešlo.</string>
@@ -13734,4 +13736,7 @@
     <string name="web_start_no_storage">Tento prohlížeč nedovoluje Amethystu ukládat data. Opusťte anonymní prohlížení nebo otevřete tento web přes https.</string>
     <string name="web_start_storage_failed">Amethyst nemohl přečíst, co si v tomto prohlížeči uložil.</string>
     <string name="web_storage_failing">Tento prohlížeč teď nemůže ukládat data Amethystu. Po zavření této karty se změny ztratí.</string>
+    <string name="web_notifications">Oznámení prohlížeče</string>
+    <string name="web_notifications_description">Zobrazovat zmínky, odpovědi, reakce, zapy a zprávy, když je Amethyst otevřený na jiné kartě.</string>
+    <string name="web_notifications_blocked">Prohlížeč oznámení z Amethystu zablokoval. Povolte je pro tento web v jeho nastavení.</string>
 </resources>

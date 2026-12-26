@@ -38,8 +38,10 @@ import com.vitorpamplona.amethyst.commons.ui.components.rememberMicrophonePermis
 import com.vitorpamplona.amethyst.commons.ui.components.rememberShortNotice
 import com.vitorpamplona.amethyst.commons.ui.note.platform.LocalNotePlatform
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
 /**
  * Records a voice message behind a caller-drawn trigger: [content] gets whether it is recording,
@@ -88,12 +90,15 @@ fun RecordAudioBox(
 
     fun stopRecording() {
         if (!isRecording) return
-        val result = recorder.stop()
         isRecording = false
-        if (result != null) {
-            onRecordTaken(result)
-        } else {
-            notice.show(recordDescription)
+        // Undispatched: where the recording is ready at once, it is handed over in this same call.
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            val result = recorder.finish()
+            if (result != null) {
+                onRecordTaken(result)
+            } else {
+                notice.show(recordDescription)
+            }
         }
     }
 

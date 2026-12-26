@@ -21,10 +21,13 @@
 package com.vitorpamplona.amethyst.web
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.account.AccountSessionManager
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
+import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationClickPlan
+import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationClickRules
 import com.vitorpamplona.amethyst.commons.privacylock.PrivacyLockSettings
 import com.vitorpamplona.amethyst.commons.ui.app.AppRoot
 import com.vitorpamplona.amethyst.commons.ui.app.RedialRelaysOnReturn
@@ -32,6 +35,9 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.host.NavDestinations
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.UnavailableScreen
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.Nav
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
+import com.vitorpamplona.quartz.nip19Bech32.toNpub
+import kotlinx.coroutines.flow.filterNotNull
 
 /** The web's answers to the shared app root. The window size picks the shell, as everywhere. */
 class WebAppRoot(
@@ -59,13 +65,36 @@ class WebAppRoot(
         RedialRelaysOnReturn(modules.relayConnector.foreground)
     }
 
-    /** The browser's back and forward buttons and its address bar follow the screens. */
+    /** The browser's back and forward buttons and its address bar follow the screens, and a clicked notification opens what it was about. */
     @Composable
     override fun NavigationEffects(
         accountViewModel: AccountViewModel,
         nav: Nav,
         sessionManager: AccountSessionManager,
-    ) = BrowserHistoryEffect(nav)
+    ) {
+        BrowserHistoryEffect(nav)
+        LaunchedEffect(nav, accountViewModel) {
+            val clicks = modules.notifications.clicks
+            clicks.pending.filterNotNull().collect { click ->
+                clicks.pending.value = null
+                val account = accountViewModel.account
+                val saved = sessionManager.localPreferences.allSavedAccounts().mapTo(HashSet()) { it.npub }
+                when (val plan = NotificationClickRules.plan(click, account.signer.pubKey) { hex -> hex.hexToByteArray().toNpub() in saved }) {
+                    is NotificationClickPlan.Open -> {
+                        NotificationClickRules.routeFor(plan.target, account)?.let { nav.newStack(it) }
+                    }
+
+                    is NotificationClickPlan.SwitchAndOpen -> {
+                        sessionManager.checkAndSwitchUserSync(plan.account.hexToByteArray().toNpub()) { switched ->
+                            plan.target?.let { NotificationClickRules.routeFor(it, switched) }
+                        }
+                    }
+
+                    NotificationClickPlan.ShowOnly -> {}
+                }
+            }
+        }
+    }
 
     override fun registerDestinations(
         destinations: NavDestinations,

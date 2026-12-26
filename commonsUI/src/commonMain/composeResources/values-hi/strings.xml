@@ -11569,4 +11569,9 @@
     <string name="web_start_no_storage">यह ब्राउज़र Amethyst को डेटा सहेजने नहीं देता। निजी ब्राउज़िंग से बाहर आएँ, या यह साइट https से खोलें।</string>
     <string name="web_start_storage_failed">Amethyst इस ब्राउज़र में सहेजा हुआ डेटा नहीं पढ़ सका।</string>
     <string name="web_storage_failing">यह ब्राउज़र अभी Amethyst का डेटा सहेज नहीं पा रहा है। यह टैब बंद करने पर बदलाव खो जाएँगे।</string>
+    <string name="qr_scanner_camera_blocked_web">ब्राउज़र Amethyst को कैमरा उपयोग करने नहीं दे रहा है। ब्राउज़र की सेटिंग में इस साइट के लिए अनुमति दें, या कोड का चित्र स्कैन करें।</string>
+    <string name="qr_scanner_camera_unavailable_web">कैमरा उपलब्ध नहीं है। कोड का चित्र खोलें, या कोड को (चित्र या पाठ के रूप में) कॉपी करके यहाँ पेस्ट करें।</string>
+    <string name="web_notifications">ब्राउज़र सूचनाएँ</string>
+    <string name="web_notifications_description">उल्लेख, प्रतिवचन, प्रतिक्रिया, ज्साप तथा सन्देश दिखाएँ जब Amethyst किसी अन्य टैब में खुला हो।</string>
+    <string name="web_notifications_blocked">ब्राउज़र ने Amethyst की सूचनाओं को बाधित किया। उसकी सेटिंग में इस साइट के लिए अनुमति दें।</string>
 </resources>

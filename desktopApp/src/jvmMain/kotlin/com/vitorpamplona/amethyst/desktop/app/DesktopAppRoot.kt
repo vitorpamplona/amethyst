@@ -50,6 +50,8 @@ import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.navigation.uri.findQueryParameterValue
 import com.vitorpamplona.amethyst.commons.model.navigation.uri.uriToRoute
+import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationClickPlan
+import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationClickRules
 import com.vitorpamplona.amethyst.commons.nip34Git.gitHttpTransport
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.agents.WatchGitAgentPolicyRepositories
 import com.vitorpamplona.amethyst.commons.privacylock.PrivacyLockSettings

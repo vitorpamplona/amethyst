@@ -4295,4 +4295,9 @@
     <string name="web_start_no_storage">Bu brauzer Amethystga maʼlumot saqlashga ruxsat bermaydi. Maxfiy rejimdan chiqing yoki bu saytni https orqali oching.</string>
     <string name="web_start_storage_failed">Amethyst bu brauzerda saqlagan maʼlumotlarini o‘qiy olmadi.</string>
     <string name="web_storage_failing">Bu brauzer hozir Amethyst maʼlumotlarini saqlay olmayapti. Bu varaqni yopsangiz, oʻzgarishlar yoʻqoladi.</string>
+    <string name="qr_scanner_camera_blocked_web">Brauzer Amethystʼga kameradan foydalanishga ruxsat bermayapti. Brauzer sozlamalarida shu saytga ruxsat bering yoki kod rasmini skanerlang.</string>
+    <string name="qr_scanner_camera_unavailable_web">Kamera mavjud emas. Kod rasmini oching yoki kodni (rasm yoki matn sifatida) nusxalab, shu yerga joylashtiring.</string>
+    <string name="web_notifications">Brauzer bildirishnomalari</string>
+    <string name="web_notifications_description">Amethyst boshqa varaqda ochiq turganda eslatmalar, javoblar, reaksiyalar, zaplar va xabarlarni koʻrsatish.</string>
+    <string name="web_notifications_blocked">Brauzer Amethyst bildirishnomalarini blokladi. Brauzer sozlamalarida shu sayt uchun ruxsat bering.</string>
 </resources>

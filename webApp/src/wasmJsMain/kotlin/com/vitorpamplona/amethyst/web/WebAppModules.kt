@@ -334,7 +334,7 @@ class WebAppModules private constructor(
 
             override val encryptionKeyCache get() = keyCache
 
-            // The web app posts no system notifications yet.
+            // Group messages raise no system notification yet, as on the desktop.
             override fun marmotNotifier(): MarmotGroupNotifier = MarmotGroupNotifier.None
 
             override val nip46Consent = Nip46ConsentPrompter.Unanswered
@@ -432,6 +432,8 @@ class WebAppModules private constructor(
     val accountsCache: AccountCacheState = graph.accountsCache
 
     val sessionManager: AccountSessionManager = graph.sessionManager
+
+    val notifications = WebNotifications(applicationIOScope, sharedSettingsStore, sessionManager.accountContent).also { it.start() }
 
     // Web of Trust: keeps the active account's network index up to date while the tab is shown, as iOS does.
     init {

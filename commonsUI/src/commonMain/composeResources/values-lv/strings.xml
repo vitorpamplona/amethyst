@@ -4450,4 +4450,9 @@
     <string name="web_start_no_storage">Šis pārlūks neļauj Amethyst glabāt datus. Izejiet no privātās pārlūkošanas vai atveriet šo vietni, izmantojot https.</string>
     <string name="web_start_storage_failed">Amethyst nevarēja nolasīt šajā pārlūkā saglabātos datus.</string>
     <string name="web_storage_failing">Šis pārlūks pašlaik nevar saglabāt Amethyst datus. Aizverot šo cilni, izmaiņas tiks zaudētas.</string>
+    <string name="qr_scanner_camera_blocked_web">Pārlūks neļauj Amethyst izmantot kameru. Atļaujiet to šai vietnei pārlūka iestatījumos vai skenējiet koda attēlu.</string>
+    <string name="qr_scanner_camera_unavailable_web">Kamera nav pieejama. Atveriet koda attēlu vai nokopējiet kodu (kā attēlu vai tekstu) un ielīmējiet to šeit.</string>
+    <string name="web_notifications">Pārlūka paziņojumi</string>
+    <string name="web_notifications_description">Rādīt pieminējumus, atbildes, reakcijas, zapus un ziņas, kamēr Amethyst ir atvērts citā cilnē.</string>
+    <string name="web_notifications_blocked">Pārlūks bloķēja Amethyst paziņojumus. Atļaujiet tos šai vietnei tā iestatījumos.</string>
 </resources>

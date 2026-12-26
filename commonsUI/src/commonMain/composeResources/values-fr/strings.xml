@@ -11575,4 +11575,9 @@
     <string name="web_start_no_storage">Ce navigateur ne permet pas à Amethyst d'enregistrer des données. Quittez la navigation privée ou ouvrez ce site en https.</string>
     <string name="web_start_storage_failed">Amethyst n'a pas pu lire ce qu'il avait enregistré dans ce navigateur.</string>
     <string name="web_storage_failing">Ce navigateur ne peut pas enregistrer les données d'Amethyst pour le moment. Les modifications seront perdues à la fermeture de cet onglet.</string>
+    <string name="qr_scanner_camera_blocked_web">Le navigateur ne permet pas à Amethyst d'utiliser l'appareil photo. Autorisez-le dans les paramètres du navigateur pour ce site, ou scannez une image du code.</string>
+    <string name="qr_scanner_camera_unavailable_web">L'appareil photo n'est pas disponible. Ouvrez une image du code, ou copiez le code (en image ou en texte) et collez-le ici.</string>
+    <string name="web_notifications">Notifications du navigateur</string>
+    <string name="web_notifications_description">Afficher les mentions, réponses, réactions, zaps et messages quand Amethyst est ouvert dans un autre onglet.</string>
+    <string name="web_notifications_blocked">Le navigateur a bloqué les notifications d'Amethyst. Autorisez-les dans ses paramètres pour ce site.</string>
 </resources>

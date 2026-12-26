@@ -26,7 +26,8 @@ import okio.Path
 /**
  * The platform's microphone recorder behind the shared voice-message UI: one recording at a
  * time, reusable for the next one. Android records with `MediaRecorder`, iOS with
- * `AVAudioRecorder`; both write AAC and sample the peak level for the waveform.
+ * `AVAudioRecorder`, both as AAC; a browser with its own `MediaRecorder`, as AAC or Opus. All
+ * sample the peak level for the waveform.
  */
 interface VoiceRecorder {
     /**
@@ -40,6 +41,12 @@ interface VoiceRecorder {
      * under a second. Safe to call when not recording.
      */
     fun stop(): RecordingResult?
+
+    /**
+     * As [stop], for the user's stop: waits for the recording where the platform hands it over
+     * later (a browser). There [stop] can only throw it away.
+     */
+    suspend fun finish(): RecordingResult? = stop()
 }
 
 /** A finished voice-message recording: the audio file, its type, and its waveform. */

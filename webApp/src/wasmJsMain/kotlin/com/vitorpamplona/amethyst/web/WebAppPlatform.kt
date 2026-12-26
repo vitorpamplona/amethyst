@@ -30,6 +30,11 @@ import com.vitorpamplona.amethyst.commons.account.ui.login.LoginViewModel
 import com.vitorpamplona.amethyst.commons.favorites.FavoriteApp
 import com.vitorpamplona.amethyst.commons.feeds.FeedContentState
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
+import com.vitorpamplona.amethyst.commons.qrcode.ui.scanner.BrowserQrScannerDialog
+import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.web_notifications
+import com.vitorpamplona.amethyst.commons.resources.web_notifications_blocked
+import com.vitorpamplona.amethyst.commons.resources.web_notifications_description
 import com.vitorpamplona.amethyst.commons.ui.map.TileGeocacheMapTab
 import com.vitorpamplona.amethyst.commons.ui.map.TileGeohashLocationPickerContent
 import com.vitorpamplona.amethyst.commons.ui.map.TileGeohashLocationPickerDialog
@@ -38,12 +43,16 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.DeviceAroundMeLo
 import com.vitorpamplona.amethyst.commons.ui.platform.AppLauncher
 import com.vitorpamplona.amethyst.commons.ui.platform.AppPlatform
 import com.vitorpamplona.amethyst.commons.ui.platform.Toaster
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.ScanOutcome
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SystemNotificationSettings
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import kotlinx.coroutines.launch
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.AppBottomBar as SharedAppBottomBar
 
 /** The web's [AppPlatform]: the shared bars and maps, a browser tab for web links, and no Tor, which a page can't use. */
-class WebAppPlatform : AppPlatform {
+class WebAppPlatform(
+    private val notifications: WebNotifications,
+) : AppPlatform {
     override val appVersionName: String get() = WebBuildInfo.VERSION_NAME
 
     override val appFlavor: String get() = "web"
@@ -92,6 +101,25 @@ class WebAppPlatform : AppPlatform {
         onConfirm: (String) -> Unit,
         modifier: Modifier,
     ) = TileGeohashLocationPickerContent(initialGeohash, confirmLabel, onConfirm, modifier)
+
+    // A browser without notifications has no switch for them.
+    @Composable
+    override fun NotificationDeliverySettings(accountViewModel: AccountViewModel) {
+        if (!canNotify()) return
+        SystemNotificationSettings(
+            settings = notifications.settings,
+            dispatcher = notifications.dispatcher,
+            title = Res.string.web_notifications,
+            description = Res.string.web_notifications_description,
+            blocked = Res.string.web_notifications_blocked,
+        )
+    }
+
+    @Composable
+    override fun QrCodeScannerDialog(
+        onDismiss: () -> Unit,
+        onScan: (String) -> ScanOutcome,
+    ) = BrowserQrScannerDialog(onDismiss, onScan)
 
     override val hasGeocacheMap: Boolean get() = true
 

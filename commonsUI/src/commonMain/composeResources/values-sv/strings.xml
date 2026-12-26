@@ -10236,6 +10236,8 @@
     <string name="nest_mute">Tysta</string>
     <string name="nest_unmute">Slå på ljud</string>
     <string name="qr_scanner_camera_blocked_ios">Kameraåtkomst är avstängd för Amethyst. Du kan slå på den igen i Inställningar, under Amethyst.</string>
+    <string name="qr_scanner_camera_blocked_web">Webbläsaren låter inte Amethyst använda kameran. Tillåt det i webbläsarens inställningar för den här webbplatsen, eller skanna en bild av koden.</string>
+    <string name="qr_scanner_camera_unavailable_web">Kameran är inte tillgänglig. Öppna en bild av koden, eller kopiera koden (som bild eller text) och klistra in den här.</string>
     <string name="concord_invite_links_create">Skapa inbjudningslänk</string>
     <string name="concord_private_channel_unnamed">Privat kanal</string>
     <string name="napplet_failed_route_device">Tor körs inte, så %1$s öppnades inte. Inget lämnade den här enheten.</string>
@@ -12690,4 +12692,7 @@
     <string name="web_start_no_storage">Den här webbläsaren låter inte Amethyst lagra data. Lämna privat surfning eller öppna webbplatsen via https.</string>
     <string name="web_start_storage_failed">Amethyst kunde inte läsa det som lagrats i den här webbläsaren.</string>
     <string name="web_storage_failing">Den här webbläsaren kan inte lagra Amethysts data just nu. Ändringar går förlorade när du stänger fliken.</string>
+    <string name="web_notifications">Webbläsaraviseringar</string>
+    <string name="web_notifications_description">Visa omnämnanden, svar, reaktioner, zaps och meddelanden medan Amethyst är öppet i en annan flik.</string>
+    <string name="web_notifications_blocked">Webbläsaren blockerade aviseringar från Amethyst. Tillåt dem i dess inställningar för den här webbplatsen.</string>
 </resources>

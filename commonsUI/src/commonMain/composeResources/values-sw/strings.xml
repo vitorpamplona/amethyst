@@ -4288,4 +4288,9 @@
     <string name="web_start_no_storage">Kivinjari hiki hakiruhusu Amethyst kuhifadhi data. Ondoka kwenye kuvinjari kwa faragha, au fungua tovuti hii kupitia https.</string>
     <string name="web_start_storage_failed">Amethyst haikuweza kusoma ilichohifadhi kwenye kivinjari hiki.</string>
     <string name="web_storage_failing">Kivinjari hiki hakiwezi kuhifadhi data ya Amethyst kwa sasa. Mabadiliko yatapotea ukifunga kichupo hiki.</string>
+    <string name="qr_scanner_camera_blocked_web">Kivinjari hakiruhusu Amethyst kutumia kamera. Ruhusu katika mipangilio ya kivinjari kwa tovuti hii, au changanua picha ya msimbo.</string>
+    <string name="qr_scanner_camera_unavailable_web">Kamera haipatikani. Fungua picha ya msimbo, au nakili msimbo (kama picha au maandishi) na uubandike hapa.</string>
+    <string name="web_notifications">Arifa za kivinjari</string>
+    <string name="web_notifications_description">Onyesha kutajwa, majibu, miitikio, zap na ujumbe wakati Amethyst imefunguliwa kwenye kichupo kingine.</string>
+    <string name="web_notifications_blocked">Kivinjari kimezuia arifa kutoka Amethyst. Ziruhusu katika mipangilio yake kwa tovuti hii.</string>
 </resources>

@@ -4306,4 +4306,9 @@
     <string name="web_start_no_storage">এই ব্রাউজার Amethyst-কে ডেটা সংরক্ষণ করতে দেয় না। প্রাইভেট ব্রাউজিং থেকে বেরিয়ে আসুন, অথবা https দিয়ে এই সাইটটি খুলুন।</string>
     <string name="web_start_storage_failed">Amethyst এই ব্রাউজারে সংরক্ষিত ডেটা পড়তে পারেনি।</string>
     <string name="web_storage_failing">এই ব্রাউজার এখন Amethyst-এর ডেটা সংরক্ষণ করতে পারছে না। এই ট্যাব বন্ধ করলে পরিবর্তনগুলো হারিয়ে যাবে।</string>
+    <string name="qr_scanner_camera_blocked_web">ব্রাউজার Amethyst-কে ক্যামেরা ব্যবহার করতে দিচ্ছে না। ব্রাউজারের সেটিংসে এই সাইটের জন্য অনুমতি দিন, অথবা কোডের একটি ছবি স্ক্যান করুন।</string>
+    <string name="qr_scanner_camera_unavailable_web">ক্যামেরা পাওয়া যাচ্ছে না। কোডের একটি ছবি খুলুন, অথবা কোডটি (ছবি বা টেক্সট হিসেবে) কপি করে এখানে পেস্ট করুন।</string>
+    <string name="web_notifications">ব্রাউজারের বিজ্ঞপ্তি</string>
+    <string name="web_notifications_description">Amethyst অন্য ট্যাবে খোলা থাকলে উল্লেখ, উত্তর, প্রতিক্রিয়া, জ্যাপ ও বার্তা দেখান।</string>
+    <string name="web_notifications_blocked">ব্রাউজার Amethyst-এর বিজ্ঞপ্তি ব্লক করেছে। ব্রাউজারের সেটিংসে এই সাইটের জন্য অনুমতি দিন।</string>
 </resources>

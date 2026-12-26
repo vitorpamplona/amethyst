@@ -4288,4 +4288,9 @@
     <string name="web_start_no_storage">Tämä selain ei anna Amethystin tallentaa tietoja. Poistu yksityisestä selauksesta tai avaa tämä sivusto https-yhteydellä.</string>
     <string name="web_start_storage_failed">Amethyst ei voinut lukea tähän selaimeen tallentamiaan tietoja.</string>
     <string name="web_storage_failing">Tämä selain ei voi juuri nyt tallentaa Amethystin tietoja. Muutokset katoavat, kun suljet tämän välilehden.</string>
+    <string name="qr_scanner_camera_blocked_web">Selain ei anna Amethystin käyttää kameraa. Salli se tälle sivustolle selaimen asetuksissa tai skannaa kuva koodista.</string>
+    <string name="qr_scanner_camera_unavailable_web">Kamera ei ole käytettävissä. Avaa kuva koodista tai kopioi koodi (kuvana tai tekstinä) ja liitä se tähän.</string>
+    <string name="web_notifications">Selaimen ilmoitukset</string>
+    <string name="web_notifications_description">Näytä maininnat, vastaukset, reaktiot, zapit ja viestit, kun Amethyst on avoinna toisessa välilehdessä.</string>
+    <string name="web_notifications_blocked">Selain esti Amethystin ilmoitukset. Salli ne tälle sivustolle selaimen asetuksissa.</string>
 </resources>

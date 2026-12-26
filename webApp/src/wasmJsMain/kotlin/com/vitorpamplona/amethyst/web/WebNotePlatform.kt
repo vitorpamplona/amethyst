@@ -23,6 +23,9 @@ package com.vitorpamplona.amethyst.web
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.lifecycle.viewModelScope
+import com.vitorpamplona.amethyst.commons.audio.BrowserVoiceRecorder
+import com.vitorpamplona.amethyst.commons.audio.VoiceRecorder
+import com.vitorpamplona.amethyst.commons.audio.canRecordVoice
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.failed_to_save_the_image
 import com.vitorpamplona.amethyst.commons.richtext.MediaUrlImage
@@ -34,10 +37,15 @@ import com.vitorpamplona.amethyst.commons.ui.platform.downloadFile
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import kotlinx.coroutines.launch
 
-/** The web's note media: the shared [SkikoNotePlatform]. Voice messages are not recorded here yet. */
+/** The web's note media: the shared [SkikoNotePlatform]. Voice messages are recorded by the browser. */
 class WebNotePlatform(
     private val modules: WebAppModules,
 ) : SkikoNotePlatform() {
+    override val canRecordAudio: Boolean get() = canRecordVoice()
+
+    @Composable
+    override fun rememberVoiceRecorder(): VoiceRecorder? = if (canRecordAudio) remember { BrowserVoiceRecorder() } else null
+
     /** Saves the picture to the browser's downloads, which shows it to the user itself. */
     @Composable
     override fun rememberImageSave(accountViewModel: AccountViewModel): ((MediaUrlImage) -> Unit)? =

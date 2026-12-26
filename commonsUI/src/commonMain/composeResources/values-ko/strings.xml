@@ -4141,4 +4141,9 @@
     <string name="web_start_no_storage">이 브라우저에서는 Amethyst가 데이터를 저장할 수 없습니다. 비공개 브라우징을 끝내거나 이 사이트를 https로 여세요.</string>
     <string name="web_start_storage_failed">Amethyst가 이 브라우저에 저장한 데이터를 읽지 못했습니다.</string>
     <string name="web_storage_failing">이 브라우저가 지금 Amethyst의 데이터를 저장할 수 없습니다. 이 탭을 닫으면 변경 사항이 사라집니다.</string>
+    <string name="qr_scanner_camera_blocked_web">브라우저가 Amethyst의 카메라 사용을 허용하지 않습니다. 브라우저 설정에서 이 사이트에 허용하거나 코드 이미지를 스캔하세요.</string>
+    <string name="qr_scanner_camera_unavailable_web">카메라를 사용할 수 없습니다. 코드 이미지를 열거나 코드를 (이미지 또는 텍스트로) 복사해 여기에 붙여넣으세요.</string>
+    <string name="web_notifications">브라우저 알림</string>
+    <string name="web_notifications_description">다른 탭에 Amethyst가 열려 있는 동안 멘션, 답글, 반응, zap, 메시지를 표시합니다.</string>
+    <string name="web_notifications_blocked">브라우저가 Amethyst의 알림을 차단했습니다. 브라우저 설정에서 이 사이트에 허용하세요.</string>
 </resources>

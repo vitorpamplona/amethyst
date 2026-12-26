@@ -140,7 +140,6 @@ private const val TAG = "IosQrScanner"
 private const val NOTICE_DURATION_MS = 3_000L
 private const val FOCUS_RING_DURATION_MS = 800L
 private const val MAX_ZOOM = 8f
-private const val MIN_TAP_RADIUS_PX = 120f
 
 /**
  * The full-screen QR scanner on iOS: the shared scanner (QrScannerState, QrScannerControls, the
@@ -385,25 +384,6 @@ private fun CameraScanner(
 private fun ScanBounds.scaled(factor: Float): ScanBounds {
     fun ScanPoint.times() = ScanPoint(x * factor, y * factor)
     return ScanBounds(topLeft.times(), topRight.times(), bottomRight.times(), bottomLeft.times())
-}
-
-/** The visible code nearest the tap, when more than one is in view. */
-private fun pickCandidateAt(
-    tap: Offset,
-    state: QrScannerState,
-    viewSize: IntSize,
-): ScanResult? {
-    if (state.candidates.size <= 1) return null
-    val mapping = ScanViewMapping.of(state.frame, viewSize) ?: return null
-    return state.candidates
-        .filterNot { it.isPartOfSequence }
-        .mapNotNull { candidate ->
-            val bounds = candidate.bounds ?: return@mapNotNull null
-            val distance = (bounds.centerInView(mapping) - tap).getDistance()
-            val radius = maxOf(bounds.longestSideInView(mapping), MIN_TAP_RADIUS_PX)
-            if (distance <= radius) candidate to distance else null
-        }.minByOrNull { it.second }
-        ?.first
 }
 
 /** Every QR code CoreImage finds in [image]. */

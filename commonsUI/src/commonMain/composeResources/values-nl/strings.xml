@@ -11569,4 +11569,9 @@
     <string name="web_start_no_storage">Deze browser laat Amethyst geen gegevens opslaan. Verlaat privénavigatie of open deze site via https.</string>
     <string name="web_start_storage_failed">Amethyst kon niet lezen wat het in deze browser heeft opgeslagen.</string>
     <string name="web_storage_failing">Deze browser kan de gegevens van Amethyst nu niet opslaan. Wijzigingen gaan verloren als je dit tabblad sluit.</string>
+    <string name="qr_scanner_camera_blocked_web">De browser laat Amethyst de camera niet gebruiken. Sta het toe in de browserinstellingen voor deze site, of scan een afbeelding van de code.</string>
+    <string name="qr_scanner_camera_unavailable_web">De camera is niet beschikbaar. Open een afbeelding van de code, of kopieer de code (als afbeelding of als tekst) en plak die hier.</string>
+    <string name="web_notifications">Browsermeldingen</string>
+    <string name="web_notifications_description">Toon vermeldingen, antwoorden, reacties, zaps en berichten terwijl Amethyst open is in een ander tabblad.</string>
+    <string name="web_notifications_blocked">De browser blokkeert meldingen van Amethyst. Sta ze toe in de instellingen voor deze site.</string>
 </resources>

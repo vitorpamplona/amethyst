@@ -11091,4 +11091,9 @@
     <string name="web_start_no_storage">このブラウザでは Amethyst がデータを保存できません。プライベートブラウジングを終了するか、このサイトを https で開いてください。</string>
     <string name="web_start_storage_failed">Amethyst はこのブラウザに保存したデータを読み取れませんでした。</string>
     <string name="web_storage_failing">このブラウザは現在 Amethyst のデータを保存できません。このタブを閉じると変更は失われます。</string>
+    <string name="qr_scanner_camera_blocked_web">ブラウザが Amethyst にカメラの使用を許可していません。ブラウザの設定でこのサイトに許可するか、コードの画像をスキャンしてください。</string>
+    <string name="qr_scanner_camera_unavailable_web">カメラを利用できません。コードの画像を開くか、コードを（画像またはテキストとして）コピーしてここに貼り付けてください。</string>
+    <string name="web_notifications">ブラウザの通知</string>
+    <string name="web_notifications_description">別のタブで Amethyst が開いている間、メンション、返信、リアクション、zap、メッセージを表示します。</string>
+    <string name="web_notifications_blocked">ブラウザが Amethyst の通知をブロックしました。ブラウザの設定でこのサイトに許可してください。</string>
 </resources>
