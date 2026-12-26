@@ -87,6 +87,24 @@ class PlanRecommendationTest {
     }
 
     @Test
+    fun aFarCheaperRegionAcrossAnOceanWins() {
+        // Hetzner's live prices: the US sites asked 20.49 EUR for 2 GB, Europe 6.49 EUR for 4 GB.
+        val hetzner =
+            listOf(
+                plan("cx23", 649, "nbg1", "hel1", memoryMb = 4096),
+                plan("cpx12", 2049, "ash", "hil", memoryMb = 2048),
+            )
+        for (zone in listOf("America/New_York", "America/Los_Angeles")) {
+            val pick = assertNotNull(PlanRecommendation.of(hetzner, zone))
+            assertEquals("cx23", pick.plan.id, zone)
+            assertFalse(pick.nearYou, "it says the lowest price, not near you")
+        }
+        // Not around the world: from Sydney the near price stands.
+        val far = listOf(plan("eu", 649, "nbg1"), plan("au", 2049, "syd1"))
+        assertEquals("au", PlanRecommendation.of(far, "Australia/Melbourne")?.plan?.id)
+    }
+
+    @Test
     fun withinAShortHopTheLowerPriceWins() {
         val plans =
             listOf(

@@ -98,9 +98,17 @@ data class PlanRecommendation(
         const val SAME_DISTANCE_KM = 500.0
 
         /**
+         * How far a much cheaper region may be and still win: about an ocean (New York to
+         * Nuremberg is 6,500 km, Los Angeles to Helsinki 9,000), not the far side of the world.
+         * Fiber adds about a millisecond of round trip per 100 km, which a feed doesn't show.
+         */
+        const val CHEAPER_WITHIN_KM = 10_000.0
+
+        /**
          * The cheapest of [plans] on the fastest disk any of them has, in the region nearest to
-         * [zoneId], or the cheapest such plan in its first region when the zone says nothing about
-         * where the owner is: the relay reads its events from the disk all the time, so an NVMe
+         * [zoneId] unless one within [CHEAPER_WITHIN_KM] costs two thirds of that or less, or the
+         * cheapest such plan in its first region when the zone says nothing about where the owner
+         * is: the relay reads its events from the disk all the time, so an NVMe
          * plan wins over a cheaper SSD or HDD one. [plans] are the ones worth offering, cheapest
          * first, each already big enough for the server. Null with none.
          */
@@ -128,6 +136,19 @@ data class PlanRecommendation(
                             .thenBy { it.third }
                             .thenByDescending { it.second.id },
                     ).first()
+            // Nearness is worth a little more money, not three times it: Hetzner's US sites asked
+            // 20.49 EUR for half the memory of a 6.49 EUR plan in Europe. A plan at two thirds of
+            // the near price or less, within an ocean, wins.
+            val cheaper =
+                located
+                    .filter { it.third <= CHEAPER_WITHIN_KM && it.first.monthlyPriceCents * 3 <= pick.first.monthlyPriceCents * 2 }
+                    .sortedWith(
+                        compareBy<Triple<HostingPlan, HostingRegion, Double>> { it.first.monthlyPriceCents }
+                            .thenByDescending { it.first.memoryMb }
+                            .thenBy { it.third }
+                            .thenByDescending { it.second.id },
+                    ).firstOrNull()
+            if (cheaper != null) return PlanRecommendation(cheaper.first, cheaper.second, nearYou = false)
             return PlanRecommendation(pick.first, pick.second, nearYou = true)
         }
     }
