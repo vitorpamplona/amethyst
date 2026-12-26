@@ -161,4 +161,65 @@
     <string name="relay_move_notification_copying">กำลังคัดลอกไปยัง %1$s</string>
     <string name="relay_move_notification_checking">กำลังตรวจ %1$s…</string>
     <string name="relay_move_notification_pause">หยุดชั่วคราว</string>
+    <string name="always_on_notif_tile_label">บริการแจ้งเตือน</string>
+    <string name="share_target_as_highlight">ไฮไลต์ใหม่</string>
+    <string name="share_target_as_picture">รูปภาพใหม่</string>
+    <string name="share_target_as_short_video">วิดีโอสั้นใหม่</string>
+    <string name="share_target_as_video">วิดีโอใหม่</string>
+    <string name="share_target_scan_qr">สแกนคิวอาร์โค้ด</string>
+    <string name="shortcut_scan_qr_short">สแกน QR</string>
+    <string name="shortcut_scan_qr_long">สแกนคิวอาร์โค้ด</string>
+    <string name="always_on_notif_hide_details">ซ่อนรายละเอียด</string>
+    <string name="always_on_notif_show_details">แสดงรายละเอียด</string>
+    <string name="always_on_notif_tile_subtitle_off">ปิด</string>
+    <string name="always_on_notif_tile_subtitle_on">เปิด</string>
+    <string name="blossom_sync_cancel">ยกเลิก</string>
+    <string name="blossom_sync_channel_description">แสดงความคืบหน้าขณะคัดลอกไฟล์ของคุณไปยังเซิร์ฟเวอร์ Blossom ต่างๆ</string>
+    <string name="blossom_sync_channel_name">การซิงค์ Blossom</string>
+    <string name="pow_notification_channel_description">แสดงโพสต์ที่ยังขุด proof of work ตาม NIP-13 อยู่ เพื่อให้ทำต่อจนเสร็จหลังจากคุณออกจากแอป</string>
+    <string name="pow_notification_channel_name">การขุด proof of work</string>
+    <string name="pow_notification_send_without_pow">ส่งตอนนี้</string>
+    <string name="blossom_syncing">กำลังคัดลอกไฟล์ของคุณไปยังเซิร์ฟเวอร์ต่างๆ…</string>
+    <plurals name="pow_mining_job">
+        <item quantity="other">%1$s • กำลังขุดที่ %2$d บิต</item>
+    </plurals>
+    <plurals name="pow_mining_progress">
+        <item quantity="other">กำลังขุด proof of work… (%1$d โพสต์ในคิว)</item>
+    </plurals>
+    <string name="pow_mining_title">กำลังขุด proof of work</string>
+    <string name="pow_notification_sending">กำลังส่งไปยังรีเลย์…</string>
+    <string name="pow_notification_cancel_all">ยกเลิก</string>
+    <string name="front_page_print_channel_name">The Observer กำลังพิมพ์</string>
+    <string name="front_page_print_channel_description">แสดง The Observer ขณะพิมพ์ เพื่อให้พิมพ์ต่อจนเสร็จหลังจากคุณออกจากแอป</string>
+    <string name="front_page_print_cancel">ยกเลิก</string>
+    <string name="front_page_print_title">กำลังพิมพ์ The Observer</string>
+    <string name="front_page_print_step_probe">กำลังตรวจสอบอันดับของคุณ</string>
+    <string name="front_page_print_step_pull">กำลังอ่านโต๊ะข่าว · %1$d จาก %2$d</string>
+    <string name="front_page_print_step_write">กำลังเขียน</string>
+    <string name="front_page_print_step_fix">กำลังแก้ไขหน้า</string>
+    <string name="front_page_print_step_check">กำลังตรวจสอบคำพูดที่อ้าง รูปภาพ และลิงก์</string>
+    <string name="front_page_print_step_publish">กำลังเผยแพร่ The Observer ของคุณ</string>
+    <string name="pow_time_left">เหลือ ≈ %1$s</string>
+    <string name="pow_time_left_soon">อีกไม่กี่อึดใจ</string>
+    <string name="pow_estimate_instant">&lt;1 วิ.</string>
+    <plurals name="pow_estimate_seconds">
+        <item quantity="other">%1$d วินาที</item>
+    </plurals>
+    <plurals name="pow_estimate_minutes">
+        <item quantity="other">%1$d นาที</item>
+    </plurals>
+    <plurals name="pow_estimate_hours">
+        <item quantity="other">%1$d ชั่วโมง</item>
+    </plurals>
+    <plurals name="pow_estimate_days">
+        <item quantity="other">%1$d วัน</item>
+    </plurals>
+    <string name="pow_kind_report">รายงาน</string>
+    <string name="health_connect_rationale_activity_label">Health Connect และ Amethyst</string>
+    <string name="pow_kind_chat_message">ข้อความแชท</string>
+    <string name="napplet_cap_signer">การเข้ารหัส</string>
+    <string name="napplet_cap_outbox">รีเลย์ขาออก</string>
+    <string name="napplet_cap_fs">ไฟล์</string>
+    <string name="napplet_cap_common">การดำเนินการทางโซเชียล</string>
+    <string name="napplet_cap_intent">เปิดแอปอื่น</string>
 </resources>
