@@ -29,4 +29,9 @@ class AllFollowsTopNavPerRelayFilterSet(
     override fun scopeFor(relay: NormalizedRelayUrl) = set[relay]
 
     override fun relays() = set.keys
+
+    // By value: [OutboxLoaderState] then drops a rebuild that changed nothing.
+    override fun equals(other: Any?): Boolean = this === other || (other is AllFollowsTopNavPerRelayFilterSet && set == other.set)
+
+    override fun hashCode(): Int = set.hashCode()
 }

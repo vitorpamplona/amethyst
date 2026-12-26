@@ -21,7 +21,6 @@
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile
 
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -46,10 +45,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -456,59 +457,48 @@ private fun RenderSurface(
                     .fillMaxSize()
                     .onSizeChanged { columnSize = it },
         ) {
-            val coroutineScope = rememberCoroutineScope()
-
             val tabRowModifier = remember { Modifier.onSizeChanged { tabsSize = it } }
 
             val pagerModifier =
                 with(LocalDensity.current) { Modifier.height((columnSize.height - tabsSize.height).toDp()) }
 
+            // Read through State so the connection below, remembered once, sees inset changes.
             val starting =
-                with(LocalDensity.current) { WindowInsets.statusBars.getTop(this) }
+                rememberUpdatedState(with(LocalDensity.current) { WindowInsets.statusBars.getTop(this) })
 
             Box(
                 modifier =
-                    remember {
+                    remember(scrollState) {
                         Modifier
                             .keyboardVerticalScroll(scrollState)
-                            .nestedScroll(
-                                object : NestedScrollConnection {
-                                    override fun onPreScroll(
-                                        available: Offset,
-                                        source: NestedScrollSource,
-                                    ): Offset {
-                                        val borderLimit = scrollState.maxValue - starting
-                                        val finalValue = scrollState.value - available.y
-
-                                        return if (available.y >= 0) {
-                                            Offset.Zero
-                                        } else {
-                                            // When scrolling vertically, scroll the container first.
-
-                                            // if it doesn't go over the max
-                                            if (finalValue < borderLimit) {
-                                                coroutineScope.launch { scrollState.scrollBy(-available.y) }
-                                                Offset(0f, available.y)
-                                            } else {
-                                                // if it's already over the max
-                                                if (scrollState.value >= borderLimit) {
-                                                    Offset.Zero
-                                                } else {
-                                                    // move to the max
-                                                    val newY = (borderLimit - scrollState.value).toFloat()
-                                                    coroutineScope.launch { scrollState.scrollBy(newY) }
-                                                    Offset(0f, -newY)
-                                                }
-                                            }
-                                        }
-                                    }
-                                },
-                            ).fillMaxHeight()
+                            .nestedScroll(HeaderFirstScrollConnection(scrollState, starting))
+                            .fillMaxHeight()
                     },
             ) {
                 content(tabRowModifier, pagerModifier)
             }
         }
+    }
+}
+
+/**
+ * Scrolling the profile down collapses the header first, up to [statusBarTop] short of its end, and
+ * hands the rest of the delta to the page under it. Synchronous: the header moves in the same frame
+ * as the drag or fling that asked for it, and only what it actually moved is reported consumed.
+ */
+internal class HeaderFirstScrollConnection(
+    private val scrollState: ScrollState,
+    private val statusBarTop: State<Int>,
+) : NestedScrollConnection {
+    override fun onPreScroll(
+        available: Offset,
+        source: NestedScrollSource,
+    ): Offset {
+        if (available.y >= 0f) return Offset.Zero
+        val room = (scrollState.maxValue - statusBarTop.value - scrollState.value).toFloat()
+        if (room <= 0f) return Offset.Zero
+        val consumed = scrollState.dispatchRawDelta(minOf(-available.y, room))
+        return Offset(0f, -consumed)
     }
 }
 

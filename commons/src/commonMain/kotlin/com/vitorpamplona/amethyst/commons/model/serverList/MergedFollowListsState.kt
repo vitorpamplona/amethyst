@@ -64,6 +64,19 @@ class MergedFollowListsState(
     ) {
         val geotagScopes: Set<String> = geotags.mapTo(mutableSetOf()) { GeohashId.toScope(it) }
         val hashtagScopes: Set<String> = hashtags.mapTo(mutableSetOf()) { HashtagId.toScope(it) }
+
+        // By value: a petname-only change of the follow list must not reach every feed as new follows.
+        override fun equals(other: Any?): Boolean =
+            this === other ||
+                (
+                    other is AllFollows &&
+                        authors == other.authors &&
+                        hashtags == other.hashtags &&
+                        geotags == other.geotags &&
+                        communities == other.communities
+                )
+
+        override fun hashCode(): Int = authors.hashCode()
     }
 
     fun mergeLists(

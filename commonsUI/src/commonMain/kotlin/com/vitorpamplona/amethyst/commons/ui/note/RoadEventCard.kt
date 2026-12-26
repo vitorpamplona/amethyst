@@ -58,6 +58,7 @@ import com.vitorpamplona.amethyst.commons.resources.road_event_road_condition
 import com.vitorpamplona.amethyst.commons.resources.road_event_speed_camera
 import com.vitorpamplona.amethyst.commons.resources.road_event_traffic_jam
 import com.vitorpamplona.amethyst.commons.resources.road_event_unknown
+import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.ui.theme.replyModifier
 import com.vitorpamplona.quartz.experimental.roadstr.confirmation.RoadEventConfirmationEvent
@@ -67,7 +68,6 @@ import com.vitorpamplona.quartz.experimental.roadstr.report.tags.RoadEventType
 import com.vitorpamplona.quartz.nip01Core.tags.geohash.toGeoHash
 import com.vitorpamplona.quartz.utils.TimeUtils
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.stringResource
 
 /**
  * Renders the map hero at a road event's coordinates. The map is platform-specific
@@ -157,7 +157,7 @@ fun RoadEventReportCard(
 
     val color = type?.color() ?: MaterialTheme.colorScheme.outline
     val emoji = type?.emoji() ?: "📍"
-    val label = if (type != null) stringResource(type.labelRes()) else stringResource(Res.string.road_event_unknown)
+    val label = if (type != null) stringRes(type.labelRes()) else stringRes(Res.string.road_event_unknown)
 
     RoadEventCard(
         chipColor = color,
@@ -191,9 +191,9 @@ fun RoadEventConfirmationCard(
     RoadEventCard(
         chipColor = color,
         chipEmoji = emoji,
-        chipLabel = stringResource(if (denied) Res.string.road_event_denied else Res.string.road_event_confirmed),
+        chipLabel = stringRes(if (denied) Res.string.road_event_denied else Res.string.road_event_confirmed),
         point = point,
-        subtitle = stringResource(if (denied) Res.string.road_event_denies_report else Res.string.road_event_confirms_report),
+        subtitle = stringRes(if (denied) Res.string.road_event_denies_report else Res.string.road_event_confirms_report),
         map = map,
     )
 }

@@ -74,6 +74,7 @@ import com.vitorpamplona.amethyst.commons.resources.geocache_type_mystery
 import com.vitorpamplona.amethyst.commons.resources.geocache_type_traditional
 import com.vitorpamplona.amethyst.commons.resources.geocache_unnamed
 import com.vitorpamplona.amethyst.commons.resources.geocache_verified_find
+import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.allGoodColor
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.ui.theme.replyModifier
@@ -86,7 +87,6 @@ import com.vitorpamplona.quartz.nipCCGeocaching.listing.tags.CacheSize
 import com.vitorpamplona.quartz.nipCCGeocaching.listing.tags.CacheType
 import com.vitorpamplona.quartz.nipCCGeocaching.listing.tags.TypeModifier
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.stringResource
 
 /**
  * Renders a map at the cache's location. The map is platform-specific (an Android tile view
@@ -223,7 +223,7 @@ fun GeocacheCard(
         Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
             Row(verticalAlignment = Alignment.Top) {
                 Text(
-                    text = "${type.geocacheEmoji()}  ${name.ifEmpty { stringResource(Res.string.geocache_unnamed) }}",
+                    text = "${type.geocacheEmoji()}  ${name.ifEmpty { stringRes(Res.string.geocache_unnamed) }}",
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
@@ -348,10 +348,10 @@ fun geocacheSpecSummary(
     terrain: Int?,
 ): String =
     listOfNotNull(
-        type.geocacheLabelRes()?.let { stringResource(it) },
-        size?.let { stringResource(it.geocacheLabelRes()) },
-        difficulty?.let { stringResource(Res.string.geocache_difficulty_short, it) },
-        terrain?.let { stringResource(Res.string.geocache_terrain_short, it) },
+        type.geocacheLabelRes()?.let { stringRes(it) },
+        size?.let { stringRes(it.geocacheLabelRes()) },
+        difficulty?.let { stringRes(Res.string.geocache_difficulty_short, it) },
+        terrain?.let { stringRes(Res.string.geocache_terrain_short, it) },
     ).joinToString("  ·  ")
 
 /** The same facts for a whole listing. */
@@ -368,10 +368,10 @@ fun GeocacheSpecLine(
 ) {
     val parts =
         listOfNotNull(
-            type.geocacheLabelRes()?.let { stringResource(it) },
-            size?.let { stringResource(it.geocacheLabelRes()) },
-            difficulty?.let { stringResource(Res.string.geocache_difficulty_short, it) },
-            terrain?.let { stringResource(Res.string.geocache_terrain_short, it) },
+            type.geocacheLabelRes()?.let { stringRes(it) },
+            size?.let { stringRes(it.geocacheLabelRes()) },
+            difficulty?.let { stringRes(Res.string.geocache_difficulty_short, it) },
+            terrain?.let { stringRes(Res.string.geocache_terrain_short, it) },
         )
     if (parts.isEmpty()) return
 
@@ -415,12 +415,12 @@ fun GeocacheChips(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        if (isFirstToFind && !claimed) GeocacheChip("🥇  " + stringResource(Res.string.geocache_first_to_find), gold, strong = true)
-        if (needsVerification) GeocacheChip("🔐  " + stringResource(Res.string.geocache_needs_verification), green, strong = true)
-        if (isArt) GeocacheChip("🎨  " + stringResource(Res.string.geocache_is_art), muted)
-        if (hasMission) GeocacheChip("🗝  " + stringResource(Res.string.geocache_mission), muted)
-        if (claimed) GeocacheChip("🏁  " + stringResource(Res.string.geocache_claimed), muted, dim = true)
-        if (isArchived) GeocacheChip("🗃️  " + stringResource(Res.string.geocache_archived), muted, dim = true)
+        if (isFirstToFind && !claimed) GeocacheChip("🥇  " + stringRes(Res.string.geocache_first_to_find), gold, strong = true)
+        if (needsVerification) GeocacheChip("🔐  " + stringRes(Res.string.geocache_needs_verification), green, strong = true)
+        if (isArt) GeocacheChip("🎨  " + stringRes(Res.string.geocache_is_art), muted)
+        if (hasMission) GeocacheChip("🗝  " + stringRes(Res.string.geocache_mission), muted)
+        if (claimed) GeocacheChip("🏁  " + stringRes(Res.string.geocache_claimed), muted, dim = true)
+        if (isArchived) GeocacheChip("🗃️  " + stringRes(Res.string.geocache_archived), muted, dim = true)
     }
 }
 
@@ -448,7 +448,7 @@ fun GeocacheSpoilerHint(hint: String) {
     Column(Modifier.clickable { shown = (shown + 1) % 3 }) {
         if (shown == 0) {
             Text(
-                text = stringResource(Res.string.geocache_hint_tap_to_reveal),
+                text = stringRes(Res.string.geocache_hint_tap_to_reveal),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.placeholderText,
             )
@@ -462,7 +462,7 @@ fun GeocacheSpoilerHint(hint: String) {
             )
             if (shown == 1) {
                 Text(
-                    text = stringResource(Res.string.geocache_hint_other_reading),
+                    text = stringRes(Res.string.geocache_hint_other_reading),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.placeholderText,
                 )
@@ -509,7 +509,7 @@ fun GeocacheFoundLogCard(
         Column(Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.Top) {
                 Text(
-                    text = "🎯  " + (cacheName ?: stringResource(Res.string.geocache_found_it)),
+                    text = "🎯  " + (cacheName ?: stringRes(Res.string.geocache_found_it)),
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
@@ -527,7 +527,7 @@ fun GeocacheFoundLogCard(
                 ) {
                     if (cacheName != null) {
                         Text(
-                            text = stringResource(Res.string.geocache_found_it),
+                            text = stringRes(Res.string.geocache_found_it),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.placeholderText,
                         )
@@ -535,7 +535,7 @@ fun GeocacheFoundLogCard(
                     when (proof) {
                         FoundLogProof.VALID -> {
                             GeocacheChip(
-                                "✅  " + stringResource(Res.string.geocache_verified_find),
+                                "✅  " + stringRes(Res.string.geocache_verified_find),
                                 MaterialTheme.colorScheme.allGoodColor.copy(alpha = 0.18f),
                                 strong = true,
                             )
@@ -543,7 +543,7 @@ fun GeocacheFoundLogCard(
 
                         FoundLogProof.INVALID -> {
                             GeocacheChip(
-                                "⚠️  " + stringResource(Res.string.geocache_invalid_proof),
+                                "⚠️  " + stringRes(Res.string.geocache_invalid_proof),
                                 MaterialTheme.colorScheme.warningColor.copy(alpha = 0.22f),
                                 strong = true,
                             )

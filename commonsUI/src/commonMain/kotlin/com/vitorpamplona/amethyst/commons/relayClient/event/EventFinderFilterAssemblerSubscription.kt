@@ -21,6 +21,8 @@
 package com.vitorpamplona.amethyst.commons.relayClient.event
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.vitorpamplona.amethyst.commons.model.Note
@@ -81,4 +83,59 @@ fun EventFinderFilterAssemblerSubscription(note: Note) {
         account = LocalUserFinderAccount.current,
         dataSource = LocalEventFinder.current,
     )
+}
+
+/** The note an [EventFinderNoteScope] already keeps subscribed, with the account and source it used. */
+@Immutable
+class EventFinderSubscribedNote(
+    val note: Note,
+    val account: UserFinderAccount,
+    val dataSource: EventFinderFilterAssembler,
+) {
+    fun covers(
+        note: Note,
+        account: UserFinderAccount,
+        dataSource: EventFinderFilterAssembler,
+    ) = this.note === note && this.account === account && this.dataSource === dataSource
+}
+
+/**
+ * The innermost [EventFinderNoteScope]'s note, or null outside one. Static: it changes only when
+ * the scope's note does, and then the whole card recomposes anyway.
+ */
+val LocalEventFinderSubscribedNote = staticCompositionLocalOf<EventFinderSubscribedNote?> { null }
+
+/**
+ * Subscribes [note] once for all of [content]. A card's reaction row reads a dozen observers of
+ * the same note (replies, boosts, likes, zaps, references, …); each used to register its own
+ * query state, lifecycle observer and key invalidation. Inside this scope the observers of
+ * [note] skip their own subscription ([EventFinderFilterAssemblerSubscriptionUnlessScoped]) and
+ * rely on this one, which lives exactly as long as they do.
+ */
+@Composable
+fun EventFinderNoteScope(
+    note: Note,
+    account: UserFinderAccount,
+    dataSource: EventFinderFilterAssembler,
+    content: @Composable () -> Unit,
+) {
+    EventFinderFilterAssemblerSubscription(note, account, dataSource)
+
+    val subscribed = remember(note, account, dataSource) { EventFinderSubscribedNote(note, account, dataSource) }
+    CompositionLocalProvider(LocalEventFinderSubscribedNote provides subscribed, content)
+}
+
+/**
+ * [EventFinderFilterAssemblerSubscription], unless an enclosing [EventFinderNoteScope] already
+ * subscribes the same note with the same account and source. Every per-note observer calls this.
+ */
+@Composable
+fun EventFinderFilterAssemblerSubscriptionUnlessScoped(
+    note: Note,
+    account: UserFinderAccount,
+    dataSource: EventFinderFilterAssembler,
+) {
+    if (LocalEventFinderSubscribedNote.current?.covers(note, account, dataSource) != true) {
+        EventFinderFilterAssemblerSubscription(note, account, dataSource)
+    }
 }

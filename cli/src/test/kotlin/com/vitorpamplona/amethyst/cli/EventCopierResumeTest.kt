@@ -408,6 +408,10 @@ class EventCopierResumeTest {
             assertTrue(stopped.interrupted)
             assertFalse(stopped.isComplete)
             assertNotNull(sync.checkpoint.value)
+            // How far the first session got depends on how fast the machine is: a slow runner
+            // lets pages in between the 400th answer and the cancel. Bound the second session
+            // by what the first one left, not by a fixed count.
+            val missing = notes.size - target.holds.size
 
             // Another session: only the file is left.
             target.delayMs = 0
@@ -418,7 +422,10 @@ class EventCopierResumeTest {
             val done = assertIs<EventSync.SyncState.Done>(withTimeout(30_000) { later.syncState.first { it is EventSync.SyncState.Done } })
             assertTrue(done.isComplete, done.toString())
             assertEquals(ids(notes), target.holds)
-            assertTrue(done.totalEventsReceived in 500..810, "read on from where it was: ${done.totalEventsReceived}")
+            assertTrue(
+                done.totalEventsReceived in missing..notes.size - 100,
+                "read on from where it was: ${done.totalEventsReceived} with $missing missing",
+            )
             assertNull(later.checkpoint.value)
             assertNull(eventSync(mapOf(c to target)).loadCheckpoint(), "nothing is left to continue")
         }

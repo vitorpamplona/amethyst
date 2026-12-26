@@ -22,7 +22,9 @@ package com.vitorpamplona.amethyst.commons.ui.app
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -34,7 +36,7 @@ import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.NavigationLayoutType
 import com.vitorpamplona.amethyst.commons.privacylock.PrivacyLockSettings
 import com.vitorpamplona.amethyst.commons.ui.layouts.ScreenLayoutSpec
-import com.vitorpamplona.amethyst.commons.ui.layouts.rememberScreenLayoutSpec
+import com.vitorpamplona.amethyst.commons.ui.layouts.screenLayoutSpecFor
 import com.vitorpamplona.amethyst.commons.ui.navigation.dock.DockPanelSpec
 import com.vitorpamplona.amethyst.commons.ui.navigation.dock.PanelWindowSpec
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.NavDestinations
@@ -60,27 +62,32 @@ interface AppRoot {
      */
     @Composable
     fun rememberScreenLayoutSpec(): ScreenLayoutSpec {
-        val size = LocalWindowInfo.current.containerSize
+        // The container size is snapshot state that changes on every frame of a window resize.
+        // Reading it inside derivedStateOf keeps the caller (the whole shell) from recomposing
+        // until the resulting tier actually changes.
+        val windowInfo = LocalWindowInfo.current
         val density = LocalDensity.current
-        val widthDp =
-            remember(size.width, density) {
-                with(density) {
-                    size.width
-                        .toDp()
-                        .value
-                        .toInt()
+        val spec =
+            remember(windowInfo, density) {
+                derivedStateOf(structuralEqualityPolicy()) {
+                    val size = windowInfo.containerSize
+                    with(density) {
+                        screenLayoutSpecFor(
+                            windowWidthDp =
+                                size.width
+                                    .toDp()
+                                    .value
+                                    .toInt(),
+                            windowHeightDp =
+                                size.height
+                                    .toDp()
+                                    .value
+                                    .toInt(),
+                        )
+                    }
                 }
             }
-        val heightDp =
-            remember(size.height, density) {
-                with(density) {
-                    size.height
-                        .toDp()
-                        .value
-                        .toInt()
-                }
-            }
-        return rememberScreenLayoutSpec(widthDp, heightDp)
+        return spec.value
     }
 
     /** Effects for as long as the app is on screen, logged in or not: relay and HTTP lifecycles, Tor alerts. */

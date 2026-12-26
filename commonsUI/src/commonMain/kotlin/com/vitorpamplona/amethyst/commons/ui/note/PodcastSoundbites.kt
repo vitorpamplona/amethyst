@@ -38,8 +38,8 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.podcast_play_soundbite
+import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.quartz.podcasts.PodcastSoundbite
-import org.jetbrains.compose.resources.stringResource
 
 /**
  * The episode's Podcasting-2.0 `podcast:soundbite` highlight clips as "jump to the good part" chips.
@@ -72,7 +72,7 @@ fun PodcastSoundbites(
                 leadingIcon = {
                     Icon(
                         symbol = MaterialSymbols.PlayArrow,
-                        contentDescription = stringResource(Res.string.podcast_play_soundbite),
+                        contentDescription = stringRes(Res.string.podcast_play_soundbite),
                         modifier = Modifier.size(AssistChipDefaults.IconSize),
                         tint = MaterialTheme.colorScheme.primary,
                     )

@@ -115,8 +115,9 @@ private fun LifecycleAwareSubscription(
 
     DisposableEffect(key, lifecycle) {
         // Only the grace delay runs on a background scope so it isn't gated by the UI
-        // frame clock, which stops ticking while the app is backgrounded.
-        val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+        // frame clock, which stops ticking while the app is backgrounded. Made on the first
+        // ON_STOP: most of these effects (every card scrolled past) are disposed without one.
+        var scope: CoroutineScope? = null
 
         // graceJob is only ever read/written from the main thread (observer callbacks),
         // so no synchronization is needed. subscribe()/unsubscribe() are idempotent
@@ -134,8 +135,9 @@ private fun LifecycleAwareSubscription(
 
                     Lifecycle.Event.ON_STOP -> {
                         graceJob?.cancel()
+                        val graceScope = scope ?: CoroutineScope(Dispatchers.IO + SupervisorJob()).also { scope = it }
                         graceJob =
-                            scope.launch {
+                            graceScope.launch {
                                 if (UNSUBSCRIBE_GRACE_MILLIS > 0) delay(UNSUBSCRIBE_GRACE_MILLIS)
                                 // Back on Main, where ON_START runs: the two can no longer
                                 // interleave. If ON_START cancelled this job first, the hop
@@ -155,7 +157,7 @@ private fun LifecycleAwareSubscription(
 
         onDispose {
             lifecycle.removeObserver(observer)
-            scope.cancel()
+            scope?.cancel()
             // Idempotent: removing an absent key is a cheap no-op. Guarantees the
             // subscription is released even if the grace timer was still pending.
             unsubscribe()

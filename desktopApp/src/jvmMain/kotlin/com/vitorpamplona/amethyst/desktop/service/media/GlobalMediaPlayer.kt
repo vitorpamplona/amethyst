@@ -49,6 +49,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -224,6 +225,9 @@ object GlobalMediaPlayer {
 
     private const val CLOCK_POLL_MS = 250L
 
+    /** About 2 s of polling after a wake or an open before the audio poll may sleep again. */
+    private const val AUDIO_WAKE_GRACE_TICKS = 8
+
     // How long a read of an engine's clock may take before the engine counts as stuck (see EngineClock).
     // A healthy one answers in well under a millisecond.
     private const val CLOCK_TIMEOUT_MS = 3_000L
@@ -347,6 +351,14 @@ object GlobalMediaPlayer {
     // The audio engine reports errors through a listener, not its state.
     @Volatile private var audioError: String? = null
     private var audioSyncJob: Job? = null
+
+    // Wakes the audio clock poll, which sleeps while the engine is paused, stopped or idle: any verb
+    // that can start the engine, move its clock or report on it sends here.
+    private val audioSyncWake = Channel<Unit>(Channel.CONFLATED)
+
+    private fun wakeAudioSync() {
+        val _ = audioSyncWake.trySend(Unit)
+    }
 
     // --- Verbs ---------------------------------------------------------------
 
@@ -1015,6 +1027,7 @@ object GlobalMediaPlayer {
                     )
                 return
             }
+        wakeAudioSync()
 
         if (current.url == url && current.errorReason == null) {
             if (startMillis != null) {
@@ -1239,6 +1252,7 @@ object GlobalMediaPlayer {
         }
         val player = audioPlayer ?: return
         val url = state.url ?: return
+        wakeAudioSync()
         if (state.isPlaying) player.pause() else resumeAudio(player, url)
     }
 
@@ -1282,6 +1296,7 @@ object GlobalMediaPlayer {
         val targetMillis = (target * durationMillis).toLong()
         player.seekTo(targetMillis)
         _audioState.update { it.copy(position = target, currentTime = targetMillis) }
+        wakeAudioSync()
     }
 
     /** Seeks the loaded audio to [millis], playing or not. */
@@ -1299,6 +1314,7 @@ object GlobalMediaPlayer {
     fun pauseAudio() {
         chromiumAudio?.setPlaying(false)
         audioPlayer?.pause()
+        wakeAudioSync()
     }
 
     /** Plays the loaded audio at [speed], 1 = normal. */
@@ -1705,6 +1721,7 @@ object GlobalMediaPlayer {
                                 Log.w(TAG) { "Audio playback failed: $message" }
                                 audioStarting = false
                                 audioError = message ?: "Can't play this audio"
+                                wakeAudioSync()
                             }
                         },
                     )
@@ -1756,16 +1773,26 @@ object GlobalMediaPlayer {
 
     /**
      * Mirrors the audio engine into [audioState]. It has no observable state, so it is read every
-     * [CLOCK_POLL_MS] while a track is loaded.
+     * [CLOCK_POLL_MS] while a track plays, buffers or is being opened. Paused, stopped or idle, the
+     * poll sleeps until a verb or an engine error wakes it ([wakeAudioSync]): a native read four
+     * times a second, forever after the first track, is what it used to cost.
      */
     private fun startAudioSync(player: AudioPlayer) {
         audioSyncJob?.cancel()
         audioSyncJob =
             scope.launch {
+                // Ticks still polled after a wake or an open, whatever the engine reads: a verb or
+                // play(url) can land before the engine reports it (the old, paused track is read
+                // until the new one's first callback), and nothing wakes the poll once it does.
+                var grace = 0
                 while (true) {
                     delay(CLOCK_POLL_MS)
                     if (player !== audioPlayer) return@launch
-                    if (_audioState.value.url == null) continue
+                    if (_audioState.value.url == null) {
+                        audioSyncWake.receive()
+                        grace = AUDIO_WAKE_GRACE_TICKS
+                        continue
+                    }
                     val engine = player.currentPlayerState()
                     if (engine != null && engine != AudioPlayerState.IDLE) audioStarting = false
                     val duration = (player.currentDuration() ?: 0L).coerceAtLeast(0L)
@@ -1781,6 +1808,20 @@ object GlobalMediaPlayer {
                             position = if (duration > 0L) (currentTime.toFloat() / duration).coerceIn(0f, 1f) else current.position,
                             errorReason = error ?: current.errorReason,
                         )
+                    }
+                    val opening = audioOpenJob?.isActive == true
+                    if (opening) grace = AUDIO_WAKE_GRACE_TICKS
+                    val moving =
+                        engine == AudioPlayerState.PLAYING ||
+                            engine == AudioPlayerState.BUFFERING ||
+                            audioStarting ||
+                            audioDownloading ||
+                            opening ||
+                            grace > 0
+                    if (grace > 0) grace--
+                    if (!moving) {
+                        audioSyncWake.receive()
+                        grace = AUDIO_WAKE_GRACE_TICKS
                     }
                 }
             }

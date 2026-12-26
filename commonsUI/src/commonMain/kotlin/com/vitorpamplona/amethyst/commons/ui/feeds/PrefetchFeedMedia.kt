@@ -45,13 +45,13 @@ import com.vitorpamplona.amethyst.commons.model.MediaAspectRatioCache
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.toImmutableListOfLists
 import com.vitorpamplona.amethyst.commons.richtext.CachedRichTextParser
-import com.vitorpamplona.amethyst.commons.richtext.ExpandableTextCutOffCalculator
 import com.vitorpamplona.amethyst.commons.richtext.MediaUrlImage
 import com.vitorpamplona.amethyst.commons.richtext.MediaUrlVideo
 import com.vitorpamplona.amethyst.commons.richtext.RichTextParser
 import com.vitorpamplona.amethyst.commons.richtext.RichTextViewerState
 import com.vitorpamplona.amethyst.commons.richtext.TextRendering
 import com.vitorpamplona.amethyst.commons.richtext.UrlParser
+import com.vitorpamplona.amethyst.commons.ui.components.collapsedPreviewText
 import com.vitorpamplona.amethyst.commons.ui.note.platform.LocalNotePlatform
 import com.vitorpamplona.amethyst.commons.ui.note.platform.NotePlatform
 import com.vitorpamplona.amethyst.commons.ui.note.types.displayedNoteText
@@ -537,10 +537,16 @@ private fun Note.collectWarmTargets(): WarmTargets? {
  * Their media and links are still prefetched via [WarmTargets.harvestContentUrls].
  */
 private fun Note.warmRenderCache(ev: Event): RichTextViewerState? {
-    val body = renderedTextBody(ev) ?: return null
+    val raw = renderedTextBody(ev) ?: return null
+    // The exact text the collapsed card hands RichTextViewer: the subject line added, then cropped
+    // where "Show More" cuts it. Parsing the whole content missed the card's lookup for every
+    // note long enough to be cut or with a subject.
+    val shown = collapsedPreviewText(displayedNoteText(this, raw))
+    // Markdown is drawn by the markdown renderer, warmed by warmMarkdown; this parse would go unread.
+    if (TextRendering.of(ev).isMarkdown(shown)) return null
     val tags = ev.tags.toImmutableListOfLists()
     // callbackUri = note.toNostrUri(), authorPubKey = the note's author — the values RenderTextEvent passes.
-    return CachedRichTextParser.parseText(body, tags, toNostrUri(), author?.pubkeyHex)
+    return CachedRichTextParser.parseText(shown, tags, toNostrUri(), author?.pubkeyHex)
 }
 
 /** The body RenderTextEvent draws for a text note or a comment, or null for any other kind. */
@@ -563,8 +569,7 @@ private fun Note.warmMarkdown(ev: Event) {
     val raw = renderedTextBody(ev) ?: if (rendering == TextRendering.MARKDOWN) ev.content else return
     // The text the card draws (a subject line, an article without its repeated title), or the
     // cache fills with entries no card reads.
-    val body = displayedNoteText(this, raw)
-    val shown = body.take(ExpandableTextCutOffCalculator.indexToCutOff(body))
+    val shown = collapsedPreviewText(displayedNoteText(this, raw))
     if (!rendering.isMarkdown(shown)) return
     val tags = ev.tags.toImmutableListOfLists()
     val callbackUri = toNostrUri()
