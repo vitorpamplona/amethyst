@@ -1145,7 +1145,33 @@ class TorManagerTest {
             port.cancel()
         }
 
-    /** ...but it must not be reported to the user, or to the exit-rotation path, as working Tor. */
+    /** ...but a Tor-routed relay dialed then only times out, and the Relay Checkup would call it dead. */
+    @Test
+    fun `relays routed through Tor are held until it is ready or bypassed`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val backend = FakeTorBackend()
+            val manager = buildManager(backend = backend)
+            val sub = launch { manager.status.collect { } }
+            advanceUntilIdle()
+
+            backend.setBootstrapping(17392)
+            advanceUntilIdle()
+            assertTrue(manager.isSocksReady())
+            assertFalse(manager.canDialRelay(viaTor = true))
+            assertTrue(manager.canDialRelay(viaTor = false))
+
+            backend.setActive(17392)
+            advanceUntilIdle()
+            assertTrue(manager.canDialRelay(viaTor = true))
+
+            backend.setBootstrapping(17392)
+            manager.sessionBypass.value = true
+            advanceUntilIdle()
+            assertTrue(manager.canDialRelay(viaTor = true))
+            sub.cancel()
+        }
+
+    /** ...and it must not be reported to the user, or to the exit-rotation path, as working Tor. */
     @Test
     fun `bootstrapping does not count as fully bootstrapped`() =
         runTest(UnconfinedTestDispatcher()) {
