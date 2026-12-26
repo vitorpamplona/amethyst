@@ -153,6 +153,20 @@ class RelayHealthStore(
 
     @Volatile private var closed = false
 
+    /**
+     * The newest incoming second of each relay since the last [foldPendingIncoming]. Every relay
+     * message lands in [recordIncoming], once a second per relay on a busy client: writing it here
+     * costs one small persistent-map step instead of a copy of the whole records map, a
+     * classification and a save scheduled every 5 s for as long as the client runs.
+     *
+     * Declared before `init`, as is [flaggedUrls]: the first tick reads both, and it can run
+     * before the constructor returns.
+     */
+    private val pendingIncoming = AtomicReference<PersistentMap<NormalizedRelayUrl, Long>>(persistentMapOf())
+
+    /** The relays flagged by the last classification: one that speaks again is folded in at once. */
+    @Volatile private var flaggedUrls: Set<NormalizedRelayUrl> = emptySet()
+
     init {
         // Restore persisted latency samples into the tracker (if both wired).
         if (latencyTracker != null) {
@@ -174,17 +188,6 @@ class RelayHealthStore(
                 }
             }
     }
-
-    /**
-     * The newest incoming second of each relay since the last [foldPendingIncoming]. Every relay
-     * message lands in [recordIncoming], once a second per relay on a busy client: writing it here
-     * costs one small persistent-map step instead of a copy of the whole records map, a
-     * classification and a save scheduled every 5 s for as long as the client runs.
-     */
-    private val pendingIncoming = AtomicReference<PersistentMap<NormalizedRelayUrl, Long>>(persistentMapOf())
-
-    /** The relays flagged by the last classification: one that speaks again is folded in at once. */
-    @Volatile private var flaggedUrls: Set<NormalizedRelayUrl> = emptySet()
 
     /**
      * Called from RelayConnectionListener.onIncomingMessage. Non-suspending. Folded into the records
