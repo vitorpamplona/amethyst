@@ -24,11 +24,16 @@ import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import com.vitorpamplona.amethyst.commons.audio.Spectrum
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -42,6 +47,18 @@ import kotlin.math.sin
 class SpectrumAudioBufferSinkTest {
     private val fftSize = 64
     private val binCount = 16
+
+    // The sink skips its FFT while nothing collects its output (no visualizer on screen), so
+    // every flow a test reads from is collected, as the visualizer's is.
+    private val collectors = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+
+    @After
+    fun stopCollectors() = collectors.cancel()
+
+    private fun watched(): MutableSharedFlow<Spectrum> =
+        MutableSharedFlow<Spectrum>(replay = 1, extraBufferCapacity = 1).also { flow ->
+            collectors.launch { flow.collect { } }
+        }
 
     private fun sineShorts(
         k: Int,
@@ -73,7 +90,7 @@ class SpectrumAudioBufferSinkTest {
     @Test
     fun lowFrequencySineLightsLowBins() {
         val sink = SpectrumAudioBufferSink(fftSize = fftSize, binCount = binCount)
-        val out = MutableSharedFlow<Spectrum>(replay = 1, extraBufferCapacity = 1)
+        val out = watched()
         sink.output = out
         sink.flush(48000, 1, C.ENCODING_PCM_16BIT)
         sink.handleBuffer(monoPcm(sineShorts(k = 2, n = fftSize)))
@@ -89,7 +106,7 @@ class SpectrumAudioBufferSinkTest {
     @Test
     fun highFrequencySineLightsHighBins() {
         val sink = SpectrumAudioBufferSink(fftSize = fftSize, binCount = binCount)
-        val out = MutableSharedFlow<Spectrum>(replay = 1, extraBufferCapacity = 1)
+        val out = watched()
         sink.output = out
         sink.flush(48000, 1, C.ENCODING_PCM_16BIT)
         sink.handleBuffer(monoPcm(sineShorts(k = 28, n = fftSize)))
@@ -104,7 +121,7 @@ class SpectrumAudioBufferSinkTest {
     @Test
     fun stereoIsDownmixedFromFirstChannel() {
         val sink = SpectrumAudioBufferSink(fftSize = fftSize, binCount = binCount)
-        val out = MutableSharedFlow<Spectrum>(replay = 1, extraBufferCapacity = 1)
+        val out = watched()
         sink.output = out
         sink.flush(48000, 2, C.ENCODING_PCM_16BIT)
         sink.handleBuffer(interleavedStereoPcm(sineShorts(k = 2, n = fftSize), ShortArray(fftSize)))
@@ -119,7 +136,7 @@ class SpectrumAudioBufferSinkTest {
     @Test
     fun emitsOnlyAfterAFullFftWindowAccumulates() {
         val sink = SpectrumAudioBufferSink(fftSize = fftSize, binCount = binCount)
-        val out = MutableSharedFlow<Spectrum>(replay = 1, extraBufferCapacity = 1)
+        val out = watched()
         sink.output = out
         sink.flush(48000, 1, C.ENCODING_PCM_16BIT)
         val full = sineShorts(k = 4, n = fftSize)
@@ -132,9 +149,19 @@ class SpectrumAudioBufferSinkTest {
     }
 
     @Test
-    fun nonPcm16EncodingEmitsNothing() {
+    fun noFrameIsComputedWhileNothingCollects() {
         val sink = SpectrumAudioBufferSink(fftSize = fftSize, binCount = binCount)
         val out = MutableSharedFlow<Spectrum>(replay = 1, extraBufferCapacity = 1)
+        sink.output = out
+        sink.flush(48000, 1, C.ENCODING_PCM_16BIT)
+        sink.handleBuffer(monoPcm(sineShorts(k = 2, n = fftSize)))
+        assertTrue("no visualizer collects, so no FFT runs", out.replayCache.isEmpty())
+    }
+
+    @Test
+    fun nonPcm16EncodingEmitsNothing() {
+        val sink = SpectrumAudioBufferSink(fftSize = fftSize, binCount = binCount)
+        val out = watched()
         sink.output = out
         sink.flush(48000, 1, C.ENCODING_PCM_FLOAT)
         sink.handleBuffer(monoPcm(sineShorts(k = 4, n = fftSize)))
@@ -147,7 +174,7 @@ class SpectrumAudioBufferSinkTest {
     @Test
     fun eachFrameCarriesTheAudioTimeItCovers() {
         val sink = SpectrumAudioBufferSink(fftSize = fftSize, binCount = binCount)
-        val out = MutableSharedFlow<Spectrum>(replay = 1, extraBufferCapacity = 1)
+        val out = watched()
         sink.output = out
         sink.flush(48000, 1, C.ENCODING_PCM_16BIT)
         sink.handleBuffer(monoPcm(sineShorts(k = 2, n = fftSize)))
@@ -158,7 +185,7 @@ class SpectrumAudioBufferSinkTest {
     @Test
     fun stereoFramesCoverTheSameTimeAsMono() {
         val sink = SpectrumAudioBufferSink(fftSize = fftSize, binCount = binCount)
-        val out = MutableSharedFlow<Spectrum>(replay = 1, extraBufferCapacity = 1)
+        val out = watched()
         sink.output = out
         sink.flush(44100, 2, C.ENCODING_PCM_16BIT)
         val tone = sineShorts(k = 2, n = fftSize)
