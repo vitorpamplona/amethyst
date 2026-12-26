@@ -11562,4 +11562,5 @@
     <string name="new_tor_circuits_not_ready">Tor is nog aan het verbinden. Probeer het straks opnieuw.</string>
     <string name="new_tor_circuits_cooldown">Probeer het over een paar seconden opnieuw.</string>
     <string name="new_tor_circuits_failed">Kon geen nieuwe circuits krijgen.</string>
+    <string name="hide_sensitive_content">Verbergen</string>
 </resources>

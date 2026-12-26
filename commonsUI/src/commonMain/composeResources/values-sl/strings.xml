@@ -12520,4 +12520,5 @@
     <string name="new_tor_circuits_not_ready">Tor se še povezuje. Poskusite znova kmalu.</string>
     <string name="new_tor_circuits_cooldown">Poskusite znova čez nekaj sekund.</string>
     <string name="new_tor_circuits_failed">Novih vezij ni bilo mogoče pridobiti.</string>
+    <string name="hide_sensitive_content">Skrij</string>
 </resources>

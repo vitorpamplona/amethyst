@@ -12520,4 +12520,5 @@
     <string name="new_tor_circuits_not_ready">Tor wciąż się łączy. Spróbuj ponownie wkrótce.</string>
     <string name="new_tor_circuits_cooldown">Spróbuj ponownie za kilka sekund.</string>
     <string name="new_tor_circuits_failed">Nie udało się uzyskać nowych obwodów.</string>
+    <string name="hide_sensitive_content">Ukryj</string>
 </resources>

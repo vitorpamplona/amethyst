@@ -11568,4 +11568,5 @@
     <string name="new_tor_circuits_not_ready">Tor est encore en cours de connexion. Réessayez bientôt.</string>
     <string name="new_tor_circuits_cooldown">Réessayez dans quelques secondes.</string>
     <string name="new_tor_circuits_failed">Impossible d'obtenir de nouveaux circuits.</string>
+    <string name="hide_sensitive_content">Masquer</string>
 </resources>
