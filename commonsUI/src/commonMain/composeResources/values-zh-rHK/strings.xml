@@ -2855,7 +2855,6 @@
     <string name="event_sync_events_sent">已重新分配的事件 · 新事件：%1$s · 已傳送：%2$s · 已接收：%3$s</string>
     <string name="cordn_info_admins_only">只有管理員可以新增、移除成員及變更此群組的詳細資料。</string>
     <string name="cordn_info_egalitarian">此群組沒有管理員：群組中的任何人都可以新增、移除成員及變更詳細資料，包括指定管理員。</string>
-    <string name="event_sync_events_sent">已重新分配的事件 · 新事件：%1$d · 已傳送：%2$d · 已接收：%3$d</string>
     <string name="cordn_system_member_added">%1$s 現在在群組中</string>
     <string name="cordn_system_member_removed">%1$s 已不在群組中</string>
     <string name="cordn_system_renamed">群組現在名為 %1$s</string>
