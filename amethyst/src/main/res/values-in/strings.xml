@@ -161,4 +161,65 @@
     <string name="relay_move_notification_copying">Menyalin ke %1$s</string>
     <string name="relay_move_notification_checking">Memeriksa %1$s…</string>
     <string name="relay_move_notification_pause">Jeda</string>
+    <string name="always_on_notif_tile_label">Layanan notifikasi</string>
+    <string name="share_target_as_highlight">Sorotan Baru</string>
+    <string name="share_target_as_picture">Gambar Baru</string>
+    <string name="share_target_as_short_video">Video Pendek Baru</string>
+    <string name="share_target_as_video">Video Baru</string>
+    <string name="share_target_scan_qr">Pindai kode QR</string>
+    <string name="shortcut_scan_qr_short">Pindai QR</string>
+    <string name="shortcut_scan_qr_long">Pindai kode QR</string>
+    <string name="always_on_notif_hide_details">Sembunyikan detail</string>
+    <string name="always_on_notif_show_details">Tampilkan detail</string>
+    <string name="always_on_notif_tile_subtitle_off">Mati</string>
+    <string name="always_on_notif_tile_subtitle_on">Aktif</string>
+    <string name="blossom_sync_cancel">Batal</string>
+    <string name="blossom_sync_channel_description">Menampilkan progres saat menyalin file Anda ke seluruh server Blossom Anda.</string>
+    <string name="blossom_sync_channel_name">Sinkronisasi Blossom</string>
+    <string name="pow_notification_channel_description">Menampilkan postingan yang masih menambang proof of work NIP-13 agar dapat selesai setelah Anda keluar dari aplikasi.</string>
+    <string name="pow_notification_channel_name">Penambangan proof of work</string>
+    <string name="pow_notification_send_without_pow">Kirim sekarang</string>
+    <string name="blossom_syncing">Menyalin file Anda ke seluruh server…</string>
+    <plurals name="pow_mining_job">
+        <item quantity="other">%1$s • menambang pada %2$d bit</item>
+    </plurals>
+    <plurals name="pow_mining_progress">
+        <item quantity="other">Menambang proof of work… (%1$d postingan dalam antrean)</item>
+    </plurals>
+    <string name="pow_mining_title">Menambang proof of work</string>
+    <string name="pow_notification_sending">Mengirim ke relay…</string>
+    <string name="pow_notification_cancel_all">Batal</string>
+    <string name="front_page_print_channel_name">The Observer, pencetakan</string>
+    <string name="front_page_print_channel_description">Menampilkan The Observer saat dicetak, agar dapat selesai setelah Anda keluar dari aplikasi.</string>
+    <string name="front_page_print_cancel">Batal</string>
+    <string name="front_page_print_title">Mencetak The Observer</string>
+    <string name="front_page_print_step_probe">Memeriksa peringkat Anda</string>
+    <string name="front_page_print_step_pull">Membaca meja redaksi · %1$d dari %2$d</string>
+    <string name="front_page_print_step_write">Menulis</string>
+    <string name="front_page_print_step_fix">Memperbaiki halaman</string>
+    <string name="front_page_print_step_check">Memeriksa kutipan, gambar, dan tautan</string>
+    <string name="front_page_print_step_publish">Menerbitkan Observer Anda</string>
+    <string name="pow_time_left">≈ %1$s lagi</string>
+    <string name="pow_time_left_soon">sebentar lagi</string>
+    <string name="pow_estimate_instant">&lt;1 dtk</string>
+    <plurals name="pow_estimate_seconds">
+        <item quantity="other">%1$d detik</item>
+    </plurals>
+    <plurals name="pow_estimate_minutes">
+        <item quantity="other">%1$d menit</item>
+    </plurals>
+    <plurals name="pow_estimate_hours">
+        <item quantity="other">%1$d jam</item>
+    </plurals>
+    <plurals name="pow_estimate_days">
+        <item quantity="other">%1$d hari</item>
+    </plurals>
+    <string name="pow_kind_report">Laporan</string>
+    <string name="health_connect_rationale_activity_label">Health Connect dan Amethyst</string>
+    <string name="pow_kind_chat_message">Pesan obrolan</string>
+    <string name="napplet_cap_signer">Enkripsi</string>
+    <string name="napplet_cap_outbox">Kotak keluar</string>
+    <string name="napplet_cap_fs">File</string>
+    <string name="napplet_cap_common">Tindakan sosial</string>
+    <string name="napplet_cap_intent">Buka aplikasi lain</string>
 </resources>
