@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.model.navigation.uri
 
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
+import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
 import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
 import com.vitorpamplona.quartz.nip19Bech32.entities.NEvent
@@ -44,6 +45,7 @@ object RouteUrlCodec {
         when (route) {
             is Route.Profile -> if (isKey(route.id)) "p/" + Hex.decode(route.id).toNpub() else null
             is Route.Note -> if (isKey(route.id)) "e/" + NEvent.create(route.id, author = null, kind = null, relay = null) else null
+            is Route.EventRedirect -> if (route.isPrivate) null else redirect(route.id)?.let { "e/$it" }
             is Route.Hashtag -> "t/" + UrlEncoder.encode(route.hashtag)
             is Route.Nip -> "nip/" + UrlEncoder.encode(route.number)
             is Route.Discover -> "discover"
@@ -74,6 +76,14 @@ object RouteUrlCodec {
             else -> null
         }
     }
+
+    /** An event still being looked for keeps the address it was opened by, or a reload would lose it. */
+    private fun redirect(id: String): String? =
+        if (isKey(id)) {
+            NEvent.create(id, author = null, kind = null, relay = null)
+        } else {
+            Address.parse(id)?.let { NAddress.createOrNull(it.kind, it.pubKeyHex, it.dTag, relay = null) }
+        }
 
     private fun nip19(id: String): Route? =
         when (val entity = Nip19Parser.uriToRoute(id)?.entity) {

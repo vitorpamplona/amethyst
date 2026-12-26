@@ -4378,6 +4378,9 @@
     <string name="hide_sensitive_content">Kaŝi</string>
     <string name="login_with_browser_extension">Ensaluti per retumila etendaĵo</string>
     <string name="login_browser_extension_failed">La retumila etendaĵo ne kundividis vian konton: %1$s</string>
+    <string name="browser_extension_other_account">Malĝusta konto en via etendaĵo</string>
+    <string name="browser_extension_other_account_description">Ŝaltu vian retumilan etendaĵon reen al ĉi tiu konto kaj reprovu.</string>
+    <string name="browser_extension_no_private_zaps">Via retumila etendaĵo ne povas fari privatajn zapojn. Elektu alian zap-tipon.</string>
     <string name="web_start_other_tab">Amethyst jam estas malfermita en alia langeto. Fermu tiun langeton por uzi ĉi tiun.</string>
     <string name="web_start_no_storage">Ĉi tiu retumilo ne permesas al Amethyst konservi datumojn. Forlasu la privatan retumadon, aŭ malfermu ĉi tiun retejon per https.</string>
     <string name="web_start_storage_failed">Amethyst ne povis legi tion, kion ĝi konservis en ĉi tiu retumilo.</string>

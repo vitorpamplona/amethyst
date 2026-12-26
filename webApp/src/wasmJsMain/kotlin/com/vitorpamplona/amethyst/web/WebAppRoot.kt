@@ -22,6 +22,8 @@ package com.vitorpamplona.amethyst.web
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.account.AccountSessionManager
 import com.vitorpamplona.amethyst.commons.keystorage.KeyStorageController
@@ -29,6 +31,7 @@ import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationClickPlan
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationClickRules
+import com.vitorpamplona.amethyst.commons.moderation.notifications.PermissionState
 import com.vitorpamplona.amethyst.commons.privacylock.PrivacyLockSettings
 import com.vitorpamplona.amethyst.commons.ui.app.AppRoot
 import com.vitorpamplona.amethyst.commons.ui.app.RedialRelaysOnReturn
@@ -62,10 +65,18 @@ class WebAppRoot(
             host = host,
         )
 
-    /** The relay pool stays connected while the tab is shown, and redials what dropped on the way back. */
+    /**
+     * The relay pool stays connected while the tab is shown, and redials what dropped on the way back.
+     * With notifications on it stays connected in a hidden tab too: that is when they are for.
+     */
     @Composable
     override fun AppEffects() {
-        modules.relayConnector.relayServices.collectAsStateWithLifecycle()
+        val wantsNotifications by modules.notifications.settings.enabled
+            .collectAsState()
+        val permission by modules.notifications.dispatcher.permission
+            .collectAsState()
+        val relayServices = modules.relayConnector.relayServices
+        if (wantsNotifications && permission == PermissionState.Granted) relayServices.collectAsState() else relayServices.collectAsStateWithLifecycle()
         RedialRelaysOnReturn(modules.relayConnector.foreground)
         KeyNotKeptDialog(modules.sessionStore.keyVaultFailure, description = null, onDismiss = modules.sessionStore::clearKeyVaultFailure)
     }

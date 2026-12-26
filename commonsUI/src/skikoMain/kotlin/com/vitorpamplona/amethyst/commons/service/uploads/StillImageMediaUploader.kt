@@ -90,8 +90,8 @@ class StillImageMediaUploader(
 
     /**
      * Reads [uri] and gets it ready to send: a still re-encoded when the slider or [stripMetadata]
-     * asks for it. Null when the user declined to send a video or audio file whose metadata this
-     * platform cannot strip yet.
+     * asks for it. Null when the user declined to send a file whose metadata this platform cannot
+     * strip: a video, audio, or a picture it can't write again (HEIC in a browser, AVIF).
      */
     private suspend fun prepare(
         uri: MediaUri,
@@ -114,10 +114,21 @@ class StillImageMediaUploader(
                 return Prepared(image.bytes, image.mimeType, DimensionTag(image.width, image.height), image.blurhash, image.thumbhash)
             }
         }
-        val isTimed = type.startsWith("video") || type.startsWith("audio")
-        if (stripMetadata && isTimed && !onStrippingFailed()) return null
-        val described = if (type.startsWith("image")) withContext(Dispatchers.Default) { transcoder.describe(bytes, type) } else null
-        return Prepared(bytes, type, described?.let { DimensionTag(it.width, it.height) }, described?.blurhash, described?.thumbhash)
+        val stripped = if (stripMetadata && type.equals(WEBP, ignoreCase = true)) webpWithoutMetadata(bytes) else null
+        if (stripMetadata && stripped == null && mayHoldMetadata(type) && !onStrippingFailed()) return null
+        val sent = stripped ?: bytes
+        val described = if (type.startsWith("image")) withContext(Dispatchers.Default) { transcoder.describe(sent, type) } else null
+        return Prepared(sent, type, described?.let { DimensionTag(it.width, it.height) }, described?.blurhash, described?.thumbhash)
+    }
+
+    /** Whether a file sent as it is may say where it was made. A picture that is re-encoded was dealt with before. */
+    private fun mayHoldMetadata(type: String): Boolean {
+        val lower = type.lowercase()
+        return when {
+            lower.startsWith("video") || lower.startsWith("audio") -> true
+            lower.startsWith("image") -> lower !in WITHOUT_LOCATION && !transcoder.reencodes(lower)
+            else -> false
+        }
     }
 
     override suspend fun upload(
@@ -228,10 +239,16 @@ class StillImageMediaUploader(
         return MediaCompressorResult(written, image.mimeType, image.bytes.size.toLong())
     }
 
+    override fun canStripMetadata(mimeType: String?): Boolean = mimeType.equals(WEBP, ignoreCase = true) || !mayHoldMetadata(mimeType ?: OCTET_STREAM)
+
     override suspend fun stripMetadata(
         uri: MediaUri,
         mimeType: String?,
     ): MediaUri {
+        if (mimeType.equals(WEBP, ignoreCase = true)) {
+            val bytes = fs.read(pathOf(uri)) { readByteArray() }
+            return webpWithoutMetadata(bytes)?.let { writeTemp(it, WEBP) } ?: uri
+        }
         if (!transcoder.reencodes(mimeType)) return uri
         val image =
             withContext(Dispatchers.Default) {
@@ -328,6 +345,8 @@ class StillImageMediaUploader(
 
     companion object {
         private const val TAG = "StillImageMediaUploader"
+        private const val WEBP = "image/webp"
+        private val WITHOUT_LOCATION = setOf("image/gif", "image/svg+xml")
         private const val OCTET_STREAM = "application/octet-stream"
 
         // The slider's "uncompressed" still has to be re-encoded to drop metadata.

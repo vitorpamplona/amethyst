@@ -11566,6 +11566,9 @@
     <string name="hide_sensitive_content">Verbergen</string>
     <string name="login_with_browser_extension">Inloggen met browserextensie</string>
     <string name="login_browser_extension_failed">De browserextensie heeft je account niet gedeeld: %1$s</string>
+    <string name="browser_extension_other_account">Verkeerd account in je extensie</string>
+    <string name="browser_extension_other_account_description">Zet je browserextensie terug op dit account en probeer het opnieuw.</string>
+    <string name="browser_extension_no_private_zaps">Je browserextensie kan geen privézaps maken. Kies een ander zaptype.</string>
     <string name="web_start_other_tab">Amethyst is al geopend in een ander tabblad. Sluit dat tabblad om dit te gebruiken.</string>
     <string name="web_start_no_storage">Deze browser laat Amethyst geen gegevens opslaan. Verlaat privénavigatie of open deze site via https.</string>
     <string name="web_start_storage_failed">Amethyst kon niet lezen wat het in deze browser heeft opgeslagen.</string>

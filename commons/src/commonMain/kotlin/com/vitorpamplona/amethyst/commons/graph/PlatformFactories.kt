@@ -117,7 +117,7 @@ interface PlatformFactories {
     // ---------------------------------------------------------------- the cache's shell
 
     /** Where NIP-95 blobs spill from memory. Read on the first NIP-95 event. */
-    fun nip95Directory(): Path
+    fun nip95Directory(): Path?
 
     /** The resource-usage ledger's counter; [UsageCounter.None] where nothing reads it. */
     val usageCounter: UsageCounter

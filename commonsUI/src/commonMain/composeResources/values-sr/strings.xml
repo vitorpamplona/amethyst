@@ -4426,6 +4426,9 @@
     <string name="hide_sensitive_content">Сакриј</string>
     <string name="login_with_browser_extension">Пријавите се проширењем прегледача</string>
     <string name="login_browser_extension_failed">Проширење прегледача није поделило ваш налог: %1$s</string>
+    <string name="browser_extension_other_account">Погрешан налог у проширењу</string>
+    <string name="browser_extension_other_account_description">Вратите проширење прегледача на овај налог и покушајте поново.</string>
+    <string name="browser_extension_no_private_zaps">Проширење прегледача не може да прави приватне запове. Изаберите другу врсту запа.</string>
     <string name="web_start_other_tab">Amethyst је већ отворен у другој картици. Затворите ту картицу да бисте користили ову.</string>
     <string name="web_start_no_storage">Овај прегледач не дозвољава Amethyst-у да чува податке. Изађите из приватног прегледања или отворите овај сајт преко https.</string>
     <string name="web_start_storage_failed">Amethyst није могао да прочита оно што је сачувао у овом прегледачу.</string>

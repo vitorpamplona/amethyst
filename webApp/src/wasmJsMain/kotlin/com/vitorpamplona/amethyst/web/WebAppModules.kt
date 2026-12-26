@@ -143,6 +143,8 @@ import okio.Path
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 /** The settings the first frame needs. A page can't block on a read, so they are loaded before [WebAppModules] exists. */
 class WebStartupSettings(
@@ -302,7 +304,8 @@ class WebAppModules private constructor(
             override val nip11Cache get() = this@WebAppModules.nip11Cache
             override val nip05Client get() = this@WebAppModules.nip05Client
 
-            override fun nip95Directory() = PersistentFiles.cacheDirectory / "nip95"
+            // The page's files are in memory too: the bytes stay in their event, which can be dropped.
+            override fun nip95Directory() = null
 
             override val usageCounter = UsageCounter.None
             override val lnurlTransport get() = this@WebAppModules.lnurlTransport
@@ -455,6 +458,7 @@ class WebAppModules private constructor(
         override fun cashuCountersFor(npub: String) = this@WebAppModules.cashuCountersFor(npub)
 
         override suspend fun onAccountRemoved(pubkey: HexKey) {
+            powPublishQueue.cancelForOwner(pubkey)
             FileCopyCheckpoints.ofAccount(filesPath, pubkey).clear()
         }
     }
@@ -474,8 +478,9 @@ class WebAppModules private constructor(
             .onEach { shown ->
                 if (!shown) {
                     accountsCache.flushMarmotReceivedState()
+                    flushSettings()
                     storeFiles()
-                    trim(underPressure = false)
+                    trim(underPressure = !canReadMemoryUse && isFullTrimDue())
                 }
             }.launchIn(applicationIOScope)
 
@@ -487,6 +492,29 @@ class WebAppModules private constructor(
                 trim(underPressure = true)
                 delay(MIN_RECLAIM_INTERVAL)
             }
+        }
+    }
+
+    /** Firefox and Safari don't say how much memory the page uses, so the check below never sees it run low there. */
+    private val canReadMemoryUse = memoryLimitUsage() >= 0
+    private var lastFullTrim: TimeMark? = null
+
+    private fun isFullTrimDue(): Boolean {
+        if (lastFullTrim?.let { it.elapsedNow() < BLIND_RECLAIM_INTERVAL } == true) return false
+        lastFullTrim = TimeSource.Monotonic.markNow()
+        return true
+    }
+
+    /** What changed in the last second is still waiting to be written together with what follows it. */
+    private suspend fun flushSettings() {
+        try {
+            UiSettingsStore(sharedSettingsStore).save(uiPrefs.toSettings())
+            accountsCache.accounts.value.values
+                .forEach { sessionStore.saveAccountSettings(it.settings) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not save the settings", e)
         }
     }
 
@@ -513,6 +541,7 @@ class WebAppModules private constructor(
         private const val MEMORY_HIGH_WATER = 0.70
         private val MEMORY_CHECK_INTERVAL = 30.seconds
         private val MIN_RECLAIM_INTERVAL = 2.minutes
+        private val BLIND_RECLAIM_INTERVAL = 10.minutes
 
         /** How a NIP-46 bunker shows this app when it asks the user to approve it. */
         private val REMOTE_SIGNER_METADATA = BunkerClientMetadata(name = "Amethyst Web", url = "https://amethyst.social", image = "https://raw.githubusercontent.com/vitorpamplona/amethyst/refs/heads/main/icon.png")

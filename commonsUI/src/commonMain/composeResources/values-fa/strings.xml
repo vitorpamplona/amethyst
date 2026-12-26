@@ -4378,6 +4378,9 @@
     <string name="hide_sensitive_content">پنهان کردن</string>
     <string name="login_with_browser_extension">ورود با افزونه مرورگر</string>
     <string name="login_browser_extension_failed">افزونه مرورگر حساب شما را به اشتراک نگذاشت: %1$s</string>
+    <string name="browser_extension_other_account">حساب اشتباه در افزونه</string>
+    <string name="browser_extension_other_account_description">افزونه مرورگر را به این حساب برگردانید و دوباره تلاش کنید.</string>
+    <string name="browser_extension_no_private_zaps">افزونه مرورگر شما نمی‌تواند زپ خصوصی بسازد. نوع زپ دیگری انتخاب کنید.</string>
     <string name="web_start_other_tab">Amethyst در زبانه دیگری باز است. برای استفاده از این زبانه، آن را ببندید.</string>
     <string name="web_start_no_storage">این مرورگر به Amethyst اجازه ذخیره داده نمی‌دهد. از مرور خصوصی خارج شوید یا این سایت را با https باز کنید.</string>
     <string name="web_start_storage_failed">Amethyst نتوانست آنچه را در این مرورگر ذخیره کرده بود بخواند.</string>

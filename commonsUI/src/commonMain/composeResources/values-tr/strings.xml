@@ -4378,6 +4378,9 @@
     <string name="hide_sensitive_content">Gizle</string>
     <string name="login_with_browser_extension">Tarayıcı uzantısıyla giriş yap</string>
     <string name="login_browser_extension_failed">Tarayıcı uzantısı hesabınızı paylaşmadı: %1$s</string>
+    <string name="browser_extension_other_account">Uzantınızda yanlış hesap var</string>
+    <string name="browser_extension_other_account_description">Tarayıcı uzantınızı bu hesaba geri alıp tekrar deneyin.</string>
+    <string name="browser_extension_no_private_zaps">Tarayıcı uzantınız özel zap gönderemez. Başka bir zap türü seçin.</string>
     <string name="web_start_other_tab">Amethyst zaten başka bir sekmede açık. Bunu kullanmak için o sekmeyi kapatın.</string>
     <string name="web_start_no_storage">Bu tarayıcı Amethyst'in veri saklamasına izin vermiyor. Gizli gezinmeden çıkın veya bu siteyi https ile açın.</string>
     <string name="web_start_storage_failed">Amethyst bu tarayıcıda sakladığı verileri okuyamadı.</string>

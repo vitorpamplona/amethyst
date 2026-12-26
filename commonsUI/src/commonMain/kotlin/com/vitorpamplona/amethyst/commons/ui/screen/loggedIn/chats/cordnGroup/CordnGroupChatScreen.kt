@@ -99,6 +99,8 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_voice_stop
 import com.vitorpamplona.amethyst.commons.richtext.EncryptedMediaUrlImage
 import com.vitorpamplona.amethyst.commons.richtext.EncryptedMediaUrlVideo
 import com.vitorpamplona.amethyst.commons.service.AppServices
+import com.vitorpamplona.amethyst.commons.service.upload.SuspendableConfirmation
+import com.vitorpamplona.amethyst.commons.service.upload.ui.StrippingFailureDialog
 import com.vitorpamplona.amethyst.commons.service.uploads.MediaUploader
 import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.service.uploads.UploadError
@@ -246,6 +248,7 @@ private fun CordnGroupChat(
         }
     }
     var attachError by remember { mutableStateOf<String?>(null) }
+    val strippingFailure = remember { SuspendableConfirmation() }
 
     // Why sending says anything at all when it fails: `manager()` is null-safe
     // all the way down, so a room whose coordinator has no open session
@@ -606,6 +609,8 @@ private fun CordnGroupChat(
                 )
             }
 
+            StrippingFailureDialog(strippingFailure)
+
             // The app's upload dialog, as Marmot, Concord, the DMs, minichat and Nests
             // all use it. cordn keeps its own uploader behind it — encrypted blobs to
             // Blossom, not a nostr media post — which is exactly how Marmot uses it too.
@@ -618,7 +623,7 @@ private fun CordnGroupChat(
                             attaching = true
                             attachError = null
                             try {
-                                sendAttachment(uploader, services, accountViewModel, room, uploadState)
+                                if (!sendAttachment(uploader, services, accountViewModel, room, uploadState, strippingFailure::awaitConfirmation)) return@launch
                                 // Only on success: a failed upload leaves the dialog up
                                 // with what you picked still in it, so retrying is one
                                 // tap rather than the picker again.
@@ -1099,6 +1104,8 @@ private class CordnAttachmentException(
  * per-file key, which the orchestrator neither produces nor surfaces. So the dialog's
  * two byte-level choices are applied here by hand, against the same helpers the
  * orchestrator uses, and the encryption and upload stay in [CordnMediaService].
+ *
+ * False when the person chose not to send a file whose metadata can't be removed here.
  */
 private suspend fun sendAttachment(
     uploader: MediaUploader,
@@ -1106,7 +1113,8 @@ private suspend fun sendAttachment(
     accountViewModel: AccountViewModel,
     room: CordnGroupChatroom,
     state: ChatFileUploadState,
-) {
+    onStrippingFailed: suspend () -> Boolean,
+): Boolean {
     // Every step here used to `?: return`, which reads as "nothing to do" and
     // behaves as "the attach button does nothing at all": the picker closed,
     // the spinner ended, and no message and no error appeared. Each one is now
@@ -1122,7 +1130,7 @@ private suspend fun sendAttachment(
     // orchestrator rather than a null one. canPost() now refuses that, but indexing it
     // blindly here crashed, so it is checked where the index happens too.
     val orchestrator = state.multiOrchestrator
-    if (orchestrator == null || orchestrator.size() == 0) return
+    if (orchestrator == null || orchestrator.size() == 0) return true
 
     val item = orchestrator.get(0)
 
@@ -1135,6 +1143,7 @@ private suspend fun sendAttachment(
         // The Studio's edits first (crop, trim, an edited GIF): what is compressed, stripped and
         // sent below is the edited copy, which withEdits deletes once the send returns.
         var editFailed: UploadError? = null
+        var declined = false
         item.withEdits(uploader, onFailed = { editFailed = it }) { uri, editedType ->
             val declaredMime = editedType ?: uploader.mimeType(uri) ?: CordnBlobUpload.OPAQUE
 
@@ -1155,8 +1164,14 @@ private suspend fun sendAttachment(
                 }
             val mime = compressed.contentType ?: declaredMime
 
-            // The file's strip-metadata switch. A file type the stripper does not handle comes back
-            // untouched and says so, which is not a failure — there was nothing to strip.
+            // As the orchestrator does for the other chats.
+            if (item.options.stripMetadata && !uploader.canStripMetadata(mime) && !onStrippingFailed()) {
+                declined = true
+                if (compressed.uri != uri) uploader.discardTempFile(compressed.uri)
+                return@withEdits
+            }
+
+            // The file's strip-metadata switch.
             val finalUri =
                 if (item.options.stripMetadata) {
                     uploader.stripMetadata(compressed.uri, mime)
@@ -1204,6 +1219,7 @@ private suspend fun sendAttachment(
             }
         }
         editFailed?.let { throw CordnAttachmentException(loadStringRes(UploadingState.Error(it, emptyArray()).errorResource)) }
+        return !declined
     } finally {
         // Always, not just on success: a failure leaves the dialog up to retry from,
         // and a tracker stuck "uploading" would keep its Send button dead forever.

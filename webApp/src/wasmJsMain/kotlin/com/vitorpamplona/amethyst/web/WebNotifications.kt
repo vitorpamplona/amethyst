@@ -71,7 +71,7 @@ class WebNotifications(
     /** Clicks on the notifications, for the logged-in shell to open. */
     val clicks = NotificationClickRouter()
 
-    val dispatcher = BrowserNotificationDispatcher(clicks::onClick)
+    val dispatcher = BrowserNotificationDispatcher(clicks::onClick, onUnanswered = { settings.setEnabled(false) })
 
     private val notifier =
         AccountNotifier(
@@ -83,6 +83,7 @@ class WebNotifications(
 
     fun start() {
         if (!canNotify()) return
+        dispatcher.listen()
         val isLookedAt =
             merge(visibilityChanges(), focusChanges())
                 .map { isPageFocused() }
@@ -112,6 +113,8 @@ class WebNotifications(
 /** The browser's Notification API, through a service worker where there is one: a phone's browser takes no other way. */
 class BrowserNotificationDispatcher(
     private val onClick: (NotificationClick) -> Unit,
+    /** The user closed the browser's prompt without an answer: nothing can be shown. */
+    private val onUnanswered: () -> Unit,
 ) : NotificationDispatcher {
     private val permissionState = MutableStateFlow(currentPermission())
     override val permission: StateFlow<PermissionState> = permissionState.asStateFlow()
@@ -121,35 +124,38 @@ class BrowserNotificationDispatcher(
     /** What each notification was about, by the id it carries: the newest [MAX_POSTED]. */
     private val posted = LinkedHashMap<String, NotificationClick>()
     private var lastId = 0
-    private var isListening = false
 
     override suspend fun requestPermission(): PermissionState {
         if (canNotify()) {
             suspendCancellableCoroutine { continuation -> askToNotify { if (continuation.isActive) continuation.resume(Unit) } }
         }
-        return refreshPermission()
+        return refreshPermission().also { if (it == PermissionState.NotRequested) onUnanswered() }
     }
 
     override suspend fun refreshPermission(): PermissionState = currentPermission().also { permissionState.value = it }
 
+    /** Clicks that come through the service worker, on notifications from before a reload too. */
+    fun listen() = listenForClicks(::clicked)
+
     override suspend fun send(spec: NotificationSpec): SendResult {
-        if (!isListening) {
-            isListening = true
-            listenForClicks(::clicked)
-        }
         // The page's start time keeps these ids apart from a former visit's, whose notifications may still show.
         val id = "${pageStart()}-${++lastId}"
         posted[id] = NotificationClick.of(spec)
         if (posted.size > MAX_POSTED) posted.remove(posted.keys.first())
-        val address = (spec.target as? NotificationTarget.Note)?.let { RouteUrlCodec.encode(Route.Note(it.id)) }?.let { "#/$it" } ?: ""
+        val note = (spec.target as? NotificationTarget.Note)?.id.orEmpty()
+        val address = RouteUrlCodec.encode(Route.Note(note))?.let { "#/$it" } ?: ""
         val error =
             suspendCancellableCoroutine { continuation ->
-                showNotification(spec.title, spec.body, spec.threadId ?: id, id, address, ::clicked) { if (continuation.isActive) continuation.resume(it) }
+                showNotification(spec.title, spec.body, spec.threadId ?: id, id, address, note, spec.account.orEmpty(), ::clicked) { if (continuation.isActive) continuation.resume(it) }
             }
         return if (error == null) SendResult.Delivered else SendResult.Failed(IllegalStateException(error))
     }
 
-    private fun clicked(id: String) = onClick(posted.remove(id) ?: NotificationClick(target = null, account = null))
+    private fun clicked(
+        id: String,
+        note: String,
+        account: String,
+    ) = onClick(posted.remove(id) ?: NotificationClick(note.ifEmpty { null }?.let(NotificationTarget::Note), account.ifEmpty { null }))
 
     override fun release() {}
 
@@ -174,12 +180,12 @@ private fun askToNotify(onAnswer: () -> Unit): Unit = js("{ globalThis.Notificat
 
 private fun pageStart(): String = js("String(Math.round(globalThis.performance.timeOrigin))")
 
-private fun listenForClicks(onClick: (String) -> Unit): Unit =
+private fun listenForClicks(onClick: (id: String, note: String, account: String) -> Unit): Unit =
     js(
         """{
             const workers = globalThis.navigator.serviceWorker
             if (workers) workers.addEventListener('message', event => {
-                if (event.data && event.data.amethystNotification) onClick(event.data.amethystNotification)
+                if (event.data && event.data.amethystNotification) onClick(event.data.amethystNotification, event.data.note || '', event.data.account || '')
             })
         }""",
     )
@@ -191,18 +197,20 @@ private fun showNotification(
     tag: String,
     id: String,
     address: String,
-    onClick: (String) -> Unit,
+    note: String,
+    account: String,
+    onClick: (id: String, note: String, account: String) -> Unit,
     onDone: (String?) -> Unit,
 ): Unit =
     js(
         """{
-            const options = { body: body, tag: tag, icon: 'icon.svg', data: { id: id, address: address } }
+            const options = { body: body, tag: tag, icon: 'icon.svg', data: { id: id, address: address, note: note, account: account } }
             const showFromPage = () => {
                 const notification = new Notification(title, options)
                 notification.onclick = () => {
                     globalThis.focus()
                     notification.close()
-                    onClick(id)
+                    onClick(id, note, account)
                 }
             }
             const workers = globalThis.navigator.serviceWorker

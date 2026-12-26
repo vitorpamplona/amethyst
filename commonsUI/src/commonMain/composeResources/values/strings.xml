@@ -5752,6 +5752,9 @@
     <string name="login_nostrconnect_not_supported">That's an app asking to connect to your signer, not a way to sign in. Sign in first, then open it from the NIP-46 signer screen.</string>
     <string name="login_with_browser_extension">Login with browser extension</string>
     <string name="login_browser_extension_failed">The browser extension did not share your account: %1$s</string>
+    <string name="browser_extension_other_account">Wrong account in your extension</string>
+    <string name="browser_extension_other_account_description">Switch your browser extension back to this account and try again.</string>
+    <string name="browser_extension_no_private_zaps">Your browser extension can't make private zaps. Choose another zap type.</string>
     <string name="web_start_other_tab">Amethyst is already open in another tab. Close that tab to use this one.</string>
     <string name="web_start_no_storage">This browser does not let Amethyst store data. Leave private browsing, or open this site over https.</string>
     <string name="web_start_storage_failed">Amethyst could not read what it stored in this browser.</string>

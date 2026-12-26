@@ -13733,6 +13733,9 @@
     <string name="hide_sensitive_content">Skrýt</string>
     <string name="login_with_browser_extension">Přihlásit se rozšířením prohlížeče</string>
     <string name="login_browser_extension_failed">Rozšíření prohlížeče nesdílelo váš účet: %1$s</string>
+    <string name="browser_extension_other_account">Nesprávný účet v rozšíření</string>
+    <string name="browser_extension_other_account_description">Přepněte rozšíření prohlížeče zpět na tento účet a zkuste to znovu.</string>
+    <string name="browser_extension_no_private_zaps">Rozšíření prohlížeče neumí soukromé zapy. Zvolte jiný typ zapu.</string>
     <string name="web_start_other_tab">Amethyst je již otevřen na jiné kartě. Chcete-li používat tuto, zavřete ji.</string>
     <string name="web_start_no_storage">Tento prohlížeč nedovoluje Amethystu ukládat data. Opusťte anonymní prohlížení nebo otevřete tento web přes https.</string>
     <string name="web_start_storage_failed">Amethyst nemohl přečíst, co si v tomto prohlížeči uložil.</string>

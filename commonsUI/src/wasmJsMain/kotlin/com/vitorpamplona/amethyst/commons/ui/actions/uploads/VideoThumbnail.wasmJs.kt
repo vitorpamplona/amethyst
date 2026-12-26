@@ -39,6 +39,7 @@ import okio.Path.Companion.toPath
 import org.jetbrains.skia.Image
 import kotlin.coroutines.resume
 import kotlin.js.ExperimentalWasmJsInterop
+import kotlin.js.JsAny
 
 /** The first frame, as the browser's own video element decodes it; null for a format it can't play. */
 @Composable
@@ -49,10 +50,12 @@ actual fun rememberVideoThumbnail(media: SelectedMedia): ImageBitmap? {
 
 private suspend fun firstFrame(media: SelectedMedia): ImageBitmap? =
     try {
-        val video = platformFileSystem.read(media.uri.toString().toPath()) { readByteArray() }
+        val path = media.uri.toString().toPath()
+        // The file the user picked, which the browser reads from the disk: no copy of the video.
+        val video: JsAny = PickedFiles.fileAt(path) ?: platformFileSystem.read(path) { readByteArray() }.toJsBytes()
         val jpeg =
             suspendCancellableCoroutine { continuation ->
-                grabFirstFrame(video.toJsBytes(), media.mimeType.orEmpty()) { if (continuation.isActive) continuation.resume(it) }
+                grabFirstFrame(video, media.mimeType.orEmpty()) { if (continuation.isActive) continuation.resume(it) }
             }
         jpeg?.let { Image.makeFromEncoded(it.toByteArray()).toComposeImageBitmap() }
     } catch (e: CancellationException) {
@@ -64,13 +67,13 @@ private suspend fun firstFrame(media: SelectedMedia): ImageBitmap? =
 
 // `finish` runs once, whichever of the frame, the error and the timeout comes first.
 private fun grabFirstFrame(
-    bytes: JsBytes,
+    source: JsAny,
     mimeType: String,
     onDone: (JsBytes?) -> Unit,
 ): Unit =
     js(
         """{
-            const url = URL.createObjectURL(new Blob([bytes], { type: mimeType }))
+            const url = URL.createObjectURL(new Blob([source], { type: mimeType }))
             const video = document.createElement('video')
             let finished = false
             const finish = result => {

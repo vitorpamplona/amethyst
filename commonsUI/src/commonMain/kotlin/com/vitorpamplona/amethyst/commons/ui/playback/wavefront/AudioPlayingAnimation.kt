@@ -67,7 +67,11 @@ fun AudioPlayingAnimation(
 
     if (waveform != null) {
         // NIP-A0 voice notes etc. that ship a precomputed waveform keep their seek bar.
-        Waveform(waveform, controllerState, drawModifier)
+        if (hasBlurhash) {
+            Waveform(waveform, controllerState, drawModifier, Color.White)
+        } else {
+            Waveform(waveform, controllerState, drawModifier)
+        }
         return
     }
 

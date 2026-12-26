@@ -83,7 +83,12 @@ fun RecordAudioBox(
     fun startRecording() {
         if (!isRecording) {
             elapsedSeconds = 0
-            isRecording = recorder.start(scope)
+            isRecording =
+                recorder.start(scope) {
+                    isRecording = false
+                    recorder.stop()
+                    notice.show(recordDescription)
+                }
             if (!isRecording) notice.show(recordDescription)
         }
     }

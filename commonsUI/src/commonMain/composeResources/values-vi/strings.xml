@@ -4196,6 +4196,9 @@
     <string name="hide_sensitive_content">Ẩn</string>
     <string name="login_with_browser_extension">Đăng nhập bằng tiện ích trình duyệt</string>
     <string name="login_browser_extension_failed">Tiện ích trình duyệt không chia sẻ tài khoản của bạn: %1$s</string>
+    <string name="browser_extension_other_account">Sai tài khoản trong tiện ích</string>
+    <string name="browser_extension_other_account_description">Chuyển tiện ích trình duyệt về lại tài khoản này rồi thử lại.</string>
+    <string name="browser_extension_no_private_zaps">Tiện ích trình duyệt của bạn không thể tạo zap riêng tư. Hãy chọn loại zap khác.</string>
     <string name="web_start_other_tab">Amethyst đang mở trong một thẻ khác. Hãy đóng thẻ đó để dùng thẻ này.</string>
     <string name="web_start_no_storage">Trình duyệt này không cho phép Amethyst lưu dữ liệu. Hãy thoát chế độ duyệt web riêng tư hoặc mở trang này qua https.</string>
     <string name="web_start_storage_failed">Amethyst không thể đọc dữ liệu đã lưu trong trình duyệt này.</string>

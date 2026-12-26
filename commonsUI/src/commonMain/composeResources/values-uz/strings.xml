@@ -4291,6 +4291,9 @@
     <string name="hide_sensitive_content">Yashirish</string>
     <string name="login_with_browser_extension">Brauzer kengaytmasi bilan kirish</string>
     <string name="login_browser_extension_failed">Brauzer kengaytmasi hisobingizni ulashmadi: %1$s</string>
+    <string name="browser_extension_other_account">Kengaytmada boshqa hisob</string>
+    <string name="browser_extension_other_account_description">Brauzer kengaytmasini shu hisobga qaytaring va qayta urinib koʻring.</string>
+    <string name="browser_extension_no_private_zaps">Brauzer kengaytmangiz maxfiy zap yubora olmaydi. Boshqa zap turini tanlang.</string>
     <string name="web_start_other_tab">Amethyst boshqa varaqda allaqachon ochiq. Bu varaqdan foydalanish uchun o‘sha varaqni yoping.</string>
     <string name="web_start_no_storage">Bu brauzer Amethystga maʼlumot saqlashga ruxsat bermaydi. Maxfiy rejimdan chiqing yoki bu saytni https orqali oching.</string>
     <string name="web_start_storage_failed">Amethyst bu brauzerda saqlagan maʼlumotlarini o‘qiy olmadi.</string>

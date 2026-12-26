@@ -20,8 +20,12 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.actions.uploads
 
+import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.emoji_import_too_large
 import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.service.uploads.mediaUriOfFile
+import com.vitorpamplona.amethyst.commons.ui.components.showNotice
+import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.commons.ui.platform.BrowserFile
 import com.vitorpamplona.amethyst.commons.ui.platform.pickBrowserFiles
 import com.vitorpamplona.amethyst.commons.ui.platform.readBytes
@@ -30,6 +34,9 @@ import com.vitorpamplona.amethyst.commons.util.platformTempDirectory
 import com.vitorpamplona.quartz.utils.Log
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
+
+/** A browser refuses an array of 1 GB, and the upload needs room for a second copy. */
+private const val MAX_PICKED_BYTES = 1_000_000_000.0
 
 /**
  * Shows the browser's file dialog for [mimeTypes] and reports each picked file, copied into the
@@ -43,6 +50,11 @@ internal suspend fun pickMedia(
 
 @OptIn(ExperimentalUuidApi::class)
 private suspend fun BrowserFile.copyToTemp(): SelectedMedia? {
+    if (size > MAX_PICKED_BYTES) {
+        Log.w("BrowserMediaPicker") { "A picked file of ${size.toLong()} bytes is more than a page can hold" }
+        showNotice(loadStringRes(Res.string.emoji_import_too_large))
+        return null
+    }
     val bytes = readBytes()
     if (bytes == null) {
         Log.w("BrowserMediaPicker") { "The browser could not read a picked file" }
@@ -53,5 +65,7 @@ private suspend fun BrowserFile.copyToTemp(): SelectedMedia? {
     platformFileSystem.createDirectories(folder)
     val path = folder / "${Uuid.random()}.$extension"
     platformFileSystem.write(path) { write(bytes) }
-    return SelectedMedia(mediaUriOfFile(path), type.ifBlank { null })
+    val uri = mediaUriOfFile(path)
+    PickedFiles.keepWhileUsed(uri, path, this)
+    return SelectedMedia(uri, type.ifBlank { null })
 }

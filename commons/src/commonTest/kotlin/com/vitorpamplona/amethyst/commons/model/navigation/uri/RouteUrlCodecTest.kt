@@ -49,6 +49,9 @@ class RouteUrlCodecTest {
     @Test
     fun aNoteOpensThroughTheRedirectThatKnowsItsKind() {
         assertEquals(Route.EventRedirect(key), roundTrip(Route.Note(key)))
+        assertEquals(Route.EventRedirect(key), roundTrip(Route.EventRedirect(key)))
+        assertEquals(Route.EventRedirect("30023:$key:my/post"), roundTrip(Route.EventRedirect("30023:$key:my/post")))
+        assertNull(RouteUrlCodec.encode(Route.EventRedirect(key, isPrivate = true)))
         assertEquals(Route.EventRedirect(key), RouteUrlCodec.decode("#/" + NEvent.create(key, null, 1, null)))
     }
 

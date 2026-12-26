@@ -11125,6 +11125,9 @@
     <string name="hide_sensitive_content">隐藏</string>
     <string name="login_with_browser_extension">使用浏览器扩展登录</string>
     <string name="login_browser_extension_failed">浏览器扩展未共享你的账户：%1$s</string>
+    <string name="browser_extension_other_account">扩展中的账户不正确</string>
+    <string name="browser_extension_other_account_description">请将浏览器扩展切换回此账户，然后重试。</string>
+    <string name="browser_extension_no_private_zaps">你的浏览器扩展无法创建私密 zap。请选择其他 zap 类型。</string>
     <string name="web_start_other_tab">Amethyst 已在另一个标签页中打开。请关闭那个标签页以使用此页。</string>
     <string name="web_start_no_storage">此浏览器不允许 Amethyst 存储数据。请退出无痕浏览，或通过 https 打开此网站。</string>
     <string name="web_start_storage_failed">Amethyst 无法读取它在此浏览器中存储的数据。</string>

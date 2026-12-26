@@ -66,6 +66,7 @@ import com.vitorpamplona.amethyst.commons.util.BrowserStorageUnavailableExceptio
 import com.vitorpamplona.amethyst.commons.util.PersistentFiles
 import com.vitorpamplona.amethyst.commons.util.TabLock
 import com.vitorpamplona.amethyst.commons.util.TabOwnership
+import com.vitorpamplona.amethyst.commons.util.platformSignerNotice
 import com.vitorpamplona.amethyst.web.playback.WebPlaybackPlatform
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.LogLevel
@@ -112,6 +113,7 @@ private suspend fun start() {
     WebSecretKey.open()
     PersistentFiles.open()
     warnBeforeUnloadWhile { PersistentFiles.hasUnsavedChanges }
+    platformSignerNotice = WebExtensionSigner::noticeFor
     val modules = WebAppModules.load()
     askForPersistentStorage()
     show(modules)

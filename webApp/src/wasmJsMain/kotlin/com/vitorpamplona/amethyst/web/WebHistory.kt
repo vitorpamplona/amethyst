@@ -33,18 +33,23 @@ import com.vitorpamplona.amethyst.commons.model.navigation.uri.BrowserHistoryMir
 import com.vitorpamplona.amethyst.commons.model.navigation.uri.RouteUrlCodec
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.Nav
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.js
 
 /**
  * Ties the browser's back and forward buttons and its address bar to [nav]. The page opens on the
- * screen its address names.
+ * screen its address names, once: not again for each account logged into, and not when the login
+ * already opened a screen of its own.
  */
 @Composable
 internal fun BrowserHistoryEffect(nav: Nav) {
     val dispatcher = LocalNavigationEventDispatcherOwner.current?.navigationEventDispatcher
     val back = remember(dispatcher) { DirectNavigationEventInput().also { dispatcher?.addInput(it) } }
+
+    val start = remember(nav) { nav.currentRoute }
 
     LaunchedEffect(nav, back) {
         val mirror =
@@ -59,11 +64,12 @@ internal fun BrowserHistoryEffect(nav: Nav) {
                 onRestart = { address -> RouteUrlCodec.decode(address)?.let(nav::newStack) },
             )
         // Read before the first sync names the address after the screen the app starts on.
-        val opened = pageAddress()
+        val opened = if (addressWasOpened || nav.currentRoute != start) "" else pageAddress()
+        addressWasOpened = true
         RouteUrlCodec.decode(opened)?.takeIf { opened.isNotEmpty() && it != nav.currentRoute }?.let { nav.newStack(it) }
         launch {
-            historyMoves().collect {
-                mirror.popped(historyIndex().takeIf { it >= 0 }, pageAddress())
+            // The wait is cut short by the next move, never the other way round: quick presses must all count.
+            historyMoves().onEach { mirror.popped(PageHistory.shown, pageAddress()) }.collectLatest {
                 delay(SETTLE_MS)
                 mirror.settle()
             }
@@ -74,10 +80,14 @@ internal fun BrowserHistoryEffect(nav: Nav) {
     }
 }
 
+private var addressWasOpened = false
+
 /** How long the app gets to follow the browser before the browser is put back in step. */
 private const val SETTLE_MS = 400L
 
 private object PageHistory : BrowserHistory {
+    override val shown: Int? get() = historyIndex().takeIf { it >= 0 }
+
     override fun push(
         index: Int,
         address: String,

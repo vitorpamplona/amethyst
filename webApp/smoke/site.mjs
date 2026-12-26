@@ -10,7 +10,7 @@ const TYPES = {
 }
 
 // Compressed, as a host does: the browser's cache refuses a file as big as the app is without it.
-const COMPRESSED = ['.css', '.html', '.js', '.mjs', '.wasm']
+const COMPRESSED = ['.css', '.cvr', '.html', '.js', '.mjs', '.wasm']
 
 export function serve(folder) {
     const bodies = new Map()

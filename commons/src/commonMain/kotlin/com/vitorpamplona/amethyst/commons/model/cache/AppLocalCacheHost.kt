@@ -43,7 +43,7 @@ class AppLocalCacheHost(
     private val scopeOf: () -> CoroutineScope,
     override val isDebug: Boolean,
     /** Where NIP-95 blobs are spilled, so their bytes can leave memory. Created on the first write. */
-    nip95Directory: () -> Path,
+    nip95Directory: () -> Path?,
     private val relayStatsOf: () -> RelayStats,
     /** The relays' NIP-11 documents, fetched over each relay's own route (direct or Tor). */
     private val nip11Of: () -> Nip11CachedRetriever,
@@ -53,7 +53,7 @@ class AppLocalCacheHost(
 
     // by lazy, not a getter: the directory function may itself be lazy, and this is read on every
     // NIP-95 event.
-    override val nip95Blobs: Nip95BlobStore by lazy { FileSystemNip95BlobStore(nip95Directory()) }
+    override val nip95Blobs: Nip95BlobStore? by lazy { nip95Directory()?.let { FileSystemNip95BlobStore(it) } }
 
     override val relayStats: RelayStats get() = relayStatsOf()
 

@@ -11572,6 +11572,9 @@
     <string name="hide_sensitive_content">Masquer</string>
     <string name="login_with_browser_extension">Se connecter avec une extension de navigateur</string>
     <string name="login_browser_extension_failed">L'extension du navigateur n'a pas partagé votre compte : %1$s</string>
+    <string name="browser_extension_other_account">Mauvais compte dans votre extension</string>
+    <string name="browser_extension_other_account_description">Remettez l'extension du navigateur sur ce compte et réessayez.</string>
+    <string name="browser_extension_no_private_zaps">L'extension du navigateur ne peut pas faire de zaps privés. Choisissez un autre type de zap.</string>
     <string name="web_start_other_tab">Amethyst est déjà ouvert dans un autre onglet. Fermez cet onglet pour utiliser celui-ci.</string>
     <string name="web_start_no_storage">Ce navigateur ne permet pas à Amethyst d'enregistrer des données. Quittez la navigation privée ou ouvrez ce site en https.</string>
     <string name="web_start_storage_failed">Amethyst n'a pas pu lire ce qu'il avait enregistré dans ce navigateur.</string>

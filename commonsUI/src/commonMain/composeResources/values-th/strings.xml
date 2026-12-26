@@ -4227,6 +4227,9 @@
     <string name="hide_sensitive_content">ซ่อน</string>
     <string name="login_with_browser_extension">เข้าสู่ระบบด้วยส่วนขยายเบราว์เซอร์</string>
     <string name="login_browser_extension_failed">ส่วนขยายเบราว์เซอร์ไม่ได้แชร์บัญชีของคุณ: %1$s</string>
+    <string name="browser_extension_other_account">บัญชีในส่วนขยายไม่ถูกต้อง</string>
+    <string name="browser_extension_other_account_description">สลับส่วนขยายเบราว์เซอร์กลับมาที่บัญชีนี้แล้วลองอีกครั้ง</string>
+    <string name="browser_extension_no_private_zaps">ส่วนขยายเบราว์เซอร์ของคุณสร้าง zap ส่วนตัวไม่ได้ เลือก zap ประเภทอื่น</string>
     <string name="web_start_other_tab">Amethyst เปิดอยู่ในแท็บอื่นแล้ว ปิดแท็บนั้นเพื่อใช้แท็บนี้</string>
     <string name="web_start_no_storage">เบราว์เซอร์นี้ไม่อนุญาตให้ Amethyst จัดเก็บข้อมูล ออกจากโหมดส่วนตัว หรือเปิดเว็บไซต์นี้ผ่าน https</string>
     <string name="web_start_storage_failed">Amethyst ไม่สามารถอ่านข้อมูลที่จัดเก็บไว้ในเบราว์เซอร์นี้</string>

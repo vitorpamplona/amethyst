@@ -42,13 +42,15 @@ private fun optionsOf(
         time.intlName()?.let { "\"timeStyle\":\"$it\"" },
     ).joinToString(",", "{", "}")
 
+private val formats = HashMap<Pair<DateTimeStyle, DateTimeStyle>, BrowserDateFormat>()
+
 actual fun formatDateTime(
     epochMillis: Long,
     date: DateTimeStyle,
     time: DateTimeStyle,
 ): String {
     if (date == DateTimeStyle.NONE && time == DateTimeStyle.NONE) return ""
-    return formatWith(dateTimeFormat(browserLocaleTag(), optionsOf(date, time)), epochMillis.toJsEpochMillis())
+    return formats.getOrPut(date to time) { BrowserDateFormat(optionsOf(date, time)) }.format(epochMillis)
 }
 
 actual fun formatDateTimeInZone(

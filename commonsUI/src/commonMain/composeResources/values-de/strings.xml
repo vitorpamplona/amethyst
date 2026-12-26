@@ -12728,6 +12728,9 @@
     <string name="hide_sensitive_content">Ausblenden</string>
     <string name="login_with_browser_extension">Mit Browser-Erweiterung anmelden</string>
     <string name="login_browser_extension_failed">Die Browser-Erweiterung hat dein Konto nicht freigegeben: %1$s</string>
+    <string name="browser_extension_other_account">Falsches Konto in deiner Erweiterung</string>
+    <string name="browser_extension_other_account_description">Stelle deine Browser-Erweiterung wieder auf dieses Konto um und versuche es erneut.</string>
+    <string name="browser_extension_no_private_zaps">Deine Browser-Erweiterung kann keine privaten Zaps erstellen. Wähle eine andere Zap-Art.</string>
     <string name="web_start_other_tab">Amethyst ist bereits in einem anderen Tab geöffnet. Schließe diesen Tab, um diesen hier zu verwenden.</string>
     <string name="web_start_no_storage">Dieser Browser lässt Amethyst keine Daten speichern. Verlasse den privaten Modus oder öffne diese Seite über https.</string>
     <string name="web_start_storage_failed">Amethyst konnte seine in diesem Browser gespeicherten Daten nicht lesen.</string>

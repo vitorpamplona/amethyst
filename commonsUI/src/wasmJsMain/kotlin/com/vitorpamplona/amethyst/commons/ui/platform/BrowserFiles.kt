@@ -36,6 +36,9 @@ internal external interface BrowserFile : JsAny {
 
     /** The MIME type, or empty when the browser can't tell. */
     val type: String
+
+    /** In bytes. */
+    val size: Double
 }
 
 private external interface BrowserFileList : JsAny {
@@ -176,8 +179,11 @@ private fun openFileInput(
             input.multiple = multiple
             if (camera) input.setAttribute('capture', 'environment')
             input.style.display = 'none'
-            input.addEventListener('change', () => { input.remove(); onDone(input.files) })
-            input.addEventListener('cancel', () => { input.remove(); onDone(null) })
+            // The listeners go with the answer: through them the input would hold on to what was picked.
+            const listening = new AbortController()
+            const finish = files => { listening.abort(); input.remove(); onDone(files) }
+            input.addEventListener('change', () => finish(input.files), { signal: listening.signal })
+            input.addEventListener('cancel', () => finish(null), { signal: listening.signal })
             document.body.appendChild(input)
             input.click()
             return input

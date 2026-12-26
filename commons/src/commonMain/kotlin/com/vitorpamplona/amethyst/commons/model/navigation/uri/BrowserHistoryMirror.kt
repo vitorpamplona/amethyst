@@ -22,6 +22,9 @@ package com.vitorpamplona.amethyst.commons.model.navigation.uri
 
 /** The browser's history, as [BrowserHistoryMirror] drives it. Every entry carries its index. */
 interface BrowserHistory {
+    /** The index of the entry on show, null for one that was given none. */
+    val shown: Int?
+
     fun push(
         index: Int,
         address: String,
@@ -59,6 +62,7 @@ class BrowserHistoryMirror(
     private var index = base
     private var addresses: List<String?> = listOf("")
     private var expecting: Int? = null
+    private var hasNamedEntry = false
 
     /** The app's screens, bottom to top: their addresses, null for a screen without one. */
     fun stackChanged(addresses: List<String?>) {
@@ -104,9 +108,14 @@ class BrowserHistoryMirror(
         }
     }
 
-    /** Makes the browser match the app's screens, unless it is still on its way from the last time. */
+    /**
+     * Makes the browser match the app's screens, unless it is still on its way from the last time, or
+     * the user moved it again and [popped] has yet to tell: writing now would rename the entry they
+     * went to.
+     */
     fun settle() {
         if (expecting != null) return
+        if (hasNamedEntry && history.shown != index) return
         val target = base + addresses.lastIndex
         if (target < index) {
             expecting = target
@@ -115,6 +124,7 @@ class BrowserHistoryMirror(
         }
         // The address of the screen the user is leaving may have changed in place, with the tab under it.
         history.replace(index, addressOf(index))
+        hasNamedEntry = true
         while (index < target) {
             index++
             history.push(index, addressOf(index))

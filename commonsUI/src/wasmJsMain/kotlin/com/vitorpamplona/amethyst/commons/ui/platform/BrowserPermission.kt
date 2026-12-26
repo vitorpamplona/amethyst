@@ -81,6 +81,8 @@ private fun rememberBrowserPermission(create: () -> BrowserPermission): BrowserP
     return permission
 }
 
+// A later grant isn't told: the screen would act on a request the user refused long ago (start
+// recording). The next tap asks again, and the browser then answers by itself.
 // A browser that can't be asked about [name] (older Firefox and the microphone) never calls back.
 private fun watchPermission(
     name: String,
@@ -94,7 +96,7 @@ private fun watchPermission(
                 permissions.query({ name: name }).then(status => {
                     if (watcher.stopped) return
                     watcher.status = status
-                    status.onchange = () => onChange(status.state === 'granted')
+                    status.onchange = () => { if (status.state !== 'granted') onChange(false) }
                     if (status.state === 'granted') onChange(true)
                 }, () => {})
             }

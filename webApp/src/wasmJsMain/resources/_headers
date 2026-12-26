@@ -1,16 +1,16 @@
-# Response headers, as Cloudflare Pages and Netlify read them. Another host needs the same set by hand
+# Response headers, as Netlify and Cloudflare Pages read them. Another host needs the same set by hand
 # (webApp/README.md, "Hosting").
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   Content-Security-Policy: frame-ancestors 'none'
   X-Frame-Options: DENY
-  Cache-Control: no-cache
+
+# No Cache-Control above: these hosts then have the browser check each file at each visit, and rules that
+# overlap would send two values.
 
 # Named after their contents, or their version.
 /*.wasm
-  ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
 /fallback-fonts/*
-  ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable

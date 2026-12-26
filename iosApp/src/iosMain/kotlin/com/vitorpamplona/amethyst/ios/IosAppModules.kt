@@ -824,6 +824,7 @@ class IosAppModules(
         override fun cashuCountersFor(npub: String) = this@IosAppModules.cashuCountersFor(npub)
 
         override suspend fun onAccountRemoved(pubkey: HexKey) {
+            powPublishQueue.cancelForOwner(pubkey)
             FileCopyCheckpoints.ofAccount(filesPath, pubkey).clear()
             if (nappletHostLazy.isInitialized()) {
                 nappletHost.removeAccount(pubkey)

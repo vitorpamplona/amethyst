@@ -12689,6 +12689,9 @@
     <string name="hide_sensitive_content">Dölj</string>
     <string name="login_with_browser_extension">Logga in med webbläsartillägg</string>
     <string name="login_browser_extension_failed">Webbläsartillägget delade inte ditt konto: %1$s</string>
+    <string name="browser_extension_other_account">Fel konto i tillägget</string>
+    <string name="browser_extension_other_account_description">Byt tillbaka webbläsartillägget till det här kontot och försök igen.</string>
+    <string name="browser_extension_no_private_zaps">Webbläsartillägget kan inte göra privata zaps. Välj en annan zaptyp.</string>
     <string name="web_start_other_tab">Amethyst är redan öppet i en annan flik. Stäng den fliken för att använda den här.</string>
     <string name="web_start_no_storage">Den här webbläsaren låter inte Amethyst lagra data. Lämna privat surfning eller öppna webbplatsen via https.</string>
     <string name="web_start_storage_failed">Amethyst kunde inte läsa det som lagrats i den här webbläsaren.</string>

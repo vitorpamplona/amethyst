@@ -214,6 +214,9 @@ interface MediaUploader {
         mimeType: String?,
     ): MediaUri = uri
 
+    /** Whether [stripMetadata] deals with files of [mimeType], or they have none to strip. When not, ask before sending one. */
+    fun canStripMetadata(mimeType: String?): Boolean = true
+
     /** The whole file at [uri], or null when it cannot be read. */
     suspend fun readBytes(uri: MediaUri): ByteArray? = null
 

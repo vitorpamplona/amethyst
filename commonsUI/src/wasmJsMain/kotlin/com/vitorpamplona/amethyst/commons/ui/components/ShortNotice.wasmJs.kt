@@ -35,6 +35,9 @@ actual fun rememberShortNotice(): ShortNotice = shortNotice
 @Composable
 actual fun rememberLongNotice(): ShortNotice = longNotice
 
+/** For code outside composition. */
+internal fun showNotice(message: String) = showToast(message, 5000)
+
 // An element over the canvas, like Android's toast: it takes no clicks, and a new one replaces the
 // last. The message is set as text, never as HTML.
 private fun showToast(

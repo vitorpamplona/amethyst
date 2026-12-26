@@ -32,6 +32,7 @@ class BrowserHistoryMirrorTest {
         var at = start
         private var asked: Int? = null
         val address get() = entries[at].second
+        override val shown get() = entries[at].first
 
         override fun push(
             index: Int,
@@ -178,6 +179,22 @@ class BrowserHistoryMirrorTest {
 
         assertEquals(1, app.browser.at)
         assertEquals("p/1", app.browser.address)
+    }
+
+    @Test
+    fun aSecondBackBeforeTheAppFollowedTheFirstIsNotLost() {
+        val app = App()
+        app.show("", "p/1", "e/2", "t/3")
+        app.browser.press(app.mirror, -1)
+        // The browser moves at once and tells later; the app's own answer to the first comes between.
+        app.browser.at--
+        app.sync()
+        app.browser.press(app.mirror, 0)
+        app.sync()
+
+        assertEquals(listOf<String?>("", "p/1"), app.screens)
+        assertEquals(1, app.browser.at)
+        assertEquals(listOf("", "p/1", "e/2", "t/3"), app.browser.entries.map { it.second })
     }
 
     @Test

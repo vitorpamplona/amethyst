@@ -4378,6 +4378,9 @@
     <string name="hide_sensitive_content">மறை</string>
     <string name="login_with_browser_extension">உலாவி நீட்டிப்பு மூலம் உள்நுழைக</string>
     <string name="login_browser_extension_failed">உலாவி நீட்டிப்பு உங்கள் கணக்கைப் பகிரவில்லை: %1$s</string>
+    <string name="browser_extension_other_account">நீட்டிப்பில் தவறான கணக்கு</string>
+    <string name="browser_extension_other_account_description">உலாவி நீட்டிப்பை இந்தக் கணக்கிற்கு மீண்டும் மாற்றி முயற்சிக்கவும்.</string>
+    <string name="browser_extension_no_private_zaps">உங்கள் உலாவி நீட்டிப்பால் தனிப்பட்ட zap செய்ய முடியாது. வேறு zap வகையைத் தேர்ந்தெடுக்கவும்.</string>
     <string name="web_start_other_tab">Amethyst ஏற்கனவே வேறொரு தாவலில் திறந்துள்ளது. இதைப் பயன்படுத்த அந்தத் தாவலை மூடவும்.</string>
     <string name="web_start_no_storage">இந்த உலாவி Amethyst தரவைச் சேமிக்க அனுமதிக்கவில்லை. தனிப்பட்ட உலாவலிலிருந்து வெளியேறவும் அல்லது இந்தத் தளத்தை https வழியாகத் திறக்கவும்.</string>
     <string name="web_start_storage_failed">இந்த உலாவியில் சேமித்ததை Amethyst படிக்க முடியவில்லை.</string>

@@ -36,6 +36,12 @@ interface VoiceRecorder {
      */
     fun start(scope: CoroutineScope): Boolean
 
+    /** As [start]. [onFailed] tells of a microphone that turns out not to open after this returned true (a browser). */
+    fun start(
+        scope: CoroutineScope,
+        onFailed: () -> Unit,
+    ): Boolean = start(scope)
+
     /**
      * Stops and returns the recording, or null when nothing was recording, it failed, or it was
      * under a second. Safe to call when not recording.

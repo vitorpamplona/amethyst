@@ -73,6 +73,9 @@ object PersistentFiles {
     private const val TAG = "PersistentFiles"
     private const val DATABASE = "amethyst-files"
     private const val STORE = "files"
+
+    /** The trust network's folder (`AccountCacheState`): tens of MB that a download brings back. */
+    private const val REFETCHABLE = "/wot/"
     private val FIRST_RETRY = 5.seconds
     private val LAST_RETRY = 5.minutes
 
@@ -97,6 +100,9 @@ object PersistentFiles {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val openMutex = Mutex()
     private var database: IndexedDb? = null
+
+    /** Whether the store ever held something: then an empty one means the user cleared the site's data. */
+    private var hasStored = false
 
     /** What each path became since it was last stored, for the next transaction. */
     private var pending = HashMap<String, Change>()
@@ -130,7 +136,9 @@ object PersistentFiles {
             check(TabLock.ownership != TabOwnership.OTHER_TAB) { "Another tab writes the files" }
             val db = openIndexedDb(DATABASE, STORE)
             try {
-                restore(readAll(db, STORE).await() ?: throw BrowserStorageException("The browser returned no files"))
+                val stored = readAll(db, STORE).await() ?: throw BrowserStorageException("The browser returned no files")
+                hasStored = stored.length > 0
+                restore(stored)
             } catch (e: Throwable) {
                 db.close()
                 throw e
@@ -220,29 +228,12 @@ object PersistentFiles {
     /** One transaction with everything pending. Holds [writeMutex]. */
     private suspend fun writePending() {
         if (pending.isEmpty()) return
-        val db = database ?: return
+        if (database == null) return
         val changes = pending
         pending = HashMap()
         try {
-            val batch = newBatch()
-            for ((path, change) in changes) {
-                when (change) {
-                    is Change.File -> {
-                        val contents = change.contents
-                        addFile(batch, path, contents.bytes.toJsBytes(contents.size), contents.createdAt.toDouble(), contents.modifiedAt.toDouble())
-                    }
-
-                    is Change.Directory -> {
-                        addDirectory(batch, path, change.createdAt.toDouble())
-                    }
-
-                    Change.Deletion -> {
-                        addDeletion(batch, path)
-                    }
-                }
-            }
             // To its end even when the caller gives up: the transaction runs either way.
-            withContext(NonCancellable) { commit(db, STORE, batch).await() }
+            withContext(NonCancellable) { store(changes) }
         } catch (e: Throwable) {
             // Back in the queue, under what changed since: a path's newest state is the one to store.
             for ((path, change) in changes) if (path !in pending) pending[path] = change
@@ -257,6 +248,68 @@ object PersistentFiles {
         changes.values.forEach { if (it is Change.File) it.contents.release() }
         _writeFailure.value = null
     }
+
+    private suspend fun store(changes: Map<String, Change>) {
+        try {
+            commitReconnecting(batchOf(changes))
+        } catch (e: BrowserStorageException) {
+            if (!e.isQuotaExceeded()) throw e
+            // The large downloads that can be made again must not keep a login or a group's keys from
+            // being stored. They stay in memory for this visit, and are fetched again in the next.
+            val (large, needed) = changes.entries.partition { (path, change) -> change is Change.File && REFETCHABLE in path }
+            if (large.isEmpty()) throw e
+            Log.w(TAG) { "The browser has no room for ${large.size} files that can be fetched again: not stored" }
+            commitReconnecting(batchOf(needed.associate { it.toPair() } + large.associate { it.key to Change.Deletion }))
+        }
+    }
+
+    private fun batchOf(changes: Map<String, Change>): FileBatch {
+        val batch = newBatch()
+        for ((path, change) in changes) {
+            when (change) {
+                is Change.File -> {
+                    val contents = change.contents
+                    addFile(batch, path, contents.bytes.toJsBytes(contents.size), contents.createdAt.toDouble(), contents.modifiedAt.toDouble())
+                }
+
+                is Change.Directory -> {
+                    addDirectory(batch, path, change.createdAt.toDouble())
+                }
+
+                Change.Deletion -> {
+                    addDeletion(batch, path)
+                }
+            }
+        }
+        return batch
+    }
+
+    /**
+     * The browser may close the connection under the page (Safari does to one in the background), and
+     * a closed one fails every write after it. So any failure but a full disk is tried once more on a
+     * new connection.
+     */
+    private suspend fun commitReconnecting(batch: FileBatch) {
+        val db = database ?: throw BrowserStorageException("The page's database is not open")
+        try {
+            commit(db, STORE, batch).await()
+        } catch (e: BrowserStorageException) {
+            if (e.isQuotaExceeded()) throw e
+            Log.w(TAG, "The write failed; opening the page's database again", e)
+            db.close()
+            val reopened = openIndexedDb(DATABASE, STORE)
+            database = reopened
+            // Cleared by the user or the browser, along with the key that opens the encrypted files:
+            // a few new files on their own would not make a login that works.
+            if (hasStored && firstKey(reopened, STORE).await() == null) {
+                throw BrowserStorageException("The site's stored data was cleared while the page was open", e)
+            }
+            commit(reopened, STORE, batch).await()
+        }
+        hasStored = true
+    }
+
+    private fun BrowserStorageException.isQuotaExceeded() = message?.startsWith("QuotaExceededError") == true
 }
 
 /** Every record of the store: `{ keys: string[], values: object[], length }`. */
@@ -277,6 +330,20 @@ private fun readAll(
             const keys = store.getAllKeys()
             const values = store.getAll()
             transaction.oncomplete = () => resolve({ keys: keys.result, values: values.result, length: keys.result.length })
+            transaction.onabort = () => reject(transaction.error)
+        })""",
+    )
+
+/** Null when the store holds nothing, else a key of it. */
+private fun firstKey(
+    db: IndexedDb,
+    storeName: String,
+): JsPromise<JsAny> =
+    js(
+        """new Promise((resolve, reject) => {
+            const transaction = db.transaction(storeName, 'readonly')
+            const cursor = transaction.objectStore(storeName).openKeyCursor()
+            transaction.oncomplete = () => resolve(cursor.result)
             transaction.onabort = () => reject(transaction.error)
         })""",
     )

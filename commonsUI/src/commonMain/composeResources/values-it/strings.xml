@@ -4260,6 +4260,9 @@
     <string name="hide_sensitive_content">Nascondi</string>
     <string name="login_with_browser_extension">Accedi con l'estensione del browser</string>
     <string name="login_browser_extension_failed">L'estensione del browser non ha condiviso il tuo account: %1$s</string>
+    <string name="browser_extension_other_account">Account sbagliato nell'estensione</string>
+    <string name="browser_extension_other_account_description">Riporta l'estensione del browser su questo account e riprova.</string>
+    <string name="browser_extension_no_private_zaps">L'estensione del browser non può fare zap privati. Scegli un altro tipo di zap.</string>
     <string name="web_start_other_tab">Amethyst è già aperto in un'altra scheda. Chiudi quella scheda per usare questa.</string>
     <string name="web_start_no_storage">Questo browser non consente ad Amethyst di salvare dati. Esci dalla navigazione privata o apri questo sito tramite https.</string>
     <string name="web_start_storage_failed">Amethyst non è riuscito a leggere ciò che ha salvato in questo browser.</string>

@@ -11566,6 +11566,9 @@
     <string name="hide_sensitive_content">Elrejtés</string>
     <string name="login_with_browser_extension">Bejelentkezés böngészőbővítménnyel</string>
     <string name="login_browser_extension_failed">A böngészőbővítmény nem osztotta meg a fiókját: %1$s</string>
+    <string name="browser_extension_other_account">Rossz fiók a bővítményben</string>
+    <string name="browser_extension_other_account_description">Váltsa vissza a böngészőbővítményt erre a fiókra, és próbálja újra.</string>
+    <string name="browser_extension_no_private_zaps">A böngészőbővítmény nem tud privát zapet küldeni. Válasszon másik zaptípust.</string>
     <string name="web_start_other_tab">Az Amethyst már meg van nyitva egy másik lapon. Zárja be azt a lapot, hogy ezt használhassa.</string>
     <string name="web_start_no_storage">Ez a böngésző nem engedi, hogy az Amethyst adatokat tároljon. Lépjen ki a privát böngészésből, vagy nyissa meg ezt az oldalt https-en.</string>
     <string name="web_start_storage_failed">Az Amethyst nem tudta beolvasni, amit ebben a böngészőben tárolt.</string>

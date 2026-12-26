@@ -46,10 +46,12 @@ fun Waveform(
     waveform: WaveformData,
     mediaControllerState: MediaControllerState,
     modifier: Modifier,
+    // White where the bars lie on something dark whatever the theme.
+    color: Color = MaterialTheme.colorScheme.onBackground,
 ) {
     val waveformProgress = remember { mutableFloatStateOf(0F) }
 
-    DrawWaveform(waveform, waveformProgress, modifier)
+    DrawWaveform(waveform, waveformProgress, modifier, color)
 
     val restartFlow = remember { mutableIntStateOf(0) }
 
@@ -80,11 +82,12 @@ fun DrawWaveform(
     waveform: WaveformData,
     waveformProgress: MutableFloatState,
     modifier: Modifier,
+    color: Color,
 ) {
     AudioWaveformReadOnly(
         modifier = modifier.padding(start = 10.dp, end = 10.dp),
         amplitudes = waveform.wave,
-        waveformBrush = SolidColor(MaterialTheme.colorScheme.onBackground),
+        waveformBrush = SolidColor(color),
         progress = waveformProgress.floatValue,
         progressBrush =
             Brush.infiniteLinearGradient(

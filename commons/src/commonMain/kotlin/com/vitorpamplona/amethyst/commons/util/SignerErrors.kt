@@ -61,8 +61,11 @@ fun SignerExceptions.ownNotice(): SignerNotice? =
         is SignerExceptions.ReadOnlyException -> SignerNotice.ReadOnly
         is SignerExceptions.UnauthorizedDecryptionException -> SignerNotice.UnauthorizedDecryption
         is SignerExceptions.SignerNotFoundException -> SignerNotice.SignerNotFound
-        else -> null
+        else -> platformSignerNotice(this)
     }
+
+/** Names the failures of a signer only one platform has (the web's browser extension). Set once, at start. */
+var platformSignerNotice: (SignerExceptions) -> SignerNotice? = { null }
 
 /**
  * Runs [action] and tells the user, through [notices], why it failed when that is something they

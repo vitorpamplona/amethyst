@@ -4117,6 +4117,9 @@
     <string name="hide_sensitive_content">隱藏</string>
     <string name="login_with_browser_extension">使用瀏覽器擴充功能登入</string>
     <string name="login_browser_extension_failed">瀏覽器擴充功能未分享你的帳戶：%1$s</string>
+    <string name="browser_extension_other_account">擴充功能的帳戶不正確</string>
+    <string name="browser_extension_other_account_description">請將瀏覽器擴充功能切換回此帳戶，然後再試一次。</string>
+    <string name="browser_extension_no_private_zaps">你的瀏覽器擴充功能無法建立私人 zap。請選擇其他 zap 類型。</string>
     <string name="web_start_other_tab">Amethyst 已在另一個分頁中開啟。請關閉該分頁以使用此分頁。</string>
     <string name="web_start_no_storage">此瀏覽器不允許 Amethyst 儲存資料。請離開無痕瀏覽，或透過 https 開啟此網站。</string>
     <string name="web_start_storage_failed">Amethyst 無法讀取它在此瀏覽器中儲存的資料。</string>

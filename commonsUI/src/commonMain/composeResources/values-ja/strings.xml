@@ -11088,6 +11088,9 @@
     <string name="hide_sensitive_content">非表示にする</string>
     <string name="login_with_browser_extension">ブラウザ拡張機能でログイン</string>
     <string name="login_browser_extension_failed">ブラウザ拡張機能がアカウントを共有しませんでした: %1$s</string>
+    <string name="browser_extension_other_account">拡張機能のアカウントが違います</string>
+    <string name="browser_extension_other_account_description">ブラウザ拡張機能をこのアカウントに戻して、もう一度お試しください。</string>
+    <string name="browser_extension_no_private_zaps">ブラウザ拡張機能ではプライベートZapを作成できません。別のZapの種類を選んでください。</string>
     <string name="web_start_other_tab">Amethyst はすでに別のタブで開いています。このタブを使うには、そのタブを閉じてください。</string>
     <string name="web_start_no_storage">このブラウザでは Amethyst がデータを保存できません。プライベートブラウジングを終了するか、このサイトを https で開いてください。</string>
     <string name="web_start_storage_failed">Amethyst はこのブラウザに保存したデータを読み取れませんでした。</string>

@@ -63,6 +63,9 @@ import com.vitorpamplona.amethyst.commons.resources.bolt12_payment_sent
 import com.vitorpamplona.amethyst.commons.resources.bolt12_zap_error
 import com.vitorpamplona.amethyst.commons.resources.bolt12_zap_invalid_receipt
 import com.vitorpamplona.amethyst.commons.resources.bolt12_zap_paid_no_receipt
+import com.vitorpamplona.amethyst.commons.resources.browser_extension_no_private_zaps
+import com.vitorpamplona.amethyst.commons.resources.browser_extension_other_account
+import com.vitorpamplona.amethyst.commons.resources.browser_extension_other_account_description
 import com.vitorpamplona.amethyst.commons.resources.callback_url_not_found_in_the_user_s_lightning_address_server_configuration_with_user
 import com.vitorpamplona.amethyst.commons.resources.cashu_failed_redemption
 import com.vitorpamplona.amethyst.commons.resources.cashu_failed_redemption_explainer_error_msg
@@ -130,6 +133,7 @@ import com.vitorpamplona.amethyst.commons.resources.follow_sets
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_title
 import com.vitorpamplona.amethyst.commons.resources.incorrect_invoice_amount_sats_from_it_should_have_been
 import com.vitorpamplona.amethyst.commons.resources.it_s_not_possible_to_quote_to_a_draft_note
+import com.vitorpamplona.amethyst.commons.resources.kind_private_zaps
 import com.vitorpamplona.amethyst.commons.resources.lightning_amount_above_receiver_maximum
 import com.vitorpamplona.amethyst.commons.resources.lightning_amount_below_receiver_minimum
 import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_boost_posts
@@ -301,6 +305,14 @@ fun UserNotice.text(): NoticeText =
 
         SignerNotice.SignerNotFound -> {
             text(Res.string.signer_not_found_exception, Res.string.signer_not_found_exception_description)
+        }
+
+        SignerNotice.OtherExtensionAccount -> {
+            text(Res.string.browser_extension_other_account, Res.string.browser_extension_other_account_description)
+        }
+
+        SignerNotice.NoPrivateZaps -> {
+            text(Res.string.kind_private_zaps, Res.string.browser_extension_no_private_zaps)
         }
 
         is SignerNotice.Failed -> {

@@ -4245,6 +4245,9 @@
     <string name="hide_sensitive_content">Απόκρυψη</string>
     <string name="login_with_browser_extension">Σύνδεση με επέκταση προγράμματος περιήγησης</string>
     <string name="login_browser_extension_failed">Η επέκταση του προγράμματος περιήγησης δεν κοινοποίησε τον λογαριασμό σας: %1$s</string>
+    <string name="browser_extension_other_account">Λάθος λογαριασμός στην επέκταση</string>
+    <string name="browser_extension_other_account_description">Αλλάξτε την επέκταση του προγράμματος περιήγησης ξανά σε αυτόν τον λογαριασμό και δοκιμάστε πάλι.</string>
+    <string name="browser_extension_no_private_zaps">Η επέκταση του προγράμματος περιήγησης δεν μπορεί να κάνει ιδιωτικά zaps. Επιλέξτε άλλον τύπο zap.</string>
     <string name="web_start_other_tab">Το Amethyst είναι ήδη ανοιχτό σε άλλη καρτέλα. Κλείστε εκείνη την καρτέλα για να χρησιμοποιήσετε αυτήν.</string>
     <string name="web_start_no_storage">Αυτό το πρόγραμμα περιήγησης δεν επιτρέπει στο Amethyst να αποθηκεύει δεδομένα. Βγείτε από την ιδιωτική περιήγηση ή ανοίξτε τον ιστότοπο μέσω https.</string>
     <string name="web_start_storage_failed">Το Amethyst δεν μπόρεσε να διαβάσει όσα αποθήκευσε σε αυτό το πρόγραμμα περιήγησης.</string>

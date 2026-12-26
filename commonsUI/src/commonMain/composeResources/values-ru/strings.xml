@@ -12524,6 +12524,9 @@
     <string name="hide_sensitive_content">Скрыть</string>
     <string name="login_with_browser_extension">Войти через расширение браузера</string>
     <string name="login_browser_extension_failed">Расширение браузера не предоставило ваш аккаунт: %1$s</string>
+    <string name="browser_extension_other_account">Не тот аккаунт в расширении</string>
+    <string name="browser_extension_other_account_description">Переключите расширение браузера обратно на этот аккаунт и попробуйте снова.</string>
+    <string name="browser_extension_no_private_zaps">Расширение браузера не может делать приватные запы. Выберите другой тип запа.</string>
     <string name="web_start_other_tab">Amethyst уже открыт в другой вкладке. Закройте её, чтобы использовать эту.</string>
     <string name="web_start_no_storage">Этот браузер не позволяет Amethyst хранить данные. Выйдите из приватного режима или откройте этот сайт по https.</string>
     <string name="web_start_storage_failed">Amethyst не смог прочитать данные, сохранённые в этом браузере.</string>

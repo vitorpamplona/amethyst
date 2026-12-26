@@ -35,6 +35,7 @@ import com.vitorpamplona.amethyst.commons.account.ui.login.LoggedOffPrimaryButto
 import com.vitorpamplona.amethyst.commons.account.ui.login.LoginViewModel
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.notices.SignerNotice
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.login_browser_extension_failed
 import com.vitorpamplona.amethyst.commons.resources.login_with_browser_extension
@@ -42,6 +43,7 @@ import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
+import com.vitorpamplona.quartz.nip07BrowserSigner.Nip07Exception
 import com.vitorpamplona.quartz.nip07BrowserSigner.NostrSignerNip07
 import com.vitorpamplona.quartz.nip07BrowserSigner.WindowNostrBridge
 import com.vitorpamplona.quartz.nip07BrowserSigner.awaitAvailable
@@ -60,6 +62,14 @@ object WebExtensionSigner {
         pubKey: HexKey,
         packageName: String,
     ): NostrSigner? = if (packageName == ID) NostrSignerNip07(pubKey, WindowNostrBridge) else null
+
+    /** What the user can do about a request the extension could not take. */
+    fun noticeFor(e: SignerExceptions): SignerNotice? =
+        when (e.cause) {
+            is Nip07Exception.AccountChanged -> SignerNotice.OtherExtensionAccount
+            is Nip07Exception.PrivateZapNotSupported -> SignerNotice.NoPrivateZaps
+            else -> null
+        }
 }
 
 /** Whether the page has an extension: false at first, since one can arrive after the app has started. */

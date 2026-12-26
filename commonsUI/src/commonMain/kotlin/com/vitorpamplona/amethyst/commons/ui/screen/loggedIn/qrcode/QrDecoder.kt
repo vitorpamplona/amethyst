@@ -347,7 +347,10 @@ private class QrDetector(
     private val height = image.height
 
     /** The pixels a square's outline already took, by the number of the search that took them. */
-    private val visited = IntArray(width * height)
+    private val visited by lazy(LazyThreadSafetyMode.NONE) {
+        // Large, and most camera frames have no code to follow.
+        IntArray(width * height)
+    }
     private var search = 0
     private val outlines = HashMap<Finder, List<Point>?>()
 

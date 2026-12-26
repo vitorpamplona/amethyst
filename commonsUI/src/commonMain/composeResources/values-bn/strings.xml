@@ -4302,6 +4302,9 @@
     <string name="hide_sensitive_content">লুকান</string>
     <string name="login_with_browser_extension">ব্রাউজার এক্সটেনশন দিয়ে লগইন করুন</string>
     <string name="login_browser_extension_failed">ব্রাউজার এক্সটেনশন আপনার অ্যাকাউন্ট শেয়ার করেনি: %1$s</string>
+    <string name="browser_extension_other_account">এক্সটেনশনে ভুল অ্যাকাউন্ট</string>
+    <string name="browser_extension_other_account_description">আপনার ব্রাউজার এক্সটেনশন এই অ্যাকাউন্টে ফিরিয়ে আবার চেষ্টা করুন।</string>
+    <string name="browser_extension_no_private_zaps">আপনার ব্রাউজার এক্সটেনশন ব্যক্তিগত zap করতে পারে না। অন্য zap ধরন বেছে নিন।</string>
     <string name="web_start_other_tab">Amethyst অন্য একটি ট্যাবে আগে থেকেই খোলা আছে। এটি ব্যবহার করতে সেই ট্যাবটি বন্ধ করুন।</string>
     <string name="web_start_no_storage">এই ব্রাউজার Amethyst-কে ডেটা সংরক্ষণ করতে দেয় না। প্রাইভেট ব্রাউজিং থেকে বেরিয়ে আসুন, অথবা https দিয়ে এই সাইটটি খুলুন।</string>
     <string name="web_start_storage_failed">Amethyst এই ব্রাউজারে সংরক্ষিত ডেটা পড়তে পারেনি।</string>

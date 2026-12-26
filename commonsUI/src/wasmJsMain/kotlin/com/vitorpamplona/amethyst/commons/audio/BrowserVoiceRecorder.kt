@@ -51,10 +51,19 @@ class BrowserVoiceRecorder : VoiceRecorder {
     private var sampling: Job? = null
     private val amplitudes = mutableListOf<Float>()
 
-    // The microphone opens a moment later, and a refusal comes then too: [finish] tells.
-    override fun start(scope: CoroutineScope): Boolean {
+    override fun start(scope: CoroutineScope): Boolean = start(scope) {}
+
+    // The microphone opens a moment later, and a refusal comes then too.
+    override fun start(
+        scope: CoroutineScope,
+        onFailed: () -> Unit,
+    ): Boolean {
         if (recording != null || !canRecordVoice()) return false
-        val started = startRecording { reason -> Log.w(TAG) { "The recorder did not start: $reason" } }
+        val started =
+            startRecording { reason ->
+                Log.w(TAG) { "The recorder did not start: $reason" }
+                onFailed()
+            }
         recording = started
         amplitudes.clear()
         sampling =
@@ -126,7 +135,7 @@ private external interface JsRecording : JsAny
 private fun startRecording(onFailed: (String) -> Unit): JsRecording =
     js(
         """(() => {
-            const recording = { ended: false, stream: null, recorder: null, chunks: [], startedAt: 0, context: null, meter: null, samples: null }
+            const recording = { ended: false, stream: null, recorder: null, chunks: [], startedAt: 0, endedAt: 0, context: null, meter: null, samples: null }
             const types = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/ogg;codecs=opus']
             globalThis.navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
                 // Stopped before the microphone opened.
@@ -138,6 +147,7 @@ private fun startRecording(onFailed: (String) -> Unit): JsRecording =
                 const type = types.find(type => MediaRecorder.isTypeSupported(type))
                 const recorder = new MediaRecorder(stream, type ? { mimeType: type } : {})
                 recorder.ondataavailable = event => { if (event.data.size) recording.chunks.push(event.data) }
+                recorder.addEventListener('stop', () => { recording.endedAt = performance.now() })
                 recorder.start()
                 recording.recorder = recorder
                 recording.startedAt = performance.now()
@@ -155,7 +165,7 @@ private fun startRecording(onFailed: (String) -> Unit): JsRecording =
                 }
             }).catch(error => {
                 if (recording.stream) recording.stream.getTracks().forEach(track => track.stop())
-                onFailed(String(error))
+                if (!recording.ended) onFailed(String(error))
             })
             return recording
         })()""",
@@ -189,8 +199,8 @@ private fun endRecording(
                 release()
                 onDone(null, '', 0)
             } else {
-                const seconds = (performance.now() - recording.startedAt) / 1000
                 const deliver = () => {
+                    const seconds = (recording.endedAt - recording.startedAt) / 1000
                     release()
                     // Without its codec: servers and other apps match the plain type.
                     const type = (recorder.mimeType || 'audio/webm').split(';')[0]

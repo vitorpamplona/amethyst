@@ -92,9 +92,11 @@ can live at any path, and needs:
 - **https.** Without it a browser gives the page no key storage, service worker or notifications.
 - **An origin of its own**, not one shared with other pages: any page of the same origin can read
   what the app stored.
-- **The headers in `_headers`**, which Cloudflare Pages and Netlify read by themselves. The `.wasm`
+- **Files of up to 60 MB** (the app's `.wasm`). Cloudflare Pages takes at most 25 MiB.
+- **The headers in `_headers`**, which Netlify reads by itself. The `.wasm`
   files and `fallback-fonts/` are named after their contents or version, so they can be cached for
-  good; everything else must be checked at each visit, or a visitor gets the old app after an update.
-- **Compression** (gzip or Brotli) of `.wasm` and `.js`: 60 MB becomes 14 MB.
+  good; everything else must be checked at each visit (`Cache-Control: no-cache`), or a visitor gets
+  the old app after an update.
+- **Compression** (gzip or Brotli) of `.wasm`, `.js` and `.cvr` (the texts): 60 MB becomes 14 MB.
 
 Keep the address once people use it: their logins and keys belong to that origin and don't move.

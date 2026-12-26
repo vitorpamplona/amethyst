@@ -36,7 +36,7 @@ self.addEventListener('notificationclick', event => {
     event.waitUntil(
         self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(pages => {
             // The page knows what the notification was about, so it opens it, in the right account.
-            pages.forEach(page => page.postMessage({ amethystNotification: data.id }))
+            pages.forEach(page => page.postMessage({ amethystNotification: data.id, note: data.note || '', account: data.account || '' }))
             const page = pages.find(page => page.focused) || pages.find(page => page.visibilityState === 'visible') || pages[0]
             // The tab was closed since: a new one opens at the note.
             return page ? page.focus() : self.clients.openWindow(new URL('./' + (data.address || ''), self.location.href).href)

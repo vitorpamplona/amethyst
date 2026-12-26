@@ -25,10 +25,14 @@ import com.vitorpamplona.amethyst.commons.blurhash.toBlurhash
 import com.vitorpamplona.amethyst.commons.thumbhash.toThumbhash
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Color
+import org.jetbrains.skia.ColorAlphaType
+import org.jetbrains.skia.ColorSpace
+import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.FilterMipmap
 import org.jetbrains.skia.FilterMode
 import org.jetbrains.skia.Image
+import org.jetbrains.skia.ImageInfo
 import org.jetbrains.skia.MipmapMode
 import org.jetbrains.skia.Rect
 import org.jetbrains.skia.Surface
@@ -117,7 +121,8 @@ object SkiaImageTranscoder : StillImageTranscoder {
     ): Image {
         val width = max(1, (part.width * factor).roundToInt())
         val height = max(1, (part.height * factor).roundToInt())
-        val surface = Surface.makeRasterN32Premul(width, height)
+        // With a colour space, so a wide-gamut photo is converted to it: the profile isn't written.
+        val surface = Surface.makeRaster(ImageInfo(width, height, ColorType.N32, ColorAlphaType.PREMUL, ColorSpace.sRGB))
         return try {
             surface.canvas.clear(background)
             surface.canvas.drawImageRect(image, part, Rect.makeWH(width.toFloat(), height.toFloat()), FilterMipmap(FilterMode.LINEAR, MipmapMode.LINEAR), null, true)

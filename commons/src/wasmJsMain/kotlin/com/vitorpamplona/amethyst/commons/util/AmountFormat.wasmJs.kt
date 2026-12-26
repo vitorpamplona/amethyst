@@ -23,7 +23,15 @@ package com.vitorpamplona.amethyst.commons.util
 import com.vitorpamplona.quartz.utils.BigDecimal
 import com.vitorpamplona.quartz.utils.toDoubleValue
 
-private fun localDecimalSeparator(): Char = intlDecimalSeparator(browserLocale()).firstOrNull() ?: '.'
+private var separator: Pair<String, Char>? = null
+
+private fun localDecimalSeparator(): Char {
+    val locale = browserLocale()
+    separator?.let { (askedFor, char) -> if (askedFor == locale) return char }
+    val char = intlDecimalSeparator(locale).firstOrNull() ?: '.'
+    separator = locale to char
+    return char
+}
 
 actual fun showAmount(amount: BigDecimal?): String = amount?.let { compactAmount(it.toDoubleValue(), withDecimal = true, localDecimalSeparator()) } ?: ""
 
