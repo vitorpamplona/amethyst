@@ -31,6 +31,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.keystorage.KeyPrompt
 import com.vitorpamplona.amethyst.commons.keystorage.KeyStorageController
+import com.vitorpamplona.amethyst.commons.keystorage.KeyStoragePrompts
 import com.vitorpamplona.amethyst.commons.keystorage.KeyStorageStatus
 import kotlinx.coroutines.launch
 
@@ -53,14 +54,15 @@ fun KeyStorageHost(
     }
     CompositionLocalProvider(LocalKeyStorage provides controller) {
         content()
-        KeyPromptDialogs(controller)
+        KeyPromptDialogs(controller.prompts)
         KeyringUnreachableAlert(controller)
     }
 }
 
+/** Answers what key storage asks. For a platform with no [KeyStorageController] whose storage still asks (the web). */
 @Composable
-private fun KeyPromptDialogs(controller: KeyStorageController) {
-    val pending by controller.prompts.pending.collectAsStateWithLifecycle()
+fun KeyPromptDialogs(prompts: KeyStoragePrompts) {
+    val pending by prompts.pending.collectAsStateWithLifecycle()
     when (val prompt = pending) {
         is KeyPrompt.CreatePassword -> CreateKeyPasswordDialog(prompt)
         is KeyPrompt.Unlock -> UnlockKeysDialog(prompt)

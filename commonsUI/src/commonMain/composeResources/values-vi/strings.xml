@@ -4194,4 +4194,10 @@
     <string name="new_tor_circuits_cooldown">Hãy thử lại sau vài giây.</string>
     <string name="new_tor_circuits_failed">Không thể lấy mạch mới.</string>
     <string name="hide_sensitive_content">Ẩn</string>
+    <string name="login_with_browser_extension">Đăng nhập bằng tiện ích trình duyệt</string>
+    <string name="login_browser_extension_failed">Tiện ích trình duyệt không chia sẻ tài khoản của bạn: %1$s</string>
+    <string name="web_start_other_tab">Amethyst đang mở trong một thẻ khác. Hãy đóng thẻ đó để dùng thẻ này.</string>
+    <string name="web_start_no_storage">Trình duyệt này không cho phép Amethyst lưu dữ liệu. Hãy thoát chế độ duyệt web riêng tư hoặc mở trang này qua https.</string>
+    <string name="web_start_storage_failed">Amethyst không thể đọc dữ liệu đã lưu trong trình duyệt này.</string>
+    <string name="web_storage_failing">Trình duyệt này hiện không thể lưu dữ liệu của Amethyst. Các thay đổi sẽ mất khi bạn đóng thẻ này.</string>
 </resources>

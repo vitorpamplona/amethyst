@@ -4258,4 +4258,10 @@
     <string name="new_tor_circuits_cooldown">Riprova tra qualche secondo.</string>
     <string name="new_tor_circuits_failed">Impossibile ottenere nuovi circuiti.</string>
     <string name="hide_sensitive_content">Nascondi</string>
+    <string name="login_with_browser_extension">Accedi con l'estensione del browser</string>
+    <string name="login_browser_extension_failed">L'estensione del browser non ha condiviso il tuo account: %1$s</string>
+    <string name="web_start_other_tab">Amethyst è già aperto in un'altra scheda. Chiudi quella scheda per usare questa.</string>
+    <string name="web_start_no_storage">Questo browser non consente ad Amethyst di salvare dati. Esci dalla navigazione privata o apri questo sito tramite https.</string>
+    <string name="web_start_storage_failed">Amethyst non è riuscito a leggere ciò che ha salvato in questo browser.</string>
+    <string name="web_storage_failing">Al momento questo browser non riesce a salvare i dati di Amethyst. Le modifiche andranno perse alla chiusura di questa scheda.</string>
 </resources>

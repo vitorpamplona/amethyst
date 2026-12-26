@@ -48,6 +48,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.platform.LocalNotePlatform
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
 import com.vitorpamplona.amethyst.commons.ui.playback.player.LocalPlaybackPlatform
+import com.vitorpamplona.amethyst.commons.ui.richtext.DefaultRichTextPlatform
 import com.vitorpamplona.amethyst.commons.ui.richtext.LocalRichTextPlatform
 import com.vitorpamplona.amethyst.commons.ui.screen.collectDisplaySettings
 import com.vitorpamplona.amethyst.commons.ui.theme.AmethystMaterialTheme
@@ -106,7 +107,7 @@ fun MainViewController(): UIViewController {
                 LocalAppPlatform provides platform,
                 LocalNotePlatform provides IosNotePlatform,
                 LocalPlaybackPlatform provides modules.playbackPlatform,
-                LocalRichTextPlatform provides IosRichTextPlatform,
+                LocalRichTextPlatform provides DefaultRichTextPlatform,
                 // The phone bottom bar as a native Liquid Glass pill, on iOS 26 and up, when the user turns it on.
                 LocalNativeBottomBar provides IosGlassBottomBar.takeIf { it.isSupported() },
             ) {

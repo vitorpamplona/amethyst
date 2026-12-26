@@ -98,7 +98,7 @@ class UploadSettingsStore(
             prefs[mirrorUploadsToAllServers] = value.mirrorUploadsToAllServers
             prefs[useLocalBlossomCache] = value.useLocalBlossomCache
             prefs[localBlossomCacheProfilePicturesOnly] = value.localBlossomCacheProfilePicturesOnly
-            value.defaultFileServerJson.let { if (it != null) prefs[defaultFileServerJson] = it else prefs.remove(defaultFileServerJson) }
+            value.defaultFileServerJson.let { if (it != null) prefs[defaultFileServerJson] = it else prefs.removeIfPresent(defaultFileServerJson) }
         }
     }
 }

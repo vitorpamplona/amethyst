@@ -18,7 +18,7 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package com.vitorpamplona.amethyst.ios
+package com.vitorpamplona.amethyst.commons.service.image
 
 import coil3.ImageLoader
 import coil3.Uri
@@ -32,9 +32,9 @@ import coil3.request.Options
 import com.vitorpamplona.amethyst.commons.service.http.DecryptInformation
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
 import com.vitorpamplona.amethyst.commons.service.http.decryptBlob
+import com.vitorpamplona.amethyst.commons.util.platformFileSystem
 import com.vitorpamplona.quartz.utils.Log
 import okio.Buffer
-import okio.FileSystem
 import okio.IOException
 
 /**
@@ -54,14 +54,14 @@ class EncryptedBlobFetcher(
         val bytes = cachedCiphertext() ?: download(url)?.also(::cacheCiphertext) ?: throw IllegalStateException("Could not download $url")
         val plain = info.decryptBlob(bytes) ?: throw IllegalStateException("Could not decrypt $url")
         return SourceFetchResult(
-            source = ImageSource(Buffer().write(plain), FileSystem.SYSTEM),
+            source = ImageSource(Buffer().write(plain), platformFileSystem),
             mimeType = info.mimeType,
             dataSource = DataSource.NETWORK,
         )
     }
 
     // The ciphertext, as the network fetcher keeps a plain picture: shown again or saved
-    // (IosMediaSaver) without fetching it, and never plaintext on disk.
+    // (the image viewer) without fetching it, and never plaintext on disk.
     private fun cachedCiphertext(): ByteArray? {
         val cache = diskCache ?: return null
         return try {

@@ -127,7 +127,7 @@ class DialogDismissalStore(
             prefs[mutedPublicChats] = value.mutedPublicChats
             prefs[hasDonatedInVersion] = value.hasDonatedInVersion
             prefs[webOfTrustNudgeHiddenUntil] = value.webOfTrustNudgeHiddenUntil
-            value.viewedPollResultNoteIdsJson.let { if (it != null) prefs[viewedPollResultNoteIdsJson] = it else prefs.remove(viewedPollResultNoteIdsJson) }
+            value.viewedPollResultNoteIdsJson.let { if (it != null) prefs[viewedPollResultNoteIdsJson] = it else prefs.removeIfPresent(viewedPollResultNoteIdsJson) }
         }
     }
 }

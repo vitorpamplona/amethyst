@@ -65,10 +65,10 @@ fun ProvideMaterialSymbols(
     val adjustment = systemFontWeightAdjustment()
     val font = symbolFont(weight, MaterialSymbolsDefaults.FILL, adjustment)
     val filledFont = symbolFont(weight, MaterialSymbolsDefaults.FILL_ON, adjustment)
-    // Keyless remember is safe only when weight is stable; key on weight so a platform-
-    // preview override swap actually rebuilds the FontFamily.
-    val fontFamily = remember(weight, adjustment) { FontFamily(font) }
-    val filledFontFamily = remember(weight, adjustment) { FontFamily(filledFont) }
+    // Keyed on the font: it changes with the weight (a platform or preview override), and on the web,
+    // where it starts empty and is replaced once downloaded.
+    val fontFamily = remember(font) { FontFamily(font) }
+    val filledFontFamily = remember(filledFont) { FontFamily(filledFont) }
     val textMeasurer = rememberTextMeasurer(cacheSize = TEXT_MEASURER_CACHE_SIZE)
     CompositionLocalProvider(
         LocalMaterialSymbolsFontFamily provides fontFamily,
@@ -112,5 +112,5 @@ private fun symbolFont(
 private fun fontFamilyFallback(fill: Float): FontFamily {
     val adjustment = systemFontWeightAdjustment()
     val font = symbolFont(MaterialSymbolsDefaults.WEIGHT, fill, adjustment)
-    return remember(fill, adjustment) { FontFamily(font) }
+    return remember(font) { FontFamily(font) }
 }

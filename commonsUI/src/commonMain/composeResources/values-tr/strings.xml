@@ -4376,4 +4376,10 @@
     <string name="new_tor_circuits_cooldown">Birkaç saniye sonra tekrar deneyin.</string>
     <string name="new_tor_circuits_failed">Yeni devreler alınamadı.</string>
     <string name="hide_sensitive_content">Gizle</string>
+    <string name="login_with_browser_extension">Tarayıcı uzantısıyla giriş yap</string>
+    <string name="login_browser_extension_failed">Tarayıcı uzantısı hesabınızı paylaşmadı: %1$s</string>
+    <string name="web_start_other_tab">Amethyst zaten başka bir sekmede açık. Bunu kullanmak için o sekmeyi kapatın.</string>
+    <string name="web_start_no_storage">Bu tarayıcı Amethyst'in veri saklamasına izin vermiyor. Gizli gezinmeden çıkın veya bu siteyi https ile açın.</string>
+    <string name="web_start_storage_failed">Amethyst bu tarayıcıda sakladığı verileri okuyamadı.</string>
+    <string name="web_storage_failing">Bu tarayıcı şu anda Amethyst'in verilerini saklayamıyor. Bu sekmeyi kapattığınızda değişiklikler kaybolacak.</string>
 </resources>

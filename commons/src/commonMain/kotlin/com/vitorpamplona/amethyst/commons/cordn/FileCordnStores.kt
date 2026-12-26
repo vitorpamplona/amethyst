@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.cordn
 
 import com.vitorpamplona.amethyst.commons.storage.EncryptedAppendLog
 import com.vitorpamplona.amethyst.commons.util.IO
+import com.vitorpamplona.amethyst.commons.util.awaitFilesStored
 import com.vitorpamplona.amethyst.commons.util.deleteQuietly
 import com.vitorpamplona.amethyst.commons.util.deleteRecursivelyQuietly
 import com.vitorpamplona.amethyst.commons.util.moveOrCopy
@@ -145,16 +146,20 @@ private const val TAG = "CordnStores"
  *
  * MLS makes this sharper than ordinary durability: a truncated `MlsGroupState`
  * is not a stale group, it is an unreadable one, and the group cannot be
- * re-derived from anywhere else on this device.
+ * re-derived from anywhere else on this device. For the same reason this returns
+ * only once the bytes are stored ([awaitFilesStored]): a message goes out after it.
  */
 private suspend fun FileSystem.atomicWrite(
     file: Path,
     data: ByteArray,
-) = lockFor(file).withLock {
-    file.parent?.let { createDirectories(it) }
-    val temp = file.sibling("${file.name}.tmp")
-    write(temp) { write(data) }
-    moveOrCopy(temp, file)
+) {
+    lockFor(file).withLock {
+        file.parent?.let { createDirectories(it) }
+        val temp = file.sibling("${file.name}.tmp")
+        write(temp) { write(data) }
+        moveOrCopy(temp, file)
+    }
+    awaitFilesStored()
 }
 
 private suspend fun FileSystem.readBytes(file: Path): ByteArray = lockFor(file).withLock { read(file) { readByteArray() } }

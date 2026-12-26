@@ -22,7 +22,10 @@ package com.vitorpamplona.amethyst.commons.ui
 
 import androidx.collection.LruCache
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
@@ -43,6 +46,12 @@ fun painterRes(
     bySize?.get(sizeReference)?.let { return it }
 
     val loaded = painterResource(resource)
+
+    // In a browser this is a 1x1 placeholder until the file arrives. Not kept: every later caller
+    // would get it, and this one would stop waiting for the real one.
+    val size = loaded.intrinsicSize
+    val placeholder = with(LocalDensity.current) { 1.dp.toPx() }
+    if (size.isSpecified && size.maxDimension <= placeholder) return loaded
 
     val sizes = bySize ?: LruCache<Int, Painter>(10).also { iconCache.put(resource, it) }
     sizes.put(sizeReference, loaded)

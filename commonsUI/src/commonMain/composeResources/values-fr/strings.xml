@@ -11569,4 +11569,10 @@
     <string name="new_tor_circuits_cooldown">Réessayez dans quelques secondes.</string>
     <string name="new_tor_circuits_failed">Impossible d'obtenir de nouveaux circuits.</string>
     <string name="hide_sensitive_content">Masquer</string>
+    <string name="login_with_browser_extension">Se connecter avec une extension de navigateur</string>
+    <string name="login_browser_extension_failed">L'extension du navigateur n'a pas partagé votre compte : %1$s</string>
+    <string name="web_start_other_tab">Amethyst est déjà ouvert dans un autre onglet. Fermez cet onglet pour utiliser celui-ci.</string>
+    <string name="web_start_no_storage">Ce navigateur ne permet pas à Amethyst d'enregistrer des données. Quittez la navigation privée ou ouvrez ce site en https.</string>
+    <string name="web_start_storage_failed">Amethyst n'a pas pu lire ce qu'il avait enregistré dans ce navigateur.</string>
+    <string name="web_storage_failing">Ce navigateur ne peut pas enregistrer les données d'Amethyst pour le moment. Les modifications seront perdues à la fermeture de cet onglet.</string>
 </resources>

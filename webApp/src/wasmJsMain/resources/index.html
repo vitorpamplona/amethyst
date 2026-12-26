@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Amethyst</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+    <meta name="description" content="Amethyst, a Nostr client">
+    <meta name="referrer" content="no-referrer">
+    <meta name="theme-color" content="#121212">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="amethyst.css">
+</head>
+<body>
+<!-- Shown until the app draws its first frame; WebMain.kt removes it, or fills #boot-status when it can't start. -->
+<div id="boot" role="status">
+    <img src="icon.svg" alt="" width="96" height="96">
+    <p id="boot-status"></p>
+</div>
+<noscript>Amethyst needs JavaScript and WebAssembly.</noscript>
+<script src="amethyst.js"></script>
+</body>
+</html>

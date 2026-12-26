@@ -18,35 +18,34 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package com.vitorpamplona.amethyst.ios
+package com.vitorpamplona.amethyst.commons.ui.components.animated
 
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
 import com.vitorpamplona.amethyst.commons.service.http.decryptBlob
-import com.vitorpamplona.amethyst.commons.ui.components.animated.AnimatedImageFetcher
+import com.vitorpamplona.amethyst.commons.util.platformFileSystem
 import com.vitorpamplona.quartz.utils.Log
-import okio.FileSystem
 import okio.Path.Companion.toPath
-import platform.Foundation.NSURL
 
 /**
- * iOS's half of the shared GIF player: downloads over the app's Ktor client ([download], the one
- * Coil uses) and decrypts encrypted media with the account's [keys], as [EncryptedBlobFetcher]
- * does for stills. Encrypted media is never written to the disk cache. There is no Tor on iOS yet
- * (B12), so every other URL may be.
+ * The shared GIF player's downloads where OkHttp does not exist (iOS, the web): over the app's Ktor
+ * client ([download], the one Coil uses), decrypting encrypted media with the account's [keys], as
+ * [com.vitorpamplona.amethyst.commons.service.image.EncryptedBlobFetcher] does for stills. Encrypted
+ * media is never written to the disk cache. [pathOfFileUrl] turns a `file:` URL into a path.
  */
-class IosAnimatedImageFetcher(
+class DecryptingAnimatedImageFetcher(
     private val keys: EncryptionKeyCache,
     private val download: suspend (String) -> ByteArray?,
+    private val pathOfFileUrl: (String) -> String? = { it.removePrefix("file://") },
 ) : AnimatedImageFetcher {
     override fun readLocal(url: String): ByteArray? {
         val path =
             when {
-                url.startsWith("file:") -> NSURL.URLWithString(url)?.path
+                url.startsWith("file:") -> pathOfFileUrl(url)
                 url.startsWith("http://") || url.startsWith("https://") -> null
                 else -> url
             } ?: return null
         return try {
-            FileSystem.SYSTEM.read(path.toPath()) { readByteArray() }
+            platformFileSystem.read(path.toPath()) { readByteArray() }
         } catch (e: Exception) {
             Log.w(TAG, "Cannot read the picked file", e)
             null
@@ -65,6 +64,6 @@ class IosAnimatedImageFetcher(
     }
 
     private companion object {
-        const val TAG = "IosAnimatedImageFetcher"
+        const val TAG = "DecryptingAnimatedImageFetcher"
     }
 }

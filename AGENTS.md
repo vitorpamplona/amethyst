@@ -9,7 +9,8 @@ repos, consumed via Magpie (see [Libraries](#libraries-their-own-repos)). Androi
 also ships on laptops, so the direction is **one UI**: every screen and the navigation shell at every
 window size move to `commonsUI`, `amethyst` shrinks to an Android shim, and `desktopApp` is a JVM
 shim that renders the same UI (`desktopApp/…/desktop/app/`, see
-`commons/plans/2026-09-27-one-ui-android-desktop.md`). `iosApp` is the iOS shim (`iosApp/README.md`). The legacy desktop app (its own screens,
+`commons/plans/2026-09-27-one-ui-android-desktop.md`). `iosApp` is the iOS shim (`iosApp/README.md`),
+`webApp` the browser one (Kotlin/Wasm, off without `-Pamethyst.web=true`: `webApp/README.md`). The legacy desktop app (its own screens,
 deck and navigation) is gone: its desktop-only features were rebuilt in the shared UI or dropped
 (`commons/plans/2026-10-09-legacy-desktop-retirement.md`). `cli` ships `amy`,
 a non-interactive JVM command-line client that drives the same `quartz` + `commons` code — used by
@@ -173,7 +174,7 @@ Extensions don't show up as members, so grep there before writing a subscribe/co
   `commons` (a module boundary, not a rename). A ViewModel lives here only when it can't compile
   headless. Adapt to the window with `ScreenLayoutSpec` / `LocalScreenLayout`, never with a
   per-platform screen.
-- **`amethyst/`, `desktopApp/`, `iosApp/`**: shims holding only the platform itself: entry points
+- **`amethyst/`, `desktopApp/`, `iosApp/`, `webApp/`**: shims holding only the platform itself: entry points
   (`Activity`/`Service`, window, tray, menu bar), system integrations (notifications, file
   pickers, share sheets, camera, media3, WebView, keyring/Keystore) and the actuals of shared
   ports. A screen that still needs an Android-only helper may wait in `amethyst/`, its Android

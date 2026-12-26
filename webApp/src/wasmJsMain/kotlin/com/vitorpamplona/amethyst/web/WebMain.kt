@@ -1,0 +1,214 @@
+/*
+ * Copyright (c) 2025 Vitor Pamplona
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+ * Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+ * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package com.vitorpamplona.amethyst.web
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.ComposeViewport
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import com.vitorpamplona.amethyst.commons.model.preferences.WebSecretKey
+import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.amethyst_icons
+import com.vitorpamplona.amethyst.commons.resources.material_symbols_outlined
+import com.vitorpamplona.amethyst.commons.resources.web_start_no_storage
+import com.vitorpamplona.amethyst.commons.resources.web_start_other_tab
+import com.vitorpamplona.amethyst.commons.resources.web_start_storage_failed
+import com.vitorpamplona.amethyst.commons.resources.web_storage_failing
+import com.vitorpamplona.amethyst.commons.ui.app.AmethystApp
+import com.vitorpamplona.amethyst.commons.ui.keystorage.KeyPromptDialogs
+import com.vitorpamplona.amethyst.commons.ui.loadStringRes
+import com.vitorpamplona.amethyst.commons.ui.note.platform.LocalNotePlatform
+import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
+import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
+import com.vitorpamplona.amethyst.commons.ui.playback.player.LocalPlaybackPlatform
+import com.vitorpamplona.amethyst.commons.ui.richtext.DefaultRichTextPlatform
+import com.vitorpamplona.amethyst.commons.ui.richtext.LocalRichTextPlatform
+import com.vitorpamplona.amethyst.commons.ui.screen.collectDisplaySettings
+import com.vitorpamplona.amethyst.commons.ui.theme.AmethystMaterialTheme
+import com.vitorpamplona.amethyst.commons.ui.theme.collectAccentColor
+import com.vitorpamplona.amethyst.commons.ui.theme.isDarkTheme
+import com.vitorpamplona.amethyst.commons.util.BrowserStorageException
+import com.vitorpamplona.amethyst.commons.util.BrowserStorageUnavailableException
+import com.vitorpamplona.amethyst.commons.util.PersistentFiles
+import com.vitorpamplona.amethyst.commons.util.TabLock
+import com.vitorpamplona.amethyst.commons.util.TabOwnership
+import com.vitorpamplona.amethyst.web.playback.WebPlaybackPlatform
+import com.vitorpamplona.quartz.utils.Log
+import com.vitorpamplona.quartz.utils.LogLevel
+import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import org.jetbrains.compose.resources.ExperimentalResourceApi
+import org.jetbrains.compose.resources.LocalResourceReader
+import org.jetbrains.compose.resources.preloadFont
+
+/**
+ * The page's entry point. Everything the browser only answers asynchronously (the tab lock, the
+ * encryption key, the files, the settings) is ready before the first frame, so shared code reads it
+ * as it does on the other platforms.
+ */
+@OptIn(DelicateCoroutinesApi::class)
+fun main() {
+    Log.minLevel = if (isDebugPage()) LogLevel.DEBUG else LogLevel.INFO
+    GlobalScope.launch {
+        try {
+            start()
+        } catch (e: BrowserStorageUnavailableException) {
+            Log.e("WebMain", "No storage", e)
+            showOnStartPage(loadStringRes(Res.string.web_start_no_storage))
+        } catch (e: BrowserStorageException) {
+            Log.e("WebMain", "Storage failed", e)
+            showOnStartPage(loadStringRes(Res.string.web_start_storage_failed) + "\n\n${e.message}")
+        }
+    }
+}
+
+private suspend fun start() {
+    if (TabLock.claim() == TabOwnership.OTHER_TAB) {
+        showOnStartPage(loadStringRes(Res.string.web_start_other_tab))
+        // Takes over by itself once the other tab closes.
+        while (TabLock.claim() == TabOwnership.OTHER_TAB) delay(OTHER_TAB_RETRY_MS)
+        showOnStartPage("")
+    }
+    withTimeoutOrNull(RESOURCES_PATIENCE_MS) { readStringsAhead() }
+    WebSecretKey.open()
+    PersistentFiles.open()
+    warnBeforeUnloadWhile { PersistentFiles.hasUnsavedChanges }
+    val modules = WebAppModules.load()
+    askForPersistentStorage()
+    show(modules)
+}
+
+@OptIn(ExperimentalComposeUiApi::class, ExperimentalResourceApi::class)
+private fun show(modules: WebAppModules) {
+    val root = WebAppRoot(modules)
+    val services = WebAppServices(modules)
+    val platform = WebAppPlatform()
+    val notes = WebNotePlatform(modules)
+    val playback = WebPlaybackPlatform(modules.keyCache, modules::downloadVideoBytes)
+    modules.sessionManager.loginWithDefaultAccountIfLoggedOff()
+    keepSelectionInsideTextFields()
+    ComposeViewport {
+        val viewModels =
+            remember {
+                object : ViewModelStoreOwner {
+                    override val viewModelStore = ViewModelStore()
+                }
+            }
+        LaunchedEffect(platform) {
+            // Once per outage: it repeats only after the browser stored something again.
+            PersistentFiles.writeFailure
+                .map { it != null }
+                .distinctUntilChanged()
+                .filter { it }
+                .collect { platform.snackbarHostState.showSnackbar(loadStringRes(Res.string.web_storage_failing), duration = SnackbarDuration.Indefinite, withDismissAction = true) }
+        }
+        val files = LocalResourceReader.current
+        val resources = remember { WebResourceReader(files) }
+        CompositionLocalProvider(LocalResourceReader provides resources) {
+            if (!iconsAreHere()) return@CompositionLocalProvider
+            LaunchedEffect(Unit) {
+                withFrameNanos {}
+                removeStartPage()
+            }
+            WebTheme(modules) {
+                CompositionLocalProvider(
+                    LocalViewModelStoreOwner provides viewModels,
+                    LocalAppServices provides services,
+                    LocalAppPlatform provides platform,
+                    LocalNotePlatform provides notes,
+                    LocalPlaybackPlatform provides playback,
+                    LocalRichTextPlatform provides DefaultRichTextPlatform,
+                ) {
+                    Box(Modifier.fillMaxSize()) {
+                        AmethystApp(modules.sessionManager, root)
+                        KeyPromptDialogs(modules.keyPrompts)
+                        SnackbarHost(platform.snackbarHostState, Modifier.align(Alignment.BottomCenter).padding(bottom = 64.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The shared Material theme with the user's choices, following the browser's dark mode. */
+@Composable
+private fun WebTheme(
+    modules: WebAppModules,
+    content: @Composable () -> Unit,
+) {
+    val prefs = modules.uiPrefs
+    val theme by prefs.theme.collectAsState()
+    val fontFamily by prefs.fontFamily.collectAsState()
+    val fontSize by prefs.fontSize.collectAsState()
+
+    AmethystMaterialTheme(
+        darkTheme = isDarkTheme(theme),
+        accentColor = collectAccentColor(modules.sessionManager, prefs.accentColor),
+        fontFamily = fontFamily,
+        fontSize = fontSize,
+        displaySettings = collectDisplaySettings(modules.uiState),
+        content = content,
+    )
+}
+
+/** How long to wait for the texts, and then for the icons, before showing the app without them. */
+private const val RESOURCES_PATIENCE_MS = 5_000L
+
+private const val OTHER_TAB_RETRY_MS = 1_000L
+
+/**
+ * The icons are two fonts the browser downloads; drawn before that, each is an empty box. The start
+ * page stays until they are here.
+ */
+@OptIn(ExperimentalResourceApi::class)
+@Composable
+private fun iconsAreHere(): Boolean {
+    val symbols by preloadFont(Res.font.material_symbols_outlined)
+    val ownIcons by preloadFont(Res.font.amethyst_icons)
+    val waitedLong by produceState(false) {
+        delay(RESOURCES_PATIENCE_MS)
+        value = true
+    }
+    return waitedLong || (symbols != null && ownIcons != null)
+}

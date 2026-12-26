@@ -4678,4 +4678,10 @@
     <string name="new_tor_circuits_cooldown">Спробуйте знову за кілька секунд.</string>
     <string name="new_tor_circuits_failed">Не вдалося отримати нові ланцюжки.</string>
     <string name="hide_sensitive_content">Приховати</string>
+    <string name="login_with_browser_extension">Увійти через розширення браузера</string>
+    <string name="login_browser_extension_failed">Розширення браузера не надало ваш обліковий запис: %1$s</string>
+    <string name="web_start_other_tab">Amethyst уже відкрито в іншій вкладці. Закрийте її, щоб використовувати цю.</string>
+    <string name="web_start_no_storage">Цей браузер не дозволяє Amethyst зберігати дані. Вийдіть із приватного режиму або відкрийте цей сайт через https.</string>
+    <string name="web_start_storage_failed">Amethyst не зміг прочитати дані, збережені в цьому браузері.</string>
+    <string name="web_storage_failing">Цей браузер зараз не може зберегти дані Amethyst. Зміни буде втрачено, коли ви закриєте цю вкладку.</string>
 </resources>

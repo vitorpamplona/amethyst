@@ -23,6 +23,8 @@ package com.vitorpamplona.amethyst.ios
 import com.vitorpamplona.amethyst.commons.blurhash.PlatformImage
 import com.vitorpamplona.amethyst.commons.blurhash.toBlurhash
 import com.vitorpamplona.amethyst.commons.service.uploads.ImageCrop
+import com.vitorpamplona.amethyst.commons.service.uploads.StillImageTranscoder
+import com.vitorpamplona.amethyst.commons.service.uploads.TranscodedImage
 import com.vitorpamplona.amethyst.commons.thumbhash.toThumbhash
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.CValue
@@ -52,40 +54,25 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
-/** A picture as it will be sent, with what an `imeta` tag says about it. */
-class IosImage(
-    val bytes: ByteArray,
-    val mimeType: String,
-    val width: Int,
-    val height: Int,
-    val blurhash: String?,
-    val thumbhash: String?,
-)
-
 /**
  * Still pictures through UIKit: decoding applies the camera's orientation, and the re-encode
  * writes pixels only, so location and camera metadata never leave the phone.
  */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
-object IosImageTranscoder {
+object IosImageTranscoder : StillImageTranscoder {
     /** Types UIKit decodes and this re-encodes without losing what they are (not GIF, WebP, SVG, AVIF). */
-    fun reencodes(mimeType: String?): Boolean =
+    override fun reencodes(mimeType: String?): Boolean =
         when (mimeType?.lowercase()) {
             "image/jpeg", "image/jpg", "image/heic", "image/heif", "image/png", "image/tiff", "image/bmp" -> true
             else -> false
         }
 
-    /**
-     * [bytes] scaled so the longer edge is at most [maxDimension] (never upscaled; null keeps the
-     * size) and written again: a PNG stays a PNG, anything else becomes a JPEG at [jpegQuality]
-     * (0..100). Null when UIKit can't decode it.
-     */
-    fun reencode(
+    override fun reencode(
         bytes: ByteArray,
         mimeType: String?,
         maxDimension: Int?,
         jpegQuality: Int,
-    ): IosImage? {
+    ): TranscodedImage? {
         val image = decode(bytes) ?: return null
         val (width, height) = pixelSize(image)
         if (width <= 0 || height <= 0) return null
@@ -95,22 +82,16 @@ object IosImageTranscoder {
         val png = mimeType.equals("image/png", ignoreCase = true)
         val drawn = draw(image, targetWidth, targetHeight, opaque = !png)
         val data = (if (png) UIImagePNGRepresentation(drawn) else UIImageJPEGRepresentation(drawn, jpegQuality / 100.0)) ?: return null
-        return IosImage(data.toByteArray(), if (png) "image/png" else "image/jpeg", targetWidth, targetHeight, blurhash(drawn), thumbhash(drawn))
+        return TranscodedImage(data.toByteArray(), if (png) "image/png" else "image/jpeg", targetWidth, targetHeight, blurhash(drawn), thumbhash(drawn))
     }
 
-    /**
-     * The [crop] of [bytes], in fractions of the picture as shown (the camera's orientation
-     * applied), written again with no metadata: a PNG stays a PNG (lossless, transparency kept),
-     * anything else becomes a JPEG at [jpegQuality] (0..100). Kept at full resolution unless the
-     * part kept is over [maxPixels]. Null when UIKit can't decode it.
-     */
-    fun crop(
+    override fun crop(
         bytes: ByteArray,
         mimeType: String?,
         crop: ImageCrop,
         jpegQuality: Int,
         maxPixels: Long,
-    ): IosImage? {
+    ): TranscodedImage? {
         val image = decode(bytes) ?: return null
         val (width, height) = pixelSize(image)
         if (width <= 0 || height <= 0) return null
@@ -122,17 +103,16 @@ object IosImageTranscoder {
         // The whole picture drawn shifted, so only the crop lands on the canvas.
         val drawn = draw(image, targetWidth, targetHeight, opaque = !png, at = CGRectMake(-x * factor, -y * factor, width * factor, height * factor))
         val data = (if (png) UIImagePNGRepresentation(drawn) else UIImageJPEGRepresentation(drawn, jpegQuality / 100.0)) ?: return null
-        return IosImage(data.toByteArray(), if (png) "image/png" else "image/jpeg", targetWidth, targetHeight, blurhash(drawn), thumbhash(drawn))
+        return TranscodedImage(data.toByteArray(), if (png) "image/png" else "image/jpeg", targetWidth, targetHeight, blurhash(drawn), thumbhash(drawn))
     }
 
-    /** [bytes] as they are, with their size and preview hashes; null when UIKit can't decode them. */
-    fun describe(
+    override fun describe(
         bytes: ByteArray,
         mimeType: String,
-    ): IosImage? {
+    ): TranscodedImage? {
         val image = decode(bytes) ?: return null
         val (width, height) = pixelSize(image)
-        return IosImage(bytes, mimeType, width, height, blurhash(image), thumbhash(image))
+        return TranscodedImage(bytes, mimeType, width, height, blurhash(image), thumbhash(image))
     }
 
     private fun decode(bytes: ByteArray): UIImage? = if (bytes.isEmpty()) null else UIImage.imageWithData(bytes.toNSData())

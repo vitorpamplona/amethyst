@@ -12521,4 +12521,10 @@
     <string name="new_tor_circuits_cooldown">Poskusite znova čez nekaj sekund.</string>
     <string name="new_tor_circuits_failed">Novih vezij ni bilo mogoče pridobiti.</string>
     <string name="hide_sensitive_content">Skrij</string>
+    <string name="login_with_browser_extension">Prijava z razširitvijo brskalnika</string>
+    <string name="login_browser_extension_failed">Razširitev brskalnika ni delila tvojega računa: %1$s</string>
+    <string name="web_start_other_tab">Amethyst je že odprt v drugem zavihku. Zapri tisti zavihek, če želiš uporabljati tega.</string>
+    <string name="web_start_no_storage">Ta brskalnik Amethystu ne dovoli shranjevanja podatkov. Zapusti zasebno brskanje ali odpri to spletno mesto prek https.</string>
+    <string name="web_start_storage_failed">Amethyst ni mogel prebrati podatkov, ki jih je shranil v tem brskalniku.</string>
+    <string name="web_storage_failing">Ta brskalnik trenutno ne more shraniti podatkov Amethysta. Spremembe bodo izgubljene, ko zapreš ta zavihek.</string>
 </resources>

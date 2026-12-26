@@ -4444,4 +4444,10 @@
     <string name="new_tor_circuits_cooldown">Mēģiniet vēlreiz pēc dažām sekundēm.</string>
     <string name="new_tor_circuits_failed">Neizdevās iegūt jaunas ķēdes.</string>
     <string name="hide_sensitive_content">Paslēpt</string>
+    <string name="login_with_browser_extension">Pieslēgties ar pārlūka paplašinājumu</string>
+    <string name="login_browser_extension_failed">Pārlūka paplašinājums nekopīgoja jūsu kontu: %1$s</string>
+    <string name="web_start_other_tab">Amethyst jau ir atvērts citā cilnē. Aizveriet to cilni, lai izmantotu šo.</string>
+    <string name="web_start_no_storage">Šis pārlūks neļauj Amethyst glabāt datus. Izejiet no privātās pārlūkošanas vai atveriet šo vietni, izmantojot https.</string>
+    <string name="web_start_storage_failed">Amethyst nevarēja nolasīt šajā pārlūkā saglabātos datus.</string>
+    <string name="web_storage_failing">Šis pārlūks pašlaik nevar saglabāt Amethyst datus. Aizverot šo cilni, izmaiņas tiks zaudētas.</string>
 </resources>

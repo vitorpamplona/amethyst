@@ -52,7 +52,7 @@ val LocalAmethystIconsFontFamily: ProvidableCompositionLocal<FontFamily?> = stat
 @Composable
 fun ProvideAmethystIcons(content: @Composable () -> Unit) {
     val font = Font(resource = Res.font.amethyst_icons)
-    val fontFamily = remember { FontFamily(font) }
+    val fontFamily = remember(font) { FontFamily(font) }
     CompositionLocalProvider(LocalAmethystIconsFontFamily provides fontFamily, content = content)
 }
 
@@ -79,7 +79,7 @@ fun AmethystIconGlyph(
 fun amethystIconsFontFamily(): FontFamily =
     LocalAmethystIconsFontFamily.current ?: run {
         val font = Font(resource = Res.font.amethyst_icons)
-        remember { FontFamily(font) }
+        remember(font) { FontFamily(font) }
     }
 
 /**

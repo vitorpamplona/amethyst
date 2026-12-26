@@ -12521,4 +12521,10 @@
     <string name="new_tor_circuits_cooldown">Spróbuj ponownie za kilka sekund.</string>
     <string name="new_tor_circuits_failed">Nie udało się uzyskać nowych obwodów.</string>
     <string name="hide_sensitive_content">Ukryj</string>
+    <string name="login_with_browser_extension">Zaloguj się rozszerzeniem przeglądarki</string>
+    <string name="login_browser_extension_failed">Rozszerzenie przeglądarki nie udostępniło Twojego konta: %1$s</string>
+    <string name="web_start_other_tab">Amethyst jest już otwarty w innej karcie. Zamknij tamtą kartę, aby używać tej.</string>
+    <string name="web_start_no_storage">Ta przeglądarka nie pozwala Amethyst zapisywać danych. Wyjdź z trybu prywatnego lub otwórz tę stronę przez https.</string>
+    <string name="web_start_storage_failed">Amethyst nie mógł odczytać danych zapisanych w tej przeglądarce.</string>
+    <string name="web_storage_failing">Ta przeglądarka nie może teraz zapisać danych Amethyst. Zmiany zostaną utracone po zamknięciu tej karty.</string>
 </resources>

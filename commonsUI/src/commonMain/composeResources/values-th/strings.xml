@@ -4225,4 +4225,10 @@
     <string name="new_tor_circuits_cooldown">ลองอีกครั้งในอีกไม่กี่วินาที</string>
     <string name="new_tor_circuits_failed">ไม่สามารถรับวงจรใหม่ได้</string>
     <string name="hide_sensitive_content">ซ่อน</string>
+    <string name="login_with_browser_extension">เข้าสู่ระบบด้วยส่วนขยายเบราว์เซอร์</string>
+    <string name="login_browser_extension_failed">ส่วนขยายเบราว์เซอร์ไม่ได้แชร์บัญชีของคุณ: %1$s</string>
+    <string name="web_start_other_tab">Amethyst เปิดอยู่ในแท็บอื่นแล้ว ปิดแท็บนั้นเพื่อใช้แท็บนี้</string>
+    <string name="web_start_no_storage">เบราว์เซอร์นี้ไม่อนุญาตให้ Amethyst จัดเก็บข้อมูล ออกจากโหมดส่วนตัว หรือเปิดเว็บไซต์นี้ผ่าน https</string>
+    <string name="web_start_storage_failed">Amethyst ไม่สามารถอ่านข้อมูลที่จัดเก็บไว้ในเบราว์เซอร์นี้</string>
+    <string name="web_storage_failing">ขณะนี้เบราว์เซอร์นี้จัดเก็บข้อมูลของ Amethyst ไม่ได้ การเปลี่ยนแปลงจะหายไปเมื่อคุณปิดแท็บนี้</string>
 </resources>

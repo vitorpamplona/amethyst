@@ -4282,4 +4282,10 @@
     <string name="new_tor_circuits_cooldown">Yritä uudelleen muutaman sekunnin kuluttua.</string>
     <string name="new_tor_circuits_failed">Uusien piirien hankinta epäonnistui.</string>
     <string name="hide_sensitive_content">Piilota</string>
+    <string name="login_with_browser_extension">Kirjaudu selainlaajennuksella</string>
+    <string name="login_browser_extension_failed">Selainlaajennus ei jakanut tiliäsi: %1$s</string>
+    <string name="web_start_other_tab">Amethyst on jo avoinna toisessa välilehdessä. Sulje se välilehti käyttääksesi tätä.</string>
+    <string name="web_start_no_storage">Tämä selain ei anna Amethystin tallentaa tietoja. Poistu yksityisestä selauksesta tai avaa tämä sivusto https-yhteydellä.</string>
+    <string name="web_start_storage_failed">Amethyst ei voinut lukea tähän selaimeen tallentamiaan tietoja.</string>
+    <string name="web_storage_failing">Tämä selain ei voi juuri nyt tallentaa Amethystin tietoja. Muutokset katoavat, kun suljet tämän välilehden.</string>
 </resources>

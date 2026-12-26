@@ -18,7 +18,7 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package com.vitorpamplona.amethyst.ios
+package com.vitorpamplona.amethyst.commons.service.uploads
 
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
@@ -27,22 +27,9 @@ import com.vitorpamplona.amethyst.commons.service.image.BlurhashWrapper
 import com.vitorpamplona.amethyst.commons.service.image.ThumbhashWrapper
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
 import com.vitorpamplona.amethyst.commons.service.upload.FileHeader
-import com.vitorpamplona.amethyst.commons.service.uploads.CompressorQuality
-import com.vitorpamplona.amethyst.commons.service.uploads.ImageCrop
-import com.vitorpamplona.amethyst.commons.service.uploads.MediaCompressorResult
-import com.vitorpamplona.amethyst.commons.service.uploads.MediaUploader
-import com.vitorpamplona.amethyst.commons.service.uploads.MediaUri
-import com.vitorpamplona.amethyst.commons.service.uploads.Nip96Port
-import com.vitorpamplona.amethyst.commons.service.uploads.PreviewHashes
-import com.vitorpamplona.amethyst.commons.service.uploads.ServerUploader
-import com.vitorpamplona.amethyst.commons.service.uploads.StringMediaUri
-import com.vitorpamplona.amethyst.commons.service.uploads.UploadBlob
-import com.vitorpamplona.amethyst.commons.service.uploads.UploadError
-import com.vitorpamplona.amethyst.commons.service.uploads.UploadOrchestrator
-import com.vitorpamplona.amethyst.commons.service.uploads.UploadingState
-import com.vitorpamplona.amethyst.commons.service.uploads.extensionFromMimeType
-import com.vitorpamplona.amethyst.commons.service.uploads.uploadAccount
 import com.vitorpamplona.amethyst.commons.ui.uploads.uploadFailureText
+import com.vitorpamplona.amethyst.commons.util.IO
+import com.vitorpamplona.amethyst.commons.util.platformFileSystem
 import com.vitorpamplona.crypto.SymmetricCipher
 import com.vitorpamplona.crypto.sha2.sha256
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
@@ -50,9 +37,7 @@ import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip94FileMetadata.tags.DimensionTag
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
-import okio.FileSystem
 import okio.Path
 import okio.Path.Companion.toPath
 import okio.use
@@ -60,19 +45,20 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlin.random.Random
 
 /**
- * iOS uploads: the shared [ServerUploader] (Blossom with fallback servers, `/media`, the
- * served-file check, mirrors, Buzz workspaces, NIP-96) on the app's Ktor client, as Android and
- * the desktop run it on OkHttp. Still pictures are re-encoded by [IosImageTranscoder], which applies the
- * quality slider and drops location and camera metadata. Videos and audio go up as they are: when
- * the user asked for metadata to be stripped, [MediaUploader.upload]'s `onStrippingFailed` asks
- * first. Video compression comes with the rest of B5.
+ * Uploads where the platform re-encodes still pictures only (iOS, the web): the shared
+ * [ServerUploader] (Blossom with fallback servers, `/media`, the served-file check, mirrors, Buzz
+ * workspaces, NIP-96), as Android and the desktop run it. Pictures are re-encoded by [transcoder],
+ * which applies the quality slider and drops location and camera metadata. Videos and audio go up as
+ * they are: when the user asked for metadata to be stripped, [MediaUploader.upload]'s
+ * `onStrippingFailed` asks first.
  */
-class IosMediaUploader(
+class StillImageMediaUploader(
     private val blossom: BlossomClient,
     nip96: Nip96Port,
     private val tempDir: Path,
+    private val transcoder: StillImageTranscoder,
 ) : MediaUploader {
-    private val fs = FileSystem.SYSTEM
+    private val fs = platformFileSystem
 
     private val servers =
         ServerUploader(
@@ -80,7 +66,7 @@ class IosMediaUploader(
             nip96 = nip96,
             describeImage = { bytes, mime ->
                 withContext(Dispatchers.Default) {
-                    IosImageTranscoder.describe(bytes, mime ?: OCTET_STREAM)?.let { PreviewHashes(it.blurhash?.let(::BlurhashWrapper), it.thumbhash?.let(::ThumbhashWrapper), DimensionTag(it.width, it.height)) }
+                    transcoder.describe(bytes, mime ?: OCTET_STREAM)?.let { PreviewHashes(it.blurhash?.let(::BlurhashWrapper), it.thumbhash?.let(::ThumbhashWrapper), DimensionTag(it.width, it.height)) }
                 }
             },
             failureText = ::uploadFailureText,
@@ -116,10 +102,10 @@ class IosMediaUploader(
     ): Prepared? {
         val bytes = withContext(Dispatchers.IO) { fs.read(pathOf(uri)) { readByteArray() } }
         val type = mimeType ?: mimeType(uri) ?: OCTET_STREAM
-        if (IosImageTranscoder.reencodes(type) && (stripMetadata || quality != CompressorQuality.UNCOMPRESSED)) {
+        if (transcoder.reencodes(type) && (stripMetadata || quality != CompressorQuality.UNCOMPRESSED)) {
             val image =
                 withContext(Dispatchers.Default) {
-                    IosImageTranscoder.reencode(bytes, type, quality.imageMaxDimension, if (quality == CompressorQuality.UNCOMPRESSED) LOSSLESS_ENOUGH else quality.imageQuality)
+                    transcoder.reencode(bytes, type, quality.imageMaxDimension, if (quality == CompressorQuality.UNCOMPRESSED) LOSSLESS_ENOUGH else quality.imageQuality)
                 }
             // A still that can't be decoded can't be stripped either: refuse rather than leak.
             if (image == null) {
@@ -130,7 +116,7 @@ class IosMediaUploader(
         }
         val isTimed = type.startsWith("video") || type.startsWith("audio")
         if (stripMetadata && isTimed && !onStrippingFailed()) return null
-        val described = if (type.startsWith("image")) withContext(Dispatchers.Default) { IosImageTranscoder.describe(bytes, type) } else null
+        val described = if (type.startsWith("image")) withContext(Dispatchers.Default) { transcoder.describe(bytes, type) } else null
         return Prepared(bytes, type, described?.let { DimensionTag(it.width, it.height) }, described?.blurhash, described?.thumbhash)
     }
 
@@ -214,18 +200,18 @@ class IosMediaUploader(
         useH265: Boolean,
         convertGifToMp4: Boolean,
     ): MediaCompressorResult {
-        if (compressionQuality == CompressorQuality.UNCOMPRESSED || !IosImageTranscoder.reencodes(mimeType)) return MediaCompressorResult(uri, mimeType, fileSize(uri))
+        if (compressionQuality == CompressorQuality.UNCOMPRESSED || !transcoder.reencodes(mimeType)) return MediaCompressorResult(uri, mimeType, fileSize(uri))
         val image =
             withContext(Dispatchers.Default) {
                 val bytes = fs.read(pathOf(uri)) { readByteArray() }
-                IosImageTranscoder.reencode(bytes, mimeType, compressionQuality.imageMaxDimension, compressionQuality.imageQuality)
+                transcoder.reencode(bytes, mimeType, compressionQuality.imageMaxDimension, compressionQuality.imageQuality)
             } ?: return MediaCompressorResult(uri, mimeType, fileSize(uri))
         val written = writeTemp(image.bytes, image.mimeType)
         return MediaCompressorResult(written, image.mimeType, image.bytes.size.toLong())
     }
 
     /**
-     * The Studio's Crop and the avatar and banner crop. Anything UIKit decodes can be cropped; the
+     * The Studio's Crop and the avatar and banner crop. Anything the platform decodes can be cropped; the
      * result is re-encoded like [compressIfNeeded]'s, so no metadata goes with it.
      */
     override suspend fun cropImage(
@@ -236,7 +222,7 @@ class IosMediaUploader(
         val image =
             withContext(Dispatchers.Default) {
                 val bytes = runCatching { fs.read(pathOf(uri)) { readByteArray() } }.getOrNull() ?: return@withContext null
-                IosImageTranscoder.crop(bytes, mimeType, crop, CROP_JPEG_QUALITY, CROP_MAX_PIXELS)
+                transcoder.crop(bytes, mimeType, crop, CROP_JPEG_QUALITY, CROP_MAX_PIXELS)
             } ?: return null
         val written = writeTemp(image.bytes, image.mimeType)
         return MediaCompressorResult(written, image.mimeType, image.bytes.size.toLong())
@@ -246,10 +232,10 @@ class IosMediaUploader(
         uri: MediaUri,
         mimeType: String?,
     ): MediaUri {
-        if (!IosImageTranscoder.reencodes(mimeType)) return uri
+        if (!transcoder.reencodes(mimeType)) return uri
         val image =
             withContext(Dispatchers.Default) {
-                IosImageTranscoder.reencode(fs.read(pathOf(uri)) { readByteArray() }, mimeType, null, LOSSLESS_ENOUGH)
+                transcoder.reencode(fs.read(pathOf(uri)) { readByteArray() }, mimeType, null, LOSSLESS_ENOUGH)
             } ?: return uri
         return writeTemp(image.bytes, image.mimeType)
     }
@@ -274,7 +260,7 @@ class IosMediaUploader(
                 .substringAfterLast('.', "")
                 .lowercase()
         val mime = MIME_BY_EXTENSION[extension] ?: OCTET_STREAM
-        val image = if (mime.startsWith("image")) withContext(Dispatchers.Default) { IosImageTranscoder.describe(bytes, mime) } else null
+        val image = if (mime.startsWith("image")) withContext(Dispatchers.Default) { transcoder.describe(bytes, mime) } else null
         return FileHeader(
             mimeType = mime,
             hash = sha256(bytes).toHexKey(),
@@ -341,7 +327,7 @@ class IosMediaUploader(
     }
 
     companion object {
-        private const val TAG = "IosMediaUploader"
+        private const val TAG = "StillImageMediaUploader"
         private const val OCTET_STREAM = "application/octet-stream"
 
         // The slider's "uncompressed" still has to be re-encoded to drop metadata.

@@ -24,28 +24,16 @@ import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
-import com.vitorpamplona.amethyst.commons.util.platformFileSystem
 import kotlinx.coroutines.CoroutineScope
 import okio.Path
 
-internal actual object PreferencesFiles {
-    actual fun open(
-        scope: CoroutineScope,
-        migrations: List<DataMigration<Preferences>>,
-        produceFile: () -> Path,
-    ): DataStore<Preferences> =
-        PreferenceDataStoreFactory.createWithPath(
-            scope = scope,
-            migrations = migrations,
-            produceFile = produceFile,
-        )
-
-    actual fun exists(file: Path): Boolean = platformFileSystem.exists(file)
-
-    actual fun delete(file: Path) = platformFileSystem.delete(file)
-
-    actual fun names(dir: Path): List<String> {
-        if (!platformFileSystem.exists(dir)) return emptyList()
-        return platformFileSystem.list(dir).map { it.name }
-    }
-}
+internal actual fun createPreferencesDataStore(
+    scope: CoroutineScope,
+    migrations: List<DataMigration<Preferences>>,
+    produceFile: () -> Path,
+): DataStore<Preferences> =
+    PreferenceDataStoreFactory.createWithPath(
+        scope = scope,
+        migrations = migrations,
+        produceFile = produceFile,
+    )

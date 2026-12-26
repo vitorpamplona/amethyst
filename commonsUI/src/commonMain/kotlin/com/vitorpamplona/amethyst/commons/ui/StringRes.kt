@@ -67,10 +67,18 @@ private fun Array<out Any?>.orEmptyStrings(): Array<Any> = Array(size) { this[it
  */
 private val templates = HashMap<ResourceEnvironment, HashMap<StringResource, String>>()
 
+/**
+ * The user's language, for a platform that reads it before the first frame. Set once, at start-up.
+ * The browser does: there each string otherwise takes several turns of the one thread, behind every
+ * event the relays sent, so labels came in seconds after their screen. Null where a string is read at
+ * once anyway.
+ */
+var stringsReadAhead: CompiledStrings? = null
+
 @Composable
 private fun template(id: StringResource): String {
     val known = templates.getOrPut(rememberResourceEnvironment()) { HashMap() }
-    known[id]?.let { return it }
+    (known[id] ?: stringsReadAhead?.get(id.key)?.also { known[id] = it })?.let { return it }
     // A platform that resolves strings asynchronously would show "" first: cache only a value.
     return stringResource(id).also { if (it.isNotEmpty()) known[id] = it }
 }
@@ -106,12 +114,12 @@ fun pluralStringRes(
 ): String = pluralStringResource(id, count, *args.orEmptyStrings())
 
 /** Non-composable resolver (launch/onClick scopes) — twin of the `ctx`-taking overloads. */
-suspend fun loadStringRes(id: StringResource): String = getString(id)
+suspend fun loadStringRes(id: StringResource): String = stringsReadAhead?.get(id.key) ?: getString(id)
 
 suspend fun loadStringRes(
     id: StringResource,
     vararg args: Any?,
-): String = getString(id, *args.orEmptyStrings())
+): String = stringsReadAhead?.get(id.key)?.withArgs(args.map { it?.toString() ?: "" }) ?: getString(id, *args.orEmptyStrings())
 
 /** Non-composable plural resolver — twin of the app's `pluralStringRes(ctx, ...)`. */
 suspend fun loadPluralStringRes(

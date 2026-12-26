@@ -26,6 +26,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.vitorpamplona.amethyst.commons.model.preferences.removeIfPresent
 import kotlinx.coroutines.flow.first
 
 /** What the updater keeps: the auto-check switch, a skipped version, the last check. App-wide. */
@@ -58,7 +59,7 @@ class AppUpdateSettingsStore(
         store.edit { prefs ->
             prefs[KEY_AUTO_CHECK] = settings.autoCheck
             val skipped = settings.skippedVersion
-            if (skipped == null) prefs.remove(KEY_SKIPPED) else prefs[KEY_SKIPPED] = skipped
+            if (skipped == null) prefs.removeIfPresent(KEY_SKIPPED) else prefs[KEY_SKIPPED] = skipped
             prefs[KEY_LAST_CHECK] = settings.lastCheckAt
         }
     }

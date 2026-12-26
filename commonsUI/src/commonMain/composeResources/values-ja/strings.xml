@@ -11085,4 +11085,10 @@
     <string name="new_tor_circuits_cooldown">数秒後にもう一度お試しください。</string>
     <string name="new_tor_circuits_failed">新しい回路を取得できませんでした。</string>
     <string name="hide_sensitive_content">非表示にする</string>
+    <string name="login_with_browser_extension">ブラウザ拡張機能でログイン</string>
+    <string name="login_browser_extension_failed">ブラウザ拡張機能がアカウントを共有しませんでした: %1$s</string>
+    <string name="web_start_other_tab">Amethyst はすでに別のタブで開いています。このタブを使うには、そのタブを閉じてください。</string>
+    <string name="web_start_no_storage">このブラウザでは Amethyst がデータを保存できません。プライベートブラウジングを終了するか、このサイトを https で開いてください。</string>
+    <string name="web_start_storage_failed">Amethyst はこのブラウザに保存したデータを読み取れませんでした。</string>
+    <string name="web_storage_failing">このブラウザは現在 Amethyst のデータを保存できません。このタブを閉じると変更は失われます。</string>
 </resources>

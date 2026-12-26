@@ -1,0 +1,88 @@
+/*
+ * Copyright (c) 2025 Vitor Pamplona
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+ * Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+ * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package com.vitorpamplona.amethyst.web
+
+import androidx.compose.runtime.Composable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vitorpamplona.amethyst.commons.account.AccountSessionManager
+import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.model.navigation.Route
+import com.vitorpamplona.amethyst.commons.privacylock.PrivacyLockSettings
+import com.vitorpamplona.amethyst.commons.ui.app.AppRoot
+import com.vitorpamplona.amethyst.commons.ui.app.RedialRelaysOnReturn
+import com.vitorpamplona.amethyst.commons.ui.navigation.host.NavDestinations
+import com.vitorpamplona.amethyst.commons.ui.navigation.host.UnavailableScreen
+import com.vitorpamplona.amethyst.commons.ui.navigation.navs.Nav
+import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+
+/** The web's answers to the shared app root. The window size picks the shell, as everywhere. */
+class WebAppRoot(
+    private val modules: WebAppModules,
+) : AppRoot {
+    private val host by lazy { WebAccountViewModelHost(modules) }
+
+    override val privacyLockSettings: PrivacyLockSettings get() = modules.privacyLockSettings
+
+    override fun createAccountViewModel(account: Account): AccountViewModel =
+        AccountViewModel(
+            account = account,
+            settings = modules.uiState,
+            torSettings = modules.torSettings,
+            dataSources = modules.graph.sources,
+            httpClientBuilder = modules.roleBasedHttpClientBuilder,
+            nip05ClientBuilder = { modules.nip05Client },
+            host = host,
+        )
+
+    /** The relay pool stays connected while the tab is shown, and redials what dropped on the way back. */
+    @Composable
+    override fun AppEffects() {
+        modules.relayConnector.relayServices.collectAsStateWithLifecycle()
+        RedialRelaysOnReturn(modules.relayConnector.foreground)
+    }
+
+    /** The browser's back and forward buttons and its address bar follow the screens. */
+    @Composable
+    override fun NavigationEffects(
+        accountViewModel: AccountViewModel,
+        nav: Nav,
+        sessionManager: AccountSessionManager,
+    ) = BrowserHistoryEffect(nav)
+
+    override fun registerDestinations(
+        destinations: NavDestinations,
+        accountViewModel: AccountViewModel,
+    ) {
+        destinations.withdraw(
+            listOf(
+                // Nothing publishes a post at its time once the tab is closed.
+                Route.ScheduledPosts::class,
+                // The Translations screen only feeds an on-device translator, and there is none here.
+                Route.UserSettings::class,
+                // Audio rooms run on our own QUIC client, which needs UDP sockets.
+                Route.Nests::class,
+                Route.NestLobby::class,
+                Route.EditNestsServers::class,
+            ),
+        )
+        destinations.unavailable { route -> UnavailableScreen(route, accountViewModel, nav) }
+    }
+}

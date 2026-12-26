@@ -129,6 +129,11 @@ include(":deviceClientCore")
 include(":androidDeviceClient")
 include(":iosSimulatorClient")
 
+// The browser app. Only with the other modules' web targets, which it needs (BUILDING.md, "The web target").
+if (providers.gradleProperty("amethyst.web").map(String::toBoolean).getOrElse(false)) {
+    include(":webApp")
+}
+
 // quartz lives in its own repo (vitorpamplona/quartz) and comes from Nostr + Blossom through Magpie
 // (above), like every library below. To change it alongside the app, point Gradle at a local
 // checkout and it builds

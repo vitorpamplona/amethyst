@@ -4282,4 +4282,10 @@
     <string name="new_tor_circuits_cooldown">Jaribu tena baada ya sekunde chache.</string>
     <string name="new_tor_circuits_failed">Imeshindwa kupata mizunguko mipya.</string>
     <string name="hide_sensitive_content">Ficha</string>
+    <string name="login_with_browser_extension">Ingia kwa kiendelezi cha kivinjari</string>
+    <string name="login_browser_extension_failed">Kiendelezi cha kivinjari hakikushiriki akaunti yako: %1$s</string>
+    <string name="web_start_other_tab">Amethyst tayari imefunguliwa kwenye kichupo kingine. Funga kichupo hicho ili utumie hiki.</string>
+    <string name="web_start_no_storage">Kivinjari hiki hakiruhusu Amethyst kuhifadhi data. Ondoka kwenye kuvinjari kwa faragha, au fungua tovuti hii kupitia https.</string>
+    <string name="web_start_storage_failed">Amethyst haikuweza kusoma ilichohifadhi kwenye kivinjari hiki.</string>
+    <string name="web_storage_failing">Kivinjari hiki hakiwezi kuhifadhi data ya Amethyst kwa sasa. Mabadiliko yatapotea ukifunga kichupo hiki.</string>
 </resources>

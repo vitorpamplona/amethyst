@@ -97,7 +97,7 @@ class RelayAuthStore(
     /** Writes the whole group in one edit, so a crash cannot half-apply it. */
     suspend fun save(value: RelayAuth) {
         store.edit { prefs ->
-            value.policyName.let { if (it != null) prefs[policyName] = it else prefs.remove(policyName) }
+            value.policyName.let { if (it != null) prefs[policyName] = it else prefs.removeIfPresent(policyName) }
             prefs[trustMyRelays] = value.trustMyRelays
             prefs[trustReadFollows] = value.trustReadFollows
             prefs[trustMessageFollows] = value.trustMessageFollows

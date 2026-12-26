@@ -291,7 +291,8 @@ never `kotlinx.coroutines.IO`, which the browser target lacks: there ours is `Di
 
 `graph/AppGraph` builds the service graph every front end runs, from a `graph/PlatformFactories`
 the front end implements: Android (`amethyst/…/AppModules.kt`), the desktop
-(`desktopApp/…/DesktopAppModules.kt`), iOS (`iosApp/…/IosAppModules.kt`) and amy
+(`desktopApp/…/DesktopAppModules.kt`), iOS (`iosApp/…/IosAppModules.kt`), the browser
+(`webApp/…/WebAppModules.kt`) and amy
 (`cli/…/AmyGraph.kt`, built on a verb's first `ctx.account()`). `PlatformFactories` has no
 default members: a node that needs a new platform piece fails to compile until every front end
 provides it, or declines it with a `null` or a no-op and a comment saying why.

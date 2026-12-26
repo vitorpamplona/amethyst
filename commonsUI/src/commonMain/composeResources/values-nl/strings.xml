@@ -11563,4 +11563,10 @@
     <string name="new_tor_circuits_cooldown">Probeer het over een paar seconden opnieuw.</string>
     <string name="new_tor_circuits_failed">Kon geen nieuwe circuits krijgen.</string>
     <string name="hide_sensitive_content">Verbergen</string>
+    <string name="login_with_browser_extension">Inloggen met browserextensie</string>
+    <string name="login_browser_extension_failed">De browserextensie heeft je account niet gedeeld: %1$s</string>
+    <string name="web_start_other_tab">Amethyst is al geopend in een ander tabblad. Sluit dat tabblad om dit te gebruiken.</string>
+    <string name="web_start_no_storage">Deze browser laat Amethyst geen gegevens opslaan. Verlaat privénavigatie of open deze site via https.</string>
+    <string name="web_start_storage_failed">Amethyst kon niet lezen wat het in deze browser heeft opgeslagen.</string>
+    <string name="web_storage_failing">Deze browser kan de gegevens van Amethyst nu niet opslaan. Wijzigingen gaan verloren als je dit tabblad sluit.</string>
 </resources>

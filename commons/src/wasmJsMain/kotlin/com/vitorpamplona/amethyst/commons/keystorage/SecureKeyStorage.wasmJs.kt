@@ -24,6 +24,9 @@ package com.vitorpamplona.amethyst.commons.keystorage
  * A browser has no OS keychain, and a private key is never written to web storage in plaintext, so
  * none is ever kept: saving throws, and every lookup truthfully finds nothing. Web logins sign
  * through NIP-07 or NIP-46, or enter their key again (plans/2026-10-09-web-app.md, W3).
+ *
+ * It throws [KeyNotKeptException], not a failure to report: the login works for this visit and its
+ * account is saved as one that asks for its key at the next.
  */
 actual class SecureKeyStorage private actual constructor() {
     actual companion object {
@@ -33,7 +36,7 @@ actual class SecureKeyStorage private actual constructor() {
     actual suspend fun savePrivateKey(
         npub: String,
         privKeyHex: String,
-    ): Unit = throw SecureStorageException("This browser has no secure storage for private keys")
+    ): Unit = throw KeyNotKeptException("Private keys are not kept in a browser")
 
     actual suspend fun getPrivateKey(npub: String): String? = null
 

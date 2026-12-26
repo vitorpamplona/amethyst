@@ -142,7 +142,7 @@ class LatestEventCacheStore(
     suspend fun saveAll(values: Map<LatestEventSlot, String?>) {
         store.edit { prefs ->
             values.forEach { (slot, json) ->
-                if (json != null) prefs[slot.key] = json else prefs.remove(slot.key)
+                if (json != null) prefs[slot.key] = json else prefs.removeIfPresent(slot.key)
             }
         }
     }

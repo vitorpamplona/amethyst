@@ -82,7 +82,7 @@ class CalendarReminderLogStore(
             prefs
                 .asMap()
                 .filter { (key, value) -> isLogKey(key) && value is Long && value < cutoffSeconds }
-                .forEach { (key, _) -> prefs.remove(key) }
+                .forEach { (key, _) -> prefs.removeIfPresent(key) }
         }
     }
 }

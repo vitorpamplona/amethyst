@@ -11122,4 +11122,10 @@
     <string name="new_tor_circuits_cooldown">请几秒后重试。</string>
     <string name="new_tor_circuits_failed">无法获取新线路。</string>
     <string name="hide_sensitive_content">隐藏</string>
+    <string name="login_with_browser_extension">使用浏览器扩展登录</string>
+    <string name="login_browser_extension_failed">浏览器扩展未共享你的账户：%1$s</string>
+    <string name="web_start_other_tab">Amethyst 已在另一个标签页中打开。请关闭那个标签页以使用此页。</string>
+    <string name="web_start_no_storage">此浏览器不允许 Amethyst 存储数据。请退出无痕浏览，或通过 https 打开此网站。</string>
+    <string name="web_start_storage_failed">Amethyst 无法读取它在此浏览器中存储的数据。</string>
+    <string name="web_storage_failing">此浏览器目前无法存储 Amethyst 的数据。关闭此标签页后，更改将会丢失。</string>
 </resources>

@@ -18,26 +18,22 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package com.vitorpamplona.amethyst.ios
+package com.vitorpamplona.amethyst.commons.ui.richtext
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.ui.graphics.Color
 import com.vitorpamplona.amethyst.commons.richtext.RichTextViewerState
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
-import com.vitorpamplona.amethyst.commons.ui.richtext.DefaultRichTextSegmentRenderer
-import com.vitorpamplona.amethyst.commons.ui.richtext.RichTextPlatform
-import com.vitorpamplona.amethyst.commons.ui.richtext.RichTextSegmentRenderer
-import com.vitorpamplona.amethyst.commons.ui.richtext.SecretMessageContent
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 
 /**
- * iOS rich text: the shared segment renderer (media, quoted notes, links, payment cards, secret
+ * Rich text on iOS and the web: the shared segment renderer (media, quoted notes, links, payment cards, secret
  * emoji) and the shared secret-message reveal, as on the desktop. Markdown, Djot and AsciiDoc go
  * through the shared document renderer, [RichTextPlatform]'s default `Markdown`, as on Android
  * and the desktop (commons/plans/2026-11-25-content-parsing.md).
  */
-object IosRichTextPlatform : RichTextPlatform {
+object DefaultRichTextPlatform : RichTextPlatform {
     override fun segmentRenderer(
         accountViewModel: AccountViewModel,
         nav: INav,

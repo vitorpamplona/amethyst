@@ -26,9 +26,23 @@ import okio.Path.Companion.toPath
 
 private const val TEMP_DIRECTORY = "/tmp"
 
-internal val inMemoryFileSystem: InMemoryFileSystem = InMemoryFileSystem().apply { createDirectory(TEMP_DIRECTORY.toPath()) }
+internal val inMemoryFileSystem: InMemoryFileSystem =
+    InMemoryFileSystem(checkAccess = PersistentFiles::requireOpen).apply {
+        createDirectory(TEMP_DIRECTORY.toPath())
+        createDirectory(PersistentFiles.cacheDirectory)
+    }
 
-/** A browser has no file system: files live in this page's memory and are gone when it closes. */
+/**
+ * A browser has no file system: files live in this page's memory. [PersistentFiles] loads them from
+ * IndexedDB and writes them back there, except those under [platformTempDirectory] and
+ * [PersistentFiles.cacheDirectory], which are gone when the page closes.
+ */
 actual val platformFileSystem: FileSystem get() = inMemoryFileSystem
 
 actual val platformTempDirectory: Path get() = TEMP_DIRECTORY.toPath()
+
+/** Whether the file or directory at [path], which is absolute, outlives the page. */
+internal fun isPersisted(path: Path): Boolean {
+    val top = path.segments.firstOrNull() ?: return false
+    return top != TEMP_DIRECTORY.drop(1) && top != PersistentFiles.cacheDirectory.name
+}

@@ -4376,4 +4376,10 @@
     <string name="new_tor_circuits_cooldown">چند ثانیه دیگر دوباره امتحان کنید.</string>
     <string name="new_tor_circuits_failed">دریافت مدارهای جدید ممکن نشد.</string>
     <string name="hide_sensitive_content">پنهان کردن</string>
+    <string name="login_with_browser_extension">ورود با افزونه مرورگر</string>
+    <string name="login_browser_extension_failed">افزونه مرورگر حساب شما را به اشتراک نگذاشت: %1$s</string>
+    <string name="web_start_other_tab">Amethyst در زبانه دیگری باز است. برای استفاده از این زبانه، آن را ببندید.</string>
+    <string name="web_start_no_storage">این مرورگر به Amethyst اجازه ذخیره داده نمی‌دهد. از مرور خصوصی خارج شوید یا این سایت را با https باز کنید.</string>
+    <string name="web_start_storage_failed">Amethyst نتوانست آنچه را در این مرورگر ذخیره کرده بود بخواند.</string>
+    <string name="web_storage_failing">این مرورگر اکنون نمی‌تواند داده‌های Amethyst را ذخیره کند. با بستن این زبانه تغییرات از بین می‌روند.</string>
 </resources>

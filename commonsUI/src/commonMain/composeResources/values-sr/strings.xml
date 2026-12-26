@@ -4424,4 +4424,10 @@
     <string name="new_tor_circuits_cooldown">Pokušajte ponovo za nekoliko sekundi.</string>
     <string name="new_tor_circuits_failed">Nije moguće dobiti nove krugove.</string>
     <string name="hide_sensitive_content">Сакриј</string>
+    <string name="login_with_browser_extension">Пријавите се проширењем прегледача</string>
+    <string name="login_browser_extension_failed">Проширење прегледача није поделило ваш налог: %1$s</string>
+    <string name="web_start_other_tab">Amethyst је већ отворен у другој картици. Затворите ту картицу да бисте користили ову.</string>
+    <string name="web_start_no_storage">Овај прегледач не дозвољава Amethyst-у да чува податке. Изађите из приватног прегледања или отворите овај сајт преко https.</string>
+    <string name="web_start_storage_failed">Amethyst није могао да прочита оно што је сачувао у овом прегледачу.</string>
+    <string name="web_storage_failing">Овај прегледач тренутно не може да сачува податке Amethyst-а. Измене ће бити изгубљене када затворите ову картицу.</string>
 </resources>

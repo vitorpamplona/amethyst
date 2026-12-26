@@ -12723,4 +12723,10 @@
     <string name="new_tor_circuits_cooldown">Versuche es in ein paar Sekunden erneut.</string>
     <string name="new_tor_circuits_failed">Keine neuen Verbindungsketten erhalten.</string>
     <string name="hide_sensitive_content">Ausblenden</string>
+    <string name="login_with_browser_extension">Mit Browser-Erweiterung anmelden</string>
+    <string name="login_browser_extension_failed">Die Browser-Erweiterung hat dein Konto nicht freigegeben: %1$s</string>
+    <string name="web_start_other_tab">Amethyst ist bereits in einem anderen Tab geöffnet. Schließe diesen Tab, um diesen hier zu verwenden.</string>
+    <string name="web_start_no_storage">Dieser Browser lässt Amethyst keine Daten speichern. Verlasse den privaten Modus oder öffne diese Seite über https.</string>
+    <string name="web_start_storage_failed">Amethyst konnte seine in diesem Browser gespeicherten Daten nicht lesen.</string>
+    <string name="web_storage_failing">Dieser Browser kann die Daten von Amethyst gerade nicht speichern. Änderungen gehen verloren, wenn du diesen Tab schließt.</string>
 </resources>

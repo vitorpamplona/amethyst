@@ -11563,4 +11563,10 @@
     <string name="new_tor_circuits_cooldown">कुछ सेकंड बाद दोबारा कोशिश करें।</string>
     <string name="new_tor_circuits_failed">नए सर्किट नहीं मिल सके।</string>
     <string name="hide_sensitive_content">छिपाएँ</string>
+    <string name="login_with_browser_extension">ब्राउज़र एक्सटेंशन से लॉगिन करें</string>
+    <string name="login_browser_extension_failed">ब्राउज़र एक्सटेंशन ने आपका खाता साझा नहीं किया: %1$s</string>
+    <string name="web_start_other_tab">Amethyst पहले से किसी दूसरे टैब में खुला है। इसे इस्तेमाल करने के लिए वह टैब बंद करें।</string>
+    <string name="web_start_no_storage">यह ब्राउज़र Amethyst को डेटा सहेजने नहीं देता। निजी ब्राउज़िंग से बाहर आएँ, या यह साइट https से खोलें।</string>
+    <string name="web_start_storage_failed">Amethyst इस ब्राउज़र में सहेजा हुआ डेटा नहीं पढ़ सका।</string>
+    <string name="web_storage_failing">यह ब्राउज़र अभी Amethyst का डेटा सहेज नहीं पा रहा है। यह टैब बंद करने पर बदलाव खो जाएँगे।</string>
 </resources>

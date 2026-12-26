@@ -4894,4 +4894,10 @@
     <string name="new_tor_circuits_cooldown">حاول مجددًا بعد بضع ثوانٍ.</string>
     <string name="new_tor_circuits_failed">تعذّر الحصول على دوائر جديدة.</string>
     <string name="hide_sensitive_content">إخفاء</string>
+    <string name="login_with_browser_extension">تسجيل الدخول بإضافة المتصفح</string>
+    <string name="login_browser_extension_failed">لم تشارك إضافة المتصفح حسابك: %1$s</string>
+    <string name="web_start_other_tab">Amethyst مفتوح بالفعل في علامة تبويب أخرى. أغلق تلك العلامة لاستخدام هذه.</string>
+    <string name="web_start_no_storage">لا يسمح هذا المتصفح لـ Amethyst بتخزين البيانات. اخرج من التصفح الخاص، أو افتح هذا الموقع عبر https.</string>
+    <string name="web_start_storage_failed">تعذّر على Amethyst قراءة ما خزّنه في هذا المتصفح.</string>
+    <string name="web_storage_failing">لا يستطيع هذا المتصفح تخزين بيانات Amethyst الآن. ستُفقد التغييرات عند إغلاق علامة التبويب هذه.</string>
 </resources>

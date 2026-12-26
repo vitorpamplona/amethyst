@@ -101,6 +101,7 @@ import com.vitorpamplona.amethyst.commons.service.pow.PoWPublishQueue
 import com.vitorpamplona.amethyst.commons.service.pow.platformMinerWorkers
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
 import com.vitorpamplona.amethyst.commons.service.upload.blossom.BlossomMirrorQueue
+import com.vitorpamplona.amethyst.commons.service.uploads.StillImageMediaUploader
 import com.vitorpamplona.amethyst.commons.service.uploads.nip96.HttpPortNip96
 import com.vitorpamplona.amethyst.commons.state.UiSettingsState
 import com.vitorpamplona.amethyst.commons.tor.TorManager
@@ -112,6 +113,7 @@ import com.vitorpamplona.amethyst.commons.tor.socksReplyMessage
 import com.vitorpamplona.amethyst.commons.tor.supportedOn
 import com.vitorpamplona.amethyst.commons.tor.torRelayDemand
 import com.vitorpamplona.amethyst.commons.ui.components.animated.AnimatedImageFetcher
+import com.vitorpamplona.amethyst.commons.ui.components.animated.DecryptingAnimatedImageFetcher
 import com.vitorpamplona.amethyst.commons.util.isDebug
 import com.vitorpamplona.amethyst.commons.viewmodels.NestNetworkChangeBus
 import com.vitorpamplona.amethyst.commons.wot.network.checkPeriodically
@@ -175,6 +177,7 @@ import platform.Foundation.NSOSStatusErrorDomain
 import platform.Foundation.NSPOSIXErrorDomain
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSTemporaryDirectory
+import platform.Foundation.NSURL
 import platform.Foundation.NSURLErrorBadServerResponse
 import platform.Foundation.NSURLErrorCannotConnectToHost
 import platform.Foundation.NSURLErrorCannotFindHost
@@ -421,10 +424,11 @@ class IosAppModules(
 
     /** Blossom uploads over the upload role; re-encoded pictures wait in the temp folder until they go up. */
     val mediaUploader by lazy {
-        IosMediaUploader(
+        StillImageMediaUploader(
             blossom = blossom,
             nip96 = HttpPortNip96(KtorHttpPort(roleBasedHttpClientBuilder::ktorClientForUploads)),
             tempDir = (NSTemporaryDirectory().toPath() / "uploads"),
+            transcoder = IosImageTranscoder,
         )
     }
 
@@ -486,7 +490,7 @@ class IosAppModules(
             cacheDir = (NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, true).first() as String).toPath() / "images",
         )
         // GIFs and animated WebPs play through the shared Skia player, which fetches them itself.
-        AnimatedImageFetcher.installed = IosAnimatedImageFetcher(keyCache, ::downloadImageBytes)
+        AnimatedImageFetcher.installed = DecryptingAnimatedImageFetcher(keyCache, ::downloadImageBytes) { NSURL.URLWithString(it)?.path }
     }
 
     val cache: LocalCache = LocalCache

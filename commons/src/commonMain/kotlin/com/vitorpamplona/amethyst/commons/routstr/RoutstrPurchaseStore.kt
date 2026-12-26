@@ -24,6 +24,7 @@ import androidx.compose.runtime.Immutable
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.vitorpamplona.amethyst.commons.model.preferences.AppPreferenceStores
+import com.vitorpamplona.amethyst.commons.model.preferences.removeIfPresent
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.flow.first
@@ -205,7 +206,7 @@ class DataStoreRoutstrPurchaseStore(
         purchases: List<RoutstrPendingPurchase>,
     ) {
         store.edit {
-            if (purchases.isEmpty()) it.remove(keyFor(account)) else it[keyFor(account)] = JSON.encodeToString(LIST, purchases)
+            if (purchases.isEmpty()) it.removeIfPresent(keyFor(account)) else it[keyFor(account)] = JSON.encodeToString(LIST, purchases)
         }
     }
 

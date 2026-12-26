@@ -37,13 +37,55 @@ import okio.Source
  * handle outlives the deletion of its file. Relative paths start at `/`. No symlinks.
  *
  * Not thread-safe: for the browser, which has one thread and no file system of its own.
+ *
+ * @param checkAccess runs before each operation, with the absolute path it is about; it throws to refuse it.
  */
 internal class InMemoryFileSystem(
     private val now: () -> Long = ::currentTimeMillis,
+    private val checkAccess: (Path) -> Unit = {},
 ) : FileSystem() {
+    /** Told of each change once it is complete, with absolute paths, so the files can be kept elsewhere too. */
+    interface ChangeListener {
+        /** The file at [path] now holds [contents]: a stream or handle that wrote it was flushed or closed, or it was moved here. */
+        fun onFile(
+            path: Path,
+            contents: FileContents,
+        )
+
+        fun onDirectory(
+            path: Path,
+            createdAt: Long,
+        )
+
+        fun onDelete(path: Path)
+    }
+
+    /**
+     * What a file held at one moment: the first [size] bytes of [bytes]. A write that would change
+     * them works on a copy until [release] says nobody reads them any more.
+     */
+    class FileContents(
+        val bytes: ByteArray,
+        val size: Int,
+        val createdAt: Long,
+        val modifiedAt: Long,
+    ) {
+        var released = false
+            private set
+
+        fun release() {
+            released = true
+        }
+    }
+
+    var changes: ChangeListener? = null
+
     private sealed class Node(
         val createdAt: Long,
     ) {
+        /** Where this hangs from; null for the root, and for what was deleted. */
+        var parent: Directory? = null
+        var name = ""
         var modifiedAt = createdAt
         var accessedAt = createdAt
     }
@@ -60,11 +102,24 @@ internal class InMemoryFileSystem(
         var bytes = ByteArray(0)
         var size = 0
 
+        /** The last contents handed out, which writes must not change while someone reads them. */
+        private var shared: FileContents? = null
+
+        fun contents(): FileContents = FileContents(bytes, size, createdAt, modifiedAt).also { shared = it }
+
+        /** Before the bytes from [offset] on change. Appending never needs the copy. */
+        fun beforeChange(offset: Long) {
+            val held = shared ?: return
+            if (!held.released && held.bytes === bytes && offset < held.size) bytes = bytes.copyOf()
+            if (held.released || held.bytes !== bytes) shared = null
+        }
+
         /** Bytes a shrink cut off are zeroed, so growing again never brings them back. */
         fun resize(newSize: Long) {
             if (newSize > MAX_FILE_BYTES) throw IOException("File too large to hold in memory: $newSize bytes")
             val target = newSize.toInt()
             if (target < size) {
+                beforeChange(newSize)
                 bytes.fill(0, target, size)
             } else if (target > bytes.size) {
                 bytes = bytes.copyOf(maxOf(target.toLong(), minOf(bytes.size * 2L, MAX_FILE_BYTES)).toInt())
@@ -76,7 +131,10 @@ internal class InMemoryFileSystem(
     private val rootPath = "/".toPath()
     private val root = Directory(now())
 
-    private fun absolute(path: Path): Path = rootPath.resolve(path).normalized()
+    private fun absolute(path: Path): Path = rootPath.resolve(path).normalized().also(checkAccess)
+
+    /** Where [node] is now, or null once it, or a directory above it, was deleted. */
+    private fun pathOf(node: Node): Path? = if (node === root) rootPath else node.parent?.let { pathOf(it) }?.div(node.name)
 
     /** The node at [path], which is absolute and normalized. */
     private fun find(path: Path): Node? {
@@ -95,12 +153,14 @@ internal class InMemoryFileSystem(
         name: String,
         node: Node,
     ) {
-        children[name] = node
+        children.put(name, node)?.parent = null
+        node.parent = this
+        node.name = name
         modifiedAt = now()
     }
 
     private fun Directory.detach(name: String) {
-        children.remove(name)
+        children.remove(name)?.parent = null
         modifiedAt = now()
     }
 
@@ -145,7 +205,71 @@ internal class InMemoryFileSystem(
     ): Boolean {
         val node = find(absolute(path)) ?: return false
         node.modifiedAt = millis
+        if (node is File) report(node)
         return true
+    }
+
+    /** Puts back a file kept elsewhere, and the directories above it, without telling [changes]. */
+    fun restoreFile(
+        path: Path,
+        bytes: ByteArray,
+        createdAt: Long,
+        modifiedAt: Long,
+    ) {
+        val file = File(createdAt)
+        file.bytes = bytes
+        file.size = bytes.size
+        file.modifiedAt = modifiedAt
+        directoryAt(path.parent!!, createdAt).attach(path.name, file)
+    }
+
+    /** Puts back a directory kept elsewhere, and those above it, without telling [changes]. */
+    fun restoreDirectory(
+        path: Path,
+        createdAt: Long,
+    ) {
+        val _ = directoryAt(path, createdAt)
+    }
+
+    private fun directoryAt(
+        path: Path,
+        createdAt: Long,
+    ): Directory {
+        var directory = root
+        for (name in path.segments) {
+            directory =
+                when (val child = directory.children[name]) {
+                    null -> Directory(createdAt).also { directory.attach(name, it) }
+                    is Directory -> child
+                    is File -> throw IOException("not a directory: $name in $path")
+                }
+        }
+        return directory
+    }
+
+    private fun report(file: File) {
+        val listener = changes ?: return
+        pathOf(file)?.let { listener.onFile(it, file.contents()) }
+    }
+
+    /** Tells [changes] of [node], just moved from [from] to [to], and of all it holds. */
+    private fun reportMove(
+        node: Node,
+        from: Path,
+        to: Path,
+    ) {
+        val listener = changes ?: return
+        listener.onDelete(from)
+        when (node) {
+            is File -> {
+                listener.onFile(to, node.contents())
+            }
+
+            is Directory -> {
+                listener.onDirectory(to, node.createdAt)
+                for ((name, child) in node.children) reportMove(child, from / name, to / name)
+            }
+        }
     }
 
     override fun canonicalize(path: Path): Path {
@@ -190,7 +314,8 @@ internal class InMemoryFileSystem(
         mustExist: Boolean,
     ): FileHandle {
         require(!mustCreate || !mustExist) { "Cannot require mustCreate and mustExist at the same time." }
-        return Handle(readWrite = true, fileToWrite(file, mustCreate, mustExist))
+        val existed = metadataOrNull(file) != null
+        return Handle(readWrite = true, fileToWrite(file, mustCreate, mustExist), changed = !existed)
     }
 
     // A handle closes only once the streams made from it do, so it can be let go of right away.
@@ -223,9 +348,19 @@ internal class InMemoryFileSystem(
     ) {
         val target = absolute(dir)
         when (find(target)) {
-            null -> parentOf(target).attach(target.name, Directory(now()))
-            is Directory -> if (mustCreate) throw IOException("already exists: $dir")
-            is File -> throw IOException("not a directory: $dir")
+            null -> {
+                val directory = Directory(now())
+                parentOf(target).attach(target.name, directory)
+                changes?.onDirectory(target, directory.createdAt)
+            }
+
+            is Directory -> {
+                if (mustCreate) throw IOException("already exists: $dir")
+            }
+
+            is File -> {
+                throw IOException("not a directory: $dir")
+            }
         }
     }
 
@@ -255,6 +390,7 @@ internal class InMemoryFileSystem(
         }
         parentOf(from).detach(from.name)
         newParent.attach(to.name, node)
+        reportMove(node, from, to)
     }
 
     override fun delete(
@@ -270,6 +406,7 @@ internal class InMemoryFileSystem(
         if (target.isRoot) throw IOException("cannot delete the root directory")
         if (node is Directory && node.children.isNotEmpty()) throw IOException("directory not empty: $path")
         parentOf(target).detach(target.name)
+        changes?.onDelete(target)
     }
 
     override fun createSymlink(
@@ -282,7 +419,15 @@ internal class InMemoryFileSystem(
     private inner class Handle(
         readWrite: Boolean,
         private val file: File,
+        /** Whether this handle changed the file since it last told [changes]. */
+        private var changed: Boolean = false,
     ) : FileHandle(readWrite) {
+        private fun reportChange() {
+            if (!changed) return
+            changed = false
+            report(file)
+        }
+
         override fun protectedRead(
             fileOffset: Long,
             array: ByteArray,
@@ -303,22 +448,25 @@ internal class InMemoryFileSystem(
             arrayOffset: Int,
             byteCount: Int,
         ) {
+            changed = true
+            file.beforeChange(fileOffset)
             val end = fileOffset + byteCount
             if (end > file.size) file.resize(end)
             array.copyInto(file.bytes, fileOffset.toInt(), arrayOffset, arrayOffset + byteCount)
             file.modifiedAt = now()
         }
 
-        override fun protectedFlush() {}
+        override fun protectedFlush() = reportChange()
 
         override fun protectedResize(size: Long) {
+            changed = true
             file.resize(size)
             file.modifiedAt = now()
         }
 
         override fun protectedSize(): Long = file.size.toLong()
 
-        override fun protectedClose() {}
+        override fun protectedClose() = reportChange()
     }
 
     private companion object {

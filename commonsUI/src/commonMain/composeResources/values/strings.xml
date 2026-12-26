@@ -5748,6 +5748,12 @@
     <string name="location_pick_on_map">Pick a place on the map</string>
     <string name="login_bunker_not_supported">Amethyst for Android can't sign in with a bunker:// address. It hands these out so other apps can ask it to sign, but it cannot sign in with one. Use an external signer app, or Amethyst Desktop.</string>
     <string name="login_nostrconnect_not_supported">That's an app asking to connect to your signer, not a way to sign in. Sign in first, then open it from the NIP-46 signer screen.</string>
+    <string name="login_with_browser_extension">Login with browser extension</string>
+    <string name="login_browser_extension_failed">The browser extension did not share your account: %1$s</string>
+    <string name="web_start_other_tab">Amethyst is already open in another tab. Close that tab to use this one.</string>
+    <string name="web_start_no_storage">This browser does not let Amethyst store data. Leave private browsing, or open this site over https.</string>
+    <string name="web_start_storage_failed">Amethyst could not read what it stored in this browser.</string>
+    <string name="web_storage_failing">This browser cannot store Amethyst's data right now. Changes will be lost when you close this tab.</string>
     <string name="desktop_key_not_kept_title">Your key was not saved</string>
     <string name="desktop_key_not_kept_description">This computer has no keyring Amethyst can use, so your private key is kept only until Amethyst closes. You will need to log in again next time.</string>
     <string name="desktop_tray_tooltip">Amethyst: signing for your connected apps</string>

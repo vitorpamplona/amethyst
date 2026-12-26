@@ -36,6 +36,7 @@ import coil3.size.Precision
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
 import com.vitorpamplona.amethyst.commons.service.image.Base64Fetcher
 import com.vitorpamplona.amethyst.commons.service.image.BlurHashFetcher
+import com.vitorpamplona.amethyst.commons.service.image.EncryptedBlobFetcher
 import com.vitorpamplona.amethyst.commons.service.image.ImageIoDecoder
 import com.vitorpamplona.amethyst.commons.service.image.SkiaDownsamplingDecoder
 import com.vitorpamplona.amethyst.commons.service.image.SkiaGifDecoder

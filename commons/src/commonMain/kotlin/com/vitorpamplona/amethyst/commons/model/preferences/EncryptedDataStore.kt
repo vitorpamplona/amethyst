@@ -50,7 +50,7 @@ class EncryptedDataStore(
     private fun decrypt(value: String): String? = encryption.decrypt(Base64.decode(value))?.decodeToString()
 
     suspend fun remove(key: Preferences.Key<String>) {
-        store.edit { prefs -> prefs.remove(key) }
+        store.edit { prefs -> prefs.removeIfPresent(key) }
     }
 
     suspend fun save(
@@ -126,7 +126,7 @@ class EncryptedDataStore(
         }
 
         fun remove(key: Preferences.Key<String>) {
-            prefs.remove(key)
+            prefs.removeIfPresent(key)
         }
 
         fun putOrRemove(

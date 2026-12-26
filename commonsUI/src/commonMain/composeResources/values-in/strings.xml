@@ -4225,4 +4225,10 @@
     <string name="new_tor_circuits_cooldown">Coba lagi dalam beberapa detik.</string>
     <string name="new_tor_circuits_failed">Tidak dapat memperoleh sirkuit baru.</string>
     <string name="hide_sensitive_content">Sembunyikan</string>
+    <string name="login_with_browser_extension">Masuk dengan ekstensi browser</string>
+    <string name="login_browser_extension_failed">Ekstensi browser tidak membagikan akun Anda: %1$s</string>
+    <string name="web_start_other_tab">Amethyst sudah terbuka di tab lain. Tutup tab itu untuk menggunakan tab ini.</string>
+    <string name="web_start_no_storage">Browser ini tidak mengizinkan Amethyst menyimpan data. Keluar dari penjelajahan pribadi, atau buka situs ini melalui https.</string>
+    <string name="web_start_storage_failed">Amethyst tidak dapat membaca data yang disimpannya di browser ini.</string>
+    <string name="web_storage_failing">Browser ini sedang tidak dapat menyimpan data Amethyst. Perubahan akan hilang saat Anda menutup tab ini.</string>
 </resources>

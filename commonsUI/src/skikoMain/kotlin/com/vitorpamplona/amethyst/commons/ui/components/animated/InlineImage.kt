@@ -18,7 +18,7 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package com.vitorpamplona.amethyst.ios
+package com.vitorpamplona.amethyst.commons.ui.components.animated
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -59,8 +59,6 @@ import com.vitorpamplona.amethyst.commons.ui.components.DisplayUrlWithLoadingSym
 import com.vitorpamplona.amethyst.commons.ui.components.MediaFailureCard
 import com.vitorpamplona.amethyst.commons.ui.components.WaitAndDisplay
 import com.vitorpamplona.amethyst.commons.ui.components.ZoomSourceAnchor
-import com.vitorpamplona.amethyst.commons.ui.components.animated.AnimatedGifImage
-import com.vitorpamplona.amethyst.commons.ui.components.animated.AnimatedImageProbe
 import com.vitorpamplona.amethyst.commons.ui.components.mediaLoadFailureOf
 import com.vitorpamplona.amethyst.commons.ui.components.mediaSizingModifier
 import com.vitorpamplona.amethyst.commons.ui.components.zoomSourceAnchor
@@ -86,12 +84,12 @@ private fun isAnimated(image: MediaUrlImage): Boolean =
 
 /**
  * A note's picture inline. A still draws through Coil; an animated one, which Coil here decodes to its
- * first frame only, plays through the shared Skia player ([IosGifVideoView]). A still whose file
+ * first frame only, plays through the shared Skia player ([LoopingGif]). A still whose file
  * turns out to hold frames switches to the player once Coil has it on disk. Either way a tap opens
  * the viewer ([onOpen]), which grows out of [source].
  */
 @Composable
-internal fun IosInlineImage(
+fun InlineImage(
     content: MediaUrlImage,
     contentScale: ContentScale,
     roundedCorner: Boolean,
@@ -148,7 +146,7 @@ internal fun IosInlineImage(
  * slot, a known shape reserves it, anything else wraps the image.
  */
 @Composable
-internal fun IosGifVideoView(
+fun LoopingGif(
     videoUri: String,
     contentDescription: String?,
     dimensions: DimensionTag?,
@@ -232,7 +230,7 @@ internal fun IosGifVideoView(
 
 /** An animated image filling [modifier], looping (a banner, the drawer header, the Studio's picked GIF). */
 @Composable
-internal fun IosAnimatedImage(
+fun FillingAnimatedImage(
     url: String,
     contentDescription: String?,
     contentScale: ContentScale,

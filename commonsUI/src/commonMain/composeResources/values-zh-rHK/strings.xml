@@ -4115,4 +4115,10 @@
     <string name="new_tor_circuits_cooldown">請幾秒後重試。</string>
     <string name="new_tor_circuits_failed">無法取得新電路。</string>
     <string name="hide_sensitive_content">隱藏</string>
+    <string name="login_with_browser_extension">使用瀏覽器擴充功能登入</string>
+    <string name="login_browser_extension_failed">瀏覽器擴充功能未分享你的帳戶：%1$s</string>
+    <string name="web_start_other_tab">Amethyst 已在另一個分頁中開啟。請關閉該分頁以使用此分頁。</string>
+    <string name="web_start_no_storage">此瀏覽器不允許 Amethyst 儲存資料。請離開無痕瀏覽，或透過 https 開啟此網站。</string>
+    <string name="web_start_storage_failed">Amethyst 無法讀取它在此瀏覽器中儲存的資料。</string>
+    <string name="web_storage_failing">此瀏覽器目前無法儲存 Amethyst 的資料。關閉此分頁後，變更將會遺失。</string>
 </resources>

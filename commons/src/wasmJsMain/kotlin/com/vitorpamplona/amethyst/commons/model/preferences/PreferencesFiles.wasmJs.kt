@@ -22,52 +22,27 @@ package com.vitorpamplona.amethyst.commons.model.preferences
 
 import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
-import androidx.datastore.core.okio.WebLocalStorage
+import androidx.datastore.core.okio.OkioStorage
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.PreferencesSerializer
+import com.vitorpamplona.amethyst.commons.util.platformFileSystem
 import kotlinx.coroutines.CoroutineScope
 import okio.Path
-import kotlin.js.ExperimentalWasmJsInterop
 
 /**
- * DataStore's own web factory (`createWithPath`) keeps the values in `sessionStorage`, which is gone
- * when the tab closes, under the file's bare name. These are kept in `localStorage`, under the path.
+ * Not one of DataStore's own web storages. `createWithPath` keeps the values in `sessionStorage`, gone
+ * when the tab closes. `WebLocalStorage` stores an **empty** value for anything of 4 KB or more (seen
+ * with DataStore 1.3.0 on okio 3.19.0: it calls the old `ByteString.base64()`, which okio's segmented
+ * strings no longer override), so one cached contact list wipes the account's settings.
  */
-internal actual object PreferencesFiles {
-    actual fun open(
-        scope: CoroutineScope,
-        migrations: List<DataMigration<Preferences>>,
-        produceFile: () -> Path,
-    ): DataStore<Preferences> =
-        PreferenceDataStoreFactory.create(
-            storage = WebLocalStorage(PreferencesSerializer, produceFile().toString()),
-            migrations = migrations,
-            scope = scope,
-        )
-
-    actual fun exists(file: Path): Boolean = localStorageGet(file.toString()) != null
-
-    actual fun delete(file: Path) = localStorageRemove(file.toString())
-
-    actual fun names(dir: Path): List<String> {
-        val prefix = "$dir/"
-        return (0 until localStorageLength())
-            .mapNotNull { localStorageKey(it) }
-            .filter { it.startsWith(prefix) }
-            .map { it.removePrefix(prefix) }
-            .filter { '/' !in it }
-    }
-}
-
-@OptIn(ExperimentalWasmJsInterop::class)
-private fun localStorageGet(key: String): String? = js("window.localStorage.getItem(key)")
-
-@OptIn(ExperimentalWasmJsInterop::class)
-private fun localStorageRemove(key: String): Unit = js("window.localStorage.removeItem(key)")
-
-@OptIn(ExperimentalWasmJsInterop::class)
-private fun localStorageLength(): Int = js("window.localStorage.length")
-
-@OptIn(ExperimentalWasmJsInterop::class)
-private fun localStorageKey(index: Int): String? = js("window.localStorage.key(index)")
+internal actual fun createPreferencesDataStore(
+    scope: CoroutineScope,
+    migrations: List<DataMigration<Preferences>>,
+    produceFile: () -> Path,
+): DataStore<Preferences> =
+    PreferenceDataStoreFactory.create(
+        storage = OkioStorage(platformFileSystem, PreferencesSerializer, producePath = produceFile),
+        migrations = migrations,
+        scope = scope,
+    )

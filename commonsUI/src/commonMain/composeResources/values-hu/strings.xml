@@ -11563,4 +11563,10 @@
     <string name="new_tor_circuits_cooldown">Próbáld újra néhány másodperc múlva.</string>
     <string name="new_tor_circuits_failed">Nem sikerült új áramköröket kapni.</string>
     <string name="hide_sensitive_content">Elrejtés</string>
+    <string name="login_with_browser_extension">Bejelentkezés böngészőbővítménnyel</string>
+    <string name="login_browser_extension_failed">A böngészőbővítmény nem osztotta meg a fiókját: %1$s</string>
+    <string name="web_start_other_tab">Az Amethyst már meg van nyitva egy másik lapon. Zárja be azt a lapot, hogy ezt használhassa.</string>
+    <string name="web_start_no_storage">Ez a böngésző nem engedi, hogy az Amethyst adatokat tároljon. Lépjen ki a privát böngészésből, vagy nyissa meg ezt az oldalt https-en.</string>
+    <string name="web_start_storage_failed">Az Amethyst nem tudta beolvasni, amit ebben a böngészőben tárolt.</string>
+    <string name="web_storage_failing">Ez a böngésző most nem tudja tárolni az Amethyst adatait. A módosítások elvesznek, ha bezárja ezt a lapot.</string>
 </resources>

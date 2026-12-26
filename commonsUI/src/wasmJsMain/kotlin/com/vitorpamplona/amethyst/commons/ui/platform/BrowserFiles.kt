@@ -79,7 +79,7 @@ internal suspend fun BrowserFile.readBytes(): ByteArray? {
 }
 
 /** Saves [bytes] as [fileName] to the browser's downloads. */
-internal fun downloadFile(
+fun downloadFile(
     fileName: String,
     mimeType: String,
     bytes: ByteArray,

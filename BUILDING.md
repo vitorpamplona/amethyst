@@ -99,21 +99,22 @@ cd amethyst
 
 ## The web target
 
-`nestsClient`, `commons` and `commonsUI` also compile for the browser (Kotlin/Wasm, `wasmJs`), with
-`-Pamethyst.web=true`. It is off by default because cordn-kmp, quic-kmp and our compose-richtext fork
-have no release with a `wasmJs` build yet, so nothing that needs one resolves without checkouts of
-them beside this repo:
+The same app also runs in a browser (Kotlin/Wasm, `wasmJs`), from `webApp`
+([`webApp/README.md`](webApp/README.md)), with `-Pamethyst.web=true`. It is off by default because
+cordn-kmp, quic-kmp and our compose-richtext fork have no release with a `wasmJs` build yet, and
+quartz none with the NIP-07 signer, so nothing that needs one resolves without checkouts of them
+beside this repo:
 
 ```bash
-./gradlew -Pamethyst.web=true -PcordnKmpDir=../cordn-kmp -PquicKmpDir=../quic-kmp \
-    -PrichtextDir=../compose-richtext :commonsUI:compileKotlinWasmJs
+WEB="-Pamethyst.web=true -PcordnKmpDir=../cordn-kmp -PquicKmpDir=../quic-kmp \
+    -PrichtextDir=../compose-richtext -PquartzDir=../quartz"
+./gradlew $WEB :webApp:wasmJsBrowserDevelopmentRun
 ```
 
 kiko-kmp 0.2.6 and djot-kmp 0.1.0 were released for the web, but some of their web files are missing
 from the release's Blossom server: until they are uploaded, add `-PkikoKmpDir=../kiko-kmp
--PdjotKmpDir=../djot-kmp` too. There is no web app module yet
-(`commons/plans/2026-10-09-web-app.md`, W2). Compiling is as heavy as the other
-targets; linking an executable took more than 13 GB of memory (same plan, W1).
+-PdjotKmpDir=../djot-kmp` too. Compiling is as heavy as the other targets; linking needs a Gradle
+daemon with about 12 GB of heap (`-Dorg.gradle.jvmargs=-Xmx12g`).
 
 ---
 

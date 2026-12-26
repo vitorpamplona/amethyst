@@ -12521,4 +12521,10 @@
     <string name="new_tor_circuits_cooldown">Повторите попытку через несколько секунд.</string>
     <string name="new_tor_circuits_failed">Не удалось получить новые цепочки.</string>
     <string name="hide_sensitive_content">Скрыть</string>
+    <string name="login_with_browser_extension">Войти через расширение браузера</string>
+    <string name="login_browser_extension_failed">Расширение браузера не предоставило ваш аккаунт: %1$s</string>
+    <string name="web_start_other_tab">Amethyst уже открыт в другой вкладке. Закройте её, чтобы использовать эту.</string>
+    <string name="web_start_no_storage">Этот браузер не позволяет Amethyst хранить данные. Выйдите из приватного режима или откройте этот сайт по https.</string>
+    <string name="web_start_storage_failed">Amethyst не смог прочитать данные, сохранённые в этом браузере.</string>
+    <string name="web_storage_failing">Этот браузер сейчас не может сохранить данные Amethyst. Изменения пропадут, когда вы закроете эту вкладку.</string>
 </resources>

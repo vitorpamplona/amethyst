@@ -29,6 +29,7 @@ import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrOpDecision
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrSignerOp
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrSignerPermissionStore
 import com.vitorpamplona.amethyst.commons.model.preferences.AppPreferenceStores
+import com.vitorpamplona.amethyst.commons.model.preferences.removeIfPresent
 import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.crypto.sha2.sha256
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
@@ -71,7 +72,7 @@ class DataStoreNostrSignerPermissionStore(
     }
 
     override suspend fun clearPolicy(coordinate: String) {
-        storeFor(coordinate).edit { it.remove(KEY_POLICY) }
+        storeFor(coordinate).edit { it.removeIfPresent(KEY_POLICY) }
     }
 
     override suspend fun loadOpDecision(
@@ -97,7 +98,7 @@ class DataStoreNostrSignerPermissionStore(
         coordinate: String,
         op: NostrSignerOp,
     ) {
-        storeFor(coordinate).edit { it.remove(opKey(op)) }
+        storeFor(coordinate).edit { it.removeIfPresent(opKey(op)) }
     }
 
     override suspend fun allPolicies(): Map<String, AppSignerPolicy> =
@@ -148,7 +149,7 @@ class DataStoreNostrSignerPermissionStore(
         coordinate: String,
         op: NostrSignerOp,
     ) {
-        storeFor(coordinate).edit { it.remove(opExpiryKey(op)) }
+        storeFor(coordinate).edit { it.removeIfPresent(opExpiryKey(op)) }
     }
 
     override suspend fun loadLastUsed(coordinate: String): Long? {

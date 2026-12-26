@@ -23,25 +23,33 @@ package com.vitorpamplona.amethyst.commons.model.preferences
 import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import com.vitorpamplona.amethyst.commons.util.platformFileSystem
 import kotlinx.coroutines.CoroutineScope
 import okio.Path
 
-/**
- * Where the app's preference stores live: files on every device, the origin's `localStorage` in a
- * browser, which has no files. The paths are the same everywhere; on the web one is only a key.
- */
-internal expect object PreferencesFiles {
+/** Where the app's preference stores live: files of [platformFileSystem], which a browser keeps in IndexedDB. */
+internal object PreferencesFiles {
     fun open(
         scope: CoroutineScope,
         migrations: List<DataMigration<Preferences>> = emptyList(),
         produceFile: () -> Path,
-    ): DataStore<Preferences>
+    ): DataStore<Preferences> = createPreferencesDataStore(scope, migrations, produceFile)
 
-    fun exists(file: Path): Boolean
+    fun exists(file: Path): Boolean = platformFileSystem.exists(file)
 
     /** Fails if [file] can't be deleted. */
-    fun delete(file: Path)
+    fun delete(file: Path) = platformFileSystem.delete(file)
 
     /** The file names directly under [dir], empty when it doesn't exist. */
-    fun names(dir: Path): List<String>
+    fun names(dir: Path): List<String> {
+        if (!platformFileSystem.exists(dir)) return emptyList()
+        return platformFileSystem.list(dir).map { it.name }
+    }
 }
+
+/** A DataStore over the file at [produceFile] in [platformFileSystem]. */
+internal expect fun createPreferencesDataStore(
+    scope: CoroutineScope,
+    migrations: List<DataMigration<Preferences>>,
+    produceFile: () -> Path,
+): DataStore<Preferences>
