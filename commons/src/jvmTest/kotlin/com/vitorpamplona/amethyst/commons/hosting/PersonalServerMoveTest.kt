@@ -61,6 +61,9 @@ class PersonalServerMoveTest {
         var sentVolumes: JsonElement? = null
         var sentUserData: String? = null
 
+        /** Runs while the host deletes a droplet: what the screen shows meanwhile. */
+        var whileDeleting: () -> Unit = {}
+
         val http =
             ScriptedHttp { method, url, body ->
                 when {
@@ -101,6 +104,7 @@ class PersonalServerMoveTest {
                     }
 
                     method == "DELETE" && url.contains("/droplets/") -> {
+                        whileDeleting()
                         deleted += url.substringAfterLast('/')
                         HostingHttpResponse(204, "")
                     }
@@ -269,11 +273,16 @@ class PersonalServerMoveTest {
             assertEquals(listOf("203.0.113.7" to "203.0.113.8"), lists.moves)
             assertEquals(MoveStage.DONE, HostingSecrets(vault).deployment(owner)?.moveStage)
 
+            var shownWhileDeleting: PersonalServerHosting.Step? = null
+            account.whileDeleting = { shownWhileDeleting = hosting.step.value }
             hosting.destroyOld()
+            // The button spins while the host deletes it, then the card goes.
+            assertEquals(true, (shownWhileDeleting as? PersonalServerHosting.Step.Running)?.destroyingOld)
             assertTrue("1" in account.deleted)
             assertTrue("42" !in account.deleted)
             val after = assertIs<PersonalServerHosting.Step.Running>(hosting.step.value)
             assertNull(after.deployment.movingFrom)
+            assertEquals(false, after.destroyingOld)
             assertNull(HostingSecrets(vault).deployment(owner)?.movingFrom)
         }
 

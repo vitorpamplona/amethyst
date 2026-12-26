@@ -219,6 +219,9 @@ class PersonalServerRenderTest {
             "running-moved" to {
                 runningScreen(Step.Running(moved.copy(moveStage = MoveStage.DONE), status), PersonalServerListState(PersonalServerList.entries.toSet()), canUpdate = false)
             },
+            "running-moved-destroying-old" to {
+                runningScreen(Step.Running(moved.copy(moveStage = MoveStage.DONE), status, destroyingOld = true), PersonalServerListState(PersonalServerList.entries.toSet()), canUpdate = false)
+            },
             "moving-copying" to { Moving(Step.Moving(moved, transfer), canUpdateOld = true, onRetry = {}, onUpdateOld = {}, onCancel = {}) },
             "moving-catching-up" to { Moving(Step.Moving(moved.copy(moveStage = MoveStage.SWITCHED), null), canUpdateOld = true, onRetry = {}, onUpdateOld = {}, onCancel = {}) },
             "moving-old-too-old" to { Moving(Step.Moving(moved, null, problem = PersonalServerMove.Problem.OLD_SERVER_TOO_OLD), canUpdateOld = true, onRetry = {}, onUpdateOld = {}, onCancel = {}) },

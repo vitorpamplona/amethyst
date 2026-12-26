@@ -28,10 +28,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -42,6 +44,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -801,8 +804,14 @@ internal fun Running(
     // After a move: the old server still runs and bills until the user says what to do with it.
     step.deployment.movingFrom?.takeIf { step.deployment.moveStage == MoveStage.DONE }?.let { old ->
         HostingBanner(stringRes(Res.string.hosting_moved, old.host.orEmpty()), BannerTone.INFO, MaterialSymbols.CheckCircle, actions = {
-            TextButton(onClick = onKeepOld) { Text(stringRes(Res.string.hosting_keep_old)) }
-            Button(onClick = { confirmDestroyOld = true }, contentPadding = ButtonDefaults.SmallContentPadding) { Text(stringRes(Res.string.hosting_destroy_old)) }
+            TextButton(onClick = onKeepOld, enabled = !step.destroyingOld) { Text(stringRes(Res.string.hosting_keep_old)) }
+            Button(onClick = { confirmDestroyOld = true }, enabled = !step.destroyingOld, contentPadding = ButtonDefaults.SmallContentPadding) {
+                if (step.destroyingOld) {
+                    CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = LocalContentColor.current)
+                    Spacer(Modifier.width(8.dp))
+                }
+                Text(stringRes(Res.string.hosting_destroy_old))
+            }
         })
         if (confirmDestroyOld) {
             AlertDialog(

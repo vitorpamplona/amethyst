@@ -138,6 +138,8 @@ class PersonalServerHosting(
              * fine without it; destroying it needs a sign-in here.
              */
             val signedInHere: Boolean = true,
+            /** Destroying the old server after a move ([destroyOld]): the host takes a while to answer. */
+            val destroyingOld: Boolean = false,
         ) : Step
 
         /** Something stopped the setup; [deployment] is set when a machine exists (and is billed). */
@@ -220,7 +222,7 @@ class PersonalServerHosting(
     /** Steps a record from another device may replace: none where the user is typing or choosing. */
     private fun idle(): Boolean =
         when (val step = _step.value) {
-            is Step.Running -> !step.updating
+            is Step.Running -> !step.updating && !step.destroyingOld
 
             is Step.Loading, is Step.Creating, is Step.Failed -> true
 
@@ -646,6 +648,7 @@ class PersonalServerHosting(
             if (old.isManaged) {
                 val provider = provider(old.providerId) ?: return
                 val token = secrets.token(provider.id, owner) ?: return run { _step.value = running.copy(error = "Sign in to ${provider.name} on this device to destroy the old server") }
+                _step.value = running.copy(destroyingOld = true, error = null)
                 destroyMachine(provider, token, old)
             }
             keepOld()
@@ -662,7 +665,7 @@ class PersonalServerHosting(
         val running = _step.value as? Step.Running ?: return
         val kept = running.deployment.copy(movingFrom = null, moveStage = null)
         keep(kept)
-        _step.value = running.copy(deployment = kept)
+        _step.value = running.copy(deployment = kept, destroyingOld = false)
     }
 
     /** The machine, then its volume once the machine let go of it. */
