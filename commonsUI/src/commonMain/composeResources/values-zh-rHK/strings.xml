@@ -4128,7 +4128,6 @@
     <string name="hosting_setup_stage_images">正在下載伺服器軟件</string>
     <string name="hosting_setup_stage_starting">正在啟動伺服器</string>
     <string name="hosting_setup_stage_certificate">正在取得 HTTPS 憑證</string>
-    <string name="hosting_resize_move">遷移</string>
     <string name="hosting_resize_text">%1$s 遷移伺服器期間，伺服器會離線幾分鐘。之後每月費用為 %2$s。</string>
     <string name="hosting_resizing">正在遷移伺服器。它會離線幾分鐘…</string>
     <string name="hosting_move">遷移到新伺服器</string>

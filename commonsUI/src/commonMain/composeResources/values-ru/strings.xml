@@ -12520,7 +12520,6 @@
     <string name="hosting_setup_stage_images">Загрузка программы сервера</string>
     <string name="hosting_setup_stage_starting">Запуск сервера</string>
     <string name="hosting_setup_stage_certificate">Получение сертификата HTTPS</string>
-    <string name="hosting_resize_move">Перенести</string>
     <string name="hosting_resize_text">Сервер будет недоступен несколько минут, пока %1$s его переносит. После этого он стоит %2$s в месяц.</string>
     <string name="hosting_resizing">Переносим сервер. Он недоступен несколько минут…</string>
     <string name="hosting_move">Переехать на новый сервер</string>

@@ -12520,7 +12520,6 @@
     <string name="hosting_setup_stage_images">Pobieranie oprogramowania serwera</string>
     <string name="hosting_setup_stage_starting">Uruchamianie serwera</string>
     <string name="hosting_setup_stage_certificate">Uzyskiwanie certyfikatu HTTPS</string>
-    <string name="hosting_resize_move">Przenieś</string>
     <string name="hosting_resize_text">Serwer jest offline przez kilka minut, gdy %1$s go przenosi. Od tej pory kosztuje %2$s miesięcznie.</string>
     <string name="hosting_resizing">Przenoszenie serwera. Jest offline przez kilka minut…</string>
     <string name="hosting_move">Przenieś na nowy serwer</string>

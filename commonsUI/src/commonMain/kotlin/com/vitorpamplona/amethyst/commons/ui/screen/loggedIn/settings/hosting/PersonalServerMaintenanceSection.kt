@@ -75,7 +75,6 @@ import com.vitorpamplona.amethyst.commons.resources.hosting_reboot_pending
 import com.vitorpamplona.amethyst.commons.resources.hosting_resize
 import com.vitorpamplona.amethyst.commons.resources.hosting_resize_desc
 import com.vitorpamplona.amethyst.commons.resources.hosting_resize_desc_disk_grows
-import com.vitorpamplona.amethyst.commons.resources.hosting_resize_move
 import com.vitorpamplona.amethyst.commons.resources.hosting_resize_text
 import com.vitorpamplona.amethyst.commons.resources.hosting_resizing
 import com.vitorpamplona.amethyst.commons.resources.hosting_restart
@@ -256,7 +255,7 @@ internal fun PersonalServerMaintenanceSections(
                 action = {
                     val target = sizes?.firstOrNull { it.id == picked }
                     Button(onClick = { confirmResize = target }, enabled = target != null && target.id != deployment.planId && resizeJob != Job.Running) {
-                        Text(stringRes(Res.string.hosting_resize_move))
+                        Text(stringRes(Res.string.hosting_resize))
                     }
                 },
             ) {
@@ -326,7 +325,7 @@ internal fun PersonalServerMaintenanceSections(
     confirmResize?.let { plan ->
         Confirm(
             text = stringRes(Res.string.hosting_resize_text, providerName, formatPrice(plan.monthlyPriceCents, plan.currency)),
-            action = stringRes(Res.string.hosting_resize_move),
+            action = stringRes(Res.string.hosting_resize),
             onDismiss = { confirmResize = null },
         ) {
             confirmResize = null

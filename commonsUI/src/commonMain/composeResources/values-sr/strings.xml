@@ -4403,7 +4403,6 @@
     <string name="hosting_setup_stage_images">Preuzimanje softvera servera</string>
     <string name="hosting_setup_stage_starting">Pokretanje servera</string>
     <string name="hosting_setup_stage_certificate">Dobijanje HTTPS sertifikata</string>
-    <string name="hosting_resize_move">Premesti</string>
     <string name="hosting_resize_text">Server je van mreže nekoliko minuta dok ga %1$s premešta. Od tada košta %2$s mesečno.</string>
     <string name="hosting_resizing">Server se premešta. Van mreže je nekoliko minuta…</string>
     <string name="hosting_move">Preseli na novi server</string>

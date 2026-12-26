@@ -4148,7 +4148,6 @@
     <string name="hosting_setup_stage_images">서버 소프트웨어 다운로드 중</string>
     <string name="hosting_setup_stage_starting">서버 시작 중</string>
     <string name="hosting_setup_stage_certificate">HTTPS 인증서 받는 중</string>
-    <string name="hosting_resize_move">옮기기</string>
     <string name="hosting_resize_text">%1$s이(가) 서버를 옮기는 동안 몇 분간 오프라인 상태가 됩니다. 이후 요금은 월 %2$s입니다.</string>
     <string name="hosting_resizing">서버를 옮기는 중입니다. 몇 분간 오프라인 상태입니다…</string>
     <string name="hosting_move">새 서버로 옮기기</string>

@@ -12696,7 +12696,6 @@
     <string name="hosting_setup_stage_images">Laddar ner serverprogramvaran</string>
     <string name="hosting_setup_stage_starting">Startar servern</string>
     <string name="hosting_setup_stage_certificate">Hämtar HTTPS-certifikatet</string>
-    <string name="hosting_resize_move">Flytta</string>
     <string name="hosting_resize_text">Servern är offline några minuter medan %1$s flyttar den. Därefter kostar den %2$s i månaden.</string>
     <string name="hosting_resizing">Flyttar servern. Den är offline några minuter…</string>
     <string name="hosting_move">Flytta till en ny server</string>

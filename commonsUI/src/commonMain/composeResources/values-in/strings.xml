@@ -4239,7 +4239,6 @@
     <string name="hosting_setup_stage_images">Mengunduh perangkat lunak server</string>
     <string name="hosting_setup_stage_starting">Menjalankan server</string>
     <string name="hosting_setup_stage_certificate">Mendapatkan sertifikat HTTPS</string>
-    <string name="hosting_resize_move">Pindahkan</string>
     <string name="hosting_resize_text">Server offline selama beberapa menit saat %1$s memindahkannya. Setelah itu biayanya %2$s per bulan.</string>
     <string name="hosting_resizing">Memindahkan server. Server offline selama beberapa menit…</string>
     <string name="hosting_move">Pindah ke server baru</string>

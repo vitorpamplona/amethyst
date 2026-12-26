@@ -4285,7 +4285,6 @@
     <string name="hosting_setup_stage_images">Inapakua programu ya seva</string>
     <string name="hosting_setup_stage_starting">Inawasha seva</string>
     <string name="hosting_setup_stage_certificate">Inapata cheti cha HTTPS</string>
-    <string name="hosting_resize_move">Hamisha</string>
     <string name="hosting_resize_text">Seva iko nje ya mtandao kwa dakika chache wakati %1$s inaihamisha. Kuanzia hapo inagharimu %2$s kwa mwezi.</string>
     <string name="hosting_resizing">Inahamisha seva. Iko nje ya mtandao kwa dakika chache…</string>
     <string name="hosting_move">Hamia seva mpya</string>

@@ -12735,7 +12735,6 @@
     <string name="hosting_setup_stage_images">Server-Software wird heruntergeladen</string>
     <string name="hosting_setup_stage_starting">Server wird gestartet</string>
     <string name="hosting_setup_stage_certificate">HTTPS-Zertifikat wird abgerufen</string>
-    <string name="hosting_resize_move">Umziehen</string>
     <string name="hosting_resize_text">Der Server ist einige Minuten offline, während %1$s ihn umzieht. Ab dann kostet er %2$s pro Monat.</string>
     <string name="hosting_resizing">Server wird umgezogen. Er ist einige Minuten offline…</string>
     <string name="hosting_move">Auf einen neuen Server umziehen</string>

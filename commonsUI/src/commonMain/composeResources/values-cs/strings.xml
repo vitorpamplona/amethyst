@@ -13716,7 +13716,6 @@
     <string name="hosting_setup_stage_images">Stahování softwaru serveru</string>
     <string name="hosting_setup_stage_starting">Spouštění serveru</string>
     <string name="hosting_setup_stage_certificate">Získávání certifikátu HTTPS</string>
-    <string name="hosting_resize_move">Přesunout</string>
     <string name="hosting_resize_text">Server je několik minut offline, zatímco ho %1$s přesouvá. Od té doby stojí %2$s měsíčně.</string>
     <string name="hosting_resizing">Server se přesouvá. Je několik minut offline…</string>
     <string name="hosting_move">Přesunout na nový server</string>

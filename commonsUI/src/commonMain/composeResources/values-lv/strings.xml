@@ -4437,7 +4437,6 @@
     <string name="hosting_setup_stage_images">Lejupielādē servera programmatūru</string>
     <string name="hosting_setup_stage_starting">Palaiž serveri</string>
     <string name="hosting_setup_stage_certificate">Iegūst HTTPS sertifikātu</string>
-    <string name="hosting_resize_move">Pārvietot</string>
     <string name="hosting_resize_text">Serveris dažas minūtes nav tiešsaistē, kamēr %1$s to pārvieto. Pēc tam tas maksā %2$s mēnesī.</string>
     <string name="hosting_resizing">Pārvieto serveri. Dažas minūtes tas nav tiešsaistē…</string>
     <string name="hosting_move">Pārvietot uz jaunu serveri</string>

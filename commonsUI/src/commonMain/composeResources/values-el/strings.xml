@@ -4232,7 +4232,6 @@
     <string name="hosting_setup_stage_images">Λήψη του λογισμικού του διακομιστή</string>
     <string name="hosting_setup_stage_starting">Εκκίνηση του διακομιστή</string>
     <string name="hosting_setup_stage_certificate">Λήψη του πιστοποιητικού HTTPS</string>
-    <string name="hosting_resize_move">Μετακίνηση</string>
     <string name="hosting_resize_text">Ο διακομιστής είναι εκτός σύνδεσης για λίγα λεπτά όσο η %1$s τον μετακινεί. Από εκεί και πέρα κοστίζει %2$s τον μήνα.</string>
     <string name="hosting_resizing">Μετακίνηση του διακομιστή. Είναι εκτός σύνδεσης για λίγα λεπτά…</string>
     <string name="hosting_move">Μετακίνηση σε νέο διακομιστή</string>

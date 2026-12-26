@@ -4292,7 +4292,6 @@
     <string name="hosting_setup_stage_images">Server dasturi yuklab olinmoqda</string>
     <string name="hosting_setup_stage_starting">Server ishga tushirilmoqda</string>
     <string name="hosting_setup_stage_certificate">HTTPS sertifikati olinmoqda</string>
-    <string name="hosting_resize_move">Ko'chirish</string>
     <string name="hosting_resize_text">%1$s serverni ko'chirayotganda u bir necha daqiqa oflayn bo'ladi. Shundan keyin u oyiga %2$s turadi.</string>
     <string name="hosting_resizing">Server ko'chirilmoqda. U bir necha daqiqa oflayn…</string>
     <string name="hosting_move">Yangi serverga ko'chish</string>

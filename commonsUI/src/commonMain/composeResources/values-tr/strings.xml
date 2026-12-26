@@ -4380,7 +4380,6 @@
     <string name="hosting_setup_stage_images">Sunucu yazılımı indiriliyor</string>
     <string name="hosting_setup_stage_starting">Sunucu başlatılıyor</string>
     <string name="hosting_setup_stage_certificate">HTTPS sertifikası alınıyor</string>
-    <string name="hosting_resize_move">Taşı</string>
     <string name="hosting_resize_text">%1$s sunucuyu taşırken sunucu birkaç dakika çevrimdışı olur. Bundan sonra aylık %2$s tutar.</string>
     <string name="hosting_resizing">Sunucu taşınıyor. Birkaç dakika çevrimdışı…</string>
     <string name="hosting_move">Yeni bir sunucuya taşı</string>

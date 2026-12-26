@@ -4366,7 +4366,6 @@
     <string name="hosting_setup_stage_images">சர்வர் மென்பொருள் பதிவிறக்கப்படுகிறது</string>
     <string name="hosting_setup_stage_starting">சர்வர் தொடங்கப்படுகிறது</string>
     <string name="hosting_setup_stage_certificate">HTTPS சான்றிதழ் பெறப்படுகிறது</string>
-    <string name="hosting_resize_move">மாற்று</string>
     <string name="hosting_resize_text">%1$s சேவையகத்தை நகர்த்தும்போது அது சில நிமிடங்கள் ஆஃப்லைனில் இருக்கும். அதன் பிறகு அதற்கு மாதத்திற்கு %2$s ஆகும்.</string>
     <string name="hosting_resizing">சேவையகத்தை நகர்த்துகிறது. அது சில நிமிடங்கள் ஆஃப்லைனில் இருக்கும்…</string>
     <string name="hosting_move">புதிய சேவையகத்திற்கு நகர்த்து</string>

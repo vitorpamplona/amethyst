@@ -12520,7 +12520,6 @@
     <string name="hosting_setup_stage_images">Prenašanje programske opreme strežnika</string>
     <string name="hosting_setup_stage_starting">Zaganjanje strežnika</string>
     <string name="hosting_setup_stage_certificate">Pridobivanje potrdila HTTPS</string>
-    <string name="hosting_resize_move">Premakni</string>
     <string name="hosting_resize_text">Strežnik je nekaj minut nedosegljiv, medtem ko ga %1$s premika. Od takrat stane %2$s na mesec.</string>
     <string name="hosting_resizing">Strežnik se premika. Nekaj minut je nedosegljiv…</string>
     <string name="hosting_move">Preseli na nov strežnik</string>

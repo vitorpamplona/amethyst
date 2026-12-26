@@ -4198,7 +4198,6 @@
     <string name="hosting_setup_stage_images">Đang tải phần mềm máy chủ</string>
     <string name="hosting_setup_stage_starting">Đang khởi động máy chủ</string>
     <string name="hosting_setup_stage_certificate">Đang lấy chứng chỉ HTTPS</string>
-    <string name="hosting_resize_move">Chuyển</string>
     <string name="hosting_resize_text">Máy chủ sẽ ngoại tuyến vài phút trong khi %1$s chuyển nó. Từ đó trở đi nó có giá %2$s mỗi tháng.</string>
     <string name="hosting_resizing">Đang chuyển máy chủ. Máy chủ ngoại tuyến trong vài phút…</string>
     <string name="hosting_move">Chuyển sang máy chủ mới</string>

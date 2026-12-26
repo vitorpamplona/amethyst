@@ -11582,7 +11582,6 @@
     <string name="hosting_setup_stage_images">A szerverszoftver letöltése</string>
     <string name="hosting_setup_stage_starting">A szerver indítása</string>
     <string name="hosting_setup_stage_certificate">A HTTPS-tanúsítvány beszerzése</string>
-    <string name="hosting_resize_move">Áthelyezés</string>
     <string name="hosting_resize_text">A kiszolgáló néhány percig nem érhető el, amíg a(z) %1$s áthelyezi. Ezután havi %2$s a díja.</string>
     <string name="hosting_resizing">A kiszolgáló áthelyezése folyamatban. Néhány percig nem érhető el…</string>
     <string name="hosting_move">Áthelyezés új kiszolgálóra</string>

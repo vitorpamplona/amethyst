@@ -4648,7 +4648,6 @@
     <string name="hosting_setup_stage_images">Завантаження програми сервера</string>
     <string name="hosting_setup_stage_starting">Запуск сервера</string>
     <string name="hosting_setup_stage_certificate">Отримання сертифіката HTTPS</string>
-    <string name="hosting_resize_move">Перенести</string>
     <string name="hosting_resize_text">Сервер буде офлайн кілька хвилин, поки %1$s переносить його. Відтоді він коштуватиме %2$s на місяць.</string>
     <string name="hosting_resizing">Перенесення сервера. Він офлайн на кілька хвилин…</string>
     <string name="hosting_move">Переїхати на новий сервер</string>

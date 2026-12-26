@@ -4225,7 +4225,6 @@
     <string name="hosting_setup_stage_images">กำลังดาวน์โหลดซอฟต์แวร์เซิร์ฟเวอร์</string>
     <string name="hosting_setup_stage_starting">กำลังเริ่มเซิร์ฟเวอร์</string>
     <string name="hosting_setup_stage_certificate">กำลังรับใบรับรอง HTTPS</string>
-    <string name="hosting_resize_move">ย้าย</string>
     <string name="hosting_resize_text">เซิร์ฟเวอร์จะออฟไลน์สองสามนาทีระหว่างที่ %1$s ย้าย หลังจากนั้นจะมีค่าใช้จ่าย %2$s ต่อเดือน</string>
     <string name="hosting_resizing">กำลังย้ายเซิร์ฟเวอร์ จะออฟไลน์สองสามนาที…</string>
     <string name="hosting_move">ย้ายไปเซิร์ฟเวอร์ใหม่</string>

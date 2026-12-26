@@ -4255,7 +4255,6 @@
     <string name="hosting_setup_stage_images">Download del software del server</string>
     <string name="hosting_setup_stage_starting">Avvio del server</string>
     <string name="hosting_setup_stage_certificate">Ottenimento del certificato HTTPS</string>
-    <string name="hosting_resize_move">Sposta</string>
     <string name="hosting_resize_text">Il server resta offline per qualche minuto mentre %1$s lo sposta. Da quel momento costa %2$s al mese.</string>
     <string name="hosting_resizing">Spostamento del server. Resta offline per qualche minuto…</string>
     <string name="hosting_move">Passa a un nuovo server</string>

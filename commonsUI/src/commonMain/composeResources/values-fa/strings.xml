@@ -4366,7 +4366,6 @@
     <string name="hosting_setup_stage_images">دانلود نرم‌افزار سرور</string>
     <string name="hosting_setup_stage_starting">اجرای سرور</string>
     <string name="hosting_setup_stage_certificate">دریافت گواهی HTTPS</string>
-    <string name="hosting_resize_move">انتقال</string>
     <string name="hosting_resize_text">سرور چند دقیقه آفلاین است تا %1$s آن را منتقل کند. از آن به بعد ماهانه %2$s هزینه دارد.</string>
     <string name="hosting_resizing">در حال انتقال سرور. چند دقیقه آفلاین است…</string>
     <string name="hosting_move">انتقال به سرور جدید</string>

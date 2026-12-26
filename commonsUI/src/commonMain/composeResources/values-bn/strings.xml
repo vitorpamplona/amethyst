@@ -4289,7 +4289,6 @@
     <string name="hosting_setup_stage_images">সার্ভার সফটওয়্যার ডাউনলোড হচ্ছে</string>
     <string name="hosting_setup_stage_starting">সার্ভার চালু হচ্ছে</string>
     <string name="hosting_setup_stage_certificate">HTTPS সার্টিফিকেট নেওয়া হচ্ছে</string>
-    <string name="hosting_resize_move">সরান</string>
     <string name="hosting_resize_text">%1$s সার্ভারটি সরানোর সময় এটি কয়েক মিনিট অফলাইন থাকে। এরপর থেকে এর খরচ মাসে %2$s।</string>
     <string name="hosting_resizing">সার্ভারটি সরানো হচ্ছে। এটি কয়েক মিনিট অফলাইন থাকবে…</string>
     <string name="hosting_move">নতুন সার্ভারে সরান</string>

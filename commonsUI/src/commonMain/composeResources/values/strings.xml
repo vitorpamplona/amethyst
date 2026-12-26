@@ -12879,7 +12879,6 @@
     <string name="hosting_setup_stage_images">Downloading the server software</string>
     <string name="hosting_setup_stage_starting">Starting the server</string>
     <string name="hosting_setup_stage_certificate">Getting the HTTPS certificate</string>
-    <string name="hosting_resize_move">Move</string>
     <string name="hosting_resize_text">The server is offline for a few minutes while %1$s moves it. From then on it costs %2$s a month.</string>
     <string name="hosting_resizing">Moving the server. It's offline for a few minutes…</string>
     <string name="hosting_move">Move to a new server</string>

@@ -11151,7 +11151,6 @@
     <string name="hosting_setup_stage_images">正在下载服务器软件</string>
     <string name="hosting_setup_stage_starting">正在启动服务器</string>
     <string name="hosting_setup_stage_certificate">正在获取 HTTPS 证书</string>
-    <string name="hosting_resize_move">迁移</string>
     <string name="hosting_resize_text">%1$s 迁移服务器期间，服务器会离线几分钟。之后每月费用为 %2$s。</string>
     <string name="hosting_resizing">正在迁移服务器。它会离线几分钟…</string>
     <string name="hosting_move">迁移到新服务器</string>

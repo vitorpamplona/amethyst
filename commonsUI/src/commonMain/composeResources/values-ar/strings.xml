@@ -4843,7 +4843,6 @@
     <string name="hosting_setup_stage_images">تنزيل برنامج الخادم</string>
     <string name="hosting_setup_stage_starting">تشغيل الخادم</string>
     <string name="hosting_setup_stage_certificate">الحصول على شهادة HTTPS</string>
-    <string name="hosting_resize_move">نقل</string>
     <string name="hosting_resize_text">يكون الخادم غير متصل لبضع دقائق بينما ينقله %1$s. بعد ذلك يكلّف %2$s شهريًا.</string>
     <string name="hosting_resizing">جارٍ نقل الخادم. سيكون غير متصل لبضع دقائق…</string>
     <string name="hosting_move">الانتقال إلى خادم جديد</string>

@@ -11582,7 +11582,6 @@
     <string name="hosting_setup_stage_images">सर्वर सॉफ़्टवेयर डाउनलोड हो रहा है</string>
     <string name="hosting_setup_stage_starting">सर्वर शुरू हो रहा है</string>
     <string name="hosting_setup_stage_certificate">HTTPS प्रमाणपत्र लिया जा रहा है</string>
-    <string name="hosting_resize_move">स्थानान्तरित करें</string>
     <string name="hosting_resize_text">जब तक %1$s इसे स्थानान्तरित करता है, प्रसारसंगणक कुछ मिनट के लिए अनुपलब्ध रहता है। उसके बाद इसका मूल्य %2$s प्रति मास होगा।</string>
     <string name="hosting_resizing">प्रसारसंगणक स्थानान्तरित हो रहा है। यह कुछ मिनट के लिए अनुपलब्ध है…</string>
     <string name="hosting_move">नए प्रसारसंगणक पर जाएँ</string>

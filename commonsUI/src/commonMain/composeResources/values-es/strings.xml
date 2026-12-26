@@ -11801,7 +11801,6 @@
     <string name="hosting_setup_stage_images">Descargando el software del servidor</string>
     <string name="hosting_setup_stage_starting">Iniciando el servidor</string>
     <string name="hosting_setup_stage_certificate">Obteniendo el certificado HTTPS</string>
-    <string name="hosting_resize_move">Mover</string>
     <string name="hosting_resize_text">El servidor queda sin conexión unos minutos mientras %1$s lo mueve. A partir de entonces cuesta %2$s al mes.</string>
     <string name="hosting_resizing">Moviendo el servidor. Queda sin conexión unos minutos…</string>
     <string name="hosting_move">Mudarse a un servidor nuevo</string>

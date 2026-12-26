@@ -4285,7 +4285,6 @@
     <string name="hosting_setup_stage_images">Ladataan palvelinohjelmistoa</string>
     <string name="hosting_setup_stage_starting">Käynnistetään palvelinta</string>
     <string name="hosting_setup_stage_certificate">Haetaan HTTPS-varmennetta</string>
-    <string name="hosting_resize_move">Siirrä</string>
     <string name="hosting_resize_text">Palvelin on poissa linjoilta muutaman minuutin, kun %1$s siirtää sitä. Sen jälkeen se maksaa %2$s kuukaudessa.</string>
     <string name="hosting_resizing">Siirretään palvelinta. Se on poissa linjoilta muutaman minuutin…</string>
     <string name="hosting_move">Siirry uudelle palvelimelle</string>

@@ -11582,7 +11582,6 @@
     <string name="hosting_setup_stage_images">Serversoftware downloaden</string>
     <string name="hosting_setup_stage_starting">Server starten</string>
     <string name="hosting_setup_stage_certificate">HTTPS-certificaat ophalen</string>
-    <string name="hosting_resize_move">Verplaatsen</string>
     <string name="hosting_resize_text">De server is een paar minuten offline terwijl %1$s hem verplaatst. Vanaf dan kost hij %2$s per maand.</string>
     <string name="hosting_resizing">De server wordt verplaatst. Hij is een paar minuten offline…</string>
     <string name="hosting_move">Verhuizen naar een nieuwe server</string>

@@ -11114,7 +11114,6 @@
     <string name="hosting_setup_stage_images">サーバーソフトウェアをダウンロードしています</string>
     <string name="hosting_setup_stage_starting">サーバーを起動しています</string>
     <string name="hosting_setup_stage_certificate">HTTPS証明書を取得しています</string>
-    <string name="hosting_resize_move">移行</string>
     <string name="hosting_resize_text">%1$s がサーバーを移行する間、数分オフラインになります。移行後は月額 %2$s です。</string>
     <string name="hosting_resizing">サーバーを移行しています。数分間オフラインになります…</string>
     <string name="hosting_move">新しいサーバーに移行</string>

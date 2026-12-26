@@ -4380,7 +4380,6 @@
     <string name="hosting_setup_stage_images">Elŝutante la servilan programaron</string>
     <string name="hosting_setup_stage_starting">Lanĉante la servilon</string>
     <string name="hosting_setup_stage_certificate">Akirante la HTTPS-atestilon</string>
-    <string name="hosting_resize_move">Movi</string>
     <string name="hosting_resize_text">La servilo estas eksterreta dum kelkaj minutoj, dum %1$s movas ĝin. De tiam ĝi kostas %2$s monate.</string>
     <string name="hosting_resizing">Movante la servilon. Ĝi estas eksterreta dum kelkaj minutoj…</string>
     <string name="hosting_move">Movi al nova servilo</string>
