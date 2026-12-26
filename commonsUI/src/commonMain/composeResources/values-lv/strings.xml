@@ -4444,4 +4444,5 @@
     <string name="new_tor_circuits_cooldown">Mēģiniet vēlreiz pēc dažām sekundēm.</string>
     <string name="new_tor_circuits_failed">Neizdevās iegūt jaunas ķēdes.</string>
     <string name="hide_sensitive_content">Paslēpt</string>
+    <string name="assistant_watching_relays">Asistents vēro %1$s</string>
 </resources>

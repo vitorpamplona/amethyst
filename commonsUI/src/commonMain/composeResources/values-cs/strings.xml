@@ -13728,4 +13728,5 @@
     <string name="new_tor_circuits_cooldown">Zkuste to znovu za několik sekund.</string>
     <string name="new_tor_circuits_failed">Nové okruhy se nepodařilo získat.</string>
     <string name="hide_sensitive_content">Skrýt</string>
+    <string name="assistant_watching_relays">Asistent sleduje %1$s</string>
 </resources>

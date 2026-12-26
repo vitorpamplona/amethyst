@@ -4194,4 +4194,5 @@
     <string name="new_tor_circuits_cooldown">Hãy thử lại sau vài giây.</string>
     <string name="new_tor_circuits_failed">Không thể lấy mạch mới.</string>
     <string name="hide_sensitive_content">Ẩn</string>
+    <string name="assistant_watching_relays">Trợ lý đang theo dõi %1$s</string>
 </resources>

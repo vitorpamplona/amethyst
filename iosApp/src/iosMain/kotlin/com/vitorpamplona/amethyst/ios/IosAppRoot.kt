@@ -37,6 +37,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.host.UnavailableScreen
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.composableFromEndArgs
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.Nav
 import com.vitorpamplona.amethyst.commons.ui.platform.AppBottomBar
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.assistant.AssistantWatchIndicator
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.assistant.assistantDestinations
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.assistant.assistantDockPanel
 import com.vitorpamplona.amethyst.commons.ui.tor.TorConnectionFailureDialog
@@ -146,6 +147,12 @@ class IosAppRoot(
 
     /** The assistant beside the screen, where the window is wide enough for the dock (an iPad). */
     override fun dockPanels(accountViewModel: AccountViewModel): List<DockPanelSpec> = listOf(assistantDockPanel(modules.assistant))
+
+    /** A relay watch the assistant left running while the user is elsewhere in the app. */
+    @Composable
+    override fun ShellOverlay(accountViewModel: AccountViewModel) {
+        AssistantWatchIndicator(modules.assistant, accountViewModel)
+    }
 
     companion object {
         /** A pinned web app's page id: one page per pinned address, kept while its tab's screen lives. */

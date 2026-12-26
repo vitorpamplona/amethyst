@@ -11085,4 +11085,5 @@
     <string name="new_tor_circuits_cooldown">数秒後にもう一度お試しください。</string>
     <string name="new_tor_circuits_failed">新しい回路を取得できませんでした。</string>
     <string name="hide_sensitive_content">非表示にする</string>
+    <string name="assistant_watching_relays">アシスタントが %1$s を監視中</string>
 </resources>

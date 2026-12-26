@@ -4135,4 +4135,5 @@
     <string name="new_tor_circuits_cooldown">몇 초 후에 다시 시도하세요.</string>
     <string name="new_tor_circuits_failed">새 회로를 가져오지 못했습니다.</string>
     <string name="hide_sensitive_content">숨기기</string>
+    <string name="assistant_watching_relays">어시스턴트가 %1$s 관찰 중</string>
 </resources>
