@@ -12689,4 +12689,7 @@
     <string name="new_tor_circuits_failed">Não foi possível obter novos circuitos.</string>
     <string name="hide_sensitive_content">Ocultar</string>
     <string name="assistant_watching_relays">Assistente observando %1$s</string>
+    <string name="edit_profile">Editar perfil</string>
+    <string name="show_my_posts_in_home">Mostrar minhas publicações no Início</string>
+    <string name="hide_my_posts_in_home">Ocultar minhas publicações no Início</string>
 </resources>

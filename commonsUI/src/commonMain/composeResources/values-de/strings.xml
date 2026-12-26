@@ -12724,4 +12724,7 @@
     <string name="new_tor_circuits_failed">Keine neuen Verbindungsketten erhalten.</string>
     <string name="hide_sensitive_content">Ausblenden</string>
     <string name="assistant_watching_relays">Assistent beobachtet %1$s</string>
+    <string name="edit_profile">Profil bearbeiten</string>
+    <string name="show_my_posts_in_home">Meine Beiträge auf der Startseite anzeigen</string>
+    <string name="hide_my_posts_in_home">Meine Beiträge auf der Startseite ausblenden</string>
 </resources>

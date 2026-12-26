@@ -13729,4 +13729,7 @@
     <string name="new_tor_circuits_failed">Nové okruhy se nepodařilo získat.</string>
     <string name="hide_sensitive_content">Skrýt</string>
     <string name="assistant_watching_relays">Asistent sleduje %1$s</string>
+    <string name="edit_profile">Upravit profil</string>
+    <string name="show_my_posts_in_home">Zobrazovat moje příspěvky na domovské obrazovce</string>
+    <string name="hide_my_posts_in_home">Skrýt moje příspěvky na domovské obrazovce</string>
 </resources>

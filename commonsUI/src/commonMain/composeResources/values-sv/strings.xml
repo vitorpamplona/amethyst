@@ -12685,4 +12685,7 @@
     <string name="new_tor_circuits_failed">Det gick inte att få nya kretsar.</string>
     <string name="hide_sensitive_content">Dölj</string>
     <string name="assistant_watching_relays">Assistenten bevakar %1$s</string>
+    <string name="edit_profile">Redigera profil</string>
+    <string name="show_my_posts_in_home">Visa mina inlägg i Hem</string>
+    <string name="hide_my_posts_in_home">Dölj mina inlägg i Hem</string>
 </resources>
