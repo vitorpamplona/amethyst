@@ -26,6 +26,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -325,6 +326,37 @@ class SovereignHybridTest {
         runTest {
             val shc = FakeShc().apply { catalogFits = 0 }
             assertFailsWith<ResponseTooLargeException> { SovereignHybridProvider(shc, pollMs = 1).plans(token, 1024) }
+        }
+
+    @Test
+    fun aStoppedMachineStillGetsItsSetup() =
+        runTest {
+            // Paid and provisioned, but turned off before its setup went on: the screen used to
+            // wait for it to run, forever.
+            val shc = FakeShc()
+            val provider = SovereignHybridProvider(shc, pollMs = 1)
+            val owner = "a".repeat(64)
+            val settings = PersonalServerSettings(owner, "b".repeat(64), "wss://nip85.brainstorm.world", 7)
+            val status = PersonalServerStatus.parse(Json.parseToJsonElement("""{"version":"1.23.0"}""").jsonObject)
+            val secrets = HostingSecrets(InMemoryVault())
+            val hosting = PersonalServerHosting(owner, listOf(provider), secrets, shc, { settings }, { Result.success(status) }, pollMs = 1)
+            hosting.load()
+            hosting.signIn(provider, token)
+            val plan = assertIs<PersonalServerHosting.Step.PickPlan>(hosting.step.value).plans[0]
+            shc.paid = true
+            shc.state = "ready"
+            shc.lint = """{"data":{"accepted":false,"lintReport":{"accepted":false,"findings":[{"class":"host-escape","code":"host_escape","severity":"error","message":"no","line":1}]}}}"""
+            hosting.create(provider, plan, plan.regions[0])
+            assertIs<PersonalServerHosting.Step.Failed>(hosting.step.value)
+
+            // The next attempt, from a screen opened later, finds the machine off.
+            shc.lint = null
+            shc.power = "stopped"
+            val later = PersonalServerHosting(owner, listOf(provider), secrets, shc, { settings }, { Result.success(status) }, pollMs = 1)
+            withContext(Dispatchers.Default) { withTimeout(60_000) { later.load() } }
+            val running = assertIs<PersonalServerHosting.Step.Running>(later.step.value)
+            assertEquals("203.0.113.9", running.deployment.host)
+            assertTrue(shc.reinstalled)
         }
 
     @Test

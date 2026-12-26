@@ -444,10 +444,23 @@ class PersonalServerHosting(
         try {
             var current = deployment
             _step.value = Step.Creating(current, Phase.MACHINE)
+            // The host gets the usual time to start the machine, counted from after it is paid.
+            var started = TimeUtils.nowMillis()
             while (current.host == null) {
                 val machine = provider.machine(token, current.machineId) ?: return gone(current)
                 val ip = machine.ipv4
-                if (ip != null && machine.status == Machine.Status.RUNNING) {
+                // A stopped machine still takes its setup: the install powers it through a
+                // reinstall. Off with nothing to install, nothing here turns it back on.
+                val ready = machine.status == Machine.Status.RUNNING || (machine.status == Machine.Status.STOPPED && current.installPending)
+                if (ip != null && machine.status == Machine.Status.STOPPED && !ready) {
+                    return fail("The machine is off: turn it on at ${provider.name}, then tap Continue", current)
+                }
+                if (machine.status == Machine.Status.AWAITING_PAYMENT) {
+                    started = TimeUtils.nowMillis()
+                } else if (TimeUtils.nowMillis() - started > serverTimeoutMs) {
+                    return fail("${provider.name} has not started the machine", current)
+                }
+                if (ip != null && ready) {
                     if (current.installPending) {
                         // The host took no startup script with the order: it goes on now, and
                         // the address is kept only once it has, so a stop halfway installs again.
