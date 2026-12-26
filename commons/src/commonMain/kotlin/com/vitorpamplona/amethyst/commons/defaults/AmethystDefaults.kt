@@ -59,7 +59,7 @@ val DefaultGlobalRelays = listOf(Constants.wine, Constants.news)
  * Three at most: a DM is sent to every relay here, and the Relay Checkup flags a fourth (`RelayRole.DM_INBOX`).
  * [Constants.nostrcom] serves gift wraps only after a login; it deletes events after 30 days.
  */
-val DefaultDMRelayList = listOf(Constants.nostrcom, Constants.primal, Constants.ditto)
+val DefaultDMRelayList = listOf(Constants.nostrcom, Constants.bitcoiner, Constants.ditto)
 
 val DefaultSearchRelayList =
     setOf(Constants.wine, Constants.where, Constants.nostoday, Constants.ditto, Constants.brainstorm)
