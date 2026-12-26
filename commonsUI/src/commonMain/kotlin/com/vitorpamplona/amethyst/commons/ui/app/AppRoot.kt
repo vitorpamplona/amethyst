@@ -138,6 +138,12 @@ interface AppRoot {
     /** Whether the drawer's edge swipe should wait, e.g. while an embedded surface drags a selection. */
     fun suspendEdgeSwipe(): Boolean = false
 
+    /**
+     * Whether a swipe in from the leading edge is the platform's back gesture (iOS). Then on a
+     * pushed screen that swipe pops it, and only the root screens open the drawer with it.
+     */
+    val edgeSwipePopsScreens: Boolean get() = false
+
     /** Hosts beside the shell: routing what the app was opened with, call screens, platform alerts. */
     @Composable
     fun NavigationEffects(

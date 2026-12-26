@@ -58,6 +58,12 @@ class UrlParser {
         // the bracketed address as a syntactically correct IPv6 literal, so accept it directly.
         if (host.startsWith('[')) return true
 
+        // An IPv4 literal (http://127.0.0.1:8765/, http://192.168.0.12/) has no TLD either: its
+        // last octet starts with a digit. Accept it only when the scheme is written out, so a
+        // dotted number in prose ("version 1.2.3.4") stays text. The detector keeps the port in
+        // [host] when no path follows it (`ws://127.0.0.1:7777`), so drop it first.
+        if (wroteWithSchema() && host.substringBefore(':').isIpv4Literal()) return true
+
         /*
         According to the TLD Applicant Guidebook published June 2012, ICANN does not allow numbers in TLDs.
          */
@@ -71,6 +77,15 @@ class UrlParser {
     }
 
     fun Url.wroteWithSchema(): Boolean = urlMarker.hasScheme()
+
+    /** Four dot-separated decimal octets, each 0..255, as in `192.168.0.12`. */
+    private fun String.isIpv4Literal(): Boolean {
+        val octets = split('.')
+        return octets.size == 4 &&
+            octets.all { octet ->
+                octet.length in 1..3 && octet.all { it in '0'..'9' } && octet.toInt() <= 255
+            }
+    }
 
     fun Url.isEmail(): Boolean =
         urlMarker.hasUsernamePassword() &&

@@ -128,7 +128,9 @@ val LocalAccountSwitcher = staticCompositionLocalOf<AccountSwitcherAccess?> { nu
  * [permanentDrawerContent] draw the modal and the docked drawer (both get the callback that opens
  * the account switcher), [accountSwitcherContent] fills the switcher sheet. [suspendEdgeSwipe] is
  * read while composing the modal drawer; returning true turns its left-edge swipe off, for a front
- * end with its own gesture near that edge (Android's embedded-tab selection handles). [chrome] is
+ * end with its own gesture near that edge (Android's embedded-tab selection handles). With
+ * [edgeSwipePopsScreens] (iOS, whose edge swipe is back) the drawer takes no swipe on a pushed
+ * screen, so the swipe reaches the back handler and pops it; root screens still open it. [chrome] is
  * what the navigation layout adds around the main screen; its screen windows are declared by the caller.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -141,6 +143,7 @@ fun AppShellLayout(
     accountSwitcherContent: @Composable (afterSwitchRoute: Route?, dismiss: () -> Unit) -> Unit,
     hasMultipleAccounts: Boolean = false,
     suspendEdgeSwipe: () -> Boolean = { false },
+    edgeSwipePopsScreens: Boolean = false,
     /** What the navigation layout adds: a strip across the top of the main screen (the tabs). */
     chrome: LayoutChrome = LayoutChrome.None,
     content: @Composable () -> Unit,
@@ -237,7 +240,7 @@ fun AppShellLayout(
             if (docked) {
                 PermanentDrawerShell(accountViewModel, nav, { permanentDrawerContent(openSheetFunction) }, topStrip, movableContent)
             } else {
-                ModalDrawerShell(accountViewModel, nav, { drawerContent(openSheetFunction) }, suspendEdgeSwipe, movableContent)
+                ModalDrawerShell(accountViewModel, nav, { drawerContent(openSheetFunction) }, suspendEdgeSwipe, edgeSwipePopsScreens, movableContent)
             }
             // Over everything while a panel is dragged: where it would land.
             if (dock != null) {
@@ -271,6 +274,7 @@ private fun ModalDrawerShell(
     nav: Nav,
     drawer: @Composable () -> Unit,
     suspendEdgeSwipe: () -> Boolean,
+    edgeSwipePopsScreens: Boolean,
     content: @Composable () -> Unit,
 ) {
     // Derived, so a window being resized (a desktop drag, a foldable mid-unfold) recomposes this shell
@@ -291,11 +295,14 @@ private fun ModalDrawerShell(
         derivedStateOf { nav.currentRoute.let { it is Route.Home || it is Route.Message } }
     }
     val swipeClaims = remember { DrawerSwipeClaims() }
+    // Outside any destination, so this reads the screen on top.
+    val onPushedScreen = nav.canPop()
     val drawerGesturesEnabled =
         modalDrawerSwipeEnabled(
             drawerState = nav.drawerState,
-            // A tab pager opens the drawer from its own left-edge zone; a claimed screen owns its drags.
-            contentOwnsDrags = isTabPagerRoute || swipeClaims.claimed,
+            // A tab pager opens the drawer from its own left-edge zone; a claimed screen owns its drags;
+            // where the edge swipe is back (iOS), a pushed screen leaves it to the back gesture.
+            contentOwnsDrags = contentOwnsDrawerDrags(isTabPagerRoute, swipeClaims.claimed, edgeSwipePopsScreens, onPushedScreen),
             // The front end can take the left edge for a gesture of its own (on Android, a selection handle
             // dragged over an embedded surface), so a drag there doesn't open the drawer.
             suspended = suspendEdgeSwipe(),
@@ -328,6 +335,18 @@ private fun ModalDrawerShell(
         },
     )
 }
+
+/**
+ * Whether the screen, not the modal drawer, owns horizontal drags: a tab pager ([isTabPagerRoute])
+ * or a screen that [claimed] them, and, where the edge swipe is the platform's back gesture
+ * ([edgeSwipePopsScreens], iOS), any pushed screen ([onPushedScreen]), so that swipe pops it.
+ */
+internal fun contentOwnsDrawerDrags(
+    isTabPagerRoute: Boolean,
+    claimed: Boolean,
+    edgeSwipePopsScreens: Boolean,
+    onPushedScreen: Boolean,
+): Boolean = isTabPagerRoute || claimed || (edgeSwipePopsScreens && onPushedScreen)
 
 /**
  * Whether the modal drawer takes a swipe: not while the content owns its drags ([contentOwnsDrags])

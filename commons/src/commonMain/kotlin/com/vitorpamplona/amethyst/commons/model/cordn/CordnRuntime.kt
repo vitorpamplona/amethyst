@@ -63,7 +63,6 @@ import com.vitorpamplona.cordn.spec00Coordinator.CoordinatorServerInfo
 import com.vitorpamplona.cordn.spec00Coordinator.CordnCoordinatorDiscovery
 import com.vitorpamplona.cordn.spec00Coordinator.JoinRequest
 import com.vitorpamplona.cordn.spec01GroupMetadata.CordnGroupMetadata
-import com.vitorpamplona.cordn.spec02Envelopes.CordnDeliveredMessage
 import com.vitorpamplona.quartz.contextvm.core.CvmKinds
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
@@ -1057,7 +1056,11 @@ class CordnRuntime(
         // the group's epoch (or has never read it): reading the ratchet tree
         // per message of a catch-up was the other half of its cost.
         sessionOrNull(coordinatorPubKey)?.let {
-            if (delivery is CordnGroupManager.Delivery.Message) refreshIfStale(it, delivery.gid) else refresh(it, delivery.gid)
+            if (delivery is CordnGroupManager.Delivery.Message) {
+                refreshIfStale(it, delivery.gid, delivery.cursor)
+            } else {
+                refresh(it, delivery.gid, delivery.cursorOrNull())
+            }
         }
     }
 
@@ -1065,10 +1068,15 @@ class CordnRuntime(
     private fun fileMessages(
         coordinatorPubKey: HexKey,
         gid: String,
-        messages: List<CordnDeliveredMessage>,
+        messages: List<CordnGroupManager.Delivery.Message>,
     ) {
-        groups.getOrCreate(coordinatorPubKey, gid).addAll(messages)
-        sessionOrNull(coordinatorPubKey)?.let { refreshIfStale(it, gid) }
+        val room = groups.getOrCreate(coordinatorPubKey, gid)
+        room.addAll(messages.map { it.delivered })
+        // A change goes where its epoch starts, not at the batch's start: a batch flushed by the
+        // Commit's own delivery holds only older messages, so the change lands after them.
+        sessionOrNull(coordinatorPubKey)?.manager?.group(gid)?.let {
+            if (room.isStale(it)) room.refreshFrom(it, CordnDeliveryBatcher.changeCursorIn(messages, it.epoch))
+        }
     }
 
     /** One coordinator's encrypted stores on disk, for [CordnLocalState]. */
@@ -1081,19 +1089,35 @@ class CordnRuntime(
     private fun refresh(
         session: CordnSession,
         gid: String,
+        atCursor: Long? = null,
     ) {
         val room = groups.getOrCreate(session.coordinatorPubKey, gid)
-        session.manager.group(gid)?.let { room.refreshFrom(it) }
+        session.manager.group(gid)?.let { room.refreshFrom(it, atCursor) }
     }
 
-    /** [refresh], skipped when the room already reflects the group's current epoch. */
+    /**
+     * [refresh], skipped when the room already reflects the group's current epoch. [atCursor] is
+     * where a change it finds is placed in the timeline: the first message read at the new epoch,
+     * which the Commit preceded.
+     */
     private fun refreshIfStale(
         session: CordnSession,
         gid: String,
+        atCursor: Long? = null,
     ) {
         val room = groups.getOrCreate(session.coordinatorPubKey, gid)
-        session.manager.group(gid)?.let { if (room.isStale(it)) room.refreshFrom(it) }
+        session.manager.group(gid)?.let { if (room.isStale(it)) room.refreshFrom(it, atCursor) }
     }
+
+    /** Where in the stream [this] sits, for placing a change it surfaced. */
+    private fun CordnGroupManager.Delivery.cursorOrNull(): Long? =
+        when (this) {
+            is CordnGroupManager.Delivery.Message -> cursor
+            is CordnGroupManager.Delivery.EpochAdvanced -> cursor
+            is CordnGroupManager.Delivery.Echo -> cursor
+            is CordnGroupManager.Delivery.Undecryptable -> cursor
+            is CordnGroupManager.Delivery.CommitLost -> cursor
+        }
 
     /**
      * Restores a room's draft and read position from disk, once.

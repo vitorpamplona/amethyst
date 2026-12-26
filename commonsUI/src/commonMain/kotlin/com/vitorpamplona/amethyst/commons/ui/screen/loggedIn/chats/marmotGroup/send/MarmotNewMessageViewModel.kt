@@ -135,12 +135,12 @@ open class MarmotNewMessageViewModel : ViewModel() {
     fun onMessageChanged() {
         if (message.selection.collapsed) {
             val lastWord = message.currentWord()
-            if (lastWord.startsWith("@")) {
-                userSuggestions?.processCurrentWord(lastWord)
+            // A query may span words ("@Lab Owner") while a suggested name still holds them.
+            if (userSuggestions?.processMentionIn(message) == true) {
+                emojiSuggestions?.reset()
             } else {
-                userSuggestions?.reset()
+                emojiSuggestions?.processCurrentWord(lastWord)
             }
-            emojiSuggestions?.processCurrentWord(lastWord)
         }
     }
 
@@ -155,7 +155,7 @@ open class MarmotNewMessageViewModel : ViewModel() {
 
     fun autocompleteWithUser(item: User) {
         userSuggestions?.let {
-            it.replaceCurrentWord(message, message.currentWord(), item)
+            it.replaceCurrentWord(message, it.mentionQueryIn(message) ?: message.currentWord(), item)
             it.reset()
         }
     }

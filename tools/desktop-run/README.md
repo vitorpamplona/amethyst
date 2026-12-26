@@ -105,11 +105,19 @@ which count as its outbox, inbox and Global, so a run reads and writes on a rela
 (`amy serve`). That alone does not keep a fresh account off public relays: until the app reads the
 account's relay list, its outbox is the default set, and it publishes a Marmot key package there at
 login. Add `start --local-only` for a run that must stay on this machine: the app's proxy points at a
-closed port, so only `127.0.0.1` and the hosts named in `AMETHYST_LOCAL_RELAYS` answer. With
+closed port, so only `127.0.0.1` and the hosts named in `AMETHYST_LOCAL_RELAYS` (and
+`AMETHYST_REACHABLE_RELAYS`, below) answer, and
+`AMETHYST_LOCAL_ONLY=1` (which the option sets) makes the app keep to them itself: it dials no other
+relay, refuses HTTP to any other host, and keeps its built-in Tor off (Arti's sockets skip the JVM
+proxy, so before this a local-only run's Tor reached public relays). With
 `--signup` too, the new account's relay lists (NIP-65, DM, key package, search, indexer, favorites)
 name only `AMETHYST_LOCAL_RELAYS` instead of Amethyst's defaults, and it publishes only there
 (`AMETHYST_SIGNUP_RELAYS`, which the script sets; `--local-only --signup` refuses to start without
 `AMETHYST_LOCAL_RELAYS`). `cli/tests/chess/chess-ui.sh` sets this up for chess, and
+`AMETHYST_REACHABLE_RELAYS=ws://…[,…]` names more relays a local-only run may reach (the gate and
+the proxy let them through) without adding them to any account's local relays, so the app does not
+copy every event it publishes or receives to them: an account's outbox relay or a NIP-29 group
+relay in an interop lab. It changes nothing without `--local-only`.
 `cli/tests/git/git-grasp-e2e.sh --keep` leaves a local GRASP server and its repositories running for
 the app (log in with `--login-file cli/tests/git/state-git-grasp/m.nsec`).
 
@@ -133,6 +141,101 @@ size known and the first frame. `grep VideoTimeline` the log; `grep 'first frame
   and publishes to, only those relays.
 - The container has no OS keyring, so a key that is remembered goes to the NIP-49 password file.
   The login screen says so, and that is expected here.
+
+## Android and iOS (debug builds)
+
+The same options start a debug Android or iOS build on a test run's relays, through the shared
+`StartupAccountOptions` / `StartupAccountRunner` / `LocalOnlyNetwork`
+(`commons/…/account/startup/`). Each option has the name the desktop reads as a property:
+
+| Option | Env (desktop, iOS) | Name (Android extra, iOS argument) |
+|---|---|---|
+| Local relays, comma-separated | `AMETHYST_LOCAL_RELAYS` | `amethyst.localRelays` |
+| More relays local-only may reach, not added to the account | `AMETHYST_REACHABLE_RELAYS` | `amethyst.reachableRelays` |
+| Reach nothing else, Tor off | `AMETHYST_LOCAL_ONLY=1` | `amethyst.localOnly` |
+| Sign up a new account | `AMETHYST_SIGNUP` | `amethyst.signup` |
+| Log in with the key in a file | `AMETHYST_LOGIN_FILE` | `amethyst.loginFile` |
+| Log in with a public key | `AMETHYST_LOGIN` | `amethyst.login` |
+| Sign-up relays (default with local-only: the local relays) | `AMETHYST_SIGNUP_RELAYS` | `amethyst.signupRelays` |
+
+With local-only, a sign-up's relay lists (NIP-65, DM, key package, search, indexer, favorites) name
+only the local relays, and it publishes only there. Unlike the desktop's transient login, the
+account is saved like any login, so the next launch opens it. The local and reachable relays and
+the local-only flag are kept too (Android: `files/debug-startup.properties`; iOS: the user defaults), so a later
+launch without options, a launcher tap included, stays on them; pass an empty relay list and
+`localOnly` false to clear them. Release builds ignore all of it.
+
+**Android** reads launch-intent extras (`MainActivity`, `DebugStartup.kt`):
+
+```bash
+adb -s <serial> shell am start -n com.vitorpamplona.amethyst.debug/com.vitorpamplona.amethyst.ui.MainActivity \
+  --es amethyst.localRelays ws://127.0.0.1:7777 --ez amethyst.localOnly true --es amethyst.signup 'Lab'
+# a private key: into the app's own folder, never on the am command line (it shows in ps)
+adb -s <serial> shell run-as com.vitorpamplona.amethyst.debug sh -c 'cat > files/startup.nsec' < key.nsec
+adb -s <serial> shell am start -n … --es amethyst.loginFile startup.nsec   # deleted once read
+```
+
+A startup sign-up leaves its nsec in the app's `files/signup.nsec`, as the desktop leaves it in the
+profile, so a harness can keep it (`run-as <package> cat files/signup.nsec > key.nsec`) and log the
+same account in on a fresh emulator.
+
+The extras reach the activity after the process has started, so the very first launch with them
+should be on cleared data (`pm clear`): a saved account could dial its relays before they arrive.
+From then on the saved flag is in force before anything connects. In-app, local-only gates the
+relay sockets, OkHttp (an interceptor) and Tor; the emulator is best isolated as well (`adb reverse
+tcp:7777 tcp:7777`, then `svc wifi disable; svc data disable`).
+
+**iOS** reads the launch environment and arguments (`IosDebugStartup.kt`; a debug framework only,
+`Platform.isDebugBinary`):
+
+```bash
+SIMCTL_CHILD_AMETHYST_LOCAL_RELAYS=ws://127.0.0.1:7777 SIMCTL_CHILD_AMETHYST_LOCAL_ONLY=1 \
+SIMCTL_CHILD_AMETHYST_SIGNUP='Lab' xcrun simctl launch <udid> com.vitorpamplona.amethyst.ios.debug
+xcrun simctl launch <udid> com.vitorpamplona.amethyst.ios.debug -amethyst.localRelays ws://127.0.0.1:7777 -amethyst.localOnly 1
+```
+
+The simulator shares the Mac's network, so the app's own gate is what holds there: the relay
+sockets, every Ktor client (`LocalOnlyKtorPlugin`) and Tor. Check it with
+`lsof -nP -i -a -p <app pid>`: only the local relays' connections should show.
+
+## Off-screen windows and interop runs
+
+`AMETHYST_OFFSCREEN=1` (or `-Damethyst.offscreen=true`) draws every window off screen, so several
+desktops run side by side without taking the user's screen. Each window registers in
+`$AMETHYST_RUN_DIR/agents/offscreen/<pid>-….json` (`port`, `token`; the protocol is
+`codingAgents/…/devices/desktop/OffscreenProtocol.kt`) and answers on `127.0.0.1:<port>` with the
+header `X-Amethyst-Token: <token>`: `GET /frame` (PNG), `GET /size`, `POST /pointer?action=down|move|up&x=&y=`,
+`POST /key?name=<key>` and `POST /type`. `cli/tests/lab/offscreen.sh` wraps them for any window.
+
+- **There is no wheel event.** Nothing scrolls an off-screen window, so make it tall instead:
+  the off-screen window takes the window's saved size, so on a Mac start it with
+  `AMETHYST_MAC_BOUNDS="40 60 1380 5200"` (the lab's `LAB_BOUNDS`). A 5200-pixel-tall window shows a
+  whole chat at once, and crops of the frame stand in for scrolled screenshots.
+- `/type` takes its text as the **POST body** (`curl --data-binary @-`), not a query parameter, so any
+  character, newline or emoji goes through unchanged.
+- Taps use **full-resolution coordinates**: the pixels of the PNG `/frame` returns, not a scaled-down
+  copy. Read x/y off the full frame (or a crop plus its offset), never off a thumbnail.
+- **Local library checkouts.** A desktop started by a script can't take `-P` flags, so pass a local
+  quartz / marmot-kmp / cordn-kmp as `ORG_GRADLE_PROJECT_<name>Dir=<absolute path>` (e.g.
+  `ORG_GRADLE_PROJECT_marmotKmpDir=$PWD/../marmot-kmp`), and confirm in the app's log that the included
+  build ran (`> Task :marmot-kmp:marmot:compileKotlinJvm`). No such line: the run used the published
+  library.
+- **macOS keychain prompt.** On a Mac the first Marmot group creation (and the KeyPackage refresh at
+  startup) reads the post-quantum seed with `security find-generic-password -s amethyst-desktop -a
+  marmot-pq:<pubkey>`. If the keychain asks for permission or is locked, that call waits for a human,
+  and group creation hangs behind it with nothing in the log (`jstack` shows
+  `SecureAccountPqSeedStore.load`). Someone at the Mac has to answer the dialog; an agent can't.
+- **Links open the system browser.** Tapping a link in a desktop note hands the URL to the OS
+  browser, which `--local-only` does not cover: it can reach any host. Don't tap links in an
+  interop run; copy the URL out of the note text instead.
+- **Interop runs stay local-only.** Start every desktop with `--local-only` (`cli/tests/lab/lab.sh
+  start desktop` always does), never log in with a public `npub` there, and never `--signup` without
+  `--local-only`. Extra local relays the run may reach go in `AMETHYST_REACHABLE_RELAYS` (the lab's
+  `LAB_EXTRA_RELAYS`), not in an account's lists. See `cli/tests/README.md` "Interop runs stay local".
+
+**iOS simulator builds** for such runs need ad-hoc signing: build with `CODE_SIGN_IDENTITY="-"`. A
+`CODE_SIGNING_ALLOWED=NO` build has no keychain entitlement, so every keychain read fails with
+`-34018` (`errSecMissingEntitlement`) and the app can't keep a key.
 
 ## Expected noise (not your bug)
 

@@ -760,7 +760,7 @@
     <string name="report_dialog_blocking_a_user">Blocking a user will hide their content in your app. Your notes are still publicly viewable, including to people you block. Blocked users are listed on the Security Filters screen.</string>
     <string name="report_dialog_report_btn">Report Abuse</string>
     <string name="report_dialog_reminder_public">All reports posted will be publicly visible.</string>
-    <string name="report_dialog_reminder_group">Everyone in this group will see this report and that you sent it. Admins can review it.</string>
+    <string name="report_dialog_reminder_group">Your report goes to everyone in this group, with your name on it. Members see the message flagged, and admins can review it.</string>
     <string name="report_dialog_additional_reason_placeholder">Optionally provide additional context about your report…</string>
     <string name="report_dialog_additional_reason_label">Additional Context</string>
     <string name="report_dialog_select_reason_label">Reason</string>
@@ -3135,6 +3135,15 @@
     <string name="buzz_invite_expired">This invite has expired. Ask for a new one.</string>
     <string name="buzz_invite_after_browser">Finish accepting the terms in the browser, then come back — your workspace will be waiting.</string>
     <string name="buzz_invite_open_workspace">Open my workspaces</string>
+    <string name="buzz_invite_body_native">Review the workspace's terms here, then join with your Amethyst key — no password.</string>
+    <string name="buzz_invite_join">Join workspace</string>
+    <string name="buzz_invite_terms">Terms</string>
+    <string name="buzz_invite_privacy">Privacy</string>
+    <string name="buzz_invite_accept_terms">I accept the workspace's terms and privacy policy</string>
+    <string name="buzz_invite_confirm_age">I confirm I meet the workspace's age requirement</string>
+    <string name="buzz_invite_joined">You've joined the workspace.</string>
+    <string name="buzz_invite_used_up">This invite has been used up. Ask for a new one.</string>
+    <string name="buzz_invite_join_failed">Couldn't join: %1$s</string>
     <string name="buzz_import_loading">Finding your channels…</string>
     <string name="buzz_import_add_all">Add all</string>
     <string name="buzz_import_added">Added</string>
@@ -8154,12 +8163,13 @@
         <item quantity="one">The group's %1$d admin stays as it is.</item>
         <item quantity="other">The group's %1$d admins stay as they are.</item>
     </plurals>
+    <string name="cordn_info_admins_only">Only admins can add, remove and change this group's details.</string>
     <string name="cordn_info_coordinator">Coordinator</string>
     <string name="cordn_info_coordinator_key">Coordinator key</string>
     <string name="cordn_info_coordinator_nprofile">Coordinator link</string>
     <string name="cordn_info_copy_nprofile">Copy the coordinator's nprofile</string>
     <string name="cordn_info_edit_details">Edit details</string>
-    <string name="cordn_info_egalitarian">This group has no admins: everyone can add, remove and rename, permanently.</string>
+    <string name="cordn_info_egalitarian">This group has no admins: anyone in it can add, remove and change its details, including naming admins.</string>
     <string name="cordn_info_epoch">Epoch</string>
     <string name="cordn_info_gid">Group id</string>
     <string name="cordn_info_has_key_package">Can be added on this coordinator</string>
@@ -8272,6 +8282,9 @@
     <string name="cordn_share_copy">Copy link</string>
     <string name="cordn_share_explainer">Anyone with this link can ask to join. An admin still has to let them in.</string>
     <string name="cordn_share_title">Share this group</string>
+    <string name="cordn_system_member_added">%1$s is now in the group</string>
+    <string name="cordn_system_member_removed">%1$s is no longer in the group</string>
+    <string name="cordn_system_renamed">The group is now called %1$s</string>
     <string name="cordn_voice_record">Record a voice note</string>
     <string name="cordn_voice_stop">Stop and send</string>
     <string name="browser_address_hint">Search or enter address</string>
@@ -12822,4 +12835,7 @@
     <string name="new_tor_circuits_cooldown">Try again in a few seconds.</string>
     <string name="new_tor_circuits_failed">Couldn't get new circuits.</string>
     <string name="assistant_watching_relays">Assistant is watching %1$s</string>
+    <string name="relay_group_archived_no_posts">This channel is archived, so it takes no new messages.</string>
+    <string name="relay_group_host_unknown_title">Group relay unknown</string>
+    <string name="relay_group_host_unknown_description">Not sent: this note belongs to a group whose relay this device does not know yet. Open the group, then try again.</string>
 </resources>

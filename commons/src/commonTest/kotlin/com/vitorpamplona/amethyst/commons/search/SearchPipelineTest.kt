@@ -52,6 +52,23 @@ class SearchPipelineTest {
     // ---- filters ----------------------------------------------------------------------------
 
     @Test
+    fun aGroupSearchsRoomCardIsNoResultOfTheWords() {
+        // The REQ asks for the room's 39000 bare, to name the room; scanned as a result it showed
+        // the room card under every in-channel search, a card holding none of the words.
+        val query = SearchPipeline.parse("group:dev needle")
+        assertTrue(SearchPipeline.filters(query).any { it.search == null && it.kinds == listOf(39000) })
+        val results = SearchPipeline.resultFilters(query, kinds = listOf(1))
+        assertTrue(results.isNotEmpty())
+        assertTrue(results.all { it.search == "needle" }, "was ${results.map { it.kinds to it.search }}")
+    }
+
+    @Test
+    fun aGroupWithNoWordsStillListsItsRoom() {
+        val query = SearchPipeline.parse("group:dev")
+        assertEquals(SearchPipeline.filters(query, listOf(1)).map { it.toJson() }, SearchPipeline.resultFilters(query, listOf(1)).map { it.toJson() })
+    }
+
+    @Test
     fun theQuerysOwnKindsWinOverTheCallersWindow() {
         // The bug: the caller's fallback window was used and `kind:article` reached no relay, so
         // a chip on screen promised a narrowing the REQ never carried.

@@ -298,6 +298,7 @@
     <string name="report_dialog_blocking_a_user">Bloki uzanton kaŝus sian enhavon en via apo. Viaj notoj ankoraŭ estos publike videbla, inkluzive de la uzantoj vi blokas. Blokitaj uzantoj estas montritaj en la Sekureca Filtrilo ekrano.</string>
     <string name="report_dialog_report_btn">Denunci</string>
     <string name="report_dialog_reminder_public">Afiŝitaj denuncoj estos publike videbla.</string>
+    <string name="report_dialog_reminder_group">Via denunco atingas ĉiujn en ĉi tiu grupo, kun via nomo. Membroj vidas la mesaĝon markita, kaj administrantoj povas kontroli ĝin.</string>
     <string name="report_dialog_additional_reason_placeholder">Laŭvole doni ekstran kuntekston pri via denunco…</string>
     <string name="report_dialog_additional_reason_label">Ekstra Kunteksto</string>
     <string name="report_dialog_select_reason_label">Kialo</string>
@@ -2936,6 +2937,11 @@
     <string name="the_receiver_s_lightning_service_at_is_not_available_it_was_calculated_from_the_lightning_address_error_check_if_the_server_is_up_and_if_the_lightning_address_is_correct">La Lightning-servo de la ricevanto ĉe %1$s ne disponeblas. Ĝi estis kalkulita el la Lightning-adreso „%2$s". Eraro: %3$s. Kontrolu ĉu la servilo funkcias kaj ĉu la Lightning-adreso estas ĝusta</string>
     <string name="unable_to_create_a_lightning_invoice_before_sending_the_zap_element_pr_not_found_in_the_resulting_json_with_user">Ne eblas krei Lightning-fakturon de %1$s: Elemento pr ne trovita en la rezulta JSON.</string>
     <string name="unable_to_create_a_lightning_invoice_before_sending_the_zap_the_receiver_s_lightning_wallet_sent_the_following_error_with_user">Ne eblas krei Lightning-fakturon. Mesaĝo de %1$s: %2$s</string>
+    <string name="cordn_info_admins_only">Nur administrantoj povas aldoni, forigi kaj ŝanĝi la detalojn de ĉi tiu grupo.</string>
+    <string name="cordn_info_egalitarian">Ĉi tiu grupo ne havas administrantojn: iu ajn en ĝi povas aldoni, forigi kaj ŝanĝi ĝiajn detalojn, inkluzive de nomumi administrantojn.</string>
+    <string name="cordn_system_member_added">%1$s nun estas en la grupo</string>
+    <string name="cordn_system_member_removed">%1$s ne plu estas en la grupo</string>
+    <string name="cordn_system_renamed">La grupo nun nomiĝas %1$s</string>
     <!-- cordn: groups delivered by an MCP coordinator rather than by relays.
          The exposure strings state what the coordinator operator learns; see
          spec/00.md §8 and quartz/plans/2026-09-17-cordn-interop.md. -->
@@ -4181,6 +4187,40 @@
     <string name="front_page_listen_no_engine">Ĉi tiu aparato ne havas voĉon por parolsintezo. Instalu iun, poste premu ludi denove.</string>
     <string name="front_page_listen_no_language">Ĉi tiu aparato ne havas voĉon por la lingvo de la gazeto. Aldonu iun en la agordoj de parolsintezo, poste premu ludi denove.</string>
     <string name="front_page_listen_failed">La voĉo ĉesis funkcii. Premu ludi por reprovi.</string>
+    <string name="hide_sensitive_content">Kaŝi</string>
+    <string name="git_changes_title">Ŝanĝoj</string>
+    <plurals name="git_diff_review_all">
+        <item quantity="one">Revizii %1$d dosieron</item>
+        <item quantity="other">Revizii ĉiujn %1$d dosierojn</item>
+    </plurals>
+    <plurals name="git_diff_more_files">
+        <item quantity="one">%1$d plia dosiero</item>
+        <item quantity="other">%1$d pliaj dosieroj</item>
+    </plurals>
+    <string name="git_diff_open_full">Malfermi la ŝanĝojn en plena ekrano</string>
+    <string name="git_diff_file_list">Dosieroj</string>
+    <string name="git_diff_filter_files">Filtri dosierojn</string>
+    <string name="git_diff_viewed">Vidita</string>
+    <plurals name="git_diff_viewed_count">
+        <item quantity="one">%1$d el %2$d dosiero vidita</item>
+        <item quantity="other">%1$d el %2$d dosieroj viditaj</item>
+    </plurals>
+    <string name="git_diff_no_files_match">Neniu dosiero kongruas</string>
+    <string name="git_diff_expand_all">Malfaldi ĉiujn</string>
+    <string name="git_diff_collapse_all">Faldi ĉiujn</string>
+    <string name="git_review_action">Verki revizion</string>
+    <string name="event_sync_incomplete_title">Sinkronigo nekompleta</string>
+    <string name="event_sync_stopped_title">Sinkronigo haltis</string>
+    <string name="event_sync_missed_relay">%1$s ĉesis respondi kaj ankoraŭ mankas al ĝi eventoj.</string>
+    <string name="event_sync_resume_body">Daŭrigu por pluiri de tie, kie ĝi haltis.</string>
+    <string name="event_sync_start_over">Rekomenci</string>
+    <string name="event_sync_catching_up">Reveno al la relay-oj, kiuj postrestis</string>
+    <string name="event_sync_destination_later">La resto poste</string>
+    <string name="event_sync_destination_missed">Ne respondas</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d relay ĉesis sendi antaŭ la fino.</item>
+        <item quantity="other">%1$d relay-oj ĉesis sendi antaŭ la fino.</item>
+    </plurals>
     <string name="git_agent_start_work">Prilabori ĉi tion kun agento</string>
     <string name="git_agent_triage">Taksi kun agento</string>
     <string name="git_agent_review">Revizii kun agento</string>
@@ -4203,49 +4243,11 @@
     <string name="git_agent_role_review">Revizii ĝin</string>
     <string name="git_agent_role_triage">Taksi ĝin</string>
     <string name="git_agent_role_work_desc">Ŝanĝas kodon en propra branĉo. Vi publikigas la rezulton.</string>
+    <string name="git_agent_role_review_desc">Legas, konstruas kaj testas la ŝanĝon, poste skizas revizion, por ke vi subskribu ĝin. Ĝi povas enmeti riparojn por malgrandaj problemoj.</string>
+    <string name="git_agent_role_triage_desc">Legas la problemon kaj la kodon. Riparas ĝin, kiam la riparo estas malgranda, alie verkas trovaĵojn, por ke vi afiŝu ilin.</string>
     <string name="git_agent_unlink">Ne pri ĉi tiu ero</string>
     <string name="git_agent_unlink_desc">Komenci laborfluon, kiu ne estas ligita al ĝi.</string>
     <string name="git_agent_review_ready">%1$s skizis revizion</string>
-    <string name="git_agent_mark">Agento okupiĝas pri ĉi tio</string>
-    <string name="git_agent_review_stale">Verkita por pli frua versio</string>
-    <string name="git_agent_review_use">Uzi kiel mian revizion</string>
-    <string name="git_agent_review_discard">Forĵeti</string>
-    <string name="git_agent_review_again">Revizii la novan version</string>
-    <string name="git_review_inline_comments">Enliniaj komentoj por publikigi</string>
-    <string name="git_agent_menu">Agentoj</string>
-    <string name="git_agent_menu_new">Nova agenta seanco en ĉi tiu deponejo</string>
-    <string name="git_agent_menu_settings">Aŭtomatigo de agentoj</string>
-    <string name="git_agent_policy_title">Agentoj en %1$s</string>
-    <string name="git_agent_policy_review">Revizii novajn tirpetojn</string>
-    <string name="git_agent_policy_triage">Taksi novajn problemojn</string>
-    <string name="git_agent_policy_label">Prilabori problemojn, kiujn prizorganto etikedas</string>
-    <string name="git_agent_policy_trust">Trakti erojn de</string>
-    <string name="git_agent_trust_maintainers">Prizorgantoj</string>
-    <string name="git_agent_trust_follows">Prizorgantoj kaj homoj, kiujn mi sekvas</string>
-    <string name="git_agent_trust_anyone">Iu ajn</string>
-    <string name="git_agent_policy_save">Konservi</string>
-    <string name="git_agent_policy_off">Malŝalti</string>
-    <string name="git_dashboard_agents">Agentoj</string>
-    <string name="git_dashboard_agents_empty">Neniu agento laboras pri ĉi tiuj deponejoj.</string>
-    <string name="git_dashboard_agents_queue">Atendante agenton</string>
-    <string name="git_agent_dequeue">Forigi</string>
-    <string name="git_agent_prompt_work_issue">Riparu la problemon “%1$s” en %2$s en la branĉo de ĉi tiu laborfluo. Kiam ĝi estos preta, petu min publikigi ĝin kiel tirpeton.\n\n%3$s</string>
-    <string name="git_agent_prompt_work_pr">Daŭrigu la tirpeton “%1$s” al %2$s. La klono estas ĉe ĝia plej nova versio: traktu ĝiajn malfermitajn reviziajn komentojn.\n\n%3$s</string>
-    <plurals name="git_agent_review_comments">
-        <item quantity="one">%1$d enlinia komento</item>
-        <item quantity="other">%1$d enliniaj komentoj</item>
-    </plurals>
-    <plurals name="git_agent_policy_queue">
-        <item quantity="one">%1$d ero atendas agenton</item>
-        <item quantity="other">%1$d eroj atendas agenton</item>
-    </plurals>
-    <string name="git_agent_role_review_desc">Legas, konstruas kaj testas la ŝanĝon, poste skizas revizion, por ke vi subskribu ĝin. Ĝi povas enmeti riparojn por malgrandaj problemoj.</string>
-    <string name="git_agent_role_triage_desc">Legas la problemon kaj la kodon. Riparas ĝin, kiam la riparo estas malgranda, alie verkas trovaĵojn, por ke vi afiŝu ilin.</string>
-    <string name="git_agent_prompt_review">Reviziu la tirpeton “%1$s” al %2$s. Legu ĝin kompare kun la defaŭlta branĉo, konstruu ĝin kaj rulu ĝiajn testojn, se vi povas. Se problemo estas malgranda kaj la riparo klare ĝustas, riparu ĝin kaj enmetu ĝin en ĉi tiu branĉo; lasu ĉion pli grandan kiel komenton. Poste donu al mi vian revizion per la revizia ilo. Nenion puŝu aŭ publikigu.\n\n%3$s</string>
-    <string name="git_agent_prompt_triage">Taksu la problemon “%1$s” en %2$s: trovu la kodon, pri kiu ĝi temas, kaj kio estas malĝusta. Se la riparo estas malgranda kaj klare ĝusta, faru ĝin kaj enmetu ĝin en ĉi tiu branĉo. Alie ŝanĝu nenion, kaj diru, kiom granda la riparo estus kaj kiel vi farus ĝin. Poste donu al mi viajn trovaĵojn per la taksa ilo. Nenion puŝu aŭ publikigu.\n\n%3$s</string>
-    <string name="git_dashboard_agents_reviews">Malnetoj por vi</string>
-    <string name="git_agent_review_ready_mark">Malneto de agento atendas vin</string>
-    <string name="git_agent_policy_desc">Agentoj en ĉi tiu komputilo mem traktas novajn erojn. Ili publikigas nenion: revizio atendas, ke vi subskribu ĝin, trovaĵoj, ke vi afiŝu ilin, kaj laboro, ke vi publikigu ĝin.</string>
     <string name="git_agent_review_kind_agent">Agento en ĉi tiu komputilo elprenas la ŝanĝon, konstruas ĝin kaj rulas ĝiajn testojn.</string>
     <string name="git_agent_review_kind_ai">Via AI-ŝlosilo legas nur la diferencon. Nenio estas konstruata aŭ rulata.</string>
     <plurals name="git_agent_fixes">
@@ -4259,27 +4261,44 @@
     <string name="git_agent_findings_post">Afiŝi kiel komenton</string>
     <string name="git_agent_findings_dialog_title">Komenti la problemon</string>
     <string name="git_agent_findings_comment">Komento</string>
-    <string name="git_review_action">Verki revizion</string>
-    <string name="git_changes_title">Ŝanĝoj</string>
-    <plurals name="git_diff_review_all">
-        <item quantity="one">Revizii %1$d dosieron</item>
-        <item quantity="other">Revizii ĉiujn %1$d dosierojn</item>
+    <string name="git_agent_review_ready_mark">Malneto de agento atendas vin</string>
+    <string name="git_agent_mark">Agento okupiĝas pri ĉi tio</string>
+    <string name="git_agent_review_stale">Verkita por pli frua versio</string>
+    <string name="git_agent_review_use">Uzi kiel mian revizion</string>
+    <string name="git_agent_review_discard">Forĵeti</string>
+    <string name="git_agent_review_again">Revizii la novan version</string>
+    <string name="git_review_inline_comments">Enliniaj komentoj por publikigi</string>
+    <string name="git_agent_menu">Agentoj</string>
+    <string name="git_agent_menu_new">Nova agenta seanco en ĉi tiu deponejo</string>
+    <string name="git_agent_menu_settings">Aŭtomatigo de agentoj</string>
+    <string name="git_agent_policy_title">Agentoj en %1$s</string>
+    <string name="git_agent_policy_desc">Agentoj en ĉi tiu komputilo mem traktas novajn erojn. Ili publikigas nenion: revizio atendas, ke vi subskribu ĝin, trovaĵoj, ke vi afiŝu ilin, kaj laboro, ke vi publikigu ĝin.</string>
+    <string name="git_agent_policy_review">Revizii novajn tirpetojn</string>
+    <string name="git_agent_policy_triage">Taksi novajn problemojn</string>
+    <string name="git_agent_policy_label">Prilabori problemojn, kiujn prizorganto etikedas</string>
+    <string name="git_agent_policy_trust">Trakti erojn de</string>
+    <string name="git_agent_trust_maintainers">Prizorgantoj</string>
+    <string name="git_agent_trust_follows">Prizorgantoj kaj homoj, kiujn mi sekvas</string>
+    <string name="git_agent_trust_anyone">Iu ajn</string>
+    <string name="git_agent_policy_save">Konservi</string>
+    <string name="git_agent_policy_off">Malŝalti</string>
+    <string name="git_dashboard_agents">Agentoj</string>
+    <string name="git_dashboard_agents_empty">Neniu agento laboras pri ĉi tiuj deponejoj.</string>
+    <string name="git_dashboard_agents_reviews">Malnetoj por vi</string>
+    <string name="git_dashboard_agents_queue">Atendante agenton</string>
+    <string name="git_agent_dequeue">Forigi</string>
+    <string name="git_agent_prompt_work_issue">Riparu la problemon “%1$s” en %2$s en la branĉo de ĉi tiu laborfluo. Kiam ĝi estos preta, petu min publikigi ĝin kiel tirpeton.\n\n%3$s</string>
+    <string name="git_agent_prompt_work_pr">Daŭrigu la tirpeton “%1$s” al %2$s. La klono estas ĉe ĝia plej nova versio: traktu ĝiajn malfermitajn reviziajn komentojn.\n\n%3$s</string>
+    <string name="git_agent_prompt_review">Reviziu la tirpeton “%1$s” al %2$s. Legu ĝin kompare kun la defaŭlta branĉo, konstruu ĝin kaj rulu ĝiajn testojn, se vi povas. Se problemo estas malgranda kaj la riparo klare ĝustas, riparu ĝin kaj enmetu ĝin en ĉi tiu branĉo; lasu ĉion pli grandan kiel komenton. Poste donu al mi vian revizion per la revizia ilo. Nenion puŝu aŭ publikigu.\n\n%3$s</string>
+    <string name="git_agent_prompt_triage">Taksu la problemon “%1$s” en %2$s: trovu la kodon, pri kiu ĝi temas, kaj kio estas malĝusta. Se la riparo estas malgranda kaj klare ĝusta, faru ĝin kaj enmetu ĝin en ĉi tiu branĉo. Alie ŝanĝu nenion, kaj diru, kiom granda la riparo estus kaj kiel vi farus ĝin. Poste donu al mi viajn trovaĵojn per la taksa ilo. Nenion puŝu aŭ publikigu.\n\n%3$s</string>
+    <plurals name="git_agent_review_comments">
+        <item quantity="one">%1$d enlinia komento</item>
+        <item quantity="other">%1$d enliniaj komentoj</item>
     </plurals>
-    <plurals name="git_diff_more_files">
-        <item quantity="one">%1$d plia dosiero</item>
-        <item quantity="other">%1$d pliaj dosieroj</item>
+    <plurals name="git_agent_policy_queue">
+        <item quantity="one">%1$d ero atendas agenton</item>
+        <item quantity="other">%1$d eroj atendas agenton</item>
     </plurals>
-    <string name="git_diff_open_full">Malfermi la ŝanĝojn en plena ekrano</string>
-    <string name="git_diff_file_list">Dosieroj</string>
-    <string name="git_diff_filter_files">Filtri dosierojn</string>
-    <string name="git_diff_viewed">Vidita</string>
-    <plurals name="git_diff_viewed_count">
-        <item quantity="one">%1$d el %2$d dosiero vidita</item>
-        <item quantity="other">%1$d el %2$d dosieroj viditaj</item>
-    </plurals>
-    <string name="git_diff_no_files_match">Neniu dosiero kongruas</string>
-    <string name="git_diff_expand_all">Malfaldi ĉiujn</string>
-    <string name="git_diff_collapse_all">Faldi ĉiujn</string>
     <string name="relay_management_tab_claims">Invitoj</string>
     <string name="relay_management_no_roles">Ankoraŭ neniuj roloj</string>
     <string name="relay_management_role_color">Koloro</string>
@@ -4306,18 +4325,6 @@
     <plurals name="slash_commands_count">
         <item quantity="one">%1$d komando</item>
         <item quantity="other">%1$d komandoj</item>
-    </plurals>
-    <string name="event_sync_incomplete_title">Sinkronigo nekompleta</string>
-    <string name="event_sync_stopped_title">Sinkronigo haltis</string>
-    <string name="event_sync_missed_relay">%1$s ĉesis respondi kaj ankoraŭ mankas al ĝi eventoj.</string>
-    <string name="event_sync_resume_body">Daŭrigu por pluiri de tie, kie ĝi haltis.</string>
-    <string name="event_sync_start_over">Rekomenci</string>
-    <string name="event_sync_catching_up">Reveno al la relay-oj, kiuj postrestis</string>
-    <string name="event_sync_destination_later">La resto poste</string>
-    <string name="event_sync_destination_missed">Ne respondas</string>
-    <plurals name="event_sync_unfinished_sources">
-        <item quantity="one">%1$d relay ĉesis sendi antaŭ la fino.</item>
-        <item quantity="other">%1$d relay-oj ĉesis sendi antaŭ la fino.</item>
     </plurals>
     <string name="assistant_card_sync_between">Nur eventoj de %1$s ĝis %2$s</string>
     <string name="assistant_card_sync_replaces">Tio anstataŭas la nefinitan sinkronigon, kiun oni poste ne plu povos daŭrigi</string>
@@ -4375,6 +4382,17 @@
     <string name="new_tor_circuits_not_ready">Tor ankoraŭ konektiĝas. Reprovu baldaŭ.</string>
     <string name="new_tor_circuits_cooldown">Reprovu post kelkaj sekundoj.</string>
     <string name="new_tor_circuits_failed">Ne eblis akiri novajn cirkvitojn.</string>
-    <string name="hide_sensitive_content">Kaŝi</string>
     <string name="assistant_watching_relays">La asistanto observas %1$s</string>
+    <string name="relay_group_archived_no_posts">Ĉi tiu kanalo estas arĥivita, do ĝi ne akceptas novajn mesaĝojn.</string>
+    <string name="buzz_invite_body_native">Legu ĉi tie la kondiĉojn de la laborspaco, poste aliĝu per via Amethyst-ŝlosilo — sen pasvorto.</string>
+    <string name="buzz_invite_join">Aliĝi al laborspaco</string>
+    <string name="buzz_invite_terms">Kondiĉoj</string>
+    <string name="buzz_invite_privacy">Privateco</string>
+    <string name="buzz_invite_accept_terms">Mi akceptas la kondiĉojn kaj privatecan politikon de la laborspaco</string>
+    <string name="buzz_invite_confirm_age">Mi konfirmas, ke mi plenumas la aĝan postulon de la laborspaco</string>
+    <string name="buzz_invite_joined">Vi aliĝis al la laborspaco.</string>
+    <string name="buzz_invite_used_up">Ĉi tiu invito estas elĉerpita. Petu novan.</string>
+    <string name="buzz_invite_join_failed">Ne eblis aliĝi: %1$s</string>
+    <string name="relay_group_host_unknown_title">Plusendilo de la grupo nekonata</string>
+    <string name="relay_group_host_unknown_description">Ne sendita: ĉi tiu noto apartenas al grupo, kies plusendilon ĉi tiu aparato ankoraŭ ne konas. Malfermu la grupon, poste reprovu.</string>
 </resources>

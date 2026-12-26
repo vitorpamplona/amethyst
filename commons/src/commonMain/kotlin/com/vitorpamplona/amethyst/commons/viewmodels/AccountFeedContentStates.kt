@@ -92,6 +92,7 @@ import com.vitorpamplona.amethyst.commons.video.dal.VideoFeedFilter
 import com.vitorpamplona.amethyst.commons.webBookmarks.dal.WebBookmarkFeedFilter
 import com.vitorpamplona.amethyst.commons.workouts.dal.WorkoutFeedFilter
 import com.vitorpamplona.amethyst.commons.wot.network.TrustVerdicts
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.isTagged
 import com.vitorpamplona.quartz.nip01Core.relay.client.paging.RelayLoadingCursors
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
@@ -736,6 +737,26 @@ class AccountFeedContentStates(
                             feed.invalidateData()
                         }
                     }
+                }
+        }
+
+        // Following someone makes their DM and the Marmot groups they admin Known
+        // (Account.isKnownChatroom, MarmotGroupChatroom.isKnown), and a follow list produces no
+        // feed item. The collector above sees follows only through an active Web of Trust: with
+        // none (a new account, a local-only run) the Known tab kept what it was built with at start,
+        // before the follow list loaded, and showed "Feed is empty" until Refresh. Not "skip the
+        // first value", for the same reason as above; later changes settle for a second.
+        scope.launch(Dispatchers.IO) {
+            var builtWith: Set<HexKey>? = null
+            @OptIn(FlowPreview::class)
+            account.kind3FollowList.flow
+                .map { it.authors }
+                .distinctUntilChanged()
+                .debounce { if (builtWith == null) 0L else 1_000L }
+                .collect {
+                    builtWith = it
+                    dmKnown.invalidateData()
+                    dmNew.invalidateData()
                 }
         }
 

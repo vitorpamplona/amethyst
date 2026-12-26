@@ -85,6 +85,15 @@ class ConcordSessionRegistry(
                             existing?.let {
                                 fresh.carryExpiring(it.trackedExpiring())
                                 fresh.carryModerationHides(it.heldModerationHides())
+                                // A Refounding's channel rekeys ride in with its base rekey, sealed under the
+                                // prior root (CORD-06 §3): the old session buffered them, and the live
+                                // subscription will not deliver them again.
+                                fresh.carryChannelRekeyWraps(it.pendingChannelRekeyWraps())
+                                // A rotation that raced the adopted one sits in the old base-rekey buffer, at
+                                // what is now the sibling address (the heal needs it), and a key delivery on an
+                                // access plane may not be settled yet: neither is delivered again.
+                                fresh.carryRekeyWraps(it.heldRekeyWraps())
+                                fresh.carryAccessWraps(it.heldAccessWraps())
                             }
                         }
                     created += id

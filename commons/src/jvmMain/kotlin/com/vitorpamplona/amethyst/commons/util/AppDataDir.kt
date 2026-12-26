@@ -32,8 +32,15 @@ import java.io.File
  * the user's preference key, their assistant's conversation and their coding-agent checkouts.
  */
 val appDataDir: File
+    get() = runDataDir ?: osAppDataDir
+
+/** The folder `-Damethyst.dataDir=...` names, or null when the run keeps the user's. */
+val runDataDir: File?
+    get() = System.getProperty(DATA_DIR_PROPERTY)?.takeIf { it.isNotBlank() }?.let { File(it) }
+
+/** Where this desktop OS keeps the user's application data, whatever folder the run names. */
+val osAppDataDir: File
     get() {
-        System.getProperty(DATA_DIR_PROPERTY)?.takeIf { it.isNotBlank() }?.let { return File(it) }
         val home = System.getProperty("user.home") ?: "."
         val os = System.getProperty("os.name").orEmpty().lowercase()
         return when {

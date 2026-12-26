@@ -321,13 +321,18 @@ fun NormalChatNote(
     // room every message repeats the room's own cell, so that geohash is suppressed and doesn't,
     // by itself, force a footer row (see LocalChatSuppressGeohash).
     val suppressGeohash = LocalChatSuppressGeohash.current
-    val footerHasMeta = remember(note.event, suppressGeohash) { chatFooterHasMeta(note, suppressGeohash) }
+    // Keyed on the live pin state too, so a pin or unpin elsewhere adds or drops the footer row.
+    val pinnedHere = note.isPinnedHere()
+    val footerHasMeta = remember(note.event, suppressGeohash, pinnedHere) { chatFooterHasMeta(note, suppressGeohash) || pinnedHere }
 
     // Only mount the reaction/zap chip row when the message actually has engagement.
     // The chips overlap the bubble's bottom edge, so the bubble reserves space beneath
     // the last line of text for them — without this gate every footerless bubble would
     // reserve that space for an empty row, leaving a dead gap under the text.
     val hasEngagement = !innerQuote && hasChatEngagement(note, accountViewModel)
+
+    // A message reported inside its room carries a flag in its footer, wherever it sits in a run.
+    val reportCount = if (innerQuote) 0 else observeRoomReportCount(note, accountViewModel)
 
     // In the OPEN layout someone else's message is bare text, and a message's own blank lines are
     // as tall as the gap to the next message, so nothing but its time shows where it ends. Every
@@ -392,7 +397,7 @@ fun NormalChatNote(
                 null
             },
         footerRow =
-            if (!innerQuote && (showTime || footerHasMeta)) {
+            if (!innerQuote && (showTime || footerHasMeta || reportCount > 0)) {
                 {
                     ChatMessageFooter(
                         note = note,
@@ -400,6 +405,7 @@ fun NormalChatNote(
                         showTime = showTime,
                         accountViewModel = accountViewModel,
                         nav = nav,
+                        reportCount = reportCount,
                     )
                 }
             } else {

@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.actions
 
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
+import com.vitorpamplona.amethyst.commons.model.nip18Reposts.RepostAction
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
@@ -31,14 +32,19 @@ import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
+import com.vitorpamplona.quartz.nip18Reposts.GenericRepostEvent
 import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip23LongContent.LongFormContentEvent
+import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
+import com.vitorpamplona.quartz.nip29RelayGroups.groupId
+import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class InteractionActionsTest {
@@ -180,5 +186,34 @@ class InteractionActionsTest {
             val deletions = DeletionActions.delete(many, alice)
             assertEquals(2, deletions.size)
             assertEquals(many.size, deletions.sumOf { it.deleteEventIds().size })
+        }
+
+    @Test
+    fun deletionOfGroupEventsCarriesTheGroupsHTag() =
+        runTest {
+            val message = alice.sign(ChatEvent.build("in the group") { add(arrayOf("h", "group1")) })
+            val reaction = alice.sign(ReactionEvent.build("+", EventHintBundle<Event>(message)) { add(arrayOf("h", "group1")) })
+            val other = alice.sign(ChatEvent.build("other group") { add(arrayOf("h", "group2")) })
+            val public = alice.sign(TextNoteEvent.build("public"))
+
+            val deletions = DeletionActions.delete(listOf(message, reaction, other, public), alice)
+            assertEquals(3, deletions.size, "one kind 5 per group, and one for the public note")
+            val byGroup = deletions.associateBy { it.groupId() }
+            assertEquals(setOf(message.id, reaction.id), byGroup["group1"]!!.deleteEventIds().toSet())
+            assertEquals(listOf(other.id), byGroup["group2"]!!.deleteEventIds())
+            assertEquals(listOf(public.id), byGroup[null]!!.deleteEventIds())
+
+            // The template Account.delete signs: one group's targets get its h tag.
+            assertEquals("group1", DeletionActions.template(listOf(message, reaction)).tags.first { it[0] == "h" }[1])
+        }
+
+    @Test
+    fun repostOfAGroupMessageStaysInTheGroup() =
+        runTest {
+            val message = alice.sign(ChatEvent.build("in the group") { add(arrayOf("h", "group1")) })
+            val repost = RepostAction.repost(EventHintBundle<Event>(message), bob)
+            assertIs<GenericRepostEvent>(repost)
+            assertEquals("group1", repost.groupId())
+            assertNull(RepostAction.repost(EventHintBundle<Event>(alice.sign(TextNoteEvent.build("public"))), bob).groupId())
         }
 }

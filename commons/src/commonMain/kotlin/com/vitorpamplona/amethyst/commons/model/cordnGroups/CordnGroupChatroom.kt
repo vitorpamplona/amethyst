@@ -39,6 +39,7 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlin.concurrent.Volatile
 
 /**
@@ -149,12 +150,21 @@ class CordnGroupChatroom(
     val name: StateFlow<String?> = _name.asStateFlow()
     val description: StateFlow<String?> = _description.asStateFlow()
 
-    /** Admins, or empty for egalitarian — `spec/01.md` §5.3 makes that permanent. */
+    /** Admins, or empty for egalitarian (`spec/01.md` §5.3): then any member administers, and may name admins. */
     val adminPubkeys: StateFlow<List<HexKey>> = _adminPubkeys.asStateFlow()
 
     /** Member account pubkeys, from each leaf's cordn credential (`spec/01.md`). */
     val members: StateFlow<List<HexKey>> = _members.asStateFlow()
     val epoch: StateFlow<Long> = _epoch.asStateFlow()
+
+    private val _systemEvents = MutableStateFlow<List<CordnSystemEvent>>(emptyList())
+
+    /**
+     * Membership and name changes seen while the app runs, oldest first, for the timeline's
+     * system rows. Each is the difference between two [refreshFrom] reads; the first read of a
+     * room records nothing, since there is nothing to compare it with.
+     */
+    val systemEvents: StateFlow<List<CordnSystemEvent>> = _systemEvents.asStateFlow()
 
     /**
      * Re-reads the room's group state off [group].
@@ -171,18 +181,42 @@ class CordnGroupChatroom(
      * report 128 characters of hex-of-hex. [CordnCredential.memberIdentities]
      * is the cordn-aware reader.
      */
-    fun refreshFrom(group: MlsGroup) {
-        refreshed = true
+    fun refreshFrom(
+        group: MlsGroup,
+        atCursor: Long? = null,
+    ) {
         val metadata = CordnGroupMetadata.fromExtensions(group.extensions)
-        _name.value = metadata?.name
-        _description.value = metadata?.description
-        _adminPubkeys.value = metadata?.adminPubkeys.orEmpty()
         // Leaf order, which is stable across reads, so a member list does not
         // reshuffle itself under the user on an unrelated delivery.
-        _members.value = CordnCredential.memberIdentities(group).toList()
-        _epoch.value = group.epoch
+        val members = CordnCredential.memberIdentities(group).toList()
+
+        // Compared and published under the lock: the sync loop and a call of ours (invite, remove,
+        // rename) refresh concurrently, and two reads of one change both diffing against the old
+        // members recorded "X is now in the group" twice.
+        lock.withLock {
+            if (refreshed) {
+                // A change with no cursor of its own (our own invite, removal or rename, made
+                // through a call rather than read off the stream) is the newest thing in the room.
+                val cursor = atCursor ?: ((byId.values.maxOfOrNull { it.cursor } ?: 0L) + 1)
+                val events =
+                    CordnSystemEvent.between(
+                        before = CordnSystemEvent.Snapshot(_name.value, _members.value),
+                        after = CordnSystemEvent.Snapshot(metadata?.name, members),
+                        cursor = cursor,
+                    )
+                if (events.isNotEmpty()) _systemEvents.update { it + events }
+            }
+
+            refreshed = true
+            _name.value = metadata?.name
+            _description.value = metadata?.description
+            _adminPubkeys.value = metadata?.adminPubkeys.orEmpty()
+            _members.value = members
+            _epoch.value = group.epoch
+        }
     }
 
+    @Volatile
     private var refreshed = false
 
     /**

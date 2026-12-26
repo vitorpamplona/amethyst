@@ -25,6 +25,7 @@ import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMetadataEvent
 import com.vitorpamplona.quartz.nip32Labeling.LabelEvent
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
+import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -124,6 +125,22 @@ class SearchFilterBuilderTest {
         assertEquals(listOf("dev"), meta.tag("d"))
         // A secondary arm takes a smaller slice: a relay applies `limit` per filter.
         assertTrue((meta.limit ?: 0) < 100)
+    }
+
+    @Test
+    fun aGroupAlsoAsksForTheRoomsChatMessages() {
+        // A relay group's conversation is kind-9 chat, which no feed window holds. Asked only
+        // through the window, a search inside a channel never asked for the channel's messages.
+        val filters = build("group:dev needle", NOTES)
+        val chat = filters.first { ChatEvent.KIND in it.kinds.orEmpty() }
+        assertEquals(listOf("dev"), chat.tag("h"))
+        assertEquals("needle", chat.search)
+    }
+
+    @Test
+    fun aKindTokenKeepsAGroupSearchToTheKindsItNames() {
+        val filters = build("group:dev kind:1 needle", NOTES)
+        assertTrue(filters.none { ChatEvent.KIND in it.kinds.orEmpty() })
     }
 
     @Test

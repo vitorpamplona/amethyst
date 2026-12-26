@@ -89,6 +89,7 @@ CLI. Talk to relays only through the repo-built `amy`, never `nak` or a
 script: it runs the app's relay client (`amy-expert`, "Relay checks"). If a
 claim is checkable in under a minute, check it before stating it — write
 the failing case first, watch it fail, then explain.
+Interop testing against other apps lives in `cli/tests/` and stays local-only (`cli/tests/README.md`).
 
 ### One experience on Android, iOS and Desktop: build and test all three
 

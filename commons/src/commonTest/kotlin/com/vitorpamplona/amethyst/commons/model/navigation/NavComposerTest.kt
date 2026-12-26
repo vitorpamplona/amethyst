@@ -32,7 +32,7 @@ class NavComposerTest {
     private val note = Route.NewShortNote()
     private val profile = Route.Profile("abc")
 
-    private fun isComposer(route: Route) = route is Route.NewShortNote || route == Route.ConcordCreate
+    private fun isComposer(route: Route) = route is Route.NewShortNote || route == Route.ConcordCreate || route == Route.CordnCreateGroup
 
     private fun stacks(arrangement: NavArrangement = NavArrangement.STACK) =
         NavBackStacks().apply {
@@ -109,6 +109,24 @@ class NavComposerTest {
         assertEquals(listOf(composer), stacks.tabs.overlays.toList())
         // Opened beside the tab the composer was opened from.
         assertEquals(home, stacks.tabs.openerOf(stacks.tabs.strip().last()))
+    }
+
+    @Test
+    fun aCreatedCordnGroupReplacesItsFormInEveryArrangement() {
+        // CordnCreateGroupScreen used to push the new chat: in tabs that opens it behind the
+        // composer, so the just-cleared form stayed in front of the group it had made.
+        val chat = Route.CordnGroupChat("c".repeat(64), "gid")
+        for (arrangement in listOf(NavArrangement.STACK, NavArrangement.TABS)) {
+            val stacks = stacks(arrangement)
+            val home = stacks.top
+            stacks.push(Route.CordnCreateGroup, origin = home.id)
+            val composer = stacks.model.retained().last { it.route == Route.CordnCreateGroup }
+
+            stacks.open(NavRequest(chat, NavRequest.Kind.Replace(Route.CordnCreateGroup::class), origin = composer.id))
+
+            assertEquals(chat, stacks.top.route, "$arrangement")
+            assertTrue(stacks.model.retained().none { it.route == Route.CordnCreateGroup }, "$arrangement")
+        }
     }
 
     @Test

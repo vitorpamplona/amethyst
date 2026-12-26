@@ -29,6 +29,8 @@ import com.vitorpamplona.cordn.spec02Envelopes.CordnMessageKinds
 import com.vitorpamplona.cordn.spec02Envelopes.CordnMessageReferences
 import com.vitorpamplona.mls.group.MlsGroup
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import java.util.concurrent.CountDownLatch
+import kotlin.concurrent.thread
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -455,6 +457,79 @@ class CordnGroupChatroomTest {
     }
 
     /** A real cordn group, created the way [CordnGroupManager.createGroup] does. */
+    @Test
+    fun `the first read of a group records no system event`() {
+        val room = room()
+
+        room.refreshFrom(groupOf(alice, CordnGroupMetadata(name = "Stage B")), atCursor = 3)
+
+        assertEquals(emptyList(), room.systemEvents.value)
+    }
+
+    @Test
+    fun `a later read records who came, who went and a new name, at the cursor that surfaced it`() {
+        val room = room()
+        room.refreshFrom(groupOf(alice, CordnGroupMetadata(name = "Stage B")))
+
+        room.refreshFrom(groupOf(bob, CordnGroupMetadata(name = "Stage C")), atCursor = 7)
+
+        assertEquals(
+            listOf(
+                CordnSystemEvent.MemberAdded(7, bob),
+                CordnSystemEvent.MemberRemoved(7, alice),
+                CordnSystemEvent.Renamed(7, "Stage C"),
+            ),
+            room.systemEvents.value,
+        )
+    }
+
+    @Test
+    fun `a change made through a call, with no cursor, lands after the newest message`() {
+        val room = room()
+        room.add(message("m1", at = 100, cursor = 5))
+        room.refreshFrom(groupOf(alice, CordnGroupMetadata(name = "Stage B")))
+
+        room.refreshFrom(groupOf(alice, CordnGroupMetadata(name = "Renamed")))
+
+        assertEquals(listOf<CordnSystemEvent>(CordnSystemEvent.Renamed(6, "Renamed")), room.systemEvents.value)
+    }
+
+    @Test
+    fun `a read that changes nothing records nothing`() {
+        val room = room()
+        room.refreshFrom(groupOf(alice, CordnGroupMetadata(name = "Stage B")))
+
+        room.refreshFrom(groupOf(alice, CordnGroupMetadata(name = " Stage B ")), atCursor = 9)
+        room.refreshFrom(groupOf(alice, CordnGroupMetadata(name = "")), atCursor = 10)
+
+        assertEquals(emptyList(), room.systemEvents.value)
+    }
+
+    @Test
+    fun `two reads of the same change racing record it once`() {
+        val before = groupOf(alice, CordnGroupMetadata(name = "Stage B"))
+        val after = groupOf(bob, CordnGroupMetadata(name = "Stage B"))
+        repeat(200) {
+            val room = room()
+            room.refreshFrom(before)
+            val start = CountDownLatch(1)
+            val threads =
+                List(4) {
+                    thread {
+                        start.await()
+                        room.refreshFrom(after, atCursor = 7)
+                    }
+                }
+            start.countDown()
+            threads.forEach { it.join() }
+
+            assertEquals(
+                listOf(CordnSystemEvent.MemberAdded(7, bob), CordnSystemEvent.MemberRemoved(7, alice)),
+                room.systemEvents.value,
+            )
+        }
+    }
+
     private fun groupOf(
         creator: HexKey,
         metadata: CordnGroupMetadata,

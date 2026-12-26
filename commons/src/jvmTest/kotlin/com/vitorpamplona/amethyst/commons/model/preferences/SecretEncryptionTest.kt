@@ -124,4 +124,62 @@ class SecretEncryptionTest {
             }
         assertTrue(error.message!!.contains("Refusing to overwrite"))
     }
+
+    private fun userKey(): File {
+        val key = File(folder.newFolder("user"), "secret.key")
+        SecretEncryption(key).encrypt(ByteArray(1))
+        return key
+    }
+
+    /**
+     * A profile written before a run with its own data folder kept its own key (4a8f006d59) was
+     * encrypted with the user's shared key. It still opens those values, under a key of its own.
+     */
+    @Test
+    fun aProfileReadsWhatTheSharedKeyWrote() {
+        val shared = userKey()
+        val sealed = SecretEncryption(shared).encrypt("old marmot state".encodeToByteArray())
+        val profile = folder.newFolder("profile")
+
+        val run = SecretEncryption(File(profile, "secret.key"), shared)
+
+        assertArrayEquals("old marmot state".encodeToByteArray(), run.decrypt(sealed))
+        assertFalse(shared.readBytes().contentEquals(File(profile, "secret.key").readBytes()))
+    }
+
+    /** A profile that already ran on a newer build holds both: each opens. */
+    @Test
+    fun aProfileWithBothKindsOpensEach() {
+        val shared = userKey()
+        val old = SecretEncryption(shared).encrypt("before".encodeToByteArray())
+        val profileKey = File(folder.newFolder("mixed"), "secret.key")
+        val new = SecretEncryption(profileKey).encrypt("after".encodeToByteArray())
+
+        val run = SecretEncryption(profileKey, shared)
+
+        assertArrayEquals("before".encodeToByteArray(), run.decrypt(old))
+        assertArrayEquals("after".encodeToByteArray(), run.decrypt(new))
+    }
+
+    /** Writes always use the profile's own key, and the shared key file is never touched. */
+    @Test
+    fun writesUseTheProfilesKey() {
+        val shared = userKey()
+        val before = shared.readBytes()
+        val profileKey = File(folder.newFolder("writes"), "secret.key")
+
+        val sealed = SecretEncryption(profileKey, shared).encrypt("new".encodeToByteArray())
+
+        assertArrayEquals("new".encodeToByteArray(), SecretEncryption(profileKey).decrypt(sealed))
+        assertArrayEquals(before, shared.readBytes())
+    }
+
+    /** Without a shared key to fall back on, a foreign value still fails loudly. */
+    @Test
+    fun aForeignValueStillFails() {
+        val sealed = SecretEncryption(userKey()).encrypt("x".encodeToByteArray())
+        val profileKey = File(folder.newFolder("strict"), "secret.key")
+
+        assertThrows(Exception::class.java) { SecretEncryption(profileKey).decrypt(sealed) }
+    }
 }

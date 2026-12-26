@@ -3381,7 +3381,7 @@
     <string name="quick_action_request_deletion_alert_body_channel">Amethyst はこのチャンネルの全員にこのメッセージの削除を依頼します。各アプリで削除されるはずですが、すべてのメンバーがコピーを削除する保証はありません。</string>
     <string name="quick_action_request_deletion_alert_body_private">Amethyst はこの会話の参加者に暗号化された削除リクエストを送信します。各アプリでメッセージが削除されるはずですが、すべてのコピーが削除される保証はありません。</string>
     <string name="muted_chat_content_description">このチャットの通知はミュートされています</string>
-    <string name="report_dialog_reminder_group">このグループの全員がこの通報と、あなたが送信したことを見られます。管理者が確認できます。</string>
+    <string name="report_dialog_reminder_group">通報はあなたの名前付きでこのグループの全員に届きます。メンバーにはメッセージに印が付いて表示され、管理者が確認できます。</string>
     <string name="app_definition_categories">カテゴリ</string>
     <string name="app_definition_related">関連</string>
     <string name="app_definition_implements">実装</string>
@@ -4223,6 +4223,15 @@
     <string name="buzz_invite_expired">この招待は期限切れです。新しい招待を依頼してください。</string>
     <string name="buzz_invite_after_browser">ブラウザで規約への同意を完了してから戻ってきてください — ワークスペースが用意されています。</string>
     <string name="buzz_invite_open_workspace">ワークスペースを開く</string>
+    <string name="buzz_invite_body_native">ここでワークスペースの規約を確認し、Amethyst の鍵で参加します。パスワードは不要です。</string>
+    <string name="buzz_invite_join">ワークスペースに参加</string>
+    <string name="buzz_invite_terms">規約</string>
+    <string name="buzz_invite_privacy">プライバシー</string>
+    <string name="buzz_invite_accept_terms">ワークスペースの規約とプライバシーポリシーに同意します</string>
+    <string name="buzz_invite_confirm_age">ワークスペースの年齢要件を満たしていることを確認します</string>
+    <string name="buzz_invite_joined">ワークスペースに参加しました。</string>
+    <string name="buzz_invite_used_up">この招待は使い切られています。新しい招待を依頼してください。</string>
+    <string name="buzz_invite_join_failed">参加できませんでした: %1$s</string>
     <string name="buzz_import_loading">チャンネルを探しています…</string>
     <string name="buzz_import_add_all">すべて追加</string>
     <string name="buzz_import_added">追加済み</string>
@@ -6792,12 +6801,13 @@
     <plurals name="cordn_info_admins_kept">
         <item quantity="other">グループの管理者 %1$d 人はそのままです。</item>
     </plurals>
+    <string name="cordn_info_admins_only">このグループで追加、削除、詳細の変更ができるのは管理者だけです。</string>
     <string name="cordn_info_coordinator">コーディネーター</string>
     <string name="cordn_info_coordinator_key">コーディネーターの鍵</string>
     <string name="cordn_info_coordinator_nprofile">コーディネーターのリンク</string>
     <string name="cordn_info_copy_nprofile">コーディネーターの nprofile をコピー</string>
     <string name="cordn_info_edit_details">詳細を編集</string>
-    <string name="cordn_info_egalitarian">このグループには管理者がいません。全員が恒久的に追加、削除、名前の変更を行えます。</string>
+    <string name="cordn_info_egalitarian">このグループには管理者がいません。メンバーの誰でも追加、削除、詳細の変更ができ、管理者を指名することもできます。</string>
     <string name="cordn_info_epoch">エポック</string>
     <string name="cordn_info_gid">グループ ID</string>
     <string name="cordn_info_has_key_package">このコーディネーターで追加可能</string>
@@ -6882,6 +6892,9 @@
     <string name="cordn_share_copy">リンクをコピー</string>
     <string name="cordn_share_explainer">このリンクを持つ人は誰でも参加をリクエストできます。参加させるには管理者の承認が必要です。</string>
     <string name="cordn_share_title">このグループを共有</string>
+    <string name="cordn_system_member_added">%1$sがグループのメンバーになりました</string>
+    <string name="cordn_system_member_removed">%1$sはグループのメンバーではなくなりました</string>
+    <string name="cordn_system_renamed">グループ名が%1$sになりました</string>
     <string name="cordn_voice_record">ボイスメモを録音</string>
     <string name="cordn_voice_stop">停止して送信</string>
     <string name="browser_omnibox_go_to">%1$s へ移動</string>
@@ -10901,6 +10914,36 @@
     <string name="front_page_listen_no_engine">この端末には読み上げ用の音声がありません。インストールしてから、もう一度再生を押してください。</string>
     <string name="front_page_listen_no_language">この端末には新聞の言語の音声がありません。テキスト読み上げの設定で追加してから、もう一度再生を押してください。</string>
     <string name="front_page_listen_failed">音声が停止しました。再生を押してもう一度お試しください。</string>
+    <string name="hide_sensitive_content">非表示にする</string>
+    <string name="git_changes_title">変更</string>
+    <plurals name="git_diff_review_all">
+        <item quantity="other">%1$d 個のファイルをすべてレビュー</item>
+    </plurals>
+    <plurals name="git_diff_more_files">
+        <item quantity="other">ほか %1$d 個のファイル</item>
+    </plurals>
+    <string name="git_diff_open_full">変更を全画面で開く</string>
+    <string name="git_diff_file_list">ファイル</string>
+    <string name="git_diff_filter_files">ファイルを絞り込む</string>
+    <string name="git_diff_viewed">確認済み</string>
+    <plurals name="git_diff_viewed_count">
+        <item quantity="other">%2$d 個中 %1$d 個のファイルを確認済み</item>
+    </plurals>
+    <string name="git_diff_no_files_match">一致するファイルはありません</string>
+    <string name="git_diff_expand_all">すべて展開</string>
+    <string name="git_diff_collapse_all">すべて折りたたむ</string>
+    <string name="git_review_action">レビューを書く</string>
+    <string name="event_sync_incomplete_title">同期が不完全です</string>
+    <string name="event_sync_stopped_title">同期が停止しました</string>
+    <string name="event_sync_missed_relay">%1$s が応答しなくなり、まだ不足しているイベントがあります。</string>
+    <string name="event_sync_resume_body">再開すると、停止したところから続けます。</string>
+    <string name="event_sync_start_over">やり直す</string>
+    <string name="event_sync_catching_up">遅れているrelayに戻っています</string>
+    <string name="event_sync_destination_later">残りは後で</string>
+    <string name="event_sync_destination_missed">応答なし</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="other">%1$d件のrelayが途中で送信を停止しました。</item>
+    </plurals>
     <string name="git_agent_start_work">エージェントで作業する</string>
     <string name="git_agent_triage">エージェントでトリアージ</string>
     <string name="git_agent_review">エージェントでレビュー</string>
@@ -10923,47 +10966,11 @@
     <string name="git_agent_role_review">レビューする</string>
     <string name="git_agent_role_triage">トリアージする</string>
     <string name="git_agent_role_work_desc">専用のブランチでコードを変更します。結果はあなたが公開します。</string>
+    <string name="git_agent_role_review_desc">変更を読み、ビルドしてテストし、あなたが署名するレビューを下書きします。小さな問題は修正をコミットできます。</string>
+    <string name="git_agent_role_triage_desc">イシューとコードを読みます。修正が小さければ修正し、そうでなければあなたが投稿する調査結果を書きます。</string>
     <string name="git_agent_unlink">この項目とは無関係</string>
     <string name="git_agent_unlink_desc">この項目にリンクしないワークストリームを開始します。</string>
     <string name="git_agent_review_ready">%1$s がレビューを下書きしました</string>
-    <string name="git_agent_mark">エージェントが対応中</string>
-    <string name="git_agent_review_stale">以前のバージョン向けに書かれたもの</string>
-    <string name="git_agent_review_use">自分のレビューとして使う</string>
-    <string name="git_agent_review_discard">破棄</string>
-    <string name="git_agent_review_again">新しいバージョンをレビュー</string>
-    <string name="git_review_inline_comments">公開するインラインコメント</string>
-    <string name="git_agent_menu">エージェント</string>
-    <string name="git_agent_menu_new">このリポジトリで新しいエージェントセッション</string>
-    <string name="git_agent_menu_settings">エージェントの自動化</string>
-    <string name="git_agent_policy_title">%1$s のエージェント</string>
-    <string name="git_agent_policy_review">新しいプルリクエストをレビュー</string>
-    <string name="git_agent_policy_triage">新しいイシューをトリアージ</string>
-    <string name="git_agent_policy_label">メンテナーがラベルを付けたイシューに取り組む</string>
-    <string name="git_agent_policy_trust">対応する項目の作成者</string>
-    <string name="git_agent_trust_maintainers">メンテナー</string>
-    <string name="git_agent_trust_follows">メンテナーと自分がフォローしている人</string>
-    <string name="git_agent_trust_anyone">誰でも</string>
-    <string name="git_agent_policy_save">保存</string>
-    <string name="git_agent_policy_off">オフにする</string>
-    <string name="git_dashboard_agents">エージェント</string>
-    <string name="git_dashboard_agents_empty">これらのリポジトリで作業中のエージェントはいません。</string>
-    <string name="git_dashboard_agents_queue">エージェント待ち</string>
-    <string name="git_agent_dequeue">削除</string>
-    <string name="git_agent_prompt_work_issue">%2$s のイシュー「%1$s」を、このワークストリームのブランチで修正して。準備ができたら、プルリクエストとして公開するよう私に頼んで。\n\n%3$s</string>
-    <string name="git_agent_prompt_work_pr">%2$s へのプルリクエスト「%1$s」の作業を続けて。クローンは最新バージョンになっているので、未解決のレビューコメントに対応して。\n\n%3$s</string>
-    <plurals name="git_agent_review_comments">
-        <item quantity="other">%1$d 件のインラインコメント</item>
-    </plurals>
-    <plurals name="git_agent_policy_queue">
-        <item quantity="other">%1$d 件の項目がエージェントを待っています</item>
-    </plurals>
-    <string name="git_agent_role_review_desc">変更を読み、ビルドしてテストし、あなたが署名するレビューを下書きします。小さな問題は修正をコミットできます。</string>
-    <string name="git_agent_role_triage_desc">イシューとコードを読みます。修正が小さければ修正し、そうでなければあなたが投稿する調査結果を書きます。</string>
-    <string name="git_agent_prompt_review">%2$s へのプルリクエスト「%1$s」をレビューして。デフォルトブランチと比べて読み、できればビルドしてテストを実行して。問題が小さく修正が明らかに正しければ、修正してこのブランチにコミットして。それより大きなものはコメントとして残して。そのあと、レビューツールでレビューを私に渡して。何もプッシュも公開もしないで。\n\n%3$s</string>
-    <string name="git_agent_prompt_triage">%2$s のイシュー「%1$s」をトリアージして。関係するコードと何が問題なのかを見つけて。修正が小さく明らかに正しければ、修正してこのブランチにコミットして。そうでなければ何も変更せず、どのくらいの規模の修正か、どう直すかを説明して。そのあと、トリアージツールで調査結果を私に渡して。何もプッシュも公開もしないで。\n\n%3$s</string>
-    <string name="git_dashboard_agents_reviews">あなた宛ての下書き</string>
-    <string name="git_agent_review_ready_mark">エージェントの下書きがあなたを待っています</string>
-    <string name="git_agent_policy_desc">このコンピューターのエージェントは、新しい項目に自動で対応します。何も公開しません。レビューはあなたの署名を、調査結果はあなたの投稿を、作業はあなたの公開を待ちます。</string>
     <string name="git_agent_review_kind_agent">このコンピューターのエージェントが変更をチェックアウトし、ビルドしてテストを実行します。</string>
     <string name="git_agent_review_kind_ai">AI キーは差分だけを読みます。ビルドも実行もしません。</string>
     <plurals name="git_agent_fixes">
@@ -10976,24 +10983,42 @@
     <string name="git_agent_findings_post">コメントとして投稿</string>
     <string name="git_agent_findings_dialog_title">イシューにコメント</string>
     <string name="git_agent_findings_comment">コメント</string>
-    <string name="git_review_action">レビューを書く</string>
-    <string name="git_changes_title">変更</string>
-    <plurals name="git_diff_review_all">
-        <item quantity="other">%1$d 個のファイルをすべてレビュー</item>
+    <string name="git_agent_review_ready_mark">エージェントの下書きがあなたを待っています</string>
+    <string name="git_agent_mark">エージェントが対応中</string>
+    <string name="git_agent_review_stale">以前のバージョン向けに書かれたもの</string>
+    <string name="git_agent_review_use">自分のレビューとして使う</string>
+    <string name="git_agent_review_discard">破棄</string>
+    <string name="git_agent_review_again">新しいバージョンをレビュー</string>
+    <string name="git_review_inline_comments">公開するインラインコメント</string>
+    <string name="git_agent_menu">エージェント</string>
+    <string name="git_agent_menu_new">このリポジトリで新しいエージェントセッション</string>
+    <string name="git_agent_menu_settings">エージェントの自動化</string>
+    <string name="git_agent_policy_title">%1$s のエージェント</string>
+    <string name="git_agent_policy_desc">このコンピューターのエージェントは、新しい項目に自動で対応します。何も公開しません。レビューはあなたの署名を、調査結果はあなたの投稿を、作業はあなたの公開を待ちます。</string>
+    <string name="git_agent_policy_review">新しいプルリクエストをレビュー</string>
+    <string name="git_agent_policy_triage">新しいイシューをトリアージ</string>
+    <string name="git_agent_policy_label">メンテナーがラベルを付けたイシューに取り組む</string>
+    <string name="git_agent_policy_trust">対応する項目の作成者</string>
+    <string name="git_agent_trust_maintainers">メンテナー</string>
+    <string name="git_agent_trust_follows">メンテナーと自分がフォローしている人</string>
+    <string name="git_agent_trust_anyone">誰でも</string>
+    <string name="git_agent_policy_save">保存</string>
+    <string name="git_agent_policy_off">オフにする</string>
+    <string name="git_dashboard_agents">エージェント</string>
+    <string name="git_dashboard_agents_empty">これらのリポジトリで作業中のエージェントはいません。</string>
+    <string name="git_dashboard_agents_reviews">あなた宛ての下書き</string>
+    <string name="git_dashboard_agents_queue">エージェント待ち</string>
+    <string name="git_agent_dequeue">削除</string>
+    <string name="git_agent_prompt_work_issue">%2$s のイシュー「%1$s」を、このワークストリームのブランチで修正して。準備ができたら、プルリクエストとして公開するよう私に頼んで。\n\n%3$s</string>
+    <string name="git_agent_prompt_work_pr">%2$s へのプルリクエスト「%1$s」の作業を続けて。クローンは最新バージョンになっているので、未解決のレビューコメントに対応して。\n\n%3$s</string>
+    <string name="git_agent_prompt_review">%2$s へのプルリクエスト「%1$s」をレビューして。デフォルトブランチと比べて読み、できればビルドしてテストを実行して。問題が小さく修正が明らかに正しければ、修正してこのブランチにコミットして。それより大きなものはコメントとして残して。そのあと、レビューツールでレビューを私に渡して。何もプッシュも公開もしないで。\n\n%3$s</string>
+    <string name="git_agent_prompt_triage">%2$s のイシュー「%1$s」をトリアージして。関係するコードと何が問題なのかを見つけて。修正が小さく明らかに正しければ、修正してこのブランチにコミットして。そうでなければ何も変更せず、どのくらいの規模の修正か、どう直すかを説明して。そのあと、トリアージツールで調査結果を私に渡して。何もプッシュも公開もしないで。\n\n%3$s</string>
+    <plurals name="git_agent_review_comments">
+        <item quantity="other">%1$d 件のインラインコメント</item>
     </plurals>
-    <plurals name="git_diff_more_files">
-        <item quantity="other">ほか %1$d 個のファイル</item>
+    <plurals name="git_agent_policy_queue">
+        <item quantity="other">%1$d 件の項目がエージェントを待っています</item>
     </plurals>
-    <string name="git_diff_open_full">変更を全画面で開く</string>
-    <string name="git_diff_file_list">ファイル</string>
-    <string name="git_diff_filter_files">ファイルを絞り込む</string>
-    <string name="git_diff_viewed">確認済み</string>
-    <plurals name="git_diff_viewed_count">
-        <item quantity="other">%2$d 個中 %1$d 個のファイルを確認済み</item>
-    </plurals>
-    <string name="git_diff_no_files_match">一致するファイルはありません</string>
-    <string name="git_diff_expand_all">すべて展開</string>
-    <string name="git_diff_collapse_all">すべて折りたたむ</string>
     <string name="relay_management_tab_claims">招待</string>
     <string name="relay_management_no_roles">ロールはまだありません</string>
     <string name="relay_management_role_color">色</string>
@@ -11017,17 +11042,6 @@
     </plurals>
     <plurals name="slash_commands_count">
         <item quantity="other">%1$d件のコマンド</item>
-    </plurals>
-    <string name="event_sync_incomplete_title">同期が不完全です</string>
-    <string name="event_sync_stopped_title">同期が停止しました</string>
-    <string name="event_sync_missed_relay">%1$s が応答しなくなり、まだ不足しているイベントがあります。</string>
-    <string name="event_sync_resume_body">再開すると、停止したところから続けます。</string>
-    <string name="event_sync_start_over">やり直す</string>
-    <string name="event_sync_catching_up">遅れているrelayに戻っています</string>
-    <string name="event_sync_destination_later">残りは後で</string>
-    <string name="event_sync_destination_missed">応答なし</string>
-    <plurals name="event_sync_unfinished_sources">
-        <item quantity="other">%1$d件のrelayが途中で送信を停止しました。</item>
     </plurals>
     <string name="assistant_card_sync_between">%1$s から %2$s までのイベントのみ</string>
     <string name="assistant_card_sync_replaces">未完了の同期はこれに置き換わり、以後は再開できません</string>
@@ -11084,6 +11098,8 @@
     <string name="new_tor_circuits_not_ready">Tor はまだ接続中です。しばらくしてからもう一度お試しください。</string>
     <string name="new_tor_circuits_cooldown">数秒後にもう一度お試しください。</string>
     <string name="new_tor_circuits_failed">新しい回路を取得できませんでした。</string>
-    <string name="hide_sensitive_content">非表示にする</string>
     <string name="assistant_watching_relays">アシスタントが %1$s を監視中</string>
+    <string name="relay_group_archived_no_posts">このチャンネルはアーカイブされているため、新しいメッセージを投稿できません。</string>
+    <string name="relay_group_host_unknown_title">グループのリレーが不明です</string>
+    <string name="relay_group_host_unknown_description">送信されませんでした：このノートは、この端末がまだリレーを知らないグループに属しています。グループを開いてから、もう一度お試しください。</string>
 </resources>

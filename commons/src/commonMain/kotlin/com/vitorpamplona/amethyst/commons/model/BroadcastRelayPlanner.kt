@@ -36,6 +36,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.tags.people.taggedUserIds
 import com.vitorpamplona.quartz.nip17Dm.base.BaseDMGroupEvent
+import com.vitorpamplona.quartz.nip29RelayGroups.groupId
 import com.vitorpamplona.quartz.nip29RelayGroups.isGroupScoped
 import com.vitorpamplona.quartz.nip34Git.grasp.GraspServer
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
@@ -83,6 +84,12 @@ interface BroadcastRelaySource {
 
     /** The installed slash commands (NIP-CD) that [event] invokes. */
     fun invokedSlashCommands(event: Event): List<SlashCommandEvent> = emptyList()
+
+    /**
+     * The host relays the user's own joined-groups list (NIP-51 kind:10009) names for the NIP-29
+     * group [groupId]: where a group's content goes when this cache has no channel for it yet.
+     */
+    fun joinedGroupHosts(groupId: String): Set<NormalizedRelayUrl> = emptySet()
 }
 
 /** How far up a reply chain the repository of a git event is looked for. */
@@ -110,6 +117,9 @@ private val GIT_KINDS =
 
 /** Kinds that act on another event: a NIP-22 comment, reaction, repost, label and deletion. */
 private val ACTING_KINDS = setOf(1111, 7, 6, 16, 1985, 5)
+
+/** Kinds that only act on another event (reaction, repost, label, deletion): they live where their target lives. */
+private val COMPANION_KINDS = setOf(7, 6, 16, 1985, 5)
 
 /**
  * Where an event the user publishes should go: the NIP-65 outbox model plus relay hints,
@@ -150,6 +160,37 @@ class BroadcastRelayPlanner(
                     .hintsForKey(pubkey)
                     .toSet()
         }
+
+    /**
+     * The host relays of the NIP-29 group [event] is scoped to: the cached group channels first,
+     * then the user's own joined-groups list. Empty when [event] is not group-scoped or neither
+     * knows the group.
+     */
+    private fun groupHostsOf(event: Event): Set<NormalizedRelayUrl> {
+        val groupId = event.groupId() ?: return emptySet()
+        return cache.relayGroupHostsFor(groupId).ifEmpty { source.joinedGroupHosts(groupId) }
+    }
+
+    /**
+     * Where the group-scoped companion [event] (a reaction, repost, label or deletion) goes when its
+     * group's host is unknown: the relays the group notes it acts on were seen on, which for a NIP-29
+     * room is its host. Never the outbox: an empty set means no relay can take it.
+     */
+    private fun seenOnRelaysOfCitedGroupNotes(event: Event): Set<NormalizedRelayUrl> {
+        val groupId = event.groupId() ?: return emptySet()
+        val relays = HashSet<NormalizedRelayUrl>()
+        event.tags.fastForEach { tag ->
+            if (tag.size < 2) return@fastForEach
+            val cited =
+                when (tag[0]) {
+                    "e", "E", "q" -> cache.getNoteIfExists(tag[1])
+                    "a", "A" -> Address.parse(tag[1])?.let { cache.getAddressableNoteIfExists(it) }
+                    else -> null
+                }
+            if (cited?.event?.groupId() == groupId) relays.addAll(cited.relays)
+        }
+        return relays
+    }
 
     private fun computeRelaysForChannels(event: Event): Set<NormalizedRelayUrl> = cache.getAnyChannel(event)?.relays() ?: emptySet()
 
@@ -209,7 +250,7 @@ class BroadcastRelayPlanner(
         // Gift wraps, seals, rumors and NIP-29 group content have their own routing rules.
         if (event is GiftWrapEvent || event is SealEvent || event is BaseDMGroupEvent || event.sig.isEmpty()) return null
         if (event is GitRepositoryEvent) return if (event.isPrivate()) repositoryRelaysOf(event) else null
-        if (cache.relayGroupHostsFor(event).isNotEmpty()) return null
+        if (groupHostsOf(event).isNotEmpty()) return null
         val walk = gitWalk(event)
         if (walk.repositories.isEmpty()) return null
         val announcements = walk.repositories.map { cache.getAddressableNoteIfExists(it)?.event as? GitRepositoryEvent }
@@ -321,8 +362,12 @@ class BroadcastRelayPlanner(
         // who is in which room. So the host wins outright rather than being one more relay in the union.
         // Same rule the group reply composer already applies (CommentPostViewModel), applied to every
         // group-scoped event instead of just that one path.
-        val groupHosts = cache.relayGroupHostsFor(event)
+        val groupHosts = groupHostsOf(event)
         if (groupHosts.isNotEmpty()) return groupHosts
+        // A reaction, repost, label or deletion scoped to a group this device knows no host for goes
+        // only where the room's notes it acts on were seen, or nowhere (the caller refuses it), never
+        // to the outbox: its `h` tag would tell public relays who is in which room.
+        if (event.kind in COMPANION_KINDS && event.isGroupScoped()) return seenOnRelaysOfCitedGroupNotes(event)
 
         val includeBroadcast = wantsBroadcastRelays(event)
         val broadcastRelays = if (includeBroadcast) source.broadcastRelays() else emptySet()
@@ -501,6 +546,38 @@ class BroadcastRelayPlanner(
      */
     fun computeEverywhereRelays(): Set<NormalizedRelayUrl> = source.everywhereRelays()
 
+    /**
+     * Where something about [note] goes when either it or [event] (the reaction, repost or deletion
+     * acting on it) belongs to a NIP-29 group: the group's host relays (from the cached channels or
+     * the user's joined-groups list), or with the group unknown to both, the relays the note was seen
+     * on. Null when neither is group-scoped; empty when no relay is known, which callers must refuse
+     * (see [isUnroutableGroupEvent]) rather than publish nowhere.
+     */
+    private fun groupRelaysOf(
+        event: Event,
+        note: Note?,
+    ): Set<NormalizedRelayUrl>? {
+        val target = note?.event
+        val eventGroup = event.groupId()
+        val targetGroup = target?.groupId()
+        if (eventGroup == null && targetGroup == null) return null
+        val hosts = groupHostsOf(event)
+        val allHosts = if (target != null && targetGroup != eventGroup) hosts + groupHostsOf(target) else hosts
+        if (allHosts.isNotEmpty()) return allHosts
+        return note?.relays?.toSet() ?: emptySet()
+    }
+
+    /**
+     * True when [event], or the [targets] it acts on, belongs to a NIP-29 group and [relays] (what
+     * this planner chose for it) is empty: no host is known, so it can go nowhere. Callers refuse
+     * such an action instead of applying it locally and publishing to no relay.
+     */
+    fun isUnroutableGroupEvent(
+        relays: Set<NormalizedRelayUrl>,
+        event: Event?,
+        targets: List<Note> = emptyList(),
+    ): Boolean = relays.isEmpty() && (event?.isGroupScoped() == true || targets.any { it.event?.isGroupScoped() == true })
+
     fun computeRelayListToBroadcast(note: Note): Set<NormalizedRelayUrl> {
         val noteEvent = note.event
         return if (noteEvent != null) {
@@ -514,6 +591,8 @@ class BroadcastRelayPlanner(
         note: Note,
         reaction: Event,
     ): Set<NormalizedRelayUrl> {
+        // A reaction or repost of a NIP-29 group's message stays in the room: on the group's host relay.
+        groupRelaysOf(reaction, note)?.let { return it }
         // A reaction or repost of a private repository's event stays on that repository's relays.
         privateGitRelays(reaction)?.let { return it }
         val relaysItCameFrom = note.relays
@@ -596,7 +675,7 @@ class BroadcastRelayPlanner(
         privateDeletionRelays(notes)?.let { return it }
         val events = notes.mapNotNull { it.event }
         if (events.any { it.isGroupScoped() }) {
-            val hosts = events.flatMapTo(mutableSetOf()) { cache.relayGroupHostsFor(it) }
+            val hosts = events.flatMapTo(mutableSetOf()) { groupHostsOf(it) }
             return hosts.ifEmpty { notes.flatMapTo(mutableSetOf()) { it.relays } }
         }
         val myRelayList = source.outboxRelays().toMutableSet()

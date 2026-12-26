@@ -26,6 +26,7 @@ import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.ui.text.TextRange
 import com.vitorpamplona.amethyst.commons.service.uploads.MediaMarkers
 import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
+import kotlin.concurrent.Volatile
 
 /**
  * Matches a complete Nostr mention token: `@npub1…`, `nostr:npub1…`,
@@ -62,13 +63,41 @@ private val PROFILE_REGEX = Regex("(?:@|nostr:)?(?:npub1[a-z0-9]{58}|nprofile1[a
  */
 @OptIn(ExperimentalFoundationApi::class)
 object MentionPreservingInputTransformation : InputTransformation {
+    /** The text and cursor a mention pick ([replaceMentionQuery]) left, until the next edit. */
+    private class AfterPick(
+        val text: String,
+        val cursor: Int,
+    )
+
+    @Volatile
+    private var afterPick: AfterPick? = null
+
+    /**
+     * Arms the one-shot swallow of the space typed right after a picked mention: only the edit
+     * that comes next, on exactly this [text] at this [cursor], is checked.
+     */
+    fun armAfterPick(
+        text: CharSequence,
+        cursor: Int,
+    ) {
+        afterPick = AfterPick(text.toString(), cursor)
+    }
+
     override fun TextFieldBuffer.transformInput() {
         val changeCount = changes.changeCount
         if (changeCount == 0) return
 
+        val pick = afterPick
+        afterPick = null
+
         val original = originalText
         // Cheap gate — most keystrokes happen in mention-free text.
         if (!original.contains("npub1") && !original.contains("nprofile1") && !original.contains(MediaMarkers.PREFIX)) return
+
+        if (changeCount == 1 && pick != null && typesSecondSpaceAfterMention(original, pick)) {
+            revertAllChanges()
+            return
+        }
 
         val touched =
             MENTION_REGEX.findAll(original).firstOrNull { match ->
@@ -96,6 +125,28 @@ object MentionPreservingInputTransformation : InputTransformation {
                 mEndExclusive
             }
         replace(touched.range.first, deleteEnd, "")
+    }
+
+    /**
+     * The first edit after a [pick] types a space right after the space the picked mention ends
+     * with: it already carries its trailing space, so the one the author types next out of habit
+     * would send two (`nostr:npub1…  from`). Swallowed; the cursor stays after the mention's
+     * space. A second space typed anywhere else, or later, goes in.
+     */
+    private fun TextFieldBuffer.typesSecondSpaceAfterMention(
+        original: CharSequence,
+        pick: AfterPick,
+    ): Boolean {
+        val origRange = changes.getOriginalRange(0)
+        if (!origRange.collapsed) return false
+        val at = origRange.min
+        if (at != pick.cursor || !original.contentEquals(pick.text)) return false
+        val newRange = changes.getRange(0)
+        if (newRange.length != 1 || asCharSequence()[newRange.min] != ' ') return false
+        if (at < 2 || original[at - 1] != ' ') return false
+        val before = original.subSequence(0, at - 1)
+        val lastWordStart = before.indexOfLast { it.isWhitespace() } + 1
+        return MENTION_REGEX.matches(before.subSequence(lastWordStart, before.length))
     }
 
     /**

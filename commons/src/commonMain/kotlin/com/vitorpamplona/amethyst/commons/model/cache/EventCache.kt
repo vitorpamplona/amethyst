@@ -588,6 +588,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlin.concurrent.Volatile
 import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.TimeSource
@@ -625,6 +626,9 @@ open class EventCache :
     val ephemeralChannels = LargeCache<RoomId, EphemeralChatChannel>()
     val geohashChannels = LargeCache<String, GeohashChatChannel>()
     val relayGroupChannels = LargeCache<GroupId, RelayGroupChannel>()
+
+    /** [relayGroupChannels]' keys by group id, so a lookup by `h` tag alone needs no scan of every channel. */
+    private val relayGroupKeysById = LargeCache<String, RelayGroupKeys>()
     val concordChannels = LargeCache<ConcordChannelId, ConcordChannel>()
 
     /** NIP-34 repositories by identifier (an announcement's `d`): announcements, items and memberships. */
@@ -1066,7 +1070,7 @@ open class EventCache :
     fun getRelayGroupChannelForContent(note: Note): RelayGroupChannel? {
         val groupId = note.event?.groupId() ?: return null
         note.relays.firstNotNullOfOrNull { getRelayGroupChannelIfExists(GroupId(groupId, it)) }?.let { return it }
-        return relayGroupChannels.filter { key, _ -> key.id == groupId }.singleOrNull()
+        return relayGroupKeysFor(groupId).singleOrNull()?.let { getRelayGroupChannelIfExists(it) }
     }
 
     /**
@@ -1081,8 +1085,11 @@ open class EventCache :
      */
     fun relayGroupHostsFor(event: Event): Set<NormalizedRelayUrl> {
         val groupId = event.groupId() ?: return emptySet()
-        return relayGroupChannels.filter { key, _ -> key.id == groupId }.mapTo(mutableSetOf()) { it.groupId.relayUrl }
+        return relayGroupHostsFor(groupId)
     }
+
+    /** Every host relay of the cached channels of the NIP-29 group [groupId]; see [relayGroupHostsFor]. O(1). */
+    fun relayGroupHostsFor(groupId: String): Set<NormalizedRelayUrl> = relayGroupKeysById.get(groupId)?.hosts() ?: emptySet()
 
     fun getLiveActivityChannelIfExists(key: Address): LiveActivitiesChannel? = liveChatChannels.get(key)
 
@@ -1221,7 +1228,15 @@ open class EventCache :
 
     fun getOrCreateGeohashChannel(geohash: String): GeohashChatChannel = geohashChannels.getOrCreate(geohash) { GeohashChatChannel(geohash) }
 
-    fun getOrCreateRelayGroupChannel(key: GroupId): RelayGroupChannel = relayGroupChannels.getOrCreate(key) { RelayGroupChannel(key) }
+    fun getOrCreateRelayGroupChannel(key: GroupId): RelayGroupChannel {
+        relayGroupChannels.get(key)?.let { return it }
+        val channel = relayGroupChannels.getOrCreate(key) { RelayGroupChannel(key) }
+        relayGroupKeysById.getOrCreate(key.id) { RelayGroupKeys() }.add(key)
+        return channel
+    }
+
+    /** The keys of every cached channel of the group [groupId], one per host relay that claims it. */
+    private fun relayGroupKeysFor(groupId: String): Set<GroupId> = relayGroupKeysById.get(groupId)?.keys() ?: emptySet()
 
     fun getConcordChannelIfExists(key: ConcordChannelId): ConcordChannel? = concordChannels.get(key)
 
@@ -2653,6 +2668,17 @@ open class EventCache :
     }
 
     /**
+     * The relay that signed [note] with its NIP-11 `self` key, among the relays it was seen on: a
+     * Buzz notice ("added you to this channel") or NIP-29 state. That key has no profile, so a
+     * card names the relay instead of showing a bare npub. Null for a person's note, or before
+     * the relay's NIP-11 has loaded.
+     */
+    fun relayThatSigned(note: Note): NormalizedRelayUrl? {
+        val author = note.event?.pubKey ?: return null
+        return note.relays.firstOrNull { appHost.relaySelfPubKey(it) == author }
+    }
+
+    /**
      * NIP-29 addressables (kinds 39000-39005) are authoritative for a group's metadata,
      * roster, roles and pins ONLY when signed by the relay's own key — the NIP-11 `self`
      * pubkey. This returns false only when we can positively tell an event is NOT relay-signed
@@ -3059,7 +3085,34 @@ open class EventCache :
         event: MemberRemovedNotificationEvent,
         relay: NormalizedRelayUrl?,
         wasVerified: Boolean,
-    ): Boolean = consumeBuzzRegularEvent(event, relay, wasVerified)
+    ): Boolean =
+        consumeBuzzRegularEvent(event, relay, wasVerified).also { new ->
+            if (new) notifyMembershipChange(event.channel(), event.createdAt, relay)
+        }
+
+    /** A Buzz kind-44100: someone added me to a channel. See [notifyMembershipChange]. */
+    private fun consume(
+        event: MemberAddedNotificationEvent,
+        relay: NormalizedRelayUrl?,
+        wasVerified: Boolean,
+    ): Boolean =
+        consumeBuzzRegularEvent(event, relay, wasVerified).also { new ->
+            if (new) notifyMembershipChange(event.channel(), event.createdAt, relay)
+        }
+
+    /**
+     * A membership notice reaches only the member it names, and tells them to re-read the channel's
+     * roster (buzz `side_effects.rs`). The open channel subscribes again ([RelayGroupChannel.liveGeneration]):
+     * after a leave or a removal the relay ended its live subscription, so a re-add streams nothing to it.
+     */
+    private fun notifyMembershipChange(
+        channelId: String?,
+        createdAt: Long,
+        relay: NormalizedRelayUrl?,
+    ) {
+        if (channelId == null || relay == null) return
+        getRelayGroupChannelIfExists(GroupId(channelId, relay))?.onMembershipNotice(createdAt)
+    }
 
     /**
      * Attach a group-scoped content event (a kind-9 chat, kind-1068 poll, …
@@ -3101,17 +3154,17 @@ open class EventCache :
             // composed in). When the id is ambiguous across relays — e.g. the relay-wide "_" group
             // joined on several relays — skip: attaching to all of them bleeds the message into
             // rooms it wasn't sent to. The host relay's echo (relay != null) lands it on the right key.
-            relayGroupChannels
-                .filter { key, _ -> key.id == groupId }
+            relayGroupKeysFor(groupId)
                 .singleOrNull()
+                ?.let { getRelayGroupChannelIfExists(it) }
                 ?.addNote(note, null)
         }
     }
 
     /** Candidate group channels for the [redirectStrayRelayGroupContent] slow path — one scan by group id. */
     private fun relayGroupCandidatesFor(groupId: String): List<RelayGroupTargetCandidate> =
-        relayGroupChannels
-            .filter { key, _ -> key.id == groupId }
+        relayGroupKeysFor(groupId)
+            .mapNotNull { getRelayGroupChannelIfExists(it) }
             .map { RelayGroupTargetCandidate(it.groupId, it.hasRelaySignedState()) }
 
     /**
@@ -3139,9 +3192,9 @@ open class EventCache :
             }
         } else {
             // See attachToRelayGroupIfScoped: only attach when the group id is unambiguous.
-            relayGroupChannels
-                .filter { key, _ -> key.id == groupId }
+            relayGroupKeysFor(groupId)
                 .singleOrNull()
+                ?.let { getRelayGroupChannelIfExists(it) }
                 ?.addThread(note)
         }
     }
@@ -4513,6 +4566,10 @@ open class EventCache :
                     consume(event, relay, wasVerified)
                 }
 
+                is MemberAddedNotificationEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
                 is RelayMembershipListEvent -> {
                     consume(event, relay, wasVerified)
                 }
@@ -4565,7 +4622,6 @@ open class EventCache :
                 is DmOpenEvent,
                 is DmAddMemberEvent,
                 is DmHideEvent,
-                is MemberAddedNotificationEvent,
                 is AgentTurnMetricEvent,
                 is ModerationBanEvent,
                 is ModerationTimeoutEvent,
@@ -5262,3 +5318,30 @@ class LocalCacheFlow {
 
 /** Kinds [EventCache] leaves unstored on purpose: see the branch that reads it. */
 private val KINDS_HANDLED_ELSEWHERE = setOf(TokenRequestEvent.KIND, TokenListEvent.KIND, TokenRemovalEvent.KIND, CvmMessageEvent.KIND)
+
+/**
+ * The [GroupId]s of one group id's cached channels and their host relays, swapped as one value so a
+ * reader never sees a key without its host. Channels are never removed, so it only grows.
+ */
+@OptIn(ExperimentalAtomicApi::class)
+private class RelayGroupKeys {
+    private class Snapshot(
+        val keys: Set<GroupId>,
+        val hosts: Set<NormalizedRelayUrl>,
+    )
+
+    private val current = AtomicReference(Snapshot(emptySet(), emptySet()))
+
+    fun keys(): Set<GroupId> = current.load().keys
+
+    fun hosts(): Set<NormalizedRelayUrl> = current.load().hosts
+
+    fun add(key: GroupId) {
+        while (true) {
+            val before = current.load()
+            if (key in before.keys) return
+            val after = Snapshot(before.keys + key, before.hosts + key.relayUrl)
+            if (current.compareAndSet(before, after)) return
+        }
+    }
+}

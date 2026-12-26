@@ -39,12 +39,26 @@ import com.vitorpamplona.quartz.nip19Bech32.entities.NSec
 import com.vitorpamplona.quartz.nip19Bech32.toNpub
 import kotlinx.coroutines.CancellationException
 
+/**
+ * Finds the people and events a message cites and rewrites each citation as a NIP-27 `nostr:` uri.
+ *
+ * People are written as `nostr:nprofile1…` (key plus relay hints), unless [npubMentions] asks for
+ * `nostr:npub1…`. NIP-27 allows both; Buzz's clients only turn the `npub` form into a mention
+ * (`MessageRow.tsx` matches `nostr:npub1…` alone), so Buzz workspace composers ask for it, and every
+ * other composer keeps the hinted form.
+ */
 class NewMessageTagger(
     var message: String,
     var pTags: List<User>? = null,
     var eTags: List<Note>? = null,
     var dao: Dao,
+    val npubMentions: Boolean = false,
 ) {
+    private fun userUri(hex: String): String {
+        val user = dao.getOrCreateUser(hex)
+        return if (npubMentions) user.pubkeyNpub() else user.toNProfile()
+    }
+
     val directMentions = mutableSetOf<HexKey>()
     val directMentionsNotes = mutableSetOf<Note>()
     val directMentionsUsers = mutableSetOf<User>()
@@ -115,11 +129,11 @@ class NewMessageTagger(
                             val results = parseDirtyWordForKey(word)
                             when (val entity = results?.key?.entity) {
                                 is NPub -> {
-                                    getNostrAddress(dao.getOrCreateUser(entity.hex).toNProfile(), results.restOfWord)
+                                    getNostrAddress(userUri(entity.hex), results.restOfWord)
                                 }
 
                                 is NProfile -> {
-                                    getNostrAddress(dao.getOrCreateUser(entity.hex).toNProfile(), results.restOfWord)
+                                    getNostrAddress(userUri(entity.hex), results.restOfWord)
                                 }
 
                                 is com.vitorpamplona.quartz.nip19Bech32.entities.NNote -> {

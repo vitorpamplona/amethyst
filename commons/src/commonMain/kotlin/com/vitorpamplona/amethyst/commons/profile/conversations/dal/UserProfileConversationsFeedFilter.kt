@@ -76,6 +76,8 @@ class UserProfileConversationsFeedFilter(
 
     fun acceptableEvent(it: Note): Boolean =
         it.author == user &&
+            // An unsigned rumor was sent privately (a vote in a Marmot group): never a profile reply.
+            !it.isPrivateRumor() &&
             (
                 it.event is TextNoteEvent ||
                     it.event is ZapPollEvent ||

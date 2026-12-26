@@ -71,6 +71,11 @@ fun NoteAuthorPicture(
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
+    val relaySigner = rememberProfilelessRelaySigner(baseNote)
+    if (relaySigner != null) {
+        RelaySignerPicture(relaySigner, size)
+        return
+    }
     WatchAuthorWithBlank(baseNote, accountViewModel = accountViewModel) {
         if (it == null) {
             DisplayBlankAuthor(size, pictureModifier, accountViewModel)

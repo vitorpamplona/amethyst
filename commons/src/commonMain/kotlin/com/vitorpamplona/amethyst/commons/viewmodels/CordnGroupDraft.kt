@@ -73,7 +73,7 @@ class CordnGroupDraft : ViewModel() {
     var coAdmins by mutableStateOf<Set<HexKey>>(emptySet())
         private set
 
-    /** Empty `admin_pubkeys`, which §5.3 makes egalitarian permanently. */
+    /** Empty `admin_pubkeys`, which §5.3 makes egalitarian: any member administers, naming admins included. */
     var egalitarian by mutableStateOf(false)
 
     /** The chosen coordinator, or null while the manual fields are in use. */
@@ -108,6 +108,15 @@ class CordnGroupDraft : ViewModel() {
 
     var showStale by mutableStateOf(false)
     var showAllLive by mutableStateOf(false)
+
+    /**
+     * Chooses the coordinator when there is only one to choose: asking the user to press
+     * "Change" to pick the single row a list has is a step with no decision in it. Leaves alone a
+     * choice already made, by hand or in the manual fields.
+     */
+    fun preselectOnly(known: List<HexKey>) {
+        if (!userPicked && selected == null && pubKeyInput.isBlank() && known.size == 1) selected = known.single()
+    }
 
     fun add(pubKey: HexKey) {
         if (pubKey !in roster) roster = roster + pubKey

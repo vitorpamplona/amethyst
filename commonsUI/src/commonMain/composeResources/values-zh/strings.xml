@@ -4231,7 +4231,7 @@
     <string name="quick_action_request_deletion_alert_body_channel">Amethyst 将请求此频道中的所有人删除此消息。他们的应用应会将其移除，但不能保证每位成员都会删除其副本。</string>
     <string name="quick_action_request_deletion_alert_body_private">Amethyst 将向此对话中的人发送加密的删除请求。他们的应用应会移除该消息，但不能保证每份副本都会被删除。</string>
     <string name="muted_chat_content_description">此聊天的通知已静音</string>
-    <string name="report_dialog_reminder_group">此群组中的所有人都将看到此举报以及是您发送的。管理员可以审核它。</string>
+    <string name="report_dialog_reminder_group">您的举报会连同您的名字发送给此群组中的所有人。成员会看到该消息被标记，管理员可以审核。</string>
     <string name="app_definition_nip">NIP-%1$s</string>
     <string name="workout_suggestion_connect_title">使用您已记录的锻炼</string>
     <string name="workout_suggestion_connect_message">连接 Health Connect（Samsung Health、Google Fit、Fitbit、Garmin…）以生成“我的健身”——您自己的训练摘要，并可直接从手表已记录的锻炼中填写此次锻炼，而无需手动输入每个数字。</string>
@@ -4773,6 +4773,15 @@
     <string name="buzz_invite_expired">此邀请已过期。请索取新的邀请。</string>
     <string name="buzz_invite_after_browser">在浏览器中接受条款后再回来——您的工作区会等着您。</string>
     <string name="buzz_invite_open_workspace">打开我的工作区</string>
+    <string name="buzz_invite_body_native">在此查看工作区的条款，然后用你的 Amethyst 密钥加入，无需密码。</string>
+    <string name="buzz_invite_join">加入工作区</string>
+    <string name="buzz_invite_terms">条款</string>
+    <string name="buzz_invite_privacy">隐私</string>
+    <string name="buzz_invite_accept_terms">我接受工作区的条款和隐私政策</string>
+    <string name="buzz_invite_confirm_age">我确认符合工作区的年龄要求</string>
+    <string name="buzz_invite_joined">你已加入工作区。</string>
+    <string name="buzz_invite_used_up">此邀请已用完。请索取新的邀请。</string>
+    <string name="buzz_invite_join_failed">无法加入：%1$s</string>
     <string name="buzz_import_loading">正在查找您的频道…</string>
     <string name="buzz_import_add_all">全部添加</string>
     <string name="buzz_import_added">已添加</string>
@@ -6829,12 +6838,13 @@
     <plurals name="cordn_info_admins_kept">
         <item quantity="other">群组的 %1$d 位管理员保持不变。</item>
     </plurals>
+    <string name="cordn_info_admins_only">只有管理员可以添加、移除成员和更改此群组的详情。</string>
     <string name="cordn_info_coordinator">协调器</string>
     <string name="cordn_info_coordinator_key">协调器密钥</string>
     <string name="cordn_info_coordinator_nprofile">协调器链接</string>
     <string name="cordn_info_copy_nprofile">复制协调器的 nprofile</string>
     <string name="cordn_info_edit_details">编辑详情</string>
-    <string name="cordn_info_egalitarian">此群组没有管理员：每个人都可以永久地添加、移除和重命名。</string>
+    <string name="cordn_info_egalitarian">此群组没有管理员：群组中的任何人都可以添加、移除成员和更改详情，包括指定管理员。</string>
     <string name="cordn_info_epoch">纪元</string>
     <string name="cordn_info_gid">群组 ID</string>
     <string name="cordn_info_has_key_package">可在此协调器上添加</string>
@@ -6919,6 +6929,9 @@
     <string name="cordn_share_copy">复制链接</string>
     <string name="cordn_share_explainer">任何拥有此链接的人都可以请求加入。仍需管理员批准。</string>
     <string name="cordn_share_title">分享此群组</string>
+    <string name="cordn_system_member_added">%1$s 现在在群组中</string>
+    <string name="cordn_system_member_removed">%1$s 已不在群组中</string>
+    <string name="cordn_system_renamed">群组现在名为 %1$s</string>
     <string name="cordn_voice_record">录制语音消息</string>
     <string name="cordn_voice_stop">停止并发送</string>
     <string name="browser_omnibox_go_to">前往 %1$s</string>
@@ -10938,6 +10951,36 @@
     <string name="front_page_listen_no_engine">此设备没有文字转语音的语音。请安装一个，然后再次按播放。</string>
     <string name="front_page_listen_no_language">此设备没有适合报纸语言的语音。请在文字转语音设置中添加一个，然后再次按播放。</string>
     <string name="front_page_listen_failed">语音已停止工作。请按播放重试。</string>
+    <string name="hide_sensitive_content">隐藏</string>
+    <string name="git_changes_title">更改</string>
+    <plurals name="git_diff_review_all">
+        <item quantity="other">审查全部 %1$d 个文件</item>
+    </plurals>
+    <plurals name="git_diff_more_files">
+        <item quantity="other">还有 %1$d 个文件</item>
+    </plurals>
+    <string name="git_diff_open_full">全屏打开更改</string>
+    <string name="git_diff_file_list">文件</string>
+    <string name="git_diff_filter_files">筛选文件</string>
+    <string name="git_diff_viewed">已查看</string>
+    <plurals name="git_diff_viewed_count">
+        <item quantity="other">已查看 %1$d / %2$d 个文件</item>
+    </plurals>
+    <string name="git_diff_no_files_match">没有匹配的文件</string>
+    <string name="git_diff_expand_all">全部展开</string>
+    <string name="git_diff_collapse_all">全部收起</string>
+    <string name="git_review_action">撰写审查</string>
+    <string name="event_sync_incomplete_title">同步未完成</string>
+    <string name="event_sync_stopped_title">同步已停止</string>
+    <string name="event_sync_missed_relay">%1$s 停止响应，仍缺少一些事件。</string>
+    <string name="event_sync_resume_body">点按“继续”，从中断处接着同步。</string>
+    <string name="event_sync_start_over">重新开始</string>
+    <string name="event_sync_catching_up">正在返回落后的中继</string>
+    <string name="event_sync_destination_later">其余稍后</string>
+    <string name="event_sync_destination_missed">无响应</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="other">%1$d 个中继在结束前停止了发送。</item>
+    </plurals>
     <string name="git_agent_start_work">让代理处理此事</string>
     <string name="git_agent_triage">让代理评估</string>
     <string name="git_agent_review">让代理审查</string>
@@ -10960,47 +11003,11 @@
     <string name="git_agent_role_review">审查</string>
     <string name="git_agent_role_triage">评估</string>
     <string name="git_agent_role_work_desc">在自己的分支上修改代码。由您发布结果。</string>
+    <string name="git_agent_role_review_desc">阅读、构建并测试该变更，然后起草一份审查供您签署。小问题它可以直接提交修复。</string>
+    <string name="git_agent_role_triage_desc">阅读议题和代码。修复较小时直接修复，否则写下发现供您发布。</string>
     <string name="git_agent_unlink">与此项无关</string>
     <string name="git_agent_unlink_desc">开始一个不与它关联的工作流。</string>
     <string name="git_agent_review_ready">%1$s 起草了一份审查</string>
-    <string name="git_agent_mark">有代理正在处理</string>
-    <string name="git_agent_review_stale">针对较早的版本撰写</string>
-    <string name="git_agent_review_use">用作我的审查</string>
-    <string name="git_agent_review_discard">丢弃</string>
-    <string name="git_agent_review_again">审查新版本</string>
-    <string name="git_review_inline_comments">要发布的行内评论</string>
-    <string name="git_agent_menu">代理</string>
-    <string name="git_agent_menu_new">在此仓库上新建代理会话</string>
-    <string name="git_agent_menu_settings">代理自动化</string>
-    <string name="git_agent_policy_title">%1$s 中的代理</string>
-    <string name="git_agent_policy_review">审查新的拉取请求</string>
-    <string name="git_agent_policy_triage">评估新议题</string>
-    <string name="git_agent_policy_label">处理维护者添加了标签的议题</string>
-    <string name="git_agent_policy_trust">处理以下来源的项目</string>
-    <string name="git_agent_trust_maintainers">维护者</string>
-    <string name="git_agent_trust_follows">维护者和我关注的人</string>
-    <string name="git_agent_trust_anyone">任何人</string>
-    <string name="git_agent_policy_save">保存</string>
-    <string name="git_agent_policy_off">关闭</string>
-    <string name="git_dashboard_agents">代理</string>
-    <string name="git_dashboard_agents_empty">没有代理在处理这些仓库。</string>
-    <string name="git_dashboard_agents_queue">等待代理</string>
-    <string name="git_agent_dequeue">移除</string>
-    <string name="git_agent_prompt_work_issue">在此工作流的分支上修复 %2$s 中的议题“%1$s”。准备好后，请让我把它作为拉取请求发布。\n\n%3$s</string>
-    <string name="git_agent_prompt_work_pr">继续处理提交到 %2$s 的拉取请求“%1$s”。克隆已在它的最新版本上：请处理其中未解决的审查评论。\n\n%3$s</string>
-    <plurals name="git_agent_review_comments">
-        <item quantity="other">%1$d 条行内评论</item>
-    </plurals>
-    <plurals name="git_agent_policy_queue">
-        <item quantity="other">%1$d 个项目在等待代理</item>
-    </plurals>
-    <string name="git_agent_role_review_desc">阅读、构建并测试该变更，然后起草一份审查供您签署。小问题它可以直接提交修复。</string>
-    <string name="git_agent_role_triage_desc">阅读议题和代码。修复较小时直接修复，否则写下发现供您发布。</string>
-    <string name="git_agent_prompt_review">审查提交到 %2$s 的拉取请求“%1$s”。对照默认分支阅读它，如果可以，构建它并运行它的测试。如果问题很小且修复显然正确，就修复它并提交到此分支；更大的问题留作评论。然后用审查工具把你的审查交给我。不要推送或发布任何内容。\n\n%3$s</string>
-    <string name="git_agent_prompt_triage">评估 %2$s 中的议题“%1$s”：找到它涉及的代码以及问题所在。如果修复很小且显然正确，就完成修复并提交到此分支。否则什么都不要改，说明修复的规模以及你会如何修复。然后用评估工具把你的发现交给我。不要推送或发布任何内容。\n\n%3$s</string>
-    <string name="git_dashboard_agents_reviews">待您处理的草稿</string>
-    <string name="git_agent_review_ready_mark">有一份代理草稿在等您</string>
-    <string name="git_agent_policy_desc">此电脑上的代理会自行处理新项目。它们不会发布任何内容：审查等您签署，发现等您发布，工作成果等您发布。</string>
     <string name="git_agent_review_kind_agent">此电脑上的代理会检出该变更、构建它并运行它的测试。</string>
     <string name="git_agent_review_kind_ai">您的 AI 密钥只读取差异。不会构建或运行任何内容。</string>
     <plurals name="git_agent_fixes">
@@ -11013,24 +11020,42 @@
     <string name="git_agent_findings_post">作为评论发布</string>
     <string name="git_agent_findings_dialog_title">评论此议题</string>
     <string name="git_agent_findings_comment">评论</string>
-    <string name="git_review_action">撰写审查</string>
-    <string name="git_changes_title">更改</string>
-    <plurals name="git_diff_review_all">
-        <item quantity="other">审查全部 %1$d 个文件</item>
+    <string name="git_agent_review_ready_mark">有一份代理草稿在等您</string>
+    <string name="git_agent_mark">有代理正在处理</string>
+    <string name="git_agent_review_stale">针对较早的版本撰写</string>
+    <string name="git_agent_review_use">用作我的审查</string>
+    <string name="git_agent_review_discard">丢弃</string>
+    <string name="git_agent_review_again">审查新版本</string>
+    <string name="git_review_inline_comments">要发布的行内评论</string>
+    <string name="git_agent_menu">代理</string>
+    <string name="git_agent_menu_new">在此仓库上新建代理会话</string>
+    <string name="git_agent_menu_settings">代理自动化</string>
+    <string name="git_agent_policy_title">%1$s 中的代理</string>
+    <string name="git_agent_policy_desc">此电脑上的代理会自行处理新项目。它们不会发布任何内容：审查等您签署，发现等您发布，工作成果等您发布。</string>
+    <string name="git_agent_policy_review">审查新的拉取请求</string>
+    <string name="git_agent_policy_triage">评估新议题</string>
+    <string name="git_agent_policy_label">处理维护者添加了标签的议题</string>
+    <string name="git_agent_policy_trust">处理以下来源的项目</string>
+    <string name="git_agent_trust_maintainers">维护者</string>
+    <string name="git_agent_trust_follows">维护者和我关注的人</string>
+    <string name="git_agent_trust_anyone">任何人</string>
+    <string name="git_agent_policy_save">保存</string>
+    <string name="git_agent_policy_off">关闭</string>
+    <string name="git_dashboard_agents">代理</string>
+    <string name="git_dashboard_agents_empty">没有代理在处理这些仓库。</string>
+    <string name="git_dashboard_agents_reviews">待您处理的草稿</string>
+    <string name="git_dashboard_agents_queue">等待代理</string>
+    <string name="git_agent_dequeue">移除</string>
+    <string name="git_agent_prompt_work_issue">在此工作流的分支上修复 %2$s 中的议题“%1$s”。准备好后，请让我把它作为拉取请求发布。\n\n%3$s</string>
+    <string name="git_agent_prompt_work_pr">继续处理提交到 %2$s 的拉取请求“%1$s”。克隆已在它的最新版本上：请处理其中未解决的审查评论。\n\n%3$s</string>
+    <string name="git_agent_prompt_review">审查提交到 %2$s 的拉取请求“%1$s”。对照默认分支阅读它，如果可以，构建它并运行它的测试。如果问题很小且修复显然正确，就修复它并提交到此分支；更大的问题留作评论。然后用审查工具把你的审查交给我。不要推送或发布任何内容。\n\n%3$s</string>
+    <string name="git_agent_prompt_triage">评估 %2$s 中的议题“%1$s”：找到它涉及的代码以及问题所在。如果修复很小且显然正确，就完成修复并提交到此分支。否则什么都不要改，说明修复的规模以及你会如何修复。然后用评估工具把你的发现交给我。不要推送或发布任何内容。\n\n%3$s</string>
+    <plurals name="git_agent_review_comments">
+        <item quantity="other">%1$d 条行内评论</item>
     </plurals>
-    <plurals name="git_diff_more_files">
-        <item quantity="other">还有 %1$d 个文件</item>
+    <plurals name="git_agent_policy_queue">
+        <item quantity="other">%1$d 个项目在等待代理</item>
     </plurals>
-    <string name="git_diff_open_full">全屏打开更改</string>
-    <string name="git_diff_file_list">文件</string>
-    <string name="git_diff_filter_files">筛选文件</string>
-    <string name="git_diff_viewed">已查看</string>
-    <plurals name="git_diff_viewed_count">
-        <item quantity="other">已查看 %1$d / %2$d 个文件</item>
-    </plurals>
-    <string name="git_diff_no_files_match">没有匹配的文件</string>
-    <string name="git_diff_expand_all">全部展开</string>
-    <string name="git_diff_collapse_all">全部收起</string>
     <string name="relay_management_tab_claims">邀请</string>
     <string name="relay_management_no_roles">还没有角色</string>
     <string name="relay_management_role_color">颜色</string>
@@ -11054,17 +11079,6 @@
     </plurals>
     <plurals name="slash_commands_count">
         <item quantity="other">%1$d 个命令</item>
-    </plurals>
-    <string name="event_sync_incomplete_title">同步未完成</string>
-    <string name="event_sync_stopped_title">同步已停止</string>
-    <string name="event_sync_missed_relay">%1$s 停止响应，仍缺少一些事件。</string>
-    <string name="event_sync_resume_body">点按“继续”，从中断处接着同步。</string>
-    <string name="event_sync_start_over">重新开始</string>
-    <string name="event_sync_catching_up">正在返回落后的中继</string>
-    <string name="event_sync_destination_later">其余稍后</string>
-    <string name="event_sync_destination_missed">无响应</string>
-    <plurals name="event_sync_unfinished_sources">
-        <item quantity="other">%1$d 个中继在结束前停止了发送。</item>
     </plurals>
     <string name="assistant_card_sync_between">仅限 %1$s 至 %2$s 的事件</string>
     <string name="assistant_card_sync_replaces">这会取代未完成的同步，之后将无法再继续它</string>
@@ -11121,6 +11135,8 @@
     <string name="new_tor_circuits_not_ready">Tor 仍在连接。请稍后重试。</string>
     <string name="new_tor_circuits_cooldown">请几秒后重试。</string>
     <string name="new_tor_circuits_failed">无法获取新线路。</string>
-    <string name="hide_sensitive_content">隐藏</string>
     <string name="assistant_watching_relays">助手正在监视 %1$s</string>
+    <string name="relay_group_archived_no_posts">此频道已归档，无法发送新消息。</string>
+    <string name="relay_group_host_unknown_title">群组中继未知</string>
+    <string name="relay_group_host_unknown_description">未发送：此笔记属于一个本设备尚不知道其中继的群组。请打开该群组后重试。</string>
 </resources>

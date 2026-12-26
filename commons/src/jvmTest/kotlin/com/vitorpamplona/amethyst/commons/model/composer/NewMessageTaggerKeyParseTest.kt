@@ -48,6 +48,24 @@ class NewMessageTaggerKeyParseTest {
     private val npubBech = "npub1gcxzte5zlkncx26j68ez60fzkvtkm9e0vrwdcvsjakxf9mu9qewqlfnj5z"
     private val npubHex = "460c25e682fda7832b52d1f22d3d22b3176d972f60dcdc3212ed8c92ef85065c"
 
+    @Test
+    fun buzzComposersWriteMentionsAsNpub() {
+        // Buzz only renders `nostr:npub1…` as a mention; an nprofile shows as raw text there.
+        val npub = "npub1gcxzte5zlkncx26j68ez60fzkvtkm9e0vrwdcvsjakxf9mu9qewqlfnj5z"
+        val tagger = NewMessageTagger(message = "hi @$npub, look", dao = dao, npubMentions = true)
+        runBlocking { tagger.run() }
+        assertEquals("hi nostr:$npub, look", tagger.message)
+        assertEquals("460c25e682fda7832b52d1f22d3d22b3176d972f60dcdc3212ed8c92ef85065c", tagger.pTags?.single()?.pubkeyHex)
+    }
+
+    @Test
+    fun otherComposersKeepNprofileMentions() {
+        val npub = "npub1gcxzte5zlkncx26j68ez60fzkvtkm9e0vrwdcvsjakxf9mu9qewqlfnj5z"
+        val tagger = NewMessageTagger(message = "hi @$npub", dao = dao)
+        runBlocking { tagger.run() }
+        assertTrue(tagger.message, tagger.message.startsWith("hi nostr:nprofile1"))
+    }
+
     /** A bare key, then trailing punctuation, an `@`, a `nostr:` prefix in any case. */
     @Test
     fun keyParseDirtyWords() {

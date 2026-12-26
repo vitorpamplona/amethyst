@@ -23,7 +23,9 @@ package com.vitorpamplona.amethyst.commons.model.nip29RelayGroups
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.NoteState
 import com.vitorpamplona.amethyst.commons.model.cache.ICacheProvider
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.isLocalHost
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip29RelayGroups.GroupId
 import com.vitorpamplona.quartz.nip51Lists.simpleGroupList.GroupTag
@@ -122,9 +124,16 @@ class RelayGroupListState(
 
     private fun RelayGroupChannel.toGroupTag() = GroupTag(groupId.id, groupId.relayUrl.url, event?.name())
 
+    /** [channel]'s entry as [follow] writes it: on the host other devices reach ([listedHostFor]). */
+    private suspend fun RelayGroupChannel.toListedGroupTag(): GroupTag {
+        val knownHosts = if (groupId.relayUrl.isLocalHost()) cache.allRelayGroupChannels().map { it.groupId } else emptyList()
+        val host = listedHostFor(groupId, relayGroupListWithBackup(relayGroupListNote), knownHosts)
+        return GroupTag(groupId.id, host.url, event?.name())
+    }
+
     suspend fun follow(channel: RelayGroupChannel): SimpleGroupListEvent {
         val relayGroupList = getRelayGroupList()
-        val group = channel.toGroupTag()
+        val group = channel.toListedGroupTag()
 
         // Store joined groups as PUBLIC `["group", id, relay]` tags. NIP-29 group
         // membership is already public on the relay (the kind-39002 members list),
@@ -189,3 +198,38 @@ class RelayGroupListState(
         }
     }
 }
+
+/**
+ * The relay a kind-10009 entry names for [group]: the group's own host, unless that is a
+ * device-local address (loopback, a private or link-local IP, a dotless or `.local` name:
+ * [isLocalHost]) that only this device can use. A group seen on such an address (a phone reading
+ * its relay through a tunnel on `127.0.0.1`) is listed on the host other devices reach when one is
+ * known for the same group id: one already on the user's own list ([listed], written by another
+ * device), or else the single non-local host among [knownHosts] (the groups this device knows, from
+ * an invite, a link or another member's list). With none, or with two that can't be told apart,
+ * the address it was seen on stays. The relay-wide group `_` exists on every relay, so it is never
+ * matched to another relay's.
+ */
+fun listedHostFor(
+    group: GroupId,
+    listed: Set<GroupTag>,
+    knownHosts: Collection<GroupId>,
+): NormalizedRelayUrl {
+    if (!group.relayUrl.isLocalHost() || group.id == RELAY_WIDE_GROUP_ID) return group.relayUrl
+
+    fun reachableElsewhere(relay: NormalizedRelayUrl?) = relay != null && !relay.isLocalHost()
+    listed
+        .filter { it.groupId == group.id }
+        .mapNotNull { RelayUrlNormalizer.normalizeOrNull(it.relayUrl) }
+        .firstOrNull(::reachableElsewhere)
+        ?.let { return it }
+    return knownHosts
+        .filter { it.id == group.id }
+        .map { it.relayUrl }
+        .filter(::reachableElsewhere)
+        .distinct()
+        .singleOrNull() ?: group.relayUrl
+}
+
+/** NIP-29's relay-wide group id, which every relay has. */
+private const val RELAY_WIDE_GROUP_ID = "_"

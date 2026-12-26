@@ -1549,6 +1549,9 @@ open class BaseAccountViewModel(
     /** True when a report of [note] stays among the members of its room instead of going public. */
     fun reportStaysInRoom(note: Note): Boolean = note.roomFor(account)?.keepsReports() == true
 
+    /** The reports on [note] its room shows beside it, for every member to see. */
+    fun reportsShownOn(note: Note): List<Note> = note.roomFor(account)?.reportsShownOn(account, note) ?: emptyList()
+
     /** The reports on [note] this account, as an admin of its room, may dismiss. */
     fun reportsToDismiss(note: Note): List<Note> = note.roomFor(account)?.reportsToDismiss(account, note) ?: emptyList()
 

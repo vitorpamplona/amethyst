@@ -120,7 +120,8 @@ class MarmotGroupFeedVisibilityTest {
         val list = list()
         val target = note(9, peer, content = "spam")
         list.applyAdminRemoval(groupId, target.idHex, null)
-        assertEquals(0, visibleCount(list, target))
+        list.addMessage(groupId, target)
+        assertOnlyDeletedRow(list, target)
     }
 
     @Test
@@ -137,6 +138,15 @@ class MarmotGroupFeedVisibilityTest {
         val target = note(9, peer, content = "spam")
         assertEquals(1, visibleCount(list, target))
         list.applyAdminRemoval(groupId, target.idHex, target)
-        assertEquals(0, list.getOrCreateGroup(groupId).messages.size)
+        assertOnlyDeletedRow(list, target)
+    }
+
+    /** The removed message is gone and its "message deleted" row stands in its place. */
+    private fun assertOnlyDeletedRow(
+        list: MarmotGroupList,
+        target: Note,
+    ) {
+        val rows = list.getOrCreateGroup(groupId).messages
+        assertEquals(listOf(MarmotDeletedMessageNote.idFor(target.idHex)), rows.map { it.idHex })
     }
 }

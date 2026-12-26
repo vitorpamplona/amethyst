@@ -35,6 +35,7 @@ import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip29RelayGroups.GroupId
 import com.vitorpamplona.quartz.nip29RelayGroups.groupId
 import com.vitorpamplona.quartz.nip29RelayGroups.isGroupScoped
 
@@ -87,6 +88,13 @@ object NoteSupport {
         if (!target.isGroupScoped() || notes.cache.relayGroupHostsFor(target).isNotEmpty()) return null
         if (extraRelays.isNotEmpty()) notes.add(target, extraRelays)
         if (notes.cache.relayGroupHostsFor(target).isNotEmpty()) return null
+        // Only a kind the cache files into its room (a chat message) names the host by being seen
+        // there; a reaction or repost doesn't. `--relay HOST` is the caller naming the host.
+        val groupId = target.groupId()
+        if (groupId != null && extraRelays.isNotEmpty()) {
+            extraRelays.forEach { notes.cache.getOrCreateRelayGroupChannel(GroupId(groupId, it)) }
+            return null
+        }
         return Output.error(
             "bad_args",
             "event ${target.id} belongs to NIP-29 group '${target.groupId()}' and its host relay is unknown; pass --relay HOST",

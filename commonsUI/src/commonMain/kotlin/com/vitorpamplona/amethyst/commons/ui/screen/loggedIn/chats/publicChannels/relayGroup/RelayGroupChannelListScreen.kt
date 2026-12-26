@@ -737,7 +737,7 @@ fun RelayGroupChannelListScreen(
                     // Agent Console now lives in the community's top-bar overflow menu, not a footer card.
                 } else {
                     // Vanilla NIP-29 relay: flat channel directory (no forums/DMs/console).
-                    itemsIndexed(channels, key = { _, channel -> channel.groupId.id }) { index, channel ->
+                    itemsIndexed(channels, key = { _, channel -> channel.groupId.toKey() }) { index, channel ->
                         RowHairline(index)
                         RelayGroupChannelRow(channel, myPubkey, accountViewModel) { nav.nav(routeFor(channel)) }
                     }

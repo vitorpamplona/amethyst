@@ -69,6 +69,7 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.ChatLayoutType
 import com.vitorpamplona.amethyst.commons.model.cordn.CordnReactionOutbound
 import com.vitorpamplona.amethyst.commons.model.cordnGroups.CordnGroupChatroom
+import com.vitorpamplona.amethyst.commons.model.cordnGroups.CordnSystemPlacement
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.back
@@ -79,7 +80,6 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_chat_empty_description
 import com.vitorpamplona.amethyst.commons.resources.cordn_chat_empty_title
 import com.vitorpamplona.amethyst.commons.resources.cordn_group_info
 import com.vitorpamplona.amethyst.commons.resources.cordn_group_unavailable
-import com.vitorpamplona.amethyst.commons.resources.cordn_group_untitled
 import com.vitorpamplona.amethyst.commons.resources.cordn_media_download_failed
 import com.vitorpamplona.amethyst.commons.resources.cordn_media_no_server
 import com.vitorpamplona.amethyst.commons.resources.cordn_media_unreadable
@@ -216,6 +216,7 @@ private fun CordnGroupChat(
     val annotations by room.annotations.collectAsStateWithLifecycle()
     val name by room.name.collectAsStateWithLifecycle()
     val members by room.members.collectAsStateWithLifecycle()
+    val systemEvents by room.systemEvents.collectAsStateWithLifecycle()
 
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -334,7 +335,7 @@ private fun CordnGroupChat(
         isInvertedLayout = true,
         topBar = {
             CordnChatTopBar(
-                title = name?.takeIf { it.isNotBlank() } ?: stringRes(Res.string.cordn_group_untitled, room.gid.take(8)),
+                title = cordnGroupTitle(name, room.gid, members, accountViewModel),
                 members = members,
                 accountViewModel = accountViewModel,
                 // Hidden in a list/detail screen's detail pane, where there is nothing to go back to.
@@ -354,6 +355,10 @@ private fun CordnGroupChat(
             // quadratic. Hoisted out of the LazyColumn because the jump below needs to
             // find a message's row by id.
             val rows = remember(messages) { messages.asReversed() }
+
+            // Membership and name changes, each above the message it came before. Placed once
+            // per change rather than searched per row.
+            val systemPlacement = remember(messages, systemEvents) { CordnSystemPlacement.of(messages, systemEvents) }
 
             // The oldest message this visit had not seen. Own traffic is excluded for
             // the same reason unreadCount excludes it: a message of yours coming back
@@ -475,6 +480,8 @@ private fun CordnGroupChat(
                                     DaySeparator(message.envelope.createdAt, today)
                                 }
 
+                                systemPlacement.above[message.envelope.id]?.forEach { CordnSystemRow(it, accountViewModel) }
+
                                 if (message.envelope.id == firstUnreadId) {
                                     UnreadDivider()
                                 }
@@ -582,6 +589,9 @@ private fun CordnGroupChat(
                                         },
                                     )
                                 }
+
+                                // A change newer than every message sits under the newest one.
+                                if (index == 0) systemPlacement.trailing.forEach { CordnSystemRow(it, accountViewModel) }
                             }
                         }
                     }
@@ -612,7 +622,7 @@ private fun CordnGroupChat(
             if (uploadState.multiOrchestrator != null) {
                 ChatFileUploadDialog(
                     state = uploadState,
-                    title = { Text(name?.takeIf { it.isNotBlank() } ?: stringRes(Res.string.cordn_group_untitled, room.gid.take(8))) },
+                    title = { Text(cordnGroupTitle(name, room.gid, members, accountViewModel)) },
                     upload = {
                         scope.launch {
                             attaching = true
@@ -898,12 +908,14 @@ private fun PinnedLine(
         Text(
             // A deleted message that is still pinned shows as deleted, not as
             // its old text: a pin must not outlive the withdrawal of what it
-            // points at.
+            // points at. A calendar event, a call or an alt-only kind says what
+            // its row says (cordnRowLabel): an event's content is its description,
+            // often empty, which left the ribbon blank under a pinned event.
             text =
                 if (annotations.isDeleted(message.envelope.id)) {
                     stringRes(Res.string.cordn_message_deleted)
                 } else {
-                    annotations.contentOf(message.envelope.id).orEmpty()
+                    cordnRowLabel(message.envelope, annotations) ?: annotations.contentOf(message.envelope.id).orEmpty()
                 },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

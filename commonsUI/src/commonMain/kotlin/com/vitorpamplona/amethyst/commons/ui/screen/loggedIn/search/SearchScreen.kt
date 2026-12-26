@@ -671,6 +671,7 @@ private fun SearchTextField(
                     .map { channel ->
                         GroupCandidate(
                             id = channel.groupId.id,
+                            relayUrl = channel.groupId.relayUrl.url,
                             name = channel.toBestDisplayName(),
                             subtitle = channel.groupId.relayUrl.displayUrl(),
                             // The same id on two relays is two rooms, and a `#h` filter cannot tell them apart.

@@ -293,6 +293,7 @@
     <string name="report_dialog_blocking_a_user">Käyttäjän estäminen piilottaa hänen sisältönsä sovelluksessasi. Merkintäsi ovat silti julkisesti nähtävillä, myös niille, jotka estät. Estetyt käyttäjät on lueteltu turvallisuussuodattimien näytössä.</string>
     <string name="report_dialog_report_btn">Ilmoita väärinkäytöstä</string>
     <string name="report_dialog_reminder_public">Kaikki ilmoitukset ovat julkisesti nähtävillä.</string>
+    <string name="report_dialog_reminder_group">Ilmoituksesi menee kaikille tämän ryhmän jäsenille nimelläsi. Jäsenet näkevät viestin merkittynä, ja ylläpitäjät voivat tarkistaa sen.</string>
     <string name="report_dialog_additional_reason_placeholder">Voit antaa lisäkontekstia ilmoituksellesi valinnaisesti…</string>
     <string name="report_dialog_additional_reason_label">Lisäkonteksti</string>
     <string name="report_dialog_select_reason_label">Syy</string>
@@ -2911,6 +2912,11 @@
     <string name="the_receiver_s_lightning_service_at_is_not_available_it_was_calculated_from_the_lightning_address_error_check_if_the_server_is_up_and_if_the_lightning_address_is_correct">Vastaanottajan Lightning-palvelu osoitteessa %1$s ei ole käytettävissä. Se laskettiin Lightning-osoitteesta "%2$s". Virhe: %3$s. Tarkista, onko palvelin ylhäällä ja onko Lightning-osoite oikein</string>
     <string name="unable_to_create_a_lightning_invoice_before_sending_the_zap_element_pr_not_found_in_the_resulting_json_with_user">Lightning-laskua ei voitu luoda kohteesta %1$s: Elementtiä pr ei löydy palautetusta JSON-vastauksesta.</string>
     <string name="unable_to_create_a_lightning_invoice_before_sending_the_zap_the_receiver_s_lightning_wallet_sent_the_following_error_with_user">Lightning-laskua ei voitu luoda. Viesti kohteelta %1$s: %2$s</string>
+    <string name="cordn_info_admins_only">Vain ylläpitäjät voivat lisätä, poistaa ja muuttaa tämän ryhmän tietoja.</string>
+    <string name="cordn_info_egalitarian">Tällä ryhmällä ei ole ylläpitäjiä: kuka tahansa siinä voi lisätä, poistaa ja muuttaa sen tietoja, myös nimetä ylläpitäjiä.</string>
+    <string name="cordn_system_member_added">%1$s on nyt ryhmässä</string>
+    <string name="cordn_system_member_removed">%1$s ei ole enää ryhmässä</string>
+    <string name="cordn_system_renamed">Ryhmän nimi on nyt %1$s</string>
     <!-- cordn: groups delivered by an MCP coordinator rather than by relays.
          The exposure strings state what the coordinator operator learns; see
          spec/00.md §8 and quartz/plans/2026-09-17-cordn-interop.md. -->
@@ -4087,6 +4093,40 @@
     <string name="front_page_listen_no_engine">Tässä laitteessa ei ole puhesynteesiääntä. Asenna sellainen ja paina toistoa uudelleen.</string>
     <string name="front_page_listen_no_language">Tässä laitteessa ei ole ääntä lehden kielelle. Lisää sellainen puhesynteesin asetuksissa ja paina toistoa uudelleen.</string>
     <string name="front_page_listen_failed">Ääni lakkasi toimimasta. Yritä uudelleen painamalla toistoa.</string>
+    <string name="hide_sensitive_content">Piilota</string>
+    <string name="git_changes_title">Muutokset</string>
+    <plurals name="git_diff_review_all">
+        <item quantity="one">Tarkista %1$d tiedosto</item>
+        <item quantity="other">Tarkista kaikki %1$d tiedostoa</item>
+    </plurals>
+    <plurals name="git_diff_more_files">
+        <item quantity="one">%1$d tiedosto lisää</item>
+        <item quantity="other">%1$d tiedostoa lisää</item>
+    </plurals>
+    <string name="git_diff_open_full">Avaa muutokset koko näytölle</string>
+    <string name="git_diff_file_list">Tiedostot</string>
+    <string name="git_diff_filter_files">Suodata tiedostoja</string>
+    <string name="git_diff_viewed">Katsottu</string>
+    <plurals name="git_diff_viewed_count">
+        <item quantity="one">%1$d/%2$d tiedosto katsottu</item>
+        <item quantity="other">%1$d/%2$d tiedostoa katsottu</item>
+    </plurals>
+    <string name="git_diff_no_files_match">Ei vastaavia tiedostoja</string>
+    <string name="git_diff_expand_all">Laajenna kaikki</string>
+    <string name="git_diff_collapse_all">Supista kaikki</string>
+    <string name="git_review_action">Kirjoita arvio</string>
+    <string name="event_sync_incomplete_title">Synkronointi jäi kesken</string>
+    <string name="event_sync_stopped_title">Synkronointi pysäytetty</string>
+    <string name="event_sync_missed_relay">%1$s lakkasi vastaamasta, ja siltä puuttuu vielä tapahtumia.</string>
+    <string name="event_sync_resume_body">Jatka siitä, mihin synkronointi jäi.</string>
+    <string name="event_sync_start_over">Aloita alusta</string>
+    <string name="event_sync_catching_up">Palataan relayihin, jotka jäivät jälkeen</string>
+    <string name="event_sync_destination_later">Loput myöhemmin</string>
+    <string name="event_sync_destination_missed">Ei vastaa</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d relay lopetti lähettämisen ennen loppua.</item>
+        <item quantity="other">%1$d relaytä lopetti lähettämisen ennen loppua.</item>
+    </plurals>
     <string name="git_agent_start_work">Työstä tätä agentilla</string>
     <string name="git_agent_triage">Kartoita agentilla</string>
     <string name="git_agent_review">Arvioi agentilla</string>
@@ -4109,49 +4149,11 @@
     <string name="git_agent_role_review">Arvioi se</string>
     <string name="git_agent_role_triage">Kartoita se</string>
     <string name="git_agent_role_work_desc">Muuttaa koodia omassa haarassaan. Sinä julkaiset tuloksen.</string>
+    <string name="git_agent_role_review_desc">Lukee, kääntää ja testaa muutoksen ja laatii sitten arvion luonnoksen, jonka sinä allekirjoitat. Se voi korjata pieniä ongelmia omilla commiteillaan.</string>
+    <string name="git_agent_role_triage_desc">Lukee ongelman ja koodin. Korjaa sen, kun korjaus on pieni, tai muuten kirjoittaa havainnot, jotka sinä julkaiset.</string>
     <string name="git_agent_unlink">Ei koske tätä kohdetta</string>
     <string name="git_agent_unlink_desc">Aloita työvirta, jota ei ole linkitetty siihen.</string>
     <string name="git_agent_review_ready">%1$s laati arvion luonnoksen</string>
-    <string name="git_agent_mark">Agentti työstää tätä</string>
-    <string name="git_agent_review_stale">Kirjoitettu aiemmalle versiolle</string>
-    <string name="git_agent_review_use">Käytä omana arvionani</string>
-    <string name="git_agent_review_discard">Hylkää</string>
-    <string name="git_agent_review_again">Arvioi uusi versio</string>
-    <string name="git_review_inline_comments">Julkaistavat rivikommentit</string>
-    <string name="git_agent_menu">Agentit</string>
-    <string name="git_agent_menu_new">Uusi agentti-istunto tässä repositoriossa</string>
-    <string name="git_agent_menu_settings">Agenttien automaatio</string>
-    <string name="git_agent_policy_title">Agentit repositoriossa %1$s</string>
-    <string name="git_agent_policy_review">Arvioi uudet pull requestit</string>
-    <string name="git_agent_policy_triage">Kartoita uudet ongelmat</string>
-    <string name="git_agent_policy_label">Työstä ongelmia, joille ylläpitäjä lisää tunnisteen</string>
-    <string name="git_agent_policy_trust">Käsittele kohteet, jotka tulevat</string>
-    <string name="git_agent_trust_maintainers">Ylläpitäjiltä</string>
-    <string name="git_agent_trust_follows">Ylläpitäjiltä ja seuraamiltani ihmisiltä</string>
-    <string name="git_agent_trust_anyone">Keneltä tahansa</string>
-    <string name="git_agent_policy_save">Tallenna</string>
-    <string name="git_agent_policy_off">Poista käytöstä</string>
-    <string name="git_dashboard_agents">Agentit</string>
-    <string name="git_dashboard_agents_empty">Mikään agentti ei työskentele näiden repositorioiden parissa.</string>
-    <string name="git_dashboard_agents_queue">Odottaa agenttia</string>
-    <string name="git_agent_dequeue">Poista</string>
-    <string name="git_agent_prompt_work_issue">Korjaa ongelma ”%1$s” repositoriossa %2$s tämän työvirran haarassa. Kun se on valmis, pyydä minua julkaisemaan se pull requestina.\n\n%3$s</string>
-    <string name="git_agent_prompt_work_pr">Jatka pull requestia ”%1$s” kohteeseen %2$s. Klooni on sen uusimmassa versiossa: käsittele sen avoimet arviointikommentit.\n\n%3$s</string>
-    <plurals name="git_agent_review_comments">
-        <item quantity="one">%1$d rivikommentti</item>
-        <item quantity="other">%1$d rivikommenttia</item>
-    </plurals>
-    <plurals name="git_agent_policy_queue">
-        <item quantity="one">%1$d kohde odottaa agenttia</item>
-        <item quantity="other">%1$d kohdetta odottaa agenttia</item>
-    </plurals>
-    <string name="git_agent_role_review_desc">Lukee, kääntää ja testaa muutoksen ja laatii sitten arvion luonnoksen, jonka sinä allekirjoitat. Se voi korjata pieniä ongelmia omilla commiteillaan.</string>
-    <string name="git_agent_role_triage_desc">Lukee ongelman ja koodin. Korjaa sen, kun korjaus on pieni, tai muuten kirjoittaa havainnot, jotka sinä julkaiset.</string>
-    <string name="git_agent_prompt_review">Arvioi pull request ”%1$s” kohteeseen %2$s. Lue se oletushaaraa vasten, käännä se ja aja sen testit, jos voit. Jos ongelma on pieni ja korjaus selvästi oikea, korjaa se ja tee siitä commit tähän haaraan; jätä kaikki isompi kommentiksi. Anna sitten arviosi minulle arviointityökalulla. Älä pushaa tai julkaise mitään.\n\n%3$s</string>
-    <string name="git_agent_prompt_triage">Kartoita ongelma ”%1$s” repositoriossa %2$s: etsi koodi, jota se koskee, ja mikä siinä on vialla. Jos korjaus on pieni ja selvästi oikea, tee se ja tee siitä commit tähän haaraan. Muuten älä muuta mitään, vaan kerro, kuinka iso korjaus olisi ja miten tekisit sen. Anna sitten havaintosi minulle kartoitustyökalulla. Älä pushaa tai julkaise mitään.\n\n%3$s</string>
-    <string name="git_dashboard_agents_reviews">Luonnokset sinulle</string>
-    <string name="git_agent_review_ready_mark">Agentin luonnos odottaa sinua</string>
-    <string name="git_agent_policy_desc">Tämän tietokoneen agentit käsittelevät uudet kohteet itse. Ne eivät julkaise mitään: arvio odottaa, että allekirjoitat sen, havainnot, että julkaiset ne, ja työ, että julkaiset sen.</string>
     <string name="git_agent_review_kind_agent">Tämän tietokoneen agentti hakee muutoksen, kääntää sen ja ajaa sen testit.</string>
     <string name="git_agent_review_kind_ai">Tekoälyavaimesi lukee vain diffin. Mitään ei käännetä eikä ajeta.</string>
     <plurals name="git_agent_fixes">
@@ -4165,27 +4167,44 @@
     <string name="git_agent_findings_post">Julkaise kommenttina</string>
     <string name="git_agent_findings_dialog_title">Kommentoi ongelmaa</string>
     <string name="git_agent_findings_comment">Kommentti</string>
-    <string name="git_review_action">Kirjoita arvio</string>
-    <string name="git_changes_title">Muutokset</string>
-    <plurals name="git_diff_review_all">
-        <item quantity="one">Tarkista %1$d tiedosto</item>
-        <item quantity="other">Tarkista kaikki %1$d tiedostoa</item>
+    <string name="git_agent_review_ready_mark">Agentin luonnos odottaa sinua</string>
+    <string name="git_agent_mark">Agentti työstää tätä</string>
+    <string name="git_agent_review_stale">Kirjoitettu aiemmalle versiolle</string>
+    <string name="git_agent_review_use">Käytä omana arvionani</string>
+    <string name="git_agent_review_discard">Hylkää</string>
+    <string name="git_agent_review_again">Arvioi uusi versio</string>
+    <string name="git_review_inline_comments">Julkaistavat rivikommentit</string>
+    <string name="git_agent_menu">Agentit</string>
+    <string name="git_agent_menu_new">Uusi agentti-istunto tässä repositoriossa</string>
+    <string name="git_agent_menu_settings">Agenttien automaatio</string>
+    <string name="git_agent_policy_title">Agentit repositoriossa %1$s</string>
+    <string name="git_agent_policy_desc">Tämän tietokoneen agentit käsittelevät uudet kohteet itse. Ne eivät julkaise mitään: arvio odottaa, että allekirjoitat sen, havainnot, että julkaiset ne, ja työ, että julkaiset sen.</string>
+    <string name="git_agent_policy_review">Arvioi uudet pull requestit</string>
+    <string name="git_agent_policy_triage">Kartoita uudet ongelmat</string>
+    <string name="git_agent_policy_label">Työstä ongelmia, joille ylläpitäjä lisää tunnisteen</string>
+    <string name="git_agent_policy_trust">Käsittele kohteet, jotka tulevat</string>
+    <string name="git_agent_trust_maintainers">Ylläpitäjiltä</string>
+    <string name="git_agent_trust_follows">Ylläpitäjiltä ja seuraamiltani ihmisiltä</string>
+    <string name="git_agent_trust_anyone">Keneltä tahansa</string>
+    <string name="git_agent_policy_save">Tallenna</string>
+    <string name="git_agent_policy_off">Poista käytöstä</string>
+    <string name="git_dashboard_agents">Agentit</string>
+    <string name="git_dashboard_agents_empty">Mikään agentti ei työskentele näiden repositorioiden parissa.</string>
+    <string name="git_dashboard_agents_reviews">Luonnokset sinulle</string>
+    <string name="git_dashboard_agents_queue">Odottaa agenttia</string>
+    <string name="git_agent_dequeue">Poista</string>
+    <string name="git_agent_prompt_work_issue">Korjaa ongelma ”%1$s” repositoriossa %2$s tämän työvirran haarassa. Kun se on valmis, pyydä minua julkaisemaan se pull requestina.\n\n%3$s</string>
+    <string name="git_agent_prompt_work_pr">Jatka pull requestia ”%1$s” kohteeseen %2$s. Klooni on sen uusimmassa versiossa: käsittele sen avoimet arviointikommentit.\n\n%3$s</string>
+    <string name="git_agent_prompt_review">Arvioi pull request ”%1$s” kohteeseen %2$s. Lue se oletushaaraa vasten, käännä se ja aja sen testit, jos voit. Jos ongelma on pieni ja korjaus selvästi oikea, korjaa se ja tee siitä commit tähän haaraan; jätä kaikki isompi kommentiksi. Anna sitten arviosi minulle arviointityökalulla. Älä pushaa tai julkaise mitään.\n\n%3$s</string>
+    <string name="git_agent_prompt_triage">Kartoita ongelma ”%1$s” repositoriossa %2$s: etsi koodi, jota se koskee, ja mikä siinä on vialla. Jos korjaus on pieni ja selvästi oikea, tee se ja tee siitä commit tähän haaraan. Muuten älä muuta mitään, vaan kerro, kuinka iso korjaus olisi ja miten tekisit sen. Anna sitten havaintosi minulle kartoitustyökalulla. Älä pushaa tai julkaise mitään.\n\n%3$s</string>
+    <plurals name="git_agent_review_comments">
+        <item quantity="one">%1$d rivikommentti</item>
+        <item quantity="other">%1$d rivikommenttia</item>
     </plurals>
-    <plurals name="git_diff_more_files">
-        <item quantity="one">%1$d tiedosto lisää</item>
-        <item quantity="other">%1$d tiedostoa lisää</item>
+    <plurals name="git_agent_policy_queue">
+        <item quantity="one">%1$d kohde odottaa agenttia</item>
+        <item quantity="other">%1$d kohdetta odottaa agenttia</item>
     </plurals>
-    <string name="git_diff_open_full">Avaa muutokset koko näytölle</string>
-    <string name="git_diff_file_list">Tiedostot</string>
-    <string name="git_diff_filter_files">Suodata tiedostoja</string>
-    <string name="git_diff_viewed">Katsottu</string>
-    <plurals name="git_diff_viewed_count">
-        <item quantity="one">%1$d/%2$d tiedosto katsottu</item>
-        <item quantity="other">%1$d/%2$d tiedostoa katsottu</item>
-    </plurals>
-    <string name="git_diff_no_files_match">Ei vastaavia tiedostoja</string>
-    <string name="git_diff_expand_all">Laajenna kaikki</string>
-    <string name="git_diff_collapse_all">Supista kaikki</string>
     <string name="relay_management_tab_claims">Kutsut</string>
     <string name="relay_management_no_roles">Ei vielä rooleja</string>
     <string name="relay_management_role_color">Väri</string>
@@ -4212,18 +4231,6 @@
     <plurals name="slash_commands_count">
         <item quantity="one">%1$d komento</item>
         <item quantity="other">%1$d komentoa</item>
-    </plurals>
-    <string name="event_sync_incomplete_title">Synkronointi jäi kesken</string>
-    <string name="event_sync_stopped_title">Synkronointi pysäytetty</string>
-    <string name="event_sync_missed_relay">%1$s lakkasi vastaamasta, ja siltä puuttuu vielä tapahtumia.</string>
-    <string name="event_sync_resume_body">Jatka siitä, mihin synkronointi jäi.</string>
-    <string name="event_sync_start_over">Aloita alusta</string>
-    <string name="event_sync_catching_up">Palataan relayihin, jotka jäivät jälkeen</string>
-    <string name="event_sync_destination_later">Loput myöhemmin</string>
-    <string name="event_sync_destination_missed">Ei vastaa</string>
-    <plurals name="event_sync_unfinished_sources">
-        <item quantity="one">%1$d relay lopetti lähettämisen ennen loppua.</item>
-        <item quantity="other">%1$d relaytä lopetti lähettämisen ennen loppua.</item>
     </plurals>
     <string name="assistant_card_sync_between">Vain tapahtumat ajalta %1$s – %2$s</string>
     <string name="assistant_card_sync_replaces">Tämä korvaa keskeneräisen synkronoinnin, eikä sitä voi enää jatkaa</string>
@@ -4281,6 +4288,17 @@
     <string name="new_tor_circuits_not_ready">Tor yhdistää vielä. Yritä pian uudelleen.</string>
     <string name="new_tor_circuits_cooldown">Yritä uudelleen muutaman sekunnin kuluttua.</string>
     <string name="new_tor_circuits_failed">Uusien piirien hankinta epäonnistui.</string>
-    <string name="hide_sensitive_content">Piilota</string>
     <string name="assistant_watching_relays">Avustaja seuraa: %1$s</string>
+    <string name="relay_group_archived_no_posts">Tämä kanava on arkistoitu, joten siihen ei voi lähettää uusia viestejä.</string>
+    <string name="buzz_invite_body_native">Lue työtilan ehdot tästä ja liity Amethyst-avaimellasi — ilman salasanaa.</string>
+    <string name="buzz_invite_join">Liity työtilaan</string>
+    <string name="buzz_invite_terms">Ehdot</string>
+    <string name="buzz_invite_privacy">Tietosuoja</string>
+    <string name="buzz_invite_accept_terms">Hyväksyn työtilan ehdot ja tietosuojakäytännön</string>
+    <string name="buzz_invite_confirm_age">Vahvistan täyttäväni työtilan ikävaatimuksen</string>
+    <string name="buzz_invite_joined">Liityit työtilaan.</string>
+    <string name="buzz_invite_used_up">Tämä kutsu on käytetty loppuun. Pyydä uusi.</string>
+    <string name="buzz_invite_join_failed">Liittyminen epäonnistui: %1$s</string>
+    <string name="relay_group_host_unknown_title">Ryhmän rele tuntematon</string>
+    <string name="relay_group_host_unknown_description">Ei lähetetty: tämä muistiinpano kuuluu ryhmään, jonka releetä tämä laite ei vielä tunne. Avaa ryhmä ja yritä sitten uudelleen.</string>
 </resources>

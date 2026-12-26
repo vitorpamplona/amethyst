@@ -187,9 +187,9 @@ object NoteActionCommands {
                 RepostAction.repost(target, NotePostFlags.powSigner(ctx.signer, pow, RepostEvent.KIND, kinds))
                     ?: throw IllegalArgumentException("event ${target.idHex} can't be reposted (a private note, or reposted in the last 5 minutes)")
             },
+            // A repost of a NIP-29 group's message stays in the group: [RepostAction] copies its `h`
+            // tag and the planner routes it to the group's host alone, as the app does.
             route = { planner, target, signed, _ -> planner.computeMyReactionToNote(target, signed) },
-            // A repost embeds the whole event: of group content, that is the group's message in public.
-            scopesToGroup = false,
         )
     }
 
@@ -225,7 +225,7 @@ object NoteActionCommands {
         refInput: String,
         build: suspend (Context, OneShotNoteCache, target: Note, hint: EventHintBundle<Event>, seenOn: Set<NormalizedRelayUrl>) -> Event,
         route: (BroadcastRelayPlanner, target: Note, signed: Event, mine: Note) -> Set<NormalizedRelayUrl>,
-        /** Whether the event built stays in the target's NIP-29 group (it copies the `h` tag). A repost or quote does not. */
+        /** Whether the event built stays in the target's NIP-29 group (it copies the `h` tag). A quote does not. */
         scopesToGroup: Boolean = true,
         /** Runs before [build]; a non-null exit code ends the verb there (it already reported). */
         preflight: (suspend (Context, OneShotNoteCache, Note, EventHintBundle<Event>, Set<NormalizedRelayUrl>) -> Int?)? = null,

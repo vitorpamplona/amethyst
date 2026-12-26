@@ -424,7 +424,7 @@ class RelayGroupChannel(
     fun canPin(pubkey: HexKey): Boolean =
         if (BuzzRelayDialect.isBuzz(groupId.relayUrl)) {
             // A writer may post chat messages but not pin (NIP-PM: guests and writers cannot).
-            !isArchived() && canPost(pubkey) && !isBuzzWriter(pubkey)
+            canPost(pubkey) && !isBuzzWriter(pubkey)
         } else {
             membershipOf(pubkey).canModerate()
         }
@@ -435,6 +435,79 @@ class RelayGroupChannel(
         groupRoles = event.roles()
         groupRolesUpdatedAt = event.createdAt
         updateChannelInfo()
+    }
+
+    private val _liveGeneration = MutableStateFlow(0L)
+
+    /**
+     * Bumps each time the open channel's live subscription has to be asked again, under a new
+     * subscription id. A Buzz relay ends a member's live channel subscriptions when they leave or are
+     * removed (`CLOSED restricted: channel access revoked`, buzz `evict_conn_channel_subscriptions`),
+     * and a closed subscription stays closed: the pool resends a REQ only when its filters change. So
+     * after a leave, nothing streamed the 39001/39002 that drop the viewer, and after a re-add nothing
+     * streamed the ones that bring them back, until the channel was reopened.
+     */
+    val liveGeneration: StateFlow<Long> = _liveGeneration
+
+    /** Guards the re-subscription state below, so two relay callbacks can't both bump the generation. */
+    private val liveLock = KmpLock()
+
+    private var lastRevocationResubscribe: Long = Long.MIN_VALUE / 2
+
+    /**
+     * Whether a revocation may still ask again. One retry per revocation: spent by the retry, and given
+     * back only by an answered subscription ([onLiveSubscriptionAnswered]) or a membership notice, so a
+     * relay that keeps ending the channel with "access revoked" is asked once, not every 30 seconds.
+     */
+    @Volatile
+    private var revocationRetryArmed = true
+
+    private var newestMembershipNotice: Long = 0
+
+    /** When the current live subscription was asked for: a notice older than that is already in it. */
+    private var liveSince: Long = 0
+
+    /**
+     * The relay ended this channel's live subscription because the viewer lost access to it. Asks
+     * again: an open channel still answers a non-member, and a private one refuses with another reason.
+     * Once per revocation (until the relay answers again or a membership notice arrives), and at most
+     * once per [RESUBSCRIBE_AFTER_REVOCATION_SECS], so a relay that keeps ending it can't loop.
+     */
+    fun onLiveSubscriptionRevoked(now: Long) {
+        liveLock.withLock {
+            if (!revocationRetryArmed) return
+            if (now - lastRevocationResubscribe < RESUBSCRIBE_AFTER_REVOCATION_SECS) return
+            revocationRetryArmed = false
+            lastRevocationResubscribe = now
+            _liveGeneration.value += 1
+        }
+    }
+
+    /** The live subscription answered (an EOSE or a live event): a later revocation may ask again. */
+    fun onLiveSubscriptionAnswered() {
+        if (revocationRetryArmed) return
+        liveLock.withLock { revocationRetryArmed = true }
+    }
+
+    /** The open channel asked for its live subscription at [now]. */
+    fun onLiveSubscriptionOpened(now: Long) {
+        liveLock.withLock { if (now > liveSince) liveSince = now }
+    }
+
+    /**
+     * A Buzz membership notice (kind 44100 added / 44101 removed) for this channel, addressed to the
+     * viewer: the relay says to re-read the roster, and a re-added member has to subscribe again.
+     * A notice older than the live subscription (history read at startup) is already reflected in
+     * what that subscription streams, so it asks nothing again.
+     */
+    fun onMembershipNotice(createdAt: Long) {
+        liveLock.withLock {
+            if (createdAt <= newestMembershipNotice) return
+            newestMembershipNotice = createdAt
+            if (createdAt < liveSince) return
+            revocationRetryArmed = true
+            _liveGeneration.value += 1
+        }
     }
 
     /** Whether [ref] — an event id hex or a `kind:pubkey:d` address value — is pinned. */
@@ -553,9 +626,12 @@ class RelayGroupChannel(
      * - on a Buzz announce channel a non-member may not, community member or not: joining would only
      *   make them a guest;
      * - on a Buzz admin-only-adds channel a non-member may not (they could not join it);
-     * - in a Buzz group nobody may: a group takes no posts.
+     * - in a Buzz group nobody may: a group takes no posts;
+     * - in an archived channel nobody may, owners included: the relay refuses every write there
+     *   (`invalid: channel is archived`) until it is restored.
      */
     fun canPost(pubkey: HexKey): Boolean {
+        if (isArchived()) return false
         if (BuzzRelayDialect.isBuzz(groupId.relayUrl)) {
             if (isBuzzGroup()) return false
             if (isBuzzGuest(pubkey)) return false
@@ -586,6 +662,15 @@ class RelayGroupChannel(
         }
 
     companion object {
+        /** The least time between two re-subscriptions after the relay ended the live one. */
+        const val RESUBSCRIBE_AFTER_REVOCATION_SECS = 30L
+
+        /**
+         * Whether a CLOSED [message] ends a channel subscription because the viewer lost access to the
+         * channel: Buzz's `restricted: channel access revoked` (a leave, a removal, an archive).
+         */
+        fun isAccessRevocation(message: String): Boolean = message.contains("channel access revoked", ignoreCase = true)
+
         fun placeholderIdHex(groupId: GroupId): HexKey = "relaygroup-empty-${groupId.toKey()}"
     }
 }

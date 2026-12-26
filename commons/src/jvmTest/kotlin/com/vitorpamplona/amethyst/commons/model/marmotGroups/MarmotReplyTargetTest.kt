@@ -74,6 +74,21 @@ class MarmotReplyTargetTest {
     }
 
     @Test
+    fun aWhiteNoiseReplyNamingTheParentInBothEAndQRepliesOnce() {
+        // White Noise's reply shape from the interop walk: `["e",id]` and `["q",id]`, no marker,
+        // no pubkey. The quote must name the parent exactly once.
+        val cache = EventCache()
+        val parent = chat(alice, 1_000, "parent")
+        AccountMarmotActions.indexMarmotInnerEvent(cache, parent)
+
+        val reply = chat(bob, 1_001, "reply", arrayOf(arrayOf("e", parent.id), arrayOf("q", parent.id)))
+        val note = AccountMarmotActions.indexMarmotInnerEvent(cache, reply).note
+
+        assertEquals(listOf(parent.id), note.replyTo?.map { it.idHex })
+        assertEquals(1, cache.getOrCreateNote(parent.id).replies.size)
+    }
+
+    @Test
     fun aReplayLeavesTheLinkAsItWas() {
         val cache = EventCache()
         val referenced = chat(alice, 1_000, "referenced")

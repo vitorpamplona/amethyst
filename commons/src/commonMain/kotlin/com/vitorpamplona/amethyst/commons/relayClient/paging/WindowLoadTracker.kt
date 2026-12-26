@@ -214,7 +214,10 @@ class WindowLoadTracker(
  * that relay. [forward] carries the EOSE / live-event signal so the owning EOSE manager can record the
  * relay's timestamp (its usual `newEose`).
  */
-fun WindowLoadTracker.trackingListener(forward: (NormalizedRelayUrl, List<Filter>?) -> Unit): SubscriptionListener =
+fun WindowLoadTracker.trackingListener(
+    onClosed: (relay: NormalizedRelayUrl, message: String) -> Unit = { _, _ -> },
+    forward: (NormalizedRelayUrl, List<Filter>?) -> Unit,
+): SubscriptionListener =
     object : SubscriptionListener {
         override fun onEose(
             relay: NormalizedRelayUrl,
@@ -242,6 +245,7 @@ fun WindowLoadTracker.trackingListener(forward: (NormalizedRelayUrl, List<Filter
             forFilters: List<Filter>?,
         ) {
             onRelaySettled(relay)
+            onClosed(relay, message)
         }
 
         override fun onCannotConnect(

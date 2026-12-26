@@ -60,6 +60,8 @@ data class PersonCandidate(
 @Immutable
 data class GroupCandidate(
     val id: String,
+    /** The (normalized) relay URL the room lives on: with [id], what tells two rooms apart. */
+    val relayUrl: String,
     val name: String,
     val subtitle: String? = null,
     /**
@@ -68,7 +70,13 @@ data class GroupCandidate(
      * pretending the pick is precise.
      */
     val ambiguous: Boolean = false,
-)
+) {
+    /**
+     * The picker's lazy key. Never the bare [id]: the same id on two relays (or one relay reached
+     * by two URLs) is two rows here, and a duplicate key crashes the list while it measures.
+     */
+    val lazyKey: String get() = "$id@$relayUrl"
+}
 
 /** The people picker that opens under a half-written `from:`/`to:` token. */
 @Composable
@@ -109,7 +117,7 @@ fun SearchGroupPicker(
 ) {
     if (candidates.isEmpty()) return
     LazyColumn(modifier.heightIn(max = 280.dp)) {
-        itemsIndexed(candidates, key = { _, candidate -> candidate.id }) { index, candidate ->
+        itemsIndexed(candidates, key = { _, candidate -> candidate.lazyKey }) { index, candidate ->
             PickerRow(
                 highlighted = index == highlighted,
                 onClick = { onPick(candidate) },

@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzRelayDialect
 import com.vitorpamplona.amethyst.commons.model.newRelayGroupId
+import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.listedHostFor
 import com.vitorpamplona.amethyst.commons.model.relayGroupCreateTemplates
 import com.vitorpamplona.amethyst.commons.model.relayGroupDeleteTemplate
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
@@ -467,7 +468,11 @@ private suspend fun updateGroupList(
             .maxByOrNull { it.createdAt }
     val current = listOfNotNull(stored, drained).maxByOrNull { it.createdAt }
 
-    val tag = GroupTag(groupId, relay.url, null)
+    // The host other devices reach, as the app's follow writes it: a group joined through a
+    // device-local address (loopback, a private IP) keeps the reachable host the list already names.
+    val listed = current?.let { it.publicGroups() + it.privateGroups(ctx.signer).orEmpty() }.orEmpty().toSet()
+    val host = if (add) listedHostFor(GroupId(groupId, relay), listed, emptyList()) else relay
+    val tag = GroupTag(groupId, host.url, null)
     // Public tags, matching the app and the reference NIP-29 clients (membership is
     // already public via the relay's kind-39002 list); reads still merge legacy
     // private items.

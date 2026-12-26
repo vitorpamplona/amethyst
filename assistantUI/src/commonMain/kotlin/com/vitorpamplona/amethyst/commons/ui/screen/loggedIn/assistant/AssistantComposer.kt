@@ -125,16 +125,12 @@ class AssistantComposerState(
 
     fun onMessageChanged() {
         if (!message.selection.collapsed) return
-        val word = message.currentWord()
-        if (word.startsWith("@")) {
-            userSuggestions.processCurrentWord(word)
-        } else {
-            userSuggestions.reset()
-        }
+        // A query may span words ("@Lab Owner") while a suggested name still holds them.
+        userSuggestions.processMentionIn(message)
     }
 
     fun autocompleteWithUser(user: User) {
-        userSuggestions.replaceCurrentWord(message, message.currentWord(), user, forceNostrUri = true)
+        userSuggestions.replaceCurrentWord(message, userSuggestions.mentionQueryIn(message) ?: message.currentWord(), user, forceNostrUri = true)
         userSuggestions.reset()
     }
 

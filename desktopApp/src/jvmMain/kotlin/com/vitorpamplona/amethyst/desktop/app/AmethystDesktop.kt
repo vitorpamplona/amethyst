@@ -55,6 +55,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import com.vitorpamplona.amethyst.commons.account.startup.StartupAccountOptions
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeService
 import com.vitorpamplona.amethyst.commons.claudecode.GitAgents
 import com.vitorpamplona.amethyst.commons.devices.desktop.OffscreenProtocol
@@ -266,26 +267,16 @@ fun main(args: Array<String>) {
             ?: "dev"
 
     installDesktopCrashReporter(filesDir, version)
-    val startupKey = startupSetting("AMETHYST_LOGIN", "amethyst.login")
-    val startupSignUpName = startupSetting("AMETHYST_SIGNUP", "amethyst.signup")
-    if (startupKey != null && startupSignUpName != null) {
-        Log.w("AmethystDesktop", "Both AMETHYST_LOGIN and AMETHYST_SIGNUP are set: logging in, not signing up")
-    }
-    val startupLocalRelays =
-        startupSetting("AMETHYST_LOCAL_RELAYS", "amethyst.localRelays")
-            ?.split(',')
-            ?.map { it.trim() }
-            ?.filter { it.isNotEmpty() }
-            .orEmpty()
-    // The relays a startup sign-up gives the new account instead of the defaults: what
-    // `run-headless.sh --signup --local-only` sets, so the test account never names a public relay.
-    val startupSignUpRelays =
-        startupSetting("AMETHYST_SIGNUP_RELAYS", "amethyst.signupRelays")
-            ?.split(',')
-            ?.map { it.trim() }
-            ?.filter { it.isNotEmpty() }
-            .orEmpty()
-    val modules = DesktopAppModules(filesDir, version, isDebug, startupKey, startupSignUpName, startupLocalRelays, startupSignUpRelays)
+    // A test run's account and relays (AMETHYST_LOGIN, AMETHYST_LOGIN_FILE, AMETHYST_SIGNUP,
+    // AMETHYST_LOCAL_RELAYS, AMETHYST_REACHABLE_RELAYS, AMETHYST_SIGNUP_RELAYS, AMETHYST_LOCAL_ONLY):
+    // what run-headless.sh sets.
+    val startupOptions =
+        StartupAccountOptions.read(
+            setting = ::startupSetting,
+            readFile = { path -> runCatching { File(path).readText() }.getOrNull() },
+        )
+    if (!startupOptions.isEmpty) Log.i("AmethystDesktop") { "Starting with $startupOptions" }
+    val modules = DesktopAppModules(filesDir, version, isDebug, startupOptions)
 
     // Images go through the role builder, so each URL follows the user's Tor choice for images.
     // `blossom:` images resolve to the server that holds the blob, and gated Blossom hosts get a

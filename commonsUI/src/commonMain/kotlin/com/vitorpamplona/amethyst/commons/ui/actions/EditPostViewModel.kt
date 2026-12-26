@@ -196,20 +196,15 @@ open class EditPostViewModel : ViewModel() {
         urlPreview = findUrlInMessage()
 
         if (message.selection.collapsed) {
-            val lastWord = message.currentWord()
-            if (lastWord.startsWith("@")) {
-                userSuggestionsMainMessage = UserSuggestionAnchor.MAIN_MESSAGE
-                userSuggestions?.processCurrentWord(lastWord)
-            } else {
-                userSuggestionsMainMessage = null
-                userSuggestions?.reset()
-            }
+            // A query may span words ("@Lab Owner") while a suggested name still holds them.
+            userSuggestionsMainMessage =
+                if (userSuggestions?.processMentionIn(message) == true) UserSuggestionAnchor.MAIN_MESSAGE else null
         }
     }
 
     open fun autocompleteWithUser(item: User) {
         userSuggestions?.let { userSuggestions ->
-            val lastWord = message.currentWord()
+            val lastWord = userSuggestions.mentionQueryIn(message) ?: message.currentWord()
             userSuggestions.replaceCurrentWord(message, lastWord, item)
 
             userSuggestionsMainMessage = null

@@ -520,6 +520,26 @@ class RelayGroupChannelTest {
         }
 
     @Test
+    fun buzzArchivedChannelTakesNoPosts() =
+        onBuzz {
+            // The Buzz relay refuses every write in an archived channel ("invalid: channel is archived"),
+            // so the composer must not offer one, member or not.
+            val c = channel()
+            c.updateGroupInfo(metadata(100, flags = listOf("public"), extra = listOf(arrayOf("join_role", "member"), arrayOf("archived", "true"))))
+            c.updateAdmins(admins(100, alice to listOf("owner")))
+            c.updateMembers(buzzMembers(100, alice to "owner", bob to "member"))
+
+            assertTrue(c.isArchived())
+            assertFalse(c.canPost(alice), "not even an owner posts into an archived channel")
+            assertFalse(c.canPost(bob))
+            assertFalse(c.canPost(carol))
+
+            // Unarchiving reopens it.
+            c.updateGroupInfo(metadata(200, flags = listOf("public"), extra = listOf(arrayOf("join_role", "member"))))
+            assertTrue(c.canPost(bob))
+        }
+
+    @Test
     fun buzzAdminAddsLeavesAddsAndJoinsToOwnersAndAdmins() =
         onBuzz {
             // buzz d87e13874: `["admin_adds"]` on the 39000, with restricted + closed.
