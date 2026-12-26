@@ -45,20 +45,24 @@ object SoftwareAppTexts {
             .orEmpty()
     }
 
-    /** The app's website: its `url` tag, else its first web `r` tag. */
+    /** The app's website: its `url` tag, else its first web `r` tag that is not its repository. */
     fun website(app: SoftwareApplicationEvent): String? = app.url() ?: webReferences(app).firstOrNull()
 
-    /** The web links in `r` tags other than [website], in tag order, without repeats. */
+    /** The web links in `r` tags other than [website] and the repository, in tag order, without repeats. */
     fun otherLinks(app: SoftwareApplicationEvent): List<String> {
-        val website = website(app)
-        return webReferences(app).filter { it != website && it != app.repository() }
+        val links = webReferences(app)
+        val url = app.url() ?: return links.drop(1)
+        return links.filter { it != url }
     }
 
-    private fun webReferences(app: SoftwareApplicationEvent): List<String> =
-        app.tags
+    // One pass over the tags: web `r` links, deduplicated, minus the repository (shown on its own row).
+    private fun webReferences(app: SoftwareApplicationEvent): List<String> {
+        val repository = app.repository()
+        return app.tags
             .mapNotNull(ReferenceTag::parse)
-            .filter { it.startsWith("https://") || it.startsWith("http://") }
+            .filter { (it.startsWith("https://") || it.startsWith("http://")) && it != repository }
             .distinct()
+    }
 
     // A JSON object, not markdown that happens to open with a brace: both ends and a `"key":` pair.
     internal fun looksLikeJson(text: String): Boolean = text.startsWith('{') && text.endsWith('}') && text.contains("\":")

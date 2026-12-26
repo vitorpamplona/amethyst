@@ -87,6 +87,14 @@ class SoftwareAppTextsTest {
     }
 
     @Test
+    fun doesNotPickTheRepositoryAsTheWebsite() {
+        val repo = "https://github.com/owner/app"
+        val a = app("", arrayOf("repository", repo), arrayOf("r", repo), arrayOf("r", "https://app.example.com"))
+        assertEquals("https://app.example.com", SoftwareAppTexts.website(a))
+        assertTrue(SoftwareAppTexts.otherLinks(a).isEmpty())
+    }
+
+    @Test
     fun ignoresNonWebReferences() {
         val a = app("", arrayOf("r", "wss://relay.example.com"))
         assertNull(SoftwareAppTexts.website(a))
