@@ -61,6 +61,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import okhttp3.OkHttpClient
 import java.util.Collections
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -82,8 +83,12 @@ class ImportedMarmotHistoryNotificationsTest {
     /** Every system notification the Marmot path asked for. */
     private val notified = ArrayList<String>()
 
-    /** Every chat whose shown notifications the Marmot path asked to take down. */
-    private val cleared: MutableList<String> = Collections.synchronizedList(ArrayList())
+    /**
+     * Every chat whose shown notifications the Marmot path asked to take down. Written by the
+     * take-down callback while the test iterates it (count, in): a synchronizedList locks only
+     * single calls, so its iteration could throw.
+     */
+    private val cleared: MutableList<String> = CopyOnWriteArrayList()
 
     /** The system shade: what each chat still shows. */
     private val shade: MutableMap<String, MutableSet<String>> = Collections.synchronizedMap(HashMap())
