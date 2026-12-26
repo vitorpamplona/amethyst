@@ -1288,7 +1288,7 @@
     <string name="show_nprofile_as_a_qr_code">nprofile'ı QR kod olarak göster</string>
     <string name="dm_relays_not_found">Özel Gelen Kutusu relay'lerinizi ayarlayın</string>
     <string name="dm_relays_not_found_description">Bu ayar, herkese size mesaj gönderirken hangi relay'leri kullanacaklarını bildirir. Bu ayar olmadan bazı mesajları kaçırabilirsiniz.</string>
-    <string name="dm_relays_not_found_examples2">İyi seçenekler:\n - auth.nostr1.com (ücretsiz)\n - inbox.nostr.wine (ücretli)</string>
+    <string name="dm_relays_not_found_examples2">İyi seçenekler:\n - inbox.nostr.wine (ücretli)</string>
     <string name="dm_relays_not_found_editing">Özel gelen kutunuz olarak kullanmak için 1–3 relay ekleyin. DM Gelen Kutusu relay'leri herkesten mesaj kabul etmeli, ancak yalnızca sizin indirmenize izin vermelidir.</string>
     <string name="dm_relays_not_found_create_now">Şimdi ayarla</string>
     <string name="recipient_missing_dm_relays">DM gelen kutusu relay'leri bulunamadı. Relay listelerini yapılandırana kadar mesajlar teslim edilemez.</string>
@@ -2630,7 +2630,7 @@
     <string name="privacy_policy">Gizlilik Politikası</string>
     <string name="private_conversation_notification">&lt;Özel mesaj şifresi çözülemiyor&gt;\n\n%1$s ve %2$s arasındaki özel/şifreli bir konuşmada adınız geçti.</string>
     <string name="private_inbox_section">DM Gelen Kutusu Relay'leri</string>
-    <string name="private_inbox_section_explainer">Özel gelen kutunuz olarak kullanmak için 1–3 relay ekleyin. Diğerleri size DM göndermek için bu relay'leri kullanacaktır. DM Gelen Kutusu relay'leri herkesten mesaj kabul etmeli, ancak yalnızca sizin indirmenize izin vermelidir. İyi seçenekler:\n - inbox.nostr.wine (ücretli)\n - auth.nostr1.com (ücretsiz)\n - you.nostr1.com (kişisel relay'ler - ücretli)</string>
+    <string name="private_inbox_section_explainer">Özel gelen kutunuz olarak kullanmak için 1–3 relay ekleyin. Diğerleri size DM göndermek için bu relay'leri kullanacaktır. DM Gelen Kutusu relay'leri herkesten mesaj kabul etmeli, ancak yalnızca sizin indirmenize izin vermelidir. İyi seçenekler:\n - inbox.nostr.wine (ücretli)\n - you.nostr1.com (kişisel relay'ler - ücretli)</string>
     <string name="private_inbox_section_explainer_profile">Kullanıcı DM'leri bu relay'lerde alıyor</string>
     <string name="private_message">Özel Mesaj</string>
     <string name="private_note">Özel yap: notu yalnızca bildirilen kullanıcılara hediye sarmalıyla gönder</string>

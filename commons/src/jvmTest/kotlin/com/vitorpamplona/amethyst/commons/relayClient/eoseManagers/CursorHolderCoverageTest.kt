@@ -72,6 +72,7 @@ class CursorHolderCoverageTest {
                 "ConcordChannelHistorySubAssembler" to PAGER,
                 "RelayGroupOpenChatHistorySubAssembler" to PAGER,
                 "RelayGroupOpenThreadsHistorySubAssembler" to PAGER,
+                "AccountEphemeralWrapsEoseManager" to FIXED_FLOOR,
                 "AccountGiftWrapsEoseManager" to FIXED_FLOOR,
                 "ChatroomListNip04SubAssembler" to FIXED_FLOOR,
                 "ChatroomNip04SubAssembler" to FIXED_FLOOR,

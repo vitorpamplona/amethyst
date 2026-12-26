@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.BottomAppBarDefaults.windowInsets
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -37,6 +38,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -127,7 +129,17 @@ fun AppBottomBar(
             .collectAsStateWithLifecycle()
         val native = LocalNativeBottomBar.current?.takeIf { useNative }
         if (native != null) {
-            RenderNativeBottomMenu(native, items, favorites, selectedRoute, accountViewModel, onClick)
+            // The platform draws its bar above every Compose layer, the modal drawer included, so
+            // it steps aside while the drawer is open or moving.
+            val drawerShown by remember(nav.drawerState) {
+                derivedStateOf {
+                    val state = nav.drawerState
+                    !state.isClosed || state.targetValue != DrawerValue.Closed || state.isAnimationRunning
+                }
+            }
+            if (!drawerShown) {
+                RenderNativeBottomMenu(native, items, favorites, selectedRoute, accountViewModel, onClick)
+            }
         } else {
             RenderBottomMenu(items, favorites, selectedRoute, accountViewModel, onClick)
         }

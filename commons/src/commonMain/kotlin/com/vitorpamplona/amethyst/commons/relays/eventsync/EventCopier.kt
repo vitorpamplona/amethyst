@@ -322,7 +322,11 @@ class EventCopier(
         /** NIP-04 direct messages. */
         const val LEGACY_DM_KIND = 4
 
-        val DM_KINDS = listOf(LEGACY_DM_KIND, GiftWrapEvent.KIND, EphemeralGiftWrapEvent.KIND)
+        /**
+         * What a copy of DMs reads. Not kind 21059: it is ephemeral, so relays are not meant to store it, and next to it
+         * some relays leave the gift wraps out without asking for a login (see `filterGiftWrapsToPubkey`).
+         */
+        val DM_KINDS = listOf(LEGACY_DM_KIND, GiftWrapEvent.KIND)
 
         /** How often it looks for events that were put off and can be sent again. */
         private const val RESEND_TICK_MS = 250L

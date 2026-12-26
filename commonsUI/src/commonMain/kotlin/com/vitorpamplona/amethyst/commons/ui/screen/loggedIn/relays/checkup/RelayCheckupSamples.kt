@@ -220,7 +220,7 @@ object RelayCheckupSamples {
                     common = listOf(connects(140), info("nostr.wine", paid = true, paymentsUrl = "https://nostr.wine/join"), ownWrite(300)),
                 ),
                 relay(
-                    "auth.nostr1.com",
+                    "auth.example.com",
                     320,
                     role(
                         RelayRole.DM_INBOX,
@@ -242,7 +242,7 @@ object RelayCheckupSamples {
                         RelayCheck.Deletion(deleted = true, status = CheckStatus.GOOD),
                         RelayCheck.OthersVisible(authors = 0, events = 0, status = CheckStatus.GOOD),
                     ),
-                    common = listOf(connects(320), info("auth.nostr1.com", auth = true), ownWrite(510)),
+                    common = listOf(connects(320), info("auth.example.com", auth = true), ownWrite(510)),
                 ),
                 relay(
                     "inbox.nostr.wine",
@@ -452,7 +452,7 @@ object RelayCheckupSamples {
                     role(RelayRole.INDEXER, RelayVerdict.GOOD, allCurrent()),
                 ),
                 relay(
-                    "auth.nostr1.com",
+                    "auth.example.com",
                     320,
                     role(RelayRole.DM_INBOX, RelayVerdict.GOOD, holds(DMS, DMS), strangerOk, anonymousRefused),
                     role(RelayRole.PRIVATE_HOME, RelayVerdict.GOOD, holds(37, 37), anonymousRefused),
@@ -506,7 +506,7 @@ object RelayCheckupSamples {
                     phase = RelayCheckPhase.COMPARING_EVENTS,
                     progress = Progress(1, 2),
                 ),
-                relay("auth.nostr1.com", 320, role(RelayRole.DM_INBOX, RelayVerdict.NOT_TESTED), role(RelayRole.PRIVATE_HOME, RelayVerdict.NOT_TESTED), phase = RelayCheckPhase.WRITING),
+                relay("auth.example.com", 320, role(RelayRole.DM_INBOX, RelayVerdict.NOT_TESTED), role(RelayRole.PRIVATE_HOME, RelayVerdict.NOT_TESTED), phase = RelayCheckPhase.WRITING),
                 relay("relay.example.net", 210, role(RelayRole.DM_INBOX, RelayVerdict.NOT_TESTED), phase = RelayCheckPhase.READING_ANONYMOUSLY),
                 relay("inbox.nostr.wine", null, role(RelayRole.DM_INBOX, RelayVerdict.NOT_TESTED), common = emptyList(), phase = RelayCheckPhase.WAITING),
                 relay("private.example.com", null, role(RelayRole.PRIVATE_HOME, RelayVerdict.NOT_TESTED), common = emptyList(), phase = RelayCheckPhase.WAITING),

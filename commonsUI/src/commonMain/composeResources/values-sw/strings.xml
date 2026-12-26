@@ -1276,7 +1276,7 @@
     <string name="show_nprofile_as_a_qr_code">Onyesha nprofile kama msimbo wa QR</string>
     <string name="dm_relays_not_found">Weka relay zako za Sanduku la Kibinafsi</string>
     <string name="dm_relays_not_found_description">Mipangilio hii inawaruhusu watu wote kujua relay zipi za kutumia wakati wa kutuma ujumbe kwako. Bila hizo unaweza kukosa baadhi ya ujumbe.</string>
-    <string name="dm_relays_not_found_examples2">Chaguo nzuri ni:\n - auth.nostr1.com (bure)\n - inbox.nostr.wine (kulipwa)</string>
+    <string name="dm_relays_not_found_examples2">Chaguo nzuri ni:\n - inbox.nostr.wine (kulipwa)</string>
     <string name="dm_relays_not_found_editing">Ingiza kati ya relay 1–3 kutumikia kama sanduku lako la kibinafsi. Relay za Sanduku la DM zinapaswa kukubali ujumbe wowote kutoka kwa mtu yeyote, lakini kukuruhusu wewe tu kupakua.</string>
     <string name="dm_relays_not_found_create_now">Weka sasa</string>
     <string name="recipient_missing_dm_relays">Relay za sanduku la DM hazikupatikana. Ujumbe hauwezi kuwasilishwa hadi waweke orodha yao ya relay.</string>
@@ -2636,7 +2636,7 @@
     <string name="privacy_policy">Sera ya Faragha</string>
     <string name="private_conversation_notification">&lt;Haiwezi kuifanyia utawala ujumbe binafsi uliofichwa&gt;\n\nUlinukuliwa katika mazungumzo ya faragha/yaliyofichwa kati ya %1$s na %2$s.</string>
     <string name="private_inbox_section">Relay za Sanduku la DM</string>
-    <string name="private_inbox_section_explainer">Ingiza kati ya relay 1–3 kutumikia kama sanduku lako la kibinafsi. Wengine watatumia relay hizi kutumia DM kwako. Relay za Sanduku la DM zinapaswa kukubali ujumbe wowote kutoka kwa mtu yeyote, lakini kukuruhusu wewe tu kupakua. Chaguo nzuri ni:\n - inbox.nostr.wine (kulipwa)\n - auth.nostr1.com (bure)\n - you.nostr1.com (relay za kibinafsi - kulipwa)</string>
+    <string name="private_inbox_section_explainer">Ingiza kati ya relay 1–3 kutumikia kama sanduku lako la kibinafsi. Wengine watatumia relay hizi kutumia DM kwako. Relay za Sanduku la DM zinapaswa kukubali ujumbe wowote kutoka kwa mtu yeyote, lakini kukuruhusu wewe tu kupakua. Chaguo nzuri ni:\n - inbox.nostr.wine (kulipwa)\n - you.nostr1.com (relay za kibinafsi - kulipwa)</string>
     <string name="private_inbox_section_explainer_profile">Mtumiaji anapokea DM kwenye relay hizi</string>
     <string name="private_message">Ujumbe wa Siri</string>
     <string name="private_note">Fanya faragha: funga kumbuka kwa watumiaji waliotarajiwa tu</string>

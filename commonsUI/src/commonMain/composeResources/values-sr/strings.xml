@@ -1288,7 +1288,7 @@
     <string name="show_nprofile_as_a_qr_code">Prikaži nprofile kao QR kod</string>
     <string name="dm_relays_not_found">Podesite vaše privatne inbox relay-e</string>
     <string name="dm_relays_not_found_description">Ovo podešavanje daje svima do znanja koje relay-e da koriste kada vam šalju poruke. Bez njih možete propustiti neke poruke.</string>
-    <string name="dm_relays_not_found_examples2">Dobre opcije su:\n - auth.nostr1.com (besplatno)\n - inbox.nostr.wine (plaćeno)</string>
+    <string name="dm_relays_not_found_examples2">Dobre opcije su:\n - inbox.nostr.wine (plaćeno)</string>
     <string name="dm_relays_not_found_editing">Unesite između 1–3 relay-a koji će služiti kao vaš privatni inbox. DM Inbox relay-i trebalo bi da prihvataju poruke od svakoga, ali da dozvoljavaju samo vama da ih preuzimate.</string>
     <string name="dm_relays_not_found_create_now">Podesi sada</string>
     <string name="recipient_missing_dm_relays">DM inbox relay-i nisu pronađeni. Poruke ne mogu biti isporučene dok primalac ne podesi svoju listu relay-a.</string>
@@ -2680,7 +2680,7 @@
     <string name="privacy_policy">Politika privatnosti</string>
     <string name="private_conversation_notification">&lt;Nije moguće dešifrovati privatnu poruku&gt;\n\nPomenuti ste u privatnom/šifrovanom razgovoru između %1$s i %2$s.</string>
     <string name="private_inbox_section">DM Inbox Relay-i</string>
-    <string name="private_inbox_section_explainer">Unesite između 1–3 relay-a koji će služiti kao vaš privatni inbox. Drugi će koristiti ove relay-e da vam šalju DM-ove. DM Inbox relay-i trebalo bi da prihvataju poruke od svakoga, ali da dozvoljavaju samo vama da ih preuzimate. Dobre opcije su:\n - inbox.nostr.wine (plaćeno)\n - auth.nostr1.com (besplatno)\n - you.nostr1.com (lični relay-i - plaćeno)</string>
+    <string name="private_inbox_section_explainer">Unesite između 1–3 relay-a koji će služiti kao vaš privatni inbox. Drugi će koristiti ove relay-e da vam šalju DM-ove. DM Inbox relay-i trebalo bi da prihvataju poruke od svakoga, ali da dozvoljavaju samo vama da ih preuzimate. Dobre opcije su:\n - inbox.nostr.wine (plaćeno)\n - you.nostr1.com (lični relay-i - plaćeno)</string>
     <string name="private_inbox_section_explainer_profile">Korisnik prima DM-ove na ovim relay-ima</string>
     <string name="private_message">Privatna poruka</string>
     <string name="private_note">Privatno: gift-wrap beleška samo za obaveštene korisnike</string>

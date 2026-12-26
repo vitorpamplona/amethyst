@@ -1269,7 +1269,7 @@
     <string name="show_nprofile_as_a_qr_code">Εμφάνιση nprofile ως κωδικό QR</string>
     <string name="dm_relays_not_found">Ρυθμίστε τα ιδιωτικά σας relay εισερχόμενων</string>
     <string name="dm_relays_not_found_description">Αυτή η ρύθμιση ενημερώνει όλους για τα relay που πρέπει να χρησιμοποιήσουν όταν σας στέλνουν μηνύματα. Χωρίς αυτά, ενδέχεται να χάσετε ορισμένα μηνύματα.</string>
-    <string name="dm_relays_not_found_examples2">Καλές επιλογές είναι:\n - auth.nostr1.com (δωρεάν)\n - inbox.nostr.wine (επί πληρωμή)</string>
+    <string name="dm_relays_not_found_examples2">Καλές επιλογές είναι:\n - inbox.nostr.wine (επί πληρωμή)</string>
     <string name="dm_relays_not_found_editing">Εισάγετε από 1 έως 3 relay ως ιδιωτικό σας εισερχόμενο. Τα relay εισερχόμενων DM θα πρέπει να δέχονται οποιοδήποτε μήνυμα από οποιονδήποτε, αλλά να επιτρέπουν μόνο σε εσάς να τα κατεβάζετε.</string>
     <string name="dm_relays_not_found_create_now">Ρύθμιση τώρα</string>
     <string name="recipient_missing_dm_relays">Δεν βρέθηκαν relay εισερχόμενων DM. Τα μηνύματα δεν μπορούν να παραδοθούν μέχρι να ρυθμίσουν τη λίστα relay τους.</string>
@@ -2599,7 +2599,7 @@
     <string name="privacy_policy">Πολιτική απορρήτου</string>
     <string name="private_conversation_notification">&lt;Unable to decrypt private message&gt;\n\nΕιδοποίηση ιδιωτικής συνομιλίας μεταξύ %1$s και %2$s.</string>
     <string name="private_inbox_section">Relay Εισερχόμενων DM</string>
-    <string name="private_inbox_section_explainer">Εισάγετε από 1 έως 3 relay ως ιδιωτικό σας εισερχόμενο. Άλλοι θα χρησιμοποιούν αυτά τα relay για να σας στέλνουν DM. Τα relay εισερχόμενων DM θα πρέπει να δέχονται οποιοδήποτε μήνυμα από οποιονδήποτε, αλλά να επιτρέπουν μόνο σε εσάς να τα κατεβάζετε. Καλές επιλογές είναι:\n - inbox.nostr.wine (επί πληρωμή)\n - auth.nostr1.com (δωρεάν)\n - you.nostr1.com (προσωπικά relay - επί πληρωμή)</string>
+    <string name="private_inbox_section_explainer">Εισάγετε από 1 έως 3 relay ως ιδιωτικό σας εισερχόμενο. Άλλοι θα χρησιμοποιούν αυτά τα relay για να σας στέλνουν DM. Τα relay εισερχόμενων DM θα πρέπει να δέχονται οποιοδήποτε μήνυμα από οποιονδήποτε, αλλά να επιτρέπουν μόνο σε εσάς να τα κατεβάζετε. Καλές επιλογές είναι:\n - inbox.nostr.wine (επί πληρωμή)\n - you.nostr1.com (προσωπικά relay - επί πληρωμή)</string>
     <string name="private_inbox_section_explainer_profile">Ο χρήστης λαμβάνει DM σε αυτά τα relay</string>
     <string name="private_message">Ιδιωτικό Μήνυμα</string>
     <string name="private_note">Να γίνει ιδιωτικό: αποστολή της σημείωσης με gift-wrap μόνο στους ειδοποιούμενους χρήστες</string>

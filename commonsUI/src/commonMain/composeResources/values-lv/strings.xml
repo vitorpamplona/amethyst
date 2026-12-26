@@ -1296,7 +1296,7 @@
     <string name="show_nprofile_as_a_qr_code">Rādīt nprofile kā QR kodu</string>
     <string name="dm_relays_not_found">Iestatiet savus privātās iesūtnes relay</string>
     <string name="dm_relays_not_found_description">Šis iestatījums ļauj visiem zināt, kurus relay izmantot, sūtot jums ziņojumus. Bez tiem jūs varētu palaist garām dažus ziņojumus.</string>
-    <string name="dm_relays_not_found_examples2">Labas iespējas ir:\n - auth.nostr1.com (bezmaksas)\n - inbox.nostr.wine (maksas)</string>
+    <string name="dm_relays_not_found_examples2">Labas iespējas ir:\n - inbox.nostr.wine (maksas)</string>
     <string name="dm_relays_not_found_editing">Ievietojiet 1–3 relay kā jūsu privāto iesūtni. DM Iesūtnes relay vajadzētu pieņemt jebkuru ziņojumu no jebkura, bet ļaut lejupielādēt tikai jums.</string>
     <string name="dm_relays_not_found_create_now">Iestatīt tagad</string>
     <string name="recipient_missing_dm_relays">DM iesūtnes relay nav atrasti. Ziņojumus nevar piegādāt, kamēr saņēmējs nekonfigurē savu relay sarakstu.</string>
@@ -2698,7 +2698,7 @@
     <string name="privacy_policy">Privātuma politika</string>
     <string name="private_conversation_notification">&lt;Nevar atšifrēt privāto ziņojumu&gt;\n\nJūs tiekāt pieminēts privātā/šifrētā sarunā starp %1$s un %2$s.</string>
     <string name="private_inbox_section">DM iesūtnes Relay</string>
-    <string name="private_inbox_section_explainer">Ievietojiet 1–3 relay kā jūsu privāto iesūtni. Citi izmantos šos relay, lai jums nosūtītu DM. DM Iesūtnes relay vajadzētu pieņemt jebkuru ziņojumu no jebkura, bet ļaut lejupielādēt tikai jums. Labas iespējas ir:\n - inbox.nostr.wine (maksas)\n - auth.nostr1.com (bezmaksas)\n - you.nostr1.com (personīgi relay - maksas)</string>
+    <string name="private_inbox_section_explainer">Ievietojiet 1–3 relay kā jūsu privāto iesūtni. Citi izmantos šos relay, lai jums nosūtītu DM. DM Iesūtnes relay vajadzētu pieņemt jebkuru ziņojumu no jebkura, bet ļaut lejupielādēt tikai jums. Labas iespējas ir:\n - inbox.nostr.wine (maksas)\n - you.nostr1.com (personīgi relay - maksas)</string>
     <string name="private_inbox_section_explainer_profile">Lietotājs saņem DM šajos relay</string>
     <string name="private_message">Privāta ziņa</string>
     <string name="private_note">Padarīt privātu: iesaiņot piezīmi tikai paziņotajiem lietotājiem</string>

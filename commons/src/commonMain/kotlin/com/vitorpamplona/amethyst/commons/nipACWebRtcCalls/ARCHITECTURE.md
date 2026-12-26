@@ -171,8 +171,9 @@ relay → GiftWrap subscription on p=myPubKey
       → CallController drives org.webrtc.PeerConnection via WebRtcCallSession
 ```
 
-Relay subscription: `amethyst/.../service/relayClient/.../FilterGiftWrapsToPubkey.kt`
-(filter: `kind ∈ {1059, 21059}, #p = [myPubKey]`).
+Relay subscription: `AccountEphemeralWrapsEoseManager`
+(`commons/relayClient/reqCommand/account/nip59GiftWraps/`, filter: `kind = 21059, #p = [myPubKey]`), in a
+REQ of its own, never mixed with the kind-1059 wraps (see `filterGiftWrapsToPubkey`).
 
 Decryption + dispatch: `DecryptAndIndexProcessor.kt` routes every
 `CallOfferEvent | CallAnswerEvent | CallIceCandidateEvent | CallHangupEvent |
