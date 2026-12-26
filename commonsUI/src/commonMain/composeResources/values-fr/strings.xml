@@ -11648,4 +11648,5 @@
     <string name="new_tor_circuits_cooldown">Réessayez dans quelques secondes.</string>
     <string name="new_tor_circuits_failed">Impossible d'obtenir de nouveaux circuits.</string>
     <string name="hide_sensitive_content">Masquer</string>
+    <string name="assistant_watching_relays">L'assistant surveille %1$s</string>
 </resources>

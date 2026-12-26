@@ -63,6 +63,8 @@ kotlin {
                 implementation(libs.jetbrains.compose.runtime)
                 implementation(libs.androidx.lifecycle.viewmodel)
                 implementation(libs.okio)
+                // RelayStat keeps a relay's recent notices in an androidx LruCache.
+                implementation(libs.androidx.collection)
             }
         }
         val jvmAndroid =

@@ -11637,4 +11637,5 @@
     <string name="new_tor_circuits_cooldown">कुछ सेकंड बाद दोबारा कोशिश करें।</string>
     <string name="new_tor_circuits_failed">नए सर्किट नहीं मिल सके।</string>
     <string name="hide_sensitive_content">छिपाएँ</string>
+    <string name="assistant_watching_relays">सहायक %1$s पर नज़र रख रहा है</string>
 </resources>
