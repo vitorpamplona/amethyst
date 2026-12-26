@@ -63,6 +63,9 @@ class SovereignHybridTest {
 
         var catalog = CATALOG
 
+        /** The `error` object a 502 on a confirmed cloud-init apply carries, or null to apply it. */
+        var applyFailure: String? = null
+
         /** The `error` object a 403 on `/ordering/submit` carries, or null to take the order. */
         var submitRefusal: String? = null
 
@@ -76,7 +79,8 @@ class SovereignHybridTest {
         ): HostingHttpResponse? {
             val key = "$method $url $body"
             val confirm = headers["X-User-Api-Confirm"]
-            if (confirm == null) {
+            // A spent or unknown confirmation starts a new action, as the live host does.
+            if (confirm == null || confirm !in pending) {
                 val id = "conf_${pending.size + 1}abcdefgh"
                 pending[id] = key
                 return HostingHttpResponse(409, """{"error":{"code":"confirmation_required","message":"confirm","request_id":"x","details":[]},"confirmation":{"confirmation_id":"$id"}}""")
@@ -156,6 +160,10 @@ class SovereignHybridTest {
 
                 path == "/virtual-machines/353/cloud-init" -> {
                     check(headers["Idempotency-Key"] != null)
+                    // The live host spends the confirmation even when its backend fails the apply.
+                    if (applyFailure != null && headers["X-User-Api-Confirm"] != null && pending.remove(headers["X-User-Api-Confirm"]) != null) {
+                        return HostingHttpResponse(502, """{"error":$applyFailure}""")
+                    }
                     gate(method, url, jsonBody, headers) ?: run {
                         cloudInit =
                             Json
@@ -286,6 +294,15 @@ class SovereignHybridTest {
             val rule = FakeShc().apply { submitRefusal = """{"code":"forbidden","message":"Verify your email before ordering"}""" }
             val refused = assertFailsWith<HostingException> { SovereignHybridProvider(rule, pollMs = 1).create(token, request) }
             assertEquals("Sovereign Hybrid Compute refused this: Verify your email before ordering (forbidden)", refused.message)
+        }
+
+    @Test
+    fun aFailedApplyShowsTheHostsErrorNotANewChallenge() =
+        runTest {
+            val shc = FakeShc().apply { applyFailure = """{"code":"upstream_failure","message":"The seed could not be attached","request_id":"x","details":[]}""" }
+            val e = assertFailsWith<HostingException> { SovereignHybridProvider(shc, pollMs = 1).install(token, "353", "#!/bin/bash\necho hi\n") }
+            assertEquals("Sovereign Hybrid Compute failed to do it: The seed could not be attached (upstream_failure)", e.message)
+            assertEquals(null, shc.cloudInit)
         }
 
     @Test

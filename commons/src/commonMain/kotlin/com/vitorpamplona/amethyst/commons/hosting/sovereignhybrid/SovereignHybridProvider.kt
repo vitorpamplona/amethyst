@@ -525,7 +525,13 @@ class SovereignHybridProvider(
         headers: Map<String, String> = emptyMap(),
     ): JsonObject = parse(send(token, method, path, body, headers))
 
-    /** One request, sent again after the wait the host asks for while the VM is locked or busy. */
+    /**
+     * One request, sent again after the wait the host asks for while the VM is locked or busy.
+     *
+     * A confirmation is single use: when the host fails a confirmed call (a 502
+     * `upstream_failure` from its cloud-init apply) and spends the confirmation, the retry comes
+     * back as a fresh `confirmation_required`. The failure is then what the user needs to read.
+     */
     private suspend fun send(
         token: String,
         method: String,
@@ -534,10 +540,13 @@ class SovereignHybridProvider(
         headers: Map<String, String> = emptyMap(),
     ): HostingHttpResponse {
         var attempt = 0
+        var failed: HostingHttpResponse? = null
         while (true) {
             val response = http.request(method, "$api$path", body, headers + ("Authorization" to "Bearer $token"))
+            if (failed != null && CONFIRM in headers && response.status == 409 && confirmationId(response) != null) return failed
             val retry = retryAfterSeconds(response)
             if (retry == null || ++attempt > RETRIES) return response
+            failed = response
             delay(retry.coerceIn(1, 60) * 1000L)
         }
     }
@@ -571,6 +580,8 @@ class SovereignHybridProvider(
                 response.status == 403 && listOfNotNull(code, said).any { w -> w.lowercase().let { "scope" in it || "key" in it } } -> "$name refused the key for this: it needs the Full scope" + (said?.let { " ($it)" } ?: "")
 
                 response.status == 403 -> "$name refused this: " + (listOfNotNull(said, code?.let { "($it)" }).joinToString(" ").ifBlank { "HTTP 403" })
+
+                response.status >= 500 -> "$name failed to do it: " + (listOfNotNull(said, code?.let { "($it)" }).joinToString(" ").ifBlank { "HTTP ${response.status}" })
 
                 else -> said ?: code ?: "HTTP ${response.status}"
             }
