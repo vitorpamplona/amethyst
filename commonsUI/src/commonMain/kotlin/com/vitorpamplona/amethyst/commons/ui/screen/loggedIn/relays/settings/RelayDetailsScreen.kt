@@ -119,7 +119,7 @@ fun RelayDetailsScreen(
 
     Scaffold(
         topBar = {
-            TopBarWithBackButton(caption = "", nav = nav, captionDescription = relay.displayUrl()) {
+            TopBarWithBackButton(caption = relay.displayUrl(), nav = nav) {
                 TextButton(onClick = { scope.launch { clipboard.setText(relay.url) } }) { Text(stringRes(Res.string.relay_settings_copy_address)) }
             }
         },
