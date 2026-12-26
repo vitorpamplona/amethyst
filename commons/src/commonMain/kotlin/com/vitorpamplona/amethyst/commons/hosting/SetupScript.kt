@@ -181,10 +181,10 @@ object SetupScript {
     private const val ASK_PORT = 7448
 
     /**
-     * Where the setup sends the output nobody reads. Not `/dev/null`: some hosts' cloud-init policy
-     * (Sovereign Hybrid's `host_escape`) refuses any `/dev/` path.
+     * Where the setup sends the output nobody reads. Not `/dev/null`, nor anything under `/run` or
+     * `/proc`: Sovereign Hybrid's cloud-init policy (`host_escape`) refuses those paths.
      */
-    private const val QUIET = "/run/quiet"
+    private const val QUIET = "/var/log/q"
 
     /** Where Caddy answers its own `ask`, on its loopback, before it asks geode (see [CADDYFILE]). */
     private const val CADDY_ASK_PORT = 7449
@@ -319,7 +319,7 @@ object SetupScript {
           else
             echo "reboot required: no"
           fi
-          echo "load §(cut -d' ' -f1-3 /proc/loadavg)"
+          echo "load §(uptime | sed 's/.*load average: //; s/,//g')"
           free -m | awk '/^Mem:/ { print "memory used " §3 " of " §2 " MB" } /^Swap:/ { print "swap used " §3 " of " §2 " MB" }'
           df -h / | awk 'NR == 2 { print "disk used " §3 " of " §2 " (" §5 ")" }'
           if mountpoint -q $DATA_MOUNT; then
@@ -357,7 +357,7 @@ object SetupScript {
         AMETHYST_EOF
         cat > /etc/systemd/system/amethyst-reboot.service <<'AMETHYST_EOF'
         [Service]
-        ExecStart=-/bin/sh -c '[ -f /run/reboot-required ] && reboot'
+        ExecStart=-/bin/sh -c '[ -f /var/run/reboot-required ] && reboot'
         AMETHYST_EOF
         cat > /etc/systemd/system/amethyst-reboot.timer <<'AMETHYST_EOF'
         [Timer]

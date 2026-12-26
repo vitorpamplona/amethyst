@@ -219,7 +219,7 @@ class SetupReportTest {
         assertTrue(script.contains("default_sni @ADDRESS@"))
         assertTrue(script.contains("report \"done\""))
         // The small server leaves port 80 to Caddy before Caddy starts.
-        assertTrue(script.indexOf("systemctl stop amethyst-setup-status >>/run/quiet 2>&1 || true\ndocker run -d --name caddy") > 0)
+        assertTrue(script.indexOf("systemctl stop amethyst-setup-status >>/var/log/q 2>&1 || true\ndocker run -d --name caddy") > 0)
         assertFalse(script.contains('§'))
     }
 
