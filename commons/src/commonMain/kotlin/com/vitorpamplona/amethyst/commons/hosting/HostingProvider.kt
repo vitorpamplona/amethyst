@@ -220,6 +220,8 @@ suspend fun <T : Any> waitFor(
 class HostingException(
     val status: Int,
     message: String,
+    /** The region has no room for the size right now (Hetzner's "error during placement"): another region may. */
+    val noRoom: Boolean = false,
 ) : Exception(message)
 
 data class HostingAccount(

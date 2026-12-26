@@ -424,20 +424,17 @@ class HetznerProvider(
     }
 
     private fun error(response: HostingHttpResponse): HostingException {
-        val message =
-            runCatching {
-                JSON
-                    .parseToJsonElement(response.body)
-                    .jsonObject
-                    .obj("error")
-                    .str("message")
-            }.getOrNull()
+        val error = runCatching { JSON.parseToJsonElement(response.body).jsonObject.obj("error") }.getOrNull()
+        val message = error.str("message")
+        // A full location answers `resource_unavailable` ("error during placement"); `placement_error` too.
+        if (error.str("code") in NO_ROOM) return HostingException(response.status, "$name has no room for this size there right now", noRoom = true)
         return HostingException(response.status, message ?: "HTTP ${response.status}")
     }
 
     companion object {
         const val ID = "hetzner"
         const val IMAGE = "ubuntu-24.04"
+        private val NO_ROOM = setOf("resource_unavailable", "placement_error")
         const val SNAPSHOT_LABEL = "amethyst-server"
         private const val ACTION_MS = 10 * 60_000L
 

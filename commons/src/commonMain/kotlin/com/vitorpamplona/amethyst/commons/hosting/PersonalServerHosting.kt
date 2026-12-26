@@ -389,30 +389,45 @@ class PersonalServerHosting(
             if (current is Step.PickPlan) _step.value = current.copy(error = null, missingImage = missing)
             return
         }
+        // A full region is the host's, not the user's: the same size in the plan's next nearest
+        // regions goes before the user hears of it.
+        val tries = listOf(region) + nearestFirst(region, plan.regions.filter { it.id != region.id }).take(MORE_REGIONS)
         var volume: HostingVolume? = null
-        val machine =
+        var used = region
+        var full = emptyList<HostingRegion>()
+        var machine: Machine? = null
+        for (place in tries) {
+            used = place
             try {
                 // The data's own disk first, in the same region, so the machine starts with it attached.
-                if (provider.volumes) volume = provider.createVolume(token, region.id, DEFAULT_VOLUME_GB, "amethyst-data-${owner.take(8)}-${TimeUtils.now()}")
+                if (provider.volumes) volume = provider.createVolume(token, place.id, DEFAULT_VOLUME_GB, "amethyst-data-${owner.take(8)}-${TimeUtils.now()}")
                 val userData = SetupScript.render(recipe, settings(), volume?.device, sshKey)
-                provider.create(token, MachineRequest(name = "amethyst-${owner.take(8)}", planId = plan.id, regionId = region.id, userData = userData, volumeId = volume?.id))
+                machine = provider.create(token, MachineRequest(name = "amethyst-${owner.take(8)}", planId = plan.id, regionId = place.id, userData = userData, volumeId = volume?.id))
+                break
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w(TAG, "Create at ${provider.id} failed", e)
+                Log.w(TAG, "Create at ${provider.id} in ${place.id} failed", e)
                 // No machine, no use for its volume: it would be billed for nothing.
                 volume?.let { v -> runCatching { provider.deleteVolume(token, v.id) }.onFailure { Log.w(TAG, "Could not delete volume ${v.id}", it) } }
-                val current = _step.value
-                _step.value = if (current is Step.PickPlan) current.copy(error = e.message) else Step.Failed(e.message ?: "", null)
-                return
+                volume = null
+                if (e is HostingException && e.noRoom) {
+                    full = full + place
+                    continue
+                }
+                return createFailed(e.message)
             }
+        }
+        if (machine == null) {
+            return createFailed("${provider.name} has no room for this size in ${full.joinToString { it.name }} right now. Pick another size, or try again later.")
+        }
         val movingFrom = _moving.value
         val deployment =
             Deployment(
                 providerId = provider.id,
                 machineId = machine.id,
                 planId = plan.id,
-                regionId = region.id,
+                regionId = used.id,
                 recipeId = recipe.id,
                 recipeVersion = recipe.version,
                 monthlyPriceCents = plan.monthlyPriceCents,
@@ -426,13 +441,27 @@ class PersonalServerHosting(
                 installPending = provider.installsAfterCreate,
                 volumeId = volume?.id,
                 volumeGb = volume?.sizeGb,
-                volumeMonthlyCents = volume?.let { v -> runCatching { provider.volumePriceCents(token, region.id, v.sizeGb) }.getOrNull() },
+                volumeMonthlyCents = volume?.let { v -> runCatching { provider.volumePriceCents(token, used.id, v.sizeGb) }.getOrNull() },
                 movingFrom = movingFrom,
                 moveStage = movingFrom?.let { MoveStage.COPYING },
             )
         _moving.value = null
         keep(deployment)
         resume(deployment)
+    }
+
+    private fun createFailed(message: String?) {
+        val current = _step.value
+        _step.value = if (current is Step.PickPlan) current.copy(error = message) else Step.Failed(message ?: "", null)
+    }
+
+    /** [others] by distance from [from], the unlocated last. */
+    private fun nearestFirst(
+        from: HostingRegion,
+        others: List<HostingRegion>,
+    ): List<HostingRegion> {
+        val here = RegionCoordinates.of(from) ?: return others
+        return others.sortedBy { RegionCoordinates.of(it)?.kmTo(here) ?: Double.MAX_VALUE }
     }
 
     /** Picks up a saved [deployment] wherever it stopped. */
@@ -957,6 +986,9 @@ class PersonalServerHosting(
 
     companion object {
         private const val TAG = "PersonalServerHosting"
+
+        /** How many more regions a create tries when the host has no room in the one picked. */
+        private const val MORE_REGIONS = 2
 
         private val HOST = Regex("^[A-Za-z0-9.\\-]+(:[0-9]{1,5})?$")
 

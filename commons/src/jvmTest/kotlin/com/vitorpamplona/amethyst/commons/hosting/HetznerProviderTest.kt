@@ -28,6 +28,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 /** Hetzner's answers follow its API reference (hcloud-go's `schema` package mirrors them). */
@@ -191,5 +192,83 @@ class HetznerProviderTest {
                 }
             HetznerProvider(http, pollMs = 1).deleteVolume("tok", "77")
             assertEquals(true, deleted)
+        }
+
+    @Test
+    fun aFullLocationTriesTheNextNearestOneAndDropsItsVolume() =
+        runTest {
+            // What Hetzner answered a 6.49 EUR server in Europe: "error during placement".
+            val made = mutableListOf<String>()
+            val deleted = mutableListOf<String>()
+            var volumes = 0
+            val http =
+                ScriptedHttp { method, url, body ->
+                    val location =
+                        body?.let {
+                            Json
+                                .parseToJsonElement(it)
+                                .jsonObject["location"]
+                                ?.jsonPrimitive
+                                ?.content
+                        }
+                    when {
+                        method == "POST" && url.endsWith("/volumes") -> {
+                            val id = 70 + ++volumes
+                            HostingHttpResponse(201, """{"volume":{"id":$id,"size":10,"linux_device":"/dev/disk/by-id/scsi-0HC_Volume_$id","server":null}}""")
+                        }
+
+                        method == "POST" && url.endsWith("/servers") && location != "fsn1" -> {
+                            made += location!!
+                            HostingHttpResponse(412, """{"error":{"code":"resource_unavailable","message":"error during placement","details":{}}}""")
+                        }
+
+                        method == "POST" && url.endsWith("/servers") -> {
+                            made += location!!
+                            HostingHttpResponse(201, """{"server":{"id":42,"status":"initializing","public_net":{"ipv4":{"ip":"203.0.113.9"}}}}""")
+                        }
+
+                        method == "GET" && "/volumes/" in url -> {
+                            HostingHttpResponse(200, """{"volume":{"id":1,"server":null}}""")
+                        }
+
+                        method == "DELETE" && "/volumes/" in url -> {
+                            deleted += url.substringAfterLast('/')
+                            HostingHttpResponse(204, "")
+                        }
+
+                        url == "https://203.0.113.9/" -> {
+                            HostingHttpResponse(200, "{}")
+                        }
+
+                        else -> {
+                            HostingHttpResponse(404, """{"error":{"code":"not_found","message":"gone"}}""")
+                        }
+                    }
+                }
+            val hetzner = HetznerProvider(http, pollMs = 1)
+            val owner = "a".repeat(64)
+            val secrets = HostingSecrets(InMemoryVault())
+            secrets.saveToken(hetzner.id, owner, "tok")
+            val settings = PersonalServerSettings(owner, "b".repeat(64), "wss://nip85.brainstorm.world", 7)
+            val status = PersonalServerStatus.parse(Json.parseToJsonElement("""{"version":"1.23.0"}""").jsonObject)
+            val hosting = PersonalServerHosting(owner, listOf(hetzner), secrets, http, { settings }, { Result.success(status) }, pollMs = 1)
+            val europe = listOf(HostingRegion("nbg1", "Nuremberg, DE"), HostingRegion("hel1", "Helsinki, FI"), HostingRegion("fsn1", "Falkenstein, DE"))
+            val plan = HostingPlan("cx23", 4096, 2, 40, 20480, 649, "EUR", europe)
+            hosting.create(hetzner, plan, europe[0])
+            // Nuremberg, then the nearest other (Falkenstein, 140 km) before Helsinki.
+            assertEquals(listOf("nbg1", "fsn1"), made)
+            assertEquals("fsn1", assertIs<PersonalServerHosting.Step.Running>(hosting.step.value).deployment.regionId)
+            assertEquals(listOf("71"), deleted, "the full location's volume goes")
+
+            // Every location full: the user hears it in words, and no volume stays.
+            made.clear()
+            deleted.clear()
+            val full = PersonalServerHosting(owner, listOf(hetzner), secrets, http, { settings }, { Result.success(status) }, pollMs = 1)
+            val noRoom = HostingPlan("cx23", 4096, 2, 40, 20480, 649, "EUR", europe.take(2))
+            full.create(hetzner, noRoom, europe[0])
+            assertEquals(listOf("nbg1", "hel1"), made)
+            assertEquals(2, deleted.size)
+            val failed = assertIs<PersonalServerHosting.Step.Failed>(full.step.value)
+            assertEquals("Hetzner has no room for this size in Nuremberg, DE, Helsinki, FI right now. Pick another size, or try again later.", failed.message)
         }
 }
