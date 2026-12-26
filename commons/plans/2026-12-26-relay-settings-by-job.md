@@ -52,6 +52,10 @@ The layout follows the width the screen has, not the window's: it can be a colum
 - **"Replace with X" names X.** The offer is the app's defaults and, for the three public jobs, a relay
   the user already has in another of them; never one that is blocked or fails a job
   (`relaySuggestions`). Anything else goes to the Relay Finder.
+- **A job at its recommended count gets no suggestions**, and one past it shows a plain count, not
+  "13 of 3".
+- **A typed address is checked harder than a received one** (`typedRelayUrlOrNull`, every relay field
+  of the app): its host must be one a resolver takes, or it would be published in the user's lists.
 - **"Use the app's defaults" asks first**, naming the relays that come in. The defaults never exceed
   the count the Checkup recommends (`DefaultRelayCountsTest`).
 - **A row of the switchboard stays until the screen closes**, even once the relay lost its last job:

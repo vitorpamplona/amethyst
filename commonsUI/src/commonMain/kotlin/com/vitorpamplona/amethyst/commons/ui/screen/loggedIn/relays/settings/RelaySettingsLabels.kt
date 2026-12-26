@@ -81,6 +81,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.shor
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.subtitleRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.displayUrl
 import org.jetbrains.compose.resources.StringResource
 
@@ -165,13 +166,18 @@ internal fun RelayJobStatus.color(): Color =
         else -> MaterialTheme.colorScheme.grayText
     }
 
+/** The address, cut so a long one can't fill the screen with its message. */
+private fun NormalizedRelayUrl.shortName() = displayUrl().let { if (it.length > MAX_NAME) it.take(MAX_NAME) + "\u2026" else it }
+
+private const val MAX_NAME = 48
+
 /** What the message after [RelayEdit] says. */
 internal suspend fun RelayEdit.message(): String {
-    val name = relay?.displayUrl().orEmpty()
+    val name = relay?.shortName().orEmpty()
     return when (kind) {
         RelayEditKind.ADDED -> loadStringRes(Res.string.relay_settings_snack_added, name)
         RelayEditKind.REMOVED -> loadStringRes(Res.string.relay_settings_snack_removed, name)
-        RelayEditKind.REPLACED -> loadStringRes(Res.string.relay_settings_snack_replaced, name, replacement?.displayUrl().orEmpty())
+        RelayEditKind.REPLACED -> loadStringRes(Res.string.relay_settings_snack_replaced, name, replacement?.shortName().orEmpty())
         RelayEditKind.MOVED -> loadStringRes(Res.string.relay_settings_snack_moved)
         RelayEditKind.DEFAULTS -> loadStringRes(Res.string.relay_defaults_applied)
         RelayEditKind.BLOCKED -> loadStringRes(Res.string.relay_settings_snack_blocked, name)

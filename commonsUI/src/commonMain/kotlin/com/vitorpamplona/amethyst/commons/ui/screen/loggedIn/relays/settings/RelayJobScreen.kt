@@ -206,7 +206,8 @@ private fun JobHeading(
     val ideal = job.idealCount
     Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 16.dp, bottom = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(
-            text = if (ideal != null) stringRes(Res.string.relay_settings_count_of_ideal, count, ideal) else pluralStringRes(Res.plurals.relay_settings_relay_count, count, count),
+            // "8 of 3" would read as a mistake.
+            text = if (ideal != null && count <= ideal) stringRes(Res.string.relay_settings_count_of_ideal, count, ideal) else pluralStringRes(Res.plurals.relay_settings_relay_count, count, count),
             modifier = Modifier.semantics { heading() },
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
@@ -287,7 +288,9 @@ private fun MemberRow(
                             overflow = TextOverflow.Ellipsis,
                         )
                         if (info.limitation?.payment_required == true) PaidRelayIcon()
-                        if (accountViewModel.host.torRelayEvaluation.value
+                        // The app never connects to a blocked relay, over Tor or not.
+                        if (job != RelayJob.BLOCKED &&
+                            accountViewModel.host.torRelayEvaluation.value
                                 .useTor(relay)
                         ) {
                             TorRelayBadge()
@@ -321,7 +324,8 @@ private fun Suggestions(
     actions: RelaySettingsActions,
 ) {
     val suggestions = remember(state, job) { relaySuggestions(job, state.lists, state.checkup) }
-    if (suggestions.isEmpty()) return
+    // Enough is enough: a relay past the recommended count costs battery and data.
+    if (suggestions.isEmpty() || state.relays(job).size >= (job.idealCount ?: Int.MAX_VALUE)) return
     GroupTitle(stringRes(Res.string.relay_settings_suggested))
     RowGroup { suggestions.forEach { key(it.relay) { SuggestionRow(job, it, actions) } } }
 }
