@@ -1260,7 +1260,7 @@
     <string name="show_nprofile_as_a_qr_code">Tampilkan nprofile sebagai kode QR</string>
     <string name="dm_relays_not_found">Siapkan relay Kotak Masuk Pribadi Anda</string>
     <string name="dm_relays_not_found_description">Pengaturan ini memberi tahu semua orang relay mana yang digunakan saat mengirim pesan kepada Anda. Tanpa pengaturan ini, Anda mungkin melewatkan beberapa pesan.</string>
-    <string name="dm_relays_not_found_examples2">Pilihan yang baik:\n - auth.nostr1.com (gratis)\n - inbox.nostr.wine (berbayar)</string>
+    <string name="dm_relays_not_found_examples2">Pilihan yang baik:\n - inbox.nostr.wine (berbayar)</string>
     <string name="dm_relays_not_found_editing">Masukkan 1–3 relay sebagai kotak masuk pribadi Anda. Relay Kotak Masuk DM harus menerima pesan dari siapa saja, tetapi hanya mengizinkan Anda untuk mengunduhnya.</string>
     <string name="dm_relays_not_found_create_now">Siapkan sekarang</string>
     <string name="recipient_missing_dm_relays">Relay kotak masuk DM tidak ditemukan. Pesan tidak dapat terkirim sampai mereka mengonfigurasi daftar relay mereka.</string>
@@ -2548,7 +2548,7 @@
     <string name="privacy_policy">Kebijakan Privasi</string>
     <string name="private_conversation_notification">&lt;Gagal mendekripsi pesan rahasia&gt;\n\n Anda dikutip dalam percakapan pribadi/terenkripsi antara %1$s dan %2$s.</string>
     <string name="private_inbox_section">Relay Kotak Masuk DM</string>
-    <string name="private_inbox_section_explainer">Masukkan 1–3 relay sebagai kotak masuk pribadi Anda. Orang lain akan menggunakan relay ini untuk mengirim DM kepada Anda. Relay Kotak Masuk DM harus menerima pesan dari siapa saja, tetapi hanya mengizinkan Anda untuk mengunduhnya. Pilihan yang baik:\n - inbox.nostr.wine (berbayar)\n - auth.nostr1.com (gratis)\n - you.nostr1.com (relay pribadi - berbayar)</string>
+    <string name="private_inbox_section_explainer">Masukkan 1–3 relay sebagai kotak masuk pribadi Anda. Orang lain akan menggunakan relay ini untuk mengirim DM kepada Anda. Relay Kotak Masuk DM harus menerima pesan dari siapa saja, tetapi hanya mengizinkan Anda untuk mengunduhnya. Pilihan yang baik:\n - inbox.nostr.wine (berbayar)\n - you.nostr1.com (relay pribadi - berbayar)</string>
     <string name="private_inbox_section_explainer_profile">Pengguna menerima DM di relay ini</string>
     <string name="private_message">Pesan Pribadi</string>
     <string name="private_note">Jadikan pribadi: bungkus catatan sebagai hadiah hanya untuk pengguna yang diberitahu</string>
@@ -4236,4 +4236,5 @@
     <string name="web_notifications">Notifikasi browser</string>
     <string name="web_notifications_description">Tampilkan sebutan, balasan, reaksi, zap, dan pesan saat Amethyst terbuka di tab lain.</string>
     <string name="web_notifications_blocked">Browser memblokir notifikasi dari Amethyst. Izinkan di pengaturannya untuk situs ini.</string>
+    <string name="assistant_watching_relays">Asisten sedang memantau %1$s</string>
 </resources>

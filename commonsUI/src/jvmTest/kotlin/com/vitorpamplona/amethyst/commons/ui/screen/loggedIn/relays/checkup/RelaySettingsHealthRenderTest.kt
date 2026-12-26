@@ -126,7 +126,7 @@ class RelaySettingsHealthRenderTest {
                 row("relay.primal.net", RelayHealthMark(RelayVerdict.SLOW, snoozed = false))
                 row("relay.bitcoiner.social", RelayHealthMark(RelayVerdict.MISSING_DATA, snoozed = false))
                 row("relay.example.net", RelayHealthMark(RelayVerdict.OFFLINE, snoozed = false))
-                row("auth.nostr1.com", RelayHealthMark(RelayVerdict.LEAKY, snoozed = false))
+                row("auth.example.com", RelayHealthMark(RelayVerdict.LEAKY, snoozed = false))
                 row("nostr.wine", RelayHealthMark(RelayVerdict.PAID, snoozed = true))
                 row("a.very.long.relay.hostname.that.does.not.fit.example.com", RelayHealthMark(RelayVerdict.NEEDS_LOGIN, snoozed = false))
                 row("never.checked.example", null)

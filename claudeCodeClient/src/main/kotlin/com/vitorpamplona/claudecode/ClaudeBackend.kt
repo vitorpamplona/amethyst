@@ -136,6 +136,20 @@ class ClaudeBackend(
         /** Makes Claude Code load the CLAUDE.md files of `--add-dir` folders, which it otherwise skips. */
         const val ADDED_DIRS_INSTRUCTIONS = "CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD"
 
+        /** The built-in tools a session with [AgentStartOptions.readableFolders] keeps: reading and searching, nothing that writes or runs. */
+        val READ_TOOLS = listOf("Read", "Grep", "Glob")
+
+        /**
+         * The permission rule that lets Read (and so Grep and Glob) into [folder] and below without
+         * asking: an absolute path is written `//path` in Claude Code's rules, a Windows drive `//c/…`.
+         */
+        internal fun readRule(folder: String): String {
+            val path = folder.replace('\\', '/').trimEnd('/')
+            val drive = Regex("^([A-Za-z]):/").find(path)
+            val absolute = if (drive != null) "/" + drive.groupValues[1].lowercase() + path.substring(2) else path
+            return "Read(/$absolute/**)"
+        }
+
         /** The flags for [options]: Claude Code takes them all on its command line. */
         fun claudeOptions(options: AgentStartOptions) =
             ClaudeCodeOptions(
@@ -158,8 +172,15 @@ class ClaudeBackend(
                 container = options.container,
                 sdkMcpServers = options.hostTools,
                 strictMcpConfig = options.onlyHostTools,
-                tools = if (options.onlyHostTools) emptyList() else null,
-                allowedTools = options.preApprovedTools,
+                tools =
+                    if (!options.onlyHostTools) {
+                        null
+                    } else if (options.readableFolders.isEmpty()) {
+                        emptyList()
+                    } else {
+                        READ_TOOLS
+                    },
+                allowedTools = options.preApprovedTools + options.readableFolders.map { readRule(if (options.container != null) it.path else it.absolutePath) },
                 appendSystemPrompt = options.instructions,
                 persistSession = options.persist,
             )

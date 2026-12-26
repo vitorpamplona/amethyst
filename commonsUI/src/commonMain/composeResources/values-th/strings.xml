@@ -1266,7 +1266,7 @@
     <string name="show_nprofile_as_a_qr_code">แสดง nprofile เป็นรหัส QR</string>
     <string name="dm_relays_not_found">ตั้งค่ารีเลย์ส่วนตัวสำหรับรับข้อมูล</string>
     <string name="dm_relays_not_found_description">การตั้งค่านี้จะแจ้งให้ทุกคนทราบว่าควรใช้รีเลย์ใดในการส่งข้อความถึงคุณ หากไม่มีการตั้งค่านี้ คุณอาจพลาดข้อความบางส่วนได้</string>
-    <string name="dm_relays_not_found_examples2">ตัวเลือกที่ดีได้แก่:\n - auth.nostr1.com (ฟรี)\n - inbox.nostr.wine (เสียค่าใช้จ่าย)</string>
+    <string name="dm_relays_not_found_examples2">ตัวเลือกที่ดีได้แก่:\n - inbox.nostr.wine (เสียค่าใช้จ่าย)</string>
     <string name="dm_relays_not_found_editing">ใส่รีเลย์ 1–3 ตัวเพื่อทำหน้าที่เป็นกล่องขาเข้าส่วนตัวของคุณ รีเลย์กล่องขาเข้า DM ควรยอมรับข้อความจากทุกคน แต่อนุญาตให้คุณดาวน์โหลดได้เท่านั้น</string>
     <string name="dm_relays_not_found_create_now">ตั้งค่าตอนนี้เลย</string>
     <string name="recipient_missing_dm_relays">ไม่พบ relay กล่องข้อความ DM ไม่สามารถส่งข้อความได้จนกว่าผู้รับจะกำหนดค่ารายการ relay ของตน</string>
@@ -4236,4 +4236,5 @@
     <string name="web_notifications">การแจ้งเตือนของเบราว์เซอร์</string>
     <string name="web_notifications_description">แสดงการกล่าวถึง การตอบกลับ ปฏิกิริยา Zap และข้อความขณะที่ Amethyst เปิดอยู่ในแท็บอื่น</string>
     <string name="web_notifications_blocked">เบราว์เซอร์บล็อกการแจ้งเตือนจาก Amethyst โปรดอนุญาตในการตั้งค่าของเบราว์เซอร์สำหรับไซต์นี้</string>
+    <string name="assistant_watching_relays">ผู้ช่วยกำลังเฝ้าดู %1$s</string>
 </resources>

@@ -35,6 +35,7 @@ import com.vitorpamplona.amethyst.commons.claudecode.ReadingToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.RelaySessions
 import com.vitorpamplona.amethyst.commons.claudecode.RelayToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.SocialToolServer
+import com.vitorpamplona.amethyst.commons.claudecode.SourceToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.WalletToolServer
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
@@ -49,17 +50,21 @@ import kotlinx.coroutines.withContext
  * The assistant's tool servers beyond settings, the account basics and the screen
  * ([com.vitorpamplona.amethyst.commons.claudecode.AssistantTools.SPECS]), for this account,
  * opening screens through [nav].
+ *
+ * [owned] relay sessions belong to the caller, who ends them; without them, this screen keeps its
+ * own, which end with it.
  */
 @Composable
 fun rememberAssistantExtraTools(
     accountViewModel: AccountViewModel,
     nav: INav,
+    owned: RelaySessions? = null,
 ): List<HostToolServer> {
     val services = LocalAppServices.current
     val printers = services.frontPagePrinters
     // The raw relay sockets outlive a change of nav, but not the account or this screen.
-    val relaySessions = remember(accountViewModel) { RelaySessions() }
-    DisposableEffect(relaySessions) { onDispose { relaySessions.closeAll() } }
+    val relaySessions = owned ?: remember(accountViewModel) { RelaySessions() }
+    if (owned == null) DisposableEffect(relaySessions) { onDispose { relaySessions.closeAll() } }
     return remember(accountViewModel, nav, services, relaySessions) {
         listOf(
             NavigationToolServer(
@@ -78,6 +83,7 @@ fun rememberAssistantExtraTools(
             ReadingToolServer(accountViewModel),
             RelayToolServer(accountViewModel, relaySessions),
             BlossomToolServer(accountViewModel, services::blossomClient),
+            SourceToolServer(accountViewModel),
         )
     }
 }

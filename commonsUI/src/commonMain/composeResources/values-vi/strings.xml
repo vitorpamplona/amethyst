@@ -1266,7 +1266,7 @@
     <string name="show_nprofile_as_a_qr_code">Hiển thị nprofile dưới dạng mã QR</string>
     <string name="dm_relays_not_found">Thiết lập relay Hộp thư Riêng tư của bạn</string>
     <string name="dm_relays_not_found_description">Cài đặt này cho mọi người biết relay nào cần sử dụng khi gửi tin nhắn cho bạn. Nếu không có chúng, bạn có thể bỏ lỡ một số tin nhắn.</string>
-    <string name="dm_relays_not_found_examples2">Các tùy chọn tốt là:\n - auth.nostr1.com (miễn phí)\n - inbox.nostr.wine (trả phí)</string>
+    <string name="dm_relays_not_found_examples2">Các tùy chọn tốt là:\n - inbox.nostr.wine (trả phí)</string>
     <string name="dm_relays_not_found_editing">Nhập từ 1–3 relay để làm hộp thư riêng tư của bạn. Relay DM Inbox nên chấp nhận tin nhắn từ bất kỳ ai, nhưng chỉ cho phép bạn tải xuống.</string>
     <string name="dm_relays_not_found_create_now">Thiết lập ngay</string>
     <string name="recipient_missing_dm_relays">Không tìm thấy relay hộp thư DM. Tin nhắn không thể được gửi cho đến khi họ cấu hình danh sách relay của mình.</string>
@@ -2574,7 +2574,7 @@
     <string name="privacy_policy">Chính sách quyền riêng tư</string>
     <string name="private_conversation_notification">&lt;Không thể giải mã tin nhắn riêng tư&gt;\n\nBạn được nhắc đến trong một cuộc trò chuyện riêng tư/được mã hóa giữa %1$s và %2$s.</string>
     <string name="private_inbox_section">Relay Hộp thư DM</string>
-    <string name="private_inbox_section_explainer">Nhập từ 1–3 relay để làm hộp thư riêng tư của bạn. Người khác sẽ dùng các relay này để gửi DM cho bạn. Relay DM Inbox nên chấp nhận tin nhắn từ bất kỳ ai, nhưng chỉ cho phép bạn tải xuống. Các tùy chọn tốt là:\n - inbox.nostr.wine (trả phí)\n - auth.nostr1.com (miễn phí)\n - you.nostr1.com (relay cá nhân - trả phí)</string>
+    <string name="private_inbox_section_explainer">Nhập từ 1–3 relay để làm hộp thư riêng tư của bạn. Người khác sẽ dùng các relay này để gửi DM cho bạn. Relay DM Inbox nên chấp nhận tin nhắn từ bất kỳ ai, nhưng chỉ cho phép bạn tải xuống. Các tùy chọn tốt là:\n - inbox.nostr.wine (trả phí)\n - you.nostr1.com (relay cá nhân - trả phí)</string>
     <string name="private_inbox_section_explainer_profile">Người dùng nhận DM trên các relay này</string>
     <string name="private_message">Tin nhắn Riêng tư</string>
     <string name="private_note">Đặt riêng tư: gói ghi chú tặng quà chỉ cho những người dùng được thông báo</string>
@@ -4205,4 +4205,5 @@
     <string name="web_notifications">Thông báo của trình duyệt</string>
     <string name="web_notifications_description">Hiển thị lượt nhắc đến, trả lời, phản ứng, zap và tin nhắn khi Amethyst đang mở trong một thẻ khác.</string>
     <string name="web_notifications_blocked">Trình duyệt đã chặn thông báo từ Amethyst. Hãy cho phép trong cài đặt của trình duyệt cho trang này.</string>
+    <string name="assistant_watching_relays">Trợ lý đang theo dõi %1$s</string>
 </resources>

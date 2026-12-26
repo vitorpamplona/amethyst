@@ -1332,7 +1332,7 @@
     <string name="show_nprofile_as_a_qr_code">عرض nprofile كرمز QR</string>
     <string name="dm_relays_not_found">أعد مرحلات رسائلك الخاصة</string>
     <string name="dm_relays_not_found_description">هذا الإعداد يوضح للعملاء أين يرسلون الرسائل الخاصة لك، بدونه قد تفقد بعضهم.</string>
-    <string name="dm_relays_not_found_examples2">الخيارات الجيدة هي:\n - auth.nostr1.com (مجاني)\n - inbox.nostr.wine (مدفوع)</string>
+    <string name="dm_relays_not_found_examples2">الخيارات الجيدة هي:\n - inbox.nostr.wine (مدفوع)</string>
     <string name="dm_relays_not_found_editing">اختر من واحد إلى ثلاث مرحلات لاستقبال رسائلك الخاصة بهم. مرحلات الرسائل الخاصة يجب أن تستقبل الرسائل من أي شخص وتسمح لك فقط بقراءتهم.</string>
     <string name="dm_relays_not_found_create_now">الإعداد الآن</string>
     <string name="recipient_missing_dm_relays">لم يُعثر على relay صندوق وارد للرسائل المباشرة. لا يمكن تسليم الرسائل حتى يقوم المستلم بضبط قائمة relay الخاصة به.</string>
@@ -2856,7 +2856,7 @@
     <string name="privacy_options">خيارات الخصوصية</string>
     <string name="privacy_policy">سياسة الخصوصية</string>
     <string name="private_conversation_notification">&lt;استحالة فك تشفير الرسالة الخاصة&gt; \n\n أنت الآن في محادثة خاصة/مشفرة بين %1$s و %2$s .</string>
-    <string name="private_inbox_section_explainer">أدخل ما بين 1 و3 relays لتكون صندوقًا واردًا خاصًا. سيستخدم الآخرون هذه الـ relays لإرسال رسائل مباشرة إليك. يجب أن تقبل DM Inbox relays أي رسالة من أي شخص، لكن تسمح لك وحدك بتنزيلها. خيارات جيدة:\n - inbox.nostr.wine (مدفوع)\n - auth.nostr1.com (مجاني)\n - you.nostr1.com (relays شخصية - مدفوعة)</string>
+    <string name="private_inbox_section_explainer">أدخل ما بين 1 و3 relays لتكون صندوقًا واردًا خاصًا. سيستخدم الآخرون هذه الـ relays لإرسال رسائل مباشرة إليك. يجب أن تقبل DM Inbox relays أي رسالة من أي شخص، لكن تسمح لك وحدك بتنزيلها. خيارات جيدة:\n - inbox.nostr.wine (مدفوع)\n - you.nostr1.com (relays شخصية - مدفوعة)</string>
     <string name="private_inbox_section_explainer_profile">المستخدم يستقبل الرسائل المباشرة على هذه الـ relays</string>
     <string name="private_message">رسالة خاصة</string>
     <string name="private_note">جعل خاصاً: تغليف الملاحظة هدية للمستخدمين المُخطَرين فقط</string>
@@ -4905,4 +4905,5 @@
     <string name="web_notifications">إشعارات المتصفح</string>
     <string name="web_notifications_description">عرض الإشارات والردود والتفاعلات والزابات والرسائل عندما يكون Amethyst مفتوحًا في علامة تبويب أخرى.</string>
     <string name="web_notifications_blocked">حظر المتصفح إشعارات Amethyst. اسمح بها في إعدادات المتصفح لهذا الموقع.</string>
+    <string name="assistant_watching_relays">المساعد يراقب %1$s</string>
 </resources>

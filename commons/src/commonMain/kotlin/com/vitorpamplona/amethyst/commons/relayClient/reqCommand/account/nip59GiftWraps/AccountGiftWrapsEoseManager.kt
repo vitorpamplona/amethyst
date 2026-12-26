@@ -45,16 +45,16 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 /**
- * Always-on **live tail** for the account's gift wraps (kind 1059, plus 21059 with NIP-17). It keeps a
+ * Always-on **live tail** for the account's gift wraps (kind 1059). It keeps a
  * fixed one-week floor with no upper bound, so the messages list is usable on boot and new incoming
  * messages always stream in. It deliberately never widens: pulling older NIP-17 history is the job of
  * [AccountGiftWrapsHistoryEoseManager], which fetches the past in bounded, one-shot slices so a
  * widen never re-streams what this tail already holds.
  *
  * Several features share the one wrap inbox, so its filter follows the Settings › Messages toggles:
- *  - **NIP-17 on:** every wrap to us on our DM relays — DMs, NIP-AC call signalling (21059), Marmot
- *    Welcomes and Concord Direct Invites all ride it.
- *  - **NIP-17 off, Marmot on:** kind-1059 wraps to us only (no calls: they are off with NIP-17). Welcome
+ *  - **NIP-17 on:** every wrap to us on our DM relays — DMs, Marmot Welcomes and Concord Direct Invites
+ *    all ride it. The ephemeral wraps (21059) have a REQ of their own: [AccountEphemeralWrapsEoseManager].
+ *  - **NIP-17 off, Marmot on:** the same wraps. Welcome
  *    wraps carry no tag that tells them apart, so DMs still download and are dropped after unwrapping.
  *  - **NIP-17 and Marmot off, Concord on:** only the `k=3313` Direct Invite wraps, from the invite
  *    inbox's cursor (all of them on a cold start).

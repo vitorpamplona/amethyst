@@ -2512,7 +2512,7 @@
     <string name="show_nprofile_as_a_qr_code">क्यूआर चित्र अक्षरराशि के रूप में एनप्रोफैल को दिखाएँ</string>
     <string name="dm_relays_not_found">आपके निजी आगतपेटिका पुनःप्रसारकों की स्थापना करें</string>
     <string name="dm_relays_not_found_description">यह स्थापना विकल्प सब को सूचित करता है आपको सन्देश भेजने के लिए कौनसे पुनःप्रसारकों का प्रयोग करना चाहिए। इनके बिना आप कुछ सन्देश प्राप्त नहीं कर पाएँगे।</string>
-    <string name="dm_relays_not_found_examples2">ये अच्छे विकल्प हैं :\n - auth.nostr1.com (शुल्करहित)\n - inbox.nostr.wine (सशुल्क)</string>
+    <string name="dm_relays_not_found_examples2">ये अच्छे विकल्प हैं :\n - inbox.nostr.wine (सशुल्क)</string>
     <string name="dm_relays_not_found_editing">निजी आगतपेटिका के रूप में एक से तीन पुनःप्रसारकों को जोडें। सीध्सन्देश आगतपेटिका पुनःप्रसारकों को सब से सन्देश स्वीकारना चाहिए पर उनका अवरोहण करने की अनुमति केवल आपको देना चाहिए।</string>
     <string name="dm_relays_not_found_create_now">अभी स्थापना करें</string>
     <string name="recipient_missing_dm_relays">सीधासन्देश आगतपेटिका पुनःप्रसारक अनुपलब्ध। सन्देश नहीं भेजे जा सकते जब तक वे अपने पुनःप्रसारक सूची की समाकृति नहीं करते।</string>
@@ -5276,7 +5276,7 @@
     <string name="privacy_policy">गोपनीयता नीति</string>
     <string name="private_conversation_notification">&lt;निजी संदेश का रहस्योद्घाटन असफल&gt;\n\nआप का उल्लेख किया गया एक निजी अथवा रहस्यीकृत सम्वाद में %1$s तथा %2$s के बीच।</string>
     <string name="private_inbox_section">सीधा संदेश आगतपेटिका पुनःप्रसारक</string>
-    <string name="private_inbox_section_explainer">आपके निजी आगतपेटिका के रूप में एक से तीन पुनःप्रसारकों को जोडें। अन्य लोग इनका उपयोग करेंगे आपको सीधासन्देश भेजने के लिए। सीधासन्देश आगतपेटिका पुनःप्रसारकों को किसी से भी सन्देश स्वीकारना चाहिए पर उनका अवरोहण अनुमति केवल आपको देना चाहिए। ये अच्छे विकल्प हैं।\n - inbox.nostr.wine (सशुल्क)\n - auth.nostr1.com (शुल्करहित)\n - you.nostr1.com (व्यक्तिगत पुनःप्रसारक - सशुल्क)</string>
+    <string name="private_inbox_section_explainer">आपके निजी आगतपेटिका के रूप में एक से तीन पुनःप्रसारकों को जोडें। अन्य लोग इनका उपयोग करेंगे आपको सीधासन्देश भेजने के लिए। सीधासन्देश आगतपेटिका पुनःप्रसारकों को किसी से भी सन्देश स्वीकारना चाहिए पर उनका अवरोहण अनुमति केवल आपको देना चाहिए। ये अच्छे विकल्प हैं।\n - inbox.nostr.wine (सशुल्क)\n - you.nostr1.com (व्यक्तिगत पुनःप्रसारक - सशुल्क)</string>
     <string name="private_inbox_section_explainer_profile">प्रयोक्ता इन पुनःप्रसारकों पर सीधा सन्देश प्राप्त कर रहा है</string>
     <string name="private_message">निजी सन्देश</string>
     <string name="private_note">निजी बनाएँ। टीका को उपहारकोषयुक्त करें केवल सूचित प्रयोक्ताओं के लिए</string>
@@ -11574,4 +11574,5 @@
     <string name="web_notifications">ब्राउज़र सूचनाएँ</string>
     <string name="web_notifications_description">उल्लेख, प्रतिवचन, प्रतिक्रिया, ज्साप तथा सन्देश दिखाएँ जब Amethyst किसी अन्य टैब में खुला हो।</string>
     <string name="web_notifications_blocked">ब्राउज़र ने Amethyst की सूचनाओं को बाधित किया। उसकी सेटिंग में इस साइट के लिए अनुमति दें।</string>
+    <string name="assistant_watching_relays">सहायक %1$s पर नज़र रख रहा है</string>
 </resources>

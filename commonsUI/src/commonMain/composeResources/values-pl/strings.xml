@@ -2561,7 +2561,7 @@
     <string name="show_nprofile_as_a_qr_code">Pokaż nprofile jako kod QR</string>
     <string name="dm_relays_not_found">Skonfiguruj prywatne transmitery odbiorcze</string>
     <string name="dm_relays_not_found_description">To ustawienie pozwala wszystkim wiedzieć, których transmiterów użyć podczas wysyłania wiadomości do Ciebie. Bez nich możesz przegapić niektóre wiadomości.</string>
-    <string name="dm_relays_not_found_examples2">Dobre opcje to:\n - auth.nostr1.com (darmowe)\n - inbox.nostr.wine (płatne)</string>
+    <string name="dm_relays_not_found_examples2">Dobre opcje to:\n - inbox.nostr.wine (płatne)</string>
     <string name="dm_relays_not_found_editing">Wstaw od 1 do 3 transmiterów, które będą służyć jako Twoja prywatna skrzynka odbiorcza. Transmitery DM powinny akceptować dowolne wiadomości od każdego, ale pozwalać tylko na ich pobieranie.</string>
     <string name="dm_relays_not_found_create_now">Konfiguruj</string>
     <string name="recipient_missing_dm_relays">Nie znaleziono transmiterów skrzynki odbiorczej prywatnych wiadomości. Wiadomości nie mogą zostać dostarczone, dopóki nie skonfigurują listy transmiterów.</string>
@@ -12532,4 +12532,5 @@
     <string name="web_notifications">Powiadomienia przeglądarki</string>
     <string name="web_notifications_description">Wyświetlaj wzmianki, odpowiedzi, reakcje, zapy i wiadomości, gdy Amethyst jest otwarty na innej karcie.</string>
     <string name="web_notifications_blocked">Przeglądarka zablokowała powiadomienia od Amethyst. Zezwól na nie w jej ustawieniach dla tej witryny.</string>
+    <string name="assistant_watching_relays">Asystent obserwuje %1$s</string>
 </resources>

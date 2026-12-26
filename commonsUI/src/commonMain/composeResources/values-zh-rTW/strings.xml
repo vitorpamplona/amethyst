@@ -1278,7 +1278,7 @@
     <string name="show_nprofile_as_a_qr_code">以 QR 碼顯示 nprofile</string>
     <string name="dm_relays_not_found">設定你的私人收件匣中繼</string>
     <string name="dm_relays_not_found_description">此設定讓大家知道向你發送訊息時要使用哪些中繼。如果沒有它們，你可能會錯過一些訊息。</string>
-    <string name="dm_relays_not_found_examples2">推薦選項：\n - auth.nostr1.com（免費）\n - inbox.nostr.wine（付費）</string>
+    <string name="dm_relays_not_found_examples2">推薦選項：\n - inbox.nostr.wine（付費）</string>
     <string name="dm_relays_not_found_editing">輸入 1–3 個中繼作為你的私人收件匣。 私信收件匣中繼應該接受任何人的任何訊息，但只允許你下載它們。</string>
     <string name="dm_relays_not_found_create_now">立即設定</string>
     <string name="recipient_missing_dm_relays">找不到 DM 收件 relay。在對方設定其 relay 清單之前，訊息無法送達。</string>
@@ -4165,4 +4165,5 @@
     <string name="web_notifications">瀏覽器通知</string>
     <string name="web_notifications_description">當 Amethyst 在其他分頁中開啟時，顯示提及、回覆、回應、打閃和訊息。</string>
     <string name="web_notifications_blocked">瀏覽器封鎖了 Amethyst 的通知。請在瀏覽器設定中允許此網站傳送通知。</string>
+    <string name="assistant_watching_relays">助理正在監看 %1$s</string>
 </resources>

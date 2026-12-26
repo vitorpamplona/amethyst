@@ -2509,7 +2509,7 @@
     <string name="show_nprofile_as_a_qr_code">nprofile als QR-Code anzeigen</string>
     <string name="dm_relays_not_found">Richten Sie Ihre privaten Posteingangs-Relays ein</string>
     <string name="dm_relays_not_found_description">Diese Einstellung lässt alle wissen, welche Relays verwendet werden sollen, wenn sie Nachrichten an Sie senden. Ohne diese könnten Sie einige Nachrichten verpassen.</string>
-    <string name="dm_relays_not_found_examples2">Gute Optionen sind:\n - auth.nostr1.com (gratis)\n - inbox.nostr.wine (bezahlt)</string>
+    <string name="dm_relays_not_found_examples2">Gute Optionen sind:\n - inbox.nostr.wine (bezahlt)</string>
     <string name="dm_relays_not_found_editing">Fügen Sie 1–3 Relays ein, die als Ihr privater Posteingang dienen sollen. DM-Posteingangs-Relays sollten Nachrichten von jedem akzeptieren, aber nur Ihnen erlauben, sie herunterzuladen.</string>
     <string name="dm_relays_not_found_create_now">Jetzt einrichten</string>
     <string name="recipient_missing_dm_relays">DM-Inbox-Relays nicht gefunden. Nachrichten können nicht zugestellt werden, bis die Relay-Liste konfiguriert wurde.</string>
@@ -12734,4 +12734,5 @@
     <string name="web_notifications">Browser-Benachrichtigungen</string>
     <string name="web_notifications_description">Erwähnungen, Antworten, Reaktionen, Zaps und Nachrichten anzeigen, während Amethyst in einem anderen Tab geöffnet ist.</string>
     <string name="web_notifications_blocked">Der Browser hat Benachrichtigungen von Amethyst blockiert. Erlaube sie in seinen Einstellungen für diese Website.</string>
+    <string name="assistant_watching_relays">Assistent beobachtet %1$s</string>
 </resources>

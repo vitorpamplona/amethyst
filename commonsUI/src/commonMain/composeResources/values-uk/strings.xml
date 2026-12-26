@@ -1306,7 +1306,7 @@
     <string name="show_nprofile_as_a_qr_code">Показати nprofile як QR-код</string>
     <string name="dm_relays_not_found">Налаштуйте свої приватні relay-сервери для вхідних повідомлень</string>
     <string name="dm_relays_not_found_description">Це налаштування повідомляє всім, які relay-сервери використовувати при надсиланні вам повідомлень. Без них ви можете пропустити деякі повідомлення.</string>
-    <string name="dm_relays_not_found_examples2">Гарні варіанти:\n - auth.nostr1.com (безкоштовно)\n - inbox.nostr.wine (платно)</string>
+    <string name="dm_relays_not_found_examples2">Гарні варіанти:\n - inbox.nostr.wine (платно)</string>
     <string name="dm_relays_not_found_editing">Введіть від 1 до 3 relay-серверів для вашої приватної скриньки. Relay-сервери для вхідних DM мають приймати будь-які повідомлення від будь-кого, але дозволяти завантажувати їх лише вам.</string>
     <string name="dm_relays_not_found_create_now">Налаштувати зараз</string>
     <string name="recipient_missing_dm_relays">Relay-сервери для вхідних DM не знайдено. Повідомлення не можуть бути доставлені, поки одержувач не налаштує свій список relay-серверів.</string>
@@ -2731,7 +2731,7 @@
     <string name="privacy_policy">Політика конфіденційності</string>
     <string name="private_conversation_notification">&lt;Не вдалося розшифрувати повідомлення&gt;\n\nпВас згадали в приватному/зашифрованому чаті між %1$s і %2$s.</string>
     <string name="private_inbox_section">Relay-сервери для вхідних DM</string>
-    <string name="private_inbox_section_explainer">Введіть від 1 до 3 relay-серверів для вашої приватної скриньки. Інші використовуватимуть ці relay-сервери для надсилання вам DM. Relay-сервери для вхідних DM мають приймати будь-які повідомлення від будь-кого, але дозволяти завантажувати їх лише вам. Гарні варіанти:\n - inbox.nostr.wine (платно)\n - auth.nostr1.com (безкоштовно)\n - you.nostr1.com (особисті relay-сервери — платно)</string>
+    <string name="private_inbox_section_explainer">Введіть від 1 до 3 relay-серверів для вашої приватної скриньки. Інші використовуватимуть ці relay-сервери для надсилання вам DM. Relay-сервери для вхідних DM мають приймати будь-які повідомлення від будь-кого, але дозволяти завантажувати їх лише вам. Гарні варіанти:\n - inbox.nostr.wine (платно)\n - you.nostr1.com (особисті relay-сервери — платно)</string>
     <string name="private_inbox_section_explainer_profile">Користувач отримує DM на цих relay-серверах</string>
     <string name="private_message">Приватне повідомлення</string>
     <string name="private_note">Зробити приватним: надіслати нотатку у gift-wrap лише повідомленим користувачам</string>
@@ -4689,4 +4689,5 @@
     <string name="web_notifications">Сповіщення браузера</string>
     <string name="web_notifications_description">Показувати згадки, відповіді, реакції, запи й повідомлення, поки Amethyst відкрито на іншій вкладці.</string>
     <string name="web_notifications_blocked">Браузер заблокував сповіщення від Amethyst. Дозвольте їх для цього сайту в налаштуваннях браузера.</string>
+    <string name="assistant_watching_relays">Асистент стежить за %1$s</string>
 </resources>

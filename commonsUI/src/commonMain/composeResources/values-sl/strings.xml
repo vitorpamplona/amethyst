@@ -2570,7 +2570,7 @@
     <string name="show_nprofile_as_a_qr_code">Prikaži nprofil kot QR kodo</string>
     <string name="dm_relays_not_found">Nastavite releje za predal zasebnih sporočil</string>
     <string name="dm_relays_not_found_description">Ta nastavitev omogoča vsem, da vedo, katere releje uporabiti, ko vam pošiljajo sporočila. Brez njih bi lahko zgrešili nekatera sporočila.</string>
-    <string name="dm_relays_not_found_examples2">Dobre možnosti so:\n - auth.nostr1.com (brezplačen)\n - inbox.nostr.wine (plačljiv)</string>
+    <string name="dm_relays_not_found_examples2">Dobre možnosti so:\n - inbox.nostr.wine (plačljiv)</string>
     <string name="dm_relays_not_found_editing">Vnesite 1–3 releje, ki bodo služili kot vaš predal za zasebna sporočila. Releji za zasebna sporočila bi morali sprejeti katero koli sporočilo od kogar koli, vendar samo vam dovoliti njihov prenos.</string>
     <string name="dm_relays_not_found_create_now">Nastavi zdaj</string>
     <string name="recipient_missing_dm_relays">Releji za prejeto pošto (ZS) niso bili najdeni. Sporočil ni mogoče dostaviti, dokler uporabnik ne nastavi seznama svojih relejev.</string>
@@ -5582,7 +5582,7 @@
     <string name="privacy_policy">Izjava o zasebnosti</string>
     <string name="private_conversation_notification">&lt;Unable to decrypt private message&gt;\n\nOmenjeni ste bili v zasebnem/šifriranem pogovoru med %1$s in %2$s.</string>
     <string name="private_inbox_section">Releji predala zasebnih sporočil</string>
-    <string name="private_inbox_section_explainer">Vnesite 1–3 releje, ki bodo služili kot vaš predal za zasebna sporočila. Drugi bodo te releje uporabljali za pošiljanje zasebnih sporočil vam. Releji za zasebna sporočila bi morali sprejeti katero koli sporočilo od kogar koli, vendar samo vam dovoliti njihov prenos. Dobre možnosti so:\n - inbox.nostr.wine (plačljiv)\n - auth.nostr1.com (brezplačen)\n - you.nostr1.com (osebni releji - plačljivi)</string>
+    <string name="private_inbox_section_explainer">Vnesite 1–3 releje, ki bodo služili kot vaš predal za zasebna sporočila. Drugi bodo te releje uporabljali za pošiljanje zasebnih sporočil vam. Releji za zasebna sporočila bi morali sprejeti katero koli sporočilo od kogar koli, vendar samo vam dovoliti njihov prenos. Dobre možnosti so:\n - inbox.nostr.wine (plačljiv)\n - you.nostr1.com (osebni releji - plačljivi)</string>
     <string name="private_inbox_section_explainer_profile">Uporabnik prejema ZS prek teh relejev</string>
     <string name="private_message">Zasebno sporočilo</string>
     <string name="private_note">Nastavi kot zasebno: šifriraj zapis le za obveščene uporabnike</string>
@@ -12532,4 +12532,5 @@
     <string name="web_notifications">Obvestila brskalnika</string>
     <string name="web_notifications_description">Prikaži omembe, odgovore, odzive, zape in sporočila, ko je Amethyst odprt v drugem zavihku.</string>
     <string name="web_notifications_blocked">Brskalnik je blokiral obvestila iz Amethysta. Dovoli jih v njegovih nastavitvah za to spletno mesto.</string>
+    <string name="assistant_watching_relays">Pomočnik spremlja %1$s</string>
 </resources>
