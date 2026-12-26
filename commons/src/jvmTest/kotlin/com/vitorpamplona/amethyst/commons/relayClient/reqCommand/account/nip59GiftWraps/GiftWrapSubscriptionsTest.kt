@@ -27,7 +27,6 @@ import com.vitorpamplona.amethyst.commons.muteSets.awaitValue
 import com.vitorpamplona.amethyst.commons.muteSets.testAccount
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.AccountQueryState
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
-import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.EphemeralGiftWrapEvent
@@ -36,12 +35,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
+import kotlin.test.fail
 
 /**
  * The gift wraps and the ephemeral ones go out as two REQs. relay.nostr.com asks for the login the gift
@@ -64,37 +64,49 @@ class GiftWrapSubscriptionsTest {
         scope.cancel()
     }
 
-    /** The open REQs, one entry per subscription and relay. */
-    private fun openReqs(): List<Pair<NormalizedRelayUrl, List<Filter>>> {
-        wraps.forceInvalidate()
-        ephemeral.forceInvalidate()
-        return client.reqs.values.flatMap { it.toList() }
+    /** Asks both managers as the app does: through their bundler, which never runs two updates at once. */
+    private fun refresh() {
+        wraps.invalidateFilters()
+        ephemeral.invalidateFilters()
     }
 
-    private fun kindsOf(req: Pair<NormalizedRelayUrl, List<Filter>>) = req.second.flatMap { it.kinds.orEmpty() }.toSet()
+    /** The kinds of every open REQ, one entry per subscription and relay. */
+    private fun openReqs(): List<Pair<NormalizedRelayUrl, Set<Int>>> =
+        client.reqs.values.flatMap { req ->
+            req.map { (relay, filters) -> relay to filters.flatMap { it.kinds.orEmpty() }.toSet() }
+        }
+
+    private fun relaysAskedFor(kind: Int) = openReqs().filter { kind in it.second }.map { it.first }.toSet()
+
+    /** The account's relays and the managers' updates arrive from other threads. */
+    private suspend fun awaitThat(
+        what: String,
+        condition: () -> Boolean,
+    ) {
+        withTimeoutOrNull(30_000) { while (!condition()) delay(10) } ?: fail("never happened: $what. Open: ${openReqs()}")
+    }
 
     @Test
-    fun everyDmRelayGetsBothKindsInSeparateReqs() {
-        val dmRelays = account.dmRelays.flow.value
-        assertTrue(dmRelays.isNotEmpty(), "the account needs a DM relay for this test to say anything")
+    fun everyDmRelayGetsBothKindsInSeparateReqs() =
+        runBlocking {
+            val dmRelays = account.dmRelays.flow.awaitValue { it.isNotEmpty() }
+            refresh()
 
-        val reqs = openReqs()
-
-        assertEquals(dmRelays, reqs.filter { kindsOf(it) == setOf(GiftWrapEvent.KIND) }.map { it.first }.toSet())
-        assertEquals(dmRelays, reqs.filter { kindsOf(it) == setOf(EphemeralGiftWrapEvent.KIND) }.map { it.first }.toSet())
-        assertEquals(emptyList(), reqs.filter { kindsOf(it).size > 1 }, "no REQ mixes the two")
-    }
+            awaitThat("both kinds asked for on every DM relay") {
+                relaysAskedFor(GiftWrapEvent.KIND) == dmRelays && relaysAskedFor(EphemeralGiftWrapEvent.KIND) == dmRelays
+            }
+            assertEquals(emptyList(), openReqs().filter { it.second.size > 1 }, "no REQ mixes the two")
+        }
 
     @Test
     fun turningNip17OffStopsAskingForEphemeralWraps() =
         runBlocking {
-            fun asksForEphemeral() = openReqs().any { EphemeralGiftWrapEvent.KIND in kindsOf(it) }
-            assertTrue(asksForEphemeral(), "ephemeral wraps are asked for while NIP-17 is on")
+            refresh()
+            awaitThat("ephemeral wraps asked for while NIP-17 is on") { relaysAskedFor(EphemeralGiftWrapEvent.KIND).isNotEmpty() }
 
+            // No refresh here: the manager watches the toggle itself.
             account.settings.setChatFeedEnabled(ChatFeedType.NIP17, false)
-            // The setting reaches the gate the manager reads from a collector on another thread.
-            account.chatFeedToggles.applied.awaitValue { ChatFeedType.NIP17 !in it }
 
-            assertFalse(asksForEphemeral())
+            awaitThat("ephemeral wraps no longer asked for") { relaysAskedFor(EphemeralGiftWrapEvent.KIND).isEmpty() }
         }
 }
