@@ -50,8 +50,8 @@ import com.vitorpamplona.amethyst.commons.resources.assistant_watching_relays
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_stop
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarSize
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.displayUrl
-import kotlinx.coroutines.delay
 
 /**
  * While the assistant watches the app's traffic with a relay and isn't on screen, a pill over the
@@ -60,18 +60,17 @@ import kotlinx.coroutines.delay
  * [com.vitorpamplona.amethyst.commons.ui.app.AppRoot.ShellOverlay].
  */
 @Composable
-fun AssistantWatchIndicator(runtime: AssistantRuntime) {
+fun AssistantWatchIndicator(
+    runtime: AssistantRuntime,
+    accountViewModel: AccountViewModel,
+) {
+    // A switch of account ends what the assistant watched for the last one, even if it never opens again.
+    val accountKey = accountViewModel.account.signer.pubKey
+    LaunchedEffect(runtime, accountKey) { runtime.useAccount(accountKey) }
+
     val watches = runtime.relaySessions.watches
     val active by watches.active.collectAsStateWithLifecycle()
     if (active.isEmpty()) return
-
-    // A watch nobody reads stops by itself; this is what notices when no relay frame does.
-    LaunchedEffect(watches) {
-        while (true) {
-            delay(SWEEP_EVERY_MS)
-            watches.sweep()
-        }
-    }
 
     val showing by runtime.showing.collectAsStateWithLifecycle()
     if (showing > 0) return
@@ -102,5 +101,3 @@ fun AssistantWatchIndicator(runtime: AssistantRuntime) {
         }
     }
 }
-
-private const val SWEEP_EVERY_MS = 30_000L

@@ -120,7 +120,7 @@ object AndroidAppRoot : AppRoot {
             EmbeddedTabThemeWatcher()
         }
         // A relay watch the assistant left running while the user is elsewhere in the app.
-        AssistantWatchIndicator(Amethyst.instance.assistant)
+        AssistantWatchIndicator(Amethyst.instance.assistant, accountViewModel)
     }
 
     override fun suspendEdgeSwipe(): Boolean = EmbeddedSelectionDrag.dragging

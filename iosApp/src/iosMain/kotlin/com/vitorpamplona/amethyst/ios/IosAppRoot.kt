@@ -151,7 +151,7 @@ class IosAppRoot(
     /** A relay watch the assistant left running while the user is elsewhere in the app. */
     @Composable
     override fun ShellOverlay(accountViewModel: AccountViewModel) {
-        AssistantWatchIndicator(modules.assistant)
+        AssistantWatchIndicator(modules.assistant, accountViewModel)
     }
 
     companion object {

@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import okio.Path
 
 /**
@@ -81,7 +82,7 @@ class AssistantRuntime(
      * assistant to reproduce what it watches. They end with the conversation ([AssistantChat.startOver]),
      * on a change of account ([bind]), when the user stops them, or idle ([com.vitorpamplona.amethyst.commons.claudecode.RelayWatches.sweep]).
      */
-    val relaySessions = RelaySessions()
+    val relaySessions = RelaySessions().also { sessions -> scope.launch { sessions.watches.sweepWhileWatching() } }
 
     private var boundAccount: String? = null
 

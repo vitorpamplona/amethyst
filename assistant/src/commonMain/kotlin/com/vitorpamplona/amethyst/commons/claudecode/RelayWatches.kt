@@ -38,9 +38,11 @@ import com.vitorpamplona.quartz.nip01Core.relay.commands.toRelay.EventCmd
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.concurrent.Volatile
 
@@ -110,7 +112,7 @@ class RelayWatch(
     private val listener =
         object : RelayConnectionListener {
             override fun onConnecting(relay: IRelayClient) {
-                if (relay.url == this@RelayWatch.relay) system("The app is connecting")
+                if (relay.url == this@RelayWatch.relay && recording()) system("The app is connecting")
             }
 
             override fun onConnected(
@@ -118,7 +120,7 @@ class RelayWatch(
                 pingMillis: Int,
                 compressed: Boolean,
             ) {
-                if (relay.url == this@RelayWatch.relay) system("Connected in ${pingMillis}ms" + if (compressed) " (compressed)" else "")
+                if (relay.url == this@RelayWatch.relay && recording()) system("Connected in ${pingMillis}ms" + if (compressed) " (compressed)" else "")
             }
 
             override fun onSent(
@@ -145,21 +147,21 @@ class RelayWatch(
             }
 
             override fun onDisconnected(relay: IRelayClient) {
-                if (relay.url == this@RelayWatch.relay) system("Disconnected")
+                if (relay.url == this@RelayWatch.relay && recording()) system("Disconnected")
             }
 
             override fun onCannotConnect(
                 relay: IRelayClient,
                 errorMessage: String,
             ) {
-                if (relay.url == this@RelayWatch.relay) system("Couldn't connect: $errorMessage")
+                if (relay.url == this@RelayWatch.relay && recording()) system("Couldn't connect: $errorMessage")
             }
 
             override fun onEventGaveUp(
                 relay: IRelayClient,
                 event: Event,
             ) {
-                if (relay.url == this@RelayWatch.relay) system("The app gave up sending event ${event.id} (kind ${event.kind}) after its retries, with no OK")
+                if (relay.url == this@RelayWatch.relay && recording()) system("The app gave up sending event ${event.id} (kind ${event.kind}) after its retries, with no OK")
             }
         }
 
@@ -322,8 +324,24 @@ class RelayWatches(
         _active.value = watches.keys.toList()
     }
 
+    /**
+     * Sweeps every [everyMillis] while any watch runs, so a watch stops when idle even if its relay
+     * went quiet and no screen or tool call looks at it (after a logout, say). Runs until [scope] ends.
+     */
+    suspend fun sweepWhileWatching(everyMillis: Long = SWEEP_EVERY_MILLIS) {
+        active.collectLatest { relays ->
+            while (relays.isNotEmpty()) {
+                delay(everyMillis)
+                sweep()
+            }
+        }
+    }
+
     companion object {
         const val MAX_WATCHES = 6
+
+        /** How often [sweepWhileWatching] looks: an idle watch stops within this much of its limit. */
+        const val SWEEP_EVERY_MILLIS = 30_000L
     }
 }
 

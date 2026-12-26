@@ -43,6 +43,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
@@ -324,4 +325,22 @@ class RelayWatchToolsTest {
             root.deleteRecursively()
         }
     }
+
+    @Test
+    fun aQuietIdleWatchStopsWithNoOneLookingAtIt() =
+        runBlocking {
+            var now = 1_000_000L
+            val watches = RelayWatches(idleStopMillis = 60_000, now = { now })
+            val sweeper = scope.launch { watches.sweepWhileWatching(everyMillis = 20) }
+            try {
+                val watch = watches.start(gated, client, false)!!
+                delay(100)
+                assertFalse(watch.isStopped, "not idle yet")
+                now += 61_000
+                withTimeout(5_000) { while (!watch.isStopped) delay(10) }
+                assertTrue(watches.active.value.isEmpty())
+            } finally {
+                sweeper.cancel()
+            }
+        }
 }
