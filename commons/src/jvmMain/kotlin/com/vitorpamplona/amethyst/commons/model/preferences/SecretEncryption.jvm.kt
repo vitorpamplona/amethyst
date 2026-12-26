@@ -21,10 +21,13 @@
 package com.vitorpamplona.amethyst.commons.model.preferences
 
 import com.vitorpamplona.amethyst.commons.util.appDataDir
+import com.vitorpamplona.amethyst.commons.util.osAppDataDir
 import com.vitorpamplona.amethyst.commons.util.restrictToOwner
+import com.vitorpamplona.amethyst.commons.util.runDataDir
 import com.vitorpamplona.quartz.utils.Log
 import java.io.File
 import java.security.SecureRandom
+import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
@@ -48,9 +51,17 @@ actual class SecretEncryption(
      * account directory), so it never shares or rewrites the desktop app's key.
      */
     private val keyFile: File,
+    /**
+     * The user's shared key, for a run with its own data folder: until 4a8f006d59 such a run
+     * encrypted with it, so a profile may hold data under that key and, once it ran on a newer
+     * build, data under its own as well. [decrypt] tries this key when the profile's own does not
+     * open a value; every write uses the profile's own key, so old values move over as they are
+     * saved again. It is never copied or written.
+     */
+    private val inheritFrom: File? = null,
 ) {
     /** Production entry point: the key file this OS user owns. */
-    actual constructor() : this(defaultKeyFile())
+    actual constructor() : this(defaultKeyFile(), sharedKeyForThisRun())
 
     companion object {
         private const val TAG = "SecretEncryption"
@@ -62,6 +73,13 @@ actual class SecretEncryption(
         private const val KEY_FILE_NAME = "secret.key"
 
         internal fun defaultKeyFile(): File = File(appDataDir, KEY_FILE_NAME)
+
+        /** The user's key, when this run keeps its data in a folder of its own. */
+        internal fun sharedKeyForThisRun(): File? {
+            val run = runDataDir ?: return null
+            val shared = File(osAppDataDir, KEY_FILE_NAME)
+            return shared.takeIf { run.absoluteFile != osAppDataDir.absoluteFile }
+        }
     }
 
     // A Cipher holds the state of the operation in progress, so two coroutines
@@ -90,6 +108,23 @@ actual class SecretEncryption(
             )
         }
         return createKey()
+    }
+
+    /** [inheritFrom]'s key, when it exists and is not the profile's own. Read, never written. */
+    private val sharedKey: SecretKey? by lazy {
+        val bytes = inheritFrom?.takeIf { it.isFile && it.absoluteFile != keyFile.absoluteFile }?.readBytes()
+        bytes?.takeIf { it.size == KEY_SIZE_BYTES }?.let { SecretKeySpec(it, ALGORITHM) }
+    }
+
+    private fun open(
+        key: SecretKey,
+        bytes: ByteArray,
+    ): ByteArray {
+        val iv = bytes.copyOfRange(0, GCM_IV_LENGTH)
+        val data = bytes.copyOfRange(GCM_IV_LENGTH, bytes.size)
+        val cipher = ciphers.get()
+        cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv))
+        return cipher.doFinal(data)
     }
 
     private fun createKey(): SecretKey {
@@ -123,11 +158,20 @@ actual class SecretEncryption(
 
     actual fun decrypt(bytes: ByteArray): ByteArray? {
         try {
-            val iv = bytes.copyOfRange(0, GCM_IV_LENGTH)
-            val data = bytes.copyOfRange(GCM_IV_LENGTH, bytes.size)
-            val cipher = ciphers.get()
-            cipher.init(Cipher.DECRYPT_MODE, getKey(), GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv))
-            return cipher.doFinal(data)
+            return open(getKey(), bytes)
+        } catch (e: AEADBadTagException) {
+            // Not the profile's key: a value written under the user's shared key before this run
+            // had a key of its own.
+            sharedKey?.let { shared ->
+                try {
+                    return open(shared, bytes)
+                } catch (_: AEADBadTagException) {
+                    // Neither key: report the first failure below.
+                }
+            }
+            cachedKey = null
+            Log.e(TAG, "decrypt() failed (input ${bytes.size} bytes): ${e.message}", e)
+            throw e
         } catch (e: Exception) {
             cachedKey = null
             Log.e(TAG, "decrypt() failed (input ${bytes.size} bytes): ${e.message}", e)
