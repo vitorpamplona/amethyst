@@ -43,6 +43,15 @@ class PassStatsTest {
     }
 
     @Test
+    fun prefetchWorkBelongsToTheSameGapsAsTheBusyTime() {
+        val prefetch = longArrayOf(ms(90.0), 0, ms(2.0), 0, ms(4.0), 0)
+        val stats = PassStats.of("down", starts, busy, 0, 0, 0, prefetchNanos = prefetch)
+
+        assertEquals(listOf(0.0, 2.0, 0.0, 4.0, 0.0), stats.prefetchMs.toList())
+        assertEquals(listOf(5.0, 4.0, 7.0, 46.0, 8.0), stats.busyMs.zip(stats.prefetchMs) { all, ahead -> all - ahead })
+    }
+
+    @Test
     fun countsTheFramesThatMissedTheirVsync() {
         val stats = PassStats.of("down", starts, busy, 0, 0, 0)
 

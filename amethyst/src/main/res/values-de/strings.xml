@@ -223,6 +223,8 @@
     <string name="front_page_print_step_check">Zitate, Bilder und Links werden geprüft</string>
     <string name="front_page_print_step_publish">Dein Observer wird veröffentlicht</string>
     <string name="always_on_notif_channel_name">Relay-Verbindungsdienst</string>
+    <string name="event_sync_title">Relay-Synchronisierung</string>
+    <string name="event_sync_cancel">Abbrechen</string>
     <string name="relay_move_channel_name">Relay umziehen</string>
     <string name="relay_move_channel_description">Du kannst diesen Bildschirm verlassen. Das Kopieren läuft weiter.</string>
     <string name="relay_move_notification_copying">Kopiere nach %1$s</string>

@@ -155,6 +155,8 @@
     <string name="pause">இடைநிறுத்து</string>
     <string name="nest_notification_channel">Nests</string>
     <string name="napplet_cap_relay">Relays</string>
+    <string name="event_sync_title">Relay ஒத்திசைவு</string>
+    <string name="event_sync_cancel">ரத்துசெய்</string>
     <string name="relay_move_channel_name">ரிலேயை நகர்த்து</string>
     <string name="relay_move_channel_description">இந்தத் திரையை விட்டு வெளியேறலாம். நகலெடுப்பு தொடரும்.</string>
     <string name="relay_move_notification_copying">%1$s-க்கு நகலெடுக்கிறது</string>

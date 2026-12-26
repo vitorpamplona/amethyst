@@ -1550,17 +1550,11 @@
     <string name="event_sync_cancel">Отмена</string>
     <string name="event_sync_relays_progress">Relay: %1$d / %2$d</string>
     <string name="event_sync_done_title">Синхронизация завершена</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">Переслано %1$d событие на целевые relay из %2$d полученных.</item>
-        <item quantity="few">Переслано %1$d события на целевые relay из %2$d полученных.</item>
-        <item quantity="many">Переслано %1$d событий на целевые relay из %2$d полученных.</item>
-        <item quantity="other">Переслано %1$d события на целевые relay из %2$d полученных.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">%1$d событие принято как новое целевыми relay.</item>
-        <item quantity="few">%1$d события приняты как новые целевыми relay.</item>
-        <item quantity="many">%1$d событий принято как новые целевыми relay.</item>
-        <item quantity="other">%1$d события принято как новые целевыми relay.</item>
+        <item quantity="one">%1$s событие принято как новое целевыми relay.</item>
+        <item quantity="few">%1$s события приняты как новые целевыми relay.</item>
+        <item quantity="many">%1$s событий принято как новые целевыми relay.</item>
+        <item quantity="other">%1$s события принято как новые целевыми relay.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">Завершено за %1$d секунду.</item>
@@ -1661,6 +1655,9 @@
     <string name="event_sync_date_filter_until">По</string>
     <string name="event_sync_date_filter_now">Сейчас</string>
     <string name="event_sync_date_filter_all_time">За всё время</string>
+    <string name="event_sync_date_filter_30_days">Последние 30 дней</string>
+    <string name="event_sync_date_filter_12_months">Последние 12 месяцев</string>
+    <string name="event_sync_date_filter_custom">Другой период</string>
     <string name="web_bookmark_title_label">Название</string>
     <string name="web_bookmark_description_label">Описание</string>
     <string name="web_bookmark_tags_label">Теги (через запятую)</string>
@@ -3082,7 +3079,6 @@
     <string name="proxy_relays_title">Proxy Relays</string>
     <string name="language_preference_pair">%1$s → %2$s</string>
     <string name="share_of">%1$d/%2$d</string>
-    <string name="event_sync_less_than_until">&lt;%1$s</string>
     <string name="hls_codec_h264">H.264</string>
     <string name="web_bookmark_url_label">URL</string>
     <string name="web_bookmark_url_placeholder">https://example.com</string>
@@ -10984,7 +10980,7 @@
         <item quantity="many">%1$d · %2$d скрытых</item>
         <item quantity="other">%1$d · %2$d скрытого</item>
     </plurals>
-    <string name="event_sync_events_sent">События перераспределены · Новых: %1$d · Отправлено: %2$d · Получено: %3$d</string>
+    <string name="event_sync_events_sent">События перераспределены · Новых: %1$s · Отправлено: %2$s · Получено: %3$s</string>
     <plurals name="poll_results_loaded">
         <item quantity="one">Загружено %1$d из %2$d ответа.</item>
         <item quantity="few">Загружено %1$d из %2$d ответов.</item>
@@ -12452,6 +12448,33 @@
         <item quantity="many">%1$d команд</item>
         <item quantity="other">%1$d команды</item>
     </plurals>
+    <string name="event_sync_incomplete_title">Синхронизация не завершена</string>
+    <string name="event_sync_stopped_title">Синхронизация остановлена</string>
+    <string name="event_sync_missed_relay">%1$s перестал отвечать, на нём ещё не хватает событий.</string>
+    <string name="event_sync_resume_body">Продолжите с того места, где она остановилась.</string>
+    <string name="event_sync_start_over">Начать заново</string>
+    <string name="event_sync_catching_up">Возврат к отставшим relay</string>
+    <string name="event_sync_destination_later">Остальное позже</string>
+    <string name="event_sync_destination_missed">Не отвечает</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d relay прекратил отправку до конца.</item>
+        <item quantity="few">%1$d relay прекратили отправку до конца.</item>
+        <item quantity="many">%1$d relay прекратили отправку до конца.</item>
+        <item quantity="other">%1$d relay прекратили отправку до конца.</item>
+    </plurals>
+    <string name="assistant_card_sync_between">Только события с %1$s по %2$s</string>
+    <string name="assistant_card_sync_replaces">Это заменит незавершённую синхронизацию, и продолжить её будет уже нельзя</string>
+    <string name="assistant_card_sync_resume">Продолжить прерванную синхронизацию с места остановки</string>
+    <string name="assistant_card_sync_since">Только события начиная с %1$s</string>
+    <string name="assistant_card_sync_stop">Остановить текущую синхронизацию. Её можно будет продолжить позже.</string>
+    <string name="assistant_card_sync_until">Только события по %1$s</string>
+    <string name="event_sync_relay_said">Relay сообщает: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">Только события за последний %1$d день</item>
+        <item quantity="few">Только события за последние %1$d дня</item>
+        <item quantity="many">Только события за последние %1$d дней</item>
+        <item quantity="other">Только события за последние %1$d дня</item>
+    </plurals>
     <string name="form_more_info">Подробнее</string>
     <string name="form_show_secret">Показать</string>
     <string name="form_hide_secret">Скрыть</string>
@@ -12497,5 +12520,6 @@
     <string name="new_tor_circuits_not_ready">Tor ещё подключается. Повторите попытку позже.</string>
     <string name="new_tor_circuits_cooldown">Повторите попытку через несколько секунд.</string>
     <string name="new_tor_circuits_failed">Не удалось получить новые цепочки.</string>
+    <string name="hide_sensitive_content">Скрыть</string>
     <string name="assistant_watching_relays">Ассистент наблюдает за %1$s</string>
 </resources>

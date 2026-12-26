@@ -208,7 +208,7 @@ fun GalleryContentView(
                 else -> null
             }
 
-        SensitivityWarning(sensitivityReason, accountViewModel) {
+        SensitivityWarning(sensitivityReason, accountViewModel, canRehide = false) {
             UrlImageView(content, accountViewModel)
         }
     }

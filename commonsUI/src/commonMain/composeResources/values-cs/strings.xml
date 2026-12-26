@@ -2969,17 +2969,11 @@
     <string name="event_sync_cancel">Zrušit</string>
     <string name="event_sync_relays_progress">Relé: %1$d / %2$d</string>
     <string name="event_sync_done_title">Synchronizace dokončena</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">Předána %1$d událost na cílová relé z %2$d přijatých.</item>
-        <item quantity="few">Předány %1$d události na cílová relé z %2$d přijatých.</item>
-        <item quantity="many">Předáno %1$d události na cílová relé z %2$d přijatých.</item>
-        <item quantity="other">Předáno %1$d událostí na cílová relé z %2$d přijatých.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">%1$d událost přijata jako nová cílovými relé.</item>
-        <item quantity="few">%1$d události přijaty jako nové cílovými relé.</item>
-        <item quantity="many">%1$d události přijato jako nové cílovými relé.</item>
-        <item quantity="other">%1$d událostí přijato jako nové cílovými relé.</item>
+        <item quantity="one">%1$s událost přijata jako nová cílovými relé.</item>
+        <item quantity="few">%1$s události přijaty jako nové cílovými relé.</item>
+        <item quantity="many">%1$s události přijato jako nové cílovými relé.</item>
+        <item quantity="other">%1$s událostí přijato jako nové cílovými relé.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">Dokončeno za %1$d sekundu.</item>
@@ -3021,7 +3015,6 @@
     <string name="cashu_move_coins_withdraw_ln">Vybrat přes Lightning…</string>
     <string name="cashu_move_coins_export_token">Exportovat jako Cashu token…</string>
     <string name="cashu_move_coins_working">Přesouvám mince…</string>
-    <string name="event_sync_less_than_until">&lt;%1$s</string>
     <string name="event_sync_status_connecting">Připojování</string>
     <string name="event_sync_status_downloading">Stahování</string>
     <string name="event_sync_status_error">Chyba</string>
@@ -3098,6 +3091,9 @@
     <string name="event_sync_date_filter_until">Do</string>
     <string name="event_sync_date_filter_now">Nyní</string>
     <string name="event_sync_date_filter_all_time">Vždy</string>
+    <string name="event_sync_date_filter_30_days">Posledních 30 dní</string>
+    <string name="event_sync_date_filter_12_months">Posledních 12 měsíců</string>
+    <string name="event_sync_date_filter_custom">Vlastní</string>
     <string name="web_bookmark_url_label">URL</string>
     <string name="web_bookmark_url_placeholder">https://example.com</string>
     <string name="web_bookmark_title_label">Název</string>
@@ -10986,7 +10982,7 @@
         <item quantity="many">%1$d · %2$d soukromého</item>
         <item quantity="other">%1$d · %2$d soukromých</item>
     </plurals>
-    <string name="event_sync_events_sent">Přerozdělené události · Nové: %1$d · Odeslané: %2$d · Přijaté: %3$d</string>
+    <string name="event_sync_events_sent">Přerozdělené události · Nové: %1$s · Odeslané: %2$s · Přijaté: %3$s</string>
     <plurals name="poll_results_loaded">
         <item quantity="one">Načteno %1$d z %2$d odpovědi.</item>
         <item quantity="few">Načteno %1$d z %2$d odpovědí.</item>
@@ -13659,6 +13655,33 @@
         <item quantity="many">%1$d příkazu</item>
         <item quantity="other">%1$d příkazů</item>
     </plurals>
+    <string name="event_sync_incomplete_title">Synchronizace neúplná</string>
+    <string name="event_sync_stopped_title">Synchronizace zastavena</string>
+    <string name="event_sync_missed_relay">%1$s přestalo odpovídat a stále mu chybí události.</string>
+    <string name="event_sync_resume_body">Pokračujte tam, kde synchronizace skončila.</string>
+    <string name="event_sync_start_over">Začít znovu</string>
+    <string name="event_sync_catching_up">Návrat k relé, která nestíhala</string>
+    <string name="event_sync_destination_later">Zbytek později</string>
+    <string name="event_sync_destination_missed">Neodpovídá</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d relé přestalo odesílat před koncem.</item>
+        <item quantity="few">%1$d relé přestala odesílat před koncem.</item>
+        <item quantity="many">%1$d relé přestalo odesílat před koncem.</item>
+        <item quantity="other">%1$d relé přestalo odesílat před koncem.</item>
+    </plurals>
+    <string name="assistant_card_sync_between">Jen události od %1$s do %2$s</string>
+    <string name="assistant_card_sync_replaces">Nahradí to nedokončenou synchronizaci, ve které už pak nepůjde pokračovat</string>
+    <string name="assistant_card_sync_resume">Pokračovat v přerušené synchronizaci od místa, kde skončila</string>
+    <string name="assistant_card_sync_since">Jen události od %1$s</string>
+    <string name="assistant_card_sync_stop">Zastavit probíhající synchronizaci. Později v ní můžete pokračovat.</string>
+    <string name="assistant_card_sync_until">Jen události do %1$s</string>
+    <string name="event_sync_relay_said">Relé uvádí: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">Jen události za poslední %1$d den</item>
+        <item quantity="few">Jen události za poslední %1$d dny</item>
+        <item quantity="many">Jen události za posledních %1$d dne</item>
+        <item quantity="other">Jen události za posledních %1$d dní</item>
+    </plurals>
     <string name="form_more_info">Více informací</string>
     <string name="form_show_secret">Zobrazit</string>
     <string name="form_hide_secret">Skrýt</string>
@@ -13704,5 +13727,6 @@
     <string name="new_tor_circuits_not_ready">Tor se stále připojuje. Zkuste to brzy znovu.</string>
     <string name="new_tor_circuits_cooldown">Zkuste to znovu za několik sekund.</string>
     <string name="new_tor_circuits_failed">Nové okruhy se nepodařilo získat.</string>
+    <string name="hide_sensitive_content">Skrýt</string>
     <string name="assistant_watching_relays">Asistent sleduje %1$s</string>
 </resources>

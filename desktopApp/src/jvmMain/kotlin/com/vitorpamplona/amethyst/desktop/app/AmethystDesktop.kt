@@ -89,6 +89,7 @@ import com.vitorpamplona.amethyst.desktop.napplet.DesktopNappletWindows
 import com.vitorpamplona.amethyst.desktop.napplet.Nip46ConsentWindows
 import com.vitorpamplona.amethyst.desktop.platform.AmethystWindowExceptionHandlerFactory
 import com.vitorpamplona.amethyst.desktop.platform.AppWindow
+import com.vitorpamplona.amethyst.desktop.platform.CompilerThreads
 import com.vitorpamplona.amethyst.desktop.platform.DesktopDrawerMetrics
 import com.vitorpamplona.amethyst.desktop.platform.DesktopTypography
 import com.vitorpamplona.amethyst.desktop.platform.DesktopUiScale
@@ -180,6 +181,9 @@ fun main(args: Array<String>) {
 
     // CI runs this on each packaged build: the OS keyring must work in what ships, not only in dev.
     if (args.contains("--keyring-self-test")) exitProcess(runKeyringSelfTest())
+
+    // Before most of the code is compiled.
+    CompilerThreads.yieldToTheApp()
 
     // First-time native and TLS setup for what the start needs later, on a spare core.
     StartupWarmUp.start()

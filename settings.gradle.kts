@@ -45,6 +45,8 @@ magpie {
     group("com.vitorpamplona.negentropy")
     group("com.vitorpamplona.schnorr256k1")
     group("com.vitorpamplona.djot")
+    // Our Skiko, unless -PskikoForkDir (below) brings a build of it.
+    if (!providers.gradleProperty("skikoForkDir").isPresent) group("com.vitorpamplona.skiko")
 }
 
 dependencyResolutionManagement {
@@ -65,6 +67,16 @@ dependencyResolutionManagement {
             "com.github.vitorpamplona.compose-richtext",
         )
     repositories {
+        // The desktop's Linux packages run our fork of Skiko (vitorpamplona/skiko, branch
+        // amethyst-<Skiko version>; desktopApp/build.gradle.kts has the rest). It isn't a Kotlin
+        // project Gradle can include, so an unreleased one comes as the Maven folder its build writes:
+        //   ./gradlew -PskikoForkDir=../skiko/amethyst/build/repo :desktopApp:run
+        providers.gradleProperty("skikoForkDir").orNull?.let { dir ->
+            exclusiveContent {
+                forRepository { maven { url = uri(dir) } }
+                filter { includeGroup("com.vitorpamplona.skiko") }
+            }
+        }
         mavenLocal()
         google { content { jitpackOnly.forEach { excludeGroup(it) } } }
         mavenCentral { content { jitpackOnly.forEach { excludeGroup(it) } } }

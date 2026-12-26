@@ -1473,11 +1473,8 @@
     <string name="event_sync_cancel">ยกเลิก</string>
     <string name="event_sync_relays_progress">Relay: %1$d / %2$d</string>
     <string name="event_sync_done_title">ซิงค์เสร็จสมบูรณ์</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="other">ส่งต่อ %1$d event ไปยัง relay ปลายทางจาก %2$d ที่ได้รับ</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="other">%1$d event ได้รับการยอมรับว่าเป็นรายการใหม่โดย relay ปลายทาง</item>
+        <item quantity="other">%1$s event ได้รับการยอมรับว่าเป็นรายการใหม่โดย relay ปลายทาง</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="other">เสร็จสมบูรณ์ใน %1$d วินาที</item>
@@ -1564,6 +1561,9 @@
     <string name="event_sync_date_filter_until">จนถึง</string>
     <string name="event_sync_date_filter_now">ตอนนี้</string>
     <string name="event_sync_date_filter_all_time">ทุกช่วงเวลา</string>
+    <string name="event_sync_date_filter_30_days">30 วันที่ผ่านมา</string>
+    <string name="event_sync_date_filter_12_months">12 เดือนที่ผ่านมา</string>
+    <string name="event_sync_date_filter_custom">กำหนดเอง</string>
     <string name="web_bookmark_title_label">ชื่อเรื่อง</string>
     <string name="web_bookmark_description_label">คำอธิบาย</string>
     <string name="web_bookmark_tags_label">แท็ก (คั่นด้วยจุลภาค)</string>
@@ -2795,7 +2795,6 @@
     <string name="event_sync_outbox_relays">Outbox</string>
     <string name="event_sync_inbox_relays">Inbox</string>
     <string name="event_sync_dm_relays">DMs</string>
-    <string name="event_sync_less_than_until">&lt;%1$s</string>
     <string name="hls_codec_label">Codec</string>
     <string name="hls_codec_h264">H.264</string>
     <string name="hls_renditions_label">Renditions</string>
@@ -2962,7 +2961,7 @@
     <string name="wallet_connect">Wallet Connect</string>
     <string name="browser_address_hint">ค้นหาหรือป้อนที่อยู่</string>
     <string name="napplet_untitled">nApplet ไม่มีชื่อ</string>
-    <string name="event_sync_events_sent">Event ที่กระจายซ้ำ · ใหม่: %1$d · ส่งแล้ว: %2$d · ได้รับ: %3$d</string>
+    <string name="event_sync_events_sent">Event ที่กระจายซ้ำ · ใหม่: %1$s · ส่งแล้ว: %2$s · ได้รับ: %3$s</string>
     <string name="nest_mute">ปิดเสียง</string>
     <string name="nest_unmute">เปิดเสียง</string>
     <string name="assistant_card_blossom_delete">ลบไฟล์ %1$s จาก %2$s</string>
@@ -4159,6 +4158,27 @@
     <plurals name="slash_commands_count">
         <item quantity="other">%1$d คำสั่ง</item>
     </plurals>
+    <string name="event_sync_incomplete_title">ซิงค์ไม่สมบูรณ์</string>
+    <string name="event_sync_stopped_title">ซิงค์หยุดแล้ว</string>
+    <string name="event_sync_missed_relay">%1$s หยุดตอบกลับและยังขาด event อยู่</string>
+    <string name="event_sync_resume_body">กดทำต่อเพื่อดำเนินการจากจุดที่หยุดไว้</string>
+    <string name="event_sync_start_over">เริ่มใหม่</string>
+    <string name="event_sync_catching_up">กำลังกลับไปยัง relay ที่ตามไม่ทัน</string>
+    <string name="event_sync_destination_later">ที่เหลือภายหลัง</string>
+    <string name="event_sync_destination_missed">ไม่ตอบกลับ</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="other">relay %1$d แห่งหยุดส่งก่อนจะเสร็จ</item>
+    </plurals>
+    <string name="assistant_card_sync_between">เฉพาะeventตั้งแต่ %1$s ถึง %2$s</string>
+    <string name="assistant_card_sync_replaces">การดำเนินการนี้จะแทนที่การซิงค์ที่ยังไม่เสร็จ ซึ่งจะทำต่อไม่ได้อีก</string>
+    <string name="assistant_card_sync_resume">ทำการซิงค์ที่ค้างไว้ต่อจากจุดที่หยุด</string>
+    <string name="assistant_card_sync_since">เฉพาะeventตั้งแต่ %1$s</string>
+    <string name="assistant_card_sync_stop">หยุดการซิงค์ที่กำลังทำงาน คุณทำต่อภายหลังได้</string>
+    <string name="assistant_card_sync_until">เฉพาะeventจนถึง %1$s</string>
+    <string name="event_sync_relay_said">รีเลย์แจ้งว่า: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="other">เฉพาะeventใน %1$d วันที่ผ่านมา</item>
+    </plurals>
     <string name="form_more_info">ข้อมูลเพิ่มเติม</string>
     <string name="form_show_secret">แสดง</string>
     <string name="form_hide_secret">ซ่อน</string>
@@ -4204,5 +4224,6 @@
     <string name="new_tor_circuits_not_ready">Tor ยังเชื่อมต่อไม่เสร็จ ลองอีกครั้งในอีกสักครู่</string>
     <string name="new_tor_circuits_cooldown">ลองอีกครั้งในอีกไม่กี่วินาที</string>
     <string name="new_tor_circuits_failed">ไม่สามารถรับวงจรใหม่ได้</string>
+    <string name="hide_sensitive_content">ซ่อน</string>
     <string name="assistant_watching_relays">ผู้ช่วยกำลังเฝ้าดู %1$s</string>
 </resources>

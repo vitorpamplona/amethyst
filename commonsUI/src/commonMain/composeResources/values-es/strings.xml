@@ -1510,13 +1510,9 @@
     <string name="event_sync_cancel">Cancelar</string>
     <string name="event_sync_relays_progress">Relés: %1$d / %2$d</string>
     <string name="event_sync_done_title">Sincronización completa</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">%1$d evento reenviado a los relés de destino de %2$d recibidos.</item>
-        <item quantity="other">%1$d eventos reenviados a los relés de destino de %2$d recibidos.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">%1$d evento aceptado como nuevo por los relés de destino.</item>
-        <item quantity="other">%1$d eventos aceptados como nuevos por los relés de destino.</item>
+        <item quantity="one">%1$s evento aceptado como nuevo por los relés de destino.</item>
+        <item quantity="other">%1$s eventos aceptados como nuevos por los relés de destino.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">Completado en %1$d segundo.</item>
@@ -1609,6 +1605,9 @@
     <string name="event_sync_date_filter_until">Hasta</string>
     <string name="event_sync_date_filter_now">Ahora</string>
     <string name="event_sync_date_filter_all_time">Todo el tiempo</string>
+    <string name="event_sync_date_filter_30_days">Últimos 30 días</string>
+    <string name="event_sync_date_filter_12_months">Últimos 12 meses</string>
+    <string name="event_sync_date_filter_custom">Personalizado</string>
     <string name="web_bookmark_title_label">Título</string>
     <string name="web_bookmark_description_label">Descripción</string>
     <string name="web_bookmark_tags_label">Etiquetas (separadas por comas)</string>
@@ -2998,7 +2997,6 @@
     <string name="language_preference_pair">%1$s → %2$s</string>
     <string name="share_of">%1$d/%2$d</string>
     <string name="event_sync_dm_relays">DMs</string>
-    <string name="event_sync_less_than_until">&lt;%1$s</string>
     <string name="event_sync_status_error">Error</string>
     <string name="hls_codec_h264">H.264</string>
     <string name="web_bookmark_url_label">URL</string>
@@ -10229,7 +10227,7 @@
         <item quantity="one">%1$d · %2$d privado</item>
         <item quantity="other">%1$d · %2$d privados</item>
     </plurals>
-    <string name="event_sync_events_sent">Eventos redistribuidos · Nuevos: %1$d · Enviados: %2$d · Recibidos: %3$d</string>
+    <string name="event_sync_events_sent">Eventos redistribuidos · Nuevos: %1$s · Enviados: %2$s · Recibidos: %3$s</string>
     <plurals name="poll_results_loaded">
         <item quantity="one">%1$d de %2$d respuesta cargada.</item>
         <item quantity="other">%1$d de %2$d respuestas cargadas.</item>
@@ -11719,6 +11717,29 @@
         <item quantity="one">%1$d comando</item>
         <item quantity="other">%1$d comandos</item>
     </plurals>
+    <string name="event_sync_incomplete_title">Sincronización incompleta</string>
+    <string name="event_sync_stopped_title">Sincronización detenida</string>
+    <string name="event_sync_missed_relay">%1$s dejó de responder y todavía le faltan eventos.</string>
+    <string name="event_sync_resume_body">Reanuda para continuar desde donde se quedó.</string>
+    <string name="event_sync_start_over">Empezar de nuevo</string>
+    <string name="event_sync_catching_up">Volviendo a los relés que se quedaron atrás</string>
+    <string name="event_sync_destination_later">El resto después</string>
+    <string name="event_sync_destination_missed">No responde</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d relé dejó de enviar antes del final.</item>
+        <item quantity="other">%1$d relés dejaron de enviar antes del final.</item>
+    </plurals>
+    <string name="assistant_card_sync_between">Solo eventos del %1$s al %2$s</string>
+    <string name="assistant_card_sync_replaces">Esto reemplaza la sincronización sin terminar, que ya no se podrá reanudar</string>
+    <string name="assistant_card_sync_resume">Reanudar la sincronización interrumpida desde donde se quedó</string>
+    <string name="assistant_card_sync_since">Solo eventos desde el %1$s</string>
+    <string name="assistant_card_sync_stop">Detener la sincronización en curso. Puedes reanudarla más tarde.</string>
+    <string name="assistant_card_sync_until">Solo eventos hasta el %1$s</string>
+    <string name="event_sync_relay_said">El relé dice: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">Solo eventos del último %1$d día</item>
+        <item quantity="other">Solo eventos de los últimos %1$d días</item>
+    </plurals>
     <string name="form_more_info">Más información</string>
     <string name="form_show_secret">Mostrar</string>
     <string name="form_hide_secret">Ocultar</string>
@@ -11764,5 +11785,6 @@
     <string name="new_tor_circuits_not_ready">Tor aún se está conectando. Inténtalo pronto.</string>
     <string name="new_tor_circuits_cooldown">Inténtalo de nuevo en unos segundos.</string>
     <string name="new_tor_circuits_failed">No se pudieron obtener circuitos nuevos.</string>
+    <string name="hide_sensitive_content">Ocultar</string>
     <string name="assistant_watching_relays">El asistente está observando %1$s</string>
 </resources>

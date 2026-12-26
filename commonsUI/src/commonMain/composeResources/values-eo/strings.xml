@@ -1520,13 +1520,9 @@
     <string name="event_sync_cancel">Nuligi</string>
     <string name="event_sync_relays_progress">relay-oj: %1$d / %2$d</string>
     <string name="event_sync_done_title">Sinkronigo kompleta</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">Plusendita %1$d evento al celaj relay-oj el %2$d ricevitaj.</item>
-        <item quantity="other">Plusenditaj %1$d eventoj al celaj relay-oj el %2$d ricevitaj.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">%1$d evento akceptita kiel nova de celaj relay-oj.</item>
-        <item quantity="other">%1$d eventoj akceptitaj kiel novaj de celaj relay-oj.</item>
+        <item quantity="one">%1$s evento akceptita kiel nova de celaj relay-oj.</item>
+        <item quantity="other">%1$s eventoj akceptitaj kiel novaj de celaj relay-oj.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">Kompletita en %1$d sekundo.</item>
@@ -1620,6 +1616,9 @@
     <string name="event_sync_date_filter_until">Ĝis</string>
     <string name="event_sync_date_filter_now">Nun</string>
     <string name="event_sync_date_filter_all_time">Ĉiam</string>
+    <string name="event_sync_date_filter_30_days">Lastaj 30 tagoj</string>
+    <string name="event_sync_date_filter_12_months">Lastaj 12 monatoj</string>
+    <string name="event_sync_date_filter_custom">Propra</string>
     <string name="web_bookmark_title_label">Titolo</string>
     <string name="web_bookmark_description_label">Priskribo</string>
     <string name="web_bookmark_tags_label">Etikedoj (komoseparitaj)</string>
@@ -2981,7 +2980,6 @@
     <string name="language_preference_pair">%1$s → %2$s</string>
     <string name="share_of">%1$d/%2$d</string>
     <string name="event_sync_dm_relays">DMs</string>
-    <string name="event_sync_less_than_until">&lt;%1$s</string>
     <string name="hls_codec_h264">H.264</string>
     <string name="web_bookmark_url_label">URL</string>
     <string name="web_bookmark_url_placeholder">https://example.com</string>
@@ -3024,7 +3022,7 @@
     <string name="zap_description">Zap</string>
     <string name="browser_address_hint">Serĉi aŭ enigi adreson</string>
     <string name="napplet_untitled">Sennoma nApplet</string>
-    <string name="event_sync_events_sent">Eventoj redistribuitaj · Novaj: %1$d · Senditaj: %2$d · Ricevitaj: %3$d</string>
+    <string name="event_sync_events_sent">Eventoj redistribuitaj · Novaj: %1$s · Senditaj: %2$s · Ricevitaj: %3$s</string>
     <string name="nest_mute">Silentigi</string>
     <string name="nest_unmute">Malsilentigi</string>
     <string name="assistant_card_blossom_delete">Forigi la dosieron %1$s el %2$s.</string>
@@ -4309,6 +4307,29 @@
         <item quantity="one">%1$d komando</item>
         <item quantity="other">%1$d komandoj</item>
     </plurals>
+    <string name="event_sync_incomplete_title">Sinkronigo nekompleta</string>
+    <string name="event_sync_stopped_title">Sinkronigo haltis</string>
+    <string name="event_sync_missed_relay">%1$s ĉesis respondi kaj ankoraŭ mankas al ĝi eventoj.</string>
+    <string name="event_sync_resume_body">Daŭrigu por pluiri de tie, kie ĝi haltis.</string>
+    <string name="event_sync_start_over">Rekomenci</string>
+    <string name="event_sync_catching_up">Reveno al la relay-oj, kiuj postrestis</string>
+    <string name="event_sync_destination_later">La resto poste</string>
+    <string name="event_sync_destination_missed">Ne respondas</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d relay ĉesis sendi antaŭ la fino.</item>
+        <item quantity="other">%1$d relay-oj ĉesis sendi antaŭ la fino.</item>
+    </plurals>
+    <string name="assistant_card_sync_between">Nur eventoj de %1$s ĝis %2$s</string>
+    <string name="assistant_card_sync_replaces">Tio anstataŭas la nefinitan sinkronigon, kiun oni poste ne plu povos daŭrigi</string>
+    <string name="assistant_card_sync_resume">Daŭrigi la interrompitan sinkronigon de tie, kie ĝi haltis</string>
+    <string name="assistant_card_sync_since">Nur eventoj ekde %1$s</string>
+    <string name="assistant_card_sync_stop">Haltigi la kurantan sinkronigon. Vi povas daŭrigi ĝin poste.</string>
+    <string name="assistant_card_sync_until">Nur eventoj ĝis %1$s</string>
+    <string name="event_sync_relay_said">La relay diras: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">Nur eventoj de la lasta %1$d tago</item>
+        <item quantity="other">Nur eventoj de la lastaj %1$d tagoj</item>
+    </plurals>
     <string name="form_more_info">Pli da informoj</string>
     <string name="form_show_secret">Montri</string>
     <string name="form_hide_secret">Kaŝi</string>
@@ -4354,5 +4375,6 @@
     <string name="new_tor_circuits_not_ready">Tor ankoraŭ konektiĝas. Reprovu baldaŭ.</string>
     <string name="new_tor_circuits_cooldown">Reprovu post kelkaj sekundoj.</string>
     <string name="new_tor_circuits_failed">Ne eblis akiri novajn cirkvitojn.</string>
+    <string name="hide_sensitive_content">Kaŝi</string>
     <string name="assistant_watching_relays">La asistanto observas %1$s</string>
 </resources>

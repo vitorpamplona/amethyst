@@ -1495,11 +1495,8 @@
     <string name="event_sync_cancel">取消</string>
     <string name="event_sync_relays_progress">Relay：%1$d / %2$d</string>
     <string name="event_sync_done_title">同步完成</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="other">已將 %2$d 筆接收事件中的 %1$d 筆轉送至目的地 relay。</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="other">%1$d 筆事件已被目的地 relay 接受為新事件。</item>
+        <item quantity="other">%1$s 筆事件已被目的地 relay 接受為新事件。</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="other">已在 %1$d 秒內完成。</item>
@@ -1591,6 +1588,9 @@
     <string name="event_sync_date_filter_until">結束日期</string>
     <string name="event_sync_date_filter_now">現在</string>
     <string name="event_sync_date_filter_all_time">全部時間</string>
+    <string name="event_sync_date_filter_30_days">過去 30 天</string>
+    <string name="event_sync_date_filter_12_months">過去 12 個月</string>
+    <string name="event_sync_date_filter_custom">自訂</string>
     <string name="web_bookmark_title_label">標題</string>
     <string name="web_bookmark_description_label">描述</string>
     <string name="web_bookmark_tags_label">標籤（以逗號分隔）</string>
@@ -2890,7 +2890,7 @@
     <!-- Mostro instance terms (kind 38385) -->
     <!-- Kanban boards (kind 30301) and cards (kind 30302) -->
     <!-- WalletScrutiny build verifications (kind 30301) -->
-    <string name="event_sync_events_sent">已重新分配的事件 · 新事件：%1$d · 已傳送：%2$d · 已接收：%3$d</string>
+    <string name="event_sync_events_sent">已重新分配的事件 · 新事件：%1$s · 已傳送：%2$s · 已接收：%3$s</string>
     <string name="nest_mute">靜音</string>
     <string name="nest_unmute">取消靜音</string>
     <string name="assistant_card_blossom_delete">從 %2$s 刪除檔案 %1$s。</string>
@@ -4087,6 +4087,27 @@
     <plurals name="slash_commands_count">
         <item quantity="other">%1$d 個指令</item>
     </plurals>
+    <string name="event_sync_incomplete_title">同步未完成</string>
+    <string name="event_sync_stopped_title">同步已停止</string>
+    <string name="event_sync_missed_relay">%1$s 停止回應，仍缺少一些事件。</string>
+    <string name="event_sync_resume_body">點按「繼續」，從中斷處接著同步。</string>
+    <string name="event_sync_start_over">重新開始</string>
+    <string name="event_sync_catching_up">正在返回落後的 relay</string>
+    <string name="event_sync_destination_later">其餘稍後</string>
+    <string name="event_sync_destination_missed">無回應</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="other">%1$d 個 relay 在結束前停止了傳送。</item>
+    </plurals>
+    <string name="assistant_card_sync_between">僅限 %1$s 至 %2$s 的事件</string>
+    <string name="assistant_card_sync_replaces">這會取代未完成的同步，之後將無法再繼續它</string>
+    <string name="assistant_card_sync_resume">從中斷處繼續未完成的同步</string>
+    <string name="assistant_card_sync_since">僅限 %1$s 以來的事件</string>
+    <string name="assistant_card_sync_stop">停止正在進行的同步。您可以稍後繼續。</string>
+    <string name="assistant_card_sync_until">僅限截至 %1$s 的事件</string>
+    <string name="event_sync_relay_said">中繼的訊息：%1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="other">僅限過去 %1$d 天的事件</item>
+    </plurals>
     <string name="form_more_info">更多資訊</string>
     <string name="form_show_secret">顯示</string>
     <string name="form_hide_secret">隱藏</string>
@@ -4132,5 +4153,6 @@
     <string name="new_tor_circuits_not_ready">Tor 仍在連線中。請稍後重試。</string>
     <string name="new_tor_circuits_cooldown">請幾秒後重試。</string>
     <string name="new_tor_circuits_failed">無法取得新電路。</string>
+    <string name="hide_sensitive_content">隱藏</string>
     <string name="assistant_watching_relays">助理正在監看 %1$s</string>
 </resources>

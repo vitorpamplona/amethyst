@@ -2963,17 +2963,11 @@
     <string name="event_sync_cancel">Anuluj</string>
     <string name="event_sync_relays_progress">Transmitery: %1$d / %2$d</string>
     <string name="event_sync_done_title">Synchronizacja zakończona</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">Przesłano %1$d zdarzenie do transmiterów docelowych spośród %2$d otrzymanych.</item>
-        <item quantity="few">Przesłano %1$d zdarzenia do transmiterów docelowych spośród %2$d otrzymanych.</item>
-        <item quantity="many">Przesłano %1$d zdarzeń do transmiterów docelowych spośród %2$d otrzymanych.</item>
-        <item quantity="other">Przesłano %1$d zdarzenia do transmiterów docelowych spośród %2$d otrzymanych.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">Transmitery docelowe zaakceptowały jako nowe %1$d zdarzenie.</item>
-        <item quantity="few">Transmitery docelowe zaakceptowały jako nowe %1$d zdarzenia.</item>
-        <item quantity="many">Transmitery docelowe zaakceptowały jako nowe %1$d zdarzeń.</item>
-        <item quantity="other">Transmitery docelowe zaakceptowały jako nowe %1$d zdarzenia.</item>
+        <item quantity="one">Transmitery docelowe zaakceptowały jako nowe %1$s zdarzenie.</item>
+        <item quantity="few">Transmitery docelowe zaakceptowały jako nowe %1$s zdarzenia.</item>
+        <item quantity="many">Transmitery docelowe zaakceptowały jako nowe %1$s zdarzeń.</item>
+        <item quantity="other">Transmitery docelowe zaakceptowały jako nowe %1$s zdarzenia.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">Zakończono w ciągu %1$d sekundy.</item>
@@ -3015,7 +3009,6 @@
     <string name="cashu_move_coins_withdraw_ln">Wypłać przez sieć Lightning…</string>
     <string name="cashu_move_coins_export_token">Eksportuj jako token Cashu…</string>
     <string name="cashu_move_coins_working">Przenoszenie monet…</string>
-    <string name="event_sync_less_than_until">&lt;%1$s</string>
     <string name="event_sync_status_connecting">Łączenie</string>
     <string name="event_sync_status_downloading">Pobieranie</string>
     <string name="event_sync_status_error">Błąd</string>
@@ -3092,6 +3085,9 @@
     <string name="event_sync_date_filter_until">Do</string>
     <string name="event_sync_date_filter_now">Teraz</string>
     <string name="event_sync_date_filter_all_time">Cały czas</string>
+    <string name="event_sync_date_filter_30_days">Ostatnie 30 dni</string>
+    <string name="event_sync_date_filter_12_months">Ostatnie 12 miesięcy</string>
+    <string name="event_sync_date_filter_custom">Własny</string>
     <string name="web_bookmark_url_label">Adres URL</string>
     <string name="web_bookmark_url_placeholder">https://domena.pl</string>
     <string name="web_bookmark_title_label">Tytuł</string>
@@ -10984,7 +10980,7 @@
         <item quantity="many">%1$d · %2$d prywatnych</item>
         <item quantity="other">%1$d · %2$d prywatne</item>
     </plurals>
-    <string name="event_sync_events_sent">Wydarzenia rozdystrybuowane · Nowe: %1$d · Wysłane: %2$d · Otrzymane: %3$d</string>
+    <string name="event_sync_events_sent">Wydarzenia rozdystrybuowane · Nowe: %1$s · Wysłane: %2$s · Otrzymane: %3$s</string>
     <plurals name="poll_results_loaded">
         <item quantity="one">Załadowano %1$d z %2$d odpowiedzi.</item>
         <item quantity="few">Załadowano %1$d z %2$d odpowiedzi.</item>
@@ -12452,6 +12448,33 @@
         <item quantity="many">%1$d poleceń</item>
         <item quantity="other">%1$d polecenia</item>
     </plurals>
+    <string name="event_sync_incomplete_title">Synchronizacja niepełna</string>
+    <string name="event_sync_stopped_title">Synchronizacja zatrzymana</string>
+    <string name="event_sync_missed_relay">%1$s przestał odpowiadać i nadal brakuje mu wydarzeń.</string>
+    <string name="event_sync_resume_body">Wznów, aby kontynuować od miejsca przerwania.</string>
+    <string name="event_sync_start_over">Zacznij od nowa</string>
+    <string name="event_sync_catching_up">Powrót do transmiterów, które nie nadążały</string>
+    <string name="event_sync_destination_later">Reszta później</string>
+    <string name="event_sync_destination_missed">Nie odpowiada</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d transmiter przestał wysyłać przed końcem.</item>
+        <item quantity="few">%1$d transmitery przestały wysyłać przed końcem.</item>
+        <item quantity="many">%1$d transmiterów przestało wysyłać przed końcem.</item>
+        <item quantity="other">%1$d transmitera przestało wysyłać przed końcem.</item>
+    </plurals>
+    <string name="assistant_card_sync_between">Tylko wydarzenia od %1$s do %2$s</string>
+    <string name="assistant_card_sync_replaces">Zastąpi to nieukończoną synchronizację, której nie będzie już można wznowić</string>
+    <string name="assistant_card_sync_resume">Wznowić przerwaną synchronizację od miejsca przerwania</string>
+    <string name="assistant_card_sync_since">Tylko wydarzenia od %1$s</string>
+    <string name="assistant_card_sync_stop">Zatrzymać trwającą synchronizację. Można ją później wznowić.</string>
+    <string name="assistant_card_sync_until">Tylko wydarzenia do %1$s</string>
+    <string name="event_sync_relay_said">Komunikat transmitera: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">Tylko wydarzenia z ostatniego %1$d dnia</item>
+        <item quantity="few">Tylko wydarzenia z ostatnich %1$d dni</item>
+        <item quantity="many">Tylko wydarzenia z ostatnich %1$d dni</item>
+        <item quantity="other">Tylko wydarzenia z ostatnich %1$d dnia</item>
+    </plurals>
     <string name="form_more_info">Więcej informacji</string>
     <string name="form_show_secret">Pokaż</string>
     <string name="form_hide_secret">Ukryj</string>
@@ -12497,5 +12520,6 @@
     <string name="new_tor_circuits_not_ready">Tor wciąż się łączy. Spróbuj ponownie wkrótce.</string>
     <string name="new_tor_circuits_cooldown">Spróbuj ponownie za kilka sekund.</string>
     <string name="new_tor_circuits_failed">Nie udało się uzyskać nowych obwodów.</string>
+    <string name="hide_sensitive_content">Ukryj</string>
     <string name="assistant_watching_relays">Asystent obserwuje %1$s</string>
 </resources>

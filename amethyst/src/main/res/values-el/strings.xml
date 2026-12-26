@@ -154,6 +154,8 @@
     <string name="mute_button">Ήχος ενεργός. Κάντε κλικ για σίγαση</string>
     <string name="play">Αναπαραγωγή</string>
     <string name="pause">Παύση</string>
+    <string name="event_sync_title">Συγχρονισμός Relay</string>
+    <string name="event_sync_cancel">Ακύρωση</string>
     <string name="relay_move_channel_name">Μετακίνηση relay</string>
     <string name="relay_move_channel_description">Μπορείτε να φύγετε από αυτή την οθόνη. Η αντιγραφή συνεχίζεται.</string>
     <string name="relay_move_notification_copying">Αντιγραφή στο %1$s</string>

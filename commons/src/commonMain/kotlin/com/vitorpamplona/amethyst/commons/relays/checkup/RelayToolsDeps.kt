@@ -38,6 +38,8 @@ class RelayToolsDeps(
     val scope: CoroutineScope,
     /** Logs in where asked (NIP-42), skips blocked relays, keeps what it reads out of LocalCache. */
     val crawlClient: () -> INostrClient,
+    /** Like [crawlClient] without its cache of whole events: for copying histories of any size. */
+    val copyClient: () -> INostrClient,
     /** Like [crawlClient] but never logs in: the privacy probes read as a stranger would. */
     val anonymousClient: () -> INostrClient,
     /** False while the socket builder would not dial the relay (Tor not up yet). */

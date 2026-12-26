@@ -1475,11 +1475,8 @@
     <string name="event_sync_cancel">Batal</string>
     <string name="event_sync_relays_progress">Relay: %1$d / %2$d</string>
     <string name="event_sync_done_title">Sinkronisasi selesai</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="other">Diteruskan %1$d acara ke relay tujuan dari %2$d yang diterima.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="other">%1$d acara diterima sebagai baru oleh relay tujuan.</item>
+        <item quantity="other">%1$s acara diterima sebagai baru oleh relay tujuan.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="other">Selesai dalam %1$d detik.</item>
@@ -1566,6 +1563,9 @@
     <string name="event_sync_date_filter_until">Hingga</string>
     <string name="event_sync_date_filter_now">Sekarang</string>
     <string name="event_sync_date_filter_all_time">Sepanjang waktu</string>
+    <string name="event_sync_date_filter_30_days">30 hari terakhir</string>
+    <string name="event_sync_date_filter_12_months">12 bulan terakhir</string>
+    <string name="event_sync_date_filter_custom">Kustom</string>
     <string name="web_bookmark_title_label">Judul</string>
     <string name="web_bookmark_description_label">Deskripsi</string>
     <string name="web_bookmark_tags_label">Tag (dipisahkan koma)</string>
@@ -2885,7 +2885,6 @@
     <string name="event_sync_outbox_relays">Outbox</string>
     <string name="event_sync_inbox_relays">Inbox</string>
     <string name="event_sync_dm_relays">DMs</string>
-    <string name="event_sync_less_than_until">&lt;%1$s</string>
     <string name="hls_codec_label">Codec</string>
     <string name="hls_codec_h264">H.264</string>
     <string name="attestation_valid">Valid</string>
@@ -2962,7 +2961,7 @@
     <string name="zap_description">Zap</string>
     <string name="browser_address_hint">Cari atau masukkan alamat</string>
     <string name="napplet_untitled">nApplet Tanpa Judul</string>
-    <string name="event_sync_events_sent">Acara didistribusikan ulang · Baru: %1$d · Dikirim: %2$d · Diterima: %3$d</string>
+    <string name="event_sync_events_sent">Acara didistribusikan ulang · Baru: %1$s · Dikirim: %2$s · Diterima: %3$s</string>
     <string name="nest_mute">Bisukan</string>
     <string name="nest_unmute">Aktifkan suara</string>
     <string name="assistant_card_blossom_delete">Hapus file %1$s dari %2$s.</string>
@@ -4159,6 +4158,27 @@
     <plurals name="slash_commands_count">
         <item quantity="other">%1$d perintah</item>
     </plurals>
+    <string name="event_sync_incomplete_title">Sinkronisasi belum lengkap</string>
+    <string name="event_sync_stopped_title">Sinkronisasi berhenti</string>
+    <string name="event_sync_missed_relay">%1$s berhenti merespons dan masih kekurangan acara.</string>
+    <string name="event_sync_resume_body">Lanjutkan untuk meneruskan dari titik terakhir.</string>
+    <string name="event_sync_start_over">Mulai ulang</string>
+    <string name="event_sync_catching_up">Kembali ke relay yang tertinggal</string>
+    <string name="event_sync_destination_later">Sisanya nanti</string>
+    <string name="event_sync_destination_missed">Tidak merespons</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="other">%1$d relay berhenti mengirim sebelum selesai.</item>
+    </plurals>
+    <string name="assistant_card_sync_between">Hanya acara dari %1$s sampai %2$s</string>
+    <string name="assistant_card_sync_replaces">Ini menggantikan sinkronisasi yang belum selesai, yang setelahnya tidak dapat dilanjutkan</string>
+    <string name="assistant_card_sync_resume">Lanjutkan sinkronisasi yang terputus dari titik terakhirnya</string>
+    <string name="assistant_card_sync_since">Hanya acara sejak %1$s</string>
+    <string name="assistant_card_sync_stop">Hentikan sinkronisasi yang sedang berjalan. Anda dapat melanjutkannya nanti.</string>
+    <string name="assistant_card_sync_until">Hanya acara sampai %1$s</string>
+    <string name="event_sync_relay_said">Relay mengatakan: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="other">Hanya acara %1$d hari terakhir</item>
+    </plurals>
     <string name="form_more_info">Info selengkapnya</string>
     <string name="form_show_secret">Tampilkan</string>
     <string name="form_hide_secret">Sembunyikan</string>
@@ -4204,5 +4224,6 @@
     <string name="new_tor_circuits_not_ready">Tor masih terhubung. Coba lagi sebentar lagi.</string>
     <string name="new_tor_circuits_cooldown">Coba lagi dalam beberapa detik.</string>
     <string name="new_tor_circuits_failed">Tidak dapat memperoleh sirkuit baru.</string>
+    <string name="hide_sensitive_content">Sembunyikan</string>
     <string name="assistant_watching_relays">Asisten sedang memantau %1$s</string>
 </resources>

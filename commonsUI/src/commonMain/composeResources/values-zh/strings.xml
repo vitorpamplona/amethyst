@@ -1964,11 +1964,8 @@
     <string name="event_sync_cancel">取消</string>
     <string name="event_sync_relays_progress">中继： %1$d / %2$d</string>
     <string name="event_sync_done_title">同步完成</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="other">转发了 %1$d 个事件到目标中继，共接收到 %2$d 个事件。</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="other">%1$d 个事件被目标中继接受为新事件。</item>
+        <item quantity="other">%1$s 个事件被目标中继接受为新事件。</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="other">在 %1$d 秒内完成。</item>
@@ -2061,6 +2058,9 @@
     <string name="event_sync_date_filter_until">到</string>
     <string name="event_sync_date_filter_now">刚刚</string>
     <string name="event_sync_date_filter_all_time">全部时间</string>
+    <string name="event_sync_date_filter_30_days">过去 30 天</string>
+    <string name="event_sync_date_filter_12_months">过去 12 个月</string>
+    <string name="event_sync_date_filter_custom">自定义</string>
     <string name="web_bookmark_title_label">标题</string>
     <string name="web_bookmark_description_label">描述</string>
     <string name="web_bookmark_tags_label">标签（以逗号分隔）</string>
@@ -3845,7 +3845,6 @@
     <string name="and_more"> +%1$s</string>
     <string name="language_preference_pair">%1$s → %2$s</string>
     <string name="share_of">%1$d/%2$d</string>
-    <string name="event_sync_less_than_until">&lt;%1$s</string>
     <string name="hls_codec_h264">H.264</string>
     <string name="hls_renditions_label">Renditions</string>
     <string name="web_bookmark_url_label">URL</string>
@@ -9863,7 +9862,7 @@
     <plurals name="audience_count_with_private">
         <item quantity="other">%1$d · %2$d 位私密</item>
     </plurals>
-    <string name="event_sync_events_sent">已重新分发事件 · 新事件：%1$d · 已发送：%2$d · 已接收：%3$d</string>
+    <string name="event_sync_events_sent">已重新分发事件 · 新事件：%1$s · 已发送：%2$s · 已接收：%3$s</string>
     <plurals name="poll_results_loaded">
         <item quantity="other">已加载 %1$d / %2$d 份回复。</item>
     </plurals>
@@ -11056,6 +11055,27 @@
     <plurals name="slash_commands_count">
         <item quantity="other">%1$d 个命令</item>
     </plurals>
+    <string name="event_sync_incomplete_title">同步未完成</string>
+    <string name="event_sync_stopped_title">同步已停止</string>
+    <string name="event_sync_missed_relay">%1$s 停止响应，仍缺少一些事件。</string>
+    <string name="event_sync_resume_body">点按“继续”，从中断处接着同步。</string>
+    <string name="event_sync_start_over">重新开始</string>
+    <string name="event_sync_catching_up">正在返回落后的中继</string>
+    <string name="event_sync_destination_later">其余稍后</string>
+    <string name="event_sync_destination_missed">无响应</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="other">%1$d 个中继在结束前停止了发送。</item>
+    </plurals>
+    <string name="assistant_card_sync_between">仅限 %1$s 至 %2$s 的事件</string>
+    <string name="assistant_card_sync_replaces">这会取代未完成的同步，之后将无法再继续它</string>
+    <string name="assistant_card_sync_resume">从中断处继续未完成的同步</string>
+    <string name="assistant_card_sync_since">仅限 %1$s 以来的事件</string>
+    <string name="assistant_card_sync_stop">停止正在进行的同步。您可以稍后继续。</string>
+    <string name="assistant_card_sync_until">仅限截至 %1$s 的事件</string>
+    <string name="event_sync_relay_said">中继的消息：%1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="other">仅限过去 %1$d 天的事件</item>
+    </plurals>
     <string name="form_more_info">更多信息</string>
     <string name="form_show_secret">显示</string>
     <string name="form_hide_secret">隐藏</string>
@@ -11101,5 +11121,6 @@
     <string name="new_tor_circuits_not_ready">Tor 仍在连接。请稍后重试。</string>
     <string name="new_tor_circuits_cooldown">请几秒后重试。</string>
     <string name="new_tor_circuits_failed">无法获取新线路。</string>
+    <string name="hide_sensitive_content">隐藏</string>
     <string name="assistant_watching_relays">助手正在监视 %1$s</string>
 </resources>

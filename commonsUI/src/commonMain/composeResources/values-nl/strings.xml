@@ -2892,13 +2892,9 @@
     <string name="event_sync_cancel">Annuleren</string>
     <string name="event_sync_relays_progress">Relays: %1$d / %2$d</string>
     <string name="event_sync_done_title">Synchronisatie voltooid</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">%1$d bericht doorgestuurd naar bestemmingsrelays van %2$d ontvangen.</item>
-        <item quantity="other">%1$d berichten doorgestuurd naar bestemmingsrelays van %2$d ontvangen.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">%1$d bericht geaccepteerd als nieuw door bestemmingsrelays.</item>
-        <item quantity="other">%1$d berichten geaccepteerd als nieuw door bestemmingsrelays.</item>
+        <item quantity="one">%1$s bericht geaccepteerd als nieuw door bestemmingsrelays.</item>
+        <item quantity="other">%1$s berichten geaccepteerd als nieuw door bestemmingsrelays.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">Voltooid in %1$d seconde.</item>
@@ -2934,7 +2930,6 @@
     <string name="cashu_move_coins_withdraw_ln">Terugtrekken via Lightning…</string>
     <string name="cashu_move_coins_export_token">Exporteren als Cashu-token…</string>
     <string name="cashu_move_coins_working">Munten verplaatsen…</string>
-    <string name="event_sync_less_than_until">&lt;%1$s</string>
     <string name="event_sync_status_connecting">Verbinden</string>
     <string name="event_sync_status_downloading">Downloaden</string>
     <string name="event_sync_status_error">Fout</string>
@@ -3011,6 +3006,9 @@
     <string name="event_sync_date_filter_until">Tot</string>
     <string name="event_sync_date_filter_now">Nu</string>
     <string name="event_sync_date_filter_all_time">Alle tijd</string>
+    <string name="event_sync_date_filter_30_days">Afgelopen 30 dagen</string>
+    <string name="event_sync_date_filter_12_months">Afgelopen 12 maanden</string>
+    <string name="event_sync_date_filter_custom">Aangepast</string>
     <string name="web_bookmark_url_label">URL</string>
     <string name="web_bookmark_url_placeholder">https://voorbeeld.nl</string>
     <string name="web_bookmark_title_label">Titel</string>
@@ -10212,7 +10210,7 @@
         <item quantity="one">%1$d · %2$d privé</item>
         <item quantity="other">%1$d · %2$d privé</item>
     </plurals>
-    <string name="event_sync_events_sent">Berichten herverdeeld · Nieuw: %1$d · Verzonden: %2$d · Ontvangen: %3$d</string>
+    <string name="event_sync_events_sent">Berichten herverdeeld · Nieuw: %1$s · Verzonden: %2$s · Ontvangen: %3$s</string>
     <plurals name="poll_results_loaded">
         <item quantity="one">%1$d van %2$d reactie geladen.</item>
         <item quantity="other">%1$d van %2$d reacties geladen.</item>
@@ -11496,6 +11494,29 @@
         <item quantity="one">%1$d opdracht</item>
         <item quantity="other">%1$d opdrachten</item>
     </plurals>
+    <string name="event_sync_incomplete_title">Synchronisatie onvolledig</string>
+    <string name="event_sync_stopped_title">Synchronisatie gestopt</string>
+    <string name="event_sync_missed_relay">%1$s reageert niet meer en mist nog berichten.</string>
+    <string name="event_sync_resume_body">Hervat om verder te gaan waar het gestopt is.</string>
+    <string name="event_sync_start_over">Opnieuw beginnen</string>
+    <string name="event_sync_catching_up">Terug naar de relays die achterbleven</string>
+    <string name="event_sync_destination_later">De rest later</string>
+    <string name="event_sync_destination_missed">Reageert niet</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d relay stopte met verzenden voor het einde.</item>
+        <item quantity="other">%1$d relays stopten met verzenden voor het einde.</item>
+    </plurals>
+    <string name="assistant_card_sync_between">Alleen berichten van %1$s tot en met %2$s</string>
+    <string name="assistant_card_sync_replaces">Dit vervangt de onvoltooide synchronisatie, die daarna niet meer kan worden hervat</string>
+    <string name="assistant_card_sync_resume">De afgebroken synchronisatie hervatten waar die gestopt is</string>
+    <string name="assistant_card_sync_since">Alleen berichten sinds %1$s</string>
+    <string name="assistant_card_sync_stop">De lopende synchronisatie stoppen. Je kunt die later hervatten.</string>
+    <string name="assistant_card_sync_until">Alleen berichten tot en met %1$s</string>
+    <string name="event_sync_relay_said">De relay meldt: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">Alleen berichten van de afgelopen %1$d dag</item>
+        <item quantity="other">Alleen berichten van de afgelopen %1$d dagen</item>
+    </plurals>
     <string name="form_more_info">Meer info</string>
     <string name="form_show_secret">Tonen</string>
     <string name="form_hide_secret">Verbergen</string>
@@ -11541,5 +11562,6 @@
     <string name="new_tor_circuits_not_ready">Tor is nog aan het verbinden. Probeer het straks opnieuw.</string>
     <string name="new_tor_circuits_cooldown">Probeer het over een paar seconden opnieuw.</string>
     <string name="new_tor_circuits_failed">Kon geen nieuwe circuits krijgen.</string>
+    <string name="hide_sensitive_content">Verbergen</string>
     <string name="assistant_watching_relays">Assistent volgt %1$s</string>
 </resources>

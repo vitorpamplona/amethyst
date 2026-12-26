@@ -1522,15 +1522,10 @@
     <string name="event_sync_cancel">Otkaži</string>
     <string name="event_sync_relays_progress">Relay-i: %1$d / %2$d</string>
     <string name="event_sync_done_title">Sinhronizacija završena</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">Prosleđen %1$d događaj na odredišne relay-e od %2$d primljenih.</item>
-        <item quantity="few">Prosleđena %1$d događaja na odredišne relay-e od %2$d primljenih.</item>
-        <item quantity="other">Prosleđeno %1$d događaja na odredišne relay-e od %2$d primljenih.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">%1$d događaj prihvaćen kao nov od strane odredišnih relay-a.</item>
-        <item quantity="few">%1$d događaja prihvaćena kao nova od strane odredišnih relay-a.</item>
-        <item quantity="other">%1$d događaja prihvaćeno kao novo od strane odredišnih relay-a.</item>
+        <item quantity="one">%1$s događaj prihvaćen kao nov od strane odredišnih relay-a.</item>
+        <item quantity="few">%1$s događaja prihvaćena kao nova od strane odredišnih relay-a.</item>
+        <item quantity="other">%1$s događaja prihvaćeno kao novo od strane odredišnih relay-a.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">Završeno za %1$d sekundu.</item>
@@ -1628,6 +1623,9 @@
     <string name="event_sync_date_filter_until">Do</string>
     <string name="event_sync_date_filter_now">Sada</string>
     <string name="event_sync_date_filter_all_time">Sve vreme</string>
+    <string name="event_sync_date_filter_30_days">Poslednjih 30 dana</string>
+    <string name="event_sync_date_filter_12_months">Poslednjih 12 meseci</string>
+    <string name="event_sync_date_filter_custom">Prilagođeno</string>
     <string name="web_bookmark_title_label">Naslov</string>
     <string name="web_bookmark_description_label">Opis</string>
     <string name="web_bookmark_tags_label">Oznake (razdvojene zarezom)</string>
@@ -2982,7 +2980,7 @@
     <!-- Mostro instance terms (kind 38385) -->
     <!-- Kanban boards (kind 30301) and cards (kind 30302) -->
     <!-- WalletScrutiny build verifications (kind 30301) -->
-    <string name="event_sync_events_sent">Redistribuirani događaji · Novi: %1$d · Poslato: %2$d · Primljeno: %3$d</string>
+    <string name="event_sync_events_sent">Redistribuirani događaji · Novi: %1$s · Poslato: %2$s · Primljeno: %3$s</string>
     <string name="nest_mute">Utišaj</string>
     <string name="nest_unmute">Uključi zvuk</string>
     <string name="assistant_card_blossom_delete">Obriši datoteku %1$s sa %2$s.</string>
@@ -4355,6 +4353,31 @@
         <item quantity="few">%1$d komande</item>
         <item quantity="other">%1$d komandi</item>
     </plurals>
+    <string name="event_sync_incomplete_title">Sinhronizacija nije potpuna</string>
+    <string name="event_sync_stopped_title">Sinhronizacija zaustavljena</string>
+    <string name="event_sync_missed_relay">%1$s je prestao da odgovara i još mu nedostaju događaji.</string>
+    <string name="event_sync_resume_body">Nastavite odande gde je stala.</string>
+    <string name="event_sync_start_over">Počni iznova</string>
+    <string name="event_sync_catching_up">Povratak na relay-e koji su zaostali</string>
+    <string name="event_sync_destination_later">Ostatak kasnije</string>
+    <string name="event_sync_destination_missed">Ne odgovara</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d relay je prestao da šalje pre kraja.</item>
+        <item quantity="few">%1$d relay-a su prestala da šalju pre kraja.</item>
+        <item quantity="other">%1$d relay-a je prestalo da šalje pre kraja.</item>
+    </plurals>
+    <string name="assistant_card_sync_between">Samo događaji od %1$s do %2$s</string>
+    <string name="assistant_card_sync_replaces">Ovo zamenjuje nezavršenu sinhronizaciju, koja posle toga neće moći da se nastavi</string>
+    <string name="assistant_card_sync_resume">Nastavi prekinutu sinhronizaciju odande gde je stala</string>
+    <string name="assistant_card_sync_since">Samo događaji od %1$s</string>
+    <string name="assistant_card_sync_stop">Zaustavi sinhronizaciju koja je u toku. Možete je nastaviti kasnije.</string>
+    <string name="assistant_card_sync_until">Samo događaji do %1$s</string>
+    <string name="event_sync_relay_said">Relay javlja: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">Samo događaji za poslednji %1$d dan</item>
+        <item quantity="few">Samo događaji za poslednja %1$d dana</item>
+        <item quantity="other">Samo događaji za poslednjih %1$d dana</item>
+    </plurals>
     <string name="form_more_info">Више информација</string>
     <string name="form_show_secret">Прикажи</string>
     <string name="form_hide_secret">Сакриј</string>
@@ -4400,5 +4423,6 @@
     <string name="new_tor_circuits_not_ready">Tor se još povezuje. Pokušajte ponovo uskoro.</string>
     <string name="new_tor_circuits_cooldown">Pokušajte ponovo za nekoliko sekundi.</string>
     <string name="new_tor_circuits_failed">Nije moguće dobiti nove krugove.</string>
+    <string name="hide_sensitive_content">Сакриј</string>
     <string name="assistant_watching_relays">Asistent prati %1$s</string>
 </resources>

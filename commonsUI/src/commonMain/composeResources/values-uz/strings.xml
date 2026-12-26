@@ -1506,13 +1506,9 @@
     <string name="event_sync_cancel">Bekor qilish</string>
     <string name="event_sync_relays_progress">Relaylar: %1$d / %2$d</string>
     <string name="event_sync_done_title">Sinxronizatsiya yakunlandi</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">%2$d ta qabul qilinganidan %1$d ta voqea maqsad relaylarga yo'naltirildi.</item>
-        <item quantity="other">%2$d ta qabul qilinganidan %1$d ta voqea maqsad relaylarga yo'naltirildi.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">%1$d ta voqea maqsad relaylar tomonidan yangi sifatida qabul qilindi.</item>
-        <item quantity="other">%1$d ta voqea maqsad relaylar tomonidan yangi sifatida qabul qilindi.</item>
+        <item quantity="one">%1$s ta voqea maqsad relaylar tomonidan yangi sifatida qabul qilindi.</item>
+        <item quantity="other">%1$s ta voqea maqsad relaylar tomonidan yangi sifatida qabul qilindi.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">%1$d soniyada yakunlandi.</item>
@@ -1607,6 +1603,9 @@
     <string name="event_sync_date_filter_until">Gacha</string>
     <string name="event_sync_date_filter_now">Hozir</string>
     <string name="event_sync_date_filter_all_time">Barcha vaqt</string>
+    <string name="event_sync_date_filter_30_days">So'nggi 30 kun</string>
+    <string name="event_sync_date_filter_12_months">So'nggi 12 oy</string>
+    <string name="event_sync_date_filter_custom">Maxsus</string>
     <string name="web_bookmark_title_label">Sarlavha</string>
     <string name="web_bookmark_description_label">Tavsif</string>
     <string name="web_bookmark_tags_label">Teglar (vergul bilan ajratilgan)</string>
@@ -2936,7 +2935,7 @@
     <!-- Kanban boards (kind 30301) and cards (kind 30302) -->
     <!-- WalletScrutiny build verifications (kind 30301) -->
     <string name="post_noun">Post</string>
-    <string name="event_sync_events_sent">Qayta taqsimlangan voqealar · Yangi: %1$d · Yuborilgan: %2$d · Qabul qilingan: %3$d</string>
+    <string name="event_sync_events_sent">Qayta taqsimlangan voqealar · Yangi: %1$s · Yuborilgan: %2$s · Qabul qilingan: %3$s</string>
     <string name="nest_mute">Ovozni o'chirish</string>
     <string name="nest_unmute">Ovozni yoqish</string>
     <string name="assistant_card_blossom_delete">%1$s faylini %2$s dan o'chirish.</string>
@@ -4221,6 +4220,29 @@
         <item quantity="one">%1$dta buyruq</item>
         <item quantity="other">%1$dta buyruq</item>
     </plurals>
+    <string name="event_sync_incomplete_title">Sinxronizatsiya to'liq emas</string>
+    <string name="event_sync_stopped_title">Sinxronizatsiya to'xtadi</string>
+    <string name="event_sync_missed_relay">%1$s javob bermay qo'ydi va unda hali voqealar yetishmaydi.</string>
+    <string name="event_sync_resume_body">To'xtagan joyidan boshlash uchun davom ettiring.</string>
+    <string name="event_sync_start_over">Qaytadan boshlash</string>
+    <string name="event_sync_catching_up">Orqada qolgan relaylarga qaytilmoqda</string>
+    <string name="event_sync_destination_later">Qolgani keyinroq</string>
+    <string name="event_sync_destination_missed">Javob bermayapti</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d ta relay oxiriga yetmasdan yuborishni to'xtatdi.</item>
+        <item quantity="other">%1$d ta relay oxiriga yetmasdan yuborishni to'xtatdi.</item>
+    </plurals>
+    <string name="assistant_card_sync_between">Faqat %1$s dan %2$s gacha bo'lgan voqealar</string>
+    <string name="assistant_card_sync_replaces">Bu tugallanmagan sinxronizatsiya o'rnini egallaydi, uni keyin davom ettirib bo'lmaydi</string>
+    <string name="assistant_card_sync_resume">Uzilib qolgan sinxronizatsiyani to'xtagan joyidan davom ettirish</string>
+    <string name="assistant_card_sync_since">Faqat %1$s dan beri bo'lgan voqealar</string>
+    <string name="assistant_card_sync_stop">Ishlayotgan sinxronizatsiyani to'xtatish. Uni keyinroq davom ettirishingiz mumkin.</string>
+    <string name="assistant_card_sync_until">Faqat %1$s gacha bo'lgan voqealar</string>
+    <string name="event_sync_relay_said">Relay xabari: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">Faqat so'nggi %1$d kunlik voqealar</item>
+        <item quantity="other">Faqat so'nggi %1$d kunlik voqealar</item>
+    </plurals>
     <string name="form_more_info">Batafsil ma'lumot</string>
     <string name="form_show_secret">Koʻrsatish</string>
     <string name="form_hide_secret">Yashirish</string>
@@ -4266,5 +4288,6 @@
     <string name="new_tor_circuits_not_ready">Tor hali ulanmoqda. Birozdan keyin qayta urinib ko'ring.</string>
     <string name="new_tor_circuits_cooldown">Bir necha soniyadan keyin qayta urinib ko'ring.</string>
     <string name="new_tor_circuits_failed">Yangi zanjirlarni olib bo'lmadi.</string>
+    <string name="hide_sensitive_content">Yashirish</string>
     <string name="assistant_watching_relays">Yordamchi %1$s ni kuzatmoqda</string>
 </resources>

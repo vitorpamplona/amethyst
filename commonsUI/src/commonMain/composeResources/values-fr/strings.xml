@@ -1624,13 +1624,9 @@
     <string name="event_sync_cancel">Annuler</string>
     <string name="event_sync_relays_progress">Relais : %1$d / %2$d</string>
     <string name="event_sync_done_title">Synchronisation terminée</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">%1$d événement transmis vers les relais de destination sur %2$d reçus.</item>
-        <item quantity="other">%1$d événements transmis vers les relais de destination sur %2$d reçus.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">%1$d événement accepté comme nouveau par les relais de destination.</item>
-        <item quantity="other">%1$d événements acceptés comme nouveaux par les relais de destination.</item>
+        <item quantity="one">%1$s événement accepté comme nouveau par les relais de destination.</item>
+        <item quantity="other">%1$s événements acceptés comme nouveaux par les relais de destination.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">Terminé en %1$d seconde.</item>
@@ -1722,6 +1718,9 @@
     <string name="event_sync_date_filter_until">Jusqu'au</string>
     <string name="event_sync_date_filter_now">Maintenant</string>
     <string name="event_sync_date_filter_all_time">Toujours</string>
+    <string name="event_sync_date_filter_30_days">30 derniers jours</string>
+    <string name="event_sync_date_filter_12_months">12 derniers mois</string>
+    <string name="event_sync_date_filter_custom">Personnalisé</string>
     <string name="web_bookmark_url_placeholder">https://exemple.com</string>
     <string name="web_bookmark_title_label">Titre</string>
     <string name="web_bookmark_tags_label">Étiquettes (séparées par des virgules)</string>
@@ -3207,7 +3206,6 @@
     <string name="search_filters_section_source">Source</string>
     <string name="kinds">Kinds</string>
     <string name="share_of">%1$d/%2$d</string>
-    <string name="event_sync_less_than_until">&lt;%1$s</string>
     <string name="video_quality_auto">Auto</string>
     <string name="hls_description_label">Description</string>
     <string name="hls_codec_label">Codec</string>
@@ -10212,7 +10210,7 @@
         <item quantity="one">%1$d · %2$d privé</item>
         <item quantity="other">%1$d · %2$d privés</item>
     </plurals>
-    <string name="event_sync_events_sent">Événements redistribués · Nouveaux : %1$d · Envoyés : %2$d · Reçus : %3$d</string>
+    <string name="event_sync_events_sent">Événements redistribués · Nouveaux : %1$s · Envoyés : %2$s · Reçus : %3$s</string>
     <plurals name="poll_results_loaded">
         <item quantity="one">%1$d sur %2$d réponse chargée.</item>
         <item quantity="other">%1$d sur %2$d réponses chargées.</item>
@@ -11502,6 +11500,29 @@
         <item quantity="one">%1$d commande</item>
         <item quantity="other">%1$d commandes</item>
     </plurals>
+    <string name="event_sync_incomplete_title">Synchronisation incomplète</string>
+    <string name="event_sync_stopped_title">Synchronisation arrêtée</string>
+    <string name="event_sync_missed_relay">%1$s ne répond plus et il lui manque encore des événements.</string>
+    <string name="event_sync_resume_body">Reprenez pour continuer là où elle s'est arrêtée.</string>
+    <string name="event_sync_start_over">Recommencer</string>
+    <string name="event_sync_catching_up">Retour aux relais qui ont pris du retard</string>
+    <string name="event_sync_destination_later">Le reste plus tard</string>
+    <string name="event_sync_destination_missed">Ne répond pas</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d relais a cessé d'envoyer avant la fin.</item>
+        <item quantity="other">%1$d relais ont cessé d'envoyer avant la fin.</item>
+    </plurals>
+    <string name="assistant_card_sync_between">Seulement les événements du %1$s au %2$s</string>
+    <string name="assistant_card_sync_replaces">Cela remplace la synchronisation inachevée, qui ne pourra plus être reprise</string>
+    <string name="assistant_card_sync_resume">Reprendre la synchronisation interrompue là où elle s'est arrêtée</string>
+    <string name="assistant_card_sync_since">Seulement les événements depuis le %1$s</string>
+    <string name="assistant_card_sync_stop">Arrêter la synchronisation en cours. Vous pourrez la reprendre plus tard.</string>
+    <string name="assistant_card_sync_until">Seulement les événements jusqu'au %1$s</string>
+    <string name="event_sync_relay_said">Le relais indique : %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">Seulement les événements du dernier jour (%1$d)</item>
+        <item quantity="other">Seulement les événements des %1$d derniers jours</item>
+    </plurals>
     <string name="form_more_info">Plus d'infos</string>
     <string name="form_show_secret">Afficher</string>
     <string name="form_hide_secret">Masquer</string>
@@ -11547,5 +11568,6 @@
     <string name="new_tor_circuits_not_ready">Tor est encore en cours de connexion. Réessayez bientôt.</string>
     <string name="new_tor_circuits_cooldown">Réessayez dans quelques secondes.</string>
     <string name="new_tor_circuits_failed">Impossible d'obtenir de nouveaux circuits.</string>
+    <string name="hide_sensitive_content">Masquer</string>
     <string name="assistant_watching_relays">L'assistant surveille %1$s</string>
 </resources>

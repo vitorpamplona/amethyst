@@ -1522,13 +1522,9 @@
     <string name="event_sync_cancel">لغو</string>
     <string name="event_sync_relays_progress">relay ها: %1$d / %2$d</string>
     <string name="event_sync_done_title">همگام‌سازی کامل شد</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">%1$d رویداد از %2$d دریافت‌شده به relay های مقصد ارسال شد.</item>
-        <item quantity="other">%1$d رویداد از %2$d دریافت‌شده به relay های مقصد ارسال شد.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">%1$d رویداد به عنوان جدید توسط relay های مقصد پذیرفته شد.</item>
-        <item quantity="other">%1$d رویداد به عنوان جدید توسط relay های مقصد پذیرفته شد.</item>
+        <item quantity="one">%1$s رویداد به عنوان جدید توسط relay های مقصد پذیرفته شد.</item>
+        <item quantity="other">%1$s رویداد به عنوان جدید توسط relay های مقصد پذیرفته شد.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">در %1$d ثانیه تکمیل شد.</item>
@@ -1621,6 +1617,9 @@
     <string name="event_sync_date_filter_until">تا</string>
     <string name="event_sync_date_filter_now">اکنون</string>
     <string name="event_sync_date_filter_all_time">همه زمان‌ها</string>
+    <string name="event_sync_date_filter_30_days">۳۰ روز گذشته</string>
+    <string name="event_sync_date_filter_12_months">۱۲ ماه گذشته</string>
+    <string name="event_sync_date_filter_custom">سفارشی</string>
     <string name="web_bookmark_title_label">عنوان</string>
     <string name="web_bookmark_description_label">توضیحات</string>
     <string name="web_bookmark_tags_label">برچسب‌ها (با کاما جدا شوند)</string>
@@ -2987,7 +2986,6 @@
     <string name="share_of">%1$d/%2$d</string>
     <string name="event_sync_outbox_relays">Outbox</string>
     <string name="event_sync_inbox_relays">Inbox</string>
-    <string name="event_sync_less_than_until">&lt;%1$s</string>
     <string name="hls_codec_h264">H.264</string>
     <string name="web_bookmark_url_label">URL</string>
     <string name="web_bookmark_url_placeholder">https://example.com</string>
@@ -3024,7 +3022,7 @@
     <string name="onchain_send_fee_tier_label_rate_eta">%1$s · %2$s sat/vB · %3$s</string>
     <string name="browser_address_hint">جستجو یا وارد کردن آدرس</string>
     <string name="napplet_untitled">nApplet بی‌عنوان</string>
-    <string name="event_sync_events_sent">رویدادهای توزیع‌مجدد · جدید: %1$d · ارسال‌شده: %2$d · دریافت‌شده: %3$d</string>
+    <string name="event_sync_events_sent">رویدادهای توزیع‌مجدد · جدید: %1$s · ارسال‌شده: %2$s · دریافت‌شده: %3$s</string>
     <string name="nest_mute">بی‌صدا</string>
     <string name="nest_unmute">باصدا</string>
     <string name="assistant_card_blossom_delete">حذف فایل %1$s از %2$s.</string>
@@ -4309,6 +4307,29 @@
         <item quantity="one">%1$d فرمان</item>
         <item quantity="other">%1$d فرمان</item>
     </plurals>
+    <string name="event_sync_incomplete_title">همگام‌سازی ناقص است</string>
+    <string name="event_sync_stopped_title">همگام‌سازی متوقف شد</string>
+    <string name="event_sync_missed_relay">%1$s دیگر پاسخ نمی‌دهد و هنوز برخی رویدادها را ندارد.</string>
+    <string name="event_sync_resume_body">برای ادامه از همان جایی که متوقف شد، ادامه را بزنید.</string>
+    <string name="event_sync_start_over">شروع دوباره</string>
+    <string name="event_sync_catching_up">بازگشت به relay هایی که عقب ماندند</string>
+    <string name="event_sync_destination_later">بقیه بعداً</string>
+    <string name="event_sync_destination_missed">پاسخ نمی‌دهد</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d relay پیش از پایان، ارسال را متوقف کرد.</item>
+        <item quantity="other">%1$d relay پیش از پایان، ارسال را متوقف کردند.</item>
+    </plurals>
+    <string name="assistant_card_sync_between">فقط رویدادهای %1$s تا %2$s</string>
+    <string name="assistant_card_sync_replaces">این جایگزین همگام‌سازی ناتمام می‌شود و دیگر نمی‌توان آن را ادامه داد</string>
+    <string name="assistant_card_sync_resume">ادامهٔ همگام‌سازی ناتمام از همان جایی که متوقف شد</string>
+    <string name="assistant_card_sync_since">فقط رویدادها از %1$s</string>
+    <string name="assistant_card_sync_stop">توقف همگام‌سازی در حال اجرا. می‌توانید بعداً آن را ادامه دهید.</string>
+    <string name="assistant_card_sync_until">فقط رویدادها تا %1$s</string>
+    <string name="event_sync_relay_said">رله می‌گوید: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">فقط رویدادهای %1$d روز گذشته</item>
+        <item quantity="other">فقط رویدادهای %1$d روز گذشته</item>
+    </plurals>
     <string name="form_more_info">اطلاعات بیشتر</string>
     <string name="form_show_secret">نمایش</string>
     <string name="form_hide_secret">پنهان کردن</string>
@@ -4354,5 +4375,6 @@
     <string name="new_tor_circuits_not_ready">Tor هنوز در حال اتصال است. کمی بعد دوباره امتحان کنید.</string>
     <string name="new_tor_circuits_cooldown">چند ثانیه دیگر دوباره امتحان کنید.</string>
     <string name="new_tor_circuits_failed">دریافت مدارهای جدید ممکن نشد.</string>
+    <string name="hide_sensitive_content">پنهان کردن</string>
     <string name="assistant_watching_relays">دستیار در حال پایش %1$s است</string>
 </resources>

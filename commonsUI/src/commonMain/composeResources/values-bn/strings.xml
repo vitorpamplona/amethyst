@@ -1507,13 +1507,9 @@
     <string name="event_sync_cancel">বাতিল করুন</string>
     <string name="event_sync_relays_progress">relay: %1$d / %2$d</string>
     <string name="event_sync_done_title">সিঙ্ক সম্পন্ন</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">%2$d প্রাপ্তের মধ্যে %1$d ইভেন্ট গন্তব্য relay-এ ফরওয়ার্ড করা হয়েছে।</item>
-        <item quantity="other">%2$d প্রাপ্তের মধ্যে %1$d ইভেন্ট গন্তব্য relay-এ ফরওয়ার্ড করা হয়েছে।</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">গন্তব্য relay দ্বারা %1$d ইভেন্ট নতুন হিসেবে গৃহীত হয়েছে।</item>
-        <item quantity="other">গন্তব্য relay দ্বারা %1$d ইভেন্ট নতুন হিসেবে গৃহীত হয়েছে।</item>
+        <item quantity="one">গন্তব্য relay দ্বারা %1$s ইভেন্ট নতুন হিসেবে গৃহীত হয়েছে।</item>
+        <item quantity="other">গন্তব্য relay দ্বারা %1$s ইভেন্ট নতুন হিসেবে গৃহীত হয়েছে।</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">%1$d সেকেন্ডে সম্পন্ন।</item>
@@ -1607,6 +1603,9 @@
     <string name="event_sync_date_filter_until">পর্যন্ত</string>
     <string name="event_sync_date_filter_now">এখন</string>
     <string name="event_sync_date_filter_all_time">সব সময়</string>
+    <string name="event_sync_date_filter_30_days">শেষ ৩০ দিন</string>
+    <string name="event_sync_date_filter_12_months">শেষ ১২ মাস</string>
+    <string name="event_sync_date_filter_custom">পছন্দমতো</string>
     <string name="web_bookmark_title_label">শিরোনাম</string>
     <string name="web_bookmark_description_label">বিবরণ</string>
     <string name="web_bookmark_tags_label">ট্যাগ (কমা দিয়ে আলাদা)</string>
@@ -2947,7 +2946,7 @@
     <!-- Mostro instance terms (kind 38385) -->
     <!-- Kanban boards (kind 30301) and cards (kind 30302) -->
     <!-- WalletScrutiny build verifications (kind 30301) -->
-    <string name="event_sync_events_sent">ইভেন্ট পুনরায় বিতরণ করা হয়েছে · নতুন: %1$d · পাঠানো: %2$d · প্রাপ্ত: %3$d</string>
+    <string name="event_sync_events_sent">ইভেন্ট পুনরায় বিতরণ করা হয়েছে · নতুন: %1$s · পাঠানো: %2$s · প্রাপ্ত: %3$s</string>
     <string name="nest_mute">মিউট করুন</string>
     <string name="nest_unmute">আনমিউট করুন</string>
     <string name="assistant_card_blossom_delete">%2$s থেকে %1$s ফাইলটি মুছে ফেলুন।</string>
@@ -4232,6 +4231,29 @@
         <item quantity="one">%1$dটি কমান্ড</item>
         <item quantity="other">%1$dটি কমান্ড</item>
     </plurals>
+    <string name="event_sync_incomplete_title">সিঙ্ক অসম্পূর্ণ</string>
+    <string name="event_sync_stopped_title">সিঙ্ক থেমে গেছে</string>
+    <string name="event_sync_missed_relay">%1$s উত্তর দেওয়া বন্ধ করেছে, সেখানে এখনও কিছু ইভেন্ট নেই।</string>
+    <string name="event_sync_resume_body">যেখানে থেমেছিল সেখান থেকে চালিয়ে যেতে আবার শুরু করুন।</string>
+    <string name="event_sync_start_over">নতুন করে শুরু করুন</string>
+    <string name="event_sync_catching_up">যেসব relay পিছিয়ে পড়েছে সেগুলোতে ফিরে যাওয়া হচ্ছে</string>
+    <string name="event_sync_destination_later">বাকিটা পরে</string>
+    <string name="event_sync_destination_missed">উত্তর দিচ্ছে না</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$dটি relay শেষ হওয়ার আগেই পাঠানো বন্ধ করেছে।</item>
+        <item quantity="other">%1$dটি relay শেষ হওয়ার আগেই পাঠানো বন্ধ করেছে।</item>
+    </plurals>
+    <string name="assistant_card_sync_between">শুধু %1$s থেকে %2$s পর্যন্ত ইভেন্ট</string>
+    <string name="assistant_card_sync_replaces">এটি অসমাপ্ত সিঙ্কের জায়গা নেবে, যেটি এরপর আর চালিয়ে যাওয়া যাবে না</string>
+    <string name="assistant_card_sync_resume">মাঝপথে থেমে যাওয়া সিঙ্ক যেখানে থেমেছিল সেখান থেকে আবার শুরু করুন</string>
+    <string name="assistant_card_sync_since">শুধু %1$s থেকে ইভেন্ট</string>
+    <string name="assistant_card_sync_stop">চলমান সিঙ্ক থামান। পরে আবার শুরু করতে পারবেন।</string>
+    <string name="assistant_card_sync_until">শুধু %1$s পর্যন্ত ইভেন্ট</string>
+    <string name="event_sync_relay_said">Relay বলছে: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">শুধু শেষ %1$d দিনের ইভেন্ট</item>
+        <item quantity="other">শুধু শেষ %1$d দিনের ইভেন্ট</item>
+    </plurals>
     <string name="form_more_info">আরও তথ্য</string>
     <string name="form_show_secret">দেখান</string>
     <string name="form_hide_secret">লুকান</string>
@@ -4277,5 +4299,6 @@
     <string name="new_tor_circuits_not_ready">Tor এখনো সংযুক্ত হচ্ছে। একটু পরে আবার চেষ্টা করুন।</string>
     <string name="new_tor_circuits_cooldown">কয়েক সেকেন্ড পরে আবার চেষ্টা করুন।</string>
     <string name="new_tor_circuits_failed">নতুন সার্কিট পাওয়া যায়নি।</string>
+    <string name="hide_sensitive_content">লুকান</string>
     <string name="assistant_watching_relays">সহকারী %1$s পর্যবেক্ষণ করছে</string>
 </resources>

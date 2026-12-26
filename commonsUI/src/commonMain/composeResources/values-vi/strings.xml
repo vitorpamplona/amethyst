@@ -1480,11 +1480,8 @@
     <string name="event_sync_cancel">Hủy</string>
     <string name="event_sync_relays_progress">Relay: %1$d / %2$d</string>
     <string name="event_sync_done_title">Đồng bộ hoàn tất</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="other">Đã chuyển tiếp %1$d sự kiện đến các relay đích trong số %2$d đã nhận.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="other">%1$d sự kiện được relay đích chấp nhận là mới.</item>
+        <item quantity="other">%1$s sự kiện được relay đích chấp nhận là mới.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="other">Hoàn thành trong %1$d giây.</item>
@@ -1574,6 +1571,9 @@
     <string name="event_sync_date_filter_until">Đến</string>
     <string name="event_sync_date_filter_now">Hiện tại</string>
     <string name="event_sync_date_filter_all_time">Toàn bộ thời gian</string>
+    <string name="event_sync_date_filter_30_days">30 ngày qua</string>
+    <string name="event_sync_date_filter_12_months">12 tháng qua</string>
+    <string name="event_sync_date_filter_custom">Tùy chỉnh</string>
     <string name="web_bookmark_title_label">Tiêu đề</string>
     <string name="web_bookmark_description_label">Mô tả</string>
     <string name="web_bookmark_tags_label">Thẻ (phân cách bằng dấu phẩy)</string>
@@ -2857,7 +2857,7 @@
     <!-- Mostro instance terms (kind 38385) -->
     <!-- Kanban boards (kind 30301) and cards (kind 30302) -->
     <!-- WalletScrutiny build verifications (kind 30301) -->
-    <string name="event_sync_events_sent">Sự kiện đã phân phối lại · Mới: %1$d · Đã gửi: %2$d · Đã nhận: %3$d</string>
+    <string name="event_sync_events_sent">Sự kiện đã phân phối lại · Mới: %1$s · Đã gửi: %2$s · Đã nhận: %3$s</string>
     <string name="nest_mute">Tắt tiếng</string>
     <string name="nest_unmute">Bật tiếng</string>
     <string name="assistant_card_blossom_delete">Xóa tệp %1$s khỏi %2$s.</string>
@@ -4125,6 +4125,29 @@
     <plurals name="slash_commands_count">
         <item quantity="other">%1$d lệnh</item>
     </plurals>
+    <string name="event_sync_incomplete_title">Đồng bộ chưa hoàn tất</string>
+    <string name="event_sync_stopped_title">Đồng bộ đã dừng</string>
+    <string name="event_sync_missed_relay">%1$s ngừng phản hồi và vẫn còn thiếu sự kiện.</string>
+    <string name="event_sync_resume_body">Tiếp tục từ chỗ đã dừng.</string>
+    <string name="event_sync_start_over">Bắt đầu lại</string>
+    <string name="event_sync_catching_up">Quay lại các relay bị tụt lại</string>
+    <string name="event_sync_destination_later">Phần còn lại sau</string>
+    <string name="event_sync_destination_missed">Không phản hồi</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d relay ngừng gửi trước khi xong.</item>
+        <item quantity="other">%1$d relay ngừng gửi trước khi xong.</item>
+    </plurals>
+    <string name="assistant_card_sync_between">Chỉ các sự kiện từ %1$s đến %2$s</string>
+    <string name="assistant_card_sync_replaces">Thao tác này thay thế lần đồng bộ chưa hoàn tất, và sau đó không thể tiếp tục lần đó nữa</string>
+    <string name="assistant_card_sync_resume">Tiếp tục lần đồng bộ bị gián đoạn từ chỗ đã dừng</string>
+    <string name="assistant_card_sync_since">Chỉ các sự kiện từ %1$s</string>
+    <string name="assistant_card_sync_stop">Dừng lần đồng bộ đang chạy. Bạn có thể tiếp tục sau.</string>
+    <string name="assistant_card_sync_until">Chỉ các sự kiện đến %1$s</string>
+    <string name="event_sync_relay_said">Relay cho biết: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">Chỉ các sự kiện trong %1$d ngày qua</item>
+        <item quantity="other">Chỉ các sự kiện trong %1$d ngày qua</item>
+    </plurals>
     <string name="form_more_info">Thêm thông tin</string>
     <string name="form_show_secret">Hiện</string>
     <string name="form_hide_secret">Ẩn</string>
@@ -4170,5 +4193,6 @@
     <string name="new_tor_circuits_not_ready">Tor vẫn đang kết nối. Hãy thử lại sau.</string>
     <string name="new_tor_circuits_cooldown">Hãy thử lại sau vài giây.</string>
     <string name="new_tor_circuits_failed">Không thể lấy mạch mới.</string>
+    <string name="hide_sensitive_content">Ẩn</string>
     <string name="assistant_watching_relays">Trợ lý đang theo dõi %1$s</string>
 </resources>

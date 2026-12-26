@@ -345,6 +345,7 @@
     <string name="your_profile_image">Your Profile Picture</string>
     <string name="scan_qr">Scan QR</string>
     <string name="show_anyway">Show Anyway</string>
+    <string name="hide_sensitive_content">Hide</string>
     <string name="post_was_hidden">This post was hidden because it mentions your hidden users or words</string>
     <string name="post_was_flagged_as_inappropriate_by">Post was muted or reported by</string>
     <string name="post_not_found">Event is loading or can't be found in your relay list</string>
@@ -3781,19 +3782,27 @@
     <string name="event_sync_start_anyway">Start Anyway (mobile data)</string>
     <string name="event_sync_cancel">Cancel</string>
     <string name="event_sync_relays_progress">Relays: %1$d / %2$d</string>
-    <string name="event_sync_events_sent">Events redistributed · New: %1$d · Sent: %2$d · Received: %3$d</string>
+    <string name="event_sync_events_sent">Events redistributed · New: %1$s · Sent: %2$s · Received: %3$s</string>
     <string name="event_sync_done_title">Sync complete</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">Forwarded %1$d event to destination relays out of %2$d received.</item>
-        <item quantity="other">Forwarded %1$d events to destination relays out of %2$d received.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">%1$d event accepted as new by destination relays.</item>
-        <item quantity="other">%1$d events accepted as new by destination relays.</item>
+        <item quantity="one">%1$s event accepted as new by destination relays.</item>
+        <item quantity="other">%1$s events accepted as new by destination relays.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">Completed in %1$d second.</item>
         <item quantity="other">Completed in %1$d seconds.</item>
+    </plurals>
+    <string name="event_sync_incomplete_title">Sync incomplete</string>
+    <string name="event_sync_stopped_title">Sync stopped</string>
+    <string name="event_sync_missed_relay">%1$s stopped answering and is still missing events.</string>
+    <string name="event_sync_resume_body">Resume to continue from where it left off.</string>
+    <string name="event_sync_start_over">Start over</string>
+    <string name="event_sync_catching_up">Going back to the relays that fell behind</string>
+    <string name="event_sync_destination_later">The rest later</string>
+    <string name="event_sync_destination_missed">Not answering</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d relay stopped sending before the end.</item>
+        <item quantity="other">%1$d relays stopped sending before the end.</item>
     </plurals>
     <string name="event_sync_error_title">Sync error</string>
     <string name="event_sync_sending_to">Sending To</string>
@@ -3825,7 +3834,6 @@
     <string name="cashu_move_coins_withdraw_ln">Withdraw via Lightning…</string>
     <string name="cashu_move_coins_export_token">Export as Cashu token…</string>
     <string name="cashu_move_coins_working">Moving coins…</string>
-    <string name="event_sync_less_than_until">&lt;%1$s</string>
     <string name="event_sync_status_connecting">Connecting</string>
     <string name="event_sync_status_downloading">Downloading</string>
     <string name="event_sync_status_error">Error</string>
@@ -3908,6 +3916,9 @@
     <string name="event_sync_date_filter_until">Until</string>
     <string name="event_sync_date_filter_now">Now</string>
     <string name="event_sync_date_filter_all_time">All time</string>
+    <string name="event_sync_date_filter_30_days">Last 30 days</string>
+    <string name="event_sync_date_filter_12_months">Last 12 months</string>
+    <string name="event_sync_date_filter_custom">Custom</string>
     <string name="web_bookmark_url_label">URL</string>
     <string name="web_bookmark_url_placeholder">https://example.com</string>
     <string name="web_bookmark_title_label">Title</string>
@@ -12754,6 +12765,17 @@
     <string name="discord" translatable="false">Discord Message w/ Proof</string>
     <string name="bluesky_proof_url_template" translatable="false">https://bsky.app/profile/&lt;user&gt;/post/&lt;proof post&gt;</string>
     <string name="discord_proof_url_template" translatable="false">https://discord.com/channels/&lt;server&gt;/&lt;channel&gt;/&lt;proof message&gt;</string>
+    <string name="assistant_card_sync_between">Only events from %1$s to %2$s</string>
+    <string name="assistant_card_sync_replaces">This replaces the unfinished sync, which can't be resumed afterwards</string>
+    <string name="assistant_card_sync_resume">Resume the sync that was cut short, from where it left off</string>
+    <string name="assistant_card_sync_since">Only events since %1$s</string>
+    <string name="assistant_card_sync_stop">Stop the sync that is running. You can resume it later.</string>
+    <string name="assistant_card_sync_until">Only events until %1$s</string>
+    <string name="event_sync_relay_said">The relay says: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">Only events of the last %1$d day</item>
+        <item quantity="other">Only events of the last %1$d days</item>
+    </plurals>
     <string name="form_more_info">More info</string>
     <string name="form_show_secret">Show</string>
     <string name="form_hide_secret">Hide</string>

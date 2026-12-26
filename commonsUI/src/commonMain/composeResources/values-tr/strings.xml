@@ -1515,13 +1515,9 @@
     <string name="event_sync_cancel">İptal</string>
     <string name="event_sync_relays_progress">Relay'ler: %1$d / %2$d</string>
     <string name="event_sync_done_title">Senkronizasyon tamamlandı</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">%2$d alınan etkinlikten %1$d tanesi hedef relay'lere iletildi.</item>
-        <item quantity="other">%2$d alınan etkinlikten %1$d tanesi hedef relay'lere iletildi.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">%1$d etkinlik hedef relay'ler tarafından yeni olarak kabul edildi.</item>
-        <item quantity="other">%1$d etkinlik hedef relay'ler tarafından yeni olarak kabul edildi.</item>
+        <item quantity="one">%1$s etkinlik hedef relay'ler tarafından yeni olarak kabul edildi.</item>
+        <item quantity="other">%1$s etkinlik hedef relay'ler tarafından yeni olarak kabul edildi.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">%1$d saniyede tamamlandı.</item>
@@ -1614,6 +1610,9 @@
     <string name="event_sync_date_filter_until">Bitiş</string>
     <string name="event_sync_date_filter_now">Şimdi</string>
     <string name="event_sync_date_filter_all_time">Tüm zamanlar</string>
+    <string name="event_sync_date_filter_30_days">Son 30 gün</string>
+    <string name="event_sync_date_filter_12_months">Son 12 ay</string>
+    <string name="event_sync_date_filter_custom">Özel</string>
     <string name="web_bookmark_title_label">Başlık</string>
     <string name="web_bookmark_description_label">Açıklama</string>
     <string name="web_bookmark_tags_label">Etiketler (virgülle ayrılmış)</string>
@@ -2960,7 +2959,6 @@
     <string name="language_preference_pair">%1$s → %2$s</string>
     <string name="share_of">%1$d/%2$d</string>
     <string name="event_sync_dm_relays">DMs</string>
-    <string name="event_sync_less_than_until">&lt;%1$s</string>
     <string name="hls_codec_label">Codec</string>
     <string name="hls_codec_h264">H.264</string>
     <string name="web_bookmark_url_label">URL</string>
@@ -3024,7 +3022,7 @@
     <string name="zap_description">Zap</string>
     <string name="browser_address_hint">Ara veya adres gir</string>
     <string name="napplet_untitled">Başlıksız nApplet</string>
-    <string name="event_sync_events_sent">Yeniden dağıtılan etkinlikler · Yeni: %1$d · Gönderilen: %2$d · Alınan: %3$d</string>
+    <string name="event_sync_events_sent">Yeniden dağıtılan etkinlikler · Yeni: %1$s · Gönderilen: %2$s · Alınan: %3$s</string>
     <string name="nest_mute">Sessize al</string>
     <string name="nest_unmute">Sesi aç</string>
     <string name="assistant_card_blossom_delete">%1$s dosyasının %2$s üzerinden silinmesi.</string>
@@ -4309,6 +4307,29 @@
         <item quantity="one">%1$d komut</item>
         <item quantity="other">%1$d komut</item>
     </plurals>
+    <string name="event_sync_incomplete_title">Senkronizasyon eksik</string>
+    <string name="event_sync_stopped_title">Senkronizasyon durdu</string>
+    <string name="event_sync_missed_relay">%1$s yanıt vermeyi bıraktı ve hâlâ eksik etkinlikleri var.</string>
+    <string name="event_sync_resume_body">Kaldığı yerden sürdürmek için devam et.</string>
+    <string name="event_sync_start_over">Baştan başla</string>
+    <string name="event_sync_catching_up">Geride kalan relay'lere dönülüyor</string>
+    <string name="event_sync_destination_later">Kalanı sonra</string>
+    <string name="event_sync_destination_missed">Yanıt vermiyor</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d relay bitmeden göndermeyi bıraktı.</item>
+        <item quantity="other">%1$d relay bitmeden göndermeyi bıraktı.</item>
+    </plurals>
+    <string name="assistant_card_sync_between">Yalnızca %1$s ile %2$s arasındaki etkinlikler</string>
+    <string name="assistant_card_sync_replaces">Bu, tamamlanmamış senkronizasyonun yerini alır; o artık sürdürülemez</string>
+    <string name="assistant_card_sync_resume">Yarıda kalan senkronizasyonu kaldığı yerden sürdür</string>
+    <string name="assistant_card_sync_since">Yalnızca %1$s tarihinden bu yana olan etkinlikler</string>
+    <string name="assistant_card_sync_stop">Süren senkronizasyonu durdur. Daha sonra devam ettirebilirsin.</string>
+    <string name="assistant_card_sync_until">Yalnızca %1$s tarihine kadar olan etkinlikler</string>
+    <string name="event_sync_relay_said">Relay'in mesajı: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">Yalnızca son %1$d günün etkinlikleri</item>
+        <item quantity="other">Yalnızca son %1$d günün etkinlikleri</item>
+    </plurals>
     <string name="form_more_info">Daha fazla bilgi</string>
     <string name="form_show_secret">Göster</string>
     <string name="form_hide_secret">Gizle</string>
@@ -4354,5 +4375,6 @@
     <string name="new_tor_circuits_not_ready">Tor hâlâ bağlanıyor. Birazdan tekrar deneyin.</string>
     <string name="new_tor_circuits_cooldown">Birkaç saniye sonra tekrar deneyin.</string>
     <string name="new_tor_circuits_failed">Yeni devreler alınamadı.</string>
+    <string name="hide_sensitive_content">Gizle</string>
     <string name="assistant_watching_relays">Asistan izliyor: %1$s</string>
 </resources>

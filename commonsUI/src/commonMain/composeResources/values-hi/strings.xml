@@ -2892,13 +2892,9 @@
     <string name="event_sync_cancel">निरस्त करें</string>
     <string name="event_sync_relays_progress">पुनःप्रसारक। %2$d में से %1$d</string>
     <string name="event_sync_done_title">समचरणीकरण समाप्त</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">अग्रतःप्रेषित %2$d प्राप्त में से %1$d घटना गन्तव्य पुनःप्रसारकों तक।</item>
-        <item quantity="other">अग्रतःप्रेषित %2$d प्राप्त में से %1$d घटनाएँ गन्तव्य पुनःप्रसारकों तक।</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">%1$d घटना गन्तव्य पुनःप्रसारकों द्वारा नव्यतः स्वीकृत।</item>
-        <item quantity="other">%1$d घटनाएँ गन्तव्य पुनःप्रसारकों द्वारा नव्यतः स्वीकृत।</item>
+        <item quantity="one">%1$s घटना गन्तव्य पुनःप्रसारकों द्वारा नव्यतः स्वीकृत।</item>
+        <item quantity="other">%1$s घटनाएँ गन्तव्य पुनःप्रसारकों द्वारा नव्यतः स्वीकृत।</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">%1$d सेकण्ड में सम्पन्न।</item>
@@ -2934,7 +2930,6 @@
     <string name="cashu_move_coins_withdraw_ln">Lightning द्वारा निकालें…</string>
     <string name="cashu_move_coins_export_token">Cashu अक्षरराशि के रूप में निर्यात…</string>
     <string name="cashu_move_coins_working">रूप्य स्थानान्तरण…</string>
-    <string name="event_sync_less_than_until">&lt;%1$s</string>
     <string name="event_sync_status_connecting">संयोजन किया जा रहा है</string>
     <string name="event_sync_status_downloading">अवरोहण चालू</string>
     <string name="event_sync_status_error">अपक्रम</string>
@@ -3011,6 +3006,9 @@
     <string name="event_sync_date_filter_until">तक</string>
     <string name="event_sync_date_filter_now">अभी</string>
     <string name="event_sync_date_filter_all_time">समस्त काल</string>
+    <string name="event_sync_date_filter_30_days">पिछले 30 दिन</string>
+    <string name="event_sync_date_filter_12_months">पिछले 12 महीने</string>
+    <string name="event_sync_date_filter_custom">स्वनिर्धारित</string>
     <string name="web_bookmark_url_label">जालपता</string>
     <string name="web_bookmark_url_placeholder">https://example.com</string>
     <string name="web_bookmark_title_label">शीर्षक</string>
@@ -10212,7 +10210,7 @@
         <item quantity="one">%1$d · %2$d निजी</item>
         <item quantity="other">%1$d · %2$d निजी</item>
     </plurals>
-    <string name="event_sync_events_sent">घटनाएँ पुनःवितरित · नए: %1$d · भेजे गए: %2$d · प्राप्त: %3$d</string>
+    <string name="event_sync_events_sent">घटनाएँ पुनःवितरित · नए: %1$s · भेजे गए: %2$s · प्राप्त: %3$s</string>
     <plurals name="poll_results_loaded">
         <item quantity="one">%2$d में से %1$d प्रतिवचन का आवहन हो गया।</item>
         <item quantity="other">%2$d में से %1$d प्रतिवचनों का आवहन हो गया।</item>
@@ -11496,6 +11494,29 @@
         <item quantity="one">%1$d आदेश</item>
         <item quantity="other">%1$d आदेश</item>
     </plurals>
+    <string name="event_sync_incomplete_title">समचरणीकरण अपूर्ण</string>
+    <string name="event_sync_stopped_title">समचरणीकरण रुका</string>
+    <string name="event_sync_missed_relay">%1$s ने उत्तर देना बन्द कर दिया तथा उसमें अभी भी घटनाएँ अनुपलब्ध हैं।</string>
+    <string name="event_sync_resume_body">जहाँ रुका था वहाँ से आगे बढने के लिए पुनः आरम्भ करें।</string>
+    <string name="event_sync_start_over">फिर से शुरू करें</string>
+    <string name="event_sync_catching_up">पीछे रह गए पुनःप्रसारकों पर लौट रहे हैं</string>
+    <string name="event_sync_destination_later">शेष बाद में</string>
+    <string name="event_sync_destination_missed">उत्तर नहीं दे रहा</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d पुनःप्रसारक ने समाप्ति से पहले भेजना बन्द कर दिया।</item>
+        <item quantity="other">%1$d पुनःप्रसारकों ने समाप्ति से पहले भेजना बन्द कर दिया।</item>
+    </plurals>
+    <string name="assistant_card_sync_between">केवल %1$s से %2$s तक की घटनाएँ</string>
+    <string name="assistant_card_sync_replaces">यह अधूरे समचरणीकरण का स्थान लेगा, जिसे इसके बाद पुनः आरम्भ नहीं किया जा सकेगा</string>
+    <string name="assistant_card_sync_resume">अधूरा समचरणीकरण जहाँ रुका था वहाँ से पुनः आरम्भ करें</string>
+    <string name="assistant_card_sync_since">केवल %1$s से अब तक की घटनाएँ</string>
+    <string name="assistant_card_sync_stop">चल रहा समचरणीकरण रोकें। आप इसे बाद में पुनः आरम्भ कर सकते हैं।</string>
+    <string name="assistant_card_sync_until">केवल %1$s तक की घटनाएँ</string>
+    <string name="event_sync_relay_said">पुनःप्रसारक का संदेश: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">केवल पिछले %1$d दिन की घटनाएँ</item>
+        <item quantity="other">केवल पिछले %1$d दिनों की घटनाएँ</item>
+    </plurals>
     <string name="form_more_info">अधिक जानकारी</string>
     <string name="form_show_secret">दिखाएँ</string>
     <string name="form_hide_secret">छिपाएँ</string>
@@ -11541,5 +11562,6 @@
     <string name="new_tor_circuits_not_ready">Tor अभी कनेक्ट हो रहा है। जल्द दोबारा कोशिश करें।</string>
     <string name="new_tor_circuits_cooldown">कुछ सेकंड बाद दोबारा कोशिश करें।</string>
     <string name="new_tor_circuits_failed">नए सर्किट नहीं मिल सके।</string>
+    <string name="hide_sensitive_content">छिपाएँ</string>
     <string name="assistant_watching_relays">सहायक %1$s पर नज़र रख रहा है</string>
 </resources>

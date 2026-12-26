@@ -1533,15 +1533,10 @@
     <string name="event_sync_cancel">Atcelt</string>
     <string name="event_sync_relays_progress">Relay: %1$d / %2$d</string>
     <string name="event_sync_done_title">Sinhronizācija pabeigta</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="zero">Pārsūtīti %1$d notikumi uz galamērķa relay no %2$d saņemtajiem.</item>
-        <item quantity="one">Pārsūtīts %1$d notikums uz galamērķa relay no %2$d saņemtajiem.</item>
-        <item quantity="other">Pārsūtīti %1$d notikumi uz galamērķa relay no %2$d saņemtajiem.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="zero">%1$d notikumi galamērķa relay pieņemti kā jauni.</item>
-        <item quantity="one">%1$d notikums galamērķa relay pieņemts kā jauns.</item>
-        <item quantity="other">%1$d notikumi galamērķa relay pieņemti kā jauni.</item>
+        <item quantity="zero">%1$s notikumi galamērķa relay pieņemti kā jauni.</item>
+        <item quantity="one">%1$s notikums galamērķa relay pieņemts kā jauns.</item>
+        <item quantity="other">%1$s notikumi galamērķa relay pieņemti kā jauni.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="zero">Pabeigts %1$d sekundēs.</item>
@@ -1638,6 +1633,9 @@
     <string name="event_sync_date_filter_until">Līdz</string>
     <string name="event_sync_date_filter_now">Tagad</string>
     <string name="event_sync_date_filter_all_time">Visu laiku</string>
+    <string name="event_sync_date_filter_30_days">Pēdējās 30 dienas</string>
+    <string name="event_sync_date_filter_12_months">Pēdējie 12 mēneši</string>
+    <string name="event_sync_date_filter_custom">Pielāgots</string>
     <string name="web_bookmark_title_label">Virsraksts</string>
     <string name="web_bookmark_description_label">Apraksts</string>
     <string name="web_bookmark_tags_label">Birkas (atdalītas ar komatu)</string>
@@ -3002,7 +3000,7 @@
     <!-- Mostro instance terms (kind 38385) -->
     <!-- Kanban boards (kind 30301) and cards (kind 30302) -->
     <!-- WalletScrutiny build verifications (kind 30301) -->
-    <string name="event_sync_events_sent">Pārdistribuēti notikumi · Jauni: %1$d · Nosūtīti: %2$d · Saņemti: %3$d</string>
+    <string name="event_sync_events_sent">Pārdistribuēti notikumi · Jauni: %1$s · Nosūtīti: %2$s · Saņemti: %3$s</string>
     <string name="nest_mute">Izslēgt skaņu</string>
     <string name="nest_unmute">Ieslēgt skaņu</string>
     <string name="assistant_card_blossom_delete">Dzēst failu %1$s no %2$s.</string>
@@ -4375,6 +4373,31 @@
         <item quantity="one">%1$d komanda</item>
         <item quantity="other">%1$d komandas</item>
     </plurals>
+    <string name="event_sync_incomplete_title">Sinhronizācija nav pilnīga</string>
+    <string name="event_sync_stopped_title">Sinhronizācija apturēta</string>
+    <string name="event_sync_missed_relay">%1$s pārstāja atbildēt, un tam joprojām trūkst notikumu.</string>
+    <string name="event_sync_resume_body">Turpiniet no vietas, kur tā apstājās.</string>
+    <string name="event_sync_start_over">Sākt no jauna</string>
+    <string name="event_sync_catching_up">Atgriežas pie relay, kas atpalika</string>
+    <string name="event_sync_destination_later">Pārējais vēlāk</string>
+    <string name="event_sync_destination_missed">Neatbild</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="zero">%1$d relay pārstāja sūtīt pirms beigām.</item>
+        <item quantity="one">%1$d relay pārstāja sūtīt pirms beigām.</item>
+        <item quantity="other">%1$d relay pārstāja sūtīt pirms beigām.</item>
+    </plurals>
+    <string name="assistant_card_sync_between">Tikai notikumi no %1$s līdz %2$s</string>
+    <string name="assistant_card_sync_replaces">Tas aizstāj nepabeigto sinhronizāciju, ko pēc tam vairs nevarēs turpināt</string>
+    <string name="assistant_card_sync_resume">Turpināt pārtraukto sinhronizāciju no vietas, kur tā apstājās</string>
+    <string name="assistant_card_sync_since">Tikai notikumi kopš %1$s</string>
+    <string name="assistant_card_sync_stop">Apturēt notiekošo sinhronizāciju. Vēlāk varēsiet to turpināt.</string>
+    <string name="assistant_card_sync_until">Tikai notikumi līdz %1$s</string>
+    <string name="event_sync_relay_said">Relay ziņo: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="zero">Tikai pēdējo %1$d dienu notikumi</item>
+        <item quantity="one">Tikai pēdējās %1$d dienas notikumi</item>
+        <item quantity="other">Tikai pēdējo %1$d dienu notikumi</item>
+    </plurals>
     <string name="form_more_info">Vairāk informācijas</string>
     <string name="form_show_secret">Rādīt</string>
     <string name="form_hide_secret">Slēpt</string>
@@ -4420,5 +4443,6 @@
     <string name="new_tor_circuits_not_ready">Tor vēl savienojas. Mēģiniet drīz vēlreiz.</string>
     <string name="new_tor_circuits_cooldown">Mēģiniet vēlreiz pēc dažām sekundēm.</string>
     <string name="new_tor_circuits_failed">Neizdevās iegūt jaunas ķēdes.</string>
+    <string name="hide_sensitive_content">Paslēpt</string>
     <string name="assistant_watching_relays">Asistents vēro %1$s</string>
 </resources>

@@ -38,6 +38,7 @@ import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.navigation.uri.buzzOpenRoute
+import com.vitorpamplona.amethyst.commons.model.nip05DnsIdentifiers.namecoin.NamecoinSettings
 import com.vitorpamplona.amethyst.commons.relayClient.search.SearchQueryState
 import com.vitorpamplona.amethyst.commons.search.AuthorNameRewrite
 import com.vitorpamplona.amethyst.commons.search.EmojiSearch
@@ -124,6 +125,8 @@ class SearchBarViewModel(
      * two namespaces are resolved here directly.
      */
     val namecoinResolver: NamecoinNameResolver,
+    /** Live device-wide switch for every Namecoin route through this search box. */
+    private val namecoinSettings: StateFlow<NamecoinSettings>,
     /** Where this device keeps what has been searched for; see [history]. */
     historyStorage: SearchHistoryStorage,
     /**
@@ -150,6 +153,9 @@ class SearchBarViewModel(
      * results, which on Android is a cache scan and on Desktop is a relay callback.
      */
     val state = SearchState(viewModelScope, initialText = initialQuery.orEmpty())
+
+    /** Only the switch restarts Namecoin work; resolver and certificate edits do not restart other lookups. */
+    internal val namecoinEnabled: Flow<Boolean> = namecoinSettings.map { it.enabled }.distinctUntilChanged()
 
     /**
      * When the results are worth recomputing.
@@ -271,14 +277,17 @@ class SearchBarViewModel(
      * The free text is never resolved: a bare npub, hex key or `.bit` name with no `from:`
      * stays NIP-50 search text, so the posts citing a person remain searchable.
      */
-    private suspend fun rewriteResolvedAuthorNames(text: String) {
+    private suspend fun rewriteResolvedAuthorNames(
+        text: String,
+        namecoinEnabled: Boolean,
+    ) {
         val unresolved = AuthorNameRewrite.unresolvedAuthorNames(text)
         if (unresolved.isEmpty()) return
 
         var rewritten = text
         // Right to left, so a rewrite never moves the spans still to be rewritten.
         unresolved.asReversed().forEach { token ->
-            val resolved = resolvePersonNameOrNull(token.name, nip05Client, namecoinResolver) ?: return@forEach
+            val resolved = resolvePersonNameOrNull(token.name, nip05Client, namecoinResolver, namecoinEnabled) ?: return@forEach
             AuthorNameRewrite.rewrite(rewritten, token, resolved.pubkey)?.let { rewritten = it } ?: return@forEach
             resolved.relays.forEach { relay ->
                 relay.normalizeRelayUrlOrNull()?.let { account.cache.relayHints.addKey(resolved.pubkey, it) }
@@ -286,7 +295,8 @@ class SearchBarViewModel(
         }
         // Nothing is written over a box that has moved on: a keystroke since the pause makes
         // the resolution stale, and the newer text is resolved when it settles in its turn.
-        if (rewritten != text && searchValue == text) {
+        // The current-value check also covers a backend that returns after cancellation.
+        if (rewritten != text && searchValue == text && namecoinEnabled == namecoinSettings.value.enabled) {
             updateSearchValue(rewritten)
         }
     }
@@ -298,30 +308,33 @@ class SearchBarViewModel(
             .stateIn(viewModelScope, SharingStarted.Eagerly, SearchSource.RELAYS)
 
     val directNip05Resolver: Flow<User?> =
-        searchTerm
-            .debounce(400)
-            .mapLatest { term ->
+        combine(searchTerm.debounce(400), namecoinEnabled) { term, enabled -> term to enabled }
+            .mapLatest { (term, namecoinEnabled) ->
                 // NIP-02 petname path (`~/erin/charlie`, `~npub1…/erin`, `~name@domain/erin`),
                 // walked over the follow lists already in the cache.
                 PetnamePath.parse(term)?.let { path ->
-                    return@mapLatest resolvePetnamePath(path)
+                    return@mapLatest resolvePetnamePath(path, namecoinEnabled)
                 }
 
                 val nip05 = directNip05Target(term)
                 when {
                     nip05 != null -> {
                         runCatchingCancellable {
-                            resolvePersonNameOrNull(nip05.toValue(), nip05Client, namecoinResolver)?.let { info ->
-                                val user = account.cache.checkGetOrCreateUser(info.pubkey)
-                                if (user != null) {
-                                    info.relays.forEach {
-                                        it.normalizeRelayUrlOrNull()?.let { relay ->
-                                            account.cache.relayHints.addKey(user.pubkey(), relay)
+                            resolvePersonNameOrNull(nip05.toValue(), nip05Client, namecoinResolver, namecoinEnabled)
+                                // A NonCancellable backend can return after cancellation. Never expose its
+                                // .bit success after the live setting has been disabled.
+                                ?.takeIf { namecoinSettings.value.enabled || !nip05.domain.endsWith(".bit", ignoreCase = true) }
+                                ?.let { info ->
+                                    val user = account.cache.checkGetOrCreateUser(info.pubkey)
+                                    if (user != null) {
+                                        info.relays.forEach {
+                                            it.normalizeRelayUrlOrNull()?.let { relay ->
+                                                account.cache.relayHints.addKey(user.pubkey(), relay)
+                                            }
                                         }
                                     }
+                                    user
                                 }
-                                user
-                            }
                         }.onFailure { if (it is CancellationException) throw it }
                             .getOrNull()
                     }
@@ -364,7 +377,10 @@ class SearchBarViewModel(
                 }
             }.flowOn(Dispatchers.IO)
 
-    private suspend fun resolvePetnamePath(path: PetnamePath): User? =
+    private suspend fun resolvePetnamePath(
+        path: PetnamePath,
+        namecoinEnabled: Boolean,
+    ): User? =
         runCatching {
             PetnameResolver
                 .resolve(
@@ -374,7 +390,16 @@ class SearchBarViewModel(
                         (account.cache.getAddressableNoteIfExists(ContactListEvent.createAddress(pubKey))?.event as? ContactListEvent)?.tags
                     },
                     resolveNip05 = { identifier ->
-                        Nip05Id.parse(identifier)?.let { nip05Client.get(it)?.pubkey }
+                        Nip05Id
+                            .parse(identifier)
+                            ?.takeIf { namecoinEnabled || !it.domain.endsWith(".bit", ignoreCase = true) }
+                            ?.let { nip05 ->
+                                nip05Client
+                                    .get(nip05)
+                                    // A NonCancellable backend can finish after the setting changes.
+                                    ?.takeIf { namecoinSettings.value.enabled || !nip05.domain.endsWith(".bit", ignoreCase = true) }
+                                    ?.pubkey
+                            }
                     },
                 )?.let { account.cache.getOrCreateUser(it) }
         }.onFailure { if (it is CancellationException) throw it }
@@ -697,7 +722,8 @@ class SearchBarViewModel(
         // keystroke landing mid-lookup cancels it — the newer text is resolved when it settles
         // in its turn.
         viewModelScope.launch(Dispatchers.IO) {
-            state.debounced.collectLatest { input -> rewriteResolvedAuthorNames(input.text) }
+            combine(state.debounced, namecoinEnabled) { input, enabled -> input to enabled }
+                .collectLatest { (input, namecoinEnabled) -> rewriteResolvedAuthorNames(input.text, namecoinEnabled) }
         }
     }
 
@@ -805,6 +831,7 @@ class SearchBarViewModel(
         val account: Account,
         val nip05: INip05Client,
         val namecoinResolver: NamecoinNameResolver,
+        val namecoinSettings: StateFlow<NamecoinSettings>,
         val historyStorage: SearchHistoryStorage,
         val initialQuery: String? = null,
     ) : ViewModelProvider.Factory {
@@ -812,7 +839,7 @@ class SearchBarViewModel(
         override fun <T : ViewModel> create(
             modelClass: KClass<T>,
             extras: CreationExtras,
-        ): T = SearchBarViewModel(account, nip05, namecoinResolver, historyStorage, initialQuery) as T
+        ): T = SearchBarViewModel(account, nip05, namecoinResolver, namecoinSettings, historyStorage, initialQuery) as T
     }
 }
 
@@ -848,20 +875,24 @@ internal suspend fun resolvePersonNameOrNull(
     name: String,
     nip05Client: INip05Client,
     namecoinResolver: NamecoinNameResolver,
+    namecoinEnabled: Boolean,
 ): Nip05KeyInfo? =
     runCatching {
         when {
             name.contains('@') -> {
-                Nip05Id.parse(name)?.let { nip05Client.get(it) }
+                Nip05Id
+                    .parse(name)
+                    ?.takeIf { namecoinEnabled || !it.domain.endsWith(".bit", ignoreCase = true) }
+                    ?.let { nip05Client.get(it) }
             }
 
             name.endsWith(".bit", ignoreCase = true) -> {
-                nip05Client.get(Nip05Id("_", name.lowercase()))
+                if (namecoinEnabled) nip05Client.get(Nip05Id("_", name.lowercase())) else null
             }
 
             // The Namecoin-only shapes the NIP-05 grammar rejects: `d/<name>`, `id/<name>`.
             NamecoinNameResolver.isNamecoinIdentifier(name) -> {
-                namecoinResolver.resolve(name)?.let { Nip05KeyInfo(it.pubkey, it.relays) }
+                if (namecoinEnabled) namecoinResolver.resolve(name)?.let { Nip05KeyInfo(it.pubkey, it.relays) } else null
             }
 
             else -> {

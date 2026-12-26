@@ -2972,17 +2972,11 @@
     <string name="event_sync_cancel">Prekini</string>
     <string name="event_sync_relays_progress">Releji: %1$d / %2$d</string>
     <string name="event_sync_done_title">Sinhronizacija zaključena</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">Ciljnim relejem posredovan %1$d dogodek od %2$d prejetih.</item>
-        <item quantity="two">Ciljnim relejem posredovana %1$d dogodka od %2$d prejetih.</item>
-        <item quantity="few">Ciljnim relejem posredovani %1$d dogodki od %2$d prejetih.</item>
-        <item quantity="other">Ciljnim relejem posredovanih %1$d dogodkov od %2$d prejetih.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">Ciljni releji so kot nov sprejeli %1$d dogodek.</item>
-        <item quantity="two">Ciljni releji so kot nova sprejeli %1$d dogodka.</item>
-        <item quantity="few">Ciljni releji so kot nove sprejeli %1$d dogodke.</item>
-        <item quantity="other">Ciljni releji so kot nove sprejeli %1$d dogodkov.</item>
+        <item quantity="one">Ciljni releji so kot nov sprejeli %1$s dogodek.</item>
+        <item quantity="two">Ciljni releji so kot nova sprejeli %1$s dogodka.</item>
+        <item quantity="few">Ciljni releji so kot nove sprejeli %1$s dogodke.</item>
+        <item quantity="other">Ciljni releji so kot nove sprejeli %1$s dogodkov.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">Zaključeno v %1$d sekundi.</item>
@@ -3024,7 +3018,6 @@
     <string name="cashu_move_coins_withdraw_ln">Izplačaj prek Lightninga…</string>
     <string name="cashu_move_coins_export_token">Izvozi kot žeton Cashu…</string>
     <string name="cashu_move_coins_working">Premikam kovance…</string>
-    <string name="event_sync_less_than_until">&lt;%1$s</string>
     <string name="event_sync_status_connecting">Povezujem</string>
     <string name="event_sync_status_downloading">Prenašam</string>
     <string name="event_sync_status_error">Napaka</string>
@@ -3101,6 +3094,9 @@
     <string name="event_sync_date_filter_until">Do</string>
     <string name="event_sync_date_filter_now">Zdaj</string>
     <string name="event_sync_date_filter_all_time">Vse do zdaj</string>
+    <string name="event_sync_date_filter_30_days">Zadnjih 30 dni</string>
+    <string name="event_sync_date_filter_12_months">Zadnjih 12 mesecev</string>
+    <string name="event_sync_date_filter_custom">Po meri</string>
     <string name="web_bookmark_url_label">URL</string>
     <string name="web_bookmark_url_placeholder">https://example.com</string>
     <string name="web_bookmark_title_label">Naslov</string>
@@ -10984,7 +10980,7 @@
         <item quantity="few">%1$d · %2$d zasebni</item>
         <item quantity="other">%1$d · %2$d zasebnih</item>
     </plurals>
-    <string name="event_sync_events_sent">Prerazporejeni dogodki · Novi: %1$d · Poslani: %2$d · Prejeti: %3$d</string>
+    <string name="event_sync_events_sent">Prerazporejeni dogodki · Novi: %1$s · Poslani: %2$s · Prejeti: %3$s</string>
     <plurals name="poll_results_loaded">
         <item quantity="one">Naloženo %1$d od %2$d odziva.</item>
         <item quantity="two">Naloženo %1$d od %2$d odzivov.</item>
@@ -12452,6 +12448,33 @@
         <item quantity="few">%1$d ukazi</item>
         <item quantity="other">%1$d ukazov</item>
     </plurals>
+    <string name="event_sync_incomplete_title">Sinhronizacija ni popolna</string>
+    <string name="event_sync_stopped_title">Sinhronizacija ustavljena</string>
+    <string name="event_sync_missed_relay">%1$s se je nehal odzivati in mu še manjkajo dogodki.</string>
+    <string name="event_sync_resume_body">Nadaljujte od tam, kjer se je ustavila.</string>
+    <string name="event_sync_start_over">Začni znova</string>
+    <string name="event_sync_catching_up">Vračanje k relejem, ki so zaostali</string>
+    <string name="event_sync_destination_later">Ostalo pozneje</string>
+    <string name="event_sync_destination_missed">Se ne odziva</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d rele je nehal pošiljati pred koncem.</item>
+        <item quantity="two">%1$d releja sta nehala pošiljati pred koncem.</item>
+        <item quantity="few">%1$d releji so nehali pošiljati pred koncem.</item>
+        <item quantity="other">%1$d relejev je nehalo pošiljati pred koncem.</item>
+    </plurals>
+    <string name="assistant_card_sync_between">Samo dogodki od %1$s do %2$s</string>
+    <string name="assistant_card_sync_replaces">To nadomesti nedokončano sinhronizacijo, ki je potem ne bo več mogoče nadaljevati</string>
+    <string name="assistant_card_sync_resume">Nadaljuj prekinjeno sinhronizacijo od tam, kjer se je ustavila</string>
+    <string name="assistant_card_sync_since">Samo dogodki od %1$s</string>
+    <string name="assistant_card_sync_stop">Ustavi sinhronizacijo, ki teče. Pozneje jo lahko nadaljujete.</string>
+    <string name="assistant_card_sync_until">Samo dogodki do %1$s</string>
+    <string name="event_sync_relay_said">Rele sporoča: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">Samo dogodki zadnjega %1$d dne</item>
+        <item quantity="two">Samo dogodki zadnjih %1$d dni</item>
+        <item quantity="few">Samo dogodki zadnjih %1$d dni</item>
+        <item quantity="other">Samo dogodki zadnjih %1$d dni</item>
+    </plurals>
     <string name="form_more_info">Več informacij</string>
     <string name="form_show_secret">Prikaži</string>
     <string name="form_hide_secret">Skrij</string>
@@ -12497,5 +12520,6 @@
     <string name="new_tor_circuits_not_ready">Tor se še povezuje. Poskusite znova kmalu.</string>
     <string name="new_tor_circuits_cooldown">Poskusite znova čez nekaj sekund.</string>
     <string name="new_tor_circuits_failed">Novih vezij ni bilo mogoče pridobiti.</string>
+    <string name="hide_sensitive_content">Skrij</string>
     <string name="assistant_watching_relays">Pomočnik spremlja %1$s</string>
 </resources>

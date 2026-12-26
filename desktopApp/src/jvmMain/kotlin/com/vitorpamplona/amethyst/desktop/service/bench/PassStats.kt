@@ -31,7 +31,8 @@ import kotlin.math.ceil
  * gap past [JANK_MS] is a frame the screen did not get on time (a stutter the user sees).
  * [busyMs] is how long the UI thread (AWT's event dispatch thread, where Compose composes, lays
  * out and draws) ran in each of those gaps: the desktop's counterpart of Android's
- * `frameDurationCpuMs`. [uiBusyPercent] is its sum over the pass's length. [images] is where the
+ * `frameDurationCpuMs`. [uiBusyPercent] is its sum over the pass's length. [prefetchMs]
+ * is the part of [busyMs] spent composing list items ahead of the scroll. [images] is where the
  * images the pass asked for came from (see [ImageLoadStats]).
  */
 class PassStats(
@@ -44,6 +45,7 @@ class PassStats(
     val gcMs: Long,
     val jitMs: Long,
     val images: ImageLoadStats.Counts = ImageLoadStats.Counts.NONE,
+    val prefetchMs: DoubleArray = DoubleArray(busyMs.size),
 ) {
     val fps: Double get() = if (seconds > 0) intervalsMs.size / seconds else 0.0
 
@@ -104,13 +106,16 @@ class PassStats(
             gcMs: Long,
             jitMs: Long,
             images: ImageLoadStats.Counts = ImageLoadStats.Counts.NONE,
+            prefetchNanos: LongArray = LongArray(busyNanos.size),
         ): PassStats {
             require(startNanos.size == busyNanos.size) { "${startNanos.size} frames but ${busyNanos.size} busy times" }
+            require(startNanos.size == prefetchNanos.size) { "${startNanos.size} frames but ${prefetchNanos.size} prefetch times" }
             if (startNanos.size < 2) return PassStats(name, startNanos.size, 0.0, DoubleArray(0), DoubleArray(0), gcCount, gcMs, jitMs, images)
             val intervals = DoubleArray(startNanos.size - 1) { (startNanos[it + 1] - startNanos[it]) / 1e6 }
             val busy = DoubleArray(startNanos.size - 1) { busyNanos[it + 1] / 1e6 }
+            val prefetch = DoubleArray(startNanos.size - 1) { prefetchNanos[it + 1] / 1e6 }
             val seconds = (startNanos.last() - startNanos.first()) / 1e9
-            return PassStats(name, startNanos.size, seconds, intervals, busy, gcCount, gcMs, jitMs, images)
+            return PassStats(name, startNanos.size, seconds, intervals, busy, gcCount, gcMs, jitMs, images, prefetch)
         }
 
         /** Nearest-rank percentile ([p] in 0..100) of [values]; 0 when there are none. */

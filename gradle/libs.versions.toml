@@ -90,6 +90,9 @@ cryptoKmp = "2.2.0"
 # The fantasy-console cart runtime behind the note cart player (vitorpamplona/kiko-kmp): kiko runs a
 # cart, kiko-player plays it in real time (commons), kiko-compose shows it (commonsUI).
 kikoKmp = "0.2.6"
+# The Skiko the Linux desktop runs (vitorpamplona/skiko, amethyst/README.md there): the version Compose
+# Multiplatform brings, a dash, and our release number. The build fails when the two versions part.
+skikoFork = "0.156.1-1"
 # The Djot parser (vitorpamplona/djot-kmp), for NIP-54 wiki pages. Only the parser: Amethyst draws the
 # AST itself, so djot-html is not needed.
 djotKmp = "0.1.0"
@@ -293,6 +296,9 @@ kiko = { module = "com.vitorpamplona.kiko:kiko", version.ref = "kikoKmp" }
 djot = { module = "com.vitorpamplona.djot:djot", version.ref = "djotKmp" }
 jetbrains-markdown = { module = "org.jetbrains:markdown", version.ref = "jetbrainsMarkdown" }
 kiko-compose = { module = "com.vitorpamplona.kiko:kiko-compose", version.ref = "kikoKmp" }
+skikoFork-awt = { module = "com.vitorpamplona.skiko:skiko-awt", version.ref = "skikoFork" }
+skikoFork-runtime-linux-x64 = { module = "com.vitorpamplona.skiko:skiko-awt-runtime-linux-x64", version.ref = "skikoFork" }
+skikoFork-runtime-linux-arm64 = { module = "com.vitorpamplona.skiko:skiko-awt-runtime-linux-arm64", version.ref = "skikoFork" }
 kiko-player = { module = "com.vitorpamplona.kiko:kiko-player", version.ref = "kikoKmp" }
 mls-kmp = { module = "com.vitorpamplona.mls:mls", version.ref = "mlsKmp" }
 quic = { module = "com.vitorpamplona.quic:quic", version.ref = "quicKmp" }

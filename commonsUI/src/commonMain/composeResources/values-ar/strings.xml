@@ -1589,21 +1589,13 @@
     <string name="event_sync_cancel">إلغاء</string>
     <string name="event_sync_relays_progress">المرحّلات: %1$d / %2$d</string>
     <string name="event_sync_done_title">اكتملت المزامنة</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="zero">تمت إعادة توجيه %1$d حدث إلى المرحّلات الوجهة من أصل %2$d مُستَلَم.</item>
-        <item quantity="one">تمت إعادة توجيه %1$d حدث إلى المرحّلات الوجهة من أصل %2$d مُستَلَم.</item>
-        <item quantity="two">تمت إعادة توجيه %1$d حدثين إلى المرحّلات الوجهة من أصل %2$d مُستَلَم.</item>
-        <item quantity="few">تمت إعادة توجيه %1$d أحداث إلى المرحّلات الوجهة من أصل %2$d مُستَلَم.</item>
-        <item quantity="many">تمت إعادة توجيه %1$d حدثًا إلى المرحّلات الوجهة من أصل %2$d مُستَلَم.</item>
-        <item quantity="other">تمت إعادة توجيه %1$d حدث إلى المرحّلات الوجهة من أصل %2$d مُستَلَم.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="zero">%1$d حدث قُبِل كجديد من قِبل المرحّلات الوجهة.</item>
-        <item quantity="one">%1$d حدث قُبِل كجديد من قِبل المرحّلات الوجهة.</item>
-        <item quantity="two">%1$d حدثان قُبِلا كجديدين من قِبل المرحّلات الوجهة.</item>
-        <item quantity="few">%1$d أحداث قُبِلت كجديدة من قِبل المرحّلات الوجهة.</item>
-        <item quantity="many">%1$d حدثًا قُبِل كجديد من قِبل المرحّلات الوجهة.</item>
-        <item quantity="other">%1$d حدث قُبِل كجديد من قِبل المرحّلات الوجهة.</item>
+        <item quantity="zero">%1$s حدث قُبِل كجديد من قِبل المرحّلات الوجهة.</item>
+        <item quantity="one">%1$s حدث قُبِل كجديد من قِبل المرحّلات الوجهة.</item>
+        <item quantity="two">%1$s حدثان قُبِلا كجديدين من قِبل المرحّلات الوجهة.</item>
+        <item quantity="few">%1$s أحداث قُبِلت كجديدة من قِبل المرحّلات الوجهة.</item>
+        <item quantity="many">%1$s حدثًا قُبِل كجديد من قِبل المرحّلات الوجهة.</item>
+        <item quantity="other">%1$s حدث قُبِل كجديد من قِبل المرحّلات الوجهة.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="zero">اكتمل في %1$d ثانية.</item>
@@ -1709,6 +1701,9 @@
     <string name="event_sync_date_filter_until">حتى</string>
     <string name="event_sync_date_filter_now">الآن</string>
     <string name="event_sync_date_filter_all_time">كل الأوقات</string>
+    <string name="event_sync_date_filter_30_days">آخر 30 يومًا</string>
+    <string name="event_sync_date_filter_12_months">آخر 12 شهرًا</string>
+    <string name="event_sync_date_filter_custom">مخصص</string>
     <string name="web_bookmark_title_label">العنوان</string>
     <string name="web_bookmark_description_label">الوصف</string>
     <string name="web_bookmark_tags_label">الوسوم (مفصولة بفاصلة)</string>
@@ -3173,7 +3168,7 @@
     <!-- Mostro instance terms (kind 38385) -->
     <!-- Kanban boards (kind 30301) and cards (kind 30302) -->
     <!-- WalletScrutiny build verifications (kind 30301) -->
-    <string name="event_sync_events_sent">الأحداث المعاد توزيعها · جديد: %1$d · مُرسَل: %2$d · مُستَقبَل: %3$d</string>
+    <string name="event_sync_events_sent">الأحداث المعاد توزيعها · جديد: %1$s · مُرسَل: %2$s · مُستَقبَل: %3$s</string>
     <string name="nest_mute">كتم الصوت</string>
     <string name="nest_unmute">إلغاء كتم الصوت</string>
     <string name="assistant_card_blossom_delete">حذف الملف %1$s من %2$s.</string>
@@ -4822,6 +4817,37 @@
         <item quantity="many">%1$d أمرًا</item>
         <item quantity="other">%1$d أمر</item>
     </plurals>
+    <string name="event_sync_incomplete_title">المزامنة غير مكتملة</string>
+    <string name="event_sync_stopped_title">توقفت المزامنة</string>
+    <string name="event_sync_missed_relay">توقف %1$s عن الرد ولا تزال تنقصه أحداث.</string>
+    <string name="event_sync_resume_body">استأنف للمتابعة من حيث توقفت.</string>
+    <string name="event_sync_start_over">البدء من جديد</string>
+    <string name="event_sync_catching_up">العودة إلى المرحّلات التي تأخرت</string>
+    <string name="event_sync_destination_later">الباقي لاحقًا</string>
+    <string name="event_sync_destination_missed">لا يرد</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="zero">لم يتوقف أي مرحّل عن الإرسال قبل النهاية (%1$d).</item>
+        <item quantity="one">توقف مرحّل واحد (%1$d) عن الإرسال قبل النهاية.</item>
+        <item quantity="two">توقف مرحّلان (%1$d) عن الإرسال قبل النهاية.</item>
+        <item quantity="few">توقفت %1$d مرحّلات عن الإرسال قبل النهاية.</item>
+        <item quantity="many">توقف %1$d مرحّلًا عن الإرسال قبل النهاية.</item>
+        <item quantity="other">توقف %1$d مرحّل عن الإرسال قبل النهاية.</item>
+    </plurals>
+    <string name="assistant_card_sync_between">الأحداث من %1$s إلى %2$s فقط</string>
+    <string name="assistant_card_sync_replaces">يحلّ هذا محل المزامنة غير المكتملة، ولن يمكن استئنافها بعد ذلك</string>
+    <string name="assistant_card_sync_resume">استئناف المزامنة المنقطعة من حيث توقفت</string>
+    <string name="assistant_card_sync_since">الأحداث منذ %1$s فقط</string>
+    <string name="assistant_card_sync_stop">إيقاف المزامنة الجارية. يمكنك استئنافها لاحقًا.</string>
+    <string name="assistant_card_sync_until">الأحداث حتى %1$s فقط</string>
+    <string name="event_sync_relay_said">يقول المرحّل: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="zero">أحداث آخر %1$d يوم فقط</item>
+        <item quantity="one">أحداث آخر يوم فقط (%1$d)</item>
+        <item quantity="two">أحداث آخر يومين فقط (%1$d)</item>
+        <item quantity="few">أحداث آخر %1$d أيام فقط</item>
+        <item quantity="many">أحداث آخر %1$d يومًا فقط</item>
+        <item quantity="other">أحداث آخر %1$d يوم فقط</item>
+    </plurals>
     <string name="form_more_info">مزيد من المعلومات</string>
     <string name="form_show_secret">إظهار</string>
     <string name="form_hide_secret">إخفاء</string>
@@ -4867,5 +4893,6 @@
     <string name="new_tor_circuits_not_ready">Tor لا يزال يتصل. حاول مجددًا بعد قليل.</string>
     <string name="new_tor_circuits_cooldown">حاول مجددًا بعد بضع ثوانٍ.</string>
     <string name="new_tor_circuits_failed">تعذّر الحصول على دوائر جديدة.</string>
+    <string name="hide_sensitive_content">إخفاء</string>
     <string name="assistant_watching_relays">المساعد يراقب %1$s</string>
 </resources>

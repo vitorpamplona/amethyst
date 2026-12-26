@@ -26,9 +26,7 @@ import com.vitorpamplona.amethyst.commons.model.privateChats.DmHistoryTuning
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.DmRelayLog
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.PerUserEoseManager
 import com.vitorpamplona.amethyst.commons.relayClient.nip17Dm.GiftWrapInbox
-import com.vitorpamplona.amethyst.commons.relayClient.nip17Dm.filterConcordDirectInvitesToPubkey
-import com.vitorpamplona.amethyst.commons.relayClient.nip17Dm.filterGiftWrapsToPubkey
-import com.vitorpamplona.amethyst.commons.relayClient.nip17Dm.filterMarmotWelcomesToPubkey
+import com.vitorpamplona.amethyst.commons.relayClient.nip17Dm.giftWrapInboxFilters
 import com.vitorpamplona.amethyst.commons.relayClient.paging.WindowLoadTracker
 import com.vitorpamplona.amethyst.commons.relayClient.paging.trackingListener
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.AccountQueryState
@@ -58,10 +56,13 @@ import kotlinx.coroutines.launch
  *    Welcomes and Concord Direct Invites all ride it.
  *  - **NIP-17 off, Marmot on:** kind-1059 wraps to us only (no calls: they are off with NIP-17). Welcome
  *    wraps carry no tag that tells them apart, so DMs still download and are dropped after unwrapping.
- *  - **NIP-17 and Marmot off, Concord on:** only the `k=3313` Direct Invite wraps.
+ *  - **NIP-17 and Marmot off, Concord on:** only the `k=3313` Direct Invite wraps, from the invite
+ *    inbox's cursor (all of them on a cold start).
  *
- * With Concord on, the `k=3313` filter rides along in every mode, from the invite inbox's cursor rather
- * than the one-week floor, so an older invite on our DM relays is still found.
+ * With NIP-17 or Marmot on, Concord invites get no filter of their own: the one-week wrap tail already
+ * carries every invite sent in that window, and [com.vitorpamplona.amethyst.commons.model.DecryptAndIndexProcessor]
+ * hands each one to the invite inbox. An invite older than the tail is found when NIP-17 history paging
+ * ([AccountGiftWrapsHistoryEoseManager]) reaches it, as a DM that old would be.
  *
  * The stock Concord relays, where an invite sender falls back when it can't find our lists, are swept
  * periodically by [com.vitorpamplona.amethyst.commons.model.AccountConcordActions.requestConcordDirectInviteSweep]
@@ -94,27 +95,14 @@ class AccountGiftWrapsEoseManager(
         val me = user(key).pubkeyHex
         val relays = account.dmRelays.flow.value
         val sinceTime = DmHistoryTuning.recentBoundary()
-        val inviteSince = account.concord.directInviteInbox.since()
 
-        return buildList {
-            when (GiftWrapInbox.choose(nip17, marmot, concord)) {
-                GiftWrapInbox.EVERYTHING -> {
-                    windowLoad.setExpectedRelays(relays.toSet())
-                    DmRelayLog.log("giftwrap.live", account)
-                    Log.d(TAG) { "[giftwrap.live] REQ since=$sinceTime (no until) on ${relays.size} relay(s): ${relays.map { it.url }}" }
-                    relays.forEach { addAll(filterGiftWrapsToPubkey(relay = it, pubkey = me, since = sinceTime)) }
-                }
-
-                GiftWrapInbox.MARMOT_WELCOMES -> {
-                    relays.forEach { addAll(filterMarmotWelcomesToPubkey(relay = it, pubkey = me, since = sinceTime)) }
-                }
-
-                GiftWrapInbox.CONCORD_INVITES, GiftWrapInbox.NONE -> {}
-            }
-            // Concord invites from the invite inbox's cursor on (all of them on a cold start) — the wrap
-            // filters above only reach back a week. Same REQ as those, so a relay sends an invite once.
-            if (concord) relays.forEach { addAll(filterConcordDirectInvitesToPubkey(relay = it, pubkey = me, since = inviteSince)) }
+        val inbox = GiftWrapInbox.choose(nip17, marmot, concord)
+        if (inbox == GiftWrapInbox.EVERYTHING) {
+            windowLoad.setExpectedRelays(relays.toSet())
+            DmRelayLog.log("giftwrap.live", account)
+            Log.d(TAG) { "[giftwrap.live] REQ since=$sinceTime (no until) on ${relays.size} relay(s): ${relays.map { it.url }}" }
         }
+        return giftWrapInboxFilters(inbox, relays, me, sinceTime) { account.concord.directInviteInbox.since() }
     }
 
     override val watchedChatFeeds = setOf(ChatFeedType.NIP17, ChatFeedType.MARMOT, ChatFeedType.CONCORD)
