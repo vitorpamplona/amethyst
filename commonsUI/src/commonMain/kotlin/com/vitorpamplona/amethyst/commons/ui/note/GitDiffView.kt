@@ -152,7 +152,7 @@ fun GitDiffView(
             val count = parsed.files.size
             FilledTonalButton(onClick = onOpenAll) {
                 Icon(MaterialSymbols.OpenInFull, contentDescription = null, modifier = Modifier.size(16.dp))
-                Text(pluralStringResource(Res.plurals.git_diff_review_all, count, count), modifier = Modifier.padding(start = 8.dp))
+                Text(pluralStringRes(Res.plurals.git_diff_review_all, count, count), modifier = Modifier.padding(start = 8.dp))
             }
             parsed.files.take(INLINE_PREVIEW_FILES).forEach { file ->
                 DiffFileCard(file, split && wide, false, onLineClick, lineAnnotations, hasAnnotations, startFolded = true)
@@ -160,7 +160,7 @@ fun GitDiffView(
             val more = count - INLINE_PREVIEW_FILES
             if (more > 0) {
                 Text(
-                    text = pluralStringResource(Res.plurals.git_diff_more_files, more, more),
+                    text = pluralStringRes(Res.plurals.git_diff_more_files, more, more),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -224,7 +224,7 @@ fun GitDiffHeader(
         }
         if (onOpenAll != null) {
             IconButton(onClick = onOpenAll) {
-                Icon(MaterialSymbols.OpenInFull, contentDescription = stringResource(Res.string.git_diff_open_full), modifier = Modifier.size(18.dp))
+                Icon(MaterialSymbols.OpenInFull, contentDescription = stringRes(Res.string.git_diff_open_full), modifier = Modifier.size(18.dp))
             }
         }
     }
