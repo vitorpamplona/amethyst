@@ -234,6 +234,7 @@ import com.vitorpamplona.amethyst.commons.resources.hosting_update_rolled_back
 import com.vitorpamplona.amethyst.commons.resources.hosting_updating
 import com.vitorpamplona.amethyst.commons.resources.hosting_use_another_token
 import com.vitorpamplona.amethyst.commons.resources.refresh
+import com.vitorpamplona.amethyst.commons.resources.relay_management_title
 import com.vitorpamplona.amethyst.commons.resources.retry
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
@@ -417,6 +418,7 @@ fun PersonalServerScreen(
                         onDestroy = destroy,
                         onForget = { scope.launch { hosting.forget() } },
                         lists = { s.deployment.addresses?.let { UseYourServer(account, it, nav) } },
+                        onManage = { nav.nav(Route.RelayManagement(it)) },
                         ownAccess = {
                             OwnAccessSection(
                                 deployment = s.deployment,
@@ -800,6 +802,8 @@ internal fun Running(
     transfer: TransferUsage? = null,
     /** The owner's own domain and the guide to running it without the app ([OwnAccessSection]). */
     ownAccess: @Composable () -> Unit = {},
+    /** Opens the NIP-86 management of one of the three relays: its name, description, icon and bans. */
+    onManage: (String) -> Unit = {},
 ) {
     val addresses = step.deployment.addresses ?: return
     val uri = LocalUriHandler.current
@@ -849,11 +853,11 @@ internal fun Running(
     lists()
 
     SettingsSection(Res.string.hosting_addresses) {
-        AddressRow(Res.string.hosting_address_inbox, addresses.inbox.url)
+        AddressRow(Res.string.hosting_address_inbox, addresses.inbox.url) { onManage(addresses.inbox.url) }
         SettingsDivider()
-        AddressRow(Res.string.hosting_address_dm, addresses.dm.url)
+        AddressRow(Res.string.hosting_address_dm, addresses.dm.url) { onManage(addresses.dm.url) }
         SettingsDivider()
-        AddressRow(Res.string.hosting_address_private, addresses.private.url)
+        AddressRow(Res.string.hosting_address_private, addresses.private.url) { onManage(addresses.private.url) }
         SettingsDivider()
         AddressRow(Res.string.hosting_address_files, addresses.blossom)
     }
@@ -1042,6 +1046,8 @@ private fun DiskMeter(
 private fun AddressRow(
     label: StringResource,
     url: String,
+    /** For a relay: opens its management, where the owner renames it and edits what it says about itself. */
+    onManage: (() -> Unit)? = null,
 ) {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
@@ -1054,6 +1060,11 @@ private fun AddressRow(
         }
         IconButton(onClick = { scope.launch { clipboard.setText(url) } }) {
             Icon(MaterialSymbols.ContentCopy, contentDescription = stringRes(Res.string.copy), modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (onManage != null) {
+            IconButton(onClick = onManage) {
+                Icon(MaterialSymbols.Tune, contentDescription = stringRes(Res.string.relay_management_title, url), modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }

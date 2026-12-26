@@ -839,9 +839,9 @@ private fun SettingsTab(
     viewModel: RelayManagementViewModel,
     supportedMethods: List<String>,
 ) {
-    var relayName by remember { mutableStateOf("") }
-    var relayDescription by remember { mutableStateOf("") }
-    var relayIcon by remember { mutableStateOf("") }
+    LaunchedEffect(viewModel) { viewModel.loadRelayInfo() }
+    val info by viewModel.relayInfo.collectAsState()
+    val saving by viewModel.savingInfo.collectAsState()
 
     LazyColumn(
         contentPadding = PaddingValues(10.dp),
@@ -851,9 +851,9 @@ private fun SettingsTab(
             item {
                 SettingsField(
                     label = stringRes(Res.string.relay_management_relay_name),
-                    value = relayName,
-                    onValueChange = { relayName = it },
-                    onApply = { viewModel.changeRelayName(relayName) },
+                    current = info?.name,
+                    saving = Nip86Method.CHANGE_RELAY_NAME in saving,
+                    onApply = viewModel::changeRelayName,
                 )
             }
         }
@@ -862,9 +862,10 @@ private fun SettingsTab(
             item {
                 SettingsField(
                     label = stringRes(Res.string.relay_management_relay_description),
-                    value = relayDescription,
-                    onValueChange = { relayDescription = it },
-                    onApply = { viewModel.changeRelayDescription(relayDescription) },
+                    current = info?.description,
+                    saving = Nip86Method.CHANGE_RELAY_DESCRIPTION in saving,
+                    singleLine = false,
+                    onApply = viewModel::changeRelayDescription,
                 )
             }
         }
@@ -873,9 +874,9 @@ private fun SettingsTab(
             item {
                 SettingsField(
                     label = stringRes(Res.string.relay_management_relay_icon_url),
-                    value = relayIcon,
-                    onValueChange = { relayIcon = it },
-                    onApply = { viewModel.changeRelayIcon(relayIcon) },
+                    current = info?.icon,
+                    saving = Nip86Method.CHANGE_RELAY_ICON in saving,
+                    onApply = viewModel::changeRelayIcon,
                 )
             }
         }
@@ -1102,27 +1103,39 @@ private fun IpEntryCard(
     }
 }
 
+/**
+ * One NIP-11 field, filled with what the relay serves now ([current]). Apply is on once the text
+ * differs from it; when the relay took the change, [current] catches up and it turns off again.
+ */
 @Composable
 private fun SettingsField(
     label: String,
-    value: String,
-    onValueChange: (String) -> Unit,
-    onApply: () -> Unit,
+    current: String?,
+    saving: Boolean,
+    onApply: (String) -> Unit,
+    singleLine: Boolean = true,
 ) {
+    var value by remember(current) { mutableStateOf(current.orEmpty()) }
     Column {
         OutlinedTextField(
             value = value,
-            onValueChange = onValueChange,
+            onValueChange = { value = it },
             label = { Text(label) },
             modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
+            singleLine = singleLine,
+            maxLines = if (singleLine) 1 else 5,
+            enabled = !saving,
         )
         Spacer(modifier = Modifier.height(4.dp))
         TextButton(
-            onClick = onApply,
+            onClick = { onApply(value.trim()) },
             modifier = Modifier.align(Alignment.End),
-            enabled = value.isNotBlank(),
+            enabled = !saving && value.isNotBlank() && value.trim() != current,
         ) {
+            if (saving) {
+                CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                Spacer(modifier = Modifier.size(8.dp))
+            }
             Text(stringRes(Res.string.relay_management_apply))
         }
     }
