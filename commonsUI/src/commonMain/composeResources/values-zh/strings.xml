@@ -1678,7 +1678,7 @@
     <string name="show_nprofile_as_a_qr_code">以二维码显示 nprofile</string>
     <string name="dm_relays_not_found">设置你的私人收件箱中继</string>
     <string name="dm_relays_not_found_description">该设置可以让所有人知道向您发送消息时应该使用的中继。如果没有的话，您可能会错过一些消息。</string>
-    <string name="dm_relays_not_found_examples2">示例：\n - auth.nostr1.com (免费)\n - inbox.nostr.wine (付费)</string>
+    <string name="dm_relays_not_found_examples2">示例：\n - inbox.nostr.wine (付费)</string>
     <string name="dm_relays_not_found_editing">设置 1 ~ 3 个私人收件箱中继。需要确保这些收件箱中继能够接受来自任何人的任何私信消息，但只允许您读取这些消息。</string>
     <string name="dm_relays_not_found_create_now">立即设置</string>
     <string name="recipient_missing_dm_relays">未找到私信收件箱中继。配置中继列表前无法传送消息。</string>

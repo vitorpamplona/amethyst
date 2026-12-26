@@ -51,7 +51,7 @@ class RelayCandidateSourceTest {
     private val damus = relay("wss://relay.damus.io")
     private val wine = relay("wss://inbox.nostr.wine")
     private val chat = relay("wss://relay.0xchat.com")
-    private val auth = relay("wss://auth.nostr1.com")
+    private val auth = relay("wss://auth.example.com")
     private val spam = relay("wss://spam.example.com")
     private val local = relay("ws://127.0.0.1:4869")
 

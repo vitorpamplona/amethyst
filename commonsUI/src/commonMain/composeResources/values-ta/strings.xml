@@ -1284,7 +1284,7 @@
     <string name="show_nprofile_as_a_qr_code">nprofile-ஐ QR குறியீடாகக் காட்டு</string>
     <string name="dm_relays_not_found">உங்கள் தனிப்பட்ட இன்பாக்ஸ் relays அமைக்கவும்</string>
     <string name="dm_relays_not_found_description">இந்த அமைப்பு உங்களுக்கு செய்திகள் அனுப்பும்போது எந்த relays பயன்படுத்த வேண்டும் என்று அனைவருக்கும் தெரிவிக்கிறது. இவை இல்லாமல் சில செய்திகளை நீங்கள் தவறவிடலாம்.</string>
-    <string name="dm_relays_not_found_examples2">நல்ல விருப்பங்கள்:\n - auth.nostr1.com (இலவசம்)\n - inbox.nostr.wine (கட்டணம்)</string>
+    <string name="dm_relays_not_found_examples2">நல்ல விருப்பங்கள்:\n - inbox.nostr.wine (கட்டணம்)</string>
     <string name="dm_relays_not_found_editing">உங்கள் தனிப்பட்ட இன்பாக்ஸாக 1–3 relays சேர்க்கவும். DM இன்பாக்ஸ் relays யாரிடமிருந்தும் எந்த செய்தியும் ஏற்றுக்கொள்ள வேண்டும், ஆனால் நீங்கள் மட்டுமே அவற்றை பதிவிறக்க அனுமதிக்க வேண்டும்.</string>
     <string name="dm_relays_not_found_create_now">இப்போதே அமைக்கவும்</string>
     <string name="recipient_missing_dm_relays">DM இன்பாக்ஸ் relays கிடைக்கவில்லை. அவர்கள் தங்கள் relay பட்டியலை அமைக்கும் வரை செய்திகளை வழங்க முடியாது.</string>
@@ -2627,7 +2627,7 @@
     <string name="privacy_policy">தனியுரிமைக் கொள்கை</string>
     <string name="private_conversation_notification">தனிப்பட்ட செய்தியை மறைக்குறியாக்க இயலவில்லை \n \n %1$s மற்றும் %2$s க்கு இடையே தனிப்பட்ட/ குறியாக்கப்பட்ட உரையாடலில் நீங்கள் மேற்கோள் காட்டப்பட்டீர்கள்.</string>
     <string name="private_inbox_section">DM இன்பாக்ஸ் Relays</string>
-    <string name="private_inbox_section_explainer">உங்கள் தனிப்பட்ட இன்பாக்ஸாக 1–3 relays சேர்க்கவும். மற்றவர்கள் உங்களுக்கு DMs அனுப்ப இந்த relays பயன்படுத்துவார்கள். DM இன்பாக்ஸ் relays யாரிடமிருந்தும் எந்த செய்தியும் ஏற்றுக்கொள்ள வேண்டும், ஆனால் நீங்கள் மட்டுமே அவற்றை பதிவிறக்க அனுமதிக்க வேண்டும். நல்ல விருப்பங்கள்:\n - inbox.nostr.wine (கட்டணம்)\n - auth.nostr1.com (இலவசம்)\n - you.nostr1.com (தனிப்பட்ட relays - கட்டணம்)</string>
+    <string name="private_inbox_section_explainer">உங்கள் தனிப்பட்ட இன்பாக்ஸாக 1–3 relays சேர்க்கவும். மற்றவர்கள் உங்களுக்கு DMs அனுப்ப இந்த relays பயன்படுத்துவார்கள். DM இன்பாக்ஸ் relays யாரிடமிருந்தும் எந்த செய்தியும் ஏற்றுக்கொள்ள வேண்டும், ஆனால் நீங்கள் மட்டுமே அவற்றை பதிவிறக்க அனுமதிக்க வேண்டும். நல்ல விருப்பங்கள்:\n - inbox.nostr.wine (கட்டணம்)\n - you.nostr1.com (தனிப்பட்ட relays - கட்டணம்)</string>
     <string name="private_inbox_section_explainer_profile">பயனர் இந்த relays-ல் DMs பெறுகிறார்</string>
     <string name="private_message">தனிப்பட்ட செய்தி</string>
     <string name="private_note">தனிப்பட்டதாக்கு: குறிப்பிடப்பட்ட பயனர்களுக்கு மட்டுமே பரிசு-சுற்றில் குறிப்பை வழங்கு</string>
