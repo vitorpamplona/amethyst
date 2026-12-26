@@ -21,13 +21,11 @@
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.RowColSpacing
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import org.jetbrains.compose.resources.StringResource
 
@@ -50,32 +48,5 @@ fun SettingsCategory(
                 color = MaterialTheme.colorScheme.grayText,
             )
         }
-    }
-}
-
-@Composable
-fun SettingsCategoryWithButton(
-    title: StringResource,
-    description: StringResource? = null,
-    modifier: Modifier,
-    action: @Composable () -> Unit,
-) {
-    Row(modifier, horizontalArrangement = RowColSpacing) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringRes(title),
-                color = MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.titleSmall,
-            )
-            if (description != null) {
-                Text(
-                    text = stringRes(description),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.grayText,
-                )
-            }
-        }
-
-        action()
     }
 }

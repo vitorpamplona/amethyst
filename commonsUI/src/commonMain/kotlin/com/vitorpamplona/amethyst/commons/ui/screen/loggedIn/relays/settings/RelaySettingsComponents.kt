@@ -65,6 +65,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -84,6 +85,7 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.relay_auth_undo
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_keep
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_replace
+import com.vitorpamplona.amethyst.commons.resources.relay_finder_save_failed
 import com.vitorpamplona.amethyst.commons.resources.relay_settings_choose_another
 import com.vitorpamplona.amethyst.commons.resources.relay_settings_last_check
 import com.vitorpamplona.amethyst.commons.resources.relay_settings_replace_with
@@ -92,6 +94,7 @@ import com.vitorpamplona.amethyst.commons.tor.isHoldingRelays
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuRow
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.commons.ui.note.RenderRelayIcon
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
@@ -110,6 +113,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.displayUrl
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 
 /** Everything the relay settings show, in one value: the screens render from it and [RelaySettingsActions] alone. */
 @Immutable
@@ -276,7 +280,7 @@ internal fun RelaySlot(
                     .background(issue.verdict.status.color(), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("!", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.surface)
+                Text("!", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.surface)
             }
         }
     }
@@ -301,7 +305,7 @@ internal fun EmptySlot() {
         },
         contentAlignment = Alignment.Center,
     ) {
-        Text("+", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.grayText)
+        Text("+", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.grayText)
     }
 }
 
@@ -398,7 +402,12 @@ internal fun RelayEditSnackbarHost(editor: RelaySettingsEditor) {
 
     DisposableEffect(editor) { onDispose { editor.flush() } }
 
-    SnackbarHost(hostState)
+    LaunchedEffect(editor) {
+        editor.refused.collectLatest { hostState.showSnackbar(loadStringRes(Res.string.relay_finder_save_failed)) }
+    }
+
+    // Adding a relay by its address leaves the keyboard up.
+    SnackbarHost(hostState, Modifier.imePaddingSafe())
 }
 
 /** What the app measured about a relay since it opened. */

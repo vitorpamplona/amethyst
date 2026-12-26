@@ -60,10 +60,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.relays.checkup.CheckStatus
 import com.vitorpamplona.amethyst.commons.relays.health.LatencyMetric
+import com.vitorpamplona.amethyst.commons.relays.move.RelayMove
 import com.vitorpamplona.amethyst.commons.relays.settings.RelayJob
+import com.vitorpamplona.amethyst.commons.relays.settings.isKept
 import com.vitorpamplona.amethyst.commons.relays.settings.issueOf
 import com.vitorpamplona.amethyst.commons.relays.settings.verdictOf
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_kept
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_reach_blocked
 import com.vitorpamplona.amethyst.commons.resources.relay_latency_first_result
 import com.vitorpamplona.amethyst.commons.resources.relay_latency_post
@@ -248,6 +251,7 @@ private fun JobSwitch(
     val verdict = state.checkup.verdictOf(relay, job)?.takeIf { on }
     val (line, color) =
         when {
+            verdict != null && state.checkup.isKept(relay, job) -> stringRes(verdict.labelRes()) + " · " + stringRes(Res.string.relay_checkup_kept) to MaterialTheme.colorScheme.grayText
             verdict != null -> stringRes(verdict.labelRes()) to verdict.status.color()
             !on && relay in state.defaults(job) -> stringRes(Res.string.relay_settings_reason_default) to MaterialTheme.colorScheme.grayText
             else -> null to Color.Unspecified
@@ -320,7 +324,7 @@ private fun RelayWaysOut(
     onBlocked: () -> Unit = {},
 ) {
     val blocked = relay in state.relays(RelayJob.BLOCKED)
-    val hasMovableData = RelayJob.entries.any { it.role?.holdsUserData == true && relay in state.relays(it) }
+    val hasMovableData = RelayJob.entries.any { it.role in RelayMove.MOVABLE_ROLES && relay in state.relays(it) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         TextButton(onClick = { actions.checkup.openInfo(relay) }) { Text(stringRes(Res.string.relay_settings_about_relay)) }
         if (state.checkup.relays[relay] != null) {

@@ -53,11 +53,16 @@ class RelaySettingsEditorTest {
 
         /** Private relays the signer has not decrypted yet: only a save's own read sees them. */
         var locked: RelaysByJob = emptyMap()
+
+        /** Jobs whose private part could not be decrypted. */
+        var unreadable: Set<RelayJob> = emptySet()
         var failure: Exception? = null
 
         override fun current(job: RelayJob) = lists.value[job].orEmpty()
 
-        override suspend fun listed(job: RelayJob) = current(job) + locked[job].orEmpty()
+        override fun isReadable(job: RelayJob) = job !in unreadable
+
+        override suspend fun listed(job: RelayJob) = (current(job) + locked[job].orEmpty()).distinct()
 
         override fun changes(job: RelayJob): Flow<*> = lists.map { it[job].orEmpty() }
 
@@ -394,5 +399,100 @@ class RelaySettingsEditorTest {
 
             assertEquals(RelayJob.DM_INBOX.defaults.toList(), editor.lists.value[RelayJob.DM_INBOX])
             assertEquals(RelayEditKind.DEFAULTS, editor.lastEdit.value?.kind)
+        }
+
+    @Test
+    fun aListTheSignerCouldNotReadAgainKeepsItsRelays() =
+        runTest {
+            val account = FakeLists(mapOf(RelayJob.BLOCKED to listOf(a, b)))
+            val editor = editor(account)
+
+            // A newer version arrives and the signer fails to decrypt it: only its public part shows.
+            account.unreadable = setOf(RelayJob.BLOCKED)
+            account.locked = mapOf(RelayJob.BLOCKED to listOf(a, b))
+            account.lists.value = emptyMap()
+            runCurrent()
+            assertEquals(listOf(a, b), editor.lists.value[RelayJob.BLOCKED])
+
+            editor.block(c)
+            settle()
+            assertEquals(listOf(a, b, c), account.current(RelayJob.BLOCKED))
+        }
+
+    @Test
+    fun aRelayShownOnceButNotRemovedIsNeverTakenOut() =
+        runTest {
+            val account = FakeLists(mapOf(RelayJob.SEARCH to listOf(a, b)))
+            val editor = editor(account)
+
+            account.locked = mapOf(RelayJob.SEARCH to listOf(a, b))
+            account.lists.value = emptyMap()
+            runCurrent()
+            editor.add(RelayJob.SEARCH, c)
+            settle()
+
+            assertEquals(setOf(a, b, c), account.current(RelayJob.SEARCH).toSet())
+        }
+
+    @Test
+    fun givingAndTakingBackTheFirstOutboxPublishesNothing() =
+        runTest {
+            val account = FakeLists(emptyMap()).apply { defaults.value = mapOf(RelayJob.OUTBOX to setOf(b), RelayJob.INBOX to setOf(b)) }
+            val editor = editor(account)
+
+            editor.add(RelayJob.OUTBOX, a)
+            editor.remove(RelayJob.OUTBOX, a)
+            settle()
+
+            assertTrue(account.saves.isEmpty())
+            assertEquals(emptyList(), editor.lists.value[RelayJob.INBOX])
+        }
+
+    @Test
+    fun undoingThatRemovalStillKeepsTheInboxDefaults() =
+        runTest {
+            val account = FakeLists(emptyMap()).apply { defaults.value = mapOf(RelayJob.OUTBOX to setOf(b), RelayJob.INBOX to setOf(b)) }
+            val editor = editor(account)
+
+            editor.add(RelayJob.OUTBOX, a)
+            editor.remove(RelayJob.OUTBOX, a)
+            settle()
+            editor.undo(assertNotNull(editor.lastEdit.value))
+            settle()
+
+            assertEquals(listOf(a), account.current(RelayJob.OUTBOX))
+            assertEquals(RelayJob.INBOX.defaults.toList(), account.current(RelayJob.INBOX))
+        }
+
+    @Test
+    fun usingTheDefaultsUnblocksThem() =
+        runTest {
+            val blocked = RelayJob.DM_INBOX.defaults.first()
+            val account = FakeLists(mapOf(RelayJob.BLOCKED to listOf(blocked, a)))
+            val editor = editor(account)
+
+            editor.useDefaults(RelayJob.DM_INBOX)
+            settle()
+
+            assertEquals(RelayJob.DM_INBOX.defaults.toList(), account.current(RelayJob.DM_INBOX))
+            assertEquals(listOf(a), account.current(RelayJob.BLOCKED))
+        }
+
+    @Test
+    fun aFailedSaveKeepsTheOrderSavedBefore() =
+        runTest {
+            val account = FakeLists(mapOf(RelayJob.SEARCH to listOf(a, b)))
+            val editor = editor(account)
+
+            editor.move(RelayJob.SEARCH, 0, 1)
+            settle()
+            // The account's flows hold sets: they don't report a new order.
+            account.lists.value = mapOf(RelayJob.SEARCH to listOf(a, b))
+            runCurrent()
+            account.failure = IllegalStateException("refused")
+            editor.add(RelayJob.SEARCH, c)
+            settle()
+
+            assertEquals(listOf(b, a), editor.lists.value[RelayJob.SEARCH])
         }
 }

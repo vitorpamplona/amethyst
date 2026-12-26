@@ -33,8 +33,11 @@ import com.vitorpamplona.amethyst.commons.relays.settings.RelayJobStatus
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.app_catalog_section_explainer
 import com.vitorpamplona.amethyst.commons.resources.blocked_section_explainer
+import com.vitorpamplona.amethyst.commons.resources.broadcast_section_explainer
 import com.vitorpamplona.amethyst.commons.resources.grasp_section
 import com.vitorpamplona.amethyst.commons.resources.grasp_section_explainer
+import com.vitorpamplona.amethyst.commons.resources.local_section_device_or_lan_explainer
+import com.vitorpamplona.amethyst.commons.resources.proxy_section_explainer
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_short_broadcast
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_short_proxy
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_short_search
@@ -116,8 +119,18 @@ internal fun RelayJob.nostrNameRes(): StringResource? =
 internal fun RelayJob.explanationRes(): StringResource =
     when (this) {
         RelayJob.GRASP -> Res.string.grasp_section_explainer
+
         RelayJob.APP_CATALOG -> Res.string.app_catalog_section_explainer
+
         RelayJob.BLOCKED -> Res.string.blocked_section_explainer
+
+        // What the short line leaves out: only these relays are used, every post goes there, never published.
+        RelayJob.PROXY -> Res.string.proxy_section_explainer
+
+        RelayJob.BROADCAST -> Res.string.broadcast_section_explainer
+
+        RelayJob.LOCAL -> Res.string.local_section_device_or_lan_explainer
+
         else -> (role ?: RelayRole.OUTBOX).subtitleRes()
     }
 

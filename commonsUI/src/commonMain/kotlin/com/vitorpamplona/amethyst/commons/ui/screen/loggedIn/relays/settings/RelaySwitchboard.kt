@@ -78,6 +78,7 @@ import com.vitorpamplona.amethyst.commons.resources.relay_checkup_reach_blocked
 import com.vitorpamplona.amethyst.commons.resources.relay_settings_board_hint
 import com.vitorpamplona.amethyst.commons.resources.relay_settings_board_relay
 import com.vitorpamplona.amethyst.commons.resources.relay_settings_optional
+import com.vitorpamplona.amethyst.commons.resources.relay_settings_reason_default
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.color
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.labelRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -107,6 +108,9 @@ internal fun RelaySwitchboard(
     var selectedUrl by rememberSaveable { mutableStateOf<String?>(null) }
     val rows = rememberBoardRows(state, relays)
     val selected = rows.firstOrNull { it.url == selectedUrl } ?: relays.firstOrNull { it.issues.isNotEmpty() }?.relay ?: rows.firstOrNull()
+
+    // The first pick stays until the user picks another or it is gone: it must not change relay under a click.
+    LaunchedEffect(selected) { selectedUrl = selected?.url }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 96.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -297,7 +301,13 @@ private fun JobCell(
     issue: RelayIssue?,
     onChange: (Boolean) -> Unit,
 ) {
-    val label = relay.displayUrl() + ", " + stringRes(job.nameRes()) + (issue?.let { ", " + stringRes(it.verdict.labelRes()) } ?: "")
+    val note =
+        when {
+            issue != null -> ", " + stringRes(issue.verdict.labelRes())
+            isDefault && !on -> ", " + stringRes(Res.string.relay_settings_reason_default)
+            else -> ""
+        }
+    val label = relay.displayUrl() + ", " + stringRes(job.nameRes()) + note
     val shape = RoundedCornerShape(9.dp)
     Box(
         Modifier

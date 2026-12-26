@@ -66,7 +66,7 @@ fun ConnectedRelaysScreen(
     val wanted by accountViewModel.account.client
         .availableRelaysFlow()
         .collectAsStateWithLifecycle()
-    LaunchedEffect(accountViewModel, wanted) { viewModel.load() }
+    LaunchedEffect(accountViewModel) { viewModel.keepLoaded() }
 
     val relays by viewModel.relays.collectAsStateWithLifecycle()
     val connected by accountViewModel.account.client

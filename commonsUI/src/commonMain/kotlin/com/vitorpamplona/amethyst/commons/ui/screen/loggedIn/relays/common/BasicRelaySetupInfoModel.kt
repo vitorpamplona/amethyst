@@ -26,7 +26,6 @@ import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.BasicRelaySetupInfo
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.relaySetupInfoBuilder
-import com.vitorpamplona.amethyst.commons.util.replace
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import kotlinx.coroutines.Dispatchers
@@ -72,9 +71,9 @@ abstract class BasicRelaySetupInfoModel : ViewModel() {
         hasModified = true
     }
 
-    fun loadRelayDocuments() {
+    fun loadRelayDocuments(of: List<BasicRelaySetupInfo> = _relays.value) {
         viewModelScope.launch(Dispatchers.IO) {
-            _relays.value.forEach { item ->
+            of.forEach { item ->
                 LocalCache.appHost.nip11Cache.loadRelayInfo(
                     relay = item.relay,
                     onInfo = {
@@ -102,6 +101,15 @@ abstract class BasicRelaySetupInfoModel : ViewModel() {
 
     fun clear() {
         _relays.update { relayListBuilder() }
+    }
+
+    /** Brings the list up to [fresh] where it stands: known rows keep their place, new ones go last. */
+    protected fun merge(fresh: List<BasicRelaySetupInfo>) {
+        val freshByUrl = fresh.associateBy { it.relay }
+        val known = _relays.value.mapTo(mutableSetOf()) { it.relay }
+        val added = fresh.filter { it.relay !in known }
+        _relays.update { list -> list.mapNotNull { old -> freshByUrl[old.relay]?.copy(paidRelay = old.paidRelay) } + added }
+        loadRelayDocuments(added)
     }
 
     fun addRelay(relay: BasicRelaySetupInfo) {
@@ -143,6 +151,6 @@ abstract class BasicRelaySetupInfoModel : ViewModel() {
         relay: BasicRelaySetupInfo,
         paid: Boolean,
     ) {
-        _relays.update { it.replace(relay, relay.copy(paidRelay = paid)) }
+        _relays.update { list -> list.map { if (it.relay == relay.relay) it.copy(paidRelay = paid) else it } }
     }
 }

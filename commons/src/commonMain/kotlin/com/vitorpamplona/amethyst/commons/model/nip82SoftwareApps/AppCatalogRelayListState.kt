@@ -90,7 +90,16 @@ class AppCatalogRelayListState(
             .stateIn(scope, SharingStarted.Eagerly, list.value.all())
 
     /** Every relay of the user's own list, decrypted now; throws when the signer can't read it. */
-    suspend fun listedRelays(): List<NormalizedRelayUrl> = getList()?.let { (it.publicRelays() + it.decrypt(signer).catalogRelays()).map { listed -> listed.relayUrl } }.orEmpty().distinct()
+    suspend fun listedRelays(): List<NormalizedRelayUrl> {
+        val event = getList() ?: return emptyList()
+        val privateTags = if (event.content.isBlank()) emptyArray() else privateLists.privateTags(event) ?: event.decrypt(signer)
+        return (event.tags + privateTags).catalogRelays().map { it.relayUrl }.distinct()
+    }
+
+    /** The relays of the user's own list known without asking the signer: all of them once [isDecrypted]. */
+    fun listedRelaysPrecached(): List<NormalizedRelayUrl> = listedPrecached().all().toList()
+
+    fun isDecrypted(): Boolean = getList()?.let { it.content.isBlank() || privateLists.cachedPrivateTags(it) != null } ?: true
 
     /** The next version of the list, holding [relays]; see [nextAppCatalogRelayList]. */
     suspend fun saveRelayList(

@@ -22,14 +22,20 @@ package com.vitorpamplona.amethyst.commons.relays.settings
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import com.vitorpamplona.amethyst.commons.util.ownNotice
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -60,9 +66,9 @@ data class RelayEdit(
  * An edit changes [lists] at once and is signed and published by itself after a short quiet period
  * ([RelayListAutoSaver]), or on [flush] when a screen closes. While a list has an edit waiting or
  * being signed, changes the account reports for it wait. The save itself reads the account's list
- * again and keeps every relay this editor never showed: one another device added meanwhile, or a
- * private one the signer had not decrypted yet. Only what the user saw and took out is taken out. A
- * save that fails puts the account's list back, so the screens never show a list that isn't there.
+ * again and keeps every relay the user did not take out here: one another device added meanwhile, or
+ * a private one the signer had not decrypted yet. A save that fails puts the account's list back, so
+ * the screens never show a list that isn't there.
  *
  * Call it on [scope]'s dispatcher (the main thread). [launchSave] runs a save on a scope that
  * outlives the screens and reports the signer's errors.
@@ -89,8 +95,16 @@ class RelaySettingsEditor(
     /** Units whose list changed in the account while an edit of theirs was on its way out. */
     private val missed = mutableSetOf<RelayListUnit>()
 
-    /** Every relay each list ever showed. */
-    private val shown = _lists.value.mapValuesTo(mutableMapOf()) { it.value.toSet() }
+    /** What the user took out of each list since the account's was last adopted. */
+    private val removed = mutableMapOf<RelayJob, Set<NormalizedRelayUrl>>()
+
+    /** Jobs given their defaults only because the job saved with them was edited (see [defaultsSavedWith]). */
+    private val filled = mutableSetOf<RelayJob>()
+
+    private val _refused = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    /** The signer turned a save down, or didn't answer, which nothing else tells the user. */
+    val refused: SharedFlow<Unit> = _refused.asSharedFlow()
 
     /** The job whose relays are being dragged: its list is not published halfway. */
     private var dragged: RelayJob? = null
@@ -114,31 +128,30 @@ class RelaySettingsEditor(
         }
         missed -= unit
         val before = snapshot(unit)
-        adoptAccountLists(unit, keepOrder = true)
+        adopt(
+            unit.jobs.associateWith { job ->
+                val here = list(job)
+                val theirs = account.current(job).distinct()
+                when {
+                    // Not decrypted: what is missing from it may well still be listed.
+                    !account.isReadable(job) -> (here + theirs).distinct()
+
+                    // The flows behind some lists hold sets, which equal their reordering: they never report the order the user just saved.
+                    here.toSet() == theirs.toSet() -> here
+
+                    else -> theirs
+                }
+            },
+        )
         // An undo restores whole lists, so it would take back this change too.
         snapshot(unit).filter { (job, relays) -> relays.toSet() != before[job]?.toSet() }.keys.let(::forgetEditOf)
     }
 
-    /**
-     * [keepOrder] leaves a list with the same relays in the order it has here: the account's flows
-     * hold sets, which equal their reordering, so they never report the order the user just saved.
-     */
-    private fun adoptAccountLists(
-        unit: RelayListUnit,
-        keepOrder: Boolean,
-    ) {
-        val fresh =
-            unit.jobs.associateWith { job ->
-                val theirs = account.current(job).distinct()
-                list(job).takeIf { keepOrder && it.toSet() == theirs.toSet() } ?: theirs
-            }
-        saver(unit).persisted = fresh
-        show(fresh)
-    }
-
-    private fun show(change: RelaysByJob) {
-        change.forEach { (job, relays) -> shown[job] = shown.getValue(job) + relays }
-        _lists.value += change
+    /** [fresh], every list of one unit, is what the account holds. */
+    private fun adopt(fresh: RelaysByJob) {
+        saver(RelayListUnit.of(fresh.keys.first())).persisted = fresh
+        removed -= fresh.keys
+        _lists.value += fresh
     }
 
     private fun forgetEditOf(jobs: Set<RelayJob>) {
@@ -206,7 +219,9 @@ class RelaySettingsEditor(
     /** Replaces the list of [job] with the app's defaults. */
     fun useDefaults(job: RelayJob) {
         if (job.defaults.isEmpty()) return
-        edit(RelayEditKind.DEFAULTS, null, mapOf(job to job.defaults.toList()))
+        val blocked = list(RelayJob.BLOCKED)
+        val unblocked = if (blocked.any { it in job.defaults }) mapOf(RelayJob.BLOCKED to blocked - job.defaults) else emptyMap()
+        edit(RelayEditKind.DEFAULTS, null, mapOf(job to job.defaults.toList()) + unblocked)
     }
 
     /** Takes every job away from [relay] and puts it in the blocked list. */
@@ -227,7 +242,7 @@ class RelaySettingsEditor(
     ) {
         val edited = change.mapValues { it.value.distinct() }.filter { (job, relays) -> relays != list(job) }
         if (edited.isEmpty()) return
-        val changed = edited + defaultsSavedWith(edited)
+        val changed = withDefaultsSavedToo(edited)
         val before = changed.keys.associateWith { list(it) }
         val onDefaults = changed.keys.filterTo(mutableSetOf(), ::isOnDefaults)
         apply(changed)
@@ -242,9 +257,30 @@ class RelaySettingsEditor(
      */
     private fun defaultsSavedWith(edited: RelaysByJob): RelaysByJob =
         edited.keys
+            .filter { edited.getValue(it).isNotEmpty() }
             .flatMapTo(mutableSetOf()) { RelayListUnit.of(it).jobs }
             .filter { it !in edited && isOnDefaults(it) }
-            .associateWith { it.defaults.toList() }
+            .associateWith(::defaultsOf)
+
+    private fun withDefaultsSavedToo(edited: RelaysByJob): RelaysByJob {
+        val added = defaultsSavedWith(edited)
+        filled -= edited.keys
+        filled += added.keys
+        return edited + added
+    }
+
+    /** The app's defaults the user has not blocked. */
+    private fun defaultsOf(job: RelayJob): List<NormalizedRelayUrl> = job.defaults.toList() - list(RelayJob.BLOCKED).toSet()
+
+    /** Takes the defaults [withDefaultsSavedToo] added back out when the edit they came with was itself taken back. */
+    private fun dropUnneededDefaults(unit: RelayListUnit) {
+        val added = unit.jobs.filter { it in filled }
+        filled -= added.toSet()
+        val persisted = saver(unit).persisted.orEmpty()
+        if (added.isNotEmpty() && unit.jobs.all { it in added || list(it) == persisted[it].orEmpty() }) {
+            _lists.value += added.associateWith { persisted[it].orEmpty() }
+        }
+    }
 
     /**
      * Puts back the lists [edit] changed. Nothing happens once a newer edit replaced it. A job that
@@ -254,7 +290,7 @@ class RelaySettingsEditor(
     fun undo(edit: RelayEdit) {
         if (_lastEdit.value?.id != edit.id) return
         _lastEdit.value = null
-        apply(edit.before.mapValues { (job, relays) -> if (job in edit.onDefaults && isSaved(job)) job.defaults.toList() else relays })
+        apply(withDefaultsSavedToo(edit.before.mapValues { (job, relays) -> if (job in edit.onDefaults && isSaved(job)) defaultsOf(job) else relays }))
     }
 
     /** Whether an edit of [job]'s list was published, or is about to be whatever happens now. */
@@ -273,7 +309,8 @@ class RelaySettingsEditor(
     // ------------------------------------------------------------------------------------------
 
     private fun apply(change: RelaysByJob) {
-        show(change)
+        change.forEach { (job, relays) -> removed[job] = removed[job].orEmpty() + list(job) - relays.toSet() }
+        _lists.value += change
         change.keys.mapTo(mutableSetOf()) { RelayListUnit.of(it) }.forEach { unit ->
             dirty += unit
             schedule(unit)
@@ -306,15 +343,17 @@ class RelaySettingsEditor(
         val saver = saver(unit)
         saver.cancelPending()
         if (!dirty.remove(unit)) return
+        dropUnneededDefaults(unit)
         val snapshot = snapshot(unit)
-        val shownNow = unit.jobs.associateWith { shown.getValue(it) }
+        val takenOut = unit.jobs.associateWith { removed[it].orEmpty() }
 
         saver.save(snapshot, launchSave, onDone = { scope.launch { if (unit in missed) refresh(unit) } }) { relays ->
             try {
-                account.save(unit, relays.mapValues { (job, list) -> (list + (account.listed(job) - shownNow.getValue(job))).distinct() })
+                account.save(unit, relays.mapValues { (job, list) -> (list + (account.listed(job) - takenOut.getValue(job))).distinct() })
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                if (e is SignerExceptions && e.ownNotice() == null) _refused.tryEmit(Unit)
                 scope.launch { revert(unit, snapshot) }
                 throw e
             }
@@ -327,7 +366,13 @@ class RelaySettingsEditor(
         failed: RelaysByJob,
     ) {
         if (unit in dirty || snapshot(unit) != failed) return
-        adoptAccountLists(unit, keepOrder = false)
+        val saved = saver(unit).persisted.orEmpty()
+        adopt(
+            unit.jobs.associateWith { job ->
+                val theirs = account.current(job).distinct()
+                saved[job]?.takeIf { !account.isReadable(job) || it.toSet() == theirs.toSet() } ?: theirs
+            },
+        )
         // What else the edit changed (a block touches many lists) can still be undone.
         _lastEdit.value?.let { edit ->
             val left = edit.before - unit.jobs.toSet()

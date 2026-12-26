@@ -53,6 +53,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -251,7 +252,7 @@ private fun RelaySettingsColumn(
         ByJobOrRelay(byRelay) { byRelay = it }
         if (byRelay) {
             Spacer(Modifier.height(16.dp))
-            RowGroup { relays.forEach { RelayInUseRow(it, actions) } }
+            RowGroup { relays.forEach { key(it.relay) { RelayInUseRow(it, actions) } } }
         } else {
             RelayJobGroup.entries.filter { it != RelayJobGroup.SPECIAL }.forEach { group ->
                 GroupTitle(stringRes(group.titleRes()))
@@ -357,20 +358,25 @@ internal fun AttentionRows(
     actions: RelaySettingsActions,
 ) {
     relays.filter { it.issues.isNotEmpty() }.forEach { relay ->
-        val worst = relay.issues.maxBy { it.verdict.status.severity }
-        val jobs = relay.issues.map { stringRes(it.job.nameRes()) }.joinToString()
-        AttentionRow(relay.relay.displayUrl(), stringRes(worst.verdict.labelRes()) + " · " + jobs, worst.verdict.status, { actions.openRelay(relay.relay) }) {
-            val only = relay.issues.singleOrNull()
-            if (only != null) {
-                ReplaceMenuButton(only, state, actions)
-            } else {
-                OutlinedButton(onClick = { actions.openRelay(relay.relay) }) { Text(stringRes(Res.string.relay_finder_replace)) }
+        // The rows come and go while a check runs: an open menu must stay with its relay.
+        key(relay.relay) {
+            val worst = relay.issues.maxBy { it.verdict.status.severity }
+            val jobs = relay.issues.map { stringRes(it.job.nameRes()) }.joinToString()
+            AttentionRow(relay.relay.displayUrl(), stringRes(worst.verdict.labelRes()) + " · " + jobs, worst.verdict.status, { actions.openRelay(relay.relay) }) {
+                val only = relay.issues.singleOrNull()
+                if (only != null) {
+                    ReplaceMenuButton(only, state, actions)
+                } else {
+                    OutlinedButton(onClick = { actions.openRelay(relay.relay) }) { Text(stringRes(Res.string.relay_finder_replace)) }
+                }
             }
         }
     }
     missingJobs(state.lists, state.assumedDefaults).forEach { job ->
-        AttentionRow(stringRes(job.nameRes()), stringRes(Res.string.relay_settings_no_relays), CheckStatus.BAD, { actions.openJob(job) }) {
-            OutlinedButton(onClick = { actions.openJob(job) }) { Text(stringRes(Res.string.relay_settings_choose_relays)) }
+        key(job) {
+            AttentionRow(stringRes(job.nameRes()), stringRes(Res.string.relay_settings_no_relays), CheckStatus.BAD, { actions.openJob(job) }) {
+                OutlinedButton(onClick = { actions.openJob(job) }) { Text(stringRes(Res.string.relay_settings_choose_relays)) }
+            }
         }
     }
 }
@@ -459,7 +465,7 @@ private fun JobRow(
     GroupRow(onClick = { actions.openJob(job) }) {
         RowText(stringRes(job.nameRes()), status.text(), Modifier.weight(1f), status.color(), job.nostrNameRes()?.let { stringRes(it) })
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            shown.forEach { RelaySlot(it, state.checkup.issueOf(it, job), isDefault = own.isEmpty()) }
+            shown.forEach { key(it) { RelaySlot(it, state.checkup.issueOf(it, job), isDefault = own.isEmpty()) } }
             repeat((job.idealCount ?: 1) - shown.size) { EmptySlot() }
         }
     }

@@ -22,8 +22,11 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.settings
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.taggedAs
 import com.vitorpamplona.amethyst.commons.relays.settings.RelayJob
@@ -50,7 +53,6 @@ import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -97,19 +99,21 @@ internal fun rememberRelayJobCounts(
     accountViewModel: AccountViewModel,
 ): Map<NormalizedRelayUrl, RelayCountResult> {
     val counts = remember(job, accountViewModel) { mutableStateMapOf<NormalizedRelayUrl, RelayCountResult>() }
-    LaunchedEffect(job, relays.toSet(), accountViewModel) {
+    val listed by rememberUpdatedState(relays)
+    LaunchedEffect(job, accountViewModel) {
         val account = accountViewModel.account
         val client = account.client.taggedAs(SubPurpose.RELAY_INFO)
         val filters = job.countFilters(account.pubKey)
-        coroutineScope {
-            relays.filter { it !in counts }.forEach { relay ->
+        // An edit asks only the relay it added: the others keep the answer, or the silence, they gave.
+        val asked = mutableSetOf<NormalizedRelayUrl>()
+        snapshotFlow { listed }.collect { now ->
+            now.filter(asked::add).forEach { relay ->
                 launch {
-                    val entries =
-                        filters.mapNotNull { asked ->
-                            withContext(Dispatchers.IO) { client.count(relay, asked.filter) }
-                                ?.let { RelayCountResult.CountEntry(asked.label, it.count, it.approximate) }
-                        }
-                    if (entries.isNotEmpty()) counts[relay] = RelayCountResult(entries)
+                    filters.forEach { question ->
+                        val answer = withContext(Dispatchers.IO) { client.count(relay, question.filter) } ?: return@forEach
+                        val entry = RelayCountResult.CountEntry(question.label, answer.count, answer.approximate)
+                        counts[relay] = RelayCountResult(counts[relay]?.counts.orEmpty() + entry)
+                    }
                 }
             }
         }

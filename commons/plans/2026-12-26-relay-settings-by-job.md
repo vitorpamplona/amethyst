@@ -33,18 +33,21 @@ The layout follows the width the screen has, not the window's: it can be a colum
 - **Every edit can be undone.** There is no Save button, so each change shows a message with Undo. It
   survives moving to the next relay settings screen for 10 seconds. Undo publishes the old list again
   if the edit already went out.
-- **A save never takes out a relay it didn't show.** Right before signing it reads the account's list
-  again, decrypted, and keeps what the editor never displayed: a relay added on another device
-  meanwhile, a private one a slow signer had not decrypted. A change made elsewhere ends the undo offer
-  of that list.
+- **A save only takes out what the user took out.** Right before signing it reads the account's list
+  again, decrypted, and keeps every relay not removed in these screens: one added on another device
+  meanwhile, or a private one the signer had not decrypted. A list the signer could not decrypt
+  (`RelayJobLists.isReadable`) never replaces the one shown. A change made elsewhere ends the undo
+  offer of that list.
 - **A published empty list means "none".** So Undo on a job that was on the app's defaults publishes
-  those defaults, and the first outbox saves the default inbox with it (and the reverse).
-- **A save that fails puts the account's list back**: the screens never show a list that isn't there.
+  those defaults, and the first outbox saves the default inbox with it (and the reverse). Taking that
+  first outbox back before the save publishes nothing.
+- **A save that fails puts the account's list back** and says so: the screens never show a list that
+  isn't there.
 - **A status is one line, worst first** (`relayJobStatus`): a problem, nobody does it, the app's
   defaults, room for more, more than needed, working, a count. A relay that was not checked never
   shows as working.
 - **Adding a relay to a job on defaults saves that relay alone**, never the defaults with it.
-- **Giving a blocked relay a job unblocks it.** Blocking a relay takes all its jobs away, and one undo
+- **Giving a blocked relay a job unblocks it**, also through the app's defaults. Blocking a relay takes all its jobs away, and one undo
   gives them back.
 - **"Replace with X" names X.** The offer is the app's defaults and, for the three public jobs, a relay
   the user already has in another of them; never one that is blocked or fails a job

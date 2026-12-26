@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.relays.ui
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -142,6 +143,10 @@ fun Modifier.relayDragHandle(
     // rememberUpdatedState keeps the index current without restarting
     // the pointerInput scope (which would cancel the in-progress gesture)
     val currentIndex by rememberUpdatedState(index)
+    // A row taken out while it is dragged ends its gesture without either callback below.
+    DisposableEffect(dragState) {
+        onDispose { if (dragState.draggedItemIndex == currentIndex) dragState.onDragEnd() }
+    }
     return this.pointerInput(dragState) {
         detectDragGestures(
             onDragStart = { dragState.onDragStart(currentIndex) },

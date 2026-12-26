@@ -27,9 +27,23 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.Basic
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip56Reports.ReportEvent
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 @Stable
 class ConnectedRelayListViewModel : BasicRelaySetupInfoModel() {
+    /**
+     * Follows the pool while the screen is open. Relays come and go in bursts and each build walks
+     * every author of every open request, so it runs off the main thread, at most once a second.
+     */
+    suspend fun keepLoaded() {
+        account.client.availableRelaysFlow().collect {
+            merge(withContext(Dispatchers.Default) { relayListBuilder() })
+            delay(1_000)
+        }
+    }
+
     override fun relayListBuilder(): List<BasicRelaySetupInfo> {
         val relayList = getRelayList()
 

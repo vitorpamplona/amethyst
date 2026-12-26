@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.commons.model.nip51Lists.relayLists.GenericRel
 import com.vitorpamplona.amethyst.commons.model.nip65ListOf
 import com.vitorpamplona.amethyst.commons.model.nip82SoftwareApps.DEFAULT_APP_CATALOG_RELAYS
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
 import com.vitorpamplona.quartz.nip51Lists.PrivateTagArrayEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.tags.relaySet
@@ -65,6 +66,9 @@ enum class RelayListUnit(
 interface RelayJobLists {
     /** The user's own list for [job], never the defaults the app falls back to. */
     fun current(job: RelayJob): List<NormalizedRelayUrl>
+
+    /** False while [current] may lack private relays: the signer has not decrypted them, or failed to. */
+    fun isReadable(job: RelayJob): Boolean = true
 
     /**
      * The user's own list for [job] with its private relays decrypted, asking the signer if need be.
@@ -114,45 +118,57 @@ class AccountRelayJobLists(
 
             RelayJob.INBOX -> account.nip65RelayList.run { normalizeNIP65ReadRelayListNoDefaults(nip65ListNote) }.toList()
 
-            else -> flowOf(job).value.toList()
+            RelayJob.APP_CATALOG -> account.appCatalogRelayList.listedRelaysPrecached()
+
+            // The event rather than the flow, which is a step behind while it decrypts a new version.
+            else -> (privateList(job)?.precached() ?: flowOf(job).value).toList()
         }
 
-    override suspend fun listed(job: RelayJob): List<NormalizedRelayUrl> =
+    override fun isReadable(job: RelayJob): Boolean =
+        when {
+            // Will never be decrypted: the public part is all there is to show.
+            !account.signer.isWriteable() -> true
+
+            job == RelayJob.APP_CATALOG -> account.appCatalogRelayList.isDecrypted()
+
+            else -> privateList(job)?.isDecrypted() ?: true
+        }
+
+    override suspend fun listed(job: RelayJob): List<NormalizedRelayUrl> = if (job == RelayJob.APP_CATALOG) account.appCatalogRelayList.listedRelays() else privateList(job)?.listed(account.signer) ?: current(job)
+
+    /** The list of [job] when it can hold private relays. */
+    private fun privateList(job: RelayJob): PrivateRelayList<*>? =
         when (job) {
-            RelayJob.INDEXER -> account.indexerRelayList.run { decrypted(getIndexerRelayList(), decryptionCache) }
-
-            RelayJob.SEARCH -> account.searchRelayList.run { decrypted(getSearchRelayList(), decryptionCache) }
-
-            RelayJob.PRIVATE_HOME -> account.privateStorageRelayList.run { decrypted(getPrivateOutboxRelayList(), decryptionCache) }
-
-            RelayJob.FAVORITE -> account.favoriteRelayList.run { decrypted(getFavoriteRelayList(), decryptionCache) }
-
-            RelayJob.BROADCAST -> account.broadcastRelayList.run { decrypted(getBroadcastRelayList(), decryptionCache) }
-
-            RelayJob.PROXY -> account.proxyRelayList.run { decrypted(getProxyRelayList(), decryptionCache) }
-
-            RelayJob.TRUSTED -> account.trustedRelayList.run { decrypted(getTrustedRelayList(), decryptionCache) }
-
-            RelayJob.BLOCKED -> account.blockedRelayList.run { decrypted(getBlockedRelayList(), decryptionCache) }
-
-            RelayJob.APP_CATALOG -> account.appCatalogRelayList.listedRelays()
-
-            // Nothing private in these.
-            RelayJob.OUTBOX, RelayJob.INBOX, RelayJob.DM_INBOX, RelayJob.KEY_PACKAGE, RelayJob.LOCAL, RelayJob.GRASP -> current(job)
+            RelayJob.INDEXER -> account.indexerRelayList.run { PrivateRelayList(getIndexerRelayList(), decryptionCache) }
+            RelayJob.SEARCH -> account.searchRelayList.run { PrivateRelayList(getSearchRelayList(), decryptionCache) }
+            RelayJob.PRIVATE_HOME -> account.privateStorageRelayList.run { PrivateRelayList(getPrivateOutboxRelayList(), decryptionCache) }
+            RelayJob.FAVORITE -> account.favoriteRelayList.run { PrivateRelayList(getFavoriteRelayList(), decryptionCache) }
+            RelayJob.BROADCAST -> account.broadcastRelayList.run { PrivateRelayList(getBroadcastRelayList(), decryptionCache) }
+            RelayJob.PROXY -> account.proxyRelayList.run { PrivateRelayList(getProxyRelayList(), decryptionCache) }
+            RelayJob.TRUSTED -> account.trustedRelayList.run { PrivateRelayList(getTrustedRelayList(), decryptionCache) }
+            RelayJob.BLOCKED -> account.blockedRelayList.run { PrivateRelayList(getBlockedRelayList(), decryptionCache) }
+            RelayJob.APP_CATALOG, RelayJob.OUTBOX, RelayJob.INBOX, RelayJob.DM_INBOX, RelayJob.KEY_PACKAGE, RelayJob.LOCAL, RelayJob.GRASP -> null
         }
 
-    private suspend fun <T : PrivateTagArrayEvent> decrypted(
-        event: T?,
-        cache: GenericRelayListCache<T>,
-    ): List<NormalizedRelayUrl> {
-        if (event == null) return emptyList()
-        if (event.content.isBlank()) return event.tags.relaySet().toList()
-        // The cache answers null when the signer failed: ask once more, and give up if it fails again.
-        val privateTags =
-            cache.cachedPrivateLists.privateTags(event)
-                ?: event.privateTags(account.signer)
-                ?: throw SignerExceptions.UnauthorizedDecryptionException()
-        return (event.tags + privateTags).relaySet().toList()
+    private class PrivateRelayList<T : PrivateTagArrayEvent>(
+        private val event: T?,
+        private val cache: GenericRelayListCache<T>,
+    ) {
+        fun isDecrypted() = event == null || event.content.isBlank() || cache.cachedPrivateLists.cachedPrivateTags(event) != null
+
+        /** What is known without asking the signer; null without an event. */
+        fun precached(): Set<NormalizedRelayUrl>? = event?.let { cache.cachedRelays(it) }
+
+        suspend fun listed(signer: NostrSigner): List<NormalizedRelayUrl> {
+            if (event == null) return emptyList()
+            if (event.content.isBlank()) return event.tags.relaySet().toList()
+            // The cache answers null when the signer failed: ask once more, and give up if it fails again.
+            val privateTags =
+                cache.cachedPrivateLists.privateTags(event)
+                    ?: event.privateTags(signer)
+                    ?: throw SignerExceptions.UnauthorizedDecryptionException()
+            return (event.tags + privateTags).relaySet().toList()
+        }
     }
 
     // As lists: a set equals its reordering, and a new order is a change.
