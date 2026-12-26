@@ -113,7 +113,7 @@ fun RelayDetailsScreen(
     val actions = rememberRelaySettingsActions(accountViewModel, nav)
 
     Scaffold(
-        topBar = { TopBarWithBackButton(caption = "", nav = nav, captionDescription = relay.displayUrl()) },
+        topBar = { TopBarWithBackButton(caption = relay.displayUrl(), nav = nav) },
         snackbarHost = { RelayEditSnackbarHost(accountViewModel.relaySettings) },
     ) { pad ->
         Box(Modifier.fillMaxSize().padding(pad).consumeWindowInsets(pad), contentAlignment = Alignment.TopCenter) {

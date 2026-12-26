@@ -36,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.uikit.OnFocusBehavior
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeUIViewController
 import androidx.lifecycle.ViewModelStore
@@ -88,7 +89,13 @@ fun MainViewController(): UIViewController {
     val services = IosAppServices(modules)
     val platform = IosAppPlatform(modules)
     modules.sessionManager.loginWithDefaultAccountIfLoggedOff()
-    return ComposeUIViewController {
+    return ComposeUIViewController(
+        configure = {
+            // The shared screens move out of the keyboard's way themselves (imePaddingSafe), as on
+            // Android: panning the whole view as well pushed the top bar up by the overlap.
+            onFocusBehavior = OnFocusBehavior.DoNothing
+        },
+    ) {
         val viewModels =
             remember {
                 object : ViewModelStoreOwner {
@@ -110,7 +117,7 @@ fun MainViewController(): UIViewController {
                 // The phone bottom bar as a native Liquid Glass pill, on iOS 26 and up, when the user turns it on.
                 LocalNativeBottomBar provides IosGlassBottomBar.takeIf { it.isSupported() },
             ) {
-                Box(Modifier.fillMaxSize()) {
+                Box(Modifier.fillMaxSize().dismissKeyboardOnTap()) {
                     AmethystApp(modules.sessionManager, root)
                     // The one Liquid Glass tab bar, drawn where the shown screen's bar slot is.
                     if (IosGlassBottomBar.isSupported()) IosGlassBottomBar.Host()
