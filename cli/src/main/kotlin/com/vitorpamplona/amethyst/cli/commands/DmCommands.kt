@@ -37,6 +37,7 @@ import com.vitorpamplona.amethyst.commons.model.chats.ChatFeedType
 import com.vitorpamplona.amethyst.commons.model.nip17Dms.Nip17WrapRelaySet
 import com.vitorpamplona.amethyst.commons.model.nip17Dms.Nip17WrapRelays
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.customEmojiTagsIn
+import com.vitorpamplona.amethyst.commons.relayClient.nip17Dm.filterEphemeralWrapsToPubkey
 import com.vitorpamplona.amethyst.commons.relayClient.nip17Dm.filterGiftWrapsToPubkey
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.amethyst.commons.service.upload.FileUploader
@@ -499,11 +500,11 @@ object DmCommands {
         id: HexKey,
         timeoutSecs: Long,
     ): Event? {
-        val filters = giftWrapFilters(ctx, inbox(ctx), null)
+        val reqs = giftWrapReqs(inbox(ctx), ctx.signer.pubKey, null)
         val opened = HashSet<HexKey>()
         val stored =
-            filters.values
-                .flatten()
+            reqs
+                .flatMap { it.values.flatten() }
                 .distinct()
                 .flatMap { ctx.store.query<Event>(it) }
         for (event in stored) {
@@ -512,13 +513,15 @@ object DmCommands {
             if (inner.id == id) return inner
         }
         return try {
-            ctx.client.fetchAllWithHooks(ctx.dialable(filters), idleTimeoutMs = timeoutSecs * 1000, pendingOnAuthRequired = true) { _, event ->
-                val kept = ctx.verifyAndStore(event)
-                if (event is GiftWrapEvent && opened.add(event.id)) {
-                    val inner = event.unwrapAndUnsealOrNull(ctx.signer)
-                    if (inner?.id == id) throw RumorFound(inner)
+            for (req in reqs) {
+                ctx.client.fetchAllWithHooks(ctx.dialable(req), idleTimeoutMs = timeoutSecs * 1000, pendingOnAuthRequired = true) { _, event ->
+                    val kept = ctx.verifyAndStore(event)
+                    if (event is GiftWrapEvent && opened.add(event.id)) {
+                        val inner = event.unwrapAndUnsealOrNull(ctx.signer)
+                        if (inner?.id == id) throw RumorFound(inner)
+                    }
+                    kept
                 }
-                kept
             }
             null
         } catch (found: RumorFound) {
@@ -537,15 +540,29 @@ object DmCommands {
             .ifEmpty { ctx.outboxRelays() }
             .ifEmpty { ctx.bootstrapRelays() }
 
-    private fun giftWrapFilters(
-        ctx: Context,
+    /**
+     * What to ask [inbox] for the wraps to [me]: the stored ones (1059) and the ephemeral ones (21059,
+     * which carry disposable DMs), as two REQs. Never merge them: see [filterGiftWrapsToPubkey].
+     */
+    internal fun giftWrapReqs(
         inbox: Set<NormalizedRelayUrl>,
+        me: HexKey,
         since: Long?,
-    ): Map<NormalizedRelayUrl, List<Filter>> =
-        inbox
-            .flatMap { filterGiftWrapsToPubkey(it, ctx.signer.pubKey, since) }
-            .groupBy { it.relay }
-            .mapValues { (_, v) -> v.map { it.filter } }
+    ): List<Map<NormalizedRelayUrl, List<Filter>>> =
+        listOf(
+            inbox.flatMap { filterGiftWrapsToPubkey(it, me, since) },
+            inbox.flatMap { filterEphemeralWrapsToPubkey(it, me, since) },
+        ).map { req -> req.groupBy({ it.relay }, { it.filter }) }
+
+    /** Sends [reqs] side by side and returns what all of them brought. */
+    private suspend fun drainAll(
+        ctx: Context,
+        reqs: List<Map<NormalizedRelayUrl, List<Filter>>>,
+        idleTimeoutMs: Long,
+    ): List<Pair<NormalizedRelayUrl, Event>> =
+        coroutineScope {
+            reqs.map { async { ctx.drain(it, idleTimeoutMs) } }.awaitAll().flatten()
+        }
 
     /**
      * Two modes:
@@ -730,13 +747,13 @@ object DmCommands {
             val advanceCursor = peerInput == null && sinceFlag == null
             val since = sinceFlag ?: ctx.state.giftWrapSince
 
-            val filters = giftWrapFilters(ctx, inbox, since)
-            val raw = ctx.drain(filters, idleTimeoutMs = timeoutSecs * 1000)
+            val reqs = giftWrapReqs(inbox, ctx.signer.pubKey, since)
+            val raw = drainAll(ctx, reqs, idleTimeoutMs = timeoutSecs * 1000)
             // The wraps this machine already holds count too: a deletion that arrived on an earlier
             // run still removes the message it names.
             val stored =
-                filters.values
-                    .flatten()
+                reqs
+                    .flatMap { it.values.flatten() }
                     .distinct()
                     .flatMap { ctx.store.query<Event>(it) }
                     .map { null to it }
@@ -791,13 +808,7 @@ object DmCommands {
             var since = ctx.state.giftWrapSince
 
             while (System.currentTimeMillis() < deadline) {
-                val filters =
-                    inbox
-                        .flatMap { filterGiftWrapsToPubkey(it, ctx.signer.pubKey, since) }
-                        .groupBy { it.relay }
-                        .mapValues { (_, v) -> v.map { it.filter } }
-
-                val raw = ctx.drain(filters, idleTimeoutMs = 3_000)
+                val raw = drainAll(ctx, giftWrapReqs(inbox, ctx.signer.pubKey, since), idleTimeoutMs = 3_000)
                 val messages = decryptDms(ctx, raw, peerHex)
                 // Match against the text body for kind:14 and against the URL
                 // for kind:15 — both are exposed as `searchText` so callers
