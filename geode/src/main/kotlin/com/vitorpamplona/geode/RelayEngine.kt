@@ -142,6 +142,13 @@ class RelayEngine(
      * every request: a NIP-98 token for its NIP-86 endpoint may name any of them.
      */
     val aliases: () -> Collection<NormalizedRelayUrl> = { emptyList() },
+    /**
+     * Builds the NIP-11 doc served at boot from the saved one ([runtimeConfig]'s file, else its
+     * seed). The default serves the saved doc as it is. A personal server rebuilds it on every
+     * boot instead, so a new version's NIPs and limits show, and keeps from the saved doc only
+     * what its owner set over NIP-86 (`changerelayname` / `-description` / `-icon`).
+     */
+    bootInfo: (Nip11RelayInformation) -> Nip11RelayInformation = { it },
 ) : AutoCloseable {
     init {
         require(!membership || relayKey != null) { "NIP-43 membership needs the relay's own key (relayKey) to sign its events" }
@@ -161,7 +168,7 @@ class RelayEngine(
      * empty NIP-11.
      */
     @Volatile
-    var info: RelayInfo = RelayInfo(boot.info!!.advertisingIdentity())
+    var info: RelayInfo = RelayInfo(bootInfo(boot.info!!).advertisingIdentity())
         private set
 
     /**

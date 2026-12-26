@@ -83,8 +83,9 @@ import java.net.URI
  *  - [dm] at `[personal].dm_path`: [OwnerDmPolicy], over optional NIP-42.
  *  - [private] at `[personal].private_path`: [OwnerOnlyPolicy], over optional NIP-42.
  *
- * The owner is the NIP-86 admin of all three: bans and `banevent` (how the app deletes a spam
- * DM) are kept in `<data_dir>/<name>.state.json`, and the `stats` method answers [status].
+ * The owner is the NIP-86 admin of all three: bans, `banevent` (how the app deletes a spam DM) and
+ * each relay's name, description and icon are kept in `<data_dir>/<name>.state.json`, and the
+ * `stats` method answers [status]. Each relay's NIP-11 doc says what it is for ([PersonalRelayInfo]).
  *
  * Moving to another machine: the server has its own key ([relayKey], NIP-11 `self`, kept in
  * `<data_dir>/relay.key`). The owner grants the new server's key reads on the old one
@@ -167,13 +168,16 @@ class PersonalServer(
         url: NormalizedRelayUrl,
         name: String,
         search: Boolean,
+        route: PersonalRelayInfo,
         policy: () -> IRelayPolicy,
     ) = RelayEngine(
         aliases = { domain.aliases(url) },
         url = url,
         store = store(name, url, search),
-        // The owner's bans and event removals (NIP-86, e.g. a spam DM) outlive a restart.
-        runtimeConfig = RuntimeConfig(file = section.data_dir?.let { File(it, "$name.state.json") }, seed = RuntimeConfigData(info = info)),
+        // The owner's bans, event removals (NIP-86, e.g. a spam DM) and this relay's name, description
+        // and icon outlive a restart.
+        runtimeConfig = RuntimeConfig(file = section.data_dir?.let { File(it, "$name.state.json") }, seed = RuntimeConfigData(info = route.seed(info, owner))),
+        bootInfo = { saved -> route.boot(info, owner, saved) },
         policyBuilder = policy,
         parallelVerify = parallelVerify,
         negentropySettings = negentropySettings,
@@ -209,14 +213,14 @@ class PersonalServer(
             payments = payments,
         )
 
-    val inbox = engine(inboxUrl, "inbox", fullTextSearch) { stack(inboxRule) }
+    val inbox = engine(inboxUrl, "inbox", fullTextSearch, PersonalRelayInfo.INBOX) { stack(inboxRule) }
 
     val paymentsWorker = PersonalPaymentsWorker(owner, payments, inbox.store, PersonalPaymentsWorker.httpFetcher(publicHttp), OkHttpMintTransport { publicHttp })
 
     // Wraps are ciphertext: nothing to search.
-    val dm = engine(dmUrl, "dm", search = false) { stack(OptionalSignInPolicy(addresses(dmUrl)), OwnerDmOrGrantedPolicy(owner, grants)) }
+    val dm = engine(dmUrl, "dm", search = false, PersonalRelayInfo.DM) { stack(OptionalSignInPolicy(addresses(dmUrl)), OwnerDmOrGrantedPolicy(owner, grants)) }
 
-    val private = engine(privateUrl, "private", fullTextSearch) { stack(OptionalSignInPolicy(addresses(privateUrl)), OwnerOnlyOrGrantedPolicy(owner, grants)) }
+    val private = engine(privateUrl, "private", fullTextSearch, PersonalRelayInfo.PRIVATE) { stack(OptionalSignInPolicy(addresses(privateUrl)), OwnerOnlyOrGrantedPolicy(owner, grants)) }
 
     /** [url] and the same address at the owner's domain: what a client may sign in for, read per connection. */
     private fun addresses(url: NormalizedRelayUrl): Set<NormalizedRelayUrl> = setOf(url) + domain.aliases(url)
