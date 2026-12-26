@@ -161,4 +161,79 @@
     <string name="relay_move_notification_copying">Kopē uz %1$s</string>
     <string name="relay_move_notification_checking">Pārbauda %1$s…</string>
     <string name="relay_move_notification_pause">Apturēt</string>
+    <string name="always_on_notif_tile_label">Paziņojumu pakalpojums</string>
+    <string name="share_target_as_highlight">Jauns izcēlums</string>
+    <string name="share_target_as_picture">Jauns attēls</string>
+    <string name="share_target_as_short_video">Jauns īsais video</string>
+    <string name="share_target_as_video">Jauns video</string>
+    <string name="share_target_scan_qr">Skenēt QR kodu</string>
+    <string name="shortcut_scan_qr_short">Skenēt QR</string>
+    <string name="shortcut_scan_qr_long">Skenēt QR kodu</string>
+    <string name="always_on_notif_hide_details">Slēpt informāciju</string>
+    <string name="always_on_notif_show_details">Rādīt informāciju</string>
+    <string name="always_on_notif_tile_subtitle_off">Izslēgts</string>
+    <string name="always_on_notif_tile_subtitle_on">Ieslēgts</string>
+    <string name="blossom_sync_cancel">Atcelt</string>
+    <string name="blossom_sync_channel_description">Rāda norisi, kamēr jūsu faili tiek kopēti starp jūsu Blossom serveriem.</string>
+    <string name="blossom_sync_channel_name">Blossom sinhronizācija</string>
+    <string name="pow_notification_channel_description">Rāda ierakstus, kuriem vēl tiek aprēķināts NIP-13 darba pierādījums, lai tos varētu pabeigt arī pēc lietotnes aizvēršanas.</string>
+    <string name="pow_notification_channel_name">Darba pierādījuma aprēķins</string>
+    <string name="pow_notification_send_without_pow">Sūtīt tūlīt</string>
+    <string name="blossom_syncing">Kopē jūsu failus starp serveriem…</string>
+    <plurals name="pow_mining_job">
+        <item quantity="zero">%1$s • aprēķina ar %2$d bitiem</item>
+        <item quantity="one">%1$s • aprēķina ar %2$d bitu</item>
+        <item quantity="other">%1$s • aprēķina ar %2$d bitiem</item>
+    </plurals>
+    <plurals name="pow_mining_progress">
+        <item quantity="zero">Aprēķina darba pierādījumu… (rindā %1$d ierakstu)</item>
+        <item quantity="one">Aprēķina darba pierādījumu… (rindā %1$d ieraksts)</item>
+        <item quantity="other">Aprēķina darba pierādījumu… (rindā %1$d ieraksti)</item>
+    </plurals>
+    <string name="pow_mining_title">Aprēķina darba pierādījumu</string>
+    <string name="pow_notification_sending">Sūta uz relay…</string>
+    <string name="pow_notification_cancel_all">Atcelt</string>
+    <string name="front_page_print_channel_name">The Observer, drukāšana</string>
+    <string name="front_page_print_channel_description">Rāda The Observer drukāšanas gaitu, lai to varētu pabeigt arī pēc lietotnes aizvēršanas.</string>
+    <string name="front_page_print_cancel">Atcelt</string>
+    <string name="front_page_print_title">Drukā The Observer</string>
+    <string name="front_page_print_step_probe">Pārbauda jūsu reitingu</string>
+    <string name="front_page_print_step_pull">Lasa redakcijas · %1$d no %2$d</string>
+    <string name="front_page_print_step_write">Raksta</string>
+    <string name="front_page_print_step_fix">Labo lappusi</string>
+    <string name="front_page_print_step_check">Pārbauda citātus, attēlus un saites</string>
+    <string name="front_page_print_step_publish">Publicē jūsu Observer</string>
+    <string name="pow_time_left">atlikušas ≈ %1$s</string>
+    <string name="pow_time_left_soon">kuru katru brīdi</string>
+    <string name="pow_estimate_instant">&lt;1 s</string>
+    <plurals name="pow_estimate_seconds">
+        <item quantity="zero">%1$d sekunžu</item>
+        <item quantity="one">%1$d sekunde</item>
+        <item quantity="other">%1$d sekundes</item>
+    </plurals>
+    <plurals name="pow_estimate_minutes">
+        <item quantity="zero">%1$d minūšu</item>
+        <item quantity="one">%1$d minūte</item>
+        <item quantity="other">%1$d minūtes</item>
+    </plurals>
+    <plurals name="pow_estimate_hours">
+        <item quantity="zero">%1$d stundu</item>
+        <item quantity="one">%1$d stunda</item>
+        <item quantity="other">%1$d stundas</item>
+    </plurals>
+    <plurals name="pow_estimate_days">
+        <item quantity="zero">%1$d dienu</item>
+        <item quantity="one">%1$d diena</item>
+        <item quantity="other">%1$d dienas</item>
+    </plurals>
+    <string name="pow_kind_report">Ziņojums</string>
+    <string name="health_connect_rationale_activity_label">Health Connect un Amethyst</string>
+    <string name="pow_kind_chat_message">Tērzēšanas ziņojums</string>
+    <string name="nest_notification_channel">Nests</string>
+    <string name="napplet_cap_relay">Relay</string>
+    <string name="napplet_cap_signer">Šifrēšana</string>
+    <string name="napplet_cap_outbox">Izsūtne</string>
+    <string name="napplet_cap_fs">Faili</string>
+    <string name="napplet_cap_common">Sociālās darbības</string>
+    <string name="napplet_cap_intent">Atvērt citas lietotnes</string>
 </resources>
