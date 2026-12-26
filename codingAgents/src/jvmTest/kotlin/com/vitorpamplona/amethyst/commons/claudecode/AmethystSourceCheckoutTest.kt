@@ -73,7 +73,9 @@ class AmethystSourceCheckoutTest {
         val folder = File(root, "amethyst")
         val options = ClaudeBackend.claudeOptions(AgentStartOptions(cwd = root, onlyHostTools = true, readableFolders = listOf(folder), preApprovedTools = listOf("mcp__x__y")))
         assertEquals(listOf("Read", "Grep", "Glob"), options.tools)
-        assertEquals(listOf("mcp__x__y", "Read(/" + folder.absolutePath + "/**)"), options.allowedTools)
+        // Claude Code's absolute-path form: `//` and forward slashes, a Windows drive as `/c/…` (ReadRuleTest).
+        val path = folder.absolutePath.replace('\\', '/').replace(Regex("^([A-Za-z]):")) { "/" + it.groupValues[1].lowercase() }
+        assertEquals(listOf("mcp__x__y", "Read(/$path/**)"), options.allowedTools)
         // Without readable folders the assistant keeps no built-in tool at all.
         assertEquals(emptyList(), ClaudeBackend.claudeOptions(AgentStartOptions(cwd = root, onlyHostTools = true)).tools)
         assertTrue(options.addDirs.isEmpty(), "a checkout's CLAUDE.md and skills must not load into the assistant")
