@@ -47,6 +47,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
+import java.lang.ref.Reference
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -97,6 +98,10 @@ class Nip17SendParityTest {
 
             // The app: the account, on the app's LocalCache.
             lists.forEach { LocalCache.justConsume(it, null, true) }
+            // The caches hold notes weakly. In the app the chat screen watches both members' DM relay
+            // lists while a message is written; held here the same way, so a GC before the send
+            // can't drop them and route the wraps to default relays.
+            val appLists = pinnedDmLists(LocalCache)
             val client = Routes(MuteSetScreenHarness.RecordingClient(scope = scope))
             val account = testAccount(AccountSettings(me), NostrSignerInternal(me), client, scope)
             val app = assertNotNull(account.sendNip17PrivateMessage(template) {})
@@ -105,6 +110,7 @@ class Nip17SendParityTest {
             // amy: the shared sender, routing on a one-shot cache with the same lists.
             val cache = EventCache()
             lists.forEach { cache.justConsume(it, null, true) }
+            val amyLists = pinnedDmLists(cache)
             val planner = planner(cache)
             val amyRoutes = mutableMapOf<HexKey?, Set<NormalizedRelayUrl>?>()
             val port =
@@ -121,7 +127,11 @@ class Nip17SendParityTest {
             assertEquals<Map<HexKey?, Set<NormalizedRelayUrl>?>>(mapOf(meHex to setOf(myDm), friendHex to setOf(friendDm)), appRoutes)
             assertEquals<Map<HexKey?, Set<NormalizedRelayUrl>?>>(appRoutes, amyRoutes.toMap())
             assertEquals(GiftWrapEvent.KIND, app.wraps.first().kind)
+            Reference.reachabilityFence(appLists)
+            Reference.reachabilityFence(amyLists)
         }
+
+    private fun pinnedDmLists(cache: EventCache) = listOf(meHex, friendHex).map { cache.getAddressableNoteIfExists(DmRelayListEvent.createAddress(it)) }
 
     private fun planner(cache: EventCache) =
         BroadcastRelayPlanner(
