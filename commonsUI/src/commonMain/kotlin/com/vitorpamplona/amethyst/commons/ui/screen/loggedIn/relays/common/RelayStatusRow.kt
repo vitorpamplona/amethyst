@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common
 
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -93,14 +94,16 @@ fun RelayStatusRow(
     modifier: Modifier,
     accountViewModel: AccountViewModel,
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceEvenly,
+    // Four stats in a row, the last wrapping below on a phone too narrow for them: fixed weights
+    // clipped "spam" and ran "uptime" into it on a 390pt iPhone.
+    FlowRow(
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically,
         modifier = modifier,
     ) {
         Row(
             modifier =
-                Modifier.weight(1f).pointerInput(Unit) {
+                Modifier.padding(end = 8.dp).pointerInput(Unit) {
                     detectTapGestures(
                         onTap = {
                             onClick()
@@ -132,7 +135,7 @@ fun RelayStatusRow(
 
         Row(
             modifier =
-                Modifier.weight(1f).pointerInput(Unit) {
+                Modifier.padding(end = 8.dp).pointerInput(Unit) {
                     detectTapGestures(
                         onTap = {
                             onClick()
@@ -164,7 +167,7 @@ fun RelayStatusRow(
 
         Row(
             modifier =
-                Modifier.weight(1.3f).pointerInput(Unit) {
+                Modifier.padding(end = 8.dp).pointerInput(Unit) {
                     detectTapGestures(
                         onTap = {
                             onClick()
@@ -208,7 +211,7 @@ fun RelayStatusRow(
 
         Row(
             modifier =
-                Modifier.weight(0.9f).padding(end = 5.dp).pointerInput(Unit) {
+                Modifier.padding(end = 5.dp).pointerInput(Unit) {
                     detectTapGestures(
                         onTap = {
                             onClick()
@@ -221,7 +224,6 @@ fun RelayStatusRow(
                         },
                     )
                 },
-            horizontalArrangement = Arrangement.End,
         ) {
             Icon(
                 symbol = MaterialSymbols.DeleteSweep,
