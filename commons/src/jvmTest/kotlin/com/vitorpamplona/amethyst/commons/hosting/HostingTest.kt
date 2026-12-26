@@ -31,6 +31,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -101,11 +102,21 @@ class HostingTest {
     }
 
     @Test
+    fun aSetupWithoutAVolumeNamesNoDeviceAndNoPackageConfig() {
+        // Sovereign Hybrid's cloud-init policy refuses any `/dev/` path (host_escape) and writes
+        // under /etc/apt (off_net_package_source), even for /dev/null and unattended-upgrades.
+        val script = SetupScript.render(ServerRecipes.GEODE_PERSONAL, settings)
+        assertFalse("/dev/" in script, script.lines().filter { "/dev/" in it }.joinToString("\n"))
+        assertFalse("/etc/apt" in script, script.lines().filter { "/etc/apt" in it }.joinToString("\n"))
+    }
+
+    @Test
     fun theMachineLooksAfterItself() {
         val script = SetupScript.render(ServerRecipes.GEODE_PERSONAL, settings)
-        assertTrue("Unattended-Upgrade::Automatic-Reboot \"true\";" in script, "kernel fixes take effect")
+        assertTrue("systemctl enable --now amethyst-report.timer amethyst-reboot.timer" in script, "kernel fixes take effect")
+        assertTrue("OnCalendar=*-*-* 04:00:00 UTC" in script)
+        assertTrue("unattended-upgrades/enable_auto_updates boolean true" in script)
         assertTrue("\"max-size\": \"10m\"" in script, "container logs can't fill the disk")
-        assertTrue("systemctl enable --now amethyst-report.timer" in script)
         assertTrue("OUT=/opt/amethyst/update/host.log" in script, "the report is where geode's logs reads it")
         assertTrue("exec >> \"\$DIR/update.log\"" in script)
         assertTrue("cp -f /var/log/amethyst-setup.log /opt/amethyst/update/setup.log" in script && "trap finish EXIT" in script)

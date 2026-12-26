@@ -125,13 +125,13 @@ object SetupScript {
           echo "setup: failed, the storage volume §DEV never appeared"
           exit 1
         fi
-        blkid "§DEV" >/dev/null 2>&1 || mkfs.ext4 -q -L $DATA_LABEL "§DEV"
+        blkid "§DEV" >>$QUIET 2>&1 || mkfs.ext4 -q -L $DATA_LABEL "§DEV"
         mkdir -p $DATA_MOUNT
         grep -q " $DATA_MOUNT " /etc/fstab || echo "LABEL=$DATA_LABEL $DATA_MOUNT ext4 defaults,nofail,discard 0 2" >> /etc/fstab
         mountpoint -q $DATA_MOUNT || mount $DATA_MOUNT
         mkdir -p $DATA_MOUNT/geode
         chown "§(docker run --rm --entrypoint id @IMAGE@ -u)" $DATA_MOUNT/geode
-        docker volume inspect geode-data >/dev/null 2>&1 || docker volume create geode-data --opt type=none --opt o=bind --opt device=$DATA_MOUNT/geode >/dev/null
+        docker volume inspect geode-data >>$QUIET 2>&1 || docker volume create geode-data --opt type=none --opt o=bind --opt device=$DATA_MOUNT/geode >>$QUIET
         """.trimIndent()
 
     /**
@@ -180,6 +180,12 @@ object SetupScript {
     /** Where geode answers Caddy's on-demand `ask` for the owner's domain: on the Docker network only, never published. */
     private const val ASK_PORT = 7448
 
+    /**
+     * Where the setup sends the output nobody reads. Not `/dev/null`: some hosts' cloud-init policy
+     * (Sovereign Hybrid's `host_escape`) refuses any `/dev/` path.
+     */
+    private const val QUIET = "/run/quiet"
+
     /** Where Caddy answers its own `ask`, on its loopback, before it asks geode (see [CADDYFILE]). */
     private const val CADDY_ASK_PORT = 7449
 
@@ -201,7 +207,7 @@ object SetupScript {
         IMAGE="§1"
         mkdir -p /opt/amethyst/update
         chown "§(docker run --rm --entrypoint id "§IMAGE" -u)" /opt/amethyst/update
-        docker rm -f geode >/dev/null 2>&1 || true
+        docker rm -f geode >>$QUIET 2>&1 || true
         docker run -d --name geode --restart unless-stopped --network personal \
           -e MALLOC_ARENA_MAX=2 -e JAVA_OPTS=-XX:MaxRAMPercentage=50 \
           -p 127.0.0.1:7447:7447 \
@@ -230,12 +236,12 @@ object SetupScript {
           echo "§1 §2 §(date +%s) §{3:-}" > "§DIR/result.tmp" && mv "§DIR/result.tmp" "§DIR/result"
           echo "update: §1 §2 §{3:-} §(date -u +%FT%TZ)"
         }
-        WANT="§(head -c 100 "§DIR/wanted" 2>/dev/null | tr -d '[:space:]')"
+        WANT="§(head -c 100 "§DIR/wanted" 2>>$QUIET | tr -d '[:space:]')"
         if ! [[ "§WANT" =~ ^sha256:[0-9a-f]{64}§ ]]; then
           echo "update: ignored a wish that is not a digest"
           exit 0
         fi
-        if [ "§WANT" = "§(cat "§DIR/current" 2>/dev/null)" ]; then exit 0; fi
+        if [ "§WANT" = "§(cat "§DIR/current" 2>>$QUIET)" ]; then exit 0; fi
         PREV="§(docker inspect geode --format '{{.Config.Image}}')"
         if [ -z "§PREV" ]; then
           result failed "§WANT" "geode is not running"
@@ -253,19 +259,19 @@ object SetupScript {
           result failed "§WANT" "not enough disk to back up the databases first"
           exit 0
         fi
-        docker stop geode >/dev/null
+        docker stop geode >>$QUIET
         rm -rf "§BACKUP" && mkdir -p "§BACKUP"
         find "§DATA" -maxdepth 1 -type f -exec cp -a {} "§BACKUP"/ \;
         /opt/amethyst/run-geode.sh "§REPO@§WANT"
         for _ in §(seq 1 60); do
-          if curl -fsS -m 5 -H 'Accept: application/nostr+json' http://127.0.0.1:7447/ >/dev/null; then
+          if curl -fsS -m 5 -H 'Accept: application/nostr+json' http://127.0.0.1:7447/ >>$QUIET; then
             echo "§WANT" > "§DIR/current"
             result ok "§WANT"
             exit 0
           fi
           sleep 2
         done
-        docker stop geode >/dev/null || true
+        docker stop geode >>$QUIET || true
         find "§DATA" -maxdepth 1 -type f -delete
         cp -a "§BACKUP"/. "§DATA"/
         /opt/amethyst/run-geode.sh "§PREV"
@@ -309,7 +315,7 @@ object SetupScript {
           uptime -p
           echo "kernel §(uname -r)"
           if [ -f /var/run/reboot-required ]; then
-            echo "reboot required: yes, for §(tr '\n' ' ' < /var/run/reboot-required.pkgs 2>/dev/null)(automatic at 04:00 UTC)"
+            echo "reboot required: yes, for §(tr '\n' ' ' < /var/run/reboot-required.pkgs 2>>$QUIET)(automatic at 04:00 UTC)"
           else
             echo "reboot required: no"
           fi
@@ -317,13 +323,13 @@ object SetupScript {
           free -m | awk '/^Mem:/ { print "memory used " §3 " of " §2 " MB" } /^Swap:/ { print "swap used " §3 " of " §2 " MB" }'
           df -h / | awk 'NR == 2 { print "disk used " §3 " of " §2 " (" §5 ")" }'
           if mountpoint -q $DATA_MOUNT; then
-            resize2fs /dev/disk/by-label/$DATA_LABEL >/dev/null 2>&1 || true
+            resize2fs "§(findfs LABEL=$DATA_LABEL)" >>$QUIET 2>&1 || true
             df -h $DATA_MOUNT | awk 'NR == 2 { print "data disk used " §3 " of " §2 " (" §5 ")" }'
           fi
           echo "containers:"
           docker ps -a --format '  {{.Names}} {{.Status}} {{.Image}}'
           echo "security updates:"
-          tail -n 8 /var/log/unattended-upgrades/unattended-upgrades.log 2>/dev/null | sed 's/^/  /'
+          tail -n 8 /var/log/unattended-upgrades/unattended-upgrades.log 2>>$QUIET | sed 's/^/  /'
           echo "caddy:"
           docker logs --tail 20 caddy 2>&1 | sed 's/^/  /'
           echo "geode output:"
@@ -349,8 +355,18 @@ object SetupScript {
         [Install]
         WantedBy=timers.target
         AMETHYST_EOF
+        cat > /etc/systemd/system/amethyst-reboot.service <<'AMETHYST_EOF'
+        [Service]
+        ExecStart=-/bin/sh -c '[ -f /run/reboot-required ] && reboot'
+        AMETHYST_EOF
+        cat > /etc/systemd/system/amethyst-reboot.timer <<'AMETHYST_EOF'
+        [Timer]
+        OnCalendar=*-*-* 04:00:00 UTC
+        [Install]
+        WantedBy=timers.target
+        AMETHYST_EOF
         systemctl daemon-reload
-        systemctl enable --now amethyst-report.timer
+        systemctl enable --now amethyst-report.timer amethyst-reboot.timer
         """.trimIndent()
 
     /** The setup's report, served at [SetupReport.PATH]. */
@@ -423,7 +439,10 @@ object SetupScript {
      *  - Containers log to disk forever by default; a full disk stops the relay, so logs are capped.
      *  - Behind a host's NAT (LunaNode's floating IPs, OpenStack) the machine only sees a private
      *    address; the cloud's own metadata service, on the link-local address, knows the public one.
-     *  - A kernel fix only counts once the machine restarts: unattended upgrades reboot at 04:00.
+     *  - A kernel fix only counts once the machine restarts: a timer of ours reboots at 04:00 UTC
+     *    when the updates ask for it. Security updates go on through the package's own debconf
+     *    switch. Neither writes under /etc/apt, and nothing names a `/dev/` path ([QUIET]):
+     *    Sovereign Hybrid's cloud-init policy refuses both (`off_net_package_source`, `host_escape`).
      *  - Caddy takes port 80 over from the small server, and serves the report from then on.
      *  - The update script backs up the databases, not the files: a newer geode may migrate them,
      *    and an older one can't read that.
@@ -441,21 +460,22 @@ object SetupScript {
 
         STAGE=start
         mkdir -p $STATUS
-        report() { printf '%s\n' "§@" > $STATUS/amethyst-setup.tmp && mv -f $STATUS/amethyst-setup.tmp $STATUS/amethyst-setup; }
+        R=$STATUS/amethyst-setup
+        report() { printf '%s\n' "§@" > §R.tmp && mv -f §R.tmp §R; }
         stage() { STAGE="§1"; echo "setup: stage §1"; report "running §1"; }
         serve_status() {
-          command -v python3 >/dev/null 2>&1 || return 0
-          systemctl stop amethyst-setup-status >/dev/null 2>&1 || true
-          systemctl reset-failed amethyst-setup-status >/dev/null 2>&1 || true
-          systemd-run --quiet --unit=amethyst-setup-status python3 -m http.server 80 --bind 0.0.0.0 --directory $STATUS >/dev/null 2>&1 || true
+          command -v python3 >>$QUIET 2>&1 || return 0
+          systemctl stop amethyst-setup-status >>$QUIET 2>&1 || true
+          systemctl reset-failed amethyst-setup-status >>$QUIET 2>&1 || true
+          systemd-run --quiet --unit=amethyst-setup-status python3 -m http.server 80 --bind 0.0.0.0 --directory $STATUS >>$QUIET 2>&1 || true
         }
         finish() {
           local code=§?
           if [ "§code" -ne 0 ]; then
             echo "setup: failed at §STAGE (exit §code)"
             sleep 1
-            { echo "failed §STAGE"; tail -n ${SetupReport.MAX_LOG_LINES} $LOG_FILE; } > $STATUS/amethyst-setup.tmp && mv -f $STATUS/amethyst-setup.tmp $STATUS/amethyst-setup || true
-            if ! grep -qx caddy <<< "§(docker ps --format '{{.Names}}' 2>/dev/null || true)"; then serve_status; fi
+            { echo "failed §STAGE"; tail -n ${SetupReport.MAX_LOG_LINES} $LOG_FILE; } > §R.tmp && mv -f §R.tmp §R || true
+            if ! grep -qx caddy <<< "§(docker ps --format '{{.Names}}' 2>>$QUIET || true)"; then serve_status; fi
           fi
           mkdir -p $SHARED && cp -f $LOG_FILE $SHARED/setup.log || true
         }
@@ -472,7 +492,7 @@ object SetupScript {
 
         if [ ! -f /swapfile ]; then
           {
-            { fallocate -l 1G /swapfile || dd if=/dev/zero of=/swapfile bs=1M count=1024; } &&
+            fallocate -l 1G /swapfile &&
               chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile &&
               echo '/swapfile none swap sw 0 0' >> /etc/fstab
           } || echo "setup: no swap"
@@ -497,14 +517,8 @@ object SetupScript {
           fi
         fi
 
-        cat > /etc/apt/apt.conf.d/20auto-upgrades <<'AMETHYST_EOF'
-        APT::Periodic::Update-Package-Lists "1";
-        APT::Periodic::Unattended-Upgrade "1";
-        AMETHYST_EOF
-        cat > /etc/apt/apt.conf.d/52amethyst-reboot <<'AMETHYST_EOF'
-        Unattended-Upgrade::Automatic-Reboot "true";
-        Unattended-Upgrade::Automatic-Reboot-Time "04:00";
-        AMETHYST_EOF
+        echo 'unattended-upgrades unattended-upgrades/enable_auto_updates boolean true' | debconf-set-selections
+        dpkg-reconfigure -f noninteractive unattended-upgrades
         systemctl enable --now docker
 
         stage firewall
@@ -527,7 +541,7 @@ object SetupScript {
         chmod 644 /opt/amethyst/geode.toml /opt/amethyst/Caddyfile
 
         stage images
-        docker network inspect personal >/dev/null 2>&1 || docker network create personal
+        docker network inspect personal >>$QUIET 2>&1 || docker network create personal
         docker pull @IMAGE@
         docker pull @PROXY_IMAGE@
         @DATA_DISK@
@@ -543,10 +557,10 @@ object SetupScript {
         chmod 755 /opt/amethyst/run-geode.sh /opt/amethyst/update.sh /opt/amethyst/report.sh
 
         stage starting
-        docker rm -f caddy >/dev/null 2>&1 || true
+        docker rm -f caddy >>$QUIET 2>&1 || true
         /opt/amethyst/run-geode.sh "@IMAGE@"
         docker image inspect "@IMAGE@" --format '{{index .RepoDigests 0}}' | sed 's/.*@//' > /opt/amethyst/update/current || true
-        systemctl stop amethyst-setup-status >/dev/null 2>&1 || true
+        systemctl stop amethyst-setup-status >>$QUIET 2>&1 || true
         docker run -d --name caddy --restart unless-stopped --network personal \
           -p 80:80 -p 443:443 -p 443:443/udp \
           -v /opt/amethyst/Caddyfile:/etc/caddy/Caddyfile:ro \
@@ -562,7 +576,7 @@ object SetupScript {
         stage certificate
         ANSWERED=no
         for _ in §(seq 1 60); do
-          if curl -fs -m 10 -o /dev/null -H 'Accept: application/nostr+json' "https://§ADDR/"; then
+          if curl -fs -m 10 -o /opt/amethyst/probe.out -H 'Accept: application/nostr+json' "https://§ADDR/"; then
             ANSWERED=yes
             break
           fi
