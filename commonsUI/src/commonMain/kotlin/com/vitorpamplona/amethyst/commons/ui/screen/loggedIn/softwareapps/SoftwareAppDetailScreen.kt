@@ -73,6 +73,7 @@ import com.vitorpamplona.amethyst.commons.resources.nip82_section_links
 import com.vitorpamplona.amethyst.commons.resources.nip82_section_platforms
 import com.vitorpamplona.amethyst.commons.resources.nip82_section_prereleases
 import com.vitorpamplona.amethyst.commons.resources.nip82_section_topics
+import com.vitorpamplona.amethyst.commons.softwareapps.SoftwareAppTexts
 import com.vitorpamplona.amethyst.commons.softwareapps.SoftwareReleases
 import com.vitorpamplona.amethyst.commons.ui.components.TranslatableRichTextViewer
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
@@ -195,12 +196,13 @@ private fun SoftwareAppDetailBody(
     val icon = remember(event) { event.icon() }
     val name = remember(event) { event.name() ?: event.appId().orEmpty() }
     val summary = remember(event) { event.summary() }
-    val description = remember(event) { event.content.trim() }
+    val description = remember(event) { SoftwareAppTexts.description(event) }
     val images = remember(event) { event.images() }
     val topics = remember(event) { event.topics().toImmutableList() }
     val platforms = remember(event) { event.platforms() }
     val license = remember(event) { event.license() }
-    val website = remember(event) { event.url() }
+    val website = remember(event) { SoftwareAppTexts.website(event) }
+    val otherLinks = remember(event) { SoftwareAppTexts.otherLinks(event) }
     val repo = remember(event) { event.repository() }
     val gitRepo = remember(event) { event.gitRepository()?.let { Address(it.kind, it.pubKeyHex, it.dTag) } }
 
@@ -305,11 +307,11 @@ private fun SoftwareAppDetailBody(
             }
         }
 
-        if (website != null || repo != null || gitRepo != null) {
+        if (website != null || repo != null || gitRepo != null || otherLinks.isNotEmpty()) {
             item(key = "links") {
                 Spacer(Modifier.height(12.dp))
                 Section(title = stringRes(Res.string.nip82_section_links)) {
-                    AppLinksColumn(website = website, repository = repo, gitRepository = gitRepo, nav = nav)
+                    AppLinksColumn(website = website, repository = repo, gitRepository = gitRepo, nav = nav, otherLinks = otherLinks)
                 }
             }
         }

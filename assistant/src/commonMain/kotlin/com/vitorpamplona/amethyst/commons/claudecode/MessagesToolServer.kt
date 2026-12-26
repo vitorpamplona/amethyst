@@ -816,25 +816,28 @@ class MessagesToolServer(
                 if (!account.chatFeedToggles.isEnabled(ChatFeedType.NIP17)) {
                     return HostToolResult("Not sent: NIP-17 messages are turned off in the app's Messages settings. The user can turn them on there.", isError = true)
                 }
-                loadDmRelays(id.users)
-                val hint = reply?.toEventHint<BaseDMGroupEvent>()
-                val template =
-                    if (hint != null) {
-                        ChatMessageEvent.reply(message, hint) { common(message, emptyList()) }
-                    } else {
-                        ChatMessageEvent.build(message, key.users.map { account.cache.getOrCreateUser(it).toPTag() }) { common(message, emptyList()) }
-                    }
-                account.sendNip17PrivateMessage(template)
-                val unreachable = unreachableIn(id.users)
-                val warning =
-                    if (unreachable.isEmpty()) {
-                        ""
-                    } else {
-                        " But no relay is known for " + unreachable.joinToString { account.cache.getOrCreateUser(it).toBestDisplayName() } +
-                            ", so it may not reach them; the chat shows whether it was delivered."
-                    }
-                val mined = if (account.powDifficultyFor(GiftWrapEvent.KIND) != null) " It goes out once its proof of work is mined." else ""
-                HostToolResult("Sent to ${titleOf(id)} over NIP-17 (private).$mined$warning")
+                // No screen may be showing them: hold them, or the relay lists just loaded can be gone by the send.
+                account.cache.holding(account.cache.load(id.users)) {
+                    loadDmRelays(id.users)
+                    val hint = reply?.toEventHint<BaseDMGroupEvent>()
+                    val template =
+                        if (hint != null) {
+                            ChatMessageEvent.reply(message, hint) { common(message, emptyList()) }
+                        } else {
+                            ChatMessageEvent.build(message, key.users.map { account.cache.getOrCreateUser(it).toPTag() }) { common(message, emptyList()) }
+                        }
+                    account.sendNip17PrivateMessage(template)
+                    val unreachable = unreachableIn(id.users)
+                    val warning =
+                        if (unreachable.isEmpty()) {
+                            ""
+                        } else {
+                            " But no relay is known for " + unreachable.joinToString { account.cache.getOrCreateUser(it).toBestDisplayName() } +
+                                ", so it may not reach them; the chat shows whether it was delivered."
+                        }
+                    val mined = if (account.powDifficultyFor(GiftWrapEvent.KIND) != null) " It goes out once its proof of work is mined." else ""
+                    HostToolResult("Sent to ${titleOf(id)} over NIP-17 (private).$mined$warning")
+                }
             }
         }
     }

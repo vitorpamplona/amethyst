@@ -4295,4 +4295,5 @@
     <string name="new_tor_circuits_cooldown">Coba lagi dalam beberapa detik.</string>
     <string name="new_tor_circuits_failed">Tidak dapat memperoleh sirkuit baru.</string>
     <string name="hide_sensitive_content">Sembunyikan</string>
+    <string name="assistant_watching_relays">Asisten sedang memantau %1$s</string>
 </resources>

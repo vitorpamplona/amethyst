@@ -97,6 +97,9 @@ class Nip17SendParityTest {
 
             // The app: the account, on the app's LocalCache.
             lists.forEach { LocalCache.justConsume(it, null, true) }
+            // The caches hold people weakly; an open chat holds its own. Without the friend held, a garbage
+            // collection before the send loses their relay list.
+            val friendUser = LocalCache.getOrCreateUser(friendHex)
             val client = Routes(MuteSetScreenHarness.RecordingClient(scope = scope))
             val account = testAccount(AccountSettings(me), NostrSignerInternal(me), client, scope)
             val app = assertNotNull(account.sendNip17PrivateMessage(template) {})
@@ -105,6 +108,7 @@ class Nip17SendParityTest {
             // amy: the shared sender, routing on a one-shot cache with the same lists.
             val cache = EventCache()
             lists.forEach { cache.justConsume(it, null, true) }
+            val amyFriendUser = cache.getOrCreateUser(friendHex)
             val planner = planner(cache)
             val amyRoutes = mutableMapOf<HexKey?, Set<NormalizedRelayUrl>?>()
             val port =
@@ -117,6 +121,7 @@ class Nip17SendParityTest {
                 }
             val amy = assertNotNull(Nip17DmSender(port).sendMessage(template))
 
+            listOf(friendUser, amyFriendUser).forEach { assertEquals(listOf(friendDm), it.dmInboxRelaysStrict()) }
             assertEquals(app.msg.id, amy.msg.id, "one rumor, one id")
             assertEquals<Map<HexKey?, Set<NormalizedRelayUrl>?>>(mapOf(meHex to setOf(myDm), friendHex to setOf(friendDm)), appRoutes)
             assertEquals<Map<HexKey?, Set<NormalizedRelayUrl>?>>(appRoutes, amyRoutes.toMap())

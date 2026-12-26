@@ -213,6 +213,12 @@ data class AgentStartOptions(
     val hostTools: List<HostToolServer> = emptyList(),
     /** Only [hostTools]: no files, shell or web, and none of the user's own tool servers. */
     val onlyHostTools: Boolean = false,
+    /**
+     * With [onlyHostTools]: folders the agent may still read and search, never write (a source
+     * checkout to look things up in). Their own instructions and skills aren't loaded. Agents
+     * with no such notion ignore it.
+     */
+    val readableFolders: List<AgentFile> = emptyList(),
     /** Host tools (by [HostToolServer.qualifiedName]) that run without asking. */
     val preApprovedTools: List<String> = emptyList(),
     /** Added to the agent's own instructions, e.g. the settings assistant's role. */

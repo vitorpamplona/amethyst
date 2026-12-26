@@ -50,6 +50,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -191,8 +192,14 @@ private fun BindAssistant(
     val settings = rememberSettingsTools(accountViewModel, nav)
     val account = remember(accountViewModel) { AccountToolServer(accountViewModel) }
     val access = remember(accountViewModel) { OnlineAgentBackend.Access.of(accountViewModel) }
-    val extra = rememberAssistantExtraTools(accountViewModel, nav)
-    SideEffect { runtime.bind(settings, account, access, extra) }
+    // The runtime's sessions: a watch has to go on while the user is elsewhere in the app.
+    val extra = rememberAssistantExtraTools(accountViewModel, nav, runtime.relaySessions)
+    val accountKey = accountViewModel.account.signer.pubKey
+    SideEffect { runtime.bind(settings, account, access, extra, accountKey = accountKey) }
+    DisposableEffect(runtime) {
+        runtime.shown()
+        onDispose { runtime.hidden() }
+    }
 }
 
 @Composable

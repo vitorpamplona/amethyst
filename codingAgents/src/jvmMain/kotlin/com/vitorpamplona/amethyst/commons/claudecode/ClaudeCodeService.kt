@@ -2074,6 +2074,9 @@ class ClaudeCodeService(
         chosen: AgentBackend? = null,
     ): ClaudeChat {
         if (!assistantDir.isDirectory && !assistantDir.mkdirs()) Log.w(TAG) { "Could not create $assistantDir" }
+        val agent = chosen ?: sessionId?.let { backendOf(it) }?.takeIf { it.capabilities.hostTools } ?: assistantAgent()
+        // Only Claude Code takes readable folders: another agent isn't told of a checkout it can't read.
+        val checkout = sourceCheckout.takeIf { agent.id == ClaudeBackend.ID }
         return open(
             key,
             sessionId,
@@ -2084,20 +2087,24 @@ class ClaudeCodeService(
             kind = ChatKind.SETTINGS,
             mcpServers = listOf(settingsTools, accountTools, screenTools) + extraTools,
             notesOf = { tool, result -> (accountTools.target as? AccountToolServer)?.notesIn(tool, result).orEmpty() },
-            agent = chosen ?: sessionId?.let { backendOf(it) }?.takeIf { it.capabilities.hostTools } ?: assistantAgent(),
+            agent = agent,
             launchOptions = { options ->
                 options.copy(
                     onlyHostTools = true,
+                    readableFolders = checkout?.folders.orEmpty(),
                     preApprovedTools =
                         listOf(SettingsToolServer.SEARCH, SettingsToolServer.GET, SettingsToolServer.OPEN).map(settingsTools::qualifiedName) +
                             AccountToolServer.READ_ONLY_TOOLS.map(accountTools::qualifiedName) +
                             ScreenToolServer.READ_ONLY_TOOLS.map(screenTools::qualifiedName) +
                             AssistantTools.SPECS.flatMap { spec -> spec.readOnly.map(spec::qualifiedName) },
-                    instructions = AssistantTools.SYSTEM_PROMPT,
+                    instructions = AssistantTools.SYSTEM_PROMPT + (checkout?.let { " " + it.instructions() } ?: ""),
                 )
             },
         )
     }
+
+    /** The source checkout the assistant may read, looked for once. */
+    private val sourceCheckout: AmethystSourceCheckout? by lazy { AmethystSourceCheckout.find() }
 
     /** The tools of every assistant chat, bound to the screen that shows one ([bindAssistant]). */
     private val settingsTools = BoundToolServer(SettingsToolServer.NAME, SettingsToolServer.TOOLS)
