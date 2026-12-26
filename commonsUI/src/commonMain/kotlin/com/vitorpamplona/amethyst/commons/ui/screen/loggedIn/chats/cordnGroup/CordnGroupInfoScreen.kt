@@ -800,13 +800,24 @@ private suspend fun adminFailureText(
         is CordnGroupException -> {
             when (e.reason) {
                 CordnGroupException.Reason.NO_KEY_PACKAGE -> loadStringRes(Res.string.cordn_admin_no_key_package, name)
+
                 CordnGroupException.Reason.WRONG_KEY_PACKAGE_OWNER -> loadStringRes(Res.string.cordn_admin_wrong_key_package, name)
+
                 CordnGroupException.Reason.NO_WELCOME -> loadStringRes(Res.string.cordn_admin_no_welcome, name)
+
                 CordnGroupException.Reason.NOT_A_MEMBER -> loadStringRes(Res.string.cordn_admin_not_a_member, name)
+
                 CordnGroupException.Reason.COMMIT_LOST -> loadStringRes(Res.string.cordn_admin_commit_lost)
+
                 CordnGroupException.Reason.COMMIT_UNCONFIRMED -> loadStringRes(Res.string.cordn_admin_commit_unconfirmed)
+
                 CordnGroupException.Reason.BEHIND -> loadStringRes(Res.string.cordn_admin_behind)
-                CordnGroupException.Reason.OTHER -> e.message ?: fallback
+
+                // Only a send catches up first; an admin change never raises it.
+                CordnGroupException.Reason.CATCH_UP_FAILED,
+                CordnGroupException.Reason.EPOCH_MOVED,
+                CordnGroupException.Reason.OTHER,
+                -> e.message ?: fallback
             }
         }
 
