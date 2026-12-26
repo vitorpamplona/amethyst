@@ -47,11 +47,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -90,7 +88,7 @@ import com.vitorpamplona.amethyst.commons.resources.relay_settings_unblock
 import com.vitorpamplona.amethyst.commons.resources.relay_status_connected
 import com.vitorpamplona.amethyst.commons.resources.spam
 import com.vitorpamplona.amethyst.commons.resources.tor_waiting
-import com.vitorpamplona.amethyst.commons.ui.components.util.setText
+import com.vitorpamplona.amethyst.commons.ui.components.CopyIconButton
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.color
@@ -102,7 +100,6 @@ import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.displayUrl
-import kotlinx.coroutines.launch
 
 /** One relay: what it does for the user, as switches, how it has been doing, and the ways out of it. */
 @Composable
@@ -114,15 +111,9 @@ fun RelayDetailsScreen(
     val relay = remember(url) { RelayUrlNormalizer.normalizeOrNull(url) } ?: return
     val state by rememberRelaySettingsState(accountViewModel)
     val actions = rememberRelaySettingsActions(accountViewModel, nav)
-    val clipboard = LocalClipboard.current
-    val scope = rememberCoroutineScope()
 
     Scaffold(
-        topBar = {
-            TopBarWithBackButton(caption = "", nav = nav, captionDescription = relay.displayUrl()) {
-                TextButton(onClick = { scope.launch { clipboard.setText(relay.url) } }) { Text(stringRes(Res.string.relay_settings_copy_address)) }
-            }
-        },
+        topBar = { TopBarWithBackButton(caption = "", nav = nav, captionDescription = relay.displayUrl()) },
         snackbarHost = { RelayEditSnackbarHost(accountViewModel.relaySettings) },
     ) { pad ->
         Box(Modifier.fillMaxSize().padding(pad).consumeWindowInsets(pad), contentAlignment = Alignment.TopCenter) {
@@ -193,7 +184,7 @@ private fun RelayIdentity(
         }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         RelayFace(relay, if (large) 60.dp else 48.dp)
-        Column {
+        Column(Modifier.weight(1f, fill = false)) {
             Text(
                 text = relay.displayUrl(),
                 modifier = Modifier.semantics { heading() },
@@ -202,6 +193,7 @@ private fun RelayIdentity(
             )
             Text(live, style = MaterialTheme.typography.bodyMedium, color = color)
         }
+        CopyIconButton(relay.url, stringRes(Res.string.relay_settings_copy_address))
     }
 }
 
