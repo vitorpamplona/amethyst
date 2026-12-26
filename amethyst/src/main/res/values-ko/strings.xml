@@ -160,4 +160,66 @@
     <string name="relay_move_notification_copying">%1$s(으)로 복사 중</string>
     <string name="relay_move_notification_checking">%1$s 점검 중…</string>
     <string name="relay_move_notification_pause">일시 중지</string>
+    <string name="always_on_notif_tile_label">알림 서비스</string>
+    <string name="share_target_as_highlight">새 하이라이트</string>
+    <string name="share_target_as_picture">새 사진</string>
+    <string name="share_target_as_short_video">새 짧은 동영상</string>
+    <string name="share_target_as_video">새 동영상</string>
+    <string name="share_target_scan_qr">QR 코드 스캔</string>
+    <string name="shortcut_scan_qr_short">QR 스캔</string>
+    <string name="shortcut_scan_qr_long">QR 코드 스캔</string>
+    <string name="always_on_notif_hide_details">세부정보 숨기기</string>
+    <string name="always_on_notif_show_details">세부정보 표시</string>
+    <string name="always_on_notif_tile_subtitle_off">꺼짐</string>
+    <string name="always_on_notif_tile_subtitle_on">켜짐</string>
+    <string name="blossom_sync_cancel">취소</string>
+    <string name="blossom_sync_channel_description">Blossom 서버 간에 파일을 복사하는 동안 진행 상황을 표시합니다.</string>
+    <string name="blossom_sync_channel_name">Blossom 동기화</string>
+    <string name="pow_notification_channel_description">앱을 나간 후에도 완료할 수 있도록 NIP-13 작업 증명을 채굴 중인 게시물을 표시합니다.</string>
+    <string name="pow_notification_channel_name">작업 증명 채굴</string>
+    <string name="pow_notification_send_without_pow">지금 보내기</string>
+    <string name="blossom_syncing">서버 간에 파일을 복사하는 중…</string>
+    <plurals name="pow_mining_job">
+        <item quantity="other">%1$s • %2$d비트로 채굴 중</item>
+    </plurals>
+    <plurals name="pow_mining_progress">
+        <item quantity="other">작업 증명 채굴 중… (대기열에 게시물 %1$d개)</item>
+    </plurals>
+    <string name="pow_mining_title">작업 증명 채굴 중</string>
+    <string name="pow_notification_sending">relay로 보내는 중…</string>
+    <string name="pow_notification_cancel_all">취소</string>
+    <string name="front_page_print_channel_name">The Observer 발행</string>
+    <string name="front_page_print_channel_description">앱을 나간 후에도 완료할 수 있도록 The Observer 발행 과정을 표시합니다.</string>
+    <string name="front_page_print_cancel">취소</string>
+    <string name="front_page_print_title">The Observer 발행 중</string>
+    <string name="front_page_print_step_probe">순위 확인 중</string>
+    <string name="front_page_print_step_pull">데스크 읽는 중 · %2$d개 중 %1$d개</string>
+    <string name="front_page_print_step_write">작성 중</string>
+    <string name="front_page_print_step_fix">페이지 수정 중</string>
+    <string name="front_page_print_step_check">인용, 사진, 링크 확인 중</string>
+    <string name="front_page_print_step_publish">Observer 게시 중</string>
+    <string name="pow_time_left">≈ %1$s 남음</string>
+    <string name="pow_time_left_soon">곧 완료</string>
+    <string name="pow_estimate_instant">&lt;1초</string>
+    <plurals name="pow_estimate_seconds">
+        <item quantity="other">%1$d초</item>
+    </plurals>
+    <plurals name="pow_estimate_minutes">
+        <item quantity="other">%1$d분</item>
+    </plurals>
+    <plurals name="pow_estimate_hours">
+        <item quantity="other">%1$d시간</item>
+    </plurals>
+    <plurals name="pow_estimate_days">
+        <item quantity="other">%1$d일</item>
+    </plurals>
+    <string name="pow_kind_report">신고</string>
+    <string name="health_connect_rationale_activity_label">Health Connect 및 Amethyst</string>
+    <string name="pow_kind_chat_message">채팅 메시지</string>
+    <string name="nest_notification_channel">Nests</string>
+    <string name="napplet_cap_signer">암호화</string>
+    <string name="napplet_cap_outbox">아웃박스</string>
+    <string name="napplet_cap_fs">파일</string>
+    <string name="napplet_cap_common">소셜 활동</string>
+    <string name="napplet_cap_intent">다른 앱 열기</string>
 </resources>
