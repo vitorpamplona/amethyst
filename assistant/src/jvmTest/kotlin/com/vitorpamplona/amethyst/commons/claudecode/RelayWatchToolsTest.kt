@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.claudecode
 
+import com.vitorpamplona.amethyst.commons.assistant.AssistantRuntime
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.client.NostrClient
@@ -43,11 +44,16 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
+import okio.Path.Companion.toOkioPath
+import java.io.File
+import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContains
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -252,4 +258,70 @@ class RelayWatchToolsTest {
             assertTrue(watch.isStopped)
             assertTrue(sessions.watches.all().isEmpty())
         }
+
+    @Test
+    fun aWatchNobodyReadsStopsOnASweep() {
+        var now = 1_000_000L
+        val watches = RelayWatches(idleStopMillis = 60_000, now = { now })
+        val watch = watches.start(open, client, false)!!
+        assertEquals(listOf(open), watches.active.value)
+
+        now += 59_000
+        assertTrue(watches.sweep().isEmpty())
+        // A read (or a look) keeps it going.
+        watch.touch()
+        now += 59_000
+        assertTrue(watches.sweep().isEmpty())
+
+        now += 2_000
+        assertEquals(listOf(watch), watches.sweep())
+        assertTrue(watch.isStopped)
+        assertTrue(watches.active.value.isEmpty())
+        assertContains(
+            watch.log
+                .frames()
+                .last()
+                .text,
+            "no one read it for 1 min",
+        )
+    }
+
+    @Test
+    fun anIdleWatchStopsOnItsNextFrame() =
+        runBlocking {
+            var now = System.currentTimeMillis()
+            val watches = RelayWatches(idleStopMillis = 60_000, now = { now })
+            val watch = watches.start(open, client, false)!!
+            now += 61_000
+            client.subscribe("late", mapOf(open to listOf(Filter(kinds = listOf(1)))))
+            withTimeout(10_000) { while (!watch.isStopped) delay(10) }
+            assertTrue(watches.active.value.isEmpty())
+            assertFalse(watch.log.frames().any { it.text.contains("\"late\"") }, "the frame that found it idle isn't kept")
+        }
+
+    @Test
+    fun theRuntimesWatchesEndWithTheConversationAndTheAccount() {
+        val root = Files.createTempDirectory("assistant-watch").toFile()
+        val runtimeScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        try {
+            val runtime = AssistantRuntime(File(root, "assistant"), File(root, "online").toOkioPath(), scope = runtimeScope)
+            val watches = runtime.relaySessions.watches
+
+            runtime.useAccount("alice")
+            watches.start(open, client, false)
+            // The same account binding again (another screen, the dock) keeps it.
+            runtime.useAccount("alice")
+            assertEquals(listOf(open), watches.active.value)
+
+            runtime.chat.startOver()
+            assertTrue(watches.active.value.isEmpty())
+
+            watches.start(open, client, false)
+            runtime.useAccount("bob")
+            assertTrue(watches.active.value.isEmpty())
+        } finally {
+            runtimeScope.cancel()
+            root.deleteRecursively()
+        }
+    }
 }

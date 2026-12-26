@@ -12799,4 +12799,5 @@
     <string name="new_tor_circuits_not_ready">Tor is still connecting. Try again soon.</string>
     <string name="new_tor_circuits_cooldown">Try again in a few seconds.</string>
     <string name="new_tor_circuits_failed">Couldn't get new circuits.</string>
+    <string name="assistant_watching_relays">Assistant is watching %1$s</string>
 </resources>

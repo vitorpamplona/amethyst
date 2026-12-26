@@ -4259,4 +4259,5 @@
     <string name="new_tor_circuits_not_ready">Tor bado inaunganisha. Jaribu tena hivi karibuni.</string>
     <string name="new_tor_circuits_cooldown">Jaribu tena baada ya sekunde chache.</string>
     <string name="new_tor_circuits_failed">Imeshindwa kupata mizunguko mipya.</string>
+    <string name="assistant_watching_relays">Msaidizi anafuatilia %1$s</string>
 </resources>

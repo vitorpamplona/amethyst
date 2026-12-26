@@ -12662,4 +12662,5 @@
     <string name="new_tor_circuits_not_ready">Tor ansluter fortfarande. Försök igen snart.</string>
     <string name="new_tor_circuits_cooldown">Försök igen om några sekunder.</string>
     <string name="new_tor_circuits_failed">Det gick inte att få nya kretsar.</string>
+    <string name="assistant_watching_relays">Assistenten bevakar %1$s</string>
 </resources>

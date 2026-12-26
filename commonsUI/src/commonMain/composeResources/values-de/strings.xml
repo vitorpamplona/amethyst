@@ -12701,4 +12701,5 @@
     <string name="new_tor_circuits_not_ready">Tor verbindet sich noch. Versuche es gleich erneut.</string>
     <string name="new_tor_circuits_cooldown">Versuche es in ein paar Sekunden erneut.</string>
     <string name="new_tor_circuits_failed">Keine neuen Verbindungsketten erhalten.</string>
+    <string name="assistant_watching_relays">Assistent beobachtet %1$s</string>
 </resources>

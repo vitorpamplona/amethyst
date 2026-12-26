@@ -37,6 +37,7 @@ import com.vitorpamplona.amethyst.commons.ui.layouts.rememberScreenLayoutSpec
 import com.vitorpamplona.amethyst.commons.ui.navigation.dock.DockPanelSpec
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.NavDestinations
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.Nav
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.assistant.AssistantWatchIndicator
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.assistant.assistantDestinations
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.assistant.assistantDockPanel
 import com.vitorpamplona.amethyst.commons.ui.tor.TorConnectionFailureDialog
@@ -118,6 +119,8 @@ object AndroidAppRoot : AppRoot {
             // (an embed WebView's theme is fixed at construction, so it can't follow a live switch).
             EmbeddedTabThemeWatcher()
         }
+        // A relay watch the assistant left running while the user is elsewhere in the app.
+        AssistantWatchIndicator(Amethyst.instance.assistant)
     }
 
     override fun suspendEdgeSwipe(): Boolean = EmbeddedSelectionDrag.dragging

@@ -4354,4 +4354,5 @@
     <string name="new_tor_circuits_not_ready">Tor hâlâ bağlanıyor. Birazdan tekrar deneyin.</string>
     <string name="new_tor_circuits_cooldown">Birkaç saniye sonra tekrar deneyin.</string>
     <string name="new_tor_circuits_failed">Yeni devreler alınamadı.</string>
+    <string name="assistant_watching_relays">Asistan izliyor: %1$s</string>
 </resources>

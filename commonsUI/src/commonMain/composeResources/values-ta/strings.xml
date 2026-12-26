@@ -4354,4 +4354,5 @@
     <string name="new_tor_circuits_not_ready">Tor இன்னும் இணைகிறது. விரைவில் மீண்டும் முயலவும்.</string>
     <string name="new_tor_circuits_cooldown">சில விநாடிகளுக்குப் பிறகு மீண்டும் முயலவும்.</string>
     <string name="new_tor_circuits_failed">புதிய சுற்றுகளைப் பெற முடியவில்லை.</string>
+    <string name="assistant_watching_relays">உதவியாளர் %1$s ஐக் கண்காணிக்கிறது</string>
 </resources>

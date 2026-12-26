@@ -11541,4 +11541,5 @@
     <string name="new_tor_circuits_not_ready">Tor अभी कनेक्ट हो रहा है। जल्द दोबारा कोशिश करें।</string>
     <string name="new_tor_circuits_cooldown">कुछ सेकंड बाद दोबारा कोशिश करें।</string>
     <string name="new_tor_circuits_failed">नए सर्किट नहीं मिल सके।</string>
+    <string name="assistant_watching_relays">सहायक %1$s पर नज़र रख रहा है</string>
 </resources>

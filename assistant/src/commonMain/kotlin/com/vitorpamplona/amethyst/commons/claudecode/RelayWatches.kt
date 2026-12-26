@@ -39,7 +39,10 @@ import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.JsonPrimitive
+import kotlin.concurrent.Volatile
 
 /**
  * Records what the app's own relay pool says to one relay and hears back, for the assistant to
@@ -56,6 +59,11 @@ class RelayWatch(
     private val client: INostrClient,
     val fullEvents: Boolean,
     maxFrames: Int = MAX_FRAMES,
+    /** How long it records with nobody reading it: past that, the next frame or [RelayWatches.sweep] stops it. */
+    private val idleStopMillis: Long = IDLE_STOP_MILLIS,
+    private val now: () -> Long = TimeUtils::nowMillis,
+    /** Called once it found itself idle while recording, for its owner to stop it. */
+    private val onIdle: (RelayWatch) -> Unit = {},
 ) {
     /**
      * The longest frame kept, cut when recorded: a home feed's REQ can carry hundreds of KB of
@@ -71,7 +79,28 @@ class RelayWatch(
     /** Orders [start] and [stop], so a stop that lands while starting can't leave the listener on the pool. */
     private val lifecycle = KmpLock()
 
-    val startedAtMillis: Long = TimeUtils.nowMillis()
+    val startedAtMillis: Long = now()
+
+    /** When the assistant last started, read or looked at it: a watch outlives the screen, not the assistant's interest. */
+    @Volatile
+    var lastTouchedMillis: Long = startedAtMillis
+        private set
+
+    fun touch() {
+        lastTouchedMillis = now()
+    }
+
+    fun isIdle(nowMillis: Long = now()): Boolean = nowMillis - lastTouchedMillis >= idleStopMillis
+
+    /** False when the frame must not be kept: stopped, or idle, which stops it. */
+    private fun recording(): Boolean {
+        if (stopped.value) return false
+        if (isIdle()) {
+            onIdle(this)
+            return false
+        }
+        return true
+    }
 
     // Frames arrive on relay threads; [tallyLock] guards both maps.
     private val tallyLock = KmpLock()
@@ -98,7 +127,7 @@ class RelayWatch(
                 cmd: Command,
                 success: Boolean,
             ) {
-                if (relay.url != this@RelayWatch.relay || stopped.value) return
+                if (relay.url != this@RelayWatch.relay || !recording()) return
                 count(sentByVerb, cmd.label())
                 val text = if (cmd is EventCmd && !fullEvents) eventSummary(cmd.label(), null, cmd.event, cmdStr.length) else clip(cmdStr, frameChars)
                 log.append(SessionFrame.Direction.SENT, if (success) text else "$text (not sent: the socket wasn't open)")
@@ -109,7 +138,7 @@ class RelayWatch(
                 msgStr: String,
                 msg: Message,
             ) {
-                if (relay.url != this@RelayWatch.relay || stopped.value) return
+                if (relay.url != this@RelayWatch.relay || !recording()) return
                 count(receivedByVerb, msg.label())
                 val text = if (msg is EventMessage && !fullEvents) eventSummary(msg.label(), msg.subId, msg.event, msgStr.length) else clip(msgStr, frameChars)
                 log.append(SessionFrame.Direction.RECEIVED, text)
@@ -143,16 +172,16 @@ class RelayWatch(
             client.addConnectionListener(listener)
         }
 
-    fun stop() =
+    fun stop(reason: String? = null) =
         lifecycle.withLock {
             if (stopped.value) return@withLock
             stopped.value = true
             client.removeConnectionListener(listener)
-            system("Stopped watching")
+            system("Stopped watching" + (reason?.let { ": $it" } ?: ""))
         }
 
     /** How long it has watched: `12 s`, `5 min`. */
-    fun duration(nowMillis: Long = TimeUtils.nowMillis()): String {
+    fun duration(nowMillis: Long = now()): String {
         val seconds = ((nowMillis - startedAtMillis) / 1000).coerceAtLeast(0)
         return if (seconds < 60) "$seconds s" else ageOf(startedAtMillis / 1000, nowMillis / 1000)
     }
@@ -185,6 +214,9 @@ class RelayWatch(
     companion object {
         const val MAX_FRAMES = 2_000
 
+        /** A watch nobody read for this long stops: 15 minutes. */
+        const val IDLE_STOP_MILLIS = 15 * 60 * 1000L
+
         /** How long a kept frame can be: what a read shows of one. */
         const val FRAME_CHARS = 4_000
 
@@ -213,12 +245,22 @@ class RelayWatch(
     }
 }
 
-/** The assistant's [RelayWatch]es, one per relay, at most [max] at a time. */
+/**
+ * The assistant's [RelayWatch]es, one per relay, at most [max] at a time. A watch nobody read for
+ * [idleStopMillis] stops by itself, and [active] tells a screen which relays are watched now.
+ */
 class RelayWatches(
     private val max: Int = MAX_WATCHES,
+    private val idleStopMillis: Long = RelayWatch.IDLE_STOP_MILLIS,
+    private val now: () -> Long = TimeUtils::nowMillis,
 ) {
     private val lock = KmpLock()
     private val watches = LinkedHashMap<NormalizedRelayUrl, RelayWatch>()
+
+    private val _active = MutableStateFlow<List<NormalizedRelayUrl>>(emptyList())
+
+    /** The relays watched now, in the order they started. */
+    val active: StateFlow<List<NormalizedRelayUrl>> = _active.asStateFlow()
 
     fun all(): List<RelayWatch> = lock.withLock { watches.values.toList() }
 
@@ -232,18 +274,52 @@ class RelayWatches(
     ): RelayWatch? {
         val watch =
             lock.withLock {
-                watches[relay]?.let { return it }
+                watches[relay]?.let {
+                    it.touch()
+                    return it
+                }
                 if (watches.size >= max) return null
-                RelayWatch(relay, client, fullEvents).also { watches[relay] = it }
+                RelayWatch(relay, client, fullEvents, idleStopMillis = idleStopMillis, now = now, onIdle = ::stopIdle).also {
+                    watches[relay] = it
+                    publish()
+                }
             }
         watch.start()
         return watch
     }
 
-    fun stop(relay: NormalizedRelayUrl): RelayWatch? = lock.withLock { watches.remove(relay) }?.also { it.stop() }
+    fun stop(relay: NormalizedRelayUrl): RelayWatch? = remove(relay)?.also { it.stop() }
 
     fun stopAll() {
-        lock.withLock { watches.values.toList().also { watches.clear() } }.forEach { it.stop() }
+        lock
+            .withLock {
+                watches.values.toList().also {
+                    watches.clear()
+                    publish()
+                }
+            }.forEach { it.stop() }
+    }
+
+    /** Stops every watch nobody read for [idleStopMillis]; returns them. */
+    fun sweep(): List<RelayWatch> {
+        val nowMillis = now()
+        return all().filter { it.isIdle(nowMillis) }.onEach(::stopIdle)
+    }
+
+    private fun stopIdle(watch: RelayWatch) {
+        // Only the watch still registered: a newer one for the same relay keeps going.
+        val removed = lock.withLock { if (watches[watch.relay] === watch) remove(watch.relay) else null }
+        removed?.stop("no one read it for ${idleStopMillis / 60_000} min")
+    }
+
+    private fun remove(relay: NormalizedRelayUrl): RelayWatch? =
+        lock.withLock {
+            watches.remove(relay)?.also { publish() }
+        }
+
+    // Under [lock].
+    private fun publish() {
+        _active.value = watches.keys.toList()
     }
 
     companion object {

@@ -28,11 +28,16 @@ import com.vitorpamplona.amethyst.commons.claudecode.AssistantTools
 import com.vitorpamplona.amethyst.commons.claudecode.BoundToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.OnlineAgentBackend
 import com.vitorpamplona.amethyst.commons.claudecode.OnlineSessionStore
+import com.vitorpamplona.amethyst.commons.claudecode.RelaySessions
 import com.vitorpamplona.amethyst.commons.claudecode.ScreenToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.SettingsToolServer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import okio.Path
 
 /**
@@ -70,6 +75,26 @@ class AssistantRuntime(
         agents.firstOrNull { it.capabilities.hostTools && it.executable() != null }
             ?: online.takeIf { it.isAvailable() }
 
+    /**
+     * The assistant's raw relay sockets and its watches of the app's own traffic. They belong to the
+     * app, not to the screen: a phone shows one screen at a time, and the user has to leave the
+     * assistant to reproduce what it watches. They end with the conversation ([AssistantChat.startOver]),
+     * on a change of account ([bind]), when the user stops them, or idle ([com.vitorpamplona.amethyst.commons.claudecode.RelayWatches.sweep]).
+     */
+    val relaySessions = RelaySessions()
+
+    private var boundAccount: String? = null
+
+    private val _showing = MutableStateFlow(0)
+
+    /** How many assistant surfaces (the screen, the dock panel) are on screen now. */
+    val showing: StateFlow<Int> = _showing.asStateFlow()
+
+    /** Counts an assistant surface on screen until [hidden]: what's watched shows elsewhere only while none is. */
+    fun shown() = _showing.update { it + 1 }
+
+    fun hidden() = _showing.update { (it - 1).coerceAtLeast(0) }
+
     /** The message being written, kept while the composer is off screen. */
     val draft = AssistantDraft()
 
@@ -82,6 +107,7 @@ class AssistantRuntime(
             instructions = instructions(hasScreenTools),
             scope = scope,
             notesOf = { tool, result -> (accountTools.target as? AccountToolServer)?.notesIn(tool, result).orEmpty() },
+            onStartOver = relaySessions::closeAll,
         )
 
     /** Points the tools at the account and navigation of the screen showing the assistant now. */
@@ -91,12 +117,21 @@ class AssistantRuntime(
         access: OnlineAgentBackend.Access,
         extra: List<HostToolServer>,
         screen: ScreenToolServer? = null,
+        /** The account the tools act for (its public key): the relay sessions and watches of another one end. */
+        accountKey: String? = null,
     ) {
+        if (accountKey != null) useAccount(accountKey)
         settingsTools.target = settings
         accountTools.target = account
         screenTools.target = screen
         extra.forEach { server -> extraTools.firstOrNull { it.name == server.name }?.target = server }
         online.access = access
+    }
+
+    /** The tools now act for [accountKey]: what the assistant opened for another account ends. */
+    fun useAccount(accountKey: String) {
+        if (boundAccount != null && boundAccount != accountKey) relaySessions.closeAll()
+        boundAccount = accountKey
     }
 
     private fun preApproved(): List<String> =

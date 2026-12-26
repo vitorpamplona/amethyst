@@ -4259,4 +4259,5 @@
     <string name="new_tor_circuits_not_ready">Tor yhdistää vielä. Yritä pian uudelleen.</string>
     <string name="new_tor_circuits_cooldown">Yritä uudelleen muutaman sekunnin kuluttua.</string>
     <string name="new_tor_circuits_failed">Uusien piirien hankinta epäonnistui.</string>
+    <string name="assistant_watching_relays">Avustaja seuraa: %1$s</string>
 </resources>

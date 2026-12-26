@@ -11541,4 +11541,5 @@
     <string name="new_tor_circuits_not_ready">A Tor még csatlakozik. Próbáld újra hamarosan.</string>
     <string name="new_tor_circuits_cooldown">Próbáld újra néhány másodperc múlva.</string>
     <string name="new_tor_circuits_failed">Nem sikerült új áramköröket kapni.</string>
+    <string name="assistant_watching_relays">Az asszisztens figyeli: %1$s</string>
 </resources>

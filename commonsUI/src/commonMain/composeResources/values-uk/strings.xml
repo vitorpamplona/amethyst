@@ -4654,4 +4654,5 @@
     <string name="new_tor_circuits_not_ready">Tor ще підключається. Спробуйте незабаром.</string>
     <string name="new_tor_circuits_cooldown">Спробуйте знову за кілька секунд.</string>
     <string name="new_tor_circuits_failed">Не вдалося отримати нові ланцюжки.</string>
+    <string name="assistant_watching_relays">Асистент стежить за %1$s</string>
 </resources>

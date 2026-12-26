@@ -416,13 +416,17 @@ class RelayToolServer(
         val relay = relayArg(arguments) ?: return HostToolResult(RELAY_SHAPE, isError = true)
         // A peek: RelayStats.get would make an entry for a relay the app never used.
         val stat = relayStatsOf()?.snapshot()?.get(relay)
-        return HostToolResult(clip(RelayDiagnostics.report(relay, account.client, stat, sessions.watches[relay]), OUTPUT_BUDGET))
+        sessions.watches.sweep()
+        val watch = sessions.watches[relay]?.also { it.touch() }
+        return HostToolResult(clip(RelayDiagnostics.report(relay, account.client, stat, watch), OUTPUT_BUDGET))
     }
 
     private suspend fun watch(arguments: JsonObject): HostToolResult {
         val relay = relayArg(arguments) ?: return HostToolResult(RELAY_SHAPE, isError = true)
         val full = arguments.bool("full_events") == true
+        sessions.watches.sweep()
         sessions.watches[relay]?.let {
+            it.touch()
             val mode = if (it.fullEvents) "with whole events" else "with events cut to id, kind and author"
             val change = if (it.fullEvents != full) " To change that, $WATCH_STOP it and watch it again." else ""
             return HostToolResult("Already watching ${relay.url} $mode, for ${it.duration()}. $WATCH_READ shows what came since.$change")
@@ -438,7 +442,9 @@ class RelayToolServer(
     }
 
     private suspend fun watchRead(arguments: JsonObject): HostToolResult {
+        sessions.watches.sweep()
         val watch = watchOf(arguments) ?: return noWatch(arguments)
+        watch.touch()
         val waitMs = arguments.longIn("wait_ms", DEFAULT_READ_WAIT_MS, 0L..MAX_WAIT_MS)
         if (watch.log.unread().isEmpty() && waitMs > 0) watch.awaitFrame(watch.log.cursor, waitMs)
         val max = arguments.longIn("max_frames", DEFAULT_MAX_FRAMES.toLong(), 1L..MAX_FRAMES_PER_READ.toLong()).toInt()
@@ -465,7 +471,8 @@ class RelayToolServer(
 
     private fun noWatch(arguments: JsonObject): HostToolResult =
         HostToolResult(
-            (arguments.string("relay")?.let { "${it.trim()} isn't watched. " } ?: "Give `relay`. ") + watchesText(),
+            (arguments.string("relay")?.let { "${it.trim()} isn't watched (a watch stops after $IDLE_STOP_MINUTES min with no $WATCH_READ, or when the user stops it). " } ?: "Give `relay`. ") +
+                watchesText(),
             isError = true,
         )
 
@@ -707,6 +714,7 @@ class RelayToolServer(
         const val WATCH = "relay_watch"
         const val WATCH_READ = "relay_watch_read"
         const val WATCH_STOP = "relay_watch_stop"
+        private const val IDLE_STOP_MINUTES = RelayWatch.IDLE_STOP_MILLIS / 60_000
 
         private const val RELAY_SHAPE = "Give `relay`: the relay's address, like wss://relay.example.com."
 
@@ -947,7 +955,9 @@ class RelayToolServer(
                     "Starts recording every frame the app's own pool exchanges with one relay while the user uses the app: each REQ, CLOSE, " +
                         "COUNT, EVENT, AUTH, NEG frame it sends and each EVENT, EOSE, CLOSED, OK, NOTICE, AUTH the relay answers, plus connects, " +
                         "drops and failures. It only listens: the app behaves as it would unwatched. Events are cut to id, kind and author unless " +
-                        "`full_events`. Read with relay_watch_read; stop with relay_watch_stop. At most 6 relays at once. Unlike relay_open, this " +
+                        "`full_events`. Read with relay_watch_read; stop with relay_watch_stop. At most 6 relays at once. It keeps recording " +
+                        "while the user goes to other screens; it stops when they stop it, on a new conversation, and by itself after " +
+                        "$IDLE_STOP_MINUTES min with no relay_watch_read. Unlike relay_open, this " +
                         "is the app's real traffic, not your own socket.",
                     schema(
                         """{"type":"object","properties":{$RELAY_ARG_SCHEMA,"full_events":{"type":"boolean","description":"Keep whole events (content, tags, sig); default false"}},"required":["relay"]}""",
