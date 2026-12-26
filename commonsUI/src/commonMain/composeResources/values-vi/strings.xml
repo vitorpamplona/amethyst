@@ -4206,4 +4206,5 @@
     <string name="web_notifications_description">Hiển thị lượt nhắc đến, trả lời, phản ứng, zap và tin nhắn khi Amethyst đang mở trong một thẻ khác.</string>
     <string name="web_notifications_blocked">Trình duyệt đã chặn thông báo từ Amethyst. Hãy cho phép trong cài đặt của trình duyệt cho trang này.</string>
     <string name="assistant_watching_relays">Trợ lý đang theo dõi %1$s</string>
+    <string name="key_storage_create_password_description_browser">Bạn sẽ nhập mật khẩu này mỗi lần mở ứng dụng. Không thể đặt lại mật khẩu này, vì vậy hãy giữ một bản sao khóa của bạn.</string>
 </resources>

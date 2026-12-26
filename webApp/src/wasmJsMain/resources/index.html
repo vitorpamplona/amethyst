@@ -3,11 +3,16 @@
 <head>
     <meta charset="utf-8">
     <title>Amethyst</title>
+    <!-- Only the site's own code runs. Relays, media and file servers can be anywhere, so data may come from any host. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' https: http: wss: ws: data: blob:; img-src 'self' https: http: data: blob:; media-src 'self' https: http: data: blob:; font-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
     <meta name="description" content="Amethyst, a Nostr client">
     <meta name="referrer" content="no-referrer">
     <meta name="theme-color" content="#121212">
     <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="apple-mobile-web-app-title" content="Amethyst">
     <link rel="stylesheet" href="amethyst.css">
 </head>
 <body>

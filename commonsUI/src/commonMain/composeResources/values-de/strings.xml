@@ -4486,6 +4486,7 @@
     <string name="key_storage_unreachable_description">Erlaube den Zugriff, wenn dein System fragt, und versuche es dann erneut.</string>
     <string name="key_storage_create_password_title">Lege ein Passwort für deinen Schlüssel fest</string>
     <string name="key_storage_create_password_description">Kein Systemschlüsselbund gefunden. Du gibst dieses Passwort bei jedem Start ein.</string>
+    <string name="key_storage_create_password_description_browser">Du gibst dieses Passwort bei jedem Start ein. Es lässt sich nicht zurücksetzen, also bewahre eine Kopie deines Schlüssels auf.</string>
     <string name="key_storage_password">Passwort</string>
     <string name="key_storage_confirm_password">Passwort bestätigen</string>
     <string name="key_storage_keep_key">Schlüssel speichern</string>

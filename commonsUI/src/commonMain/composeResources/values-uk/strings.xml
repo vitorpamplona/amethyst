@@ -4690,4 +4690,5 @@
     <string name="web_notifications_description">Показувати згадки, відповіді, реакції, запи й повідомлення, поки Amethyst відкрито на іншій вкладці.</string>
     <string name="web_notifications_blocked">Браузер заблокував сповіщення від Amethyst. Дозвольте їх для цього сайту в налаштуваннях браузера.</string>
     <string name="assistant_watching_relays">Асистент стежить за %1$s</string>
+    <string name="key_storage_create_password_description_browser">Ви вводитимете цей пароль під час кожного запуску. Його не можна скинути, тому збережіть копію свого ключа.</string>
 </resources>

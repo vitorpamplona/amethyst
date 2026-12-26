@@ -5291,6 +5291,7 @@
     <string name="key_storage_unreachable_description">システムから求められたらアクセスを許可し、再試行してください。</string>
     <string name="key_storage_create_password_title">鍵のパスワードを設定</string>
     <string name="key_storage_create_password_description">システムのキーリングが見つかりません。起動のたびにこのパスワードを入力します。</string>
+    <string name="key_storage_create_password_description_browser">起動のたびにこのパスワードを入力します。リセットはできないため、鍵のコピーを保管してください。</string>
     <string name="key_storage_password">パスワード</string>
     <string name="key_storage_confirm_password">パスワードを確認</string>
     <string name="key_storage_keep_key">鍵を保存</string>

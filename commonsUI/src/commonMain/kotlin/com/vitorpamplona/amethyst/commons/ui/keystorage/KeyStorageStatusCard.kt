@@ -82,7 +82,7 @@ fun KeyStorageStatusCard(modifier: Modifier = Modifier) {
                 }
                 Spacer(Modifier.width(12.dp))
                 Text(
-                    text = keyStorageDescription(status),
+                    text = keyStorageDescription(status, controller.isBrowser),
                     // One line beside its button on a 360 dp phone.
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,

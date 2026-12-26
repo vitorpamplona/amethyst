@@ -4388,4 +4388,5 @@
     <string name="web_notifications_description">Amethyst başka bir sekmede açıkken bahsetmeleri, yanıtları, tepkileri, zap'leri ve mesajları göster.</string>
     <string name="web_notifications_blocked">Tarayıcı, Amethyst bildirimlerini engelledi. Tarayıcı ayarlarında bu site için izin verin.</string>
     <string name="assistant_watching_relays">Asistan izliyor: %1$s</string>
+    <string name="key_storage_create_password_description_browser">Bu parolayı her açılışta gireceksiniz. Sıfırlanamaz, bu yüzden anahtarınızın bir kopyasını saklayın.</string>
 </resources>

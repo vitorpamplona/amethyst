@@ -4487,6 +4487,7 @@
     <string name="key_storage_unreachable_description">Permita o acesso se o sistema pedir e tente novamente.</string>
     <string name="key_storage_create_password_title">Defina uma senha para sua chave</string>
     <string name="key_storage_create_password_description">Nenhum chaveiro do sistema encontrado. Você vai digitar esta senha a cada abertura.</string>
+    <string name="key_storage_create_password_description_browser">Você vai digitar esta senha a cada abertura. Ela não pode ser redefinida, então guarde uma cópia da sua chave.</string>
     <string name="key_storage_password">Senha</string>
     <string name="key_storage_confirm_password">Confirmar senha</string>
     <string name="key_storage_keep_key">Salvar chave</string>

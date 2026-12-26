@@ -4294,4 +4294,5 @@
     <string name="web_notifications_description">Onyesha kutajwa, majibu, miitikio, zap na ujumbe wakati Amethyst imefunguliwa kwenye kichupo kingine.</string>
     <string name="web_notifications_blocked">Kivinjari kimezuia arifa kutoka Amethyst. Ziruhusu katika mipangilio yake kwa tovuti hii.</string>
     <string name="assistant_watching_relays">Msaidizi anafuatilia %1$s</string>
+    <string name="key_storage_create_password_description_browser">Utaingiza nenosiri hili kila unapofungua programu. Haliwezi kuwekwa upya, kwa hivyo weka nakala ya ufunguo wako.</string>
 </resources>

@@ -4388,4 +4388,5 @@
     <string name="web_notifications_description">வேறு தாவலில் Amethyst திறந்திருக்கும்போது குறிப்பிடல்கள், பதில்கள், எதிர்வினைகள், ஜாப்கள் மற்றும் செய்திகளைக் காட்டு.</string>
     <string name="web_notifications_blocked">உலாவி Amethyst அறிவிப்புகளைத் தடுத்துள்ளது. அதன் அமைப்புகளில் இந்தத் தளத்திற்கு அனுமதிக்கவும்.</string>
     <string name="assistant_watching_relays">உதவியாளர் %1$s ஐக் கண்காணிக்கிறது</string>
+    <string name="key_storage_create_password_description_browser">ஒவ்வொரு முறை திறக்கும்போதும் இந்தக் கடவுச்சொல்லை உள்ளிட வேண்டும். இதை மீட்டமைக்க முடியாது, எனவே உங்கள் விசையின் நகலை வைத்திருங்கள்.</string>
 </resources>

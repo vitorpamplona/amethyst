@@ -4388,4 +4388,5 @@
     <string name="web_notifications_description">Montri menciojn, respondojn, reagojn, zapojn kaj mesaĝojn dum Amethyst estas malfermita en alia langeto.</string>
     <string name="web_notifications_blocked">La retumilo blokis sciigojn de Amethyst. Permesu ilin en ĝiaj agordoj por ĉi tiu retejo.</string>
     <string name="assistant_watching_relays">La asistanto observas %1$s</string>
+    <string name="key_storage_create_password_description_browser">Vi enigos ĉi tiun pasvorton ĉe ĉiu lanĉo. Ĝi ne povas esti restarigita, do konservu kopion de via ŝlosilo.</string>
 </resources>

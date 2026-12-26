@@ -4147,4 +4147,5 @@
     <string name="web_notifications_description">다른 탭에 Amethyst가 열려 있는 동안 멘션, 답글, 반응, zap, 메시지를 표시합니다.</string>
     <string name="web_notifications_blocked">브라우저가 Amethyst의 알림을 차단했습니다. 브라우저 설정에서 이 사이트에 허용하세요.</string>
     <string name="assistant_watching_relays">어시스턴트가 %1$s 관찰 중</string>
+    <string name="key_storage_create_password_description_browser">실행할 때마다 이 비밀번호를 입력해야 합니다. 재설정할 수 없으니 키의 사본을 보관하세요.</string>
 </resources>

@@ -4672,6 +4672,7 @@
     <string name="key_storage_unreachable_description">Pokud se systém zeptá, povolte přístup a zkuste to znovu.</string>
     <string name="key_storage_create_password_title">Nastavte heslo pro svůj klíč</string>
     <string name="key_storage_create_password_description">Systémová klíčenka nenalezena. Toto heslo budete zadávat při každém spuštění.</string>
+    <string name="key_storage_create_password_description_browser">Toto heslo budete zadávat při každém spuštění. Nelze ho obnovit, proto si uschovejte kopii svého klíče.</string>
     <string name="key_storage_password">Heslo</string>
     <string name="key_storage_confirm_password">Potvrďte heslo</string>
     <string name="key_storage_keep_key">Uložit klíč</string>

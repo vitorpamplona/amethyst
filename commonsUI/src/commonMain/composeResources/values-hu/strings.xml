@@ -4515,6 +4515,7 @@
     <string name="key_storage_unreachable_description">Ha a rendszer engedélyt kér, engedélyezze, majd próbálja újra.</string>
     <string name="key_storage_create_password_title">Állítson be jelszót a kulcsához</string>
     <string name="key_storage_create_password_description">Nem található rendszerkulcstartó. Ezt a jelszót minden indításkor be kell írnia.</string>
+    <string name="key_storage_create_password_description_browser">Ezt a jelszót minden indításkor be kell írnia. Nem állítható vissza, ezért őrizz meg egy másolatot a kulcsodról.</string>
     <string name="key_storage_password">Jelszó</string>
     <string name="key_storage_confirm_password">Jelszó megerősítése</string>
     <string name="key_storage_keep_key">Kulcs mentése</string>

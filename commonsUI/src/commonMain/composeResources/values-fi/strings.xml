@@ -4294,4 +4294,5 @@
     <string name="web_notifications_description">Näytä maininnat, vastaukset, reaktiot, zapit ja viestit, kun Amethyst on avoinna toisessa välilehdessä.</string>
     <string name="web_notifications_blocked">Selain esti Amethystin ilmoitukset. Salli ne tälle sivustolle selaimen asetuksissa.</string>
     <string name="assistant_watching_relays">Avustaja seuraa: %1$s</string>
+    <string name="key_storage_create_password_description_browser">Annat tämän salasanan jokaisella käynnistyksellä. Sitä ei voi palauttaa, joten säilytä kopio avaimestasi.</string>
 </resources>

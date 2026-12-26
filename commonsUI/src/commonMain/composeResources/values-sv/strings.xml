@@ -4486,6 +4486,7 @@
     <string name="key_storage_unreachable_description">Tillåt åtkomst om systemet frågar och försök sedan igen.</string>
     <string name="key_storage_create_password_title">Ange ett lösenord för din nyckel</string>
     <string name="key_storage_create_password_description">Ingen systemnyckelring hittades. Du anger det här lösenordet vid varje start.</string>
+    <string name="key_storage_create_password_description_browser">Du anger det här lösenordet vid varje start. Det går inte att återställa, så spara en kopia av din nyckel.</string>
     <string name="key_storage_password">Lösenord</string>
     <string name="key_storage_confirm_password">Bekräfta lösenord</string>
     <string name="key_storage_keep_key">Spara nyckel</string>

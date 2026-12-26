@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.ui.playback.wavefront
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -33,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.audio.WaveformData
 import com.vitorpamplona.amethyst.commons.ui.components.AudioWaveformReadOnly
@@ -82,6 +84,7 @@ fun DrawWaveform(
     AudioWaveformReadOnly(
         modifier = modifier.padding(start = 10.dp, end = 10.dp),
         amplitudes = waveform.wave,
+        waveformBrush = SolidColor(MaterialTheme.colorScheme.onBackground),
         progress = waveformProgress.floatValue,
         progressBrush =
             Brush.infiniteLinearGradient(

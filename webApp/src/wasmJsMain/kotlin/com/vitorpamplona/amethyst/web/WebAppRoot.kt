@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.account.AccountSessionManager
+import com.vitorpamplona.amethyst.commons.keystorage.KeyStorageController
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationClickPlan
@@ -31,6 +32,7 @@ import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationC
 import com.vitorpamplona.amethyst.commons.privacylock.PrivacyLockSettings
 import com.vitorpamplona.amethyst.commons.ui.app.AppRoot
 import com.vitorpamplona.amethyst.commons.ui.app.RedialRelaysOnReturn
+import com.vitorpamplona.amethyst.commons.ui.keystorage.KeyNotKeptDialog
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.NavDestinations
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.UnavailableScreen
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.Nav
@@ -46,6 +48,8 @@ class WebAppRoot(
     private val host by lazy { WebAccountViewModelHost(modules) }
 
     override val privacyLockSettings: PrivacyLockSettings get() = modules.privacyLockSettings
+
+    override val keyStorage: KeyStorageController get() = modules.keyStorageController
 
     override fun createAccountViewModel(account: Account): AccountViewModel =
         AccountViewModel(
@@ -63,6 +67,7 @@ class WebAppRoot(
     override fun AppEffects() {
         modules.relayConnector.relayServices.collectAsStateWithLifecycle()
         RedialRelaysOnReturn(modules.relayConnector.foreground)
+        KeyNotKeptDialog(modules.sessionStore.keyVaultFailure, description = null, onDismiss = modules.sessionStore::clearKeyVaultFailure)
     }
 
     /** The browser's back and forward buttons and its address bar follow the screens, and a clicked notification opens what it was about. */

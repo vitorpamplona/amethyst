@@ -5669,6 +5669,7 @@
     <string name="key_storage_unreachable_description">Разрешите доступ, если система спросит, и попробуйте снова.</string>
     <string name="key_storage_create_password_title">Задайте пароль для ключа</string>
     <string name="key_storage_create_password_description">Системное хранилище ключей не найдено. Этот пароль нужно будет вводить при каждом запуске.</string>
+    <string name="key_storage_create_password_description_browser">Этот пароль нужно будет вводить при каждом запуске. Его нельзя сбросить, поэтому сохраните копию своего ключа.</string>
     <string name="key_storage_password">Пароль</string>
     <string name="key_storage_confirm_password">Подтвердите пароль</string>
     <string name="key_storage_keep_key">Сохранить ключ</string>

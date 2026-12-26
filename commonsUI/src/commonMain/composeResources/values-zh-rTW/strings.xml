@@ -4166,4 +4166,5 @@
     <string name="web_notifications_description">當 Amethyst 在其他分頁中開啟時，顯示提及、回覆、回應、打閃和訊息。</string>
     <string name="web_notifications_blocked">瀏覽器封鎖了 Amethyst 的通知。請在瀏覽器設定中允許此網站傳送通知。</string>
     <string name="assistant_watching_relays">助理正在監看 %1$s</string>
+    <string name="key_storage_create_password_description_browser">每次啟動時您都需要輸入此密碼。密碼無法重設，請保留一份金鑰副本。</string>
 </resources>

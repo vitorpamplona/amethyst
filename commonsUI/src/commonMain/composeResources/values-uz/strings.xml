@@ -4301,4 +4301,5 @@
     <string name="web_notifications_description">Amethyst boshqa varaqda ochiq turganda eslatmalar, javoblar, reaksiyalar, zaplar va xabarlarni koʻrsatish.</string>
     <string name="web_notifications_blocked">Brauzer Amethyst bildirishnomalarini blokladi. Brauzer sozlamalarida shu sayt uchun ruxsat bering.</string>
     <string name="assistant_watching_relays">Yordamchi %1$s ni kuzatmoqda</string>
+    <string name="key_storage_create_password_description_browser">Bu parolni har safar ishga tushirganda kiritasiz. Uni tiklab bo'lmaydi, shuning uchun kalitingiz nusxasini saqlang.</string>
 </resources>

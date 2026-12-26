@@ -4906,4 +4906,5 @@
     <string name="web_notifications_description">عرض الإشارات والردود والتفاعلات والزابات والرسائل عندما يكون Amethyst مفتوحًا في علامة تبويب أخرى.</string>
     <string name="web_notifications_blocked">حظر المتصفح إشعارات Amethyst. اسمح بها في إعدادات المتصفح لهذا الموقع.</string>
     <string name="assistant_watching_relays">المساعد يراقب %1$s</string>
+    <string name="key_storage_create_password_description_browser">ستُدخل كلمة المرور هذه عند كل تشغيل. لا يمكن إعادة تعيينها، لذا احتفظ بنسخة من مفتاحك.</string>
 </resources>

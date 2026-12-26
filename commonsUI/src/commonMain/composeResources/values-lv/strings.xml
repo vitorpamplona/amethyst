@@ -4456,4 +4456,5 @@
     <string name="web_notifications_description">Rādīt pieminējumus, atbildes, reakcijas, zapus un ziņas, kamēr Amethyst ir atvērts citā cilnē.</string>
     <string name="web_notifications_blocked">Pārlūks bloķēja Amethyst paziņojumus. Atļaujiet tos šai vietnei tā iestatījumos.</string>
     <string name="assistant_watching_relays">Asistents vēro %1$s</string>
+    <string name="key_storage_create_password_description_browser">Šī parole būs jāievada katrā palaišanas reizē. To nevar atiestatīt, tāpēc saglabājiet savas atslēgas kopiju.</string>
 </resources>

@@ -5786,6 +5786,7 @@
     <string name="key_storage_unreachable_description">Allow access if your system asks, then try again.</string>
     <string name="key_storage_create_password_title">Set a password for your key</string>
     <string name="key_storage_create_password_description">No system keyring found. You'll enter this password at each launch.</string>
+    <string name="key_storage_create_password_description_browser">You'll enter this password at each launch. It can't be reset, so keep a copy of your key.</string>
     <string name="key_storage_password">Password</string>
     <string name="key_storage_confirm_password">Confirm password</string>
     <string name="key_storage_keep_key">Save key</string>

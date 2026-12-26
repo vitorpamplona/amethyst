@@ -207,7 +207,7 @@ private fun showNotification(
             }
             const workers = globalThis.navigator.serviceWorker
             const shown = workers
-                ? workers.register('notifications-worker.js').then(() => workers.ready).then(worker => worker.showNotification(title, options)).catch(showFromPage)
+                ? workers.register('service-worker.js').then(() => workers.ready).then(worker => worker.showNotification(title, options)).catch(showFromPage)
                 : Promise.resolve().then(showFromPage)
             shown.then(() => onDone(null), error => onDone(String(error)))
         }""",

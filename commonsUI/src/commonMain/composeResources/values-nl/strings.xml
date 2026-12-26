@@ -4515,6 +4515,7 @@
     <string name="key_storage_unreachable_description">Sta toegang toe als je systeem erom vraagt en probeer het daarna opnieuw.</string>
     <string name="key_storage_create_password_title">Stel een wachtwoord in voor je sleutel</string>
     <string name="key_storage_create_password_description">Geen systeemkeyring gevonden. Je voert dit wachtwoord bij elke start in.</string>
+    <string name="key_storage_create_password_description_browser">Je voert dit wachtwoord bij elke start in. Het kan niet worden hersteld, dus bewaar een kopie van je sleutel.</string>
     <string name="key_storage_password">Wachtwoord</string>
     <string name="key_storage_confirm_password">Wachtwoord bevestigen</string>
     <string name="key_storage_keep_key">Sleutel opslaan</string>

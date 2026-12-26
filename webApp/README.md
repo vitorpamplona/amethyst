@@ -14,7 +14,7 @@ be served over HTTPS or from `localhost`, since the encryption key needs Web Cry
 | `WebAppServices`, `WebAppPlatform`, `WebAppRoot`, `WebAccountViewModelHost`, `WebNotePlatform` | The ports the shared UI asks for |
 | `WebExtensionSigner.kt` | Login with a NIP-07 extension (`window.nostr`, signer in quartz) |
 | `WebHistory.kt` | The address bar and the back button, over `RouteUrlCodec` and `BrowserHistoryMirror` in `commons` |
-| `WebNotifications.kt`, `notifications-worker.js` | The browser's notifications while the tab is open, and the service worker that shows them |
+| `WebNotifications.kt`, `service-worker.js` | The browser's notifications while the tab is open, and the service worker that shows them |
 | `playback/` | Video and audio, as media elements drawn into the canvas |
 | `src/wasmJsMain/resources/` | `index.html`, the start page's style and the icon |
 
@@ -47,19 +47,20 @@ browser's console.
   when the key is absent.
 - **Secrets** are encrypted with a data key that a non-exportable Web Crypto key wraps
   (`WebSecretKey`). That protects a copied database, not from script running in the page, so the page
-  must never load third-party script. A login with a private key does not store it, so the app
-  asks for the key on the next visit; an extension or a remote signer does not.
+  must never load third-party script: `index.html`'s Content-Security-Policy refuses it.
+- **Private keys** are kept as on a desktop without a keyring: each a NIP-49 `ncryptsec` under a
+  password the user chooses and types once per visit (`PasswordKeys` in `commons`, `WebKeyStorage`
+  here). "Don't save", or the login's switch off, keeps none, and the app asks for the key itself.
 - **Resources arrive late.** A font or picture from `Res` is empty until downloaded, so key any
   `remember` on the resource itself.
 - **CORS.** The page can read only servers that allow it. Relays, Blossom and NIP-05 do; most
   websites don't, so their links have no preview.
-- **Fallback fonts** (emoji, CJK, other scripts) are downloaded by Compose from Google Fonts when a
-  text needs them, so Google sees the reader's address. `fontFallbackUrl` in `ComposeViewport`'s
-  configuration points it at another host.
-
+- **Fallback fonts** (emoji, CJK, other scripts) are the site's own files. Compose's default is
+  Google's servers, which would see every reader's address. `:webApp:downloadFallbackFonts` fetches
+  them at build time and checks them against `fallback-fonts.sha256`; when a Compose upgrade changes
+  its list the build stops, and `:webApp:updateFallbackFonts` writes the new one.
 - **Notifications stop with the tab.** There is no Web Push, and group messages raise none yet. An iPhone's browser has them only for a
-  site added to the home screen, which needs a web app manifest this site doesn't have yet, so the
-  switch is hidden there.
+  site added to the home screen; elsewhere on an iPhone the switch is hidden.
 - **Voice messages** are recorded in the browser's own format: AAC where it can, else Opus in MP4,
   WebM or Ogg, which an older iPhone may not play.
 - **QR codes** are read by `QrDecoder` (`commonsUI`, plain Kotlin), since most browsers have no
@@ -68,3 +69,32 @@ browser's console.
   would open on empty boxes.
 
 Not on the web: Tor, audio rooms, calls, scheduled posts and NIP-55.
+
+## Tests
+
+`smoke/` opens the built site in Chromium and uses it, against relays answered from memory: a login
+with an `npub`, the feed, the fonts, a start without a network, and a private key kept under a
+password across visits. It fails on anything the Content-Security-Policy refuses.
+
+```bash
+cd webApp/smoke && npm ci && npx playwright install chromium
+npm run smoke -- ../build/dist/wasmJs/productionExecutable
+```
+
+The `Web` workflow compiles the web app on every pull request that can reach it. On `main` it also
+builds the site, runs this test, checks the download size and keeps the site as an artifact.
+
+## Hosting
+
+`webApp/build/dist/wasmJs/productionExecutable` is the whole site: static files, no server code. It
+can live at any path, and needs:
+
+- **https.** Without it a browser gives the page no key storage, service worker or notifications.
+- **An origin of its own**, not one shared with other pages: any page of the same origin can read
+  what the app stored.
+- **The headers in `_headers`**, which Cloudflare Pages and Netlify read by themselves. The `.wasm`
+  files and `fallback-fonts/` are named after their contents or version, so they can be cached for
+  good; everything else must be checked at each visit, or a visitor gets the old app after an update.
+- **Compression** (gzip or Brotli) of `.wasm` and `.js`: 60 MB becomes 14 MB.
+
+Keep the address once people use it: their logins and keys belong to that origin and don't move.

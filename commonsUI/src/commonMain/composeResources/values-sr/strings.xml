@@ -4436,4 +4436,5 @@
     <string name="web_notifications_description">Приказуј помињања, одговоре, реакције, запове и поруке док је Amethyst отворен у другој картици.</string>
     <string name="web_notifications_blocked">Прегледач је блокирао обавештења од Amethyst-а. Дозволите их у његовим подешавањима за овај сајт.</string>
     <string name="assistant_watching_relays">Asistent prati %1$s</string>
+    <string name="key_storage_create_password_description_browser">Уносићете ову лозинку при сваком покретању. Не може се ресетовати, зато сачувајте копију свог кључа.</string>
 </resources>

@@ -160,6 +160,8 @@ class AndroidPlaybackPlatform(
                     player = player,
                     keepContentOnReset = true,
                     surfaceType = SURFACE_TYPE_TEXTURE_VIEW, // texture view is better inside lazy layouts.
+                    // Audio renders no first frame, so media3's black shutter would never leave.
+                    shutter = {},
                 )
             }
 

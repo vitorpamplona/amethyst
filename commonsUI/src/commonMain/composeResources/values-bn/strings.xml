@@ -4312,4 +4312,5 @@
     <string name="web_notifications_description">Amethyst অন্য ট্যাবে খোলা থাকলে উল্লেখ, উত্তর, প্রতিক্রিয়া, জ্যাপ ও বার্তা দেখান।</string>
     <string name="web_notifications_blocked">ব্রাউজার Amethyst-এর বিজ্ঞপ্তি ব্লক করেছে। ব্রাউজারের সেটিংসে এই সাইটের জন্য অনুমতি দিন।</string>
     <string name="assistant_watching_relays">সহকারী %1$s পর্যবেক্ষণ করছে</string>
+    <string name="key_storage_create_password_description_browser">প্রতিবার চালু করার সময় আপনাকে এই পাসওয়ার্ড দিতে হবে। এটি রিসেট করা যায় না, তাই আপনার কী-এর একটি কপি রাখুন।</string>
 </resources>

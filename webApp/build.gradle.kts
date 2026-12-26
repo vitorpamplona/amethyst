@@ -20,6 +20,9 @@ kotlin {
         browser {
             commonWebpackConfig {
                 outputFileName = "amethyst.js"
+                // Webpack's default runs a development build through eval, which index.html's
+                // Content-Security-Policy refuses.
+                devtool = "source-map"
             }
         }
         binaries.executable()
@@ -83,3 +86,6 @@ val generateWebBuildInfo =
         }
     }
 kotlin.sourceSets.getByName("wasmJsMain").kotlin.srcDir(generateWebBuildInfo)
+
+apply(from = rootProject.file("gradle/web-fallback-fonts.gradle.kts"))
+kotlin.sourceSets.getByName("wasmJsMain").resources.srcDir(tasks.named("downloadFallbackFonts"))

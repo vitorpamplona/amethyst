@@ -4237,4 +4237,5 @@
     <string name="web_notifications_description">แสดงการกล่าวถึง การตอบกลับ ปฏิกิริยา Zap และข้อความขณะที่ Amethyst เปิดอยู่ในแท็บอื่น</string>
     <string name="web_notifications_blocked">เบราว์เซอร์บล็อกการแจ้งเตือนจาก Amethyst โปรดอนุญาตในการตั้งค่าของเบราว์เซอร์สำหรับไซต์นี้</string>
     <string name="assistant_watching_relays">ผู้ช่วยกำลังเฝ้าดู %1$s</string>
+    <string name="key_storage_create_password_description_browser">คุณจะต้องป้อนรหัสผ่านนี้ทุกครั้งที่เปิดแอป รหัสผ่านนี้รีเซ็ตไม่ได้ โปรดเก็บสำเนากุญแจของคุณไว้</string>
 </resources>

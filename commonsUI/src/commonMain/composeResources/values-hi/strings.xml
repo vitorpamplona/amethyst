@@ -4513,6 +4513,7 @@
     <string name="key_storage_unreachable_description">यदि आपका यन्त्र पूछें तो अनुमति दें। तत्पश्चात पुनःप्रयास करें।</string>
     <string name="key_storage_create_password_title">आपकी कुंचिका के लिए एक पारणशब्द स्थापित करें</string>
     <string name="key_storage_create_password_description">कोई यन्त्रस्तर कुंचिकावलय प्राप्त नहीं। आप इस पारणशब्द को प्रविष्ट करेंगे प्रत्येक बार आरम्भ करते समय।</string>
+    <string name="key_storage_create_password_description_browser">आप इस पारणशब्द को प्रविष्ट करेंगे प्रत्येक बार आरम्भ करते समय। इसे पुनः स्थापित नहीं किया जा सकता, इसलिए अपनी कुंचिका की एक प्रति रखें।</string>
     <string name="key_storage_password">पारणशब्द</string>
     <string name="key_storage_confirm_password">पारणशब्द की पुष्टि करें</string>
     <string name="key_storage_keep_key">कुंचिका का अभिलेखन करें</string>

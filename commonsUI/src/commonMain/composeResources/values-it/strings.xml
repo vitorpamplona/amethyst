@@ -4270,4 +4270,5 @@
     <string name="web_notifications_description">Mostra menzioni, risposte, reazioni, zap e messaggi mentre Amethyst è aperto in un'altra scheda.</string>
     <string name="web_notifications_blocked">Il browser ha bloccato le notifiche di Amethyst. Consentile nelle sue impostazioni per questo sito.</string>
     <string name="assistant_watching_relays">L'assistente sta osservando %1$s</string>
+    <string name="key_storage_create_password_description_browser">Inserirai questa password a ogni avvio. Non può essere reimpostata, quindi conserva una copia della tua chiave.</string>
 </resources>

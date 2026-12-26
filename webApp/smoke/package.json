@@ -1,0 +1,13 @@
+{
+    "name": "amethyst-web-smoke",
+    "private": true,
+    "type": "module",
+    "description": "Opens the built site in a browser and uses it (webApp/README.md, \"Tests\")",
+    "scripts": {
+        "smoke": "node smoke.mjs"
+    },
+    "dependencies": {
+        "@noble/curves": "1.9.7",
+        "playwright": "1.63.0"
+    }
+}

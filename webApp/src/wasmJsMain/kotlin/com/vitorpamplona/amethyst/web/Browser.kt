@@ -159,3 +159,22 @@ internal fun keepSelectionInsideTextFields(): Unit =
             }
         }""",
     )
+
+/**
+ * `service-worker.js`: opens the site without a network, and shows its notifications. Needs https or
+ * localhost. It keeps what the page loads from then on, so a first visit loads its files once more
+ * through it (the browser still has them).
+ */
+internal fun registerServiceWorker(): Unit =
+    js(
+        """{
+            const workers = globalThis.navigator.serviceWorker
+            if (!workers) return
+            if (!workers.controller) workers.addEventListener('controllerchange', () => {
+                const files = performance.getEntriesByType('resource').map(file => file.name)
+                    .filter(file => file.startsWith(globalThis.location.origin) && !file.endsWith('.wasm'))
+                new Set(['./', ...files]).forEach(file => fetch(file).catch(() => {}))
+            }, { once: true })
+            workers.register('service-worker.js').catch(error => console.warn('No service worker:', error))
+        }""",
+    )

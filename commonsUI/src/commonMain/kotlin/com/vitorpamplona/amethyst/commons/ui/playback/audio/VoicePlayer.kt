@@ -34,7 +34,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -259,7 +258,8 @@ fun PlayPauseButton(controllerState: MediaControllerState) {
             symbol = if (state.showPlay) MaterialSymbols.PlayCircleOutline else MaterialSymbols.PauseCircleOutline,
             contentDescription = if (state.showPlay) stringRes(Res.string.play) else stringRes(Res.string.pause),
             modifier = Size50Modifier,
-            tint = Color.White,
+            // The strip has no backdrop of its own: the button sits on the theme's.
+            tint = MaterialTheme.colorScheme.onBackground,
         )
     }
 }

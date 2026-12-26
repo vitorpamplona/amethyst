@@ -4255,4 +4255,5 @@
     <string name="web_notifications_description">Εμφάνιση αναφορών, απαντήσεων, αντιδράσεων, zaps και μηνυμάτων όσο το Amethyst είναι ανοιχτό σε άλλη καρτέλα.</string>
     <string name="web_notifications_blocked">Το πρόγραμμα περιήγησης απέκλεισε τις ειδοποιήσεις από το Amethyst. Επιτρέψτε τις στις ρυθμίσεις του για αυτόν τον ιστότοπο.</string>
     <string name="assistant_watching_relays">Ο βοηθός παρακολουθεί το %1$s</string>
+    <string name="key_storage_create_password_description_browser">Θα εισάγετε αυτόν τον κωδικό σε κάθε εκκίνηση. Δεν μπορεί να επαναφερθεί, γι' αυτό κρατήστε ένα αντίγραφο του κλειδιού σας.</string>
 </resources>

@@ -22,10 +22,7 @@ package com.vitorpamplona.amethyst.desktop.app
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -57,12 +54,11 @@ import com.vitorpamplona.amethyst.commons.nip34Git.ui.agents.WatchGitAgentPolicy
 import com.vitorpamplona.amethyst.commons.privacylock.PrivacyLockSettings
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.desktop_key_not_kept_description
-import com.vitorpamplona.amethyst.commons.resources.desktop_key_not_kept_title
-import com.vitorpamplona.amethyst.commons.resources.dismiss
 import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPostStatus
 import com.vitorpamplona.amethyst.commons.ui.app.AppRoot
 import com.vitorpamplona.amethyst.commons.ui.app.RedialRelaysOnReturn
 import com.vitorpamplona.amethyst.commons.ui.components.KeyboardNavigationHost
+import com.vitorpamplona.amethyst.commons.ui.keystorage.KeyNotKeptDialog
 import com.vitorpamplona.amethyst.commons.ui.keystorage.LocalKeyStorage
 import com.vitorpamplona.amethyst.commons.ui.navigation.dock.DockPanelSpec
 import com.vitorpamplona.amethyst.commons.ui.navigation.dock.LocalDockController
@@ -137,7 +133,7 @@ class DesktopAppRoot(
         modules.okHttpClients.defaultHttpClient.collectAsState()
         modules.okHttpClients.defaultHttpClientWithoutProxy.collectAsState()
 
-        KeyNotKeptDialog(modules)
+        KeyNotKeptDialog(modules.sessionStore.keyVaultFailure, stringRes(Res.string.desktop_key_not_kept_description), modules.sessionStore::clearKeyVaultFailure)
 
         // Keeps the OS timer registered only while posts wait to go out, so they publish even
         // when the app is closed. A no-op from `gradle run`, where there is no app binary.
@@ -400,24 +396,6 @@ class DesktopAppRoot(
             }
         }
     }
-}
-
-/** Tells the user, once, that the OS keyring refused their private key: they will log in again next time. */
-@Composable
-private fun KeyNotKeptDialog(modules: DesktopAppModules) {
-    val failure by modules.sessionStore.keyVaultFailure.collectAsState()
-    if (failure == null) return
-
-    AlertDialog(
-        onDismissRequest = modules.sessionStore::clearKeyVaultFailure,
-        title = { Text(stringRes(Res.string.desktop_key_not_kept_title)) },
-        text = { Text(stringRes(Res.string.desktop_key_not_kept_description)) },
-        confirmButton = {
-            TextButton(onClick = modules.sessionStore::clearKeyVaultFailure) {
-                Text(stringRes(Res.string.dismiss))
-            }
-        },
-    )
 }
 
 // The id of a pinned web app's page: one per app, so its tab finds its title.

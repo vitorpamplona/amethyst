@@ -4666,6 +4666,7 @@
     <string name="key_storage_unreachable_description">Zezwalaj na dostęp, jeśli system zapyta i spróbuj ponownie.</string>
     <string name="key_storage_create_password_title">Zabezpiecz swój klucz hasłem</string>
     <string name="key_storage_create_password_description">Komputer nie posiada pęku kluczy systemowych, z którego mogłaby korzystać aplikacja Amethyst. Wybierz hasło, aby przechowywać swój klucz prywatny w zaszyfrowanym pliku na tym urządzeniu. Będziesz je wpisywać raz przy każdym uruchomieniu aplikacji Amethyst.</string>
+    <string name="key_storage_create_password_description_browser">Wybierz hasło, aby przechowywać swój klucz prywatny w zaszyfrowanym pliku na tym urządzeniu. Będziesz je wpisywać raz przy każdym uruchomieniu aplikacji Amethyst. Nie można go zresetować, więc zachowaj kopię swojego klucza.</string>
     <string name="key_storage_password">Hasło</string>
     <string name="key_storage_confirm_password">Potwierdź hasło</string>
     <string name="key_storage_keep_key">Zatrzymaj mój klucz</string>

@@ -1,0 +1,164 @@
+name: Web
+
+# The browser app (webApp/README.md). A pull request only compiles it, which catches code the web
+# can't have (a JVM-only call in commonMain, an expect without its wasmJs actual). A push to main also
+# builds the site and uses it in a browser, and keeps it as the run's artifact, ready to be hosted.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'commons/**'
+      - 'commonsUI/**'
+      - 'nestsClient/**'
+      - 'webApp/**'
+      - 'gradle/**'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      - '.github/workflows/web.yml'
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Drop a checkout below, and its -P…Dir here, once that library has a release with its web build
+  # (BUILDING.md, "The web target").
+  WEB: >-
+    -Pamethyst.web=true
+    -PquartzDir=.web-libraries/quartz
+    -PcordnKmpDir=.web-libraries/cordn-kmp
+    -PquicKmpDir=.web-libraries/quic-kmp
+    -PrichtextDir=.web-libraries/compose-richtext
+    -PkikoKmpDir=.web-libraries/kiko-kmp
+    -PdjotKmpDir=.web-libraries/djot-kmp
+    -Pkotlin.compiler.execution.strategy=in-process
+    --no-parallel
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Checkout quartz
+        uses: actions/checkout@v7
+        with:
+          repository: vitorpamplona/quartz
+          ref: 5d3db0d027e8362686d947e19918eb3e85c4ce7c
+          path: .web-libraries/quartz
+
+      - name: Checkout cordn-kmp
+        uses: actions/checkout@v7
+        with:
+          repository: vitorpamplona/cordn-kmp
+          ref: 0b49bb0fe40e96e6670593e06a90e2e490ffbba7
+          path: .web-libraries/cordn-kmp
+
+      - name: Checkout quic-kmp
+        uses: actions/checkout@v7
+        with:
+          repository: vitorpamplona/quic-kmp
+          ref: 5ab563b6e19d4ae1bc4188e3728430c8e34d32d9
+          path: .web-libraries/quic-kmp
+
+      - name: Checkout compose-richtext
+        uses: actions/checkout@v7
+        with:
+          repository: vitorpamplona/compose-richtext
+          ref: f6e12c566c5ea8f9c7b8ddbb736a7d0479a77f7a
+          path: .web-libraries/compose-richtext
+
+      - name: Checkout kiko-kmp
+        uses: actions/checkout@v7
+        with:
+          repository: vitorpamplona/kiko-kmp
+          ref: fce43a23bd8a62cb038399dbd3b4fa1322b58895
+          path: .web-libraries/kiko-kmp
+
+      - name: Checkout djot-kmp
+        uses: actions/checkout@v7
+        with:
+          repository: vitorpamplona/djot-kmp
+          ref: 26969a1d2252707cc5bff3e77a71835bfa5dd456
+          path: .web-libraries/djot-kmp
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v6.3.0
+        with:
+          distribution: 'temurin'
+          java-version: 25
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      # The Kotlin compiler runs inside Gradle's JVM (in-process), so one heap serves both.
+      - name: Compile the web app
+        run: ./gradlew $WEB -Dorg.gradle.jvmargs="-Xmx11g -XX:MaxMetaspaceSize=2g -Dfile.encoding=UTF-8" :webApp:compileKotlinWasmJs
+
+      # Linking needs about 11 GB and the optimiser after it as much again, so never at the same time.
+      - name: Link the web app
+        if: github.event_name != 'pull_request'
+        run: |
+          ./gradlew $WEB -Dorg.gradle.jvmargs="-Xmx11g -XX:MaxMetaspaceSize=2g -Dfile.encoding=UTF-8" :webApp:compileProductionExecutableKotlinWasmJs
+          ./gradlew --stop
+
+      - name: Add swap for the optimiser
+        if: github.event_name != 'pull_request'
+        run: |
+          sudo fallocate -l 12G /mnt/web-swap
+          sudo chmod 600 /mnt/web-swap
+          sudo mkswap /mnt/web-swap
+          sudo swapon /mnt/web-swap
+
+      - name: Build the site
+        if: github.event_name != 'pull_request'
+        run: ./gradlew $WEB -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8" :webApp:wasmJsBrowserDistribution
+
+      # What a first visit downloads before the app shows. It was 14 MB when this was written.
+      - name: Check the download size
+        if: github.event_name != 'pull_request'
+        run: |
+          cd webApp/build/dist/wasmJs/productionExecutable
+          size=$(cat *.wasm amethyst.js | gzip -9 | wc -c)
+          echo "The app is $((size / 1024)) kB compressed" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$size" -lt 19000000
+
+      - name: Use the site in a browser
+        if: github.event_name != 'pull_request'
+        working-directory: webApp/smoke
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run smoke -- ../build/dist/wasmJs/productionExecutable
+
+      - name: Upload the screenshots
+        uses: actions/upload-artifact@v7
+        if: always() && github.event_name != 'pull_request'
+        with:
+          name: Web screenshots
+          path: webApp/smoke/screenshots
+
+      # The npm packages this build resolved. Committing the file pins them.
+      - name: Upload the npm lock file
+        uses: actions/upload-artifact@v7
+        if: github.event_name != 'pull_request'
+        with:
+          name: Web npm lock
+          path: kotlin-js-store
+
+      - name: Upload the site
+        uses: actions/upload-artifact@v7
+        if: github.event_name != 'pull_request'
+        with:
+          name: Web site
+          path: webApp/build/dist/wasmJs/productionExecutable

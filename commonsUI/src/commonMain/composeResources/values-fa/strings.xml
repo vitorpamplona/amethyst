@@ -4388,4 +4388,5 @@
     <string name="web_notifications_description">نمایش اشاره‌ها، پاسخ‌ها، واکنش‌ها، زپ‌ها و پیام‌ها وقتی Amethyst در زبانهٔ دیگری باز است.</string>
     <string name="web_notifications_blocked">مرورگر اعلان‌های Amethyst را مسدود کرده است. در تنظیمات آن برای این سایت اجازه دهید.</string>
     <string name="assistant_watching_relays">دستیار در حال پایش %1$s است</string>
+    <string name="key_storage_create_password_description_browser">این گذرواژه را هر بار هنگام اجرا وارد می‌کنید. قابل بازنشانی نیست، پس یک نسخه از کلید خود را نگه دارید.</string>
 </resources>

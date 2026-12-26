@@ -5434,6 +5434,7 @@
     <string name="key_storage_unreachable_description">Permite el acceso si tu sistema lo pide y vuelve a intentarlo.</string>
     <string name="key_storage_create_password_title">Establece una contraseña para tu clave</string>
     <string name="key_storage_create_password_description">No se encontró un llavero del sistema. Ingresarás esta contraseña cada vez que abras la app.</string>
+    <string name="key_storage_create_password_description_browser">Ingresarás esta contraseña cada vez que abras la app. No se puede restablecer, así que guarda una copia de tu clave.</string>
     <string name="key_storage_password">Contraseña</string>
     <string name="key_storage_confirm_password">Confirmar contraseña</string>
     <string name="key_storage_keep_key">Guardar clave</string>

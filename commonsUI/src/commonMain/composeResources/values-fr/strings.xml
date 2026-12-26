@@ -5458,6 +5458,7 @@
     <string name="key_storage_unreachable_description">Autorisez l'accès si votre système le demande, puis réessayez.</string>
     <string name="key_storage_create_password_title">Définissez un mot de passe pour votre clé</string>
     <string name="key_storage_create_password_description">Aucun trousseau système trouvé. Vous saisirez ce mot de passe à chaque lancement.</string>
+    <string name="key_storage_create_password_description_browser">Vous saisirez ce mot de passe à chaque lancement. Il ne peut pas être réinitialisé, alors gardez une copie de votre clé.</string>
     <string name="key_storage_password">Mot de passe</string>
     <string name="key_storage_confirm_password">Confirmer le mot de passe</string>
     <string name="key_storage_keep_key">Enregistrer la clé</string>

@@ -62,7 +62,10 @@ fun keyStorageSymbol(status: KeyStorageStatus): MaterialSymbol =
 
 /** Where keys are kept and whether that works, as a short title. */
 @Composable
-fun keyStorageDescription(status: KeyStorageStatus): String =
+fun keyStorageDescription(
+    status: KeyStorageStatus,
+    isBrowser: Boolean = false,
+): String =
     when (status) {
         KeyStorageStatus.Unknown -> {
             stringRes(Res.string.key_storage_status_unknown)
@@ -79,7 +82,7 @@ fun keyStorageDescription(status: KeyStorageStatus): String =
 
         is KeyStorageStatus.PasswordFile -> {
             when {
-                !status.hasPassword -> stringRes(Res.string.key_storage_status_password_new)
+                !status.hasPassword -> stringRes(if (isBrowser) Res.string.key_storage_status_not_kept else Res.string.key_storage_status_password_new)
                 status.unlocked -> stringRes(Res.string.key_storage_status_password_unlocked)
                 else -> stringRes(Res.string.key_storage_status_password_locked)
             }

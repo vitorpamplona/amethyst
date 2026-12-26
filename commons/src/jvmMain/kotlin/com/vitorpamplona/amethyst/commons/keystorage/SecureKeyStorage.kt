@@ -104,7 +104,7 @@ actual class SecureKeyStorage private actual constructor() {
         PasswordKeyFile(
             file = File(keyFileDir, KEY_FILE),
             legacyFile = File(System.getProperty("user.home"), "$LEGACY_FALLBACK_DIR/$LEGACY_FALLBACK_FILE"),
-            legacyDecrypt = ::decryptData,
+            decryptLegacy = ::decryptData,
         )
     }
 

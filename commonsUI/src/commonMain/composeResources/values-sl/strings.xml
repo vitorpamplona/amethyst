@@ -4705,6 +4705,7 @@
     <string name="key_storage_unreachable_description">Dovoli dostop, če te sistem vpraša, nato poskusi znova.</string>
     <string name="key_storage_create_password_title">Nastavi geslo za svoj ključ</string>
     <string name="key_storage_create_password_description">Sistemske shrambe ključev ni bilo mogoče najti. To geslo boš vnesel/a ob vsakem zagonu.</string>
+    <string name="key_storage_create_password_description_browser">To geslo boš vnesel/a ob vsakem zagonu. Ni ga mogoče ponastaviti, zato shranite kopijo svojega ključa.</string>
     <string name="key_storage_password">Geslo</string>
     <string name="key_storage_confirm_password">Potrdi geslo</string>
     <string name="key_storage_keep_key">Shrani ključ</string>

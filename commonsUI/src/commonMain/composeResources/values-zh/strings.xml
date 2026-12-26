@@ -5638,6 +5638,7 @@
     <string name="key_storage_unreachable_description">如果系统询问，请允许访问，然后重试。</string>
     <string name="key_storage_create_password_title">为您的密钥设置密码</string>
     <string name="key_storage_create_password_description">未找到系统密钥环。每次启动时您都需要输入此密码。</string>
+    <string name="key_storage_create_password_description_browser">每次启动时您都需要输入此密码。密码无法重置，请保留一份密钥副本。</string>
     <string name="key_storage_password">密码</string>
     <string name="key_storage_confirm_password">确认密码</string>
     <string name="key_storage_keep_key">保存密钥</string>

@@ -50,7 +50,6 @@ import com.vitorpamplona.amethyst.commons.resources.web_start_other_tab
 import com.vitorpamplona.amethyst.commons.resources.web_start_storage_failed
 import com.vitorpamplona.amethyst.commons.resources.web_storage_failing
 import com.vitorpamplona.amethyst.commons.ui.app.AmethystApp
-import com.vitorpamplona.amethyst.commons.ui.keystorage.KeyPromptDialogs
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.commons.ui.note.platform.LocalNotePlatform
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
@@ -116,6 +115,7 @@ private suspend fun start() {
     val modules = WebAppModules.load()
     askForPersistentStorage()
     show(modules)
+    registerServiceWorker()
 }
 
 @OptIn(ExperimentalComposeUiApi::class, ExperimentalResourceApi::class)
@@ -127,7 +127,7 @@ private fun show(modules: WebAppModules) {
     val playback = WebPlaybackPlatform(modules.keyCache, modules::downloadVideoBytes)
     modules.sessionManager.loginWithDefaultAccountIfLoggedOff()
     keepSelectionInsideTextFields()
-    ComposeViewport {
+    ComposeViewport(configure = { fontFallbackUrl = FALLBACK_FONTS }) {
         val viewModels =
             remember {
                 object : ViewModelStoreOwner {
@@ -166,7 +166,6 @@ private fun show(modules: WebAppModules) {
                     ) {
                         Box(Modifier.fillMaxSize()) {
                             AmethystApp(modules.sessionManager, root)
-                            KeyPromptDialogs(modules.keyPrompts)
                             SnackbarHost(platform.snackbarHostState, Modifier.align(Alignment.BottomCenter).padding(bottom = 64.dp))
                         }
                     }
@@ -196,6 +195,9 @@ private fun WebTheme(
         content = content,
     )
 }
+
+/** The site's own copy of the fonts Compose fetches for emoji and other scripts (`webApp/fallback-fonts.sha256`), so no reader's address goes to Google. */
+private const val FALLBACK_FONTS = "fallback-fonts/"
 
 /** How long to wait for the texts, and then for the icons, before showing the app without them. */
 private const val RESOURCES_PATIENCE_MS = 5_000L

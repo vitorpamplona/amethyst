@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.ui.keystorage
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -59,15 +60,19 @@ fun KeyStorageHost(
     }
 }
 
-/** Answers what key storage asks. For a platform with no [KeyStorageController] whose storage still asks (the web). */
+/** Answers what key storage asks. */
 @Composable
-fun KeyPromptDialogs(prompts: KeyStoragePrompts) {
+private fun KeyPromptDialogs(prompts: KeyStoragePrompts) {
     val pending by prompts.pending.collectAsStateWithLifecycle()
-    when (val prompt = pending) {
-        is KeyPrompt.CreatePassword -> CreateKeyPasswordDialog(prompt)
-        is KeyPrompt.Unlock -> UnlockKeysDialog(prompt)
-        is KeyPrompt.EnterKey -> EnterKeyDialog(prompt)
-        null -> Unit
+    // Each prompt has its own dialog, even one like the last (a wrong password asks again): its field
+    // takes the focus only when it first shows.
+    key(pending) {
+        when (val prompt = pending) {
+            is KeyPrompt.CreatePassword -> CreateKeyPasswordDialog(prompt)
+            is KeyPrompt.Unlock -> UnlockKeysDialog(prompt)
+            is KeyPrompt.EnterKey -> EnterKeyDialog(prompt)
+            null -> Unit
+        }
     }
 }
 

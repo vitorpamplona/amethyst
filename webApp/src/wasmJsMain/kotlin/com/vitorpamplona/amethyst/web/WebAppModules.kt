@@ -35,6 +35,7 @@ import com.vitorpamplona.amethyst.commons.cordn.SecretEncryptionCordnBlobCipher
 import com.vitorpamplona.amethyst.commons.favorites.FavoriteAppsRegistry
 import com.vitorpamplona.amethyst.commons.graph.AppGraph
 import com.vitorpamplona.amethyst.commons.graph.PlatformFactories
+import com.vitorpamplona.amethyst.commons.keystorage.KeyStorageController
 import com.vitorpamplona.amethyst.commons.keystorage.KeyStoragePrompts
 import com.vitorpamplona.amethyst.commons.keystorage.SecureKeyStorage
 import com.vitorpamplona.amethyst.commons.keystorage.SecureKeyStorageVault
@@ -413,14 +414,16 @@ class WebAppModules private constructor(
 
     private fun cashuCountersFor(npub: String) = DataStoreCashuCounterStore(appStores.getDataStore("cashu_$npub"))
 
-    /** A private key is never kept in a browser: it is asked for again at each visit. */
-    val keyPrompts = KeyStoragePrompts()
+    private val keyPrompts = KeyStoragePrompts()
+
+    /** Private keys, each encrypted under a password that is typed once per visit. */
+    private val keyStorage = SecureKeyStorage.create().also { it.prompts = keyPrompts }
 
     val sessionStore =
         StoreAccountSessionStore(
             rootFilesDir = { filesPath },
             appStores = appStores,
-            keyVault = SecureKeyStorageVault(SecureKeyStorage.create()),
+            keyVault = SecureKeyStorageVault(keyStorage),
             scope = applicationIOScope,
             cashuCounters = ::cashuCountersFor,
             keyPrompts = keyPrompts,
@@ -432,6 +435,9 @@ class WebAppModules private constructor(
     val accountsCache: AccountCacheState = graph.accountsCache
 
     val sessionManager: AccountSessionManager = graph.sessionManager
+
+    /** The password prompts, and Key Backup's Unlock and Save keys, for the shared UI. */
+    val keyStorageController: KeyStorageController by lazy { WebKeyStorage(keyStorage, keyPrompts, sessionStore, sessionManager, applicationIOScope) }
 
     val notifications = WebNotifications(applicationIOScope, sharedSettingsStore, sessionManager.accountContent).also { it.start() }
 
