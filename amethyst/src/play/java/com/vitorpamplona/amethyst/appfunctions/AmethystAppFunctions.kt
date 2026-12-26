@@ -4036,8 +4036,10 @@ abstract class AmethystAppFunctions : AppFunctionService() {
      * app: each REQ, CLOSE, COUNT, EVENT, AUTH, NEG frame it sends and each EVENT, EOSE, CLOSED, OK,
      * NOTICE, AUTH the relay answers, plus connects, drops and failures. It only listens: the app behaves
      * as it would unwatched. Events are cut to id, kind and author unless `full_events`. Read with
-     * relay_watch_read; stop with relay_watch_stop. At most 6 relays at once. Unlike relay_open, this is
-     * the app's real traffic, not your own socket.
+     * relay_watch_read; stop with relay_watch_stop. At most 6 relays at once. It keeps recording while the
+     * user goes to other screens; it stops when they stop it, on a new conversation, and by itself after
+     * 15 min with no relay_watch_read. Unlike relay_open, this is the app's real traffic, not your own
+     * socket.
      *
      * @param relay The relay's address (wss://...).
      * @param fullEvents Keep whole events (content, tags, sig); default false. Optional.
