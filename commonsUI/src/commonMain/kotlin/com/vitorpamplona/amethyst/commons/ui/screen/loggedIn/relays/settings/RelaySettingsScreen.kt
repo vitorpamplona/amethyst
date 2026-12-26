@@ -61,6 +61,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -329,9 +330,19 @@ private fun AttentionCard(
             .background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(28.dp))
             .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 12.dp),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            RelaysHeadline(state, relays, actions, Modifier.weight(1f))
-            CheckNowButton(state, actions)
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            // A narrow phone, or large text: beside the button the headline would break inside its words.
+            if (maxWidth < 320.dp * LocalDensity.current.fontScale) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    RelaysHeadline(state, relays, actions)
+                    CheckNowButton(state, actions)
+                }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    RelaysHeadline(state, relays, actions, Modifier.weight(1f))
+                    CheckNowButton(state, actions)
+                }
+            }
         }
         Spacer(Modifier.height(8.dp))
         AttentionRows(state, relays, actions)

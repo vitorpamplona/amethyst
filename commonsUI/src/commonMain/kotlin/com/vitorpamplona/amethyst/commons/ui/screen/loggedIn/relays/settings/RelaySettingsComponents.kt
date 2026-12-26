@@ -27,6 +27,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -65,10 +67,8 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -192,6 +192,7 @@ internal fun GroupRow(
 }
 
 /** A row's name and the line under it. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun RowText(
     title: String,
@@ -201,21 +202,26 @@ internal fun RowText(
     aside: String? = null,
 ) {
     Column(modifier) {
-        // One text, so a narrow row cuts the aside and never the name.
-        val asideStyle =
-            MaterialTheme.typography.labelMedium
-                .toSpanStyle()
-                .copy(color = MaterialTheme.colorScheme.grayText)
-        Text(
-            text =
-                buildAnnotatedString {
-                    append(title)
-                    if (aside != null) withStyle(asideStyle) { append("  $aside") }
-                },
-            style = MaterialTheme.typography.titleMedium,
-            maxLines = if (aside != null) 1 else 2,
-            overflow = TextOverflow.Ellipsis,
-        )
+        // The aside goes below the name when it doesn't fit beside it.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = title,
+                modifier = Modifier.alignByBaseline(),
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (aside != null) {
+                Text(
+                    text = aside,
+                    modifier = Modifier.alignByBaseline(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.grayText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
         if (line != null) {
             Text(line, style = MaterialTheme.typography.bodySmall, color = lineColor, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
