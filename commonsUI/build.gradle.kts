@@ -1,5 +1,6 @@
 import org.gradle.api.services.BuildService
 import org.gradle.api.services.BuildServiceParameters
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
@@ -36,6 +37,9 @@ val commonsUiKotlinCompileLimiter =
 tasks.withType<KotlinCompilationTask<*>>().configureEach {
     usesService(commonsUiKotlinCompileLimiter)
 }
+
+// Off by default: see BUILDING.md, "The web target".
+val webTarget = providers.gradleProperty("amethyst.web").map(String::toBoolean).getOrElse(false)
 
 kotlin {
     compilerOptions {
@@ -94,6 +98,12 @@ kotlin {
     // it at the Kotlin version it was verified against.
     iosArm64()
     iosSimulatorArm64()
+
+    // The browser, only with -Pamethyst.web=true (BUILDING.md, "The web target").
+    if (webTarget) {
+        @OptIn(ExperimentalWasmDsl::class)
+        wasmJs { browser() }
+    }
 
     sourceSets {
         commonMain {
@@ -278,6 +288,7 @@ kotlin {
             }
         getByName("jvmMain").dependsOn(skikoMain)
         iosMain.dependsOn(skikoMain)
+        if (webTarget) getByName("wasmJsMain").dependsOn(skikoMain)
 
         getByName("androidHostTest") {
             dependencies {

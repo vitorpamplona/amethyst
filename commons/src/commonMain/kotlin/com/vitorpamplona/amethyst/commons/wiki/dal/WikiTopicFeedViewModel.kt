@@ -33,11 +33,11 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.observables.CandidateSet
 import com.vitorpamplona.amethyst.commons.model.observables.IFilter
 import com.vitorpamplona.amethyst.commons.nipsOnNostr.NipsOnNostr
+import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.viewmodels.AndroidFeedViewModel
 import com.vitorpamplona.amethyst.commons.wiki.WikiTopics
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlin.reflect.KClass

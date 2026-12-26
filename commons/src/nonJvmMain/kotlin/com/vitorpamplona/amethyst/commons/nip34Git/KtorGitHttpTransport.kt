@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.nip34Git
 
+import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.quartz.nip34Git.git.GitByteSource
 import com.vitorpamplona.quartz.nip34Git.git.GitHttpResponse
 import com.vitorpamplona.quartz.nip34Git.git.GitHttpTransport
@@ -33,7 +34,6 @@ import io.ktor.client.statement.bodyAsBytes
 import io.ktor.http.ContentType
 import io.ktor.http.content.ByteArrayContent
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 
 /**

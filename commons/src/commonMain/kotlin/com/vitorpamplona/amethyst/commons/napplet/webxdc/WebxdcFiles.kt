@@ -45,7 +45,7 @@ import kotlin.time.TimeSource
 
 /**
  * Where one webxdc launch's unpacked archive comes from: `WebxdcBundles` on the JVM (OkHttp, the
- * JDK's zip reader), [OkioWebxdcBundles] elsewhere. A directory it returns is only ever there whole.
+ * JDK's zip reader), `OkioWebxdcBundles` elsewhere. A directory it returns is only ever there whole.
  */
 interface WebxdcBundleSource {
     /** The file system the returned directories are on. */

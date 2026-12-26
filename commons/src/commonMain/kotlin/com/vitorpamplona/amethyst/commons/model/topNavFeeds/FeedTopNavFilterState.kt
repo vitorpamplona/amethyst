@@ -45,6 +45,7 @@ import com.vitorpamplona.amethyst.commons.model.topNavFeeds.mine.MineFeedFlow
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.noteBased.DrssFolderFeedFlow
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.noteBased.NoteFeedFlow
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.relay.RelayFeedFlow
+import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.quartz.drss.listFolder.DrssListFolderEvent
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -53,7 +54,6 @@ import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow

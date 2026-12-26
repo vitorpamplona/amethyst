@@ -22,13 +22,11 @@ package com.vitorpamplona.amethyst.commons.model.preferences
 
 import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
-import com.vitorpamplona.amethyst.commons.util.platformFileSystem
+import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.quartz.utils.cache.LargeCache
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.job
@@ -108,7 +106,7 @@ class AppPreferenceStores(
                 val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
                 Entry(
                     scope,
-                    PreferenceDataStoreFactory.createWithPath(
+                    PreferencesFiles.open(
                         scope = scope,
                         migrations = migrations(name),
                         produceFile = { file(name) },
@@ -126,7 +124,7 @@ class AppPreferenceStores(
      */
     fun getDataStoreIfExists(name: String): DataStore<Preferences>? {
         storeCache.get(name)?.let { return it.store }
-        return if (platformFileSystem.exists(file(name))) getDataStore(name) else null
+        return if (PreferencesFiles.exists(file(name))) getDataStore(name) else null
     }
 
     /** Whether a store for [name] is open in this process. For tests. */
@@ -174,14 +172,9 @@ class AppPreferenceStores(
      * the `.preferences_pb` suffix stripped, and an empty list when nothing has
      * been written yet.
      */
-    fun names(prefix: String): List<String> {
-        val dir = rootFilesDir() / "datastore"
-        if (!platformFileSystem.exists(dir)) return emptyList()
-
-        return platformFileSystem
-            .list(dir)
-            .map { it.name }
+    fun names(prefix: String): List<String> =
+        PreferencesFiles
+            .names(rootFilesDir() / "datastore")
             .filter { it.startsWith(prefix) && it.endsWith(SUFFIX) }
             .map { it.removeSuffix(SUFFIX) }
-    }
 }

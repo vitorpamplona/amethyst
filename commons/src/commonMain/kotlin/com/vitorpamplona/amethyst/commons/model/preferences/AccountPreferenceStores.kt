@@ -22,13 +22,11 @@ package com.vitorpamplona.amethyst.commons.model.preferences
 
 import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
-import com.vitorpamplona.amethyst.commons.util.platformFileSystem
+import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.quartz.utils.cache.LargeCache
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.job
@@ -43,7 +41,7 @@ import okio.Path
  * desktop, a temp folder in tests — and so this class needs no platform API of
  * its own.
  *
- * Built on [PreferenceDataStoreFactory.createWithPath], the okio-based factory,
+ * Built on [PreferencesFiles], the okio-based factory,
  * because the `java.io.File` overloads are absent on Apple targets.
  *
  * [migrations] runs once per account, before that account's store answers its
@@ -78,7 +76,7 @@ class AccountPreferenceStores(
                 val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
                 Entry(
                     scope,
-                    PreferenceDataStoreFactory.createWithPath(
+                    PreferencesFiles.open(
                         scope = scope,
                         migrations = migrations(npub),
                         produceFile = { file(npub) },
@@ -107,8 +105,8 @@ class AccountPreferenceStores(
         }
         storeCache.remove(npub)
         val path = file(npub)
-        if (!platformFileSystem.exists(path)) return false
-        platformFileSystem.delete(path)
+        if (!PreferencesFiles.exists(path)) return false
+        PreferencesFiles.delete(path)
         return true
     }
 }

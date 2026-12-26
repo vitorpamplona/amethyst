@@ -24,6 +24,7 @@ val verifyKmpPurity = tasks.register("verifyKmpPurity") {
         listOf(
             "src/commonMain", "src/commonTest",
             "src/nonJvmMain", "src/nonJvmTest",
+            "src/nonWebMain", "src/nonWebTest", "src/wasmJsMain",
             "src/appleMain", "src/appleTest",
             "src/nativeMain", "src/nativeTest",
             "src/iosMain", "src/iosTest",
@@ -36,6 +37,11 @@ val verifyKmpPurity = tasks.register("verifyKmpPurity") {
             "src/macosArm64Main", "src/macosArm64Test",
         ).map { layout.projectDirectory.dir(it).asFile }
             .filter { it.exists() }
+    // The ones the browser compiles too: kotlinx.coroutines has no Dispatchers.IO or runBlocking there.
+    val webDirs =
+        listOf("src/commonMain", "src/nonJvmMain", "src/skikoMain", "src/wasmJsMain")
+            .map { layout.projectDirectory.dir(it).asFile }
+            .toSet()
     inputs.files(checkedDirs)
     doLast {
         // Each pattern is paired with a short hint so the failure message
@@ -54,6 +60,11 @@ val verifyKmpPurity = tasks.register("verifyKmpPurity") {
                 "synchronized(" to "`synchronized` is JVM-only — use a KMP lock primitive (KmpLock.withLock {} in commons)",
                 "kotlin.jvm.Volatile" to "use kotlin.concurrent.Volatile",
             )
+        val forbiddenOnWeb =
+            listOf(
+                "import kotlinx.coroutines.IO" to "missing in the browser — import commons' util.IO (nestsClient's in nestsClient)",
+                "import kotlinx.coroutines.runBlocking" to "a browser can't block — use a suspend function or LaunchedEffect",
+            )
         // Kotlin/Native's "Name contains illegal characters": FirNativeIdentifierChecker.invalidChars,
         // Kotlin 2.4.21. Only a back-ticked name can hold one.
         val nativeInvalidNameChars =
@@ -69,6 +80,7 @@ val verifyKmpPurity = tasks.register("verifyKmpPurity") {
         val apiOffenders = mutableListOf<String>()
         val nameOffenders = mutableListOf<String>()
         checkedDirs.forEach { dir ->
+            val patterns = if (dir in webDirs) forbidden + forbiddenOnWeb else forbidden
             dir
                 .walkTopDown()
                 .filter { it.isFile && it.extension == "kt" }
@@ -82,7 +94,7 @@ val verifyKmpPurity = tasks.register("verifyKmpPurity") {
                         }
                         // Built only for an offender: relativeTo() on every line doubled the task's time.
                         fun where() = "${file.relativeTo(rootDir)}:${idx + 1}"
-                        forbidden.firstOrNull { (pattern, _) -> line.contains(pattern) }?.let { (hit, hint) ->
+                        patterns.firstOrNull { (pattern, _) -> line.contains(pattern) }?.let { (hit, hint) ->
                             apiOffenders += "${where()}: '$hit' — $hint"
                         }
                         // Last rule, as it returns early. Most lines hold no back-tick: skip the regex for them.

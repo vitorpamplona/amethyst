@@ -210,6 +210,20 @@ providers.gradleProperty("djotKmpDir").orNull?.let { dir ->
     }
 }
 
+// Our fork of compose-richtext (vitorpamplona/compose-richtext), the document renderer's layout
+// primitives, comes through JitPack. To change it alongside commonsUI, build a local checkout:
+//   ./gradlew -PrichtextDir=../compose-richtext :commonsUI:jvmTest
+// Not for Android builds: the fork's Android variant doesn't resolve from an included build.
+providers.gradleProperty("richtextDir").orNull?.let { dir ->
+    includeBuild(dir) {
+        dependencySubstitution {
+            listOf("richtext-ui", "richtext-ui-material3").forEach {
+                substitute(module("com.github.vitorpamplona.compose-richtext:$it")).using(project(":$it"))
+            }
+        }
+    }
+}
+
 // The MLS engine lives in its own repo (vitorpamplona/mls-kmp) and comes through Magpie, like
 // quic, and reaches this build through marmot and cordn. To change it alongside Marmot or cordn, build a
 // local checkout instead of the artifact:

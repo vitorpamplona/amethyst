@@ -94,10 +94,6 @@ import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.mockAccountViewModel
 import com.vitorpamplona.quartz.experimental.music.playlist.MusicPlaylistEvent
 import com.vitorpamplona.quartz.experimental.music.track.MusicTrackEvent
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
 
 private val PLAYLIST_COVER_ASPECT_RATIO = 1f
 private const val MAX_PREVIEW_TRACKS = 25
@@ -674,12 +670,8 @@ private fun RenderMusicPlaylistPreview() {
         )
 
     remember(event) {
-        runBlocking {
-            withContext(Dispatchers.IO) {
-                tracks.forEach { LocalCache.justConsume(it, null, true) }
-                LocalCache.justConsume(event, null, true)
-            }
-        }
+        tracks.forEach { LocalCache.justConsume(it, null, true) }
+        LocalCache.justConsume(event, null, true)
     }
 
     ThemeComparisonColumn {
@@ -713,7 +705,7 @@ private fun RenderMusicPlaylistCollaborativePrivatePreview() {
             content = "",
         )
 
-    remember(event) { runBlocking { withContext(Dispatchers.IO) { LocalCache.justConsume(event, null, true) } } }
+    remember(event) { LocalCache.justConsume(event, null, true) }
 
     ThemeComparisonColumn {
         LoadNote(baseNoteHex = event.address().toValue()) { note ->
@@ -744,7 +736,7 @@ private fun MusicPlaylistCoverPreview() {
             image = null,
         )
 
-    remember(event) { runBlocking { withContext(Dispatchers.IO) { LocalCache.justConsume(event, null, true) } } }
+    remember(event) { LocalCache.justConsume(event, null, true) }
 
     ThemeComparisonColumn {
         LoadNote(baseNoteHex = event.address().toValue()) { note ->

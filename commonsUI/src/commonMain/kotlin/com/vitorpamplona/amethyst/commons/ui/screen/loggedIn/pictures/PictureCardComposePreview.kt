@@ -42,10 +42,6 @@ import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonColumn
 import com.vitorpamplona.amethyst.commons.viewmodels.mockAccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip68Picture.PictureEvent
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
 
 private const val SAMPLE_PUBKEY_FRAGMENT =
     "\"pubkey\":\"460c25e682fda7832b52d1f22d3d22b3176d972f60dcdc3212ed8c92ef85065c\","
@@ -94,11 +90,7 @@ private fun PictureCardComposePreview() {
     val accountViewModel = mockAccountViewModel()
     val nav = EmptyNav()
 
-    runBlocking {
-        withContext(Dispatchers.IO) {
-            LocalCache.justConsume(event, null, false)
-        }
-    }
+    LocalCache.justConsume(event, null, false)
 
     LoadNote(
         baseNoteHex = "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2",
@@ -122,11 +114,7 @@ private fun PictureCardComposeNoTitlePreview() {
     val accountViewModel = mockAccountViewModel()
     val nav = EmptyNav()
 
-    runBlocking {
-        withContext(Dispatchers.IO) {
-            LocalCache.justConsume(event, null, false)
-        }
-    }
+    LocalCache.justConsume(event, null, false)
 
     LoadNote(
         baseNoteHex = "b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3",
@@ -150,11 +138,7 @@ private fun PictureCardComposeMultiImagePreview() {
     val accountViewModel = mockAccountViewModel()
     val nav = EmptyNav()
 
-    runBlocking {
-        withContext(Dispatchers.IO) {
-            LocalCache.justConsume(event, null, false)
-        }
-    }
+    LocalCache.justConsume(event, null, false)
 
     LoadNote(
         baseNoteHex = "c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4",

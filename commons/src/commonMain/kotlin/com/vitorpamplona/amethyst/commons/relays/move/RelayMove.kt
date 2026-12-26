@@ -38,6 +38,7 @@ import com.vitorpamplona.amethyst.commons.relays.eventsync.CopyResult
 import com.vitorpamplona.amethyst.commons.relays.eventsync.CopySpec
 import com.vitorpamplona.amethyst.commons.relays.eventsync.CopyTargets
 import com.vitorpamplona.amethyst.commons.relays.eventsync.EventCopier
+import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageEvent
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageRelayListEvent
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -51,7 +52,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope

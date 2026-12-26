@@ -36,7 +36,8 @@ Targets: `quartz` builds android, jvm, iosArm64, iosSimulatorArm64, linuxX64,
 macosArm64. `commons` and `commonsUI` build android, jvm, iosArm64,
 iosSimulatorArm64; `nestsClient` builds android, jvm and the two iOS targets (commons takes it in
 `commonMain`). There is
-no `iosX64`.
+no `iosX64`. `commons`, `commonsUI` and `nestsClient` also build `wasmJs` (the browser) with
+`-Pamethyst.web=true`: `BUILDING.md`, "The web target".
 
 `jvmAndroid` is a custom intermediate set created with `create("jvmAndroid")`
 before `androidMain`/`jvmMain` depend on it (see `commons/build.gradle.kts`).
@@ -71,7 +72,8 @@ wired into `check`, scans every iOS/native-compiled source set (`commonMain`,
 `okhttp3`, `System.currentTimeMillis` (use `TimeUtils.now()`), `Thread.sleep`,
 `java.util.UUID` (use `kotlin.uuid.Uuid`), `kotlin.jvm.Synchronized` or bare
 `synchronized(` (use `KmpLock`), `kotlin.jvm.Volatile` (use
-`kotlin.concurrent.Volatile`). CI runs it on Linux in the lint job; the macOS
+`kotlin.concurrent.Volatile`). In sets the browser compiles it also refuses importing
+`kotlinx.coroutines.IO` (use commons' `util.IO`) and `runBlocking`. CI runs it on Linux in the lint job; the macOS
 `test-commons-ios` / `test-commonsui-ios` jobs are authoritative. Run
 `./gradlew :commons:verifyKmpPurity :commonsUI:verifyKmpPurity`
 after touching `commonMain`. Quartz has its own copy of the task and its own iOS CI.

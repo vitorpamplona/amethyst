@@ -20,9 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.model.preferences
 
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.stringPreferencesKey
-import com.vitorpamplona.amethyst.commons.util.platformFileSystem
 import com.vitorpamplona.quartz.nip47WalletConnect.Nip47WalletConnect
 import com.vitorpamplona.quartz.utils.cache.LargeCache
 import kotlinx.coroutines.CoroutineScope
@@ -87,7 +85,7 @@ class AccountSecretsEncryptedStores(
                 Entry(
                     child,
                     EncryptedDataStore(
-                        PreferenceDataStoreFactory.createWithPath(scope = child, produceFile = { file(npub) }),
+                        PreferencesFiles.open(scope = child, produceFile = { file(npub) }),
                         encryption,
                         scope = child,
                     ),
@@ -117,8 +115,8 @@ class AccountSecretsEncryptedStores(
         }
         storeCache.remove(npub)
         val path = file(npub)
-        if (!platformFileSystem.exists(path)) return false
-        platformFileSystem.delete(path)
+        if (!PreferencesFiles.exists(path)) return false
+        PreferencesFiles.delete(path)
         return true
     }
 

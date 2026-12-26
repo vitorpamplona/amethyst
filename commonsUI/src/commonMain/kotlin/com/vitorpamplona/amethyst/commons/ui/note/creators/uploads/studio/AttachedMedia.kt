@@ -80,9 +80,9 @@ import com.vitorpamplona.amethyst.commons.ui.actions.uploads.rememberVideoThumbn
 import com.vitorpamplona.amethyst.commons.ui.note.creators.uploads.qualityName
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.uploads.errorResource
+import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.util.formatFileSize
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 
 /** "Photo 2", "Video 1", "File 3": what a file's marker and its tile are called. */

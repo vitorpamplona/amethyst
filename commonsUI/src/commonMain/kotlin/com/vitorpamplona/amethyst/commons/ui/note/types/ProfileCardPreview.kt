@@ -38,10 +38,6 @@ import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.mockAccountViewModel
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
 
 // LocalCache is a process-wide object shared by every preview the renderer runs, and
 // consuming a kind-0 is a no-op when the id already exists or the createdAt isn't newer.
@@ -76,52 +72,48 @@ fun ProfileCardPreview() {
     val minimal: Note = LocalCache.getOrCreateAddressableNote(MetadataEvent.createAddress(MINIMAL_AUTHOR))
     val bot: Note = LocalCache.getOrCreateAddressableNote(MetadataEvent.createAddress(BOT_AUTHOR))
 
-    runBlocking {
-        withContext(Dispatchers.IO) {
-            LocalCache.justConsume(
-                MetadataEvent(
-                    FULL_ID,
-                    FULL_AUTHOR,
-                    now,
-                    emptyArray(),
-                    """
-                    {
-                      "display_name": "Vitor Pamplona",
-                      "name": "vitor",
-                      "pronouns": "he/him",
-                      "about": "Building Amethyst. Nostr, open protocols and a lot of Kotlin. Ask me about relays, NIPs, or why kind 0 deserves a nicer card than a wall of JSON.",
-                      "website": "https://vitorpamplona.com/",
-                      "nip05": "_@vitorpamplona.com",
-                      "lud16": "vitor@zeuspay.com"
-                    }
-                    """.trimIndent(),
-                    "x",
-                ),
-                null,
-                true,
-            )
+    LocalCache.justConsume(
+        MetadataEvent(
+            FULL_ID,
+            FULL_AUTHOR,
+            now,
+            emptyArray(),
+            """
+            {
+              "display_name": "Vitor Pamplona",
+              "name": "vitor",
+              "pronouns": "he/him",
+              "about": "Building Amethyst. Nostr, open protocols and a lot of Kotlin. Ask me about relays, NIPs, or why kind 0 deserves a nicer card than a wall of JSON.",
+              "website": "https://vitorpamplona.com/",
+              "nip05": "_@vitorpamplona.com",
+              "lud16": "vitor@zeuspay.com"
+            }
+            """.trimIndent(),
+            "x",
+        ),
+        null,
+        true,
+    )
 
-            // Nothing but a name: the card must not collapse into empty rows.
-            LocalCache.justConsume(
-                MetadataEvent(MINIMAL_ID, MINIMAL_AUTHOR, now, emptyArray(), """{"name":"someone"}""", "x"),
-                null,
-                true,
-            )
+    // Nothing but a name: the card must not collapse into empty rows.
+    LocalCache.justConsume(
+        MetadataEvent(MINIMAL_ID, MINIMAL_AUTHOR, now, emptyArray(), """{"name":"someone"}""", "x"),
+        null,
+        true,
+    )
 
-            LocalCache.justConsume(
-                MetadataEvent(
-                    BOT_ID,
-                    BOT_AUTHOR,
-                    now,
-                    emptyArray(),
-                    """{"display_name":"Relay Watcher","name":"relaywatch","bot":true,"about":"Posts relay uptime every hour."}""",
-                    "x",
-                ),
-                null,
-                true,
-            )
-        }
-    }
+    LocalCache.justConsume(
+        MetadataEvent(
+            BOT_ID,
+            BOT_AUTHOR,
+            now,
+            emptyArray(),
+            """{"display_name":"Relay Watcher","name":"relaywatch","bot":true,"about":"Posts relay uptime every hour."}""",
+            "x",
+        ),
+        null,
+        true,
+    )
 
     ThemeComparisonColumn {
         Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {

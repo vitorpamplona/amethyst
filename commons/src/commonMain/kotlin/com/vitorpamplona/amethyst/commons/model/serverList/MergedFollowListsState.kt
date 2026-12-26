@@ -27,13 +27,13 @@ import com.vitorpamplona.amethyst.commons.model.nip51Lists.followSets.StarterPac
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.geohashLists.GeohashListState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.interestLists.InterestListState
 import com.vitorpamplona.amethyst.commons.model.nip72Communities.CommunityListState
+import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip72ModCommunities.follow.tags.CommunityTag
 import com.vitorpamplona.quartz.nip73ExternalIds.location.GeohashId
 import com.vitorpamplona.quartz.nip73ExternalIds.topics.HashtagId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
