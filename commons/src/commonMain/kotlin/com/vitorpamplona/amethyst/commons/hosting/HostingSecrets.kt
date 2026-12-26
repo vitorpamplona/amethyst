@@ -81,6 +81,13 @@ data class Deployment(
     /** The server at its IP, which always answers too: where the domain's A record points. */
     val ipAddresses: PersonalServerAddresses? get() = host?.let(::PersonalServerAddresses)
 
+    /**
+     * Whether the server answered once: it has its address, and no install, first join or move is
+     * left, which each clear only after it answers (a created server joins on its first answer, a
+     * moved one finishes its move, a connected one answered to be kept). It opens as running then.
+     */
+    val setUp: Boolean get() = host != null && !installPending && !joinOnFirstAnswer && (movingFrom == null || moveStage == MoveStage.DONE)
+
     /** False for a server connected by address, which this app didn't rent and can't destroy. */
     val isManaged: Boolean get() = providerId != EXISTING
 

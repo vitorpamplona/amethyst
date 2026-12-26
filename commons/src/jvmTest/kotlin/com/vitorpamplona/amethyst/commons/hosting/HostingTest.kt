@@ -23,7 +23,10 @@ package com.vitorpamplona.amethyst.commons.hosting
 import com.vitorpamplona.amethyst.commons.hosting.digitalocean.DigitalOceanProvider
 import com.vitorpamplona.amethyst.commons.keystorage.PrivateKeyVault
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -329,6 +332,13 @@ class HostingTest {
             assertIs<PersonalServerHosting.Step.Running>(again.step.value)
             assertEquals(1, lists.joins.size)
             assertNull(again.joined.value)
+
+            // Once it answered, it opens as running even when it doesn't answer now: no setup screen.
+            assertEquals(true, HostingSecrets(vault).deployment(owner)?.setUp)
+            val down = ScriptedHttp { _, _, _ -> HostingHttpResponse(502, "") }
+            val offline = PersonalServerHosting(owner, listOf(DigitalOceanProvider(down)), HostingSecrets(vault), down, { settings }, { Result.failure(Exception("not answering")) }, pollMs = 1, lists = lists)
+            withContext(Dispatchers.Default) { withTimeout(10_000) { offline.load() } }
+            assertEquals("not answering", assertIs<PersonalServerHosting.Step.Running>(offline.step.value).error)
 
             lists.held = setOf(PersonalServerList.HOME, PersonalServerList.DM)
             again.destroy(leaveLists = true)

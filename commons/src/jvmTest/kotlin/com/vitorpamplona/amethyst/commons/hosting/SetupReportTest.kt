@@ -196,6 +196,8 @@ class SetupReportTest {
                     currency = "",
                     createdAt = 0,
                     host = "203.0.113.7",
+                    // Not answered yet: a new server joins the lists on its first answer.
+                    joinOnFirstAnswer = true,
                 )
             val hosting = PersonalServerHosting(owner, emptyList(), HostingSecrets(InMemoryVault()), http, { settings }, { Result.failure(IllegalStateException()) }, pollMs = 1)
             hosting.resume(deployment)

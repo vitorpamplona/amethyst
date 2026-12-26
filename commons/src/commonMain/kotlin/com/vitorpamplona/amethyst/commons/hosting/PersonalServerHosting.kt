@@ -466,10 +466,16 @@ class PersonalServerHosting(
 
     /** Picks up a saved [deployment] wherever it stopped. */
     suspend fun resume(deployment: Deployment) {
-        if (!deployment.isManaged) return follow(deployment)
-        val provider = provider(deployment.providerId) ?: return fail("Unknown host ${deployment.providerId}", deployment)
+        val provider = if (deployment.isManaged) provider(deployment.providerId) ?: return fail("Unknown host ${deployment.providerId}", deployment) else null
+        val token = provider?.let { secrets.token(it.id, owner) }
+        // A server that answered before opens as running: its status read says whether it still does.
+        if (deployment.setUp) {
+            _step.value = Step.Running(deployment, null, signedInHere = provider == null || token != null)
+            return refreshStatus()
+        }
+        if (provider == null) return follow(deployment)
         // Without the token here, a server that has its address is followed through the server itself.
-        val token = secrets.token(provider.id, owner) ?: return if (deployment.host != null) follow(deployment, signedInHere = false) else run { _step.value = Step.SignIn(provider) }
+        token ?: return if (deployment.host != null) follow(deployment, signedInHere = false) else run { _step.value = Step.SignIn(provider) }
         try {
             var current = deployment
             _step.value = Step.Creating(current, Phase.MACHINE)
