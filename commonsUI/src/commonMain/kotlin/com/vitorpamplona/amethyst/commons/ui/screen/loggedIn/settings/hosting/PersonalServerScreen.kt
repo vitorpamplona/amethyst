@@ -667,7 +667,7 @@ internal fun PickPlan(
         RecommendedPlanCard(recommended.plan, recommended.region, recommended.nearYou) { choosing = true }
     } else {
         SectionTitle(Res.string.hosting_pick_plan)
-        PlanGrid(plans, plan?.id) { picked ->
+        PlanGrid(plans, { it == plan }) { picked ->
             plan = picked
             // Keep the place across sizes when the new size has it there too.
             if (picked.regions.none { it.id == region?.id }) region = picked.regions.firstOrNull()

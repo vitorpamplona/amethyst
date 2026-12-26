@@ -598,7 +598,7 @@ internal fun ResizeContent(
         if (sizes == null && error == null) {
             Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.Center) { SmallSpinner() }
         } else if (sizes != null) {
-            PlanGrid(sizes, picked, enabled, onPick)
+            PlanGrid(sizes, { it.id == picked }, enabled, onPick)
         }
     }
 }

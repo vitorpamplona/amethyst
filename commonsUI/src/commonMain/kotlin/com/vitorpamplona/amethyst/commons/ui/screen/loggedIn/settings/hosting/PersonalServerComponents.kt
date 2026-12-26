@@ -340,17 +340,25 @@ private fun StepDot(state: StepState) {
 @Composable
 internal fun PlanGrid(
     plans: List<HostingPlan>,
-    selected: String?,
+    /**
+     * Which card is outlined. By the whole plan, not its id: a host that prices one size per place
+     * (Hetzner) lists it once per price under the same id.
+     */
+    selected: (HostingPlan) -> Boolean,
     enabled: Boolean = true,
     onSelect: (HostingPlan) -> Unit,
 ) {
+    // A host that prices one size differently per place (Hetzner) lists it once per price: those
+    // cards would read the same but for the price, so they say where.
+    val sameSpecs = plans.groupingBy { it.specsKey() }.eachCount()
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val columns = if (maxWidth >= WIDE_GRID) 3 else 2
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             plans.chunked(columns).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     row.forEach { plan ->
-                        PlanCard(plan, plan.id == selected, enabled, Modifier.weight(1f)) { onSelect(plan) }
+                        val where = if ((sameSpecs[plan.specsKey()] ?: 0) > 1) plan.regions.joinToString(" · ") { it.name } else null
+                        PlanCard(plan, selected(plan), enabled, where, Modifier.weight(1f)) { onSelect(plan) }
                     }
                     repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
@@ -364,6 +372,8 @@ private fun PlanCard(
     plan: HostingPlan,
     selected: Boolean,
     enabled: Boolean,
+    /** The plan's regions, when another card has the same specs. */
+    where: String?,
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
@@ -394,9 +404,17 @@ private fun PlanCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            where?.let {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Icon(MaterialSymbols.LocationOn, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
+                    Text(it, style = MaterialTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+            }
         }
     }
 }
+
+private fun HostingPlan.specsKey() = listOf(cpus, memoryMb, diskGb, transferGb, disk)
 
 /**
  * Log lines in a monospace box no taller than [maxHeight], scrolling inside, so a long log never
