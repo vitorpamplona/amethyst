@@ -112,18 +112,19 @@ object SearchActions {
         val kindGroups: List<List<Int>?> = if (query.kinds.isNotEmpty() || kinds != null) listOf(kinds) else RenderableKinds.GROUPS
         // Each group's union repeats its window-free arms (a room's metadata, its chat), so the
         // same filter would ride the REQ once per group; a Buzz relay refuses a REQ past 10 filters.
-        return kindGroups.flatMap { group ->
-            SearchPipeline.filters(query, group, limit).map { filter ->
-                if (since == null && until == null) {
-                    filter
-                } else {
-                    filter.copy(
-                        since = listOfNotNull(filter.since, since).maxOrNull(),
-                        until = listOfNotNull(filter.until, until).minOrNull(),
-                    )
+        return kindGroups
+            .flatMap { group ->
+                SearchPipeline.filters(query, group, limit).map { filter ->
+                    if (since == null && until == null) {
+                        filter
+                    } else {
+                        filter.copy(
+                            since = listOfNotNull(filter.since, since).maxOrNull(),
+                            until = listOfNotNull(filter.until, until).minOrNull(),
+                        )
+                    }
                 }
-            }
-        }.distinctBy { it.toJson() }
+            }.distinctBy { it.toJson() }
     }
 
     /**
