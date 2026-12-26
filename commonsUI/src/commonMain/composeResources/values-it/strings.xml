@@ -4268,6 +4268,13 @@
     <string name="hosting_moving_update_old">Aggiorna il vecchio server</string>
     <string name="hosting_moving_new_too_old">Il nuovo server usa una versione che non può copiare. Annulla lo spostamento e riprova più tardi.</string>
     <string name="hosting_moving_failed">La copia si è interrotta: %1$s</string>
+    <string name="hosting_work_setting_up">Configurazione del tuo server</string>
+    <string name="hosting_work_moving">Spostamento del tuo server</string>
+    <string name="hosting_work_ready">Il tuo server è pronto</string>
+    <string name="hosting_work_stopped">La configurazione del tuo server si è fermata</string>
+    <string name="hosting_work_move_stopped">Lo spostamento del tuo server si è fermato</string>
+    <string name="hosting_work_machine">Avvio della macchina</string>
+    <string name="hosting_work_tap">Tocca per aprire</string>
     <string name="hosting_move_cancel">Annulla lo spostamento</string>
     <string name="hosting_move_cancel_text">Questo distrugge il nuovo server e continui a usare %1$s. Non si perde nulla di ciò che contiene.</string>
     <string name="hosting_moved">Spostato. Il vecchio server, %1$s, è ancora attivo e ancora fatturato.</string>

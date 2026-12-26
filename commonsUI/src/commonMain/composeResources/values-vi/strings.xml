@@ -4211,6 +4211,13 @@
     <string name="hosting_moving_update_old">Cập nhật máy chủ cũ</string>
     <string name="hosting_moving_new_too_old">Máy chủ mới chạy phiên bản không thể sao chép. Hãy hủy việc chuyển và thử lại sau.</string>
     <string name="hosting_moving_failed">Việc sao chép đã dừng: %1$s</string>
+    <string name="hosting_work_setting_up">Đang thiết lập máy chủ của bạn</string>
+    <string name="hosting_work_moving">Đang chuyển máy chủ của bạn</string>
+    <string name="hosting_work_ready">Máy chủ của bạn đã sẵn sàng</string>
+    <string name="hosting_work_stopped">Việc thiết lập máy chủ đã dừng</string>
+    <string name="hosting_work_move_stopped">Việc chuyển máy chủ đã dừng</string>
+    <string name="hosting_work_machine">Đang khởi động máy</string>
+    <string name="hosting_work_tap">Chạm để mở</string>
     <string name="hosting_move_cancel">Hủy việc chuyển</string>
     <string name="hosting_move_cancel_text">Thao tác này hủy máy chủ mới và bạn tiếp tục dùng %1$s. Không mất gì trên đó.</string>
     <string name="hosting_moved">Đã chuyển xong. Máy chủ cũ, %1$s, vẫn đang chạy và vẫn bị tính phí.</string>

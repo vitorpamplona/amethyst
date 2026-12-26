@@ -4393,6 +4393,13 @@
     <string name="hosting_moving_update_old">Ĝisdatigi la malnovan servilon</string>
     <string name="hosting_moving_new_too_old">La nova servilo uzas version, kiu ne povas kopii. Nuligu la movon kaj reprovu poste.</string>
     <string name="hosting_moving_failed">La kopiado haltis: %1$s</string>
+    <string name="hosting_work_setting_up">Agordante vian servilon</string>
+    <string name="hosting_work_moving">Movante vian servilon</string>
+    <string name="hosting_work_ready">Via servilo pretas</string>
+    <string name="hosting_work_stopped">La agordado de via servilo haltis</string>
+    <string name="hosting_work_move_stopped">La movado de via servilo haltis</string>
+    <string name="hosting_work_machine">Startigante la maŝinon</string>
+    <string name="hosting_work_tap">Tuŝu por malfermi</string>
     <string name="hosting_move_cancel">Nuligi la movon</string>
     <string name="hosting_move_cancel_text">Tio detruas la novan servilon, kaj vi daŭre uzas %1$s. Nenio sur ĝi perdiĝas.</string>
     <string name="hosting_moved">Movita. La malnova servilo, %1$s, ankoraŭ funkcias kaj ankoraŭ estas fakturata.</string>

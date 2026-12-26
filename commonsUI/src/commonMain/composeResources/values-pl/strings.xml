@@ -12533,6 +12533,13 @@
     <string name="hosting_moving_update_old">Zaktualizuj stary serwer</string>
     <string name="hosting_moving_new_too_old">Nowy serwer działa w wersji, która nie potrafi kopiować. Anuluj przenoszenie i spróbuj później.</string>
     <string name="hosting_moving_failed">Kopiowanie zatrzymało się: %1$s</string>
+    <string name="hosting_work_setting_up">Konfiguruję twój serwer</string>
+    <string name="hosting_work_moving">Przenoszę twój serwer</string>
+    <string name="hosting_work_ready">Twój serwer jest gotowy</string>
+    <string name="hosting_work_stopped">Konfiguracja twojego serwera zatrzymała się</string>
+    <string name="hosting_work_move_stopped">Przenoszenie twojego serwera zatrzymało się</string>
+    <string name="hosting_work_machine">Uruchamianie maszyny</string>
+    <string name="hosting_work_tap">Dotknij, aby otworzyć</string>
     <string name="hosting_move_cancel">Anuluj przenoszenie</string>
     <string name="hosting_move_cancel_text">To zniszczy nowy serwer, a Ty dalej będziesz korzystać z %1$s. Nic na nim nie przepadnie.</string>
     <string name="hosting_moved">Przeniesiono. Stary serwer, %1$s, nadal działa i nadal jest rozliczany.</string>

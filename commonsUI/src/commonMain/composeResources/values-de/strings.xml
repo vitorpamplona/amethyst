@@ -12748,6 +12748,13 @@
     <string name="hosting_moving_update_old">Alten Server aktualisieren</string>
     <string name="hosting_moving_new_too_old">Der neue Server läuft mit einer Version, die nicht kopieren kann. Brich den Umzug ab und versuche es später erneut.</string>
     <string name="hosting_moving_failed">Das Kopieren wurde gestoppt: %1$s</string>
+    <string name="hosting_work_setting_up">Dein Server wird eingerichtet</string>
+    <string name="hosting_work_moving">Dein Server wird umgezogen</string>
+    <string name="hosting_work_ready">Dein Server ist bereit</string>
+    <string name="hosting_work_stopped">Die Einrichtung deines Servers wurde angehalten</string>
+    <string name="hosting_work_move_stopped">Der Umzug deines Servers wurde angehalten</string>
+    <string name="hosting_work_machine">Die Maschine startet</string>
+    <string name="hosting_work_tap">Zum Öffnen tippen</string>
     <string name="hosting_move_cancel">Umzug abbrechen</string>
     <string name="hosting_move_cancel_text">Dadurch wird der neue Server gelöscht und du nutzt weiter %1$s. Darauf geht nichts verloren.</string>
     <string name="hosting_moved">Umgezogen. Der alte Server, %1$s, läuft noch und wird weiter berechnet.</string>

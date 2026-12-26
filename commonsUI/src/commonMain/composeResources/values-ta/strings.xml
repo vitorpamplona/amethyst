@@ -4379,6 +4379,13 @@
     <string name="hosting_moving_update_old">பழைய சேவையகத்தைப் புதுப்பி</string>
     <string name="hosting_moving_new_too_old">புதிய சேவையகம் நகலெடுக்க முடியாத ஒரு பதிப்பை இயக்குகிறது. நகர்வை ரத்துசெய்து பின்னர் மீண்டும் முயற்சிக்கவும்.</string>
     <string name="hosting_moving_failed">நகலெடுப்பு நின்றது: %1$s</string>
+    <string name="hosting_work_setting_up">உங்கள் சேவையகம் அமைக்கப்படுகிறது</string>
+    <string name="hosting_work_moving">உங்கள் சேவையகம் நகர்த்தப்படுகிறது</string>
+    <string name="hosting_work_ready">உங்கள் சேவையகம் தயார்</string>
+    <string name="hosting_work_stopped">உங்கள் சேவையக அமைப்பு நின்றது</string>
+    <string name="hosting_work_move_stopped">உங்கள் சேவையக நகர்வு நின்றது</string>
+    <string name="hosting_work_machine">இயந்திரம் தொடங்குகிறது</string>
+    <string name="hosting_work_tap">திறக்க தட்டவும்</string>
     <string name="hosting_move_cancel">நகர்வை ரத்துசெய்</string>
     <string name="hosting_move_cancel_text">இது புதிய சேவையகத்தை அழிக்கும், நீங்கள் %1$s ஐத் தொடர்ந்து பயன்படுத்துவீர்கள். அதில் எதுவும் இழக்கப்படாது.</string>
     <string name="hosting_moved">நகர்த்தப்பட்டது. பழைய சேவையகம் %1$s இன்னும் இயங்குகிறது, இன்னும் கட்டணம் வசூலிக்கப்படுகிறது.</string>

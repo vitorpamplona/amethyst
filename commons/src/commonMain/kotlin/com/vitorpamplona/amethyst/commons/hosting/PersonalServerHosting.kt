@@ -25,12 +25,15 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -176,6 +179,97 @@ class PersonalServerHosting(
     /** What the server's first answer changed in the account, until the user undoes or dismisses it. */
     val joined: StateFlow<PersonalServerJoin?> = _joined.asStateFlow()
     val step: StateFlow<Step> = _step.asStateFlow()
+
+    /** A setup or a move seen from outside its screen ([work]): what the popup says. */
+    data class Work(
+        val kind: Kind,
+        val step: Step,
+        /** Put away by its ×: a running one goes on, out of sight, until it ends. */
+        val hidden: Boolean = false,
+    ) {
+        enum class Kind {
+            SETTING_UP,
+            MOVING,
+
+            /** Done while it was being followed: the server answers. */
+            READY,
+
+            /** It stopped and needs the user: a failed setup, or a move that stopped. */
+            STOPPED,
+        }
+
+        val ended: Boolean get() = kind == Kind.READY || kind == Kind.STOPPED
+    }
+
+    private val _work = MutableStateFlow<Work?>(null)
+
+    /** The setup or move under way, then how it ended until the user sees it; null otherwise. */
+    val work: StateFlow<Work?> = _work.asStateFlow()
+
+    private val _watched = MutableStateFlow(0)
+
+    /** How many server screens show it now: the popup stays away while one does. */
+    val watched: StateFlow<Int> = _watched.asStateFlow()
+
+    /** A server screen showing; the returned function says it closed. Seeing it counts as seeing how it ended. */
+    fun watch(): () -> Unit {
+        _watched.update { it + 1 }
+        _work.update { it?.takeUnless { work -> work.ended } }
+        var closed = false
+        return {
+            if (!closed) {
+                closed = true
+                _watched.update { (it - 1).coerceAtLeast(0) }
+            }
+        }
+    }
+
+    /** The popup's ×: a running one goes out of sight until it ends, an ended one goes. */
+    fun hideWork() {
+        _work.update { it?.takeUnless { work -> work.ended }?.copy(hidden = true) }
+    }
+
+    private var started: Job? = null
+
+    /**
+     * Runs [run] in [scope], once: a scope that outlives the screen, so a setup or a move goes on
+     * with the screen closed. False when it already ran.
+     */
+    fun start(scope: CoroutineScope): Boolean {
+        if (started?.isActive == true) return false
+        started =
+            scope.launch {
+                launch { followWork() }
+                run()
+            }
+        return true
+    }
+
+    /** Keeps [work] in step with [step]: a setup or move while it runs, then how it ended. */
+    private suspend fun followWork() {
+        var working = false
+        _step.collect { step ->
+            val kind =
+                when (step) {
+                    is Step.Creating -> Work.Kind.SETTING_UP
+                    is Step.Moving -> if (step.error != null || step.problem != null) Work.Kind.STOPPED else Work.Kind.MOVING
+                    is Step.Running -> Work.Kind.READY.takeIf { working }
+                    is Step.Failed -> Work.Kind.STOPPED.takeIf { working }
+                    else -> null
+                }
+            working = kind == Work.Kind.SETTING_UP || kind == Work.Kind.MOVING
+            _work.update { last ->
+                when {
+                    kind != null -> Work(kind, step, hidden = last?.kind == kind && last.hidden)
+
+                    // An end stays until it's seen, while the server it is about still shows.
+                    last != null && last.ended && (step is Step.Running || step is Step.Failed) -> last.copy(step = step)
+
+                    else -> null
+                }
+            }
+        }
+    }
 
     /** The adapter a saved deployment was made with. */
     fun provider(id: String): HostingProvider? = providers.firstOrNull { it.id == id }

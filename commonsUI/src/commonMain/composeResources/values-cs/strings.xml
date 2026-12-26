@@ -13729,6 +13729,13 @@
     <string name="hosting_moving_update_old">Aktualizovat starý server</string>
     <string name="hosting_moving_new_too_old">Nový server běží na verzi, která neumí kopírovat. Zrušte přesun a zkuste to později.</string>
     <string name="hosting_moving_failed">Kopírování se zastavilo: %1$s</string>
+    <string name="hosting_work_setting_up">Nastavuje se váš server</string>
+    <string name="hosting_work_moving">Přesouvá se váš server</string>
+    <string name="hosting_work_ready">Váš server je připraven</string>
+    <string name="hosting_work_stopped">Nastavení serveru se zastavilo</string>
+    <string name="hosting_work_move_stopped">Přesun serveru se zastavil</string>
+    <string name="hosting_work_machine">Spouští se stroj</string>
+    <string name="hosting_work_tap">Klepnutím otevřete</string>
     <string name="hosting_move_cancel">Zrušit přesun</string>
     <string name="hosting_move_cancel_text">Tím se nový server zruší a dál budete používat %1$s. Nic z něj se neztratí.</string>
     <string name="hosting_moved">Přesunuto. Starý server %1$s stále běží a je stále účtován.</string>

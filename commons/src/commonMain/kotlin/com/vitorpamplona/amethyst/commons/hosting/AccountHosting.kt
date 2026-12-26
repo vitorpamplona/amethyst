@@ -43,8 +43,34 @@ fun Account.personalServerSettings(): PersonalServerSettings {
     )
 }
 
-/** Setting up and watching this account's server, step by step: the settings screen's state. */
-fun Account.personalServerHosting(services: AppServices): PersonalServerHosting =
+/**
+ * Setting up and watching this account's server, step by step: the settings screen's state, one per
+ * account for as long as the app runs, so a setup or a move goes on, and shows in the popup, with
+ * the screen closed ([PersonalServerHosting.start]). Asked for on the main thread only.
+ */
+fun Account.personalServerHosting(services: AppServices): PersonalServerHosting {
+    val held = hostings[signer.pubKey]
+    if (held != null && held.first === this) return held.second
+    val hosting = newPersonalServerHosting(services)
+    hostings[signer.pubKey] = this to hosting
+    return hosting
+}
+
+private val hostings = HashMap<String, Pair<Account, PersonalServerHosting>>()
+
+/**
+ * Picks up a setup or a move this device left unfinished (the app was closed in it), so it goes on
+ * and shows in the popup without opening the server's screen. A finished server waits for the screen.
+ * Called from the main thread (a composition's effect), which it comes back to after the read.
+ */
+suspend fun Account.resumeUnfinishedServer(services: AppServices) {
+    if (!services.hostingSecrets.isAvailable) return
+    val saved = services.hostingSecrets.deployment(signer.pubKey) ?: return
+    if (saved.setUp) return
+    personalServerHosting(services).start(scope)
+}
+
+private fun Account.newPersonalServerHosting(services: AppServices): PersonalServerHosting =
     PersonalServerHosting(
         owner = signer.pubKey,
         providers = hostingProviders(services),

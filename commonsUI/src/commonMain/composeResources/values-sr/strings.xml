@@ -4416,6 +4416,13 @@
     <string name="hosting_moving_update_old">Ažuriraj stari server</string>
     <string name="hosting_moving_new_too_old">Novi server koristi verziju koja ne može da kopira. Otkažite premeštanje i pokušajte ponovo kasnije.</string>
     <string name="hosting_moving_failed">Kopiranje je stalo: %1$s</string>
+    <string name="hosting_work_setting_up">Подешавање твог сервера</string>
+    <string name="hosting_work_moving">Премештање твог сервера</string>
+    <string name="hosting_work_ready">Твој сервер је спреман</string>
+    <string name="hosting_work_stopped">Подешавање твог сервера је стало</string>
+    <string name="hosting_work_move_stopped">Премештање твог сервера је стало</string>
+    <string name="hosting_work_machine">Покретање машине</string>
+    <string name="hosting_work_tap">Додирни да отвориш</string>
     <string name="hosting_move_cancel">Otkaži premeštanje</string>
     <string name="hosting_move_cancel_text">Ovo uništava novi server, a vi nastavljate da koristite %1$s. Ništa na njemu se ne gubi.</string>
     <string name="hosting_moved">Premešteno. Stari server, %1$s, i dalje radi i i dalje se naplaćuje.</string>

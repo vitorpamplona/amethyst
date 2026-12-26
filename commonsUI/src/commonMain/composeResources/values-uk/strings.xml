@@ -4661,6 +4661,13 @@
     <string name="hosting_moving_update_old">Оновити старий сервер</string>
     <string name="hosting_moving_new_too_old">На новому сервері версія, яка не вміє копіювати. Скасуйте перенесення і спробуйте пізніше.</string>
     <string name="hosting_moving_failed">Копіювання зупинилося: %1$s</string>
+    <string name="hosting_work_setting_up">Налаштовуємо ваш сервер</string>
+    <string name="hosting_work_moving">Переносимо ваш сервер</string>
+    <string name="hosting_work_ready">Ваш сервер готовий</string>
+    <string name="hosting_work_stopped">Налаштування вашого сервера зупинилося</string>
+    <string name="hosting_work_move_stopped">Перенесення вашого сервера зупинилося</string>
+    <string name="hosting_work_machine">Запускаємо машину</string>
+    <string name="hosting_work_tap">Торкніться, щоб відкрити</string>
     <string name="hosting_move_cancel">Скасувати перенесення</string>
     <string name="hosting_move_cancel_text">Це знищить новий сервер, і ви й далі користуватиметеся %1$s. На ньому нічого не втратиться.</string>
     <string name="hosting_moved">Перенесено. Старий сервер, %1$s, досі працює, і за нього досі стягується плата.</string>

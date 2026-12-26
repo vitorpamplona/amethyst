@@ -12533,6 +12533,13 @@
     <string name="hosting_moving_update_old">Posodobi stari strežnik</string>
     <string name="hosting_moving_new_too_old">Nov strežnik poganja različico, ki ne zna kopirati. Prekličite selitev in poskusite znova pozneje.</string>
     <string name="hosting_moving_failed">Kopiranje se je ustavilo: %1$s</string>
+    <string name="hosting_work_setting_up">Nastavljanje vašega strežnika</string>
+    <string name="hosting_work_moving">Premikanje vašega strežnika</string>
+    <string name="hosting_work_ready">Vaš strežnik je pripravljen</string>
+    <string name="hosting_work_stopped">Nastavitev vašega strežnika se je ustavila</string>
+    <string name="hosting_work_move_stopped">Premik vašega strežnika se je ustavil</string>
+    <string name="hosting_work_machine">Zagon naprave</string>
+    <string name="hosting_work_tap">Tapnite za odpiranje</string>
     <string name="hosting_move_cancel">Prekliči selitev</string>
     <string name="hosting_move_cancel_text">S tem uničite nov strežnik in še naprej uporabljate %1$s. Na njem se nič ne izgubi.</string>
     <string name="hosting_moved">Preseljeno. Stari strežnik, %1$s, še vedno teče in se še vedno zaračunava.</string>

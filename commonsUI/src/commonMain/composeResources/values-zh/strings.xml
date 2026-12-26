@@ -11164,6 +11164,13 @@
     <string name="hosting_moving_update_old">更新旧服务器</string>
     <string name="hosting_moving_new_too_old">新服务器运行的版本无法复制。请取消迁移，稍后再试。</string>
     <string name="hosting_moving_failed">复制已停止：%1$s</string>
+    <string name="hosting_work_setting_up">正在设置你的服务器</string>
+    <string name="hosting_work_moving">正在迁移你的服务器</string>
+    <string name="hosting_work_ready">你的服务器已就绪</string>
+    <string name="hosting_work_stopped">服务器设置已停止</string>
+    <string name="hosting_work_move_stopped">服务器迁移已停止</string>
+    <string name="hosting_work_machine">正在启动机器</string>
+    <string name="hosting_work_tap">点按打开</string>
     <string name="hosting_move_cancel">取消迁移</string>
     <string name="hosting_move_cancel_text">这会销毁新服务器，并继续使用 %1$s。其上的内容不会丢失。</string>
     <string name="hosting_moved">已迁移。旧服务器 %1$s 仍在运行，仍在计费。</string>

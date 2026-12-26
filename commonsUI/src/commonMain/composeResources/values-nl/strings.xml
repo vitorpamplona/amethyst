@@ -11595,6 +11595,13 @@
     <string name="hosting_moving_update_old">De oude server bijwerken</string>
     <string name="hosting_moving_new_too_old">De nieuwe server draait een versie die niet kan kopiëren. Annuleer de verhuizing en probeer het later opnieuw.</string>
     <string name="hosting_moving_failed">Het kopiëren is gestopt: %1$s</string>
+    <string name="hosting_work_setting_up">Je server wordt ingesteld</string>
+    <string name="hosting_work_moving">Je server wordt verhuisd</string>
+    <string name="hosting_work_ready">Je server is klaar</string>
+    <string name="hosting_work_stopped">Het instellen van je server is gestopt</string>
+    <string name="hosting_work_move_stopped">De verhuizing van je server is gestopt</string>
+    <string name="hosting_work_machine">De machine start</string>
+    <string name="hosting_work_tap">Tik om te openen</string>
     <string name="hosting_move_cancel">Verhuizing annuleren</string>
     <string name="hosting_move_cancel_text">Hiermee wordt de nieuwe server vernietigd en blijf je %1$s gebruiken. Er gaat niets op verloren.</string>
     <string name="hosting_moved">Verhuisd. De oude server, %1$s, draait nog en wordt nog gefactureerd.</string>

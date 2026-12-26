@@ -4450,6 +4450,13 @@
     <string name="hosting_moving_update_old">Atjaunināt veco serveri</string>
     <string name="hosting_moving_new_too_old">Jaunajā serverī darbojas versija, kas nevar kopēt. Atceliet pārvietošanu un mēģiniet vēlāk vēlreiz.</string>
     <string name="hosting_moving_failed">Kopēšana apstājās: %1$s</string>
+    <string name="hosting_work_setting_up">Tiek iestatīts tavs serveris</string>
+    <string name="hosting_work_moving">Tiek pārvietots tavs serveris</string>
+    <string name="hosting_work_ready">Tavs serveris ir gatavs</string>
+    <string name="hosting_work_stopped">Tava servera iestatīšana apstājās</string>
+    <string name="hosting_work_move_stopped">Tava servera pārvietošana apstājās</string>
+    <string name="hosting_work_machine">Tiek startēta mašīna</string>
+    <string name="hosting_work_tap">Pieskaries, lai atvērtu</string>
     <string name="hosting_move_cancel">Atcelt pārvietošanu</string>
     <string name="hosting_move_cancel_text">Tas iznīcina jauno serveri, un jūs turpināt izmantot %1$s. Nekas tajā netiek zaudēts.</string>
     <string name="hosting_moved">Pārvietots. Vecais serveris %1$s joprojām darbojas, un par to joprojām tiek iekasēta maksa.</string>

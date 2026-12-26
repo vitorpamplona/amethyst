@@ -23,7 +23,12 @@ package com.vitorpamplona.amethyst.commons.hosting
 import com.vitorpamplona.amethyst.commons.hosting.digitalocean.DigitalOceanProvider
 import com.vitorpamplona.amethyst.commons.keystorage.PrivateKeyVault
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -218,6 +223,53 @@ class HostingTest {
             assertEquals(401, e.status)
             assertEquals("Unable to authenticate you", e.message)
         }
+
+    @Test
+    fun aSetupGoesOnInTheBackgroundAndTellsThePopupHowItEnded() =
+        runTest {
+            var probes = 0
+            val http =
+                ScriptedHttp { _, url, _ ->
+                    when (url) {
+                        "https://203.0.113.7/" -> HostingHttpResponse(if (++probes < 4) 502 else 200, "{}")
+                        else -> HostingHttpResponse(404, "")
+                    }
+                }
+            val vault = InMemoryVault()
+            // A server made here, the app closed before it first answered.
+            val unfinished = Deployment(Deployment.EXISTING, "", "", "", "geode-personal", "", 0, "", 0, host = "203.0.113.7", joinOnFirstAnswer = true)
+            HostingSecrets(vault).saveRecord(owner, DeploymentRecord(unfinished, 1))
+            val status = PersonalServerStatus.parse(Json.parseToJsonElement("""{"version":"1.23.0","disk":null,"stores":{},"blobs":null,"trust":null,"pull":null}""").jsonObject)
+            val hosting = PersonalServerHosting(owner, emptyList(), HostingSecrets(vault), http, { settings }, { Result.success(status) }, pollMs = 1, lists = FakeLists())
+            val seen = mutableListOf<PersonalServerHosting.Work.Kind?>()
+            withContext(Dispatchers.Default) {
+                val scope = CoroutineScope(coroutineContext + Job())
+                val watching = scope.launch { hosting.work.collect { seen += it?.kind } }
+                assertTrue(hosting.start(scope))
+                assertFalse(hosting.start(scope), "once per app run")
+                withTimeout(10_000) { hosting.work.first { it?.kind == PersonalServerHosting.Work.Kind.READY } }
+                watching.cancel()
+
+                // It showed as setting up while it ran, then as ready.
+                assertTrue(PersonalServerHosting.Work.Kind.SETTING_UP in seen)
+                // Opening the screen counts as seeing it: the popup's end goes.
+                val closed = hosting.watch()
+                assertEquals(1, hosting.watched.value)
+                assertNull(hosting.work.value)
+                closed()
+                closed()
+                assertEquals(0, hosting.watched.value)
+                scope.cancel()
+            }
+        }
+
+    @Test
+    fun theCloseButtonHasNothingToHideWhenNothingRuns() {
+        val hosting = PersonalServerHosting(owner, emptyList(), HostingSecrets(InMemoryVault()), ScriptedHttp { _, _, _ -> HostingHttpResponse(404, "") }, { settings }, { Result.failure(IllegalStateException()) }, pollMs = 1)
+        // Nothing under way: the × has nothing to put away.
+        hosting.hideWork()
+        assertNull(hosting.work.value)
+    }
 
     @Test
     fun createFollowsTheMachineUntilTheServerAnswersThenDestroys() =

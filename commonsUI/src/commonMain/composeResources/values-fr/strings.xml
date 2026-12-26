@@ -11595,6 +11595,13 @@
     <string name="hosting_moving_update_old">Mettre à jour l'ancien serveur</string>
     <string name="hosting_moving_new_too_old">Le nouveau serveur utilise une version qui ne peut pas copier. Annulez le déplacement et réessayez plus tard.</string>
     <string name="hosting_moving_failed">La copie s'est arrêtée : %1$s</string>
+    <string name="hosting_work_setting_up">Configuration de votre serveur</string>
+    <string name="hosting_work_moving">Déplacement de votre serveur</string>
+    <string name="hosting_work_ready">Votre serveur est prêt</string>
+    <string name="hosting_work_stopped">La configuration de votre serveur s'est arrêtée</string>
+    <string name="hosting_work_move_stopped">Le déplacement de votre serveur s'est arrêté</string>
+    <string name="hosting_work_machine">Démarrage de la machine</string>
+    <string name="hosting_work_tap">Touchez pour ouvrir</string>
     <string name="hosting_move_cancel">Annuler le déplacement</string>
     <string name="hosting_move_cancel_text">Cela détruit le nouveau serveur et vous continuez d'utiliser %1$s. Rien n'y est perdu.</string>
     <string name="hosting_moved">Déplacé. L'ancien serveur, %1$s, tourne toujours et est toujours facturé.</string>

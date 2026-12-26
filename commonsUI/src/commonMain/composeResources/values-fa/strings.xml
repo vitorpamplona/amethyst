@@ -4379,6 +4379,13 @@
     <string name="hosting_moving_update_old">به‌روزرسانی سرور قدیمی</string>
     <string name="hosting_moving_new_too_old">سرور جدید نسخه‌ای را اجرا می‌کند که نمی‌تواند کپی کند. انتقال را لغو کنید و بعداً دوباره امتحان کنید.</string>
     <string name="hosting_moving_failed">کپی متوقف شد: %1$s</string>
+    <string name="hosting_work_setting_up">در حال راه‌اندازی سرور شما</string>
+    <string name="hosting_work_moving">در حال انتقال سرور شما</string>
+    <string name="hosting_work_ready">سرور شما آماده است</string>
+    <string name="hosting_work_stopped">راه‌اندازی سرور شما متوقف شد</string>
+    <string name="hosting_work_move_stopped">انتقال سرور شما متوقف شد</string>
+    <string name="hosting_work_machine">در حال روشن کردن ماشین</string>
+    <string name="hosting_work_tap">برای باز کردن ضربه بزنید</string>
     <string name="hosting_move_cancel">لغو انتقال</string>
     <string name="hosting_move_cancel_text">این کار سرور جدید را از بین می‌برد و شما همچنان از %1$s استفاده می‌کنید. چیزی از آن از دست نمی‌رود.</string>
     <string name="hosting_moved">منتقل شد. سرور قدیمی، %1$s، هنوز اجرا می‌شود و هنوز هزینه‌اش حساب می‌شود.</string>

@@ -11127,6 +11127,13 @@
     <string name="hosting_moving_update_old">古いサーバーをアップデート</string>
     <string name="hosting_moving_new_too_old">新しいサーバーのバージョンではコピーできません。移行をキャンセルして、後でもう一度お試しください。</string>
     <string name="hosting_moving_failed">コピーが停止しました：%1$s</string>
+    <string name="hosting_work_setting_up">サーバーを設定しています</string>
+    <string name="hosting_work_moving">サーバーを移動しています</string>
+    <string name="hosting_work_ready">サーバーの準備ができました</string>
+    <string name="hosting_work_stopped">サーバーの設定が止まりました</string>
+    <string name="hosting_work_move_stopped">サーバーの移動が止まりました</string>
+    <string name="hosting_work_machine">マシンを起動しています</string>
+    <string name="hosting_work_tap">タップして開く</string>
     <string name="hosting_move_cancel">移行をキャンセル</string>
     <string name="hosting_move_cancel_text">新しいサーバーを破棄し、%1$s を引き続き使います。そちらのデータは失われません。</string>
     <string name="hosting_moved">移行しました。古いサーバー %1$s はまだ稼働中で、引き続き請求されます。</string>

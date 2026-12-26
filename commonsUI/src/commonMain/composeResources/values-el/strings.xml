@@ -4245,6 +4245,13 @@
     <string name="hosting_moving_update_old">Ενημέρωση του παλιού διακομιστή</string>
     <string name="hosting_moving_new_too_old">Ο νέος διακομιστής τρέχει μια έκδοση που δεν μπορεί να αντιγράψει. Ακύρωσε τη μετακίνηση και δοκίμασε ξανά αργότερα.</string>
     <string name="hosting_moving_failed">Η αντιγραφή σταμάτησε: %1$s</string>
+    <string name="hosting_work_setting_up">Ρυθμίζεται ο διακομιστής σου</string>
+    <string name="hosting_work_moving">Μεταφέρεται ο διακομιστής σου</string>
+    <string name="hosting_work_ready">Ο διακομιστής σου είναι έτοιμος</string>
+    <string name="hosting_work_stopped">Η ρύθμιση του διακομιστή σου σταμάτησε</string>
+    <string name="hosting_work_move_stopped">Η μεταφορά του διακομιστή σου σταμάτησε</string>
+    <string name="hosting_work_machine">Εκκίνηση του μηχανήματος</string>
+    <string name="hosting_work_tap">Πάτησε για άνοιγμα</string>
     <string name="hosting_move_cancel">Ακύρωση μετακίνησης</string>
     <string name="hosting_move_cancel_text">Αυτό καταστρέφει τον νέο διακομιστή και συνεχίζεις με τον %1$s. Δεν χάνεται τίποτα από αυτόν.</string>
     <string name="hosting_moved">Μετακινήθηκε. Ο παλιός διακομιστής, %1$s, τρέχει ακόμη και χρεώνεται ακόμη.</string>

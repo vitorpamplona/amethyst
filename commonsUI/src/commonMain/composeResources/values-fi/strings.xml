@@ -4298,6 +4298,13 @@
     <string name="hosting_moving_update_old">Päivitä vanha palvelin</string>
     <string name="hosting_moving_new_too_old">Uusi palvelin käyttää versiota, joka ei osaa kopioida. Peru siirto ja yritä myöhemmin uudelleen.</string>
     <string name="hosting_moving_failed">Kopiointi pysähtyi: %1$s</string>
+    <string name="hosting_work_setting_up">Palvelintasi määritetään</string>
+    <string name="hosting_work_moving">Palvelintasi siirretään</string>
+    <string name="hosting_work_ready">Palvelimesi on valmis</string>
+    <string name="hosting_work_stopped">Palvelimesi määritys pysähtyi</string>
+    <string name="hosting_work_move_stopped">Palvelimesi siirto pysähtyi</string>
+    <string name="hosting_work_machine">Konetta käynnistetään</string>
+    <string name="hosting_work_tap">Avaa napauttamalla</string>
     <string name="hosting_move_cancel">Peru siirto</string>
     <string name="hosting_move_cancel_text">Tämä tuhoaa uuden palvelimen, ja käytät edelleen palvelinta %1$s. Siltä ei katoa mitään.</string>
     <string name="hosting_moved">Siirretty. Vanha palvelin, %1$s, on yhä käynnissä ja sitä laskutetaan yhä.</string>

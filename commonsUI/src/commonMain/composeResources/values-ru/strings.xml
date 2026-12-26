@@ -12533,6 +12533,13 @@
     <string name="hosting_moving_update_old">Обновить старый сервер</string>
     <string name="hosting_moving_new_too_old">На новом сервере версия, которая не умеет копировать. Отмените перенос и попробуйте позже.</string>
     <string name="hosting_moving_failed">Копирование остановилось: %1$s</string>
+    <string name="hosting_work_setting_up">Настраиваем ваш сервер</string>
+    <string name="hosting_work_moving">Переносим ваш сервер</string>
+    <string name="hosting_work_ready">Ваш сервер готов</string>
+    <string name="hosting_work_stopped">Настройка вашего сервера остановилась</string>
+    <string name="hosting_work_move_stopped">Перенос вашего сервера остановился</string>
+    <string name="hosting_work_machine">Запускаем машину</string>
+    <string name="hosting_work_tap">Нажмите, чтобы открыть</string>
     <string name="hosting_move_cancel">Отменить перенос</string>
     <string name="hosting_move_cancel_text">Это удалит новый сервер, и вы продолжите пользоваться %1$s. На нем ничего не потеряется.</string>
     <string name="hosting_moved">Перенесено. Старый сервер, %1$s, все еще работает, и за него все еще списывается плата.</string>

@@ -4393,6 +4393,13 @@
     <string name="hosting_moving_update_old">Eski sunucuyu güncelle</string>
     <string name="hosting_moving_new_too_old">Yeni sunucu, kopyalama yapamayan bir sürüm çalıştırıyor. Taşımayı iptal edip daha sonra tekrar deneyin.</string>
     <string name="hosting_moving_failed">Kopyalama durdu: %1$s</string>
+    <string name="hosting_work_setting_up">Sunucun kuruluyor</string>
+    <string name="hosting_work_moving">Sunucun taşınıyor</string>
+    <string name="hosting_work_ready">Sunucun hazır</string>
+    <string name="hosting_work_stopped">Sunucunun kurulumu durdu</string>
+    <string name="hosting_work_move_stopped">Sunucunun taşınması durdu</string>
+    <string name="hosting_work_machine">Makine başlatılıyor</string>
+    <string name="hosting_work_tap">Açmak için dokun</string>
     <string name="hosting_move_cancel">Taşımayı iptal et</string>
     <string name="hosting_move_cancel_text">Bu, yeni sunucuyu yok eder ve %1$s kullanılmaya devam eder. Üzerindeki hiçbir şey kaybolmaz.</string>
     <string name="hosting_moved">Taşındı. Eski sunucu, %1$s, hâlâ çalışıyor ve hâlâ faturalandırılıyor.</string>

@@ -12892,6 +12892,13 @@
     <string name="hosting_moving_update_old">Update the old server</string>
     <string name="hosting_moving_new_too_old">The new server runs a version that can't copy. Cancel the move and try again later.</string>
     <string name="hosting_moving_failed">The copy stopped: %1$s</string>
+    <string name="hosting_work_setting_up">Setting up your server</string>
+    <string name="hosting_work_moving">Moving your server</string>
+    <string name="hosting_work_ready">Your server is ready</string>
+    <string name="hosting_work_stopped">Your server's setup stopped</string>
+    <string name="hosting_work_move_stopped">Your server's move stopped</string>
+    <string name="hosting_work_machine">Starting the machine</string>
+    <string name="hosting_work_tap">Tap to open</string>
     <string name="hosting_move_cancel">Cancel the move</string>
     <string name="hosting_move_cancel_text">This destroys the new server and keeps using %1$s. Nothing on it is lost.</string>
     <string name="hosting_moved">Moved. The old server, %1$s, still runs and is still billed.</string>

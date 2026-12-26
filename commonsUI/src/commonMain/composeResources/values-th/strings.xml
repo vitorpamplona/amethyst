@@ -4238,6 +4238,13 @@
     <string name="hosting_moving_update_old">อัปเดตเซิร์ฟเวอร์เก่า</string>
     <string name="hosting_moving_new_too_old">เซิร์ฟเวอร์ใหม่ใช้เวอร์ชันที่คัดลอกไม่ได้ ยกเลิกการย้ายแล้วลองใหม่ภายหลัง</string>
     <string name="hosting_moving_failed">การคัดลอกหยุดลง: %1$s</string>
+    <string name="hosting_work_setting_up">กำลังตั้งค่าเซิร์ฟเวอร์ของคุณ</string>
+    <string name="hosting_work_moving">กำลังย้ายเซิร์ฟเวอร์ของคุณ</string>
+    <string name="hosting_work_ready">เซิร์ฟเวอร์ของคุณพร้อมแล้ว</string>
+    <string name="hosting_work_stopped">การตั้งค่าเซิร์ฟเวอร์ของคุณหยุดลง</string>
+    <string name="hosting_work_move_stopped">การย้ายเซิร์ฟเวอร์ของคุณหยุดลง</string>
+    <string name="hosting_work_machine">กำลังเปิดเครื่อง</string>
+    <string name="hosting_work_tap">แตะเพื่อเปิด</string>
     <string name="hosting_move_cancel">ยกเลิกการย้าย</string>
     <string name="hosting_move_cancel_text">การดำเนินการนี้จะทำลายเซิร์ฟเวอร์ใหม่และใช้ %1$s ต่อไป ไม่มีอะไรบนนั้นสูญหาย</string>
     <string name="hosting_moved">ย้ายแล้ว เซิร์ฟเวอร์เก่า %1$s ยังทำงานอยู่และยังถูกเรียกเก็บเงิน</string>

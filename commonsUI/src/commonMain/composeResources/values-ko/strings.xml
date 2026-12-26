@@ -4161,6 +4161,13 @@
     <string name="hosting_moving_update_old">기존 서버 업데이트</string>
     <string name="hosting_moving_new_too_old">새 서버의 버전으로는 복사할 수 없습니다. 옮기기를 취소하고 나중에 다시 시도하세요.</string>
     <string name="hosting_moving_failed">복사가 중단되었습니다: %1$s</string>
+    <string name="hosting_work_setting_up">서버를 설정하는 중</string>
+    <string name="hosting_work_moving">서버를 옮기는 중</string>
+    <string name="hosting_work_ready">서버가 준비되었습니다</string>
+    <string name="hosting_work_stopped">서버 설정이 멈췄습니다</string>
+    <string name="hosting_work_move_stopped">서버 이전이 멈췄습니다</string>
+    <string name="hosting_work_machine">머신을 시작하는 중</string>
+    <string name="hosting_work_tap">눌러서 열기</string>
     <string name="hosting_move_cancel">옮기기 취소</string>
     <string name="hosting_move_cancel_text">새 서버를 삭제하고 %1$s을(를) 계속 사용합니다. 그 서버의 데이터는 사라지지 않습니다.</string>
     <string name="hosting_moved">옮겼습니다. 기존 서버 %1$s은(는) 아직 실행 중이며 계속 요금이 청구됩니다.</string>

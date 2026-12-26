@@ -11595,6 +11595,13 @@
     <string name="hosting_moving_update_old">A régi kiszolgáló frissítése</string>
     <string name="hosting_moving_new_too_old">Az új kiszolgálón olyan verzió fut, amely nem tud másolni. Szakítsa meg az áthelyezést, és próbálja újra később.</string>
     <string name="hosting_moving_failed">A másolás leállt: %1$s</string>
+    <string name="hosting_work_setting_up">A szervered beállítása folyamatban</string>
+    <string name="hosting_work_moving">A szervered áthelyezése folyamatban</string>
+    <string name="hosting_work_ready">A szervered kész</string>
+    <string name="hosting_work_stopped">A szervered beállítása leállt</string>
+    <string name="hosting_work_move_stopped">A szervered áthelyezése leállt</string>
+    <string name="hosting_work_machine">A gép indul</string>
+    <string name="hosting_work_tap">Koppints a megnyitáshoz</string>
     <string name="hosting_move_cancel">Áthelyezés megszakítása</string>
     <string name="hosting_move_cancel_text">Ez megszünteti az új kiszolgálót, és továbbra is a(z) %1$s marad használatban. Semmi sem vész el róla.</string>
     <string name="hosting_moved">Áthelyezve. A régi kiszolgáló, %1$s, még fut, és még számlázzák.</string>

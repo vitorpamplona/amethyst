@@ -4856,6 +4856,13 @@
     <string name="hosting_moving_update_old">تحديث الخادم القديم</string>
     <string name="hosting_moving_new_too_old">يعمل الخادم الجديد بإصدار لا يمكنه النسخ. ألغِ النقل وحاول مرة أخرى لاحقًا.</string>
     <string name="hosting_moving_failed">توقف النسخ: %1$s</string>
+    <string name="hosting_work_setting_up">جارٍ إعداد خادمك</string>
+    <string name="hosting_work_moving">جارٍ نقل خادمك</string>
+    <string name="hosting_work_ready">خادمك جاهز</string>
+    <string name="hosting_work_stopped">توقف إعداد خادمك</string>
+    <string name="hosting_work_move_stopped">توقف نقل خادمك</string>
+    <string name="hosting_work_machine">جارٍ تشغيل الجهاز</string>
+    <string name="hosting_work_tap">انقر للفتح</string>
     <string name="hosting_move_cancel">إلغاء النقل</string>
     <string name="hosting_move_cancel_text">سيؤدي هذا إلى حذف الخادم الجديد ومواصلة استخدام %1$s. لن يُفقد أي شيء عليه.</string>
     <string name="hosting_moved">تم النقل. الخادم القديم، %1$s، لا يزال يعمل ولا تزال رسومه تُفرض.</string>

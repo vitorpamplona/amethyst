@@ -4305,6 +4305,13 @@
     <string name="hosting_moving_update_old">Eski serverni yangilash</string>
     <string name="hosting_moving_new_too_old">Yangi serverda nusxalay olmaydigan versiya ishlayapti. Ko'chishni bekor qiling va keyinroq qayta urinib ko'ring.</string>
     <string name="hosting_moving_failed">Nusxalash to'xtadi: %1$s</string>
+    <string name="hosting_work_setting_up">Serveringiz sozlanmoqda</string>
+    <string name="hosting_work_moving">Serveringiz ko'chirilmoqda</string>
+    <string name="hosting_work_ready">Serveringiz tayyor</string>
+    <string name="hosting_work_stopped">Serveringizni sozlash to'xtadi</string>
+    <string name="hosting_work_move_stopped">Serveringizni ko'chirish to'xtadi</string>
+    <string name="hosting_work_machine">Mashina ishga tushirilmoqda</string>
+    <string name="hosting_work_tap">Ochish uchun bosing</string>
     <string name="hosting_move_cancel">Ko'chishni bekor qilish</string>
     <string name="hosting_move_cancel_text">Bu yangi serverni yo'q qiladi va siz %1$s dan foydalanishda davom etasiz. Undagi hech narsa yo'qolmaydi.</string>
     <string name="hosting_moved">Ko'chirildi. Eski server, %1$s, hali ham ishlayapti va hali ham to'lov olinmoqda.</string>

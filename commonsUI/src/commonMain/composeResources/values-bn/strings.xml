@@ -4302,6 +4302,13 @@
     <string name="hosting_moving_update_old">পুরোনো সার্ভার আপডেট করুন</string>
     <string name="hosting_moving_new_too_old">নতুন সার্ভারটি এমন একটি সংস্করণ চালায় যা কপি করতে পারে না। সরানো বাতিল করুন এবং পরে আবার চেষ্টা করুন।</string>
     <string name="hosting_moving_failed">কপি থেমে গেছে: %1$s</string>
+    <string name="hosting_work_setting_up">আপনার সার্ভার সেট আপ হচ্ছে</string>
+    <string name="hosting_work_moving">আপনার সার্ভার সরানো হচ্ছে</string>
+    <string name="hosting_work_ready">আপনার সার্ভার প্রস্তুত</string>
+    <string name="hosting_work_stopped">আপনার সার্ভারের সেটআপ থেমে গেছে</string>
+    <string name="hosting_work_move_stopped">আপনার সার্ভার সরানো থেমে গেছে</string>
+    <string name="hosting_work_machine">মেশিন চালু হচ্ছে</string>
+    <string name="hosting_work_tap">খুলতে ট্যাপ করুন</string>
     <string name="hosting_move_cancel">সরানো বাতিল করুন</string>
     <string name="hosting_move_cancel_text">এটি নতুন সার্ভারটি মুছে ফেলে এবং আপনি %1$s ব্যবহার করে যান। এতে থাকা কিছুই হারায় না।</string>
     <string name="hosting_moved">সরানো হয়েছে। পুরোনো সার্ভার, %1$s, এখনো চলছে এবং এখনো বিল হচ্ছে।</string>

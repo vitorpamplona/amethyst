@@ -53,6 +53,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -285,7 +286,8 @@ fun PersonalServerScreen(
     val watchedTransfer by watch.transfer.collectAsState()
     // The host's count, read as the screen opens, so it shows without waiting for the next look.
     var transfer by remember { mutableStateOf<TransferUsage?>(null) }
-    val scope = rememberCoroutineScope()
+    // The account's scope, not the screen's: a create, a move or a destroy goes on with the screen closed.
+    val scope = account.scope
     // Destroying takes the host a few seconds; the step only changes once it is done.
     var destroying by remember { mutableStateOf(false) }
     val destroy: (Boolean) -> Unit = { leaveLists ->
@@ -299,7 +301,13 @@ fun PersonalServerScreen(
         }
     }
 
-    LaunchedEffect(hosting) { hosting.run() }
+    // Started once per app run; on a later visit, a running server's status is read again.
+    LaunchedEffect(hosting) { if (!hosting.start(account.scope) && hosting.step.value is Step.Running) hosting.refreshStatus() }
+    // While this shows, the setup's popup stays away.
+    DisposableEffect(hosting) {
+        val closed = hosting.watch()
+        onDispose { closed() }
+    }
 
     Scaffold(
         topBar = { TopBarWithBackButton(stringRes(Res.string.hosting_title), nav) },

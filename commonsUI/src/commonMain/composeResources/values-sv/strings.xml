@@ -12709,6 +12709,13 @@
     <string name="hosting_moving_update_old">Uppdatera den gamla servern</string>
     <string name="hosting_moving_new_too_old">Den nya servern kör en version som inte kan kopiera. Avbryt flytten och försök igen senare.</string>
     <string name="hosting_moving_failed">Kopieringen stoppades: %1$s</string>
+    <string name="hosting_work_setting_up">Din server konfigureras</string>
+    <string name="hosting_work_moving">Din server flyttas</string>
+    <string name="hosting_work_ready">Din server är klar</string>
+    <string name="hosting_work_stopped">Konfigurationen av din server stoppades</string>
+    <string name="hosting_work_move_stopped">Flytten av din server stoppades</string>
+    <string name="hosting_work_machine">Maskinen startar</string>
+    <string name="hosting_work_tap">Tryck för att öppna</string>
     <string name="hosting_move_cancel">Avbryt flytten</string>
     <string name="hosting_move_cancel_text">Det här förstör den nya servern och du fortsätter använda %1$s. Inget på den går förlorat.</string>
     <string name="hosting_moved">Flyttad. Den gamla servern, %1$s, körs fortfarande och faktureras fortfarande.</string>

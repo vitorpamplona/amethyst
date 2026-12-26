@@ -11595,6 +11595,13 @@
     <string name="hosting_moving_update_old">पुराने प्रसारसंगणक को अद्यतन करें</string>
     <string name="hosting_moving_new_too_old">नया प्रसारसंगणक ऐसा संस्करण चलाता है जो प्रतिलिपि नहीं बना सकता। स्थानान्तरण रद्द करें और बाद में पुनः प्रयास करें।</string>
     <string name="hosting_moving_failed">प्रतिलिपि रुक गई: %1$s</string>
+    <string name="hosting_work_setting_up">आपका सर्वर सेट किया जा रहा है</string>
+    <string name="hosting_work_moving">आपका सर्वर ले जाया जा रहा है</string>
+    <string name="hosting_work_ready">आपका सर्वर तैयार है</string>
+    <string name="hosting_work_stopped">आपके सर्वर का सेटअप रुक गया</string>
+    <string name="hosting_work_move_stopped">आपके सर्वर का स्थानांतरण रुक गया</string>
+    <string name="hosting_work_machine">मशीन शुरू हो रही है</string>
+    <string name="hosting_work_tap">खोलने के लिए टैप करें</string>
     <string name="hosting_move_cancel">स्थानान्तरण रद्द करें</string>
     <string name="hosting_move_cancel_text">इससे नया प्रसारसंगणक नष्ट हो जाता है और %1$s का उपयोग जारी रहता है। उस पर कुछ भी नहीं खोता।</string>
     <string name="hosting_moved">स्थानान्तरित हो गया। पुराना प्रसारसंगणक, %1$s, अब भी चल रहा है और उसका देयक अब भी बन रहा है।</string>

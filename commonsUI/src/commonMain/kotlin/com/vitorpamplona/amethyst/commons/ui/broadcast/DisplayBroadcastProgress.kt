@@ -20,7 +20,9 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.broadcast
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -52,6 +54,8 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.frontpage.FrontPagePrintJobContent
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.frontpage.rememberBackgroundPrint
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.hosting.PersonalServerWorkContent
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.hosting.rememberServerWork
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import kotlinx.collections.immutable.ImmutableList
@@ -86,11 +90,12 @@ fun DisplayBroadcastProgress(
     val activeBroadcasts = remember(trackedBroadcasts, trackingEnabled) { trackedBroadcasts.shownInBanner(trackingEnabled) }
 
     val print = rememberBackgroundPrint(accountViewModel)
+    val server = rememberServerWork(accountViewModel)
 
     // State for details sheet
     var seeDetails by remember { mutableStateOf(false) }
 
-    if (activeBroadcasts.isEmpty() && miningJobs.isEmpty() && print == null && !seeDetails) return
+    if (activeBroadcasts.isEmpty() && miningJobs.isEmpty() && print == null && server == null && !seeDetails) return
 
     if (!seeDetails) {
         DisplaySnack(
@@ -99,18 +104,26 @@ fun DisplayBroadcastProgress(
             { if (activeBroadcasts.isNotEmpty()) seeDetails = true },
             accountViewModel,
             backgroundWork =
-                print?.let { (printer, job) ->
+                if (print == null && server == null) {
+                    null
+                } else {
                     {
-                        FrontPagePrintJobContent(
-                            job,
-                            onOpen = {
-                                if (!job.running) printer.dismissJob()
-                                nav.nav(Route.FrontPage((job.end as? PrintJobEnd.Ready)?.day))
-                            },
-                            onHide = printer::hideJob,
-                            onDismiss = printer::dismissJob,
-                            log = printer.log,
-                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            print?.let { (printer, job) ->
+                                FrontPagePrintJobContent(
+                                    job,
+                                    onOpen = {
+                                        if (!job.running) printer.dismissJob()
+                                        nav.nav(Route.FrontPage((job.end as? PrintJobEnd.Ready)?.day))
+                                    },
+                                    onHide = printer::hideJob,
+                                    onDismiss = printer::dismissJob,
+                                    log = printer.log,
+                                )
+                            }
+                            // The account's server being set up or moved, from any screen but its own.
+                            server?.let { (hosting, work) -> PersonalServerWorkContent(work, nav, onHide = hosting::hideWork) }
+                        }
                     }
                 },
         )

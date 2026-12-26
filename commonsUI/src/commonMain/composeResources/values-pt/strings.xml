@@ -12709,6 +12709,13 @@
     <string name="hosting_moving_update_old">Atualizar o servidor antigo</string>
     <string name="hosting_moving_new_too_old">O novo servidor roda uma versão que não consegue copiar. Cancele a mudança e tente de novo mais tarde.</string>
     <string name="hosting_moving_failed">A cópia parou: %1$s</string>
+    <string name="hosting_work_setting_up">Configurando seu servidor</string>
+    <string name="hosting_work_moving">Movendo seu servidor</string>
+    <string name="hosting_work_ready">Seu servidor está pronto</string>
+    <string name="hosting_work_stopped">A configuração do seu servidor parou</string>
+    <string name="hosting_work_move_stopped">A mudança do seu servidor parou</string>
+    <string name="hosting_work_machine">Iniciando a máquina</string>
+    <string name="hosting_work_tap">Toque para abrir</string>
     <string name="hosting_move_cancel">Cancelar a mudança</string>
     <string name="hosting_move_cancel_text">Isso destrói o novo servidor e você continua usando %1$s. Nada nele é perdido.</string>
     <string name="hosting_moved">Mudança concluída. O servidor antigo, %1$s, ainda está rodando e ainda é cobrado.</string>

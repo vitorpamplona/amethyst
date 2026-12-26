@@ -4252,6 +4252,13 @@
     <string name="hosting_moving_update_old">Perbarui server lama</string>
     <string name="hosting_moving_new_too_old">Server baru menjalankan versi yang tidak bisa menyalin. Batalkan pemindahan dan coba lagi nanti.</string>
     <string name="hosting_moving_failed">Penyalinan berhenti: %1$s</string>
+    <string name="hosting_work_setting_up">Menyiapkan server Anda</string>
+    <string name="hosting_work_moving">Memindahkan server Anda</string>
+    <string name="hosting_work_ready">Server Anda siap</string>
+    <string name="hosting_work_stopped">Penyiapan server Anda berhenti</string>
+    <string name="hosting_work_move_stopped">Pemindahan server Anda berhenti</string>
+    <string name="hosting_work_machine">Menyalakan mesin</string>
+    <string name="hosting_work_tap">Ketuk untuk membuka</string>
     <string name="hosting_move_cancel">Batalkan pemindahan</string>
     <string name="hosting_move_cancel_text">Ini menghancurkan server baru dan Anda tetap memakai %1$s. Tidak ada yang hilang darinya.</string>
     <string name="hosting_moved">Sudah dipindahkan. Server lama, %1$s, masih berjalan dan masih ditagih.</string>
