@@ -31,7 +31,6 @@ import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
-import io.ktor.http.isSuccess
 import kotlinx.coroutines.CancellationException
 
 private const val CONTENT_TYPE = "application/nostr+json+rpc"
@@ -49,31 +48,27 @@ class KtorNip86Retriever(
         request: Nip86Request,
     ): Nip86Response {
         val bodyBytes = client.serializeRequest(request).encodeToByteArray()
-        val authToken =
-            try {
-                client.buildAuthHeader(bodyBytes)
-            } catch (e: SignerExceptions) {
-                // Signing the NIP-98 header is up to the user's signer; a rejection is an answer.
-                Log.w("KtorNip86Retriever", "Could not sign the NIP-98 header for ${client.httpUrl}", e)
-                return Nip86Response(error = e.message ?: "Could not sign the request")
-            }
-
         return try {
-            val response =
-                httpClient(client.relayUrl).post(client.httpUrl) {
-                    header("Content-Type", CONTENT_TYPE)
-                    header("Accept", CONTENT_TYPE)
-                    header("Authorization", authToken)
-                    setBody(bodyBytes)
+            val answer =
+                sendSigned {
+                    val authToken = client.buildAuthHeader(bodyBytes)
+                    val response =
+                        httpClient(client.relayUrl).post(client.httpUrl) {
+                            header("Content-Type", CONTENT_TYPE)
+                            header("Accept", CONTENT_TYPE)
+                            header("Authorization", authToken)
+                            setBody(bodyBytes)
+                        }
+                    SignedAnswer(response.status.value, response.bodyAsText())
                 }
-            val body = response.bodyAsText()
+            val body = answer.body
             when {
-                response.status.value == 401 -> {
-                    Nip86Response(error = "Unauthorized: relay rejected authentication")
+                answer.code == 401 -> {
+                    Nip86Response(error = unauthorized(body))
                 }
 
-                !response.status.isSuccess() -> {
-                    Nip86Response(error = "HTTP ${response.status.value}: $body")
+                answer.code !in 200..299 -> {
+                    Nip86Response(error = "HTTP ${answer.code}: $body")
                 }
 
                 else -> {
@@ -86,6 +81,10 @@ class KtorNip86Retriever(
                     }
                 }
             }
+        } catch (e: SignerExceptions) {
+            // Signing the NIP-98 header is up to the user's signer; a rejection is an answer.
+            Log.w("KtorNip86Retriever", "Could not sign the NIP-98 header for ${client.httpUrl}", e)
+            Nip86Response(error = e.message ?: "Could not sign the request")
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             Log.e("KtorNip86Retriever", "Failed to reach relay ${client.relayUrl.url}", e)

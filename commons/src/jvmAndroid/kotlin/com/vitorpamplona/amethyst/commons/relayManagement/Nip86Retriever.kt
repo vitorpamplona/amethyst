@@ -47,45 +47,42 @@ class Nip86Retriever(
     ): Nip86Response {
         val jsonBody = client.serializeRequest(request)
         val bodyBytes = jsonBody.encodeToByteArray()
-        val authToken =
-            try {
-                client.buildAuthHeader(bodyBytes)
-            } catch (e: SignerExceptions) {
-                // Signing the NIP-98 header is up to the user's signer; a rejection is an answer.
-                Log.w("Nip86Retriever", "Could not sign the NIP-98 header for ${client.httpUrl}", e)
-                return Nip86Response(error = e.message ?: "Could not sign the request")
-            }
-
-        val httpRequest =
-            Request
-                .Builder()
-                .url(client.httpUrl)
-                .header("Content-Type", CONTENT_TYPE_STRING)
-                .header("Accept", CONTENT_TYPE_STRING)
-                .header("Authorization", authToken)
-                .post(bodyBytes.toRequestBody(CONTENT_TYPE))
-                .build()
-
         val httpClient = okHttpClient(client.relayUrl)
 
         return withContext(Dispatchers.IO) {
             try {
-                httpClient.newCall(httpRequest).executeAsync().use { response ->
-                    val body = response.body.string()
-                    if (response.code == 401) {
-                        Nip86Response(error = "Unauthorized: relay rejected authentication")
-                    } else if (!response.isSuccessful) {
-                        Nip86Response(error = "HTTP ${response.code}: $body")
-                    } else {
-                        try {
-                            client.parseResponse(body)
-                        } catch (e: Exception) {
-                            if (e is CancellationException) throw e
-                            Log.e("Nip86Retriever", "Failed to parse response ${client.httpUrl}: $body", e)
-                            Nip86Response(error = "Failed to parse response: ${e.message}")
-                        }
+                val answer =
+                    sendSigned {
+                        val authToken = client.buildAuthHeader(bodyBytes)
+                        val httpRequest =
+                            Request
+                                .Builder()
+                                .url(client.httpUrl)
+                                .header("Content-Type", CONTENT_TYPE_STRING)
+                                .header("Accept", CONTENT_TYPE_STRING)
+                                .header("Authorization", authToken)
+                                .post(bodyBytes.toRequestBody(CONTENT_TYPE))
+                                .build()
+                        httpClient.newCall(httpRequest).executeAsync().use { SignedAnswer(it.code, it.body.string()) }
+                    }
+                val body = answer.body
+                if (answer.code == 401) {
+                    Nip86Response(error = unauthorized(body))
+                } else if (answer.code !in 200..299) {
+                    Nip86Response(error = "HTTP ${answer.code}: $body")
+                } else {
+                    try {
+                        client.parseResponse(body)
+                    } catch (e: Exception) {
+                        if (e is CancellationException) throw e
+                        Log.e("Nip86Retriever", "Failed to parse response ${client.httpUrl}: $body", e)
+                        Nip86Response(error = "Failed to parse response: ${e.message}")
                     }
                 }
+            } catch (e: SignerExceptions) {
+                // Signing the NIP-98 header is up to the user's signer; a rejection is an answer.
+                Log.w("Nip86Retriever", "Could not sign the NIP-98 header for ${client.httpUrl}", e)
+                Nip86Response(error = e.message ?: "Could not sign the request")
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 Log.e("Nip86Retriever", "Failed to reach relay ${client.relayUrl.url}", e)
