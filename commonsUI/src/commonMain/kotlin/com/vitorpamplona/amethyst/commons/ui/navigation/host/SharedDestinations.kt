@@ -484,9 +484,9 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEndArgs<Route.MuteSetView> { MuteSetViewScreen(it.pubKeyHex, it.dTag, accountViewModel, nav) }
     composableFromBottomArgs<Route.PostBookmarkManagement> { PostBookmarkListManagementScreen(it.postId, accountViewModel, nav) }
     composableFromBottomArgs<Route.ArticleBookmarkManagement> { ArticleBookmarkListManagementScreen(Address(it.kind, it.pubKeyHex, it.dTag), accountViewModel, nav) }
-    composableFromEnd<Route.EmojiPacks> { ListOfEmojiPacksScreen(accountViewModel, nav) }
-    composableFromEnd<Route.MyEmojiList> { MyEmojiListScreen(accountViewModel, nav) }
-    composableFromEnd<Route.BrowseEmojiSets> { BrowseEmojiSetsScreen(accountViewModel, nav) }
+    composableFromEnd<Route.EmojiPacks>(capWidth = false) { ListOfEmojiPacksScreen(accountViewModel, nav) }
+    composableFromEnd<Route.MyEmojiList>(capWidth = false) { MyEmojiListScreen(accountViewModel, nav) }
+    composableFromEnd<Route.BrowseEmojiSets>(capWidth = false) { BrowseEmojiSetsScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.EmojiPackView> { EmojiPackScreen(it.dTag, accountViewModel, nav) }
     composerArgs<Route.EmojiPackMetadataEdit>(ComposerSize.FORM) { EmojiPackMetadataScreen(it.dTag, accountViewModel, nav) }
     composableFromBottomArgs<Route.EmojiPackSelection> { EmojiPackSelectionScreen(Address(it.kind, it.pubKeyHex, it.dTag), accountViewModel, nav) }

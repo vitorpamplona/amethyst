@@ -28,6 +28,8 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.cache.filterIntoSet
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
+import com.vitorpamplona.quartz.nip01Core.core.fastAny
+import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
 import com.vitorpamplona.quartz.nip30CustomEmoji.pack.EmojiPackEvent
 
 class BrowseEmojiSetsFeedFilter(
@@ -52,7 +54,7 @@ class BrowseEmojiSetsFeedFilter(
         val notes =
             LocalCache.addressables.filterIntoSet(EmojiPackEvent.KIND) { _, it ->
                 val noteEvent = it.event
-                noteEvent is EmojiPackEvent && params.match(noteEvent, it.relays)
+                noteEvent is EmojiPackEvent && noteEvent.hasAnyEmoji() && params.match(noteEvent, it.relays)
             }
         return sort(notes)
     }
@@ -70,9 +72,12 @@ class BrowseEmojiSetsFeedFilter(
 
         return collection.filterTo(HashSet()) {
             val noteEvent = it.event
-            noteEvent is EmojiPackEvent && params.match(noteEvent, it.relays)
+            noteEvent is EmojiPackEvent && noteEvent.hasAnyEmoji() && params.match(noteEvent, it.relays)
         }
     }
+
+    // A pack with no emoji has nothing to browse or add: it showed as a blank card ("0 emojis").
+    private fun EmojiPackEvent.hasAnyEmoji() = tags.fastAny { EmojiUrlTag.parse(it) != null }
 
     override fun sort(items: Set<Note>): List<Note> = items.sortedByDefaultFeedOrder()
 }
