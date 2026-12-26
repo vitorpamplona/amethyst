@@ -23,7 +23,6 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.appCatalog
 import androidx.compose.runtime.Stable
 import com.vitorpamplona.amethyst.commons.model.nip82SoftwareApps.DEFAULT_APP_CATALOG_RELAYS
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.BasicRelaySetupInfoModel
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.relaySetupInfoBuilder
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 
 /** Edits the account's app catalog relays (NIP-82 kind 10067), the ones the Apps screens ask. */
@@ -43,9 +42,5 @@ class AppCatalogRelayListViewModel : BasicRelaySetupInfoModel() {
     }
 
     /** Replaces the list on screen with the relays asked while there is no list. */
-    fun resetToDefaults() {
-        deleteAll()
-        DEFAULT_APP_CATALOG_RELAYS.forEach { addRelay(relaySetupInfoBuilder(it)) }
-        loadRelayDocuments()
-    }
+    fun resetToDefaults() = resetTo(DEFAULT_APP_CATALOG_RELAYS)
 }

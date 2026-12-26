@@ -55,7 +55,8 @@ val DefaultNIP65List =
 
 val DefaultGlobalRelays = listOf(Constants.wine, Constants.news)
 
-val DefaultDMRelayList = listOf(Constants.auth, Constants.primal, Constants.ditto, Constants.bitcoiner)
+/** Three at most: a DM is sent to every relay here, and the Relay Checkup flags a fourth (`RelayRole.DM_INBOX`). */
+val DefaultDMRelayList = listOf(Constants.auth, Constants.primal, Constants.ditto)
 
 val DefaultSearchRelayList =
     setOf(Constants.wine, Constants.where, Constants.nostoday, Constants.ditto, Constants.brainstorm)

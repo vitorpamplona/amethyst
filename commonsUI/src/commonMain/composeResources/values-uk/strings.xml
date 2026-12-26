@@ -4658,4 +4658,8 @@
         <item quantity="many">%1$d команд</item>
         <item quantity="other">%1$d команди</item>
     </plurals>
+    <string name="relay_defaults_confirm_title">Використати стандартні relay-сервери застосунку?</string>
+    <string name="relay_defaults_confirm_body">Ваш список буде замінено цими relay-серверами:</string>
+    <string name="relay_defaults_confirm_button">Замінити список</string>
+    <string name="relay_defaults_applied">Список замінено стандартними relay-серверами застосунку</string>
 </resources>

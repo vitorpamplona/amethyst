@@ -4404,4 +4404,8 @@
         <item quantity="few">%1$d komande</item>
         <item quantity="other">%1$d komandi</item>
     </plurals>
+    <string name="relay_defaults_confirm_title">Koristiti podrazumevane relay-e aplikacije?</string>
+    <string name="relay_defaults_confirm_body">Vaša lista biće zamenjena ovim relay-ima:</string>
+    <string name="relay_defaults_confirm_button">Zameni listu</string>
+    <string name="relay_defaults_applied">Lista je zamenjena podrazumevanim relay-ima aplikacije</string>
 </resources>

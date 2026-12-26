@@ -4270,4 +4270,8 @@
         <item quantity="one">%1$dta buyruq</item>
         <item quantity="other">%1$dta buyruq</item>
     </plurals>
+    <string name="relay_defaults_confirm_title">Ilova standartlari ishlatilsinmi?</string>
+    <string name="relay_defaults_confirm_body">Ro'yxatingiz quyidagi relaylar bilan almashtiriladi:</string>
+    <string name="relay_defaults_confirm_button">Ro'yxatni almashtirish</string>
+    <string name="relay_defaults_applied">Ro'yxat ilova standartlari bilan almashtirildi</string>
 </resources>

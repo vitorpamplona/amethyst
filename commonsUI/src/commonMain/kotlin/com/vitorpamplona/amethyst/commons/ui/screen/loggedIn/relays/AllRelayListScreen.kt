@@ -28,8 +28,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -49,6 +52,8 @@ import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65RelaySet
 import com.vitorpamplona.amethyst.commons.defaults.DefaultSearchRelayList
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.model.nip82SoftwareApps.DEFAULT_APP_CATALOG_RELAYS
+import com.vitorpamplona.amethyst.commons.nip34Git.DEFAULT_GRASP_RELAYS
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.relays.ui.rememberRelayDragState
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -60,7 +65,6 @@ import com.vitorpamplona.amethyst.commons.resources.broadcast_section
 import com.vitorpamplona.amethyst.commons.resources.broadcast_section_explainer
 import com.vitorpamplona.amethyst.commons.resources.connected_section
 import com.vitorpamplona.amethyst.commons.resources.connected_section_description
-import com.vitorpamplona.amethyst.commons.resources.default_relays
 import com.vitorpamplona.amethyst.commons.resources.export_actions_dialog_title
 import com.vitorpamplona.amethyst.commons.resources.export_as_text
 import com.vitorpamplona.amethyst.commons.resources.export_as_zip
@@ -85,6 +89,8 @@ import com.vitorpamplona.amethyst.commons.resources.public_home_section
 import com.vitorpamplona.amethyst.commons.resources.public_home_section_explainer
 import com.vitorpamplona.amethyst.commons.resources.public_notif_section
 import com.vitorpamplona.amethyst.commons.resources.public_notif_section_explainer
+import com.vitorpamplona.amethyst.commons.resources.relay_auth_undo
+import com.vitorpamplona.amethyst.commons.resources.relay_defaults_applied
 import com.vitorpamplona.amethyst.commons.resources.relay_settings
 import com.vitorpamplona.amethyst.commons.resources.search_section
 import com.vitorpamplona.amethyst.commons.resources.search_section_explainer
@@ -108,6 +114,8 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.broadcast.Br
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.broadcast.renderBroadcastItems
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.RelayCheckupStatusRow
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.RelayListButtons
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.BasicRelaySetupInfo
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.DefaultRelaysButton
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelayExporter
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelayListCollection
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelayZipExporter
@@ -365,7 +373,26 @@ fun MappedAllRelayListView(
             itemCount = { blockedFeedState.size },
         )
 
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val replacedMessage = stringRes(Res.string.relay_defaults_applied)
+    val undoLabel = stringRes(Res.string.relay_auth_undo)
+
+    // Every edit publishes by itself, so a replaced list stays one tap away for a few seconds.
+    fun replaceList(
+        reset: () -> List<BasicRelaySetupInfo>,
+        restore: (List<BasicRelaySetupInfo>) -> Unit,
+    ) {
+        val previous = reset()
+        scope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val result = snackbarHostState.showSnackbar(replacedMessage, undoLabel, duration = SnackbarDuration.Long)
+            if (result == SnackbarResult.ActionPerformed) restore(previous)
+        }
+    }
+
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopBarWithBackButton(
                 caption = stringRes(Res.string.relay_settings),
@@ -422,7 +449,7 @@ fun MappedAllRelayListView(
                     SettingsCategoryFirstWithHorzBorderModifier,
                 ) {
                     Column(horizontalAlignment = Alignment.End) {
-                        DefaultRelaysButton { nip65ViewModel.resetHomeToDefaults() }
+                        DefaultRelaysButton(DefaultNIP65RelaySet) { replaceList({ nip65ViewModel.resetHomeToDefaults() }, nip65ViewModel::restoreHome) }
                         RelayListButtons(RelayRole.OUTBOX, nav)
                     }
                 }
@@ -436,7 +463,7 @@ fun MappedAllRelayListView(
                     SettingsCategorySpacingWithHorzBorderModifier,
                 ) {
                     Column(horizontalAlignment = Alignment.End) {
-                        DefaultRelaysButton { nip65ViewModel.resetNotifToDefaults() }
+                        DefaultRelaysButton(DefaultNIP65RelaySet) { replaceList({ nip65ViewModel.resetNotifToDefaults() }, nip65ViewModel::restoreNotif) }
                         RelayListButtons(RelayRole.INBOX, nav)
                     }
                 }
@@ -450,7 +477,7 @@ fun MappedAllRelayListView(
                     SettingsCategorySpacingWithHorzBorderModifier,
                 ) {
                     Column(horizontalAlignment = Alignment.End) {
-                        DefaultRelaysButton { dmViewModel.resetTo(DefaultDMRelayList) }
+                        DefaultRelaysButton(DefaultDMRelayList) { replaceList({ dmViewModel.resetTo(DefaultDMRelayList) }, dmViewModel::restore) }
                         RelayListButtons(RelayRole.DM_INBOX, nav)
                     }
                 }
@@ -464,7 +491,7 @@ fun MappedAllRelayListView(
                     SettingsCategorySpacingWithHorzBorderModifier,
                 ) {
                     Column(horizontalAlignment = Alignment.End) {
-                        DefaultRelaysButton { keyPackageViewModel.resetTo(DefaultNIP65RelaySet) }
+                        DefaultRelaysButton(DefaultNIP65RelaySet) { replaceList({ keyPackageViewModel.resetTo(DefaultNIP65RelaySet) }, keyPackageViewModel::restore) }
                         RelayListButtons(RelayRole.KEY_PACKAGE, nav)
                     }
                 }
@@ -511,7 +538,7 @@ fun MappedAllRelayListView(
                     SettingsCategorySpacingWithHorzBorderModifier,
                 ) {
                     Column(horizontalAlignment = Alignment.End) {
-                        DefaultRelaysButton { indexerViewModel.resetTo(DefaultIndexerRelayList) }
+                        DefaultRelaysButton(DefaultIndexerRelayList) { replaceList({ indexerViewModel.resetTo(DefaultIndexerRelayList) }, indexerViewModel::restore) }
                         RelayListButtons(RelayRole.INDEXER, nav)
                     }
                 }
@@ -525,7 +552,7 @@ fun MappedAllRelayListView(
                     SettingsCategorySpacingWithHorzBorderModifier,
                 ) {
                     Column(horizontalAlignment = Alignment.End) {
-                        DefaultRelaysButton { searchViewModel.resetTo(DefaultSearchRelayList) }
+                        DefaultRelaysButton(DefaultSearchRelayList) { replaceList({ searchViewModel.resetTo(DefaultSearchRelayList) }, searchViewModel::restore) }
                         RelayListButtons(RelayRole.SEARCH, nav)
                     }
                 }
@@ -538,7 +565,7 @@ fun MappedAllRelayListView(
                     Res.string.grasp_section_explainer,
                     SettingsCategorySpacingWithHorzBorderModifier,
                 ) {
-                    DefaultRelaysButton { graspViewModel.resetToDefaults() }
+                    DefaultRelaysButton(DEFAULT_GRASP_RELAYS) { replaceList({ graspViewModel.resetToDefaults() }, graspViewModel::restore) }
                 }
             }
             renderGraspItems(graspFeedState, graspViewModel, accountViewModel, nav, graspDragState)
@@ -549,7 +576,7 @@ fun MappedAllRelayListView(
                     Res.string.app_catalog_section_explainer,
                     SettingsCategorySpacingWithHorzBorderModifier,
                 ) {
-                    DefaultRelaysButton { appCatalogViewModel.resetToDefaults() }
+                    DefaultRelaysButton(DEFAULT_APP_CATALOG_RELAYS) { replaceList({ appCatalogViewModel.resetToDefaults() }, appCatalogViewModel::restore) }
                 }
             }
             renderAppCatalogItems(appCatalogFeedState, appCatalogViewModel, accountViewModel, nav, appCatalogDragState)
@@ -601,14 +628,6 @@ fun MappedAllRelayListView(
             }
             renderConnectedItems(connectedRelays, connectedViewModel, accountViewModel, nav)
         }
-    }
-}
-
-/** The "Default" button of a relay list section: [onReset] puts that list back to the app's defaults. */
-@Composable
-fun DefaultRelaysButton(onReset: () -> Unit) {
-    OutlinedButton(onClick = onReset) {
-        Text(stringRes(Res.string.default_relays))
     }
 }
 

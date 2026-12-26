@@ -4224,4 +4224,8 @@
         <item quantity="one">%1$d εντολή</item>
         <item quantity="other">%1$d εντολές</item>
     </plurals>
+    <string name="relay_defaults_confirm_title">Χρήση των προεπιλογών της εφαρμογής;</string>
+    <string name="relay_defaults_confirm_body">Η λίστα σας θα αντικατασταθεί με αυτά τα relay:</string>
+    <string name="relay_defaults_confirm_button">Αντικατάσταση λίστας</string>
+    <string name="relay_defaults_applied">Η λίστα αντικαταστάθηκε με τις προεπιλογές της εφαρμογής</string>
 </resources>

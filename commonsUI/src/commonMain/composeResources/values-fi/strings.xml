@@ -4263,4 +4263,8 @@
         <item quantity="one">%1$d komento</item>
         <item quantity="other">%1$d komentoa</item>
     </plurals>
+    <string name="relay_defaults_confirm_title">Käytetäänkö sovelluksen oletuksia?</string>
+    <string name="relay_defaults_confirm_body">Listasi korvataan näillä relayilla:</string>
+    <string name="relay_defaults_confirm_button">Korvaa lista</string>
+    <string name="relay_defaults_applied">Lista korvattu sovelluksen oletuksilla</string>
 </resources>

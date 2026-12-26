@@ -11580,4 +11580,8 @@
         <item quantity="one">%1$d commande</item>
         <item quantity="other">%1$d commandes</item>
     </plurals>
+    <string name="relay_defaults_confirm_title">Utiliser les relais par défaut de l'application ?</string>
+    <string name="relay_defaults_confirm_body">Votre liste sera remplacée par ces relais :</string>
+    <string name="relay_defaults_confirm_button">Remplacer la liste</string>
+    <string name="relay_defaults_applied">Liste remplacée par les relais par défaut de l'application</string>
 </resources>

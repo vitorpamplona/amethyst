@@ -4239,4 +4239,8 @@
         <item quantity="one">%1$d comando</item>
         <item quantity="other">%1$d comandi</item>
     </plurals>
+    <string name="relay_defaults_confirm_title">Usare i relay predefiniti dell'app?</string>
+    <string name="relay_defaults_confirm_body">La tua lista verrà sostituita con questi relay:</string>
+    <string name="relay_defaults_confirm_button">Sostituisci lista</string>
+    <string name="relay_defaults_applied">Lista sostituita con i relay predefiniti dell'app</string>
 </resources>

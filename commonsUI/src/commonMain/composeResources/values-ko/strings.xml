@@ -4117,4 +4117,8 @@
     <plurals name="slash_commands_count">
         <item quantity="other">명령어 %1$d개</item>
     </plurals>
+    <string name="relay_defaults_confirm_title">앱 기본값을 사용할까요?</string>
+    <string name="relay_defaults_confirm_body">목록이 다음 relay로 교체됩니다:</string>
+    <string name="relay_defaults_confirm_button">목록 교체</string>
+    <string name="relay_defaults_applied">목록을 앱 기본값으로 교체했습니다</string>
 </resources>

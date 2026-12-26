@@ -4281,4 +4281,8 @@
         <item quantity="one">%1$dটি কমান্ড</item>
         <item quantity="other">%1$dটি কমান্ড</item>
     </plurals>
+    <string name="relay_defaults_confirm_title">অ্যাপের ডিফল্ট ব্যবহার করবেন?</string>
+    <string name="relay_defaults_confirm_body">আপনার তালিকার জায়গায় এই relay গুলো বসবে:</string>
+    <string name="relay_defaults_confirm_button">তালিকা প্রতিস্থাপন করুন</string>
+    <string name="relay_defaults_applied">তালিকার জায়গায় অ্যাপের ডিফল্ট বসানো হয়েছে</string>
 </resources>

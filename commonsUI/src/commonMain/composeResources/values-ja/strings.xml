@@ -11097,4 +11097,8 @@
     <plurals name="slash_commands_count">
         <item quantity="other">%1$d件のコマンド</item>
     </plurals>
+    <string name="relay_defaults_confirm_title">アプリのデフォルトを使いますか？</string>
+    <string name="relay_defaults_confirm_body">リストは次の relay に置き換えられます：</string>
+    <string name="relay_defaults_confirm_button">リストを置き換える</string>
+    <string name="relay_defaults_applied">リストをアプリのデフォルトに置き換えました</string>
 </resources>

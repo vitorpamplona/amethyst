@@ -12530,4 +12530,8 @@
         <item quantity="many">%1$d poleceń</item>
         <item quantity="other">%1$d polecenia</item>
     </plurals>
+    <string name="relay_defaults_confirm_title">Użyć domyślnych transmiterów aplikacji?</string>
+    <string name="relay_defaults_confirm_body">Twoja lista zostanie zastąpiona tymi transmiterami:</string>
+    <string name="relay_defaults_confirm_button">Zastąp listę</string>
+    <string name="relay_defaults_applied">Listę zastąpiono domyślnymi transmiterami aplikacji</string>
 </resources>

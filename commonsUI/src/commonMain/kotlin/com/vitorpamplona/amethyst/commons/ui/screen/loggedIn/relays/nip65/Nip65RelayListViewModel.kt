@@ -242,18 +242,34 @@ class Nip65RelayListViewModel : ViewModel() {
         markModified()
     }
 
-    /** Replaces the outbox with the write relays of [DefaultNIP65List]; the inbox is left alone. */
-    fun resetHomeToDefaults() {
-        _homeRelays.update { defaultSetupInfo { it.type.isWrite() } }
+    /** Replaces the outbox with the write relays of [DefaultNIP65List]; the inbox is left alone. Returns the list it replaced. */
+    fun resetHomeToDefaults(): List<BasicRelaySetupInfo> {
+        val previous = _homeRelays.value
+        _homeRelays.value = defaultSetupInfo { it.type.isWrite() }
         markModified()
         loadRelayDocuments()
+        return previous
     }
 
-    /** Replaces the inbox with the read relays of [DefaultNIP65List]; the outbox is left alone. */
-    fun resetNotifToDefaults() {
-        _notificationRelays.update { defaultSetupInfo { it.type.isRead() } }
+    /** Puts back an outbox [resetHomeToDefaults] replaced. */
+    fun restoreHome(previous: List<BasicRelaySetupInfo>) {
+        _homeRelays.value = previous
+        markModified()
+    }
+
+    /** Replaces the inbox with the read relays of [DefaultNIP65List]; the outbox is left alone. Returns the list it replaced. */
+    fun resetNotifToDefaults(): List<BasicRelaySetupInfo> {
+        val previous = _notificationRelays.value
+        _notificationRelays.value = defaultSetupInfo { it.type.isRead() }
         markModified()
         loadRelayDocuments()
+        return previous
+    }
+
+    /** Puts back an inbox [resetNotifToDefaults] replaced. */
+    fun restoreNotif(previous: List<BasicRelaySetupInfo>) {
+        _notificationRelays.value = previous
+        markModified()
     }
 
     private fun defaultSetupInfo(keep: (AdvertisedRelayInfo) -> Boolean): List<BasicRelaySetupInfo> {

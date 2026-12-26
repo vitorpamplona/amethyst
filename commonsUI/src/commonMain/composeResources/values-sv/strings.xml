@@ -12696,4 +12696,8 @@
         <item quantity="one">%1$d kommando</item>
         <item quantity="other">%1$d kommandon</item>
     </plurals>
+    <string name="relay_defaults_confirm_title">Använda appens standardreläer?</string>
+    <string name="relay_defaults_confirm_body">Din lista ersätts med de här reläerna:</string>
+    <string name="relay_defaults_confirm_button">Ersätt listan</string>
+    <string name="relay_defaults_applied">Listan ersattes med appens standardreläer</string>
 </resources>

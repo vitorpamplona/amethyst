@@ -12530,4 +12530,8 @@
         <item quantity="many">%1$d команд</item>
         <item quantity="other">%1$d команды</item>
     </plurals>
+    <string name="relay_defaults_confirm_title">Использовать relay приложения по умолчанию?</string>
+    <string name="relay_defaults_confirm_body">Ваш список будет заменён этими relay:</string>
+    <string name="relay_defaults_confirm_button">Заменить список</string>
+    <string name="relay_defaults_applied">Список заменён на relay приложения по умолчанию</string>
 </resources>

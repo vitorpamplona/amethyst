@@ -11574,4 +11574,8 @@
         <item quantity="one">%1$d opdracht</item>
         <item quantity="other">%1$d opdrachten</item>
     </plurals>
+    <string name="relay_defaults_confirm_title">De standaardrelays van de app gebruiken?</string>
+    <string name="relay_defaults_confirm_body">Je lijst wordt vervangen door deze relays:</string>
+    <string name="relay_defaults_confirm_button">Lijst vervangen</string>
+    <string name="relay_defaults_applied">Lijst vervangen door de standaardrelays van de app</string>
 </resources>

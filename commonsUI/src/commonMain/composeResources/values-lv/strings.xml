@@ -4424,4 +4424,8 @@
         <item quantity="one">%1$d komanda</item>
         <item quantity="other">%1$d komandas</item>
     </plurals>
+    <string name="relay_defaults_confirm_title">Izmantot lietotnes noklusējuma relay?</string>
+    <string name="relay_defaults_confirm_body">Jūsu saraksts tiks aizstāts ar šiem relay:</string>
+    <string name="relay_defaults_confirm_button">Aizstāt sarakstu</string>
+    <string name="relay_defaults_applied">Saraksts aizstāts ar lietotnes noklusējuma relay</string>
 </resources>

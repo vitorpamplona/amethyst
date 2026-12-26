@@ -4097,4 +4097,8 @@
     <plurals name="slash_commands_count">
         <item quantity="other">%1$d 個指令</item>
     </plurals>
+    <string name="relay_defaults_confirm_title">使用應用程式的預設值？</string>
+    <string name="relay_defaults_confirm_body">你的清單將替換為以下中繼：</string>
+    <string name="relay_defaults_confirm_button">替換清單</string>
+    <string name="relay_defaults_applied">已將清單替換為應用程式的預設值</string>
 </resources>

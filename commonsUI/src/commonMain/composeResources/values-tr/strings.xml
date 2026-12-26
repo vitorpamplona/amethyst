@@ -4358,4 +4358,8 @@
         <item quantity="one">%1$d komut</item>
         <item quantity="other">%1$d komut</item>
     </plurals>
+    <string name="relay_defaults_confirm_title">Uygulamanın varsayılanları kullanılsın mı?</string>
+    <string name="relay_defaults_confirm_body">Listenizin yerini şu relay'ler alacak:</string>
+    <string name="relay_defaults_confirm_button">Listeyi değiştir</string>
+    <string name="relay_defaults_applied">Liste, uygulamanın varsayılanlarıyla değiştirildi</string>
 </resources>

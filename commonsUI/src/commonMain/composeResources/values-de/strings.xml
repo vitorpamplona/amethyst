@@ -12735,4 +12735,8 @@
         <item quantity="one">%1$d Befehl</item>
         <item quantity="other">%1$d Befehle</item>
     </plurals>
+    <string name="relay_defaults_confirm_title">Standard-Relays der App verwenden?</string>
+    <string name="relay_defaults_confirm_body">Deine Liste wird durch diese Relays ersetzt:</string>
+    <string name="relay_defaults_confirm_button">Liste ersetzen</string>
+    <string name="relay_defaults_applied">Liste durch die Standard-Relays der App ersetzt</string>
 </resources>

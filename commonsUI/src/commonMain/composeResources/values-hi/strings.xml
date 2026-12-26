@@ -11574,4 +11574,8 @@
         <item quantity="one">%1$d आदेश</item>
         <item quantity="other">%1$d आदेश</item>
     </plurals>
+    <string name="relay_defaults_confirm_title">क्रमक के मूलविकल्पों का प्रयोग करें?</string>
+    <string name="relay_defaults_confirm_body">आपकी सूची के स्थान पर ये पुनःप्रसारक रखे जाएँगे :</string>
+    <string name="relay_defaults_confirm_button">सूची बदलें</string>
+    <string name="relay_defaults_applied">सूची के स्थान पर क्रमक के मूलविकल्प रखे गए</string>
 </resources>

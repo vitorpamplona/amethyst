@@ -4358,4 +4358,8 @@
         <item quantity="one">%1$d فرمان</item>
         <item quantity="other">%1$d فرمان</item>
     </plurals>
+    <string name="relay_defaults_confirm_title">از پیش\u200Cفرض\u200Cهای برنامه استفاده شود؟</string>
+    <string name="relay_defaults_confirm_body">این رله\u200Cها جایگزین فهرست شما می\u200Cشوند:</string>
+    <string name="relay_defaults_confirm_button">جایگزینی فهرست</string>
+    <string name="relay_defaults_applied">پیش\u200Cفرض\u200Cهای برنامه جایگزین فهرست شد</string>
 </resources>

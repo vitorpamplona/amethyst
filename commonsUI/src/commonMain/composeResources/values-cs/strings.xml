@@ -13738,4 +13738,8 @@
         <item quantity="many">%1$d příkazu</item>
         <item quantity="other">%1$d příkazů</item>
     </plurals>
+    <string name="relay_defaults_confirm_title">Použít výchozí relé aplikace?</string>
+    <string name="relay_defaults_confirm_body">Váš seznam bude nahrazen těmito relé:</string>
+    <string name="relay_defaults_confirm_button">Nahradit seznam</string>
+    <string name="relay_defaults_applied">Seznam byl nahrazen výchozími relé aplikace</string>
 </resources>

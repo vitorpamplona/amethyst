@@ -12700,4 +12700,8 @@
         <item quantity="one">%1$d comando</item>
         <item quantity="other">%1$d comandos</item>
     </plurals>
+    <string name="relay_defaults_confirm_title">Usar os relays padrão do app?</string>
+    <string name="relay_defaults_confirm_body">Sua lista será substituída por estes relays:</string>
+    <string name="relay_defaults_confirm_button">Substituir lista</string>
+    <string name="relay_defaults_applied">Lista substituída pelos relays padrão do app</string>
 </resources>

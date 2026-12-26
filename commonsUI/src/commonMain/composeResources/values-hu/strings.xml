@@ -11574,4 +11574,8 @@
         <item quantity="one">%1$d parancs</item>
         <item quantity="other">%1$d parancs</item>
     </plurals>
+    <string name="relay_defaults_confirm_title">Az alkalmazás alapértelmezett átjátszóit használja?</string>
+    <string name="relay_defaults_confirm_body">A listája ezekre az átjátszókra lesz lecserélve:</string>
+    <string name="relay_defaults_confirm_button">Lista cseréje</string>
+    <string name="relay_defaults_applied">A lista lecserélve az alkalmazás alapértelmezett átjátszóira</string>
 </resources>

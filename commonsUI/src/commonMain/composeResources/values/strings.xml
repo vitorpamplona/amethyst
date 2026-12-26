@@ -12833,4 +12833,9 @@
     <string name="discord" translatable="false">Discord Message w/ Proof</string>
     <string name="bluesky_proof_url_template" translatable="false">https://bsky.app/profile/&lt;user&gt;/post/&lt;proof post&gt;</string>
     <string name="discord_proof_url_template" translatable="false">https://discord.com/channels/&lt;server&gt;/&lt;channel&gt;/&lt;proof message&gt;</string>
+    <!-- Relay settings: the "Use the app's defaults" confirmation and its undo -->
+    <string name="relay_defaults_confirm_title">Use the app's defaults?</string>
+    <string name="relay_defaults_confirm_body">Your list will be replaced with these relays:</string>
+    <string name="relay_defaults_confirm_button">Replace list</string>
+    <string name="relay_defaults_applied">List replaced with the app's defaults</string>
 </resources>

@@ -4208,4 +4208,8 @@
     <plurals name="slash_commands_count">
         <item quantity="other">%1$d คำสั่ง</item>
     </plurals>
+    <string name="relay_defaults_confirm_title">ใช้ค่าเริ่มต้นของแอปไหม</string>
+    <string name="relay_defaults_confirm_body">รายการของคุณจะถูกแทนที่ด้วยรีเลย์เหล่านี้:</string>
+    <string name="relay_defaults_confirm_button">แทนที่รายการ</string>
+    <string name="relay_defaults_applied">แทนที่รายการด้วยค่าเริ่มต้นของแอปแล้ว</string>
 </resources>

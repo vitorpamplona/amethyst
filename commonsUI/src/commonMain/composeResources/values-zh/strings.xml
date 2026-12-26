@@ -11134,4 +11134,8 @@
     <plurals name="slash_commands_count">
         <item quantity="other">%1$d 个命令</item>
     </plurals>
+    <string name="relay_defaults_confirm_title">使用应用的默认设置？</string>
+    <string name="relay_defaults_confirm_body">你的列表将替换为以下中继：</string>
+    <string name="relay_defaults_confirm_button">替换列表</string>
+    <string name="relay_defaults_applied">已将列表替换为应用的默认设置</string>
 </resources>

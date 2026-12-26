@@ -4263,4 +4263,8 @@
         <item quantity="one">amri %1$d</item>
         <item quantity="other">amri %1$d</item>
     </plurals>
+    <string name="relay_defaults_confirm_title">Utumie chaguo-msingi za programu?</string>
+    <string name="relay_defaults_confirm_body">Orodha yako itabadilishwa na relay hizi:</string>
+    <string name="relay_defaults_confirm_button">Badilisha orodha</string>
+    <string name="relay_defaults_applied">Orodha imebadilishwa na chaguo-msingi za programu</string>
 </resources>

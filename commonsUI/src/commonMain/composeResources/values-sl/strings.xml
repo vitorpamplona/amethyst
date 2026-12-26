@@ -12530,4 +12530,8 @@
         <item quantity="few">%1$d ukazi</item>
         <item quantity="other">%1$d ukazov</item>
     </plurals>
+    <string name="relay_defaults_confirm_title">Uporabim privzete releje aplikacije?</string>
+    <string name="relay_defaults_confirm_body">Tvoj seznam bodo zamenjali ti releji:</string>
+    <string name="relay_defaults_confirm_button">Zamenjaj seznam</string>
+    <string name="relay_defaults_applied">Seznam je zamenjan s privzetimi releji aplikacije</string>
 </resources>

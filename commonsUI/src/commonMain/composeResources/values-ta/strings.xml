@@ -4358,4 +4358,8 @@
         <item quantity="one">%1$d கட்டளை</item>
         <item quantity="other">%1$d கட்டளைகள்</item>
     </plurals>
+    <string name="relay_defaults_confirm_title">செயலியின் இயல்புநிலைகளைப் பயன்படுத்தவா?</string>
+    <string name="relay_defaults_confirm_body">உங்கள் பட்டியலுக்குப் பதிலாக இந்த ரிலேக்கள் வரும்:</string>
+    <string name="relay_defaults_confirm_button">பட்டியலை மாற்று</string>
+    <string name="relay_defaults_applied">பட்டியல் செயலியின் இயல்புநிலைகளுக்கு மாற்றப்பட்டது</string>
 </resources>
