@@ -106,6 +106,8 @@ class HostingTest {
         // Sovereign Hybrid's cloud-init policy refuses any `/dev/` path (host_escape) and writes
         // under /etc/apt (off_net_package_source), even for /dev/null and unattended-upgrades.
         val script = SetupScript.render(ServerRecipes.GEODE_PERSONAL, settings)
+        // It reads any `/run` before a word break as the host's /run: /var/run, a run-geode.sh.
+        assertFalse(Regex("/run\\b").containsMatchIn(script), script.lines().filter { Regex("/run\\b").containsMatchIn(it) }.joinToString("\n"))
         for (path in listOf("/dev/", " /run/", ">/run/", "'/run/", "/proc/", "/sys/")) {
             assertFalse(path in script, script.lines().filter { path in it }.joinToString("\n"))
         }

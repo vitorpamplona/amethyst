@@ -117,7 +117,7 @@ object PersonalServerGuide {
             appendLine("|---|---|")
             appendLine("| `/opt/amethyst/geode/geode.toml` | geode's settings (owner, web of trust) |")
             appendLine("| `/opt/amethyst/caddy/Caddyfile` | the HTTPS front |")
-            appendLine("| `/opt/amethyst/run-geode.sh <image>` | (re)starts geode on an image |")
+            appendLine("| `/opt/amethyst/start-geode.sh <image>` | (re)starts geode on an image (`run-geode.sh` on servers set up before 2026-12-25) |")
             appendLine("| `/opt/amethyst/update.sh` | the update unit's script (backup, switch, roll back) |")
             appendLine("| `/opt/amethyst/report.sh` | the health report, every five minutes |")
             appendLine("| `/opt/amethyst/update/` | shared with geode: `wanted`, `current`, `result`, logs |")
@@ -149,7 +149,7 @@ object PersonalServerGuide {
             appendLine()
             appendLine("## Moving to another machine")
             appendLine()
-            appendLine("1. Set up the new machine: Ubuntu with Docker (`apt-get install docker.io`), `/opt/amethyst/` copied over with the old IP replaced by the new one in `geode.toml` and the `Caddyfile`, `docker network create personal`, then `/opt/amethyst/run-geode.sh ${recipe.imageRepository}@<digest>` and the `caddy` container with the flags `docker inspect caddy` shows on the old machine. Open ports 80 and 443.")
+            appendLine("1. Set up the new machine: Ubuntu with Docker (`apt-get install docker.io`), `/opt/amethyst/` copied over with the old IP replaced by the new one in `geode.toml` and the `Caddyfile`, `docker network create personal`, then `/opt/amethyst/start-geode.sh ${recipe.imageRepository}@<digest>` and the `caddy` container with the flags `docker inspect caddy` shows on the old machine. Open ports 80 and 443.")
             appendLine("2. Bring the data: either copy the data folder over with geode stopped on both, or let the new server copy the old one while both run: on the old one call `grantread [\"<new server's self key>\"]`, on the new one `importfrom [\"${at.inbox.url}\"]`, and watch `importstatus`.")
             if (domain != null) {
                 appendLine("3. Point `$domain`'s A record at the new IP, and call `setdomain [\"$domain\"]` on the new server. Everyone's apps follow the domain: nothing else changes.")

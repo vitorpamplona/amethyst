@@ -263,14 +263,14 @@ Added 2026-12-22:
 - **Updates.** geode's owner-only `update` method (`PersonalUpdate`) takes only a `sha256:` digest
   and writes it to `/opt/amethyst/update`, shared with the host. The setup script's
   `amethyst-update.path` unit runs `update.sh`: pull that digest of the recipe's repository, back
-  up the databases (not the blobs), restart geode through the same `run-geode.sh` the setup used,
+  up the databases (not the blobs), restart geode through the same `start-geode.sh` the setup used,
   wait two minutes for NIP-11 on loopback, and on failure restore the databases and the previous
   image. `stats` reports `current`, `wanted` and the last result; the app offers "Update" when
   the recipe's digest differs and shows the reason of a rollback. Nothing is offered while the
   recipe is on a tag. Checked: shellcheck; `update.sh` in Ubuntu 24.04 with Docker stubbed (an
   update, a rollback that restores the migrated database, a refused wish, a no-op, a failed
   pull); `systemd-analyze verify` on both units; the image's user writes the shared folder once
-  `run-geode.sh` chowns it to the uid it reads from the image. Not checked: the path unit firing
+  `start-geode.sh` chowns it to the uid it reads from the image. Not checked: the path unit firing
   on a real machine, and a real two-release switch. A provider snapshot before an update is left
   for later; the database backup covers the migration case.
 - **Hetzner** (`HetznerProvider`): a project token pasted like DigitalOcean's (Hetzner has no

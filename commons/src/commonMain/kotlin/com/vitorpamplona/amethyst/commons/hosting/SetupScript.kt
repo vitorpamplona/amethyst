@@ -262,7 +262,7 @@ object SetupScript {
         docker stop geode >>$QUIET
         rm -rf "§BACKUP" && mkdir -p "§BACKUP"
         find "§DATA" -maxdepth 1 -type f -exec cp -a {} "§BACKUP"/ \;
-        /opt/amethyst/run-geode.sh "§REPO@§WANT"
+        /opt/amethyst/start-geode.sh "§REPO@§WANT"
         for _ in §(seq 1 60); do
           if curl -fsS -m 5 -H 'Accept: application/nostr+json' http://127.0.0.1:7447/ >>$QUIET; then
             echo "§WANT" > "§DIR/current"
@@ -274,7 +274,7 @@ object SetupScript {
         docker stop geode >>$QUIET || true
         find "§DATA" -maxdepth 1 -type f -delete
         cp -a "§BACKUP"/. "§DATA"/
-        /opt/amethyst/run-geode.sh "§PREV"
+        /opt/amethyst/start-geode.sh "§PREV"
         result rolledback "§WANT" "the relay did not answer"
         """.trimIndent()
 
@@ -314,8 +314,8 @@ object SetupScript {
           echo "at §(date -u +%FT%TZ)"
           uptime -p
           echo "kernel §(uname -r)"
-          if [ -f /var/run/reboot-required ]; then
-            echo "reboot required: yes, for §(tr '\n' ' ' < /var/run/reboot-required.pkgs 2>>$QUIET)(automatic at 04:00 UTC)"
+          if needrestart -b -k 2>>$QUIET | grep -q 'KSTA: 3'; then
+            echo "reboot required: yes, for a new kernel (automatic at 04:00 UTC)"
           else
             echo "reboot required: no"
           fi
@@ -357,7 +357,7 @@ object SetupScript {
         AMETHYST_EOF
         cat > /etc/systemd/system/amethyst-reboot.service <<'AMETHYST_EOF'
         [Service]
-        ExecStart=-/bin/sh -c '[ -f /var/run/reboot-required ] && reboot'
+        ExecStart=-/bin/sh -c 'needrestart -b -k | grep -q "KSTA: 3" && reboot'
         AMETHYST_EOF
         cat > /etc/systemd/system/amethyst-reboot.timer <<'AMETHYST_EOF'
         [Timer]
@@ -440,10 +440,12 @@ object SetupScript {
      *  - Behind a host's NAT (LunaNode's floating IPs, OpenStack) the machine only sees a private
      *    address; the cloud's own metadata service, on the link-local address, knows the public one.
      *  - A kernel fix only counts once the machine restarts: a timer of ours reboots at 04:00 UTC
-     *    when the updates ask for it. Security updates go on through the package's own debconf
+     *    when Ubuntu's `needrestart` sees a newer kernel installed than the one running. Security updates go on through the package's own debconf
      *    switch. Neither writes under /etc/apt, and nothing names a `/dev/` path ([QUIET]):
      *    Sovereign Hybrid's cloud-init policy refuses both (`off_net_package_source`, `host_escape`),
-     *    and `host_escape` also caught the line with `command -v`, so python3 is found by its path.
+     *    and `host_escape` also caught the line with `command -v`, so python3 is found by its path,
+     *    and any `/run` followed by a word break (`/var/run/reboot-required`, `/opt/amethyst/run-geode.sh`), so the
+     *    reboot check asks `needrestart` and geode starts from `start-geode.sh`.
      *  - Caddy takes port 80 over from the small server, and serves the report from then on.
      *  - The update script backs up the databases, not the files: a newer geode may migrate them,
      *    and an older one can't read that.
@@ -550,7 +552,7 @@ object SetupScript {
         docker pull §IMG
         docker pull @PROXY_IMAGE@
         @DATA_DISK@
-        cat > /opt/amethyst/run-geode.sh <<'AMETHYST_EOF'
+        cat > /opt/amethyst/start-geode.sh <<'AMETHYST_EOF'
         @RUN_GEODE_SH@
         AMETHYST_EOF
         cat > /opt/amethyst/update.sh <<'AMETHYST_EOF'
@@ -559,11 +561,11 @@ object SetupScript {
         cat > /opt/amethyst/report.sh <<'AMETHYST_EOF'
         @REPORT_SH@
         AMETHYST_EOF
-        chmod 755 /opt/amethyst/run-geode.sh /opt/amethyst/update.sh /opt/amethyst/report.sh
+        chmod 755 /opt/amethyst/start-geode.sh /opt/amethyst/update.sh /opt/amethyst/report.sh
 
         stage starting
         docker rm -f caddy >>$QUIET 2>&1 || true
-        /opt/amethyst/run-geode.sh "§IMG"
+        /opt/amethyst/start-geode.sh "§IMG"
         docker image inspect "§IMG" --format '{{index .RepoDigests 0}}' | sed 's/.*@//' > /opt/amethyst/update/current || true
         systemctl stop amethyst-setup-status >>$QUIET 2>&1 || true
         docker run -d --name caddy --restart unless-stopped --network personal \
