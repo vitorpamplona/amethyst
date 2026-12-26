@@ -29,12 +29,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,11 +39,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.BookmarkType
@@ -56,11 +50,7 @@ import com.vitorpamplona.amethyst.commons.resources.bookmark_list_articles_btn_l
 import com.vitorpamplona.amethyst.commons.resources.bookmark_list_clone_btn_label
 import com.vitorpamplona.amethyst.commons.resources.bookmark_list_icon_label
 import com.vitorpamplona.amethyst.commons.resources.bookmark_list_posts_btn_label
-import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.follow_set_copy_action_btn_label
-import com.vitorpamplona.amethyst.commons.resources.follow_set_copy_desc_label
-import com.vitorpamplona.amethyst.commons.resources.follow_set_copy_indicator_description
-import com.vitorpamplona.amethyst.commons.resources.follow_set_copy_name_label
 import com.vitorpamplona.amethyst.commons.resources.follow_set_desc_modify_label
 import com.vitorpamplona.amethyst.commons.resources.follow_set_empty_label2
 import com.vitorpamplona.amethyst.commons.resources.follow_set_rename_btn_label
@@ -70,15 +60,12 @@ import com.vitorpamplona.amethyst.commons.ui.components.ClickableBox
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionDialog
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionRow
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionSection
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedTextField
 import com.vitorpamplona.amethyst.commons.ui.note.VerticalDotsIcon
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.DoubleVertSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.Font10SP
 import com.vitorpamplona.amethyst.commons.ui.theme.NoSoTinyBorders
 import com.vitorpamplona.amethyst.commons.ui.theme.Size10Modifier
 import com.vitorpamplona.amethyst.commons.ui.theme.Size40Modifier
-import com.vitorpamplona.amethyst.commons.ui.theme.Size5dp
 import com.vitorpamplona.amethyst.commons.ui.theme.SpacedBy2dp
 import com.vitorpamplona.amethyst.commons.ui.theme.SpacedBy5dp
 import com.vitorpamplona.amethyst.commons.ui.theme.StdVertSpacer
@@ -332,90 +319,16 @@ private fun GroupOptionsMenu(
     }
 
     if (isCopyDialogOpen.value) {
-        GroupCloneDialog(
-            optionalNewName = optionalCloneName.value,
-            optionalNewDesc = optionalCloneDescription.value,
-            onCloneNameChange = {
-                optionalCloneName.value = it
-            },
-            onCloneDescChange = {
-                optionalCloneDescription.value = it
-            },
-            onCloneCreate = { name, description ->
-                onGroupClone(name, description)
-            },
+        CloneListDialog(
+            title = Res.string.bookmark_list_clone_btn_label,
+            currentName = groupName,
+            currentDescription = groupDescription,
+            newName = optionalCloneName.value,
+            newDescription = optionalCloneDescription.value,
+            onNameChange = { optionalCloneName.value = it },
+            onDescriptionChange = { optionalCloneDescription.value = it },
+            onClone = { onGroupClone(optionalCloneName.value, optionalCloneDescription.value) },
             onDismiss = { isCopyDialogOpen.value = false },
         )
     }
-}
-
-@Composable
-private fun GroupCloneDialog(
-    modifier: Modifier = Modifier,
-    optionalNewName: String?,
-    optionalNewDesc: String?,
-    onCloneNameChange: (String?) -> Unit,
-    onCloneDescChange: (String?) -> Unit,
-    onCloneCreate: (customName: String?, customDescription: String?) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = stringRes(Res.string.bookmark_list_clone_btn_label),
-                )
-            }
-        },
-        text = {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(Size5dp),
-            ) {
-                Text(
-                    text = stringRes(Res.string.follow_set_copy_indicator_description),
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Light,
-                    fontStyle = FontStyle.Italic,
-                )
-                // For the group clone name
-                TextField(
-                    value = optionalNewName ?: "",
-                    onValueChange = onCloneNameChange,
-                    label = {
-                        Text(text = stringRes(Res.string.follow_set_copy_name_label))
-                    },
-                )
-                Spacer(modifier = DoubleVertSpacer)
-                // For the group clone description
-                SpellCheckedTextField(
-                    value = optionalNewDesc ?: "",
-                    onValueChange = onCloneDescChange,
-                    label = {
-                        Text(text = stringRes(Res.string.follow_set_copy_desc_label))
-                    },
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    onCloneCreate(optionalNewName, optionalNewDesc)
-                    onDismiss()
-                },
-            ) {
-                Text(stringRes(Res.string.follow_set_copy_action_btn_label))
-            }
-        },
-        dismissButton = {
-            Button(
-                onClick = onDismiss,
-            ) {
-                Text(stringRes(Res.string.cancel))
-            }
-        },
-    )
 }

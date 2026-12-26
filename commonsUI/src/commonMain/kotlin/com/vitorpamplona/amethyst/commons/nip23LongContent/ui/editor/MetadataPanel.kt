@@ -22,45 +22,42 @@ package com.vitorpamplona.amethyst.commons.nip23LongContent.ui.editor
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.unit.dp
-import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.metadata_panel_add_tag
+import com.vitorpamplona.amethyst.commons.resources.add_a_tag
 import com.vitorpamplona.amethyst.commons.resources.metadata_panel_banner_url
 import com.vitorpamplona.amethyst.commons.resources.metadata_panel_remove_tag
 import com.vitorpamplona.amethyst.commons.resources.metadata_panel_slug
 import com.vitorpamplona.amethyst.commons.resources.metadata_panel_slug_description
 import com.vitorpamplona.amethyst.commons.resources.metadata_panel_summary
 import com.vitorpamplona.amethyst.commons.resources.metadata_panel_title
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
+import com.vitorpamplona.amethyst.commons.resources.tags_label
+import com.vitorpamplona.amethyst.commons.resources.url_slug_placeholder
+import com.vitorpamplona.amethyst.commons.ui.components.ChipsInputField
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 
+private const val TITLE_MAX = 256
+private const val SUMMARY_MAX = 1024
+
 /**
- * Form fields for article metadata: title, summary, banner, tags, slug.
+ * Form fields for article metadata: title, summary, banner, tags, slug, in the form kit's look
+ * (a short label above each field, its counter or helper below).
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MetadataPanel(
     title: String,
@@ -77,95 +74,72 @@ fun MetadataPanel(
 ) {
     var tagInput by remember { mutableStateOf("") }
 
+    fun commitTags() {
+        val added =
+            tagInput
+                .split(',', ' ', '\n')
+                .map { it.trim().lowercase() }
+                .filter { it.isNotEmpty() && it !in tags }
+                .distinct()
+        if (added.isNotEmpty()) onTagsChange(tags + added)
+        tagInput = ""
+    }
+
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
     ) {
-        SpellCheckedOutlinedTextField(
-            value = title,
-            onValueChange = onTitleChange,
-            maxLength = 256,
-            label = { Text(stringRes(Res.string.metadata_panel_title)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-            supportingText = { Text("${title.length}/256") },
-        )
-
-        SpellCheckedOutlinedTextField(
-            value = summary,
-            onValueChange = onSummaryChange,
-            maxLength = 1024,
-            label = { Text(stringRes(Res.string.metadata_panel_summary)) },
-            maxLines = 3,
-            modifier = Modifier.fillMaxWidth(),
-            supportingText = { Text("${summary.length}/1024") },
-        )
-
-        OutlinedTextField(
-            value = bannerUrl,
-            onValueChange = onBannerUrlChange,
-            label = { Text(stringRes(Res.string.metadata_panel_banner_url)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        // Tags chip input
-        Column {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                OutlinedTextField(
-                    value = tagInput,
-                    onValueChange = { tagInput = it },
-                    label = { Text(stringRes(Res.string.metadata_panel_add_tag)) },
-                    singleLine = true,
-                    modifier =
-                        Modifier.weight(1f).onKeyEvent { event ->
-                            if (event.key == Key.Enter && tagInput.isNotBlank()) {
-                                val newTag = tagInput.trim().lowercase()
-                                if (newTag !in tags) {
-                                    onTagsChange(tags + newTag)
-                                }
-                                tagInput = ""
-                                true
-                            } else {
-                                false
-                            }
-                        },
-                )
-            }
-
-            if (tags.isNotEmpty()) {
-                Spacer(Modifier.height(4.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                ) {
-                    tags.forEach { tag ->
-                        AssistChip(
-                            onClick = { onTagsChange(tags - tag) },
-                            label = { Text(tag) },
-                            trailingIcon = {
-                                Icon(
-                                    MaterialSymbols.Close,
-                                    contentDescription = stringRes(Res.string.metadata_panel_remove_tag, tag),
-                                    modifier = Modifier.size(16.dp),
-                                )
-                            },
-                        )
-                    }
-                }
-            }
+        LabeledField(Res.string.metadata_panel_title, counter = "${title.length}/$TITLE_MAX") {
+            FormProseField(
+                value = title,
+                onValueChange = onTitleChange,
+                maxLength = TITLE_MAX,
+                minLines = 1,
+                maxLines = 1,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
+            )
         }
 
-        OutlinedTextField(
-            value = slug,
-            onValueChange = onSlugChange,
-            label = { Text(stringRes(Res.string.metadata_panel_slug)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-            supportingText = { Text(stringRes(Res.string.metadata_panel_slug_description)) },
-        )
+        LabeledField(Res.string.metadata_panel_summary, counter = "${summary.length}/$SUMMARY_MAX") {
+            FormProseField(
+                value = summary,
+                onValueChange = onSummaryChange,
+                maxLength = SUMMARY_MAX,
+                minLines = 2,
+                maxLines = 4,
+            )
+        }
+
+        LabeledField(Res.string.metadata_panel_banner_url) {
+            FormTextField(
+                value = bannerUrl,
+                onValueChange = onBannerUrlChange,
+                placeholder = "https://",
+                leadingIcon = MaterialSymbols.Image,
+                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
+            )
+        }
+
+        LabeledField(Res.string.tags_label) {
+            ChipsInputField(
+                items = tags,
+                draft = tagInput,
+                onDraftChange = { tagInput = it },
+                onCommit = { commitTags() },
+                onRemove = { onTagsChange(tags - it) },
+                removeDescription = { stringRes(Res.string.metadata_panel_remove_tag, it) },
+                placeholder = stringRes(Res.string.add_a_tag),
+                leadingIcon = MaterialSymbols.Tag,
+            )
+        }
+
+        LabeledField(Res.string.metadata_panel_slug, helper = stringRes(Res.string.metadata_panel_slug_description)) {
+            FormTextField(
+                value = slug,
+                onValueChange = onSlugChange,
+                placeholder = stringRes(Res.string.url_slug_placeholder),
+                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, capitalization = KeyboardCapitalization.None, keyboardType = KeyboardType.Uri),
+            )
+        }
     }
 }

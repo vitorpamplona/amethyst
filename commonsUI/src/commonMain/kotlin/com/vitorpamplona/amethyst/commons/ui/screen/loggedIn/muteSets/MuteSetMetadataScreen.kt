@@ -20,25 +20,32 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.muteSets
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.muteSets.MuteSetFormOutcome
 import com.vitorpamplona.amethyst.commons.muteSets.MuteSetMetadataViewModel
@@ -53,6 +60,14 @@ import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_new_list
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_public_notice
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_start_from_my_hidden_words
 import com.vitorpamplona.amethyst.commons.resources.save
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldShape
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormSwitchRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -136,57 +151,89 @@ fun MuteSetForm(
             )
         },
     ) { pad ->
-        LazyColumn(
-            Modifier
-                .fillMaxSize()
-                .padding(start = 10.dp, end = 10.dp, top = pad.calculateTopPadding(), bottom = pad.calculateBottomPadding())
-                .consumeWindowInsets(pad)
-                .imePaddingSafe(),
+        Surface(
+            modifier =
+                Modifier
+                    .padding(pad)
+                    .consumeWindowInsets(pad)
+                    .imePaddingSafe(),
         ) {
-            item(key = "name") {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = onNameChange,
-                    label = { Text(stringRes(Res.string.hidden_words_lists_name)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions.Default.copy(capitalization = KeyboardCapitalization.Sentences),
-                    textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
-                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-                )
-            }
-            item(key = "description") {
-                OutlinedTextField(
-                    value = description,
-                    onValueChange = onDescriptionChange,
-                    label = { Text(stringRes(Res.string.hidden_words_lists_description_optional)) },
-                    supportingText = { Text(stringRes(Res.string.hidden_words_lists_description_hint)) },
-                    minLines = 2,
-                    keyboardOptions = KeyboardOptions.Default.copy(capitalization = KeyboardCapitalization.Sentences),
-                    textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
-                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-                )
-            }
-            if (isNewList && wordsToCopy > 0) {
-                item(key = "start-from-hidden-words") {
-                    MuteSetSwitchRow(
-                        title = stringRes(Res.string.hidden_words_lists_start_from_my_hidden_words),
-                        supporting = pluralStringRes(Res.plurals.hidden_words_lists_copies_your_hidden_words, wordsToCopy, wordsToCopy),
-                        checked = startFromHiddenWords,
-                        onCheckedChange = onStartFromHiddenWordsChange,
-                    )
+            FormScreenColumn {
+                FormSection {
+                    if (isNewList) {
+                        PublicListNotice(stringRes(Res.string.hidden_words_lists_public_notice))
+                    }
+
+                    LabeledField(Res.string.hidden_words_lists_name) {
+                        FormTextField(
+                            value = name,
+                            onValueChange = onNameChange,
+                            textStyle = contentDirection(),
+                            keyboardOptions =
+                                KeyboardOptions(
+                                    capitalization = KeyboardCapitalization.Sentences,
+                                    imeAction = ImeAction.Next,
+                                ),
+                        )
+                    }
+
+                    LabeledField(
+                        label = Res.string.hidden_words_lists_description_optional,
+                        helper = stringRes(Res.string.hidden_words_lists_description_hint),
+                    ) {
+                        FormProseField(
+                            value = description,
+                            onValueChange = onDescriptionChange,
+                            textStyle = contentDirection(),
+                            minLines = 2,
+                            maxLines = 6,
+                        )
+                    }
                 }
-            }
-            if (isNewList) {
-                item(key = "public-notice") {
-                    Text(
-                        text = stringRes(Res.string.hidden_words_lists_public_notice),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 12.dp),
-                    )
+
+                if (isNewList && wordsToCopy > 0) {
+                    FormCard {
+                        FormSwitchRow(
+                            title = stringRes(Res.string.hidden_words_lists_start_from_my_hidden_words),
+                            subtitle = pluralStringRes(Res.plurals.hidden_words_lists_copies_your_hidden_words, wordsToCopy, wordsToCopy),
+                            icon = MaterialSymbols.ContentCopy,
+                            checked = startFromHiddenWords,
+                            onCheckedChange = onStartFromHiddenWordsChange,
+                        )
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun contentDirection() = MaterialTheme.typography.bodyLarge.merge(TextStyle(textDirection = TextDirection.Content))
+
+/** A tonal note with a globe: lists are public, and subscribers get matching posts hidden. */
+@Composable
+private fun PublicListNotice(text: String) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(FormFieldShape)
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(
+            symbol = MaterialSymbols.Public,
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

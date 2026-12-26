@@ -57,6 +57,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import okio.GzipSource
 import okio.buffer
+import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.TimeUnit
@@ -95,7 +96,7 @@ class NipFEHttpTest {
         policy: ((NormalizedRelayUrl) -> IRelayPolicy)? = null,
         store: (IEventStore) -> IEventStore = { it },
     ): NormalizedRelayUrl {
-        val port = ServerSocket(0).use { it.localPort }
+        val port = ServerSocket(0, 50, InetAddress.getLoopbackAddress()).use { it.localPort }
         val url = "ws://127.0.0.1:$port$path".normalizeRelayUrl()
         val events = store(EventStore(dbName = null, relay = url, indexStrategy = RelayIndexingStrategy))
         val relay = RelayEngine(url, events, policyBuilder = { policy?.invoke(url) ?: EmptyPolicy })

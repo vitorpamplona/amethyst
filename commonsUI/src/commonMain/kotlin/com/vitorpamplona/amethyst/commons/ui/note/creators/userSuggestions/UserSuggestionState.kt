@@ -41,15 +41,20 @@ import com.vitorpamplona.quartz.utils.DualCase
 import com.vitorpamplona.quartz.utils.Hex
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
 import com.vitorpamplona.quartz.utils.startsWithAny
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 
@@ -60,6 +65,31 @@ val userUriPrefixes =
         DualCase("nostr:npub"),
         DualCase("nostr:nprofile"),
     )
+
+private data class SuggestionRequest(
+    val prefix: String?,
+    val isNamecoin: Boolean,
+    val namecoinEnabled: Boolean,
+)
+
+private data class SuggestionResolution(
+    val user: User?,
+    val isNamecoin: Boolean,
+)
+
+private fun suggestionNip05(prefix: String?): Nip05Id? =
+    when {
+        // Bare DNS domains are intentionally excluded: they are ambiguous with regular URLs.
+        prefix == null -> null
+
+        prefix.endsWith(".bit", ignoreCase = true) && !prefix.contains('@') -> Nip05Id.parseLenient(prefix)
+
+        prefix.contains('@') -> Nip05Id.parse(prefix)
+
+        else -> null
+    }
+
+private fun Nip05Id?.isNamecoin(): Boolean = this?.domain?.endsWith(".bit", ignoreCase = true) == true
 
 /**
  * Moves users whose pubkey is in [priority] to the top of [found],
@@ -91,6 +121,8 @@ class UserSuggestionState(
     val account: Account,
     val nip05Client: INip05Client,
     val priorityPubkeys: () -> Set<HexKey> = { emptySet() },
+    private val namecoinEnabled: Flow<Boolean>? = null,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     val invalidations = MutableStateFlow(0)
     val currentWord = MutableStateFlow("")
@@ -103,6 +135,8 @@ class UserSuggestionState(
             followPlusAllMineWithSearchRelays = account.followPlusAllMineWithSearch.flow,
         )
 
+    private val namecoinEnabledOrDefault = namecoinEnabled ?: flowOf(true)
+
     @OptIn(FlowPreview::class)
     val searchTerm =
         currentWord
@@ -111,84 +145,85 @@ class UserSuggestionState(
             .map(::userSearchTermOrNull)
             .onEach(::updateDataSource)
 
-    @OptIn(FlowPreview::class)
+    @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
     val nip05ResolutionFlow =
-        currentWord
-            .debounce(300)
-            .distinctUntilChanged()
-            .map(::userSearchTermOrNull)
-            .map { prefix ->
-                if (prefix != null) {
-                    // NIP-05 resolution: full `name@domain` form, or bare
-                    // `.bit` domain synthesised as the wildcard `_@domain`.
-                    // Bare DNS domains aren't accepted here on purpose: a
-                    // `.com`/`.io`/etc. that happens to host nostr.json is
-                    // ambiguous with a regular URL the user might be typing.
-                    val nip05 =
-                        if (prefix.endsWith(".bit", ignoreCase = true) && !prefix.contains('@')) {
-                            Nip05Id.parseLenient(prefix)
-                        } else if (prefix.contains('@')) {
-                            Nip05Id.parse(prefix)
-                        } else {
-                            null
-                        }
-                    when {
-                        nip05 != null -> {
-                            runCatchingCancellable {
-                                nip05Client.get(nip05)?.let { info ->
-                                    val user = account.cache.checkGetOrCreateUser(info.pubkey)
-                                    if (user != null) {
-                                        info.relays.forEach {
-                                            it.normalizeRelayUrlOrNull()?.let { relay ->
-                                                account.cache.relayHints.addKey(user.pubkey(), relay)
+        combine(
+            currentWord.debounce(300).distinctUntilChanged().map(::userSearchTermOrNull),
+            namecoinEnabledOrDefault,
+        ) { prefix, enabled ->
+            val isNamecoin = suggestionNip05(prefix).isNamecoin()
+            // Namecoin settings are irrelevant to every other route. Keeping their request
+            // unchanged prevents a toggle from restarting ordinary DNS NIP-05 or key decoding.
+            SuggestionRequest(prefix, isNamecoin, !isNamecoin || enabled)
+        }.distinctUntilChanged()
+            .mapLatest { request ->
+                val prefix = request.prefix
+                val user =
+                    if (prefix != null && request.namecoinEnabled) {
+                        val nip05 = suggestionNip05(prefix)
+                        when {
+                            nip05 != null -> {
+                                runCatchingCancellable {
+                                    nip05Client.get(nip05)?.let { info ->
+                                        val user = account.cache.checkGetOrCreateUser(info.pubkey)
+                                        if (user != null) {
+                                            info.relays.forEach {
+                                                it.normalizeRelayUrlOrNull()?.let { relay ->
+                                                    account.cache.relayHints.addKey(user.pubkey(), relay)
+                                                }
+                                            }
+                                        }
+                                        user
+                                    }
+                                }.getOrNull()
+                            }
+
+                            prefix.startsWithAny(userUriPrefixes) -> {
+                                runCatching {
+                                    Nip19Parser.uriToRoute(prefix)?.entity?.let { parsed ->
+                                        when (parsed) {
+                                            is NSec -> {
+                                                account.cache.getOrCreateUser(parsed.toPubKey().toHexKey())
+                                            }
+
+                                            is NPub -> {
+                                                account.cache.getOrCreateUser(parsed.hex)
+                                            }
+
+                                            is NProfile -> {
+                                                val user = account.cache.getOrCreateUser(parsed.hex)
+                                                parsed.relay.forEach { relay ->
+                                                    account.cache.relayHints.addKey(user.pubkey(), relay)
+                                                }
+                                                user
+                                            }
+
+                                            else -> {
+                                                null
                                             }
                                         }
                                     }
-                                    user
-                                }
-                            }.getOrNull()
+                                }.getOrNull()
+                            }
+
+                            prefix.length == 64 && Hex.isHex64(prefix) -> {
+                                account.cache.getOrCreateUser(prefix)
+                            }
+
+                            else -> {
+                                null
+                            }
                         }
-
-                        prefix.startsWithAny(userUriPrefixes) -> {
-                            runCatching {
-                                Nip19Parser.uriToRoute(prefix)?.entity?.let { parsed ->
-                                    when (parsed) {
-                                        is NSec -> {
-                                            account.cache.getOrCreateUser(parsed.toPubKey().toHexKey())
-                                        }
-
-                                        is NPub -> {
-                                            account.cache.getOrCreateUser(parsed.hex)
-                                        }
-
-                                        is NProfile -> {
-                                            val user = account.cache.getOrCreateUser(parsed.hex)
-                                            parsed.relay.forEach { relay ->
-                                                account.cache.relayHints.addKey(user.pubkey(), relay)
-                                            }
-                                            user
-                                        }
-
-                                        else -> {
-                                            null
-                                        }
-                                    }
-                                }
-                            }.getOrNull()
-                        }
-
-                        prefix.length == 64 && Hex.isHex64(prefix) -> {
-                            account.cache.getOrCreateUser(prefix)
-                        }
-
-                        else -> {
-                            null
-                        }
+                    } else {
+                        null
                     }
-                } else {
-                    null
-                }
-            }.flowOn(Dispatchers.IO)
+                SuggestionResolution(user, request.isNamecoin)
+            }.combine(namecoinEnabledOrDefault) { resolution, enabled ->
+                // Cancellation cannot take back a value returned inside NonCancellable. Check
+                // the live setting again before exposing either a fresh or a late result.
+                if (resolution.isNamecoin && !enabled) null else resolution.user
+            }.distinctUntilChanged()
+            .flowOn(ioDispatcher)
 
     @OptIn(FlowPreview::class)
     val results =
@@ -206,7 +241,7 @@ class UserSuggestionState(
             } else {
                 emptyList()
             }
-        }.flowOn(Dispatchers.IO)
+        }.flowOn(ioDispatcher)
 
     fun reset() {
         if (!currentWord.value.isEmpty()) {

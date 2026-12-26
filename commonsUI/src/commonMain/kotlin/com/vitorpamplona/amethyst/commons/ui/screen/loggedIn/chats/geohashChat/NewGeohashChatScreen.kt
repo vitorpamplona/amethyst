@@ -33,13 +33,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -54,6 +55,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
@@ -82,6 +86,7 @@ import com.vitorpamplona.amethyst.commons.resources.new_geohash_chat_input_hint
 import com.vitorpamplona.amethyst.commons.resources.new_geohash_chat_locating
 import com.vitorpamplona.amethyst.commons.resources.new_geohash_chat_location_unavailable
 import com.vitorpamplona.amethyst.commons.resources.new_geohash_chat_title
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberCoarseLocationPermission
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
@@ -128,13 +133,16 @@ fun NewGeohashChatScreen(
         Column(
             Modifier
                 .fillMaxSize()
-                .padding(top = pad.calculateTopPadding(), bottom = pad.calculateBottomPadding())
-                .padding(horizontal = 16.dp)
-                // consume the scaffold insets so the trailing imePadding() only adds the part of
-                // the IME the nav-bar padding above doesn't already cover (union, not a sum).
+                // All of `pad`, sides too: in landscape the nav bar and cutout sit at the side.
+                .padding(pad)
+                // consume the scaffold insets so imePaddingSafe() only adds the part of the IME
+                // the nav-bar padding above doesn't already cover (union, not a sum). It goes
+                // before the scroll so the viewport ends at the keyboard and the scroll brings the
+                // focused geohash field above it, not into padding under it.
                 .consumeWindowInsets(pad)
+                .imePaddingSafe()
                 .keyboardVerticalScroll(rememberScrollState())
-                .imePaddingSafe(),
+                .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Box(Modifier.padding(top = 8.dp))
@@ -264,35 +272,43 @@ private fun ManualEntrySection(onOpen: (String) -> Unit) {
 
     Column {
         SectionHeader(MaterialSymbols.TravelExplore, stringRes(Res.string.geohash_new_enter_geohash))
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(Modifier.padding(12.dp)) {
-                Text(
-                    stringRes(Res.string.geohash_new_enter_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 8.dp),
+        // The section header is the label; the # icon marks it as a cell name, the placeholder
+        // shows one, and the hint under it says what sharing a cell means.
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                FormTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    modifier = Modifier.weight(1f),
+                    placeholder = stringRes(Res.string.new_geohash_chat_input_hint),
+                    leadingIcon = MaterialSymbols.Tag,
+                    isError = text.isNotBlank() && !valid,
+                    keyboardOptions =
+                        KeyboardOptions(
+                            capitalization = KeyboardCapitalization.None,
+                            autoCorrectEnabled = false,
+                            keyboardType = KeyboardType.Ascii,
+                            imeAction = ImeAction.Go,
+                        ),
+                    keyboardActions = KeyboardActions(onGo = { if (valid) onOpen(text) }),
                 )
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(
-                        value = text,
-                        onValueChange = { text = it },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                        placeholder = { Text(stringRes(Res.string.new_geohash_chat_input_hint)) },
-                        isError = text.isNotBlank() && !valid,
-                    )
-                    FilledTonalButton(
-                        enabled = valid,
-                        onClick = { onOpen(text) },
-                        modifier = Modifier.padding(start = 8.dp),
-                    ) {
-                        Text(stringRes(Res.string.join))
-                    }
+                FilledTonalButton(
+                    enabled = valid,
+                    onClick = { onOpen(text) },
+                ) {
+                    Text(stringRes(Res.string.join))
                 }
             }
+            Text(
+                stringRes(Res.string.geohash_new_enter_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
         }
     }
 }

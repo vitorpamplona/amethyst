@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.muteSets
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,10 +35,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -56,6 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetWordCheck
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetWordRules
@@ -77,8 +79,10 @@ import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_word_too_
 import com.vitorpamplona.amethyst.commons.resources.quick_action_delete
 import com.vitorpamplona.amethyst.commons.ui.components.AddButton
 import com.vitorpamplona.amethyst.commons.ui.components.EmptyState
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.RemoveButton
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.formDangerButtonColors
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.rememberSafeImeInsets
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
@@ -216,13 +220,14 @@ fun MuteSetEditor(
             title = { Text(stringRes(Res.string.hidden_words_lists_delete_title)) },
             text = { Text(stringRes(Res.string.hidden_words_lists_delete_explainer)) },
             confirmButton = {
-                TextButton(
+                Button(
                     onClick = {
                         confirmingDelete = false
                         onDelete()
                     },
+                    colors = formDangerButtonColors(),
                 ) {
-                    Text(stringRes(Res.string.quick_action_delete), color = MaterialTheme.colorScheme.error)
+                    Text(stringRes(Res.string.quick_action_delete))
                 }
             },
             dismissButton = {
@@ -321,25 +326,36 @@ private fun AddWordField(
     canAdd: Boolean,
     onAdd: () -> Unit,
 ) {
-    OutlinedTextField(
-        value = wordToAdd,
-        onValueChange = onWordToAddChange,
-        label = { Text(stringRes(Res.string.hidden_words_lists_add_entry)) },
-        isError = refusal != null,
-        supportingText = refusal?.let { { Text(refusalMessage(it)) } },
-        modifier = Modifier.fillMaxWidth().padding(10.dp),
-        keyboardOptions =
-            KeyboardOptions(
-                imeAction = ImeAction.Send,
-                capitalization = KeyboardCapitalization.None,
-                autoCorrectEnabled = false,
-            ),
-        keyboardActions = KeyboardActions(onSend = { if (canAdd) onAdd() }),
-        singleLine = true,
-        trailingIcon = {
-            AddButton(isActive = canAdd, modifier = HorzPadding, onClick = onAdd)
-        },
-    )
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        FormTextField(
+            value = wordToAdd,
+            onValueChange = onWordToAddChange,
+            placeholder = stringRes(Res.string.hidden_words_lists_add_entry),
+            leadingIcon = MaterialSymbols.VisibilityOff,
+            isError = refusal != null,
+            keyboardOptions =
+                KeyboardOptions(
+                    imeAction = ImeAction.Send,
+                    capitalization = KeyboardCapitalization.None,
+                    autoCorrectEnabled = false,
+                ),
+            keyboardActions = KeyboardActions(onSend = { if (canAdd) onAdd() }),
+            trailingIcon = {
+                AddButton(isActive = canAdd, modifier = HorzPadding, onClick = onAdd)
+            },
+        )
+        if (refusal != null) {
+            Text(
+                text = refusalMessage(refusal),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+        }
+    }
 }
 
 @Composable

@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -42,11 +43,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -63,6 +60,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -131,7 +129,17 @@ import com.vitorpamplona.amethyst.commons.resources.namecoin_test_success
 import com.vitorpamplona.amethyst.commons.resources.namecoin_testing
 import com.vitorpamplona.amethyst.commons.resources.namecoin_testing_next_server
 import com.vitorpamplona.amethyst.commons.resources.namecoin_tls_info
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
+import com.vitorpamplona.amethyst.commons.ui.components.FormDividerIconIndent
+import com.vitorpamplona.amethyst.commons.ui.components.FormRadioRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormSecretField
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormSectionSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormSwitchRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.note.DateTimeStyle
 import com.vitorpamplona.amethyst.commons.ui.note.formatDateTime
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
@@ -181,7 +189,7 @@ fun NamecoinSettingsSection(
 ) {
     // Without a Core RPC client (iOS) every lookup runs on ElectrumX, whatever was saved.
     val settings = if (coreRpcAvailable) settings else settings.copy(backend = NamecoinBackend.ELECTRUMX)
-    Column(modifier = modifier.padding(16.dp)) {
+    Column(modifier = modifier.padding(horizontal = 6.dp, vertical = 12.dp)) {
         // ── Section header ─────────────────────────────────────────
         SectionHeader(enabled = settings.enabled, onToggle = onToggleEnabled)
 
@@ -204,9 +212,10 @@ fun NamecoinSettingsSection(
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp),
                 )
 
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(FormSectionSpacing))
 
                 if (coreRpcAvailable) {
                     BackendSelector(
@@ -214,7 +223,7 @@ fun NamecoinSettingsSection(
                         onSelect = onSetBackend,
                     )
 
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(FormSectionSpacing))
                 }
 
                 AnimatedVisibility(
@@ -229,11 +238,7 @@ fun NamecoinSettingsSection(
                             onTestCoreRpc = onTestCoreRpc,
                             onPinCert = onPinCert,
                         )
-                        Spacer(Modifier.height(16.dp))
-                        HorizontalDivider(
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                        )
-                        Spacer(Modifier.height(16.dp))
+                        Spacer(Modifier.height(FormSectionSpacing))
                     }
                 }
 
@@ -243,51 +248,43 @@ fun NamecoinSettingsSection(
                     onSetFallbackToDefaultElectrumx = onSetFallbackToDefaultElectrumx,
                 )
 
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(FormSectionSpacing))
 
-                // ── Active servers display ─────────────────────────
-                ActiveServersDisplay(settings = settings)
+                FormSection {
+                    // ── Active servers display ─────────────────────────
+                    ActiveServersDisplay(settings = settings)
 
-                Spacer(Modifier.height(12.dp))
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                )
-                Spacer(Modifier.height(12.dp))
+                    // ── Custom servers list ────────────────────────────
+                    Column {
+                        CustomServersList(
+                            servers = settings.customServers,
+                            onRemove = onRemoveServer,
+                        )
 
-                // ── Custom servers list ────────────────────────────
-                CustomServersList(
-                    servers = settings.customServers,
-                    onRemove = onRemoveServer,
-                )
+                        // ── Add server input ───────────────────────────────
+                        AddServerInput(onAdd = onAddServer)
 
-                // ── Add server input ───────────────────────────────
-                AddServerInput(onAdd = onAddServer)
-
-                Spacer(Modifier.height(8.dp))
-
-                // ── Reset button ───────────────────────────────────
-                if (settings.hasCustomServers) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End,
-                    ) {
-                        TextButton(onClick = onReset) {
-                            Icon(
-                                MaterialSymbols.Refresh,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Spacer(Modifier.width(4.dp))
-                            Text(stringRes(Res.string.namecoin_reset_to_defaults))
+                        // ── Reset button ───────────────────────────────────
+                        if (settings.hasCustomServers) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End,
+                            ) {
+                                TextButton(onClick = onReset) {
+                                    Icon(
+                                        MaterialSymbols.Refresh,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(stringRes(Res.string.namecoin_reset_to_defaults))
+                                }
+                            }
                         }
                     }
                 }
 
-                Spacer(Modifier.height(16.dp))
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                )
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(FormSectionSpacing))
 
                 // ── Test Connection ────────────────────────────────
                 TestConnectionSection(
@@ -651,33 +648,11 @@ private fun SectionHeader(
     enabled: Boolean,
     onToggle: (Boolean) -> Unit,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                MaterialSymbols.Lock,
-                contentDescription = null,
-                tint = Color(0xFF4A90D9), // Namecoin blue
-                modifier = Modifier.size(22.dp),
-            )
-            Spacer(Modifier.width(10.dp))
-            Column {
-                Text(
-                    stringRes(Res.string.namecoin_resolution_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    stringRes(Res.string.namecoin_resolution_subtitle),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        Switch(
+    FormCard {
+        FormSwitchRow(
+            title = stringRes(Res.string.namecoin_resolution_title),
+            subtitle = stringRes(Res.string.namecoin_resolution_subtitle),
+            icon = MaterialSymbols.Lock,
             checked = enabled,
             onCheckedChange = onToggle,
         )
@@ -811,51 +786,33 @@ private fun AddServerInput(onAdd: (String) -> Unit) {
         kb?.hide()
     }
 
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.Top,
+    LabeledField(
+        label = Res.string.namecoin_add_electrumx_server,
+        helper = validationError,
+        isError = validationError != null,
     ) {
-        OutlinedTextField(
+        FormTextField(
             value = input,
             onValueChange = {
                 input = it
                 validationError = null
             },
-            label = { Text(stringRes(Res.string.namecoin_add_electrumx_server)) },
-            placeholder = { Text(stringRes(Res.string.namecoin_server_input_hint)) },
-            singleLine = true,
+            placeholder = stringRes(Res.string.namecoin_server_input_hint),
+            leadingIcon = MaterialSymbols.Dns,
             isError = validationError != null,
-            supportingText =
-                validationError?.let { err ->
-                    { Text(err, color = MaterialTheme.colorScheme.error) }
-                },
-            modifier = Modifier.weight(1f),
-            shape = RoundedCornerShape(8.dp),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { tryAdd() }),
-            textStyle =
-                MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = FontFamily.Monospace,
-                ),
+            textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+            trailingIcon = {
+                IconButton(onClick = { tryAdd() }) {
+                    Icon(
+                        MaterialSymbols.Add,
+                        contentDescription = stringRes(Res.string.namecoin_add_server),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            },
         )
-        Spacer(Modifier.width(8.dp))
-        IconButton(
-            onClick = { tryAdd() },
-            modifier =
-                Modifier
-                    .padding(top = 8.dp)
-                    .size(40.dp)
-                    .background(
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
-                        RoundedCornerShape(8.dp),
-                    ),
-        ) {
-            Icon(
-                MaterialSymbols.Add,
-                contentDescription = stringRes(Res.string.namecoin_add_server),
-                tint = MaterialTheme.colorScheme.primary,
-            )
-        }
     }
 }
 
@@ -898,58 +855,22 @@ private fun BackendSelector(
     selected: NamecoinBackend,
     onSelect: (NamecoinBackend) -> Unit,
 ) {
-    Column {
-        Text(
-            stringRes(Res.string.namecoin_resolution_backend),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
-        )
-        Spacer(Modifier.height(6.dp))
-
-        BackendRadioRow(
-            label = stringRes(Res.string.namecoin_backend_electrumx_label),
-            description = stringRes(Res.string.namecoin_backend_electrumx_description),
-            selected = selected == NamecoinBackend.ELECTRUMX,
-            onClick = { onSelect(NamecoinBackend.ELECTRUMX) },
-        )
-        BackendRadioRow(
-            label = stringRes(Res.string.namecoin_backend_core_rpc_label),
-            description = stringRes(Res.string.namecoin_backend_core_rpc_description),
-            selected = selected == NamecoinBackend.NAMECOIN_CORE_RPC,
-            onClick = { onSelect(NamecoinBackend.NAMECOIN_CORE_RPC) },
-        )
-    }
-}
-
-@Composable
-private fun BackendRadioRow(
-    label: String,
-    description: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        RadioButton(
-            selected = selected,
-            onClick = onClick,
-        )
-        Spacer(Modifier.width(4.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
+    FormSection(title = Res.string.namecoin_resolution_backend) {
+        FormCard(Modifier.selectableGroup()) {
+            FormRadioRow(
+                title = stringRes(Res.string.namecoin_backend_electrumx_label),
+                subtitle = stringRes(Res.string.namecoin_backend_electrumx_description),
+                icon = MaterialSymbols.Dns,
+                selected = selected == NamecoinBackend.ELECTRUMX,
+                onClick = { onSelect(NamecoinBackend.ELECTRUMX) },
             )
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            FormDivider(FormDividerIconIndent)
+            FormRadioRow(
+                title = stringRes(Res.string.namecoin_backend_core_rpc_label),
+                subtitle = stringRes(Res.string.namecoin_backend_core_rpc_description),
+                icon = MaterialSymbols.Storage,
+                selected = selected == NamecoinBackend.NAMECOIN_CORE_RPC,
+                onClick = { onSelect(NamecoinBackend.NAMECOIN_CORE_RPC) },
             )
         }
     }
@@ -968,7 +889,6 @@ private fun NamecoinCoreRpcSection(
     var url by rememberSaveable(config.url) { mutableStateOf(config.url) }
     var user by rememberSaveable(config.username) { mutableStateOf(config.username) }
     var pass by rememberSaveable(config.password) { mutableStateOf(config.password) }
-    var passVisible by remember { mutableStateOf(false) }
     var testing by remember { mutableStateOf(false) }
     var lastProbe by remember { mutableStateOf<RpcProbeResult?>(null) }
     // Cert that the probe captured but the user hasn't yet accepted/rejected.
@@ -1037,92 +957,49 @@ private fun NamecoinCoreRpcSection(
         )
     }
 
-    Column {
-        Text(
-            stringRes(Res.string.namecoin_rpc_endpoint_title),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            stringRes(Res.string.namecoin_rpc_endpoint_description),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+    val monospace = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace)
 
-        Spacer(Modifier.height(8.dp))
+    FormSection(title = Res.string.namecoin_rpc_endpoint_title) {
+        LabeledField(
+            label = Res.string.namecoin_rpc_url,
+            info = stringRes(Res.string.namecoin_rpc_endpoint_description),
+        ) {
+            FormTextField(
+                value = url,
+                onValueChange = { url = it },
+                placeholder = stringRes(Res.string.namecoin_rpc_url_hint),
+                leadingIcon = MaterialSymbols.Link,
+                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
+                keyboardActions = KeyboardActions(onAny = { commit() }),
+                textStyle = monospace,
+            )
+        }
 
-        OutlinedTextField(
-            value = url,
-            onValueChange = { url = it },
-            label = { Text(stringRes(Res.string.namecoin_rpc_url)) },
-            placeholder = { Text(stringRes(Res.string.namecoin_rpc_url_hint)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(8.dp),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-            keyboardActions = KeyboardActions(onAny = { commit() }),
-            textStyle =
-                MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = FontFamily.Monospace,
-                ),
-        )
+        LabeledField(label = Res.string.namecoin_rpc_username) {
+            FormTextField(
+                value = user,
+                onValueChange = { user = it },
+                leadingIcon = MaterialSymbols.Person,
+                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next),
+                keyboardActions = KeyboardActions(onAny = { commit() }),
+                textStyle = monospace,
+            )
+        }
 
-        Spacer(Modifier.height(8.dp))
-
-        OutlinedTextField(
-            value = user,
-            onValueChange = { user = it },
-            label = { Text(stringRes(Res.string.namecoin_rpc_username)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(8.dp),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-            keyboardActions = KeyboardActions(onAny = { commit() }),
-            textStyle =
-                MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = FontFamily.Monospace,
-                ),
-        )
-
-        Spacer(Modifier.height(8.dp))
-
-        OutlinedTextField(
-            value = pass,
-            onValueChange = { pass = it },
-            label = { Text(stringRes(Res.string.namecoin_rpc_password)) },
-            singleLine = true,
-            // VisualTransformation is deprecated along with the value-based text fields this one still is.
-            visualTransformation =
-                @Suppress("DEPRECATION") if (passVisible) {
-                    androidx.compose.ui.text.input.VisualTransformation.None
-                } else {
-                    androidx.compose.ui.text.input
-                        .PasswordVisualTransformation()
-                },
-            trailingIcon = {
-                IconButton(onClick = { passVisible = !passVisible }) {
-                    Icon(
-                        if (passVisible) MaterialSymbols.VisibilityOff else MaterialSymbols.Visibility,
-                        contentDescription = null,
-                    )
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(8.dp),
-            keyboardOptions =
-                KeyboardOptions(
-                    imeAction = ImeAction.Done,
-                    keyboardType = androidx.compose.ui.text.input.KeyboardType.Password,
-                ),
-            keyboardActions = KeyboardActions(onDone = { commit() }),
-            textStyle =
-                MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = FontFamily.Monospace,
-                ),
-        )
-
-        Spacer(Modifier.height(10.dp))
+        LabeledField(label = Res.string.namecoin_rpc_password) {
+            FormSecretField(
+                value = pass,
+                onValueChange = { pass = it },
+                keyboardOptions =
+                    KeyboardOptions(
+                        autoCorrectEnabled = false,
+                        imeAction = ImeAction.Done,
+                        keyboardType = KeyboardType.Password,
+                    ),
+                keyboardActions = KeyboardActions(onDone = { commit() }),
+                textStyle = monospace,
+            )
+        }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1197,7 +1074,6 @@ private fun NamecoinCoreRpcSection(
         }
 
         lastProbe?.let { probe ->
-            Spacer(Modifier.height(10.dp))
             Card(
                 colors =
                     CardDefaults.cardColors(
@@ -1282,95 +1158,46 @@ private fun FallbacksSection(
     onSetFallbackToCustomElectrumx: (Boolean) -> Unit,
     onSetFallbackToDefaultElectrumx: (Boolean) -> Unit,
 ) {
-    Column {
-        Text(
-            stringRes(Res.string.namecoin_fallback_policy),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            stringRes(Res.string.namecoin_fallback_policy_description),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
-        Spacer(Modifier.height(8.dp))
-
-        if (settings.backend == NamecoinBackend.NAMECOIN_CORE_RPC) {
-            ToggleRow(
-                label = stringRes(Res.string.namecoin_fallback_custom_label),
-                description =
-                    if (settings.hasCustomServers) {
-                        pluralStringRes(Res.plurals.namecoin_fallback_custom_description, settings.customServers.size, settings.customServers.size)
-                    } else {
-                        stringRes(Res.string.namecoin_fallback_custom_none)
-                    },
-                checked = settings.fallbackToCustomElectrumx,
-                onCheckedChange = onSetFallbackToCustomElectrumx,
-                enabled = settings.hasCustomServers,
-            )
-        }
-
-        ToggleRow(
-            label = stringRes(Res.string.namecoin_fallback_default_label),
-            description =
-                if (settings.backend == NamecoinBackend.ELECTRUMX) {
-                    if (settings.hasCustomServers) {
-                        stringRes(Res.string.namecoin_fallback_default_custom_failed)
-                    } else {
-                        stringRes(Res.string.namecoin_fallback_default_already)
-                    }
-                } else {
-                    stringRes(Res.string.namecoin_fallback_default_everything_fails)
-                },
-            checked = settings.fallbackToDefaultElectrumx,
-            onCheckedChange = onSetFallbackToDefaultElectrumx,
-            enabled =
-                settings.backend == NamecoinBackend.NAMECOIN_CORE_RPC ||
-                    settings.hasCustomServers,
-        )
-    }
-}
-
-@Composable
-private fun ToggleRow(
-    label: String,
-    description: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    enabled: Boolean = true,
-) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    FormSection(
+        title = Res.string.namecoin_fallback_policy,
+        subtitle = Res.string.namecoin_fallback_policy_description,
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
-                color =
-                    if (enabled) {
-                        MaterialTheme.colorScheme.onSurface
+        FormCard {
+            if (settings.backend == NamecoinBackend.NAMECOIN_CORE_RPC) {
+                FormSwitchRow(
+                    title = stringRes(Res.string.namecoin_fallback_custom_label),
+                    subtitle =
+                        if (settings.hasCustomServers) {
+                            pluralStringRes(Res.plurals.namecoin_fallback_custom_description, settings.customServers.size, settings.customServers.size)
+                        } else {
+                            stringRes(Res.string.namecoin_fallback_custom_none)
+                        },
+                    checked = settings.fallbackToCustomElectrumx,
+                    onCheckedChange = onSetFallbackToCustomElectrumx,
+                    enabled = settings.hasCustomServers,
+                )
+                FormDivider()
+            }
+
+            FormSwitchRow(
+                title = stringRes(Res.string.namecoin_fallback_default_label),
+                subtitle =
+                    if (settings.backend == NamecoinBackend.ELECTRUMX) {
+                        if (settings.hasCustomServers) {
+                            stringRes(Res.string.namecoin_fallback_default_custom_failed)
+                        } else {
+                            stringRes(Res.string.namecoin_fallback_default_already)
+                        }
                     } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
+                        stringRes(Res.string.namecoin_fallback_default_everything_fails)
                     },
-            )
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                checked = settings.fallbackToDefaultElectrumx,
+                onCheckedChange = onSetFallbackToDefaultElectrumx,
+                enabled =
+                    settings.backend == NamecoinBackend.NAMECOIN_CORE_RPC ||
+                        settings.hasCustomServers,
             )
         }
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            enabled = enabled,
-        )
     }
 }
 

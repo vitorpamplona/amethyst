@@ -222,6 +222,8 @@
     <string name="napplet_cap_fs">अभिलेख</string>
     <string name="napplet_cap_common">सामाजिक क्रियाएँ</string>
     <string name="napplet_cap_intent">अन्य क्रमक खोलें</string>
+    <string name="event_sync_title">पुनःप्रसारक समचरणीकरण</string>
+    <string name="event_sync_cancel">निरस्त करें</string>
     <string name="relay_move_channel_name">पुनःप्रसारक स्थानान्तरण</string>
     <string name="relay_move_channel_description">आप यह पटल छोड सकते हैं। प्रतिलिपि चलती रहेगी।</string>
     <string name="relay_move_notification_copying">%1$s पर प्रतिलिपि हो रही है</string>

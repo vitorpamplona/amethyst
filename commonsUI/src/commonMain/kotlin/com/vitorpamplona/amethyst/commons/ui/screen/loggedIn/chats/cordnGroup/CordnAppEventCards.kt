@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -49,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -191,28 +193,31 @@ private fun CordnPollChoices(
     var picked by remember(tally.definition) { mutableStateOf(tally.selection.toSet()) }
 
     tally.options.forEach { option ->
+        val checked = option.id in picked
+        // The whole row is the target: a multiple-choice row ticks (Role.Checkbox, the box only
+        // shows the state), a single-choice row votes at once (Role.Button).
+        val target =
+            if (multiple) {
+                Modifier.toggleable(value = checked, role = Role.Checkbox) { now ->
+                    picked = if (now) picked + option.id else picked - option.id
+                }
+            } else {
+                Modifier.clickable(role = Role.Button) { onVote(listOf(option.id)) }
+            }
         Row(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .clip(SmallishBorder)
-                    .border(1.dp, MaterialTheme.colorScheme.grayText, SmallishBorder)
-                    .clickable {
-                        if (multiple) {
-                            picked = if (option.id in picked) picked - option.id else picked + option.id
-                        } else {
-                            onVote(listOf(option.id))
-                        }
-                    }.padding(horizontal = if (multiple) 0.dp else 12.dp, vertical = if (multiple) 0.dp else 10.dp),
+                    .border(1.dp, if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.grayText, SmallishBorder)
+                    .then(target)
+                    .padding(start = 12.dp, end = if (multiple) 4.dp else 12.dp, top = if (multiple) 0.dp else 10.dp, bottom = if (multiple) 0.dp else 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (multiple) {
-                Checkbox(
-                    checked = option.id in picked,
-                    onCheckedChange = { checked -> picked = if (checked) picked + option.id else picked - option.id },
-                )
-            }
             Text(option.label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            if (multiple) {
+                Checkbox(checked = checked, onCheckedChange = null, modifier = Modifier.padding(8.dp))
+            }
         }
     }
 

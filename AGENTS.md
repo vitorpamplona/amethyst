@@ -37,6 +37,9 @@ Via Magpie (`gradle/magpie.lock`); `-P<name>Dir=../<repo>` builds a local checko
 | quic-kmp (`quic`) | QUIC v1/v2 client and server, TLS 1.3, HTTP/3, QPACK, WebTransport (JVM, Android) | `quicKmpDir` |
 | kiko-kmp (`kiko`) | The 128x128 fantasy-console cart runtime (Lua dialect, graphics, sound, `.p8.png`) behind the note cart player. No Nostr, stdlib only | `kikoKmpDir` |
 
+The Linux desktop also runs a fork of JetBrains' Skiko (`BUILDING.md`, "Our Skiko on Linux"): a Compose bump may
+need a new release of it, and the Linux build says so.
+
 Dependencies: crypto-kmp ← quartz, mls-kmp, quic-kmp; quartz + mls-kmp ← marmot-kmp, cordn-kmp
 (never each other); quic-kmp ← `nestsClient`; kiko-kmp ← `commons` (the cart player).
 Quartz depends on no MLS.
@@ -322,8 +325,9 @@ then repoint `R.string.x` → `Res.string.x`.
 - The git pre-push hook (`.git-hooks/pre-push`) runs the tests, then Android lint
   (`:amethyst:lintPlayDebug`); compiler warnings fail it (`-PwarningsAsErrors=false`
   locally). With `PREPUSH_KMP_METADATA=1` it also compiles shared code like CI's
-  `lint` job, catching JVM-only APIs in `commonMain`/`skikoMain`. Run `./gradlew
-  installGitHook` once per clone: each worktree runs its own `.git-hooks/`. Before
+  `lint` job, catching JVM-only APIs in `commonMain`/`skikoMain`. It builds with two
+  Gradle workers; `PREPUSH_MAX_WORKERS=5` is faster on a machine with memory to spare. Run
+  `./gradlew installGitHook` once per clone: each worktree runs its own `.git-hooks/`. Before
   `ngit send` or any merge run `PREPUSH_KMP_METADATA=1 bash .git-hooks/pre-push` by
   hand. Merge only when the PR's CI is green. See the `ngit-pr` skill.
 - Never open a PR (GitHub or nostr proposal) on your own. Open one only when

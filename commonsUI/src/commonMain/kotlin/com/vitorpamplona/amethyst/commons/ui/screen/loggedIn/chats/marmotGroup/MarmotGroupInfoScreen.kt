@@ -38,13 +38,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -61,6 +62,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -71,13 +73,13 @@ import com.vitorpamplona.amethyst.commons.marmot.ui.MarmotRetentionChoice
 import com.vitorpamplona.amethyst.commons.marmot.ui.MarmotRetentionPicker
 import com.vitorpamplona.amethyst.commons.model.MarmotInviteeLacksChatSuiteException
 import com.vitorpamplona.amethyst.commons.model.MarmotInviteeLacksPqIdentityException
+import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.nip11RelayInfo.loadRelayInfo
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.back
 import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.leave
-import com.vitorpamplona.amethyst.commons.resources.marmot_add_member
 import com.vitorpamplona.amethyst.commons.resources.marmot_add_member_placeholder
 import com.vitorpamplona.amethyst.commons.resources.marmot_add_to_group
 import com.vitorpamplona.amethyst.commons.resources.marmot_adding_user
@@ -133,9 +135,11 @@ import com.vitorpamplona.amethyst.commons.resources.members
 import com.vitorpamplona.amethyst.commons.resources.more_options
 import com.vitorpamplona.amethyst.commons.resources.remove
 import com.vitorpamplona.amethyst.commons.resources.save
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberLongNotice
 import com.vitorpamplona.amethyst.commons.ui.components.rememberShortNotice
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
@@ -722,7 +726,7 @@ private fun AddMemberInline(
     isError: Boolean,
     isAdding: Boolean,
     accountViewModel: AccountViewModel,
-    onAdd: (com.vitorpamplona.amethyst.commons.model.User) -> Unit,
+    onAdd: (User) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         if (!isAdding && searchInput.length > 2) {
@@ -766,17 +770,16 @@ private fun AddMemberInline(
             )
         }
 
-        OutlinedTextField(
+        // The person-add icon says what the field is for; the placeholder says what it takes.
+        FormTextField(
             value = searchInput,
             onValueChange = onSearchInputChange,
-            label = { Text(stringRes(Res.string.marmot_add_member)) },
-            placeholder = { Text(stringRes(Res.string.marmot_add_member_placeholder)) },
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-            singleLine = true,
+            placeholder = stringRes(Res.string.marmot_add_member_placeholder),
+            leadingIcon = MaterialSymbols.PersonAdd,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            isError = isError && statusMessage != null,
             enabled = !isAdding,
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, capitalization = KeyboardCapitalization.None),
         )
     }
 }
@@ -872,7 +875,13 @@ private fun ChangeRetentionDialog(
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        text = { MarmotRetentionPicker(selected = choice, onSelect = { choice = it }, enabled = true) },
+        // Title, four choices and the footer outgrow a landscape phone; AlertDialog's text slot
+        // clips rather than scrolls.
+        text = {
+            Column(Modifier.keyboardVerticalScroll(rememberScrollState())) {
+                MarmotRetentionPicker(selected = choice, onSelect = { choice = it }, enabled = true)
+            }
+        },
         confirmButton = {
             TextButton(onClick = { onConfirm(choice.seconds?.toLong() ?: 0L) }) {
                 Text(stringRes(Res.string.save))

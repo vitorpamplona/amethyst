@@ -23,15 +23,23 @@ package com.vitorpamplona.amethyst.commons.ui.privacylock
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,7 +57,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
@@ -67,6 +74,9 @@ import com.vitorpamplona.amethyst.commons.resources.privacy_lock_try_again_in
 import com.vitorpamplona.amethyst.commons.resources.privacy_lock_unlock
 import com.vitorpamplona.amethyst.commons.resources.privacy_lock_wallet_locked
 import com.vitorpamplona.amethyst.commons.resources.privacy_lock_wallet_locked_description
+import com.vitorpamplona.amethyst.commons.ui.components.FormSecretField
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.delay
@@ -100,7 +110,16 @@ internal fun LockScreen(
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(32.dp),
+            // It stands in for a whole screen, bars and all: clear of the system bars and the
+            // keyboard, and scrolling once a short window (a phone in landscape) can't fit it.
+            // fillMaxSize before the scroll keeps the window's height as its minimum, so it centers.
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))
+                    .imePaddingSafe()
+                    .keyboardVerticalScroll(rememberScrollState())
+                    .padding(32.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -196,38 +215,48 @@ private fun PasswordUnlock(
         }
     }
 
-    OutlinedTextField(
-        value = password,
-        onValueChange = {
-            password = it
-            wrong = false
-        },
-        label = { Text(stringRes(Res.string.privacy_lock_password)) },
-        singleLine = true,
-        enabled = !waiting && !checking,
-        isError = wrong,
-        supportingText =
-            when {
-                waiting -> {
-                    { Text(stringRes(Res.string.privacy_lock_try_again_in, secondsLeft.toInt())) }
-                }
-
-                wrong -> {
-                    { Text(stringRes(Res.string.privacy_lock_password_wrong)) }
-                }
-
-                else -> {
-                    null
-                }
+    // One column as wide as the description above it: the field, its one line of status, and
+    // the button the same width as the field.
+    Column(
+        modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        FormSecretField(
+            value = password,
+            onValueChange = {
+                password = it
+                wrong = false
             },
-        // VisualTransformation is deprecated along with the value-based text fields this one still is.
-        visualTransformation = @Suppress("DEPRECATION") PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = { submit() }),
-        modifier = Modifier.widthIn(max = 320.dp).focusRequester(focusRequester),
-    )
-    Box(modifier = Modifier.size(16.dp))
-    Button(onClick = { submit() }, enabled = !waiting && !checking && password.isNotEmpty()) {
-        Text(text = stringRes(Res.string.privacy_lock_unlock))
+            modifier = Modifier.focusRequester(focusRequester),
+            // No label: the screen's title already says what is locked, and the field is its only input.
+            placeholder = stringRes(Res.string.privacy_lock_password),
+            enabled = !waiting && !checking,
+            isError = wrong,
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { submit() }),
+        )
+        val status =
+            when {
+                waiting -> stringRes(Res.string.privacy_lock_try_again_in, secondsLeft.toInt())
+                wrong -> stringRes(Res.string.privacy_lock_password_wrong)
+                else -> null
+            }
+        if (status != null) {
+            Text(
+                text = status,
+                style = MaterialTheme.typography.bodySmall,
+                // The countdown alone is a wait, not an error.
+                color = if (wrong) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        Button(
+            onClick = { submit() },
+            enabled = !waiting && !checking && password.isNotEmpty(),
+            modifier = Modifier.fillMaxWidth().height(48.dp),
+        ) {
+            Text(text = stringRes(Res.string.privacy_lock_unlock))
+        }
     }
 }

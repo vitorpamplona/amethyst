@@ -38,15 +38,18 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.Snackbar
@@ -67,7 +70,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -130,11 +135,18 @@ import com.vitorpamplona.amethyst.commons.resources.relay_management_tab_pubkeys
 import com.vitorpamplona.amethyst.commons.resources.relay_management_tab_settings
 import com.vitorpamplona.amethyst.commons.resources.relay_management_title
 import com.vitorpamplona.amethyst.commons.resources.search_and_add_a_user
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldShape
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardTabs
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.layouts.listItem.SlimListItem
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.AboutDisplay
@@ -152,7 +164,6 @@ import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
 import com.vitorpamplona.amethyst.commons.ui.theme.Font14SP
 import com.vitorpamplona.amethyst.commons.ui.theme.NIP05IconSize
 import com.vitorpamplona.amethyst.commons.ui.theme.Size55dp
-import com.vitorpamplona.amethyst.commons.ui.theme.SmallBorder
 import com.vitorpamplona.amethyst.commons.ui.theme.StdHorzSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.nip05
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -336,6 +347,7 @@ private fun RelayManagementContent(
             Modifier
                 .padding(pad)
                 .consumeWindowInsets(pad)
+                .imePaddingSafe()
                 .fillMaxSize()
                 .keyboardTabs(selectedTab.coerceAtMost(tabs.size - 1), tabs.size) { selectedTab = it },
     ) {
@@ -824,6 +836,7 @@ private fun IpsTab(
         HexInputDialog(
             title = stringRes(Res.string.relay_management_block_ip),
             label = stringRes(Res.string.relay_management_ip_address),
+            placeholder = "203.0.113.7",
             onConfirm = { ip, reason ->
                 viewModel.blockIp(ip, reason.ifBlank { null })
                 showBlockDialog = false
@@ -843,39 +856,51 @@ private fun SettingsTab(
     var relayDescription by remember { mutableStateOf("") }
     var relayIcon by remember { mutableStateOf("") }
 
-    LazyColumn(
-        contentPadding = PaddingValues(10.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    // Each field applies on its own: NIP-86 has one call per property.
+    FormScreenColumn {
         if (supportedMethods.contains(Nip86Method.CHANGE_RELAY_NAME)) {
-            item {
-                SettingsField(
-                    label = stringRes(Res.string.relay_management_relay_name),
+            SettingsField(
+                label = stringRes(Res.string.relay_management_relay_name),
+                value = relayName,
+                onApply = { viewModel.changeRelayName(relayName) },
+            ) {
+                FormProseField(
                     value = relayName,
                     onValueChange = { relayName = it },
-                    onApply = { viewModel.changeRelayName(relayName) },
+                    minLines = 1,
+                    maxLines = 1,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                 )
             }
         }
 
         if (supportedMethods.contains(Nip86Method.CHANGE_RELAY_DESCRIPTION)) {
-            item {
-                SettingsField(
-                    label = stringRes(Res.string.relay_management_relay_description),
+            SettingsField(
+                label = stringRes(Res.string.relay_management_relay_description),
+                value = relayDescription,
+                onApply = { viewModel.changeRelayDescription(relayDescription) },
+            ) {
+                FormProseField(
                     value = relayDescription,
                     onValueChange = { relayDescription = it },
-                    onApply = { viewModel.changeRelayDescription(relayDescription) },
+                    minLines = 2,
+                    maxLines = 6,
                 )
             }
         }
 
         if (supportedMethods.contains(Nip86Method.CHANGE_RELAY_ICON)) {
-            item {
-                SettingsField(
-                    label = stringRes(Res.string.relay_management_relay_icon_url),
+            SettingsField(
+                label = stringRes(Res.string.relay_management_relay_icon_url),
+                value = relayIcon,
+                onApply = { viewModel.changeRelayIcon(relayIcon) },
+            ) {
+                FormTextField(
                     value = relayIcon,
                     onValueChange = { relayIcon = it },
-                    onApply = { viewModel.changeRelayIcon(relayIcon) },
+                    placeholder = "https://",
+                    leadingIcon = MaterialSymbols.Link,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false, capitalization = KeyboardCapitalization.None),
                 )
             }
         }
@@ -1102,23 +1127,17 @@ private fun IpEntryCard(
     }
 }
 
+/** A labelled field with its own Apply button, enabled once something is typed. */
 @Composable
 private fun SettingsField(
     label: String,
     value: String,
-    onValueChange: (String) -> Unit,
     onApply: () -> Unit,
+    field: @Composable () -> Unit,
 ) {
-    Column {
-        OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
-            label = { Text(label) },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        TextButton(
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LabeledField(label = label, field = field)
+        FilledTonalButton(
             onClick = onApply,
             modifier = Modifier.align(Alignment.End),
             enabled = value.isNotBlank(),
@@ -1161,59 +1180,68 @@ internal fun UserSearchDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(title) },
         text = {
-            Column {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
+                modifier = Modifier.keyboardVerticalScroll(rememberScrollState()),
+            ) {
                 val selected = selectedUser
                 if (selected != null) {
                     SelectedUserRow(selected, accountViewModel) {
                         selectedUser = null
                     }
                     if (askReason) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        SpellCheckedOutlinedTextField(
-                            value = reasonValue,
-                            onValueChange = { reasonValue = it },
-                            label = { Text(stringRes(Res.string.relay_management_reason_optional)) },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                        )
+                        LabeledField(Res.string.relay_management_reason_optional) {
+                            FormProseField(
+                                value = reasonValue,
+                                onValueChange = { reasonValue = it },
+                                minLines = 1,
+                                maxLines = 1,
+                            )
+                        }
                     }
                 } else {
-                    var userName by remember { mutableStateOf(TextFieldValue("")) }
+                    var userName by remember { mutableStateOf("") }
 
-                    OutlinedTextField(
-                        label = { Text(text = stringRes(Res.string.search_and_add_a_user)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        value = userName,
-                        onValueChange = {
-                            userName = it
-                            userSuggestions.processCurrentWord(it.text)
-                        },
-                        singleLine = true,
-                        trailingIcon = {
-                            if (userName.text.isNotEmpty()) {
-                                IconButton(
-                                    onClick = {
-                                        userName = TextFieldValue("")
-                                        userSuggestions.processCurrentWord("")
-                                    },
-                                ) {
-                                    ClearTextIcon()
-                                }
-                            }
-                        },
-                    )
+                    Column {
+                        FormTextField(
+                            value = userName,
+                            onValueChange = {
+                                userName = it
+                                userSuggestions.processCurrentWord(it)
+                            },
+                            placeholder = stringRes(Res.string.search_and_add_a_user),
+                            leadingIcon = MaterialSymbols.Search,
+                            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
+                            trailingIcon =
+                                if (userName.isNotEmpty()) {
+                                    {
+                                        IconButton(
+                                            onClick = {
+                                                userName = ""
+                                                userSuggestions.processCurrentWord("")
+                                            },
+                                        ) {
+                                            ClearTextIcon()
+                                        }
+                                    }
+                                } else {
+                                    null
+                                },
+                        )
 
-                    ShowUserSuggestions(
-                        userSuggestions = userSuggestions,
-                        onSelect = { user ->
-                            selectedUser = user
-                            userName = TextFieldValue("")
-                            userSuggestions.processCurrentWord("")
-                        },
-                        accountViewModel = accountViewModel,
-                    )
+                        ShowUserSuggestions(
+                            userSuggestions = userSuggestions,
+                            onSelect = { user ->
+                                selectedUser = user
+                                userName = ""
+                                userSuggestions.processCurrentWord("")
+                            },
+                            accountViewModel = accountViewModel,
+                        )
+                    }
                 }
             }
         },
@@ -1243,8 +1271,8 @@ private fun SelectedUserRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clip(SmallBorder)
-                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .clip(FormFieldShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1318,30 +1346,37 @@ private fun HexInputDialog(
     label: String,
     onConfirm: (String, String) -> Unit,
     onDismiss: () -> Unit,
+    placeholder: String? = null,
 ) {
     var hexValue by remember { mutableStateOf("") }
     var reasonValue by remember { mutableStateOf("") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(title) },
         text = {
-            Column {
-                OutlinedTextField(
-                    value = hexValue,
-                    onValueChange = { hexValue = it },
-                    label = { Text(label) },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                SpellCheckedOutlinedTextField(
-                    value = reasonValue,
-                    onValueChange = { reasonValue = it },
-                    label = { Text(stringRes(Res.string.relay_management_reason_optional)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                )
+            Column(
+                verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
+                modifier = Modifier.keyboardVerticalScroll(rememberScrollState()),
+            ) {
+                LabeledField(label) {
+                    FormTextField(
+                        value = hexValue,
+                        onValueChange = { hexValue = it },
+                        placeholder = placeholder,
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
+                        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, capitalization = KeyboardCapitalization.None, keyboardType = KeyboardType.Ascii),
+                    )
+                }
+                LabeledField(Res.string.relay_management_reason_optional) {
+                    FormProseField(
+                        value = reasonValue,
+                        onValueChange = { reasonValue = it },
+                        minLines = 1,
+                        maxLines = 1,
+                    )
+                }
             }
         },
         confirmButton = {
@@ -1369,14 +1404,16 @@ private fun KindInputDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(stringRes(Res.string.relay_management_allow_kind)) },
         text = {
-            OutlinedTextField(
+            FormTextField(
                 value = kindValue,
                 onValueChange = { kindValue = it.filter { c -> c.isDigit() } },
-                label = { Text(stringRes(Res.string.relay_management_kind_number)) },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
+                placeholder = stringRes(Res.string.relay_management_kind_number),
+                leadingIcon = MaterialSymbols.Numbers,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { kindValue.toIntOrNull()?.let { onConfirm(it) } }),
             )
         },
         confirmButton = {

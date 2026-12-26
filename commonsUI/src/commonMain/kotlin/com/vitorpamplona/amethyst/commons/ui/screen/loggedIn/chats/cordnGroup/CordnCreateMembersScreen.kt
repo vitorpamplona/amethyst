@@ -23,16 +23,15 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.cordnGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
@@ -69,9 +69,15 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_info_has_key_package
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_remove_member
 import com.vitorpamplona.amethyst.commons.resources.cordn_member_count
 import com.vitorpamplona.amethyst.commons.ui.components.EmptyState
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
+import com.vitorpamplona.amethyst.commons.ui.components.FormRowPadding
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
-import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberAccountSharedViewModel
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
@@ -81,6 +87,7 @@ import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.observeUserNameByHex
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.SuggestionListDefaultHeightChat
+import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.CordnGroupDraft
 import com.vitorpamplona.cordn.client.CordnCoverage
@@ -141,124 +148,131 @@ fun CordnCreateMembersScreen(
         // the question "could this person be added at all" needs.
         val reachable by rememberReachableIdentities(runtime)
 
-        Column(
+        Surface(
             modifier =
                 Modifier
                     .padding(padding)
-                    .fillMaxSize()
-                    .keyboardVerticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .consumeWindowInsets(padding)
+                    .imePaddingSafe(),
         ) {
-            Text(
-                text = stringRes(Res.string.cordn_create_people_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            OutlinedTextField(
-                value = search,
-                onValueChange = {
-                    search = it
-                    if (it.length > 2) userSuggestions.processCurrentWord(it) else userSuggestions.reset()
-                },
-                label = { Text(stringRes(Res.string.cordn_create_add_member)) },
-                placeholder = { Text(stringRes(Res.string.cordn_info_add_member_placeholder)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            // Three characters, as everywhere else this list appears: fewer
-            // matches most of the address book and is never what someone meant.
-            if (search.length > 2) {
-                ShowUserSuggestionList(
-                    userSuggestions = userSuggestions,
-                    onSelect = { user: User ->
-                        search = ""
-                        userSuggestions.reset()
-                        if (user.pubkeyHex != me) draft.add(user.pubkeyHex)
-                    },
-                    accountViewModel = accountViewModel,
-                    modifier = SuggestionListDefaultHeightChat,
-                    onEmpty = {
-                        Text(
-                            text = stringRes(Res.string.cordn_info_add_member_none),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            FormScreenColumn {
+                FormSection {
+                    // The person-add icon says what the field is for, the placeholder what it
+                    // takes; the note under it says why naming people now matters.
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FormTextField(
+                            value = search,
+                            onValueChange = {
+                                search = it
+                                if (it.length > 2) userSuggestions.processCurrentWord(it) else userSuggestions.reset()
+                            },
+                            placeholder = stringRes(Res.string.cordn_info_add_member_placeholder),
+                            leadingIcon = MaterialSymbols.PersonAdd,
+                            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, capitalization = KeyboardCapitalization.None),
                         )
-                    },
-                    trailingContent = { user ->
-                        // Marks only what the coordinator told us. An unmarked row
-                        // covers both "has not published here" and "we could not
-                        // ask", so it claims nothing either way.
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (user.pubkeyHex in reachable) {
-                                Icon(
-                                    symbol = MaterialSymbols.Key,
-                                    contentDescription = stringRes(Res.string.cordn_info_has_key_package),
-                                    modifier = Modifier.size(16.dp),
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                            IconButton(onClick = {
+                        Text(
+                            text = stringRes(Res.string.cordn_create_people_note),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.grayText,
+                            modifier = Modifier.padding(horizontal = 4.dp),
+                        )
+                    }
+
+                    // Three characters, as everywhere else this list appears: fewer
+                    // matches most of the address book and is never what someone meant.
+                    if (search.length > 2) {
+                        ShowUserSuggestionList(
+                            userSuggestions = userSuggestions,
+                            onSelect = { user: User ->
                                 search = ""
                                 userSuggestions.reset()
                                 if (user.pubkeyHex != me) draft.add(user.pubkeyHex)
-                            }) {
-                                Icon(
-                                    symbol = MaterialSymbols.PersonAdd,
-                                    contentDescription = stringRes(Res.string.cordn_create_add_member),
-                                    tint = MaterialTheme.colorScheme.primary,
+                            },
+                            accountViewModel = accountViewModel,
+                            modifier = SuggestionListDefaultHeightChat,
+                            onEmpty = {
+                                Text(
+                                    text = stringRes(Res.string.cordn_info_add_member_none),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                                 )
-                            }
+                            },
+                            trailingContent = { user ->
+                                // Marks only what the coordinator told us. An unmarked row
+                                // covers both "has not published here" and "we could not
+                                // ask", so it claims nothing either way.
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    if (user.pubkeyHex in reachable) {
+                                        Icon(
+                                            symbol = MaterialSymbols.Key,
+                                            contentDescription = stringRes(Res.string.cordn_info_has_key_package),
+                                            modifier = Modifier.size(16.dp),
+                                            tint = MaterialTheme.colorScheme.primary,
+                                        )
+                                    }
+                                    IconButton(onClick = {
+                                        search = ""
+                                        userSuggestions.reset()
+                                        if (user.pubkeyHex != me) draft.add(user.pubkeyHex)
+                                    }) {
+                                        Icon(
+                                            symbol = MaterialSymbols.PersonAdd,
+                                            contentDescription = stringRes(Res.string.cordn_create_add_member),
+                                            tint = MaterialTheme.colorScheme.primary,
+                                        )
+                                    }
+                                }
+                            },
+                        )
+                    }
+                }
+
+                FormSection(title = pluralStringRes(Res.plurals.cordn_member_count, draft.roster.size + 1, draft.roster.size + 1)) {
+                    FormCard {
+                        // You are always in it and always able to administer it, so there is
+                        // nothing to toggle or remove on this row -- it is here so the count
+                        // above is not one short of what the group will look like.
+                        CreatorRow(me, draft.egalitarian, accountViewModel, nav)
+
+                        draft.roster.forEach { member ->
+                            FormDivider(startIndent = MemberDividerIndent)
+                            MemberRow(
+                                member = member,
+                                isAdmin = member in draft.coAdmins,
+                                egalitarian = draft.egalitarian,
+                                coverage = coverage,
+                                onToggleAdmin = { draft.toggleAdmin(member) },
+                                onRemove = { draft.remove(member) },
+                                accountViewModel = accountViewModel,
+                                nav = nav,
+                            )
                         }
-                    },
-                )
-            }
+                    }
 
-            HorizontalDivider()
+                    if (draft.roster.isEmpty()) {
+                        Text(
+                            text = stringRes(Res.string.cordn_create_people_empty),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.grayText,
+                            modifier = Modifier.padding(horizontal = 4.dp),
+                        )
+                    }
+                }
 
-            Text(
-                text = pluralStringRes(Res.plurals.cordn_member_count, draft.roster.size + 1, draft.roster.size + 1),
-                style = MaterialTheme.typography.titleSmall,
-            )
-
-            // You are always in it and always able to administer it, so there is
-            // nothing to toggle or remove on this row -- it is here so the count
-            // above is not one short of what the group will look like.
-            CreatorRow(me, draft.egalitarian, accountViewModel, nav)
-
-            draft.roster.forEach { member ->
-                MemberRow(
-                    member = member,
-                    isAdmin = member in draft.coAdmins,
-                    egalitarian = draft.egalitarian,
-                    coverage = coverage,
-                    onToggleAdmin = { draft.toggleAdmin(member) },
-                    onRemove = { draft.remove(member) },
-                    accountViewModel = accountViewModel,
-                    nav = nav,
-                )
-            }
-
-            if (draft.roster.isEmpty()) {
-                Text(
-                    text = stringRes(Res.string.cordn_create_people_empty),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
-            Button(
-                onClick = { nav.popBack() },
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-            ) {
-                Text(stringRes(Res.string.cordn_create_people_done))
+                Button(
+                    onClick = { nav.popBack() },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringRes(Res.string.cordn_create_people_done))
+                }
             }
         }
     }
 }
+
+/** Lines a [FormDivider] up with the names, past the 32dp avatar and its 12dp gap. */
+private val MemberDividerIndent = 60.dp
 
 /** The creator's own row: in the group, administering it, not editable. */
 @Composable
@@ -269,9 +283,9 @@ private fun CreatorRow(
     nav: INav,
 ) {
     Row(
-        Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth().padding(FormRowPadding),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         UserPicture(userHex = me, size = 32.dp, accountViewModel = accountViewModel, nav = nav)
         Column(Modifier.weight(1f)) {
@@ -308,9 +322,9 @@ private fun MemberRow(
     val reaching = coverage.values.count { it.answered && member in it.reachable }
 
     Row(
-        Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         UserPicture(userHex = member, size = 32.dp, accountViewModel = accountViewModel, nav = nav)
         Column(Modifier.weight(1f)) {

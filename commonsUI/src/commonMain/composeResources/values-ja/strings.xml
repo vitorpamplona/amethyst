@@ -121,7 +121,6 @@
     <string name="clink_offer_label">CLINK オファー (noffer)</string>
     <string name="clink_budget_set">予算</string>
     <string name="clink_budget_title">支出予算</string>
-    <string name="clink_budget_amount_sats">金額 (sats)</string>
     <string name="clink_budget_request">リクエスト</string>
     <string name="clink_budget_approved">予算が承認されました</string>
     <string name="clink_debit_pay_only">支払いのみ</string>
@@ -176,19 +175,14 @@
     <string name="channel_name">チャンネル名</string>
     <string name="my_awesome_group">私の素晴らしいグループ</string>
     <string name="picture_url">画像URL</string>
-    <string name="optional_picture_url">画像 URL（任意）</string>
     <string name="about_us">私たちについて… </string>
     <string name="search_and_add_a_user">ユーザーを検索して追加</string>
     <string name="add_a_relay">リレーを追加</string>
-    <string name="my_name">自分の @タグ名</string>
     <string name="display_name">表示名</string>
-    <string name="my_display_name">わたしの表示名</string>
     <string name="welcome">ようこそ、Ostrich！</string>
     <string name="username">ユーザ名</string>
     <string name="about_me">自己紹介</string>
     <string name="avatar_url">アバターURL</string>
-    <string name="banner_url">バナーURL</string>
-    <string name="website_url">ウェブサイトURL</string>
     <string name="pronouns">代名詞</string>
     <string name="stale_relay_hint_label">ソース relay が古い可能性があります</string>
     <string name="stale_relay_hint_icon_description">古い relay の警告</string>
@@ -346,7 +340,6 @@
     <string name="new_community_relay_marker_requests">リクエスト</string>
     <string name="new_community_relay_marker_approvals">承認</string>
     <string name="new_community_rules_hint">コミュニティと一緒に機械可読なルール文書（NIP-9B）を公開します。対応クライアントは送信前に一致しない投稿をブロックします。</string>
-    <string name="new_community_rules_kinds_hint">タップしてkindを許可します。kindを長押しすると、イベントごとのサイズや1日の投稿制限を設定できます。</string>
     <string name="new_community_rules_kind_custom_label">カスタムkind</string>
     <string name="new_community_rules_kind_add">kindを追加</string>
     <string name="new_community_rules_limits_title">kind %1$dの制限</string>
@@ -366,13 +359,11 @@
     <string name="reject_badge">拒否する</string>
     <string name="unaccept_badge">プロフィールから削除</string>
     <string name="badge_name_label">名前</string>
-    <string name="badge_name_placeholder">人が読めるバッジ名</string>
     <string name="badge_description_label">説明</string>
     <string name="badge_description_placeholder">このバッジはなぜ授与されますか？</string>
     <string name="badge_upload_image_cta">画像をアップロード</string>
     <string name="badge_upload_image_hint">バッジの顔となる正方形の画像を選択してください。</string>
     <string name="award_badge_loading">バッジを読み込み中…</string>
-    <string name="award_badge_search_label">ユーザーを検索</string>
     <string name="award_badge_search_placeholder">名前、npub、またはNIP-05</string>
     <string name="award_badge_remove_recipient">削除</string>
     <string name="badge_untitled">無題のバッジ</string>
@@ -384,7 +375,6 @@
     <string name="profile_apps_header_empty">アプリ</string>
     <string name="profile_apps_empty_hint">あなたが使用しているNostrアプリをおすすめして、他の人が発見できるようにしましょう。</string>
     <string name="profile_app_recommendations_title">おすすめアプリ</string>
-    <string name="profile_app_recommendations_description">公開しておすすめするNostrアプリを選択してください。おすすめはプロフィールに表示され、このクライアントが開けないコンテンツのアプリを他の人が発見するのに役立ちます。</string>
     <string name="profile_app_recommendations_empty">まだアプリが見つかりません。アプリはあなたのrelayで発見され次第ここに表示されます。</string>
     <string name="profile_app_recommendations_search">アプリを名前で検索</string>
     <string name="profile_app_recommendations_search_empty">検索に一致するアプリはありません。</string>
@@ -538,7 +528,6 @@
     <string name="nest_create_field_service_hint">認証サイドカー — デフォルトは nostrnests.com</string>
     <string name="nest_create_field_endpoint">MoQ relay エンドポイント</string>
     <string name="nest_create_field_endpoint_hint">WebTransport URL — 通常は同じホスト</string>
-    <string name="nest_create_field_image">カバー画像 URL（任意）</string>
     <string name="nest_create_cancel">キャンセル</string>
     <string name="nest_create_submit">スペースを開始</string>
     <string name="nest_create_schedule_toggle">後でスケジュールする</string>
@@ -559,7 +548,6 @@
     <string name="music_track_artist_label">アーティスト</string>
     <string name="music_track_artist_placeholder">アーティスト名</string>
     <string name="music_track_album_label">アルバム（任意）</string>
-    <string name="music_track_duration_label">再生時間（秒）（任意）</string>
     <string name="music_track_description_label">歌詞またはクレジット（任意）</string>
     <string name="music_track_delete">このトラックを削除</string>
     <string name="music_track_delete_confirm">この音楽トラックのNIP-09削除を公開しますか？</string>
@@ -627,7 +615,6 @@
     <string name="private_bookmark_add_action_label">プライベートブックマークとして追加</string>
     <string name="bookmark_remove_action_label">ブックマークリストから削除</string>
     <string name="quick_zap_amounts">クイックZap金額</string>
-    <string name="quick_zap_amounts_explainer">Zapボタンを押したときに表示されます。各金額は受信者がサポートする任意のレール（Lightning、Cashu、またはオンチェーン（大きな金額のみオンチェーン））で支払えます。金額をタップして削除します。空のままにすると、毎回金額を入力するダイアログが開きます。</string>
     <string name="send_onchain_instead">代わりにオンチェーンで送金</string>
     <string name="reload_mint_title">mintにチャージ</string>
     <string name="reload_mint_topup_label">チャージ金額</string>
@@ -665,7 +652,6 @@
     <string name="ai_suggested_alt_text_hint">AIの提案、編集してください</string>
     <string name="ai_suggested_alt_text_dismiss">AIの提案を閉じる</string>
     <string name="zap_type">ザップの種類</string>
-    <string name="zap_type_explainer">ザップ種別のオプション</string>
     <string name="zap_type_public">公開</string>
     <string name="zap_type_public_explainer">誰もが取引とメッセージを閲覧できます</string>
     <string name="zap_type_private">プライベート</string>
@@ -687,7 +673,6 @@
     <string name="delete_media_server">メディアサーバーを削除</string>
     <string name="payment_targets_explainer">他のユーザーが直接送金できるよう、支払いアドレスを公開してください。</string>
     <string name="no_payment_targets_message">支払い先が設定されていません。下に追加してください ↓</string>
-    <string name="payment_target_type">ネットワークの種類（例：bitcoin）</string>
     <string name="payment_target_authority">アドレス</string>
     <string name="delete_payment_target">支払い先を削除</string>
     <string name="uploading_state_ready">未開始</string>
@@ -716,9 +701,6 @@
     <string name="follow_set_man_dialog_title2">あなたのリストと%1$s</string>
     <string name="follow_set_copy_dialog_title">フォローリストをコピー／クローン</string>
     <string name="follow_set_desc_modify_label">説明を変更</string>
-    <string name="follow_set_empty_desc_label">このリストには説明がありません</string>
-    <string name="follow_set_current_desc_label">現在の説明：</string>
-    <string name="follow_set_copy_indicator_description">以下にクローンしたリストの新しい名前／説明を設定してください。</string>
     <string name="follow_set_creation_name_label">リスト名</string>
     <string name="follow_set_copy_name_label">新しいリスト名</string>
     <string name="follow_set_creation_desc_label">リストの説明（任意）</string>
@@ -726,9 +708,6 @@
     <string name="follow_set_creation_action_btn_label">リストを作成</string>
     <string name="follow_set_copy_action_btn_label">リストをコピー／クローン</string>
     <string name="follow_set_rename_btn_label">リスト名を変更</string>
-    <string name="follow_set_desc_modify_btn_label">変更</string>
-    <string name="follow_set_rename_dialog_indicator_first_part">名前を変更しています: </string>
-    <string name="follow_set_rename_dialog_indicator_second_part"> から..</string>
     <string name="invalid_port_number">無効なポート番号</string>
     <string name="call_calling">発信中…</string>
     <string name="call_connecting">接続中…</string>
@@ -897,7 +876,6 @@
     <string name="music_playlist_remove_track">プレイリストからトラックを削除</string>
     <string name="loading_location">位置情報を読み込み中</string>
     <string name="lack_location_permissions">位置情報の権限がありません</string>
-    <string name="add_sensitive_content_explainer">コンテンツを表示する前にセンシティブコンテンツの警告を追加します。NSFW コンテンツや一部のユーザーが不快または不穏と感じる可能性のあるコンテンツに最適です</string>
     <string name="add_sensitive_content_description_placeholder">理由（任意）</string>
     <string name="messages_create_public_private_chat_description">新しい公開またはプライベートグループ</string>
     <string name="messages_new_message_to">宛先</string>
@@ -983,7 +961,6 @@
     <string name="wallet_pay">支払う</string>
     <string name="wallet_payment_success">支払い成功</string>
     <string name="wallet_payment_sending">支払い中…</string>
-    <string name="wallet_amount_sats">金額（sats）</string>
     <string name="wallet_description">説明（任意）</string>
     <string name="wallet_create_invoice">インボイスを作成</string>
     <string name="wallet_creating_invoice">インボイスを作成中…</string>
@@ -1023,7 +1000,6 @@
     <string name="cashu_action_send_ln">LN送金</string>
     <string name="cashu_action_send_token">トークンを送る</string>
     <string name="cashu_action_redeem">換金</string>
-    <string name="cashu_amount_sats">金額（sats）</string>
     <string name="cashu_pick_mint">mintを選択</string>
     <string name="cashu_memo_optional">メモ（任意）</string>
     <string name="cashu_invoice_bolt11">Lightningインボイス（bolt11）</string>
@@ -1065,23 +1041,19 @@
     <string name="cashu_settings_delete_confirm_title">おすすめを取り消しますか？</string>
     <string name="cashu_settings_add_recommendation">mintをおすすめ</string>
     <string name="cashu_settings_restore_title">シードから復元</string>
-    <string name="cashu_settings_restore_subtitle">過去のすべてのシークレットを再導出し、各mintにファイルにある盲目署名を返すよう求めます。デバイスの紛失やrelayによるトークンイベントの削除後に役立ちます。</string>
     <string name="cashu_settings_restore_running">mintをスキャン中…</string>
     <string name="cashu_settings_restore_nothing_found">回復可能なproofが見つかりませんでした。</string>
     <string name="cashu_settings_restore_failed">%1$s を確認できませんでした：%2$s</string>
     <string name="cashu_settings_restore_unreachable">mint に接続できません。接続を確認してもう一度お試しください。</string>
     <string name="cashu_settings_restore_no_seed">ウォレットのバックアップを読み込み中のため、スキャンに使うシードがありません。しばらくしてからもう一度お試しください。</string>
     <string name="cashu_settings_stop_nutzaps">nutzapの受取を停止</string>
-    <string name="cashu_settings_stop_nutzaps_subtitle">kind:10019を削除して、他のユーザーがあなたにnutzapを送れないようにします。ウォレットと残高はそのままです。</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">nutzapの受取を停止しますか？</string>
     <string name="cashu_settings_stop_nutzaps_confirm_body">nutzap情報イベントを空のものに置き換えて削除をリクエストします。他のユーザーはあなたにnutzapを送れなくなります。ウォレットを編集することでいつでも再開できます。残高には影響しません。</string>
     <string name="cashu_settings_recreate_key">nutzapキーを再作成</string>
-    <string name="cashu_settings_recreate_key_subtitle">nutzap受取用の新しいキーを生成します。通常は現在のキーが漏洩した場合にのみ必要です。古いキーに送られたがまだ換金されていないnutzapは失われます。</string>
     <string name="cashu_settings_recreate_key_confirm_title">nutzapキーを再作成しますか？</string>
     <string name="cashu_settings_recreate_key_confirm_body">新しいP2PKキーが生成され、現在のmintを保持したままkind:10019とkind:17375に公開されます。送信者は新しいキーにnutzapをロックし始めます。古いキーに送られてまだ換金していないnutzapは回復不能になります。これはほとんど必要ありません。</string>
     <string name="cashu_settings_recreate_key_action">キーを再作成</string>
     <string name="cashu_settings_import_key">nutzapキーをインポート</string>
-    <string name="cashu_settings_import_key_subtitle">バックアップからウォレットを復元するなど、貼り付けたキーでnutzapキーを置き換えます。ほとんど必要ありません。古いキーにロックされたnutzapは換金できなくなります。</string>
     <string name="cashu_settings_import_key_confirm_title">nutzapキーをインポートしますか？</string>
     <string name="cashu_settings_import_key_confirm_body">nutzapの受取に使用するP2PK秘密鍵（hex）を貼り付けてください。kind:10019とkind:17375は現在のmintを保持したまま再公開されます。現在のキーにロックされたnutzapは、そのキーが一致しない限り換金できなくなります。これはほとんど必要ありません。</string>
     <string name="cashu_settings_import_key_field">P2PK秘密鍵（hex）</string>
@@ -1124,7 +1096,6 @@
     <string name="onchain_send_close">閉じる</string>
     <string name="onchain_send_to">宛先</string>
     <string name="onchain_send_post_author">投稿者</string>
-    <string name="onchain_send_recipient">受信者</string>
     <string name="onchain_send_recipient_placeholder">名前、NIP-05、npubまたはビットコインアドレス</string>
     <string name="onchain_send_change_recipient">受信者を変更</string>
     <string name="onchain_send_amount">金額</string>
@@ -1166,7 +1137,6 @@
     <string name="calendar_event_all_day">終日イベント</string>
     <string name="calendar_event_start">開始</string>
     <string name="calendar_event_end">終了</string>
-    <string name="calendar_event_hashtags">ハッシュタグ（カンマ区切り）</string>
     <string name="calendar_event_pick_date">日付を選択</string>
     <string name="calendar_event_pick_time">時刻を選択</string>
     <string name="calendar_event_invalid">タイトルと開始日時は必須です。</string>
@@ -1437,8 +1407,6 @@
     <string name="contact_list_screen_title">フォローリスト</string>
     <string name="contact_list_screen_title_with_count">フォローリスト (%1$d)</string>
     <string name="follow_pack_creation_name_label">パック名</string>
-    <string name="follow_pack_copy_name_label">新しいパック名</string>
-    <string name="follow_pack_creation_desc_label">パックの説明</string>
     <string name="follow_set_broadcast">リストをブロードキャスト</string>
     <string name="follow_pack_broadcast">パックをブロードキャスト</string>
     <string name="follow_set_delete">リストを削除</string>
@@ -1482,7 +1450,6 @@
     <string name="start_with_a_great_feed_by_following_the_same_people_as_someone_you_trust">信頼できる人と同じ人をフォローして、素晴らしいフィードから始めましょう。</string>
     <string name="import_follow_list">フォローリストをインポート</string>
     <string name="select_users_to_follow">フォローするユーザーを選択</string>
-    <string name="profile_to_import_from">インポート元のプロフィール</string>
     <string name="name_search_npub1_alice_example_com">検索、npub1…、alice@example.com</string>
     <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">npub、nprofile、NIP-05、hex、Namecoin（.bit）に対応</string>
     <string name="tip">ヒント</string>
@@ -1525,11 +1492,8 @@
     <string name="event_sync_cancel">キャンセル</string>
     <string name="event_sync_relays_progress">relay: %1$d / %2$d</string>
     <string name="event_sync_done_title">同期完了</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="other">受信した%2$d件のうち%1$d件のイベントを宛先relayに転送しました。</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="other">%1$d件のイベントが宛先relayに新規として受け入れられました。</item>
+        <item quantity="other">%1$s件のイベントが宛先relayに新規として受け入れられました。</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="other">%1$d秒で完了しました。</item>
@@ -1621,10 +1585,11 @@
     <string name="event_sync_date_filter_until">以前</string>
     <string name="event_sync_date_filter_now">現在</string>
     <string name="event_sync_date_filter_all_time">すべての期間</string>
+    <string name="event_sync_date_filter_30_days">過去30日間</string>
+    <string name="event_sync_date_filter_12_months">過去12か月</string>
+    <string name="event_sync_date_filter_custom">カスタム</string>
     <string name="web_bookmark_title_label">タイトル</string>
-    <string name="web_bookmark_title_placeholder">ブックマークのタイトル</string>
     <string name="web_bookmark_description_label">説明</string>
-    <string name="web_bookmark_description_placeholder">短い説明</string>
     <string name="web_bookmark_tags_label">タグ（カンマ区切り）</string>
     <string name="web_bookmark_save">保存</string>
     <string name="web_bookmark_delete">削除</string>
@@ -1633,13 +1598,10 @@
     <string name="goal_closed">このゴールは終了しました</string>
     <string name="fundraiser_ends">%1$s 終了</string>
     <string name="fundraiser_onchain_donation">オンチェーン寄付</string>
-    <string name="goal_amount_label">ゴール金額（sats）</string>
     <string name="goal_description_label">ゴールを説明してください</string>
     <string name="goal_description_placeholder">何のための資金調達ですか？</string>
     <string name="goal_summary_label">短い概要</string>
     <string name="goal_summary_placeholder">プレビューに表示される簡単な説明</string>
-    <string name="goal_image_label">画像 URL（任意）</string>
-    <string name="goal_website_label">ウェブサイト URL（任意）</string>
     <string name="goal_set_deadline">期限を設定</string>
     <string name="request_to_vanish_description">選択した日付までのすべてのデータを relay に完全削除するよう要求します。このアクションは NIP-62 に基づいており、一部の法的管轄では法的拘束力があります。</string>
     <string name="vanish_target_relay">対象 Relay</string>
@@ -1738,12 +1700,10 @@
     <string name="emoji_pack_management_title">絵文字リストに追加</string>
     <string name="add_to_emoji_list">自分の絵文字リストに追加する</string>
     <string name="remove_from_emoji_list">自分の絵文字リストから削除する</string>
-    <string name="emoji_shortcode_label">ショートコード（例：:smile:）</string>
     <string name="emoji_shortcode_invalid">英字、数字、ハイフン、アンダースコアのみ使用できます</string>
     <string name="emoji_url_label">画像URL</string>
     <string name="emoji_pack_address_label">パックアドレス（任意）</string>
     <string name="emoji_pack_name_label">パック名</string>
-    <string name="emoji_pack_description_label">説明（任意）</string>
     <string name="emoji_pack_image_label">カバー画像URL（任意）</string>
     <string name="emoji_pack_upload_image_cta">カバー画像をアップロードする</string>
     <string name="emoji_pack_upload_image_hint">この絵文字パックを表す正方形の画像を選択してください。</string>
@@ -1784,8 +1744,6 @@
     <string name="marmot_no_invitations_desc">誰かがあなたをグループに追加すると、返信するまでここに表示されます。</string>
     <string name="marmot_no_messages_yet">メッセージはまだありません</string>
     <string name="marmot_group_name">グループ名</string>
-    <string name="marmot_group_name_placeholder">グループ名を入力してください</string>
-    <string name="marmot_group_description_placeholder">グループの説明を入力してください（任意）</string>
     <string name="marmot_edit_info_footer">変更は MLS を通じてグループにコミットされ、すべてのメンバーに伝播されます。</string>
     <!-- Marmot kind:1210 group system rows. Rendered as centered captions in the
          conversation, from the row's structured fields. %1$s is the member who
@@ -1801,7 +1759,6 @@
     <string name="marmot_leave_group_confirm">"%1$s" を退出してもよろしいですか？このグループからのメッセージは届かなくなります。</string>
     <string name="marmot_keypackage_required">追加するには、KeyPackage（kind:30443）を公開している必要があります。</string>
     <string name="marmot_add_to_group">グループに追加する</string>
-    <string name="marmot_add_member">メンバーを追加する</string>
     <string name="marmot_add_member_action">メンバーを追加する</string>
     <string name="marmot_add_member_placeholder">名前、npub、または NIP-05</string>
     <string name="marmot_member_suffix_you">（あなた）</string>
@@ -1899,7 +1856,6 @@
     <string name="blocked_section_explainer">Amethyst はこれらの relay に接続しません</string>
     <string name="blocked_users">ブロック済みユーザ</string>
     <string name="bookmark_list_creation_screen_title">新しいブックマークリスト</string>
-    <string name="bookmark_list_edit_sub_title">ブックマークリストのメタデータ</string>
     <string name="bookmark_list_explainer">ブックマークリストのメタデータはNostr上の誰でも見ることができます。プライベートメンバーのみ暗号化されます。</string>
     <string name="bookmarks">ブックマーク</string>
     <string name="boost">ブースト</string>
@@ -2175,7 +2131,6 @@
     <string name="follow_pack_creation_dialog_title">新しいフォローパック</string>
     <string name="follow_pack_edit_list_metadata">フォローパックを編集</string>
     <string name="follow_pack_explainer">フォローパックのメタデータは Nostr 上の誰でも見ることができ、新規ユーザー向けのスターターキットとして多くのウェブサイトで頻繁に公開されています。</string>
-    <string name="follow_pack_title">フォローパックのメタデータ</string>
     <string name="follow_packs">フォローパック</string>
     <string name="follow_set_creation_dialog_title">新しいフォローリスト</string>
     <string name="follow_set_edit_list_metadata">リストを編集</string>
@@ -2506,7 +2461,6 @@
     <string name="nest_presence_raised_hand">手を挙げました</string>
     <string name="nest_presence_speaking">話しています</string>
     <string name="nest_raise_hand">手を挙げる</string>
-    <string name="nests_servers_my_explainer">kind-10112 の置き換え可能なイベントとして保存され、他のクライアントがあなたの設定を読み取ることができます。</string>
     <string name="nests_servers_my_section">あなたのサーバー</string>
     <string name="nests_servers_recommended_explainer">ワンタップでリストに追加できる組み込みの候補です。</string>
     <string name="nests_servers_recommended_section">おすすめのサーバー</string>
@@ -2617,7 +2571,6 @@
     <string name="payment_targets_section_explainer">異なるネットワーク（例：bitcoin、lightning、ethereum）の支払いアドレスを追加してください。</string>
     <string name="pdf_saved_to_the_gallery">PDF を Downloads/Amethyst に保存しました</string>
     <string name="people_list_explainer">フォローリストのメタデータは Nostr 上の誰でも見ることができます。プライベートメンバーのみ暗号化されています。</string>
-    <string name="people_list_title">フォローリストのメタデータ</string>
     <string name="pictures">画像</string>
     <string name="pin_conversation">トップに固定</string>
     <string name="pin_to_profile">プロフィールにピン留め</string>
@@ -2665,7 +2618,6 @@
     <string name="public_chat_explainer">パブリックチャットは Nostr 上の全員に公開されており、誰でも 参加できます。特定のトピックを中心としたオープンなコミュニティに最適です。 モデレーションは、その relay 上のポストを削除することで管理できます</string>
     <string name="public_chat_relays_explainer">このグループをホストする relay を 1〜3 件入力してください。 Nostr クライアントはこの設定を使用して、メッセージのダウンロード先と送信先を決定します。</string>
     <string name="public_chat_relays_title">Relay</string>
-    <string name="public_chat_title">パブリックチャットのメタデータ</string>
     <string name="public_chats">パブリックチャット</string>
     <string name="public_home_section">パブリック Outbox / ホーム Relay</string>
     <string name="public_home_section_explainer">この relay タイプはすべてのコンテンツを保存します。Amethyst はここに投稿を送信し、他のユーザーはこれらの relay を使ってあなたのコンテンツを見つけます。1〜3 つの relay を入力してください。個人用 relay、有料 relay、またはパブリック relay が利用できます。</string>
@@ -2689,7 +2641,6 @@
     <string name="record_a_message_description">長押ししてメッセージを録音</string>
     <string name="relay_chat">relay チャット</string>
     <string name="relay_chat_explainer">relay チャットは、ホスト relay によって管理されるチャットグループです。 Nostr 上の全員に公開されており、誰でも参加できます。 特定のトピックを中心としたオープンなコミュニティに最適です。一部のグループは一時的なもので、 チャットメッセージは時間とともに消えます</string>
-    <string name="relay_chat_title">relay チャット</string>
     <string name="relay_management_tab_events">イベント</string>
     <string name="relay_management_tab_ips">IP</string>
     <string name="relay_management_tab_kinds">Kind</string>
@@ -2966,7 +2917,6 @@
     <string name="language_preference_pair">%1$s → %2$s</string>
     <string name="kinds">Kinds</string>
     <string name="share_of">%1$d/%2$d</string>
-    <string name="event_sync_less_than_until">&lt;%1$s</string>
     <string name="hls_codec_h264">H.264</string>
     <string name="web_bookmark_url_label">URL</string>
     <string name="web_bookmark_url_placeholder">https://example.com</string>
@@ -3758,7 +3708,6 @@
     <string name="podcast_episode_title_label">タイトル</string>
     <string name="podcast_episode_title_placeholder">エピソードのタイトル</string>
     <string name="podcast_episode_summary_label">概要</string>
-    <string name="podcast_episode_duration_label">長さ (秒)</string>
     <string name="podcast_episode_more_details">詳細</string>
     <string name="podcast_episode_season_label">シーズン</string>
     <string name="podcast_episode_number_label">エピソード番号</string>
@@ -3786,15 +3735,12 @@
     <string name="podcast_create_show_hint">番組のタイトル、アートワーク、詳細を設定</string>
     <string name="podcast_value_editor_hint">受取人を追加すると、受け取った sats を重みに応じて分配します。リスナーはこれらの宛先にブーストまたは価値のストリーミングを行います。</string>
     <string name="podcast_value_add_address">アドレスを手動で追加</string>
-    <string name="podcast_value_search_user">Nostr ユーザーを追加</string>
     <string name="podcast_value_search_user_hint">名前または @ハンドルで検索</string>
     <string name="podcast_value_remove_recipient">受取人を削除</string>
     <string name="podcast_value_recipient_name">名前 (任意)</string>
     <string name="podcast_value_type_lnaddress">Lightning アドレス</string>
     <string name="podcast_value_type_node">ノード (keysend)</string>
-    <string name="podcast_value_lnaddress">Lightning アドレス</string>
     <string name="podcast_value_lnaddress_hint">name@example.com</string>
-    <string name="podcast_value_node_pubkey">ノードの公開鍵</string>
     <string name="podcast_value_node_pubkey_hint">02abc… (33 バイトの hex)</string>
     <string name="podcast_value_weight">重み</string>
     <string name="podcast_value_fee">手数料</string>
@@ -3857,13 +3803,10 @@
     <string name="media_servers_cache_section">端末上のキャッシュ</string>
     <string name="media_server_primary_badge">メイン</string>
     <string name="media_server_reorder">サーバーを並べ替え</string>
-    <string name="bolt12_offers_explainer">再利用可能な BOLT12 オファーを公開すると、他の人が毎回インボイスを用意せずに Lightning で zap できます。</string>
     <string name="no_bolt12_offers_message">BOLT12 オファーが設定されていません。下から追加してください ↓</string>
-    <string name="bolt12_offer">BOLT12 オファー (lno1…)</string>
     <string name="invalid_bolt12_offer">有効な BOLT12 オファーではありません</string>
     <string name="delete_bolt12_offer">BOLT12 オファーを削除</string>
     <string name="bolt12_pay_with_wallet">接続済みのウォレットで支払う</string>
-    <string name="bolt12_payment_amount_sats">金額 (sats)</string>
     <string name="geo_post_posting_to">投稿先</string>
     <string name="geo_post_change_place">変更</string>
     <string name="call_duration_minutes_seconds">%1$02d:%2$02d</string>
@@ -3973,8 +3916,6 @@
     <string name="relay_group_section_discovery_desc">このグループを見つけてもらいやすくします。トピックと位置情報により、該当する発見フィルターに表示されます (ホスト relay が対応している場合)。</string>
     <string name="relay_group_field_topics">トピック</string>
     <string name="relay_group_field_topics_hint">bitcoin, nostr, art</string>
-    <string name="relay_group_field_geohash">位置情報 (geohash)</string>
-    <string name="relay_group_field_geohash_hint">地図アイコンをタップして場所を選択</string>
     <string name="relay_group_location_add">位置情報を追加</string>
     <string name="relay_group_location_add_desc">グループを地図上にピン留めすると、近くの人が見つけられるようになります。</string>
     <string name="relay_group_location_clear">位置情報を削除</string>
@@ -4013,7 +3954,6 @@
     <string name="relay_group_thread_untitled">無題</string>
     <string name="relay_group_browse_title">グループを探す</string>
     <string name="relay_group_browse_description">relay がホストしているグループを閲覧します。relay のアドレスを貼り付けるか、下から選んでください。</string>
-    <string name="relay_group_browse_relay_label">Relay アドレス</string>
     <string name="relay_group_browse_go">閲覧</string>
     <string name="relay_tor_clearnet_title">Tor 経由でこの relay に接続できません</string>
     <string name="relay_tor_clearnet_body">%1$s が Tor 経由で応答しません。ホストが Tor の出口ノードをブロックしている可能性があります。代わりにクリアネットで接続しますか？</string>
@@ -4460,7 +4400,6 @@
     <string name="git_pr_new_branch">提案するブランチ</string>
     <string name="git_pr_new_base">マージ先</string>
     <string name="git_pr_new_description">説明</string>
-    <string name="git_pr_new_labels">ラベル (カンマ区切り)</string>
     <string name="git_pr_new_working">コミットをプッシュして公開中…</string>
     <string name="git_pr_update_action">ブランチを更新</string>
     <string name="git_pr_update_title">このプルリクエストを新しいコミットに向ける</string>
@@ -4839,11 +4778,8 @@
     <string name="buzz_attest_readonly_title">ローカル鍵が必要です</string>
     <string name="buzz_attest_readonly_desc">NIP-OA アテステーションは Nostr イベントではなくハッシュ化されたコミットメントへの署名であるため、生の秘密鍵を持つ署名アプリでしか作成できません。このアカウントはリモート (NIP-46 bunker) または外部 (NIP-55) 署名アプリを使用しているため、アテステーションに署名できません。</string>
     <string name="buzz_attest_form_desc">エージェントの公開鍵を登録せずに、ワークスペースでの投稿を許可します。エージェントは下の署名済みタグを自身のイベントに添付します。</string>
-    <string name="buzz_attest_agent_label">エージェント (名前を検索、または npub / hex を貼り付け)</string>
     <string name="buzz_attest_agent_paste_error">npub または 64 文字の hex 鍵を入力してください。</string>
     <string name="buzz_attest_change_agent">エージェントを変更</string>
-    <string name="buzz_attest_conditions_hint">条件 (任意) — 無制限のアテステーションにするには空欄にしてください。</string>
-    <string name="buzz_attest_kind_label">kind を制限 (0–65535)</string>
     <string name="buzz_attest_after_label">この時刻以降のイベントのみ (unix 秒)</string>
     <string name="buzz_attest_before_label">この時刻以前のイベントのみ (unix 秒)</string>
     <string name="buzz_attest_error_not_json_tag">有効な JSON タグ配列ではありません。受け取った ["auth", …] タグを貼り付けてください。</string>
@@ -4864,11 +4800,6 @@
     <string name="buzz_persona_slug_help">a-z、0-9、'-' または '_'。作成後は変更できません。</string>
     <string name="buzz_persona_display_name">表示名</string>
     <string name="buzz_persona_system_prompt">システムプロンプト</string>
-    <string name="buzz_persona_model">モデル (任意)</string>
-    <string name="buzz_persona_provider">プロバイダー (任意)</string>
-    <string name="buzz_persona_runtime">ランタイム (任意)</string>
-    <string name="buzz_persona_avatar">アバター URL (任意)</string>
-    <string name="buzz_persona_description">説明 (任意)</string>
     <string name="buzz_persona_description_help">公開、最大 280 文字。</string>
     <string name="buzz_persona_shared">ワークスペースと共有</string>
     <string name="buzz_persona_shared_help">他のメンバーがこのペルソナを表示・使用できます。オフにすると自分の端末だけで使用します。</string>
@@ -5404,7 +5335,6 @@
     <string name="remote_signer_scan_title">署名アプリを接続</string>
     <string name="remote_signer_waiting">署名アプリの承認を待っています…</string>
     <string name="remote_signer_login_failed">リモート署名アプリでログインできませんでした: %1$s</string>
-    <string name="remote_signer_relay_label">受信 relay のいずれか</string>
     <string name="remote_signer_relay_hint">署名アプリが接続されませんか？代わりにアカウントの受信 relay のいずれかを使用してください。</string>
     <string name="remote_signer_auth_title">署名アプリで承認してください</string>
     <string name="remote_signer_auth_body">リモート署名アプリのページでサインインまたは承認が必要です。Amethyst は待機し、完了すると続行します。</string>
@@ -6143,7 +6073,6 @@
         <item quantity="other">%1$d 件のアクティビティ</item>
     </plurals>
     <string name="zap_payto_section">外部アプリでの支払い</string>
-    <string name="zap_payto_section_explainer">作成者がこのスマートフォンのアプリで開ける支払い方法 (Venmo、Monero、IBAN…) を公開している場合、zap の選択画面に表示できます。タップするとそのアプリが開いて金額を尋ねます — relay には何も公開されないため、投稿の zap 数は変わりません。</string>
     <string name="zap_payto_toggle">作成者の支払い方法を表示する</string>
     <string name="marmot_invite_device_success">この端末で Marmot の招待を受け取るようになりました。</string>
     <string name="marmot_invite_device_failure">KeyPackage を公開できませんでした: %1$s</string>
@@ -6248,7 +6177,6 @@
     <string name="cordn_migrate_handed_off_desc">1 つのグループから 2 台のスマートフォンが送信するとグループ全員に支障が出るため、送受信を停止しました。グループはまだこの端末にあり、何も削除されていません。</string>
     <string name="cordn_migrate_cancel">この端末に戻す</string>
     <string name="cordn_migrate_cancel_desc">移行が完了しなかった場合に使用してください。新しいスマートフォンがまだ送信を始めていない場合のみ行ってください。</string>
-    <string name="cordn_migrate_receive">別のスマートフォンから受け取る</string>
     <string name="cordn_migrate_scan">コードをスキャン</string>
     <string name="cordn_migrate_paste">または貼り付け</string>
     <string name="cordn_migrate_import">グループをここに移す</string>
@@ -6729,7 +6657,6 @@
     <string name="cordn_backup_export">エクスポート</string>
     <string name="cordn_backup_exported">バックアップを保存しました。</string>
     <string name="cordn_backup_failed">うまくいきませんでした。パスフレーズとファイルを確認してください。</string>
-    <string name="cordn_backup_passphrase">パスフレーズ</string>
     <string name="cordn_backup_restore">復元</string>
     <string name="cordn_backup_restore_body">復元すると、この端末の cordn グループがファイル内のものに置き換えられます。別のスマートフォンから引き継いだスマートフォン用であり、同じグループを 2 台の端末で同時に使うための方法ではありません。</string>
     <string name="cordn_backup_restore_confirm_body">現在この端末にあるすべての cordn グループが削除され、ファイル内のものに置き換えられます。\n\n1 台目を使用中のまま 2 台目のスマートフォンに復元しないでください。両方が同じグループ鍵を持ち、両方がメッセージを送信した時点で、グループは全員にとって壊れます — 気付かないうちに、元に戻す方法もなく。</string>
@@ -8535,7 +8462,6 @@
     <string name="metadata_panel_title">タイトル</string>
     <string name="metadata_panel_summary">概要</string>
     <string name="metadata_panel_banner_url">バナー画像の URL</string>
-    <string name="metadata_panel_add_tag">タグを追加 (Enter で追加)</string>
     <string name="metadata_panel_remove_tag">%1$s を削除</string>
     <string name="metadata_panel_slug">スラッグ (d タグ)</string>
     <string name="metadata_panel_slug_description">この記事の一意の識別子として使用されます</string>
@@ -8561,7 +8487,6 @@
     <string name="relay_info_filter_search">🔍 %1$s</string>
     <string name="relay_info_filter_count">%1$df</string>
     <string name="long_form_post_remove_header_image">ヘッダー画像を削除</string>
-    <string name="long_form_post_add_tag">タグを追加</string>
     <string name="long_form_post_remove_tag">%1$s を削除</string>
     <string name="geohash_chats_open">開く</string>
     <string name="geohash_chats_explore_nearby">近くを探索</string>
@@ -8897,16 +8822,12 @@
     <string name="drss_show_field_name">名前</string>
     <string name="drss_show_field_language">言語</string>
     <string name="drss_show_field_voice">声</string>
-    <string name="drss_show_field_tags">タグ (カンマ区切り)</string>
-    <string name="drss_show_field_products">各エピソードで作るもの (カンマ区切り)</string>
-    <string name="drss_show_field_retention">エピソードの保持期間 (時間)</string>
     <string name="drss_show_schedule">公開スケジュール</string>
     <string name="drss_show_slot_part">時間帯</string>
     <string name="drss_show_slot_time">時刻</string>
     <string name="drss_show_slot_zone">タイムゾーン</string>
     <string name="drss_show_add_slot">時刻を追加</string>
     <string name="drss_show_runs_on_drss">新しい番組の作成とオンデマンドでの実行は、drss.io の自サイトで行います。</string>
-    <string name="drss_list_in_folder">%1$s · %2$s</string>
     <string name="drss_skip_back">15 秒戻る</string>
     <string name="drss_skip_forward">30 秒進む</string>
     <string name="drss_skip_back_short">−15秒</string>
@@ -9901,7 +9822,7 @@
     <plurals name="audience_count_with_private">
         <item quantity="other">%1$d · 非公開 %2$d</item>
     </plurals>
-    <string name="event_sync_events_sent">再配布済みイベント · 新規：%1$d · 送信：%2$d · 受信：%3$d</string>
+    <string name="event_sync_events_sent">再配布済みイベント · 新規：%1$s · 送信：%2$s · 受信：%3$s</string>
     <plurals name="poll_results_loaded">
         <item quantity="other">%2$d 件中 %1$d 件の回答を読み込みました。</item>
     </plurals>
@@ -11167,4 +11088,71 @@
     <string name="relay_settings_connected_explainer">アプリは自分のリストの relay に加えて、フォロー中の人が投稿する relay にも接続します。</string>
     <string name="relay_settings_board_relay">Relay</string>
     <string name="relay_settings_board_hint">セルをクリックすると、relay に役割を割り当てたり外したりできます。枠線付きのセルはアプリのデフォルトです。</string>
+    <string name="event_sync_incomplete_title">同期が不完全です</string>
+    <string name="event_sync_stopped_title">同期が停止しました</string>
+    <string name="event_sync_missed_relay">%1$s が応答しなくなり、まだ不足しているイベントがあります。</string>
+    <string name="event_sync_resume_body">再開すると、停止したところから続けます。</string>
+    <string name="event_sync_start_over">やり直す</string>
+    <string name="event_sync_catching_up">遅れているrelayに戻っています</string>
+    <string name="event_sync_destination_later">残りは後で</string>
+    <string name="event_sync_destination_missed">応答なし</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="other">%1$d件のrelayが途中で送信を停止しました。</item>
+    </plurals>
+    <string name="assistant_card_sync_between">%1$s から %2$s までのイベントのみ</string>
+    <string name="assistant_card_sync_replaces">未完了の同期はこれに置き換わり、以後は再開できません</string>
+    <string name="assistant_card_sync_resume">中断した同期を、停止したところから再開する</string>
+    <string name="assistant_card_sync_since">%1$s 以降のイベントのみ</string>
+    <string name="assistant_card_sync_stop">実行中の同期を停止します。後で再開できます。</string>
+    <string name="assistant_card_sync_until">%1$s までのイベントのみ</string>
+    <string name="event_sync_relay_said">relay からのメッセージ: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="other">過去%1$d日間のイベントのみ</item>
+    </plurals>
+    <string name="form_more_info">詳細情報</string>
+    <string name="form_show_secret">表示</string>
+    <string name="form_hide_secret">非表示</string>
+    <string name="new_user_metadata_section_links">リンク</string>
+    <string name="new_user_metadata_section_payments">支払い</string>
+    <string name="payment_target_network">ネットワーク</string>
+    <string name="cashu_settings_restore_subtitle_short">シードに対応する ecash がまだ mint に残っていれば返却を依頼します（端末を紛失した後など）。</string>
+    <string name="cashu_settings_stop_nutzaps_subtitle_short">他の人はあなたに nutzap を送れなくなります。残高はそのままです。</string>
+    <string name="cashu_settings_recreate_key_subtitle_short">通常は不要です。古い鍵宛ての未受け取りの nutzap は失われます。</string>
+    <string name="cashu_settings_import_key_subtitle_short">バックアップの鍵を使います。古い鍵にロックされた nutzap は受け取れなくなります。</string>
+    <string name="zap_amounts_subtitle">zap をタップしたときに表示されます。毎回金額を入力するには空欄のままにします。</string>
+    <string name="zap_payto_subtitle">Venmo や Monero などのアプリを開きます。リレーには何も公開されません。</string>
+    <string name="zapraiser_target">目標</string>
+    <string name="zapraiser_helper">対応アプリでは目標までの進捗バーが表示されます。</string>
+    <string name="add_sensitive_content_helper">読者には最初に警告が表示されます。NSFW や不快なコンテンツ向けです。</string>
+    <string name="form_optional">任意</string>
+    <string name="emoji_shortcode">ショートコード</string>
+    <string name="new_community_rules_kinds_edit_hint">許可する種類を選択します。選択した種類の鉛筆をタップすると、サイズや1日の投稿数の上限を設定できます。</string>
+    <string name="podcast_section_about">概要</string>
+    <string name="podcast_section_links">リンク</string>
+    <string name="podcast_show_type_episodic_hint">新しいエピソードから</string>
+    <string name="podcast_show_type_serial_hint">古い順に再生</string>
+    <string name="media_duration_label">再生時間</string>
+    <string name="media_seconds_suffix">秒</string>
+    <string name="drss_show_field_tags_short">タグ</string>
+    <string name="drss_show_comma_helper">カンマで区切ります</string>
+    <string name="drss_show_field_retention_short">エピソードの保存期間</string>
+    <string name="nest_create_field_cover">カバー画像</string>
+    <string name="nest_create_section_server">サーバー</string>
+    <string name="buzz_attest_issue_title">アテステーションを発行</string>
+    <string name="buzz_attest_agent_placeholder">名前、npub または hex</string>
+    <string name="buzz_attest_conditions_title">条件</string>
+    <string name="buzz_attest_conditions_subtitle">任意。制限のないアテステーションにするには空欄のままにします。</string>
+    <string name="ots_settings_badge_auto">自動</string>
+    <string name="ots_settings_badge_auto_tor">自動 (TOR)</string>
+    <string name="ots_settings_url_invalid">http:// または https:// で始まる必要があります</string>
+    <string name="ots_settings_default_explorer_info">デフォルトでは、Tor が有効なときは mempool.space、それ以外は blockstream.info を使用します。</string>
+    <string name="profile_app_recommendations_hint">オンにしたアプリはプロフィールで公開されます。</string>
+    <string name="new_tor_circuits">新しい Tor 回路</string>
+    <string name="new_tor_circuits_explainer">新しい接続を新しい回路で送ります。</string>
+    <string name="new_tor_circuits_success">新しい接続は新しい回路を使うようになりました。</string>
+    <string name="new_tor_circuits_bypassed">このセッションでは Tor をバイパスしています。</string>
+    <string name="new_tor_circuits_not_ready">Tor はまだ接続中です。しばらくしてからもう一度お試しください。</string>
+    <string name="new_tor_circuits_cooldown">数秒後にもう一度お試しください。</string>
+    <string name="new_tor_circuits_failed">新しい回路を取得できませんでした。</string>
+    <string name="hide_sensitive_content">非表示にする</string>
 </resources>

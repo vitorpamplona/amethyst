@@ -25,13 +25,14 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
@@ -58,7 +60,7 @@ import com.vitorpamplona.amethyst.commons.resources.relay_management_confirm
 import com.vitorpamplona.amethyst.commons.resources.relay_management_new_claim
 import com.vitorpamplona.amethyst.commons.resources.relay_management_no_claims
 import com.vitorpamplona.amethyst.commons.resources.relay_management_remove
-import com.vitorpamplona.amethyst.commons.resources.relay_members_invite_code
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -162,14 +164,21 @@ private fun NewClaimDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(stringRes(Res.string.relay_management_new_claim)) },
         text = {
-            OutlinedTextField(
+            // Prefilled with a random code; the refresh button rolls a new one.
+            FormTextField(
                 value = claim,
                 onValueChange = { claim = it },
-                label = { Text(stringRes(Res.string.relay_members_invite_code)) },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
+                leadingIcon = MaterialSymbols.Key,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
+                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, capitalization = KeyboardCapitalization.None),
+                trailingIcon = {
+                    IconButton(onClick = { claim = RandomInstance.randomChars(12) }) {
+                        Icon(MaterialSymbols.Refresh, contentDescription = stringRes(Res.string.relay_management_new_claim), modifier = Modifier.size(20.dp))
+                    }
+                },
             )
         },
         confirmButton = {

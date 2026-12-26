@@ -29,14 +29,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -47,6 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
@@ -67,8 +66,14 @@ import com.vitorpamplona.amethyst.commons.resources.relay_management_no_roles
 import com.vitorpamplona.amethyst.commons.resources.relay_management_remove
 import com.vitorpamplona.amethyst.commons.resources.relay_management_role_color
 import com.vitorpamplona.amethyst.commons.resources.relay_management_role_order
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormSwitchRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.note.ClickableUserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.UsernameDisplay
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -301,43 +306,58 @@ private fun RoleDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(title) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
+                modifier = Modifier.keyboardVerticalScroll(rememberScrollState()),
+            ) {
+                // A live preview of the chip members will wear.
                 if (edited.label != null) RelayRoleChip(edited)
-                SpellCheckedOutlinedTextField(
-                    value = label,
-                    onValueChange = { label = it },
-                    label = { Text(stringRes(Res.string.concord_role_editor_name)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                )
-                SpellCheckedOutlinedTextField(
-                    value = description,
-                    onValueChange = { description = it },
-                    label = { Text(stringRes(Res.string.description)) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringRes(Res.string.relay_management_role_color), modifier = Modifier.weight(1f))
-                    Switch(checked = hue != null, onCheckedChange = { hue = if (it) RelayRole.MIN_HUE else null })
-                }
-                hue?.let {
-                    // Deprecated: the SliderState overload holds the value differently: not a drop-in.
-                    @Suppress("DEPRECATION")
-                    Slider(
-                        value = it.toFloat(),
-                        onValueChange = { value -> hue = value.toInt() },
-                        valueRange = RelayRole.MIN_HUE.toFloat()..RelayRole.MAX_HUE.toFloat(),
+                LabeledField(Res.string.concord_role_editor_name) {
+                    FormProseField(
+                        value = label,
+                        onValueChange = { label = it },
+                        minLines = 1,
+                        maxLines = 1,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                     )
                 }
-                OutlinedTextField(
-                    value = order,
-                    onValueChange = { typed -> order = typed.filter { it.isDigit() || it == '-' } },
-                    label = { Text(stringRes(Res.string.relay_management_role_order)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                )
+                LabeledField(Res.string.description) {
+                    FormProseField(
+                        value = description,
+                        onValueChange = { description = it },
+                        minLines = 2,
+                        maxLines = 5,
+                    )
+                }
+                FormCard {
+                    FormSwitchRow(
+                        title = stringRes(Res.string.relay_management_role_color),
+                        checked = hue != null,
+                        onCheckedChange = { hue = if (it) RelayRole.MIN_HUE else null },
+                    )
+                    hue?.let {
+                        // Deprecated: the SliderState overload holds the value differently: not a drop-in.
+                        @Suppress("DEPRECATION")
+                        Slider(
+                            value = it.toFloat(),
+                            onValueChange = { value -> hue = value.toInt() },
+                            valueRange = RelayRole.MIN_HUE.toFloat()..RelayRole.MAX_HUE.toFloat(),
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                        )
+                    }
+                }
+                LabeledField(Res.string.relay_management_role_order, isError = order.isNotEmpty() && edited.order == null) {
+                    FormTextField(
+                        value = order,
+                        onValueChange = { typed -> order = typed.filter { it.isDigit() || it == '-' } },
+                        leadingIcon = MaterialSymbols.FormatListNumbered,
+                        placeholder = "1",
+                        isError = order.isNotEmpty() && edited.order == null,
+                    )
+                }
             }
         },
         confirmButton = {

@@ -130,6 +130,23 @@ internal object AssistantTime {
         return "$weekday $year-${pad(month)}-${pad(day)} ${pad((secondOfDay / 3_600).toInt())}:${pad((secondOfDay % 3_600 / 60).toInt())} ${offsetText(offset)}"
     }
 
+    /**
+     * "2026-12-24", and the time after it when the day isn't covered whole: [epochSeconds] in [zone],
+     * the start of a range or, with [isEnd], its end.
+     */
+    fun formatDay(
+        epochSeconds: Long,
+        zone: String = LocalClock.zoneId(),
+        isEnd: Boolean = false,
+    ): String {
+        val local = epochSeconds + (LocalClock.utcOffsetSeconds(zone, epochSeconds) ?: 0L)
+        val days = local.floorDiv(DAY)
+        val (year, month, day) = civilFromDays(days)
+        val minute = ((local - days * DAY) / 60).toInt()
+        val time = if (minute == (if (isEnd) 24 * 60 - 1 else 0)) "" else " " + clock(minute / 60, minute % 60)
+        return "$year-${pad(month)}-${pad(day)}$time"
+    }
+
     private val MONTHS = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
     /** "Thu Dec 24, 09:00": [epochSeconds] on this device's clock. */

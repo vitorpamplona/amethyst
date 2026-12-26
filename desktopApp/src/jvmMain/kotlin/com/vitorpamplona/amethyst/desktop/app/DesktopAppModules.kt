@@ -84,6 +84,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.preload.AccountRelayPrecon
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.RelaySubscriptionsCoordinator
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.AccountSubscriptionRegistry
 import com.vitorpamplona.amethyst.commons.relayClient.user.UserFinderQueryState
+import com.vitorpamplona.amethyst.commons.relays.eventsync.FileCopyCheckpoints
 import com.vitorpamplona.amethyst.commons.relays.health.TorCircuitHealthTracker
 import com.vitorpamplona.amethyst.commons.relays.nip11RelayInfo.Nip11CachedRetriever
 import com.vitorpamplona.amethyst.commons.routstr.DataStoreRoutstrPurchaseStore
@@ -914,6 +915,7 @@ class DesktopAppModules(
             frontPageScheduler.forget(pubkey)
             frontPagePrinters.forget(pubkey)
             routstr.forget(pubkey)
+            FileCopyCheckpoints.ofAccount(filesDir.toOkioPath(), pubkey).clear()
             // A login imported from the legacy app may still own a bunker transport key in the keyring.
             try {
                 keyStorage.deletePrivateKey(LegacyDesktopAccountImport.bunkerTransportKeyAlias(pubkey.hexToByteArray().toNpub()))

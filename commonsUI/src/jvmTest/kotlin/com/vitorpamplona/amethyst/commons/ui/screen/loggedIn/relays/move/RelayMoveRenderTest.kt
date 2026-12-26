@@ -281,5 +281,8 @@ class RelayMoveRenderTest {
     fun switchWithMissingRenders() = assertDraws("e3-switch-missing", switchMissing, wide = true)
 
     @Test
+    fun switchAfterAnUnfinishedCopyRenders() = assertDraws("e3-switch-unfinished", switch.copy(isDestinationBehind = true, unfinishedSources = 2, verify = null), wide = true)
+
+    @Test
     fun fillOnlyDoneRenders() = assertDraws("e3-fill-done", switch.copy(step = MoveStep.DONE, plan = plan.copy(from = null)))
 }

@@ -21,7 +21,6 @@
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.music
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,16 +30,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -55,12 +50,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
-import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
@@ -92,10 +87,16 @@ import com.vitorpamplona.amethyst.commons.resources.publish
 import com.vitorpamplona.amethyst.commons.resources.save
 import com.vitorpamplona.amethyst.commons.service.upload.ui.StrippingFailureDialog
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.GallerySelectSingle
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
+import com.vitorpamplona.amethyst.commons.ui.components.FormDividerIconIndent
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormSwitchRow
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.MyAsyncImage
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
-import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
@@ -162,131 +163,94 @@ fun NewMusicPlaylistScreen(
             )
         },
     ) { pad ->
-        Column(
+        Surface(
             modifier =
                 Modifier
                     .padding(pad)
                     .consumeWindowInsets(pad)
-                    .imePaddingSafe()
-                    .padding(horizontal = 16.dp)
-                    .keyboardVerticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .imePaddingSafe(),
         ) {
-            if (isBusy) UploadInProgressBanner(Res.string.music_playlist_uploading_banner)
+            FormScreenColumn {
+                if (isBusy) UploadInProgressBanner(Res.string.music_playlist_uploading_banner)
 
-            CoverImagePicker(
-                cover = vm.coverMedia.value,
-                existingUrl = vm.coverUrl.value,
-                onPick = { wantsToPickCover = true },
-                onDelete = { vm.clearPickedCover() },
-                accountViewModel = accountViewModel,
-                enabled = !isBusy,
-                ctaRes = Res.string.music_playlist_cover_upload_cta,
-                hintRes = Res.string.music_playlist_cover_upload_hint,
-            )
-
-            SpellCheckedOutlinedTextField(
-                value = vm.title.value,
-                onValueChange = { vm.title.value = it },
-                label = { Text(stringRes(Res.string.music_playlist_title_label)) },
-                placeholder = { Text(stringRes(Res.string.music_playlist_new_title_placeholder)) },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                isError = vm.title.value.isBlank(),
-            )
-
-            SpellCheckedOutlinedTextField(
-                value = vm.description.value,
-                onValueChange = { vm.description.value = it },
-                label = { Text(stringRes(Res.string.music_playlist_description_label)) },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            )
-
-            SpellCheckedOutlinedTextField(
-                value = vm.notes.value,
-                onValueChange = { vm.notes.value = it },
-                label = { Text(stringRes(Res.string.music_playlist_notes_label)) },
-                modifier = Modifier.fillMaxWidth(),
-                minLines = 4,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            )
-
-            LabeledSwitchRow(
-                iconSymbol = if (vm.isPrivate.value) MaterialSymbols.Lock else MaterialSymbols.Public,
-                title = stringRes(Res.string.music_playlist_private),
-                subtitle = stringRes(Res.string.music_playlist_private_hint),
-                checked = vm.isPrivate.value,
-                enabled = !isBusy,
-                onCheckedChange = { vm.isPrivate.value = it },
-            )
-
-            LabeledSwitchRow(
-                iconSymbol = MaterialSymbols.Groups,
-                title = stringRes(Res.string.music_playlist_collaborative),
-                subtitle = stringRes(Res.string.music_playlist_collaborative_hint),
-                checked = vm.isCollaborative.value,
-                enabled = !isBusy,
-                onCheckedChange = { vm.isCollaborative.value = it },
-            )
-
-            TrackManagementSection(
-                vm = vm,
-                accountViewModel = accountViewModel,
-                enabled = !isBusy,
-            )
-
-            if (vm.isEditing) {
-                DeleteMusicPlaylistRow(
-                    vm = vm,
-                    onDeleted = { nav.popBack() },
+                CoverImagePicker(
+                    cover = vm.coverMedia.value,
+                    existingUrl = vm.coverUrl.value,
+                    onPick = { wantsToPickCover = true },
+                    onDelete = { vm.clearPickedCover() },
                     accountViewModel = accountViewModel,
+                    enabled = !isBusy,
+                    ctaRes = Res.string.music_playlist_cover_upload_cta,
+                    hintRes = Res.string.music_playlist_cover_upload_hint,
                 )
+
+                FormSection {
+                    LabeledField(Res.string.music_playlist_title_label) {
+                        FormProseField(
+                            value = vm.title.value,
+                            onValueChange = { vm.title.value = it },
+                            placeholder = stringRes(Res.string.music_playlist_new_title_placeholder),
+                            minLines = 1,
+                            maxLines = 1,
+                            isError = vm.title.value.isBlank(),
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
+                        )
+                    }
+
+                    LabeledField(Res.string.music_playlist_description_label) {
+                        FormProseField(
+                            value = vm.description.value,
+                            onValueChange = { vm.description.value = it },
+                            minLines = 1,
+                            maxLines = 1,
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
+                        )
+                    }
+
+                    LabeledField(Res.string.music_playlist_notes_label) {
+                        FormProseField(
+                            value = vm.notes.value,
+                            onValueChange = { vm.notes.value = it },
+                            minLines = 4,
+                        )
+                    }
+
+                    FormCard {
+                        FormSwitchRow(
+                            title = stringRes(Res.string.music_playlist_private),
+                            subtitle = stringRes(Res.string.music_playlist_private_hint),
+                            checked = vm.isPrivate.value,
+                            onCheckedChange = { vm.isPrivate.value = it },
+                            icon = if (vm.isPrivate.value) MaterialSymbols.Lock else MaterialSymbols.Public,
+                            enabled = !isBusy,
+                        )
+                        FormDivider(FormDividerIconIndent)
+                        FormSwitchRow(
+                            title = stringRes(Res.string.music_playlist_collaborative),
+                            subtitle = stringRes(Res.string.music_playlist_collaborative_hint),
+                            checked = vm.isCollaborative.value,
+                            onCheckedChange = { vm.isCollaborative.value = it },
+                            icon = MaterialSymbols.Groups,
+                            enabled = !isBusy,
+                        )
+                    }
+                }
+
+                TrackManagementSection(
+                    vm = vm,
+                    accountViewModel = accountViewModel,
+                    enabled = !isBusy,
+                )
+
+                if (vm.isEditing) {
+                    DeleteMusicPlaylistRow(
+                        vm = vm,
+                        onDeleted = { nav.popBack() },
+                        accountViewModel = accountViewModel,
+                    )
+                }
             }
         }
-    }
-}
-
-@Composable
-private fun LabeledSwitchRow(
-    iconSymbol: MaterialSymbol,
-    title: String,
-    subtitle: String,
-    checked: Boolean,
-    enabled: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            symbol = iconSymbol,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(24.dp),
-        )
-        Spacer(Modifier.size(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Spacer(Modifier.size(12.dp))
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            enabled = enabled,
-        )
     }
 }
 
@@ -303,41 +267,41 @@ private fun TrackManagementSection(
     enabled: Boolean,
 ) {
     val tracks = vm.tracks.value
-
-    HorizontalDivider()
-
     val count = tracks.size
-    Text(
-        text = pluralStringRes(Res.plurals.music_playlist_track_count, count, count),
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.SemiBold,
-    )
 
-    if (tracks.isEmpty()) {
-        Text(
-            text = stringRes(Res.string.music_playlist_no_tracks_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        return
-    }
-
-    tracks.forEachIndexed { index, address ->
-        LoadAddressableNote(address) { trackNote ->
-            EditableTrackRow(
-                position = index + 1,
-                trackNote = trackNote,
-                isFirst = index == 0,
-                isLast = index == tracks.lastIndex,
-                enabled = enabled,
-                onMoveUp = { vm.moveTrackUp(index) },
-                onMoveDown = { vm.moveTrackDown(index) },
-                onRemove = { vm.removeTrackAt(index) },
-                accountViewModel = accountViewModel,
+    FormSection(pluralStringRes(Res.plurals.music_playlist_track_count, count, count)) {
+        if (tracks.isEmpty()) {
+            Text(
+                text = stringRes(Res.string.music_playlist_no_tracks_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp),
             )
+        } else {
+            FormCard {
+                tracks.forEachIndexed { index, address ->
+                    if (index > 0) FormDivider(TrackDividerIndent)
+                    LoadAddressableNote(address) { trackNote ->
+                        EditableTrackRow(
+                            position = index + 1,
+                            trackNote = trackNote,
+                            isFirst = index == 0,
+                            isLast = index == tracks.lastIndex,
+                            enabled = enabled,
+                            onMoveUp = { vm.moveTrackUp(index) },
+                            onMoveDown = { vm.moveTrackDown(index) },
+                            onRemove = { vm.removeTrackAt(index) },
+                            accountViewModel = accountViewModel,
+                        )
+                    }
+                }
+            }
         }
     }
 }
+
+/** Lines a divider up with the track title: row padding + position column + artwork + gap. */
+private val TrackDividerIndent = 90.dp
 
 @Composable
 private fun EditableTrackRow(
@@ -404,7 +368,7 @@ private fun TrackRow(
     accountViewModel: AccountViewModel,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -502,13 +466,7 @@ private fun DeleteMusicPlaylistRow(
 ) {
     var confirming by rememberSaveable { mutableStateOf(false) }
 
-    OutlinedButton(
-        onClick = { confirming = true },
-        modifier = Modifier.fillMaxWidth(),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-    ) {
-        Text(text = stringRes(Res.string.music_playlist_delete))
-    }
+    DeleteOutlinedButton(text = stringRes(Res.string.music_playlist_delete), onClick = { confirming = true })
 
     if (confirming) {
         AlertDialog(

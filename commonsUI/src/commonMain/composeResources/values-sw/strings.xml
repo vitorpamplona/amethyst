@@ -122,7 +122,6 @@
     <string name="clink_offer_label">Ofa ya CLINK (noffer)</string>
     <string name="clink_budget_set">Bajeti</string>
     <string name="clink_budget_title">Bajeti ya matumizi</string>
-    <string name="clink_budget_amount_sats">Kiasi (sats)</string>
     <string name="clink_budget_request">Ombi</string>
     <string name="clink_budget_approved">Bajeti imeidhinishwa</string>
     <string name="clink_debit_pay_only">Lipa tu</string>
@@ -175,19 +174,14 @@
     <string name="channel_name">Kituo Kipya</string>
     <string name="my_awesome_group">Kundi Langu la Ajabu</string>
     <string name="picture_url">Url ya picha</string>
-    <string name="optional_picture_url">URL ya Picha (Hiari)</string>
     <string name="about_us">Kuhusu sisi.. </string>
     <string name="search_and_add_a_user">Tafuta na ongeza mtumiaji</string>
     <string name="add_a_relay">Ongeza Relay</string>
-    <string name="my_name">Jina langu la @tag</string>
     <string name="display_name">Jina la Kuonyesha</string>
-    <string name="my_display_name">Jina langu la kuonyesha</string>
     <string name="welcome">Karibu Ostrich!</string>
     <string name="username">Jina la mtumiaji</string>
     <string name="about_me">Kuhusu mimi</string>
     <string name="avatar_url">URL ya Picha ya Profaili</string>
-    <string name="banner_url">URL ya Bango</string>
-    <string name="website_url">URL ya Tovuti</string>
     <string name="pronouns">Viwakilishi</string>
     <string name="stale_relay_hint_label">Relay za chanzo zinaweza kuwa za zamani</string>
     <string name="stale_relay_hint_icon_description">Onyo la relay ya zamani</string>
@@ -343,7 +337,6 @@
     <string name="new_community_relay_marker_requests">Maombi</string>
     <string name="new_community_relay_marker_approvals">Idhini</string>
     <string name="new_community_rules_hint">Huchapisha hati ya sheria inayoweza kusomwa na mashine (NIP-9B) pamoja na jamii. Wateja wanaounga mkono huzuia machapisho yasiyolingana kabla ya kutuma.</string>
-    <string name="new_community_rules_kinds_hint">Gonga ili kuruhusu aina. Bonyeza kwa muda mrefu aina ili kuweka ukubwa wa kila tukio au mipaka ya machapisho ya kila siku.</string>
     <string name="new_community_rules_kind_custom_label">Aina maalum</string>
     <string name="new_community_rules_kind_add">Ongeza aina</string>
     <string name="new_community_rules_limits_title">Mipaka ya aina %1$d</string>
@@ -363,13 +356,11 @@
     <string name="reject_badge">Kataa</string>
     <string name="unaccept_badge">Ondoa kutoka kwenye wasifu</string>
     <string name="badge_name_label">Jina</string>
-    <string name="badge_name_placeholder">Jina la beji linalosomeka na binadamu</string>
     <string name="badge_description_label">Maelezo</string>
     <string name="badge_description_placeholder">Kwa nini beji hii inatolewa?</string>
     <string name="badge_upload_image_cta">Pakia picha</string>
     <string name="badge_upload_image_hint">Chagua picha ya mraba iwe uso wa beji yako.</string>
     <string name="award_badge_loading">Inapakia beji…</string>
-    <string name="award_badge_search_label">Tafuta watumiaji</string>
     <string name="award_badge_search_placeholder">Jina, npub, au NIP-05</string>
     <string name="award_badge_remove_recipient">Ondoa</string>
     <string name="badge_untitled">Beji bila jina</string>
@@ -381,7 +372,6 @@
     <string name="profile_apps_header_empty">Programu</string>
     <string name="profile_apps_empty_hint">Pendekeza programu za Nostr unazotumia ili wengine waweze kuzigundua.</string>
     <string name="profile_app_recommendations_title">Programu zilizopendekezwa</string>
-    <string name="profile_app_recommendations_description">Chagua ni programu zipi za Nostr unazopendekeza hadharani. Mapendekezo yanaonekana kwenye wasifu wako na kusaidia wengine kugundua programu za maudhui ambazo mteja huyu hawezi kufungua.</string>
     <string name="profile_app_recommendations_empty">Bado hakuna programu zilizopatikana. Programu zitaonekana hapa zinapogundulika kwenye relay zako.</string>
     <string name="profile_app_recommendations_search">Tafuta programu kwa jina</string>
     <string name="profile_app_recommendations_search_empty">Hakuna programu zinazolingana na utafutaji wako.</string>
@@ -537,7 +527,6 @@
     <string name="nest_create_field_service_hint">Auth sidecar — chaguo-msingi ni nostrnests.com</string>
     <string name="nest_create_field_endpoint">Kituo cha relay cha MoQ</string>
     <string name="nest_create_field_endpoint_hint">URL ya WebTransport — kawaida mwenyeji sawa</string>
-    <string name="nest_create_field_image">URL ya picha ya jalada (si lazima)</string>
     <string name="nest_create_cancel">Ghairi</string>
     <string name="nest_create_submit">Anza nafasi</string>
     <string name="nest_create_schedule_toggle">Panga kwa baadaye</string>
@@ -557,7 +546,6 @@
     <string name="music_track_artist_label">Msanii</string>
     <string name="music_track_artist_placeholder">Jina la msanii</string>
     <string name="music_track_album_label">Albamu (si lazima)</string>
-    <string name="music_track_duration_label">Muda kwa sekunde (si lazima)</string>
     <string name="music_track_description_label">Maneno au mikopo (si lazima)</string>
     <string name="music_track_delete">Futa wimbo huu</string>
     <string name="music_track_delete_confirm">Chapisha ufutaji wa NIP-09 kwa wimbo huu wa muziki?</string>
@@ -622,7 +610,6 @@
     <string name="private_bookmark_add_action_label">Ongeza kama alama ya kurasa ya faragha</string>
     <string name="bookmark_remove_action_label">Ondoa kutoka Orodha ya Alama za Kurasa</string>
     <string name="quick_zap_amounts">Kiasi cha Haraka cha Zap</string>
-    <string name="quick_zap_amounts_explainer">Inaonyeshwa unapobonyeza kitufe cha Zap. Kila kiasi kinaweza kulipwa na njia yoyote inayoungwa mkono na mpokeaji — Lightning, Cashu, au ya mtandaoni (ya mtandaoni tu kwa kiasi kikubwa). Gonga kiasi kuondoa. Ukiacha tupu, itafungua mazungumzo ya kuingiza kiasi kila wakati.</string>
     <string name="send_onchain_instead">Tuma ya mtandaoni badala yake</string>
     <string name="reload_mint_title">Jaza mint</string>
     <string name="reload_mint_topup_label">Kiasi cha kujaza</string>
@@ -660,7 +647,6 @@
     <string name="ai_suggested_alt_text_hint">Inapendekezwa na AI, nihariri</string>
     <string name="ai_suggested_alt_text_dismiss">Ondoa pendekezo la AI</string>
     <string name="zap_type">Aina ya Zap</string>
-    <string name="zap_type_explainer">Aina ya Zap kwa chaguo zote</string>
     <string name="zap_type_public">Umma</string>
     <string name="zap_type_public_explainer">Kila mtu anaweza kuona shughuli na ujumbe</string>
     <string name="zap_type_private">Faragha</string>
@@ -682,7 +668,6 @@
     <string name="delete_media_server">Futa seva ya midia</string>
     <string name="payment_targets_explainer">Chapisha anwani zako za malipo ili wengine waweze kukutumia fedha moja kwa moja.</string>
     <string name="no_payment_targets_message">Hakuna malengo ya malipo yaliyowekwa. Ongeza moja hapa chini ↓</string>
-    <string name="payment_target_type">Aina ya mtandao (k.m. bitcoin)</string>
     <string name="payment_target_authority">Anwani</string>
     <string name="delete_payment_target">Futa lengo la malipo</string>
     <string name="uploading_state_ready">Haijaanza</string>
@@ -711,9 +696,6 @@
     <string name="follow_set_man_dialog_title2">Orodha Zako na %1$s</string>
     <string name="follow_set_copy_dialog_title">Nakili/Cloni Orodha ya Ufuatiliaji</string>
     <string name="follow_set_desc_modify_label">Badilisha maelezo</string>
-    <string name="follow_set_empty_desc_label">Orodha hii haina maelezo</string>
-    <string name="follow_set_current_desc_label">Maelezo ya sasa:</string>
-    <string name="follow_set_copy_indicator_description">Weka jina/maelezo mapya kwa orodha iliyonakiliwa hapa chini.</string>
     <string name="follow_set_creation_name_label">Jina la orodha</string>
     <string name="follow_set_copy_name_label">Jina Jipya la Orodha</string>
     <string name="follow_set_creation_desc_label">Maelezo ya orodha (si lazima)</string>
@@ -721,9 +703,6 @@
     <string name="follow_set_creation_action_btn_label">Unda orodha</string>
     <string name="follow_set_copy_action_btn_label">Nakili/Cloni orodha</string>
     <string name="follow_set_rename_btn_label">Badilisha jina la orodha</string>
-    <string name="follow_set_desc_modify_btn_label">Badilisha</string>
-    <string name="follow_set_rename_dialog_indicator_first_part">Unabadilisha jina kutoka </string>
-    <string name="follow_set_rename_dialog_indicator_second_part"> kwenda..</string>
     <string name="invalid_port_number">Nambari ya bandari sio sahihi</string>
     <string name="call_calling">Inapiga simu…</string>
     <string name="call_connecting">Inaunganika…</string>
@@ -895,7 +874,6 @@
     <string name="music_playlist_remove_track">Ondoa wimbo kutoka kwenye orodha</string>
     <string name="loading_location">Inapakia eneo</string>
     <string name="lack_location_permissions">Hakuna Ruhusa za Eneo</string>
-    <string name="add_sensitive_content_explainer">Inaongeza onyo la yaliyomo nyeti kabla ya kuonyesha yaliyomo yako. Hii ni nzuri kwa yaliyomo yoyote ya NSFW au yaliyomo ambayo baadhi ya watu wanaweza kuona kama ya kuchukiza au kusumbua</string>
     <string name="add_sensitive_content_description_placeholder">Sababu (si lazima)</string>
     <string name="messages_create_public_private_chat_description">Kikundi Kipya cha Umma au Binafsi</string>
     <string name="messages_new_message_to">Kwa</string>
@@ -981,7 +959,6 @@
     <string name="wallet_pay">Lipa</string>
     <string name="wallet_payment_success">Malipo yamefanikiwa</string>
     <string name="wallet_payment_sending">Inatuma malipo…</string>
-    <string name="wallet_amount_sats">Kiasi (sats)</string>
     <string name="wallet_description">Maelezo (hiari)</string>
     <string name="wallet_create_invoice">Tengeneza Ankara</string>
     <string name="wallet_creating_invoice">Inaunda ankara…</string>
@@ -1022,7 +999,6 @@
     <string name="cashu_action_send_ln">Tuma LN</string>
     <string name="cashu_action_send_token">Tuma Tokeni</string>
     <string name="cashu_action_redeem">Fidia</string>
-    <string name="cashu_amount_sats">Kiasi (sats)</string>
     <string name="cashu_pick_mint">Chagua mint</string>
     <string name="cashu_memo_optional">Kumbukumbu (hiari)</string>
     <string name="cashu_invoice_bolt11">Ankara ya Lightning (bolt11)</string>
@@ -1067,23 +1043,19 @@
     <string name="cashu_settings_delete_confirm_title">Je, ujiondoe kwenye pendekezo?</string>
     <string name="cashu_settings_add_recommendation">Pendekeza mint</string>
     <string name="cashu_settings_restore_title">Rejesha kutoka kwa mbegu</string>
-    <string name="cashu_settings_restore_subtitle">Itumieje upya kila siri ya zamani na uulize kila mint kurudisha saini zozote za upofu bado zilizo kwenye faili. Inafaa baada ya kupoteza kifaa au kufutwa kwa relay mbaya ya tokeni zako.</string>
     <string name="cashu_settings_restore_running">Inatafuta mints…</string>
     <string name="cashu_settings_restore_nothing_found">Hakuna uthibitisho unaoweza kurejeshwa ulioonekana.</string>
     <string name="cashu_settings_restore_failed">Hakukuweza kukagua %1$s: %2$s</string>
     <string name="cashu_settings_restore_unreachable">mint haiwezi kufikiwa. Kagua muunganisho kisha ujaribu tena.</string>
     <string name="cashu_settings_restore_no_seed">nakala rudufu ya mkoba bado inapakia, kwa hivyo hakuna mbegu ya kutumia kutafuta. Jaribu tena baada ya kidogo.</string>
     <string name="cashu_settings_stop_nutzaps">Acha kupokea nutzap</string>
-    <string name="cashu_settings_stop_nutzaps_subtitle">Jiondoe kwenye kind:10019 yako ili wengine wasiweze tena kukutumia nutzap. Mkoba na salio lako hubaki.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">Je, uache kupokea nutzap?</string>
     <string name="cashu_settings_stop_nutzaps_confirm_body">Tutabadilisha tukio lako la taarifa ya nutzap na moja tupu na kuomba kufutwa kwake. Watu hawataweza tena kukupelekea nutzap. Unaweza kuiwezesha tena kwa kuhariri mkoba wako. Salio lako haliathiriwi.</string>
     <string name="cashu_settings_recreate_key">Tengeneza upya ufunguo wa nutzap</string>
-    <string name="cashu_settings_recreate_key_subtitle">Tengeneza ufunguo mpya kabisa wa kupokea nutzap. Inahitajika mara chache — kawaida tu ikiwa ufunguo wako wa sasa ulifichuliwa. Nutzap zilizotumwa tayari kwa ufunguo wako wa zamani ambazo hazijafidiwa bado zitapotea.</string>
     <string name="cashu_settings_recreate_key_confirm_title">Je, utengeneze upya ufunguo wa nutzap?</string>
     <string name="cashu_settings_recreate_key_confirm_body">Ufunguo mpya wa P2PK utatengenezwa na kuchapishwa katika kind:10019 na kind:17375 yako, ukihifadhi mints yako ya sasa. Watumaji wataanza kufunga nutzap kwa ufunguo mpya. Nutzap zozote zilizotumwa tayari kwa ufunguo wako wa zamani ambazo bado hujazifidia zitakuwa haziwezi kurejeshwa. Hii inahitajika mara chache.</string>
     <string name="cashu_settings_recreate_key_action">Tengeneza upya ufunguo</string>
     <string name="cashu_settings_import_key">Ingiza ufunguo wa nutzap</string>
-    <string name="cashu_settings_import_key_subtitle">Badilisha ufunguo wako wa nutzap na unaobandika — k.m. kurejesha mkoba kutoka kwa nakala rudufu. Inahitajika mara chache. Nutzap zilizofungwa kwa ufunguo wako wa zamani hazitaweza tena kufidiwa.</string>
     <string name="cashu_settings_import_key_confirm_title">Je, uingize ufunguo wa nutzap?</string>
     <string name="cashu_settings_import_key_confirm_body">Bandika ufunguo wa kibinafsi wa P2PK (hex) wa kutumia kupokea nutzap. Kind:10019 na kind:17375 yako zitachapishwa upya nazo, ukihifadhi mints yako ya sasa. Nutzap zilizofungwa kwa ufunguo wako wa sasa hazitaweza tena kufidiwa isipokuwa ufunguo huo unalingana. Hii inahitajika mara chache.</string>
     <string name="cashu_settings_import_key_field">Ufunguo wa kibinafsi wa P2PK (hex)</string>
@@ -1126,7 +1098,6 @@
     <string name="onchain_send_close">Funga</string>
     <string name="onchain_send_to">Kwa</string>
     <string name="onchain_send_post_author">Mwandishi wa chapisho</string>
-    <string name="onchain_send_recipient">Mpokeaji</string>
     <string name="onchain_send_recipient_placeholder">jina, NIP-05, npub au anwani ya Bitcoin</string>
     <string name="onchain_send_change_recipient">Badilisha mpokeaji</string>
     <string name="onchain_send_amount">Kiasi</string>
@@ -1168,7 +1139,6 @@
     <string name="calendar_event_all_day">Tukio la siku nzima</string>
     <string name="calendar_event_start">Inaanza</string>
     <string name="calendar_event_end">Inaisha</string>
-    <string name="calendar_event_hashtags">Lebo za mada (zimetenganishwa na koma)</string>
     <string name="calendar_event_pick_date">Chagua tarehe</string>
     <string name="calendar_event_pick_time">Chagua wakati</string>
     <string name="calendar_event_invalid">Kichwa na mwanzo vinahitajika.</string>
@@ -1440,8 +1410,6 @@
     <string name="contact_list_screen_title">Orodha ya kufuata</string>
     <string name="contact_list_screen_title_with_count">Orodha ya kufuata (%1$d)</string>
     <string name="follow_pack_creation_name_label">Jina la pakiti</string>
-    <string name="follow_pack_copy_name_label">Jina jipya la pakiti</string>
-    <string name="follow_pack_creation_desc_label">Maelezo ya pakiti</string>
     <string name="follow_set_broadcast">Tangaza Orodha</string>
     <string name="follow_pack_broadcast">Tangaza Pakiti</string>
     <string name="follow_set_delete">Futa Orodha</string>
@@ -1489,7 +1457,6 @@
     <string name="start_with_a_great_feed_by_following_the_same_people_as_someone_you_trust">Anza na maudhui mazuri kwa kufuata watu wanaofuatwa na mtu unayemwamini.</string>
     <string name="import_follow_list">Ingiza Orodha ya Wanaofuatwa</string>
     <string name="select_users_to_follow">Chagua Watumiaji wa Kufuata</string>
-    <string name="profile_to_import_from">Wasifu wa Kuingiza Kutoka</string>
     <string name="name_search_npub1_alice_example_com">tafuta, npub1…, alice@example.com</string>
     <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">Inaunga mkono npub, nprofile, NIP-05, hex, na Namecoin (.bit)</string>
     <string name="tip">Kidokezo</string>
@@ -1535,13 +1502,9 @@
     <string name="event_sync_cancel">Ghairi</string>
     <string name="event_sync_relays_progress">Relay: %1$d / %2$d</string>
     <string name="event_sync_done_title">Usawazishaji umekamilika</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">Tukio %1$d lilipitishwa kwenye relay za marudio kati ya %2$d yaliyopokelewa.</item>
-        <item quantity="other">Matukio %1$d yalipitishwa kwenye relay za marudio kati ya %2$d yaliyopokelewa.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">Tukio %1$d likakubaliwa kama jipya na relay za marudio.</item>
-        <item quantity="other">Matukio %1$d yakakubaliwa kama mapya na relay za marudio.</item>
+        <item quantity="one">Tukio %1$s likakubaliwa kama jipya na relay za marudio.</item>
+        <item quantity="other">Matukio %1$s yakakubaliwa kama mapya na relay za marudio.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">Imekamilika katika sekunde %1$d.</item>
@@ -1633,10 +1596,11 @@
     <string name="event_sync_date_filter_until">Hadi</string>
     <string name="event_sync_date_filter_now">Sasa</string>
     <string name="event_sync_date_filter_all_time">Wakati wote</string>
+    <string name="event_sync_date_filter_30_days">Siku 30 zilizopita</string>
+    <string name="event_sync_date_filter_12_months">Miezi 12 iliyopita</string>
+    <string name="event_sync_date_filter_custom">Maalum</string>
     <string name="web_bookmark_title_label">Kichwa</string>
-    <string name="web_bookmark_title_placeholder">Kichwa cha alamisho</string>
     <string name="web_bookmark_description_label">Maelezo</string>
-    <string name="web_bookmark_description_placeholder">Maelezo mafupi</string>
     <string name="web_bookmark_tags_label">Lebo (zimetenganishwa kwa koma)</string>
     <string name="web_bookmark_tags_placeholder">nostr, teknolojia, blogu</string>
     <string name="web_bookmark_save">Hifadhi</string>
@@ -1646,13 +1610,10 @@
     <string name="goal_closed">Lengo hili limefungwa</string>
     <string name="fundraiser_ends">Inaisha %1$s</string>
     <string name="fundraiser_onchain_donation">Mchango wa on-chain</string>
-    <string name="goal_amount_label">Kiasi cha lengo (sats)</string>
     <string name="goal_description_label">Elezea lengo lako</string>
     <string name="goal_description_placeholder">Unakusanya fedha kwa nini?</string>
     <string name="goal_summary_label">Muhtasari mfupi</string>
     <string name="goal_summary_placeholder">Maelezo mafupi yanayoonyeshwa kwenye onyesho la awali</string>
-    <string name="goal_image_label">URL ya picha (si lazima)</string>
-    <string name="goal_website_label">URL ya tovuti (si lazima)</string>
     <string name="goal_set_deadline">Weka tarehe ya mwisho</string>
     <string name="request_to_vanish_description">Omba relay kufuta kabisa data yako yote hadi tarehe iliyochaguliwa. Kitendo hiki kinategemea NIP-62 na kina nguvu ya kisheria katika maeneo fulani.</string>
     <string name="vanish_target_relay">Relay Lengwa</string>
@@ -1753,12 +1714,10 @@
     <string name="emoji_pack_management_title">Ongeza kwenye Orodha ya Emoji</string>
     <string name="add_to_emoji_list">Ongeza kwenye orodha yangu ya emoji</string>
     <string name="remove_from_emoji_list">Ondoa kutoka orodha yangu ya emoji</string>
-    <string name="emoji_shortcode_label">Msimbo mfupi (mfano: :smile:)</string>
     <string name="emoji_shortcode_invalid">Herufi, nambari, vistari, na alama za chini pekee</string>
     <string name="emoji_url_label">URL ya Picha</string>
     <string name="emoji_pack_address_label">Anwani ya pakiti (si lazima)</string>
     <string name="emoji_pack_name_label">Jina la pakiti</string>
-    <string name="emoji_pack_description_label">Maelezo (si lazima)</string>
     <string name="emoji_pack_image_label">URL ya picha ya jalada (si lazima)</string>
     <string name="emoji_pack_upload_image_cta">Pakia picha ya jalada</string>
     <string name="emoji_pack_upload_image_hint">Chagua picha ya mraba kuwakilisha pakiti hii ya emoji.</string>
@@ -1800,8 +1759,6 @@
     <string name="marmot_no_invitations_desc">Mtu akikuongeza kwenye kikundi itaonekana hapa hadi utakapojibu.</string>
     <string name="marmot_no_messages_yet">Hakuna ujumbe bado</string>
     <string name="marmot_group_name">Jina la kikundi</string>
-    <string name="marmot_group_name_placeholder">Ingiza jina la kikundi</string>
-    <string name="marmot_group_description_placeholder">Ingiza maelezo ya kikundi (si lazima)</string>
     <string name="marmot_edit_info_footer">Mabadiliko yatatumwa kwenye kikundi kupitia MLS na kusambazwa kwa wanachama wote.</string>
     <!-- Marmot kind:1210 group system rows. Rendered as centered captions in the
          conversation, from the row's structured fields. %1$s is the member who
@@ -1817,7 +1774,6 @@
     <string name="marmot_leave_group_confirm">Una uhakika unataka kuacha "%1$s"? Hutapokea tena ujumbe kutoka kikundi hiki.</string>
     <string name="marmot_keypackage_required">Lazima wawe wamechapisha KeyPackage (kind:30443) ili waongezwe.</string>
     <string name="marmot_add_to_group">Ongeza kwenye kikundi</string>
-    <string name="marmot_add_member">Ongeza mwanachama</string>
     <string name="marmot_add_member_action">Ongeza Mwanachama</string>
     <string name="marmot_add_member_placeholder">Jina, npub, au NIP-05</string>
     <string name="marmot_member_suffix_you"> (wewe)</string>
@@ -1915,7 +1871,6 @@
     <string name="blocked_section_explainer">Amethyst kamwe haitaunganika na relay hizi</string>
     <string name="blocked_users">Watumiaji Waliozuiwa</string>
     <string name="bookmark_list_creation_screen_title">Orodha Mpya ya Alama za Kurasa</string>
-    <string name="bookmark_list_edit_sub_title">Metadata ya Orodha ya Alama za Kurasa</string>
     <string name="bookmark_list_explainer">Metadata ya orodha za alama za kurasa inaweza kuonekana na mtu yeyote kwenye Nostr. Wanachama wako wa faragha peke yao wanasimbwa.</string>
     <string name="bookmarks">Vialamisho</string>
     <string name="boost">Kuongeza</string>
@@ -2204,7 +2159,6 @@
     <string name="follow_pack_creation_dialog_title">Kifurushi Kipya cha Ufuatiliaji</string>
     <string name="follow_pack_edit_list_metadata">Hariri Pakiti ya Kufuata</string>
     <string name="follow_pack_explainer">Metadata ya pakiti ya kufuata inaweza kuonekana na mtu yeyote kwenye Nostr na mara nyingi huchapishwa katika tovuti nyingi kama vifaa vya kuanza kwa watumiaji wapya.</string>
-    <string name="follow_pack_title">Metadata ya Pakiti ya Kufuata</string>
     <string name="follow_packs">Vifurushi vya Kufuata</string>
     <string name="follow_set_creation_dialog_title">Orodha Mpya ya Ufuatiliaji</string>
     <string name="follow_set_edit_list_metadata">Hariri Orodha</string>
@@ -2543,7 +2497,6 @@
     <string name="nest_presence_raised_hand">ameinua mkono</string>
     <string name="nest_presence_speaking">anazungumza</string>
     <string name="nest_raise_hand">Inua mkono</string>
-    <string name="nests_servers_my_explainer">Imehifadhiwa kama tukio la aina-10112 linaloweza kubadilishwa ili wateja wengine waweze kusoma upendeleo wako.</string>
     <string name="nests_servers_my_section">Seva zako</string>
     <string name="nests_servers_recommended_explainer">Mapendekezo yaliyojengwa ndani ambayo unaweza kuongeza kwenye orodha yako kwa kubonyeza mara moja.</string>
     <string name="nests_servers_recommended_section">Seva zinazopendekezwa</string>
@@ -2658,7 +2611,6 @@
     <string name="payment_targets_section_explainer">Ongeza anwani za malipo kwa mitandao tofauti (k.m. bitcoin, lightning, ethereum).</string>
     <string name="pdf_saved_to_the_gallery">PDF imehifadhiwa kwenye Downloads/Amethyst</string>
     <string name="people_list_explainer">Metadata ya orodha za kufuata inaweza kuonekana na mtu yeyote kwenye Nostr. Wanachama wako wa siri peke yao wamesimbwa kwa njia ya fiche.</string>
-    <string name="people_list_title">Metadata ya Orodha ya Kufuata</string>
     <string name="pictures">Picha</string>
     <string name="pin_conversation">Piga pini juu</string>
     <string name="pin_to_profile">Bandika kwenye Wasifu</string>
@@ -2707,7 +2659,6 @@
     <string name="public_chat">Mazungumzo ya Umma</string>
     <string name="public_chat_explainer">Mazungumzo ya umma yanaweza kuonekana na kila mtu kwenye Nostr na mtu yeyote anaweza kushiriki. Ni mazuri kwa jamii wazi kuhusu mada maalum. Udhibiti unaweza kufanywa kwa kufuta machapisho kwenye relay zake</string>
     <string name="public_chat_relays_explainer">Ingiza kati ya relay 1–3 zinazohifadhi kikundi hiki. Wateja wa Nostr hutumia mipangilio hii kujua mahali pa kupakua ujumbe na kutuma ujumbe wako.</string>
-    <string name="public_chat_title">Metadata ya Mazungumzo ya Umma</string>
     <string name="public_chats">Mazungumzo ya Umma</string>
     <string name="public_home_section">Relay za Sanduku la Nje/Nyumbani za Umma</string>
     <string name="public_home_section_explainer">Aina hii ya relay huhifadhi maudhui yako yote. Amethyst itatuma machapisho yako hapa na wengine watatumia relay hizi kupata maudhui yako. Ingiza kati ya relay 1–3. Zinaweza kuwa relay za kibinafsi, relay za kulipwa au relay za umma.</string>
@@ -2731,7 +2682,6 @@
     <string name="record_a_message_description">Bonyeza na ushikilie kurekodi ujumbe</string>
     <string name="relay_chat">Mazungumzo ya Relay</string>
     <string name="relay_chat_explainer">Mazungumzo ya relay ni vikundi vya mazungumzo vinavyodhibitiwa na relay yao ya nyumbani. Yanaweza kuonekana na kila mtu kwenye Nostr na mtu yeyote anaweza kushiriki. Ni mazuri kwa jamii wazi kuhusu mada maalum. Baadhi ya vikundi hivi ni vya muda mfupi na hivyo ujumbe wa mazungumzo huisha baada ya muda</string>
-    <string name="relay_chat_title">Mazungumzo ya Relay</string>
     <string name="relay_management_tab_events">Matukio</string>
     <string name="relay_management_tab_kinds">Aina</string>
     <string name="relay_management_tab_pubkeys">Watumiaji</string>
@@ -2975,7 +2925,7 @@
     <!-- Mostro instance terms (kind 38385) -->
     <!-- Kanban boards (kind 30301) and cards (kind 30302) -->
     <!-- WalletScrutiny build verifications (kind 30301) -->
-    <string name="event_sync_events_sent">Matukio yaliyosambazwa upya · Mapya: %1$d · Yaliyotumwa: %2$d · Yaliyopokelewa: %3$d</string>
+    <string name="event_sync_events_sent">Matukio yaliyosambazwa upya · Mapya: %1$s · Yaliyotumwa: %2$s · Yaliyopokelewa: %3$s</string>
     <string name="nest_mute">Zima sauti</string>
     <string name="nest_unmute">Washa sauti</string>
     <string name="assistant_card_blossom_delete">Futa faili %1$s kutoka %2$s.</string>
@@ -4337,4 +4287,73 @@
     <string name="relay_settings_connected_explainer">Mbali na orodha zako mwenyewe, programu huunganishwa na relay ambako watu unaowafuata huchapisha.</string>
     <string name="relay_settings_board_relay">Relay</string>
     <string name="relay_settings_board_hint">Bofya kisanduku ili kuipa relay kazi au kuiondolea. Visanduku vyenye mpaka ni chaguo-msingi za programu.</string>
+    <string name="event_sync_incomplete_title">Usawazishaji haujakamilika</string>
+    <string name="event_sync_stopped_title">Usawazishaji umesimama</string>
+    <string name="event_sync_missed_relay">%1$s imeacha kujibu na bado inakosa matukio.</string>
+    <string name="event_sync_resume_body">Endelea kutoka pale iliposimama.</string>
+    <string name="event_sync_start_over">Anza upya</string>
+    <string name="event_sync_catching_up">Inarudi kwa relay zilizobaki nyuma</string>
+    <string name="event_sync_destination_later">Zilizobaki baadaye</string>
+    <string name="event_sync_destination_missed">Haijibu</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">Relay %1$d iliacha kutuma kabla ya mwisho.</item>
+        <item quantity="other">Relay %1$d ziliacha kutuma kabla ya mwisho.</item>
+    </plurals>
+    <string name="assistant_card_sync_between">Matukio ya kuanzia %1$s hadi %2$s pekee</string>
+    <string name="assistant_card_sync_replaces">Hii inachukua nafasi ya usawazishaji ambao haujakamilika, ambao hautaweza kuendelezwa baadaye</string>
+    <string name="assistant_card_sync_resume">Endeleza usawazishaji uliokatizwa kutoka pale ulipoishia</string>
+    <string name="assistant_card_sync_since">Matukio ya tangu %1$s pekee</string>
+    <string name="assistant_card_sync_stop">Simamisha usawazishaji unaoendelea. Unaweza kuuendeleza baadaye.</string>
+    <string name="assistant_card_sync_until">Matukio ya hadi %1$s pekee</string>
+    <string name="event_sync_relay_said">Relay inasema: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">Matukio ya siku %1$d iliyopita pekee</item>
+        <item quantity="other">Matukio ya siku %1$d zilizopita pekee</item>
+    </plurals>
+    <string name="form_more_info">Maelezo zaidi</string>
+    <string name="form_show_secret">Onyesha</string>
+    <string name="form_hide_secret">Ficha</string>
+    <string name="new_user_metadata_section_links">Viungo</string>
+    <string name="new_user_metadata_section_payments">Malipo</string>
+    <string name="payment_target_network">Mtandao</string>
+    <string name="cashu_settings_restore_subtitle_short">Omba mints zako zirudishe ecash ambayo bado zinashikilia kwa seed yako, k.m. baada ya kupoteza kifaa.</string>
+    <string name="cashu_settings_stop_nutzaps_subtitle_short">Wengine hawawezi tena kukutumia nutzaps. Salio lako linabaki.</string>
+    <string name="cashu_settings_recreate_key_subtitle_short">Huhitajika mara chache. Nutzaps ambazo hazijakombolewa zilizotumwa kwa ufunguo wa zamani zitapotea.</string>
+    <string name="cashu_settings_import_key_subtitle_short">Tumia ufunguo kutoka kwenye nakala rudufu. Nutzaps zilizofungwa kwa ufunguo wa zamani haziwezi tena kukombolewa.</string>
+    <string name="zap_amounts_subtitle">Huonyeshwa unapogusa zap. Acha tupu ili kuandika kiasi kila mara.</string>
+    <string name="zap_payto_subtitle">Hufungua programu kama Venmo au Monero. Hakuna kinachochapishwa kwenye relays.</string>
+    <string name="zapraiser_target">Lengo</string>
+    <string name="zapraiser_helper">Programu zinazounga mkono huonyesha upau wa maendeleo kuelekea lengo.</string>
+    <string name="add_sensitive_content_helper">Wasomaji huona onyo kwanza. Kwa maudhui ya NSFW au yanayosumbua.</string>
+    <string name="form_optional">Si lazima</string>
+    <string name="emoji_shortcode">Msimbo mfupi</string>
+    <string name="new_community_rules_kinds_edit_hint">Chagua aina za kuruhusu. Gusa penseli kwenye aina iliyochaguliwa kuweka ukubwa au vikomo vya machapisho ya kila siku.</string>
+    <string name="podcast_section_about">Kuhusu</string>
+    <string name="podcast_section_links">Viungo</string>
+    <string name="podcast_show_type_episodic_hint">Vipindi vipya kwanza</string>
+    <string name="podcast_show_type_serial_hint">Huchezwa kwa mpangilio, vya zamani kwanza</string>
+    <string name="media_duration_label">Muda</string>
+    <string name="media_seconds_suffix">sek</string>
+    <string name="drss_show_field_tags_short">Lebo</string>
+    <string name="drss_show_comma_helper">Tenganisha kwa koma</string>
+    <string name="drss_show_field_retention_short">Hifadhi vipindi kwa</string>
+    <string name="nest_create_field_cover">Picha ya jalada</string>
+    <string name="nest_create_section_server">Seva</string>
+    <string name="buzz_attest_issue_title">Toa uthibitisho</string>
+    <string name="buzz_attest_agent_placeholder">Jina, npub au hex</string>
+    <string name="buzz_attest_conditions_title">Masharti</string>
+    <string name="buzz_attest_conditions_subtitle">Si lazima. Acha tupu kwa uthibitisho usio na vikwazo.</string>
+    <string name="ots_settings_badge_auto">AUTO</string>
+    <string name="ots_settings_badge_auto_tor">AUTO (TOR)</string>
+    <string name="ots_settings_url_invalid">Lazima ianze na http:// au https://</string>
+    <string name="ots_settings_default_explorer_info">Kwa chaguo-msingi, mempool.space hutumika Tor ikiwa imewashwa, na blockstream.info vinginevyo.</string>
+    <string name="profile_app_recommendations_hint">Programu unazowasha huonyeshwa hadharani kwenye wasifu wako.</string>
+    <string name="new_tor_circuits">Mizunguko mipya ya Tor</string>
+    <string name="new_tor_circuits_explainer">Pitisha miunganisho mipya kupitia mizunguko mipya.</string>
+    <string name="new_tor_circuits_success">Miunganisho mipya sasa inatumia mizunguko mipya.</string>
+    <string name="new_tor_circuits_bypassed">Tor haitumiki katika kipindi hiki.</string>
+    <string name="new_tor_circuits_not_ready">Tor bado inaunganisha. Jaribu tena hivi karibuni.</string>
+    <string name="new_tor_circuits_cooldown">Jaribu tena baada ya sekunde chache.</string>
+    <string name="new_tor_circuits_failed">Imeshindwa kupata mizunguko mipya.</string>
+    <string name="hide_sensitive_content">Ficha</string>
 </resources>

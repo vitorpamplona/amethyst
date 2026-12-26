@@ -154,6 +154,8 @@
     <string name="mute_button">Zvuk uključen. Kliknite za utišavanje</string>
     <string name="play">Reprodukuj</string>
     <string name="pause">Pauziraj</string>
+    <string name="event_sync_title">Sinhronizacija relay-a</string>
+    <string name="event_sync_cancel">Otkaži</string>
     <string name="relay_move_channel_name">Premesti relay</string>
     <string name="relay_move_channel_description">Možete napustiti ovaj ekran. Kopiranje se nastavlja.</string>
     <string name="relay_move_notification_copying">Kopiranje na %1$s</string>

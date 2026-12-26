@@ -132,7 +132,6 @@
     <string name="clink_offer_label">عرض CLINK (noffer)</string>
     <string name="clink_budget_set">الميزانية</string>
     <string name="clink_budget_title">ميزانية الإنفاق</string>
-    <string name="clink_budget_amount_sats">المبلغ (sats)</string>
     <string name="clink_budget_request">طلب</string>
     <string name="clink_budget_approved">تمت الموافقة على الميزانية</string>
     <string name="clink_debit_pay_only">دفع فقط</string>
@@ -186,20 +185,15 @@
     <string name="channel_name">اسم القناة</string>
     <string name="my_awesome_group">مجموعتي الرائعة</string>
     <string name="picture_url">رابط الصورة</string>
-    <string name="optional_picture_url">رابط الصورة (اختياري)</string>
     <string name="about_us">معلومات عن القناة…</string>
     <string name="search_and_add_a_user">البحث عن مستخدم وإضافته</string>
     <string name="add_a_relay">أضف Relay</string>
-    <string name="my_name">اسم الـ @tag الخاص بي</string>
     <string name="display_name">إسم العرض</string>
-    <string name="my_display_name">إسم العرض الخاص بي</string>
     <string name="my_awesome_name">اسمي المميز</string>
     <string name="welcome">مرحبا بك!</string>
     <string name="username">اسم المستخدم</string>
     <string name="about_me">ْعَنِّي</string>
     <string name="avatar_url">رابط الصورة الزمزية</string>
-    <string name="banner_url">رابط الشعار</string>
-    <string name="website_url">رابط الموقع</string>
     <string name="pronouns">الضمائر</string>
     <string name="stale_relay_hint_label">قد تكون relay المصدر قديمة</string>
     <string name="stale_relay_hint_icon_description">تحذير relay قديمة</string>
@@ -357,7 +351,6 @@
     <string name="new_community_relay_marker_requests">الطلبات</string>
     <string name="new_community_relay_marker_approvals">الموافقات</string>
     <string name="new_community_rules_hint">ينشر مستنداً للقواعد قابلاً للقراءة آلياً (NIP-9B) إلى جانب المجتمع. العملاء الذين يدعمونه يحجبون المنشورات غير المطابقة قبل الإرسال.</string>
-    <string name="new_community_rules_kinds_hint">اضغط للسماح بنوع. اضغط مطولاً على نوع لتعيين حجم الحدث أو حدود النشر اليومية.</string>
     <string name="new_community_rules_kind_custom_label">نوع مخصص</string>
     <string name="new_community_rules_kind_add">إضافة نوع</string>
     <string name="new_community_rules_limits_title">الحدود للنوع %1$d</string>
@@ -377,13 +370,11 @@
     <string name="reject_badge">رفض</string>
     <string name="unaccept_badge">إزالة من الملف الشخصي</string>
     <string name="badge_name_label">الاسم</string>
-    <string name="badge_name_placeholder">اسم الشارة القابل للقراءة</string>
     <string name="badge_description_label">الوصف</string>
     <string name="badge_description_placeholder">لماذا تُمنح هذه الشارة؟</string>
     <string name="badge_upload_image_cta">رفع صورة</string>
     <string name="badge_upload_image_hint">اختر صورة مربعة لتكون واجهة شارتك.</string>
     <string name="award_badge_loading">جارٍ تحميل الشارة…</string>
-    <string name="award_badge_search_label">البحث عن مستخدمين</string>
     <string name="award_badge_search_placeholder">الاسم أو npub أو NIP-05</string>
     <string name="award_badge_remove_recipient">إزالة</string>
     <string name="badge_untitled">شارة بلا عنوان</string>
@@ -395,7 +386,6 @@
     <string name="profile_apps_header_empty">التطبيقات</string>
     <string name="profile_apps_empty_hint">أوصِ بتطبيقات Nostr التي تستخدمها حتى يتمكن الآخرون من اكتشافها.</string>
     <string name="profile_app_recommendations_title">التطبيقات الموصى بها</string>
-    <string name="profile_app_recommendations_description">اختر تطبيقات Nostr التي توصي بها علناً. تظهر التوصيات على ملفك الشخصي وتساعد الآخرين على اكتشاف تطبيقات للمحتوى الذي لا يستطيع هذا العميل فتحه.</string>
     <string name="profile_app_recommendations_empty">لم يتم العثور على تطبيقات بعد. ستظهر التطبيقات هنا عند اكتشافها على relays الخاصة بك.</string>
     <string name="profile_app_recommendations_search">البحث عن تطبيقات بالاسم</string>
     <string name="profile_app_recommendations_search_empty">لا توجد تطبيقات تطابق بحثك.</string>
@@ -555,7 +545,6 @@
     <string name="nest_create_field_service_hint">مرافق المصادقة — الافتراضي nostrnests.com</string>
     <string name="nest_create_field_endpoint">نقطة اتصال MoQ relay</string>
     <string name="nest_create_field_endpoint_hint">عنوان URL لـ WebTransport — عادةً نفس المضيف</string>
-    <string name="nest_create_field_image">عنوان URL لصورة الغلاف (اختياري)</string>
     <string name="nest_create_cancel">إلغاء</string>
     <string name="nest_create_submit">بدء مساحة</string>
     <string name="nest_create_schedule_toggle">جدولة لوقت لاحق</string>
@@ -577,7 +566,6 @@
     <string name="music_track_artist_label">الفنان</string>
     <string name="music_track_artist_placeholder">اسم الفنان</string>
     <string name="music_track_album_label">الألبوم (اختياري)</string>
-    <string name="music_track_duration_label">المدة بالثواني (اختياري)</string>
     <string name="music_track_description_label">الكلمات أو الاعتمادات (اختياري)</string>
     <string name="music_track_delete">حذف هذا المقطع</string>
     <string name="music_track_delete_confirm">نشر حذف NIP-09 لهذا المقطع الموسيقي؟</string>
@@ -655,7 +643,6 @@
     <string name="private_bookmark_add_action_label">إضافة كإشارة مرجعية خاصة</string>
     <string name="bookmark_remove_action_label">إزالة من قائمة الإشارات المرجعية</string>
     <string name="quick_zap_amounts">مبالغ الـ Zap السريعة</string>
-    <string name="quick_zap_amounts_explainer">تظهر عند الضغط على زر الـ Zap. يمكن دفع كل مبلغ عبر أي مسار يدعمه المستلم — Lightning أو Cashu أو على السلسلة (على السلسلة للمبالغ الكبيرة فقط). اضغط على مبلغ لإزالته. إذا تركته فارغاً، سيفتح مربع حوار لإدخال مبلغ في كل مرة.</string>
     <string name="send_onchain_instead">الإرسال على السلسلة بدلاً من ذلك</string>
     <string name="reload_mint_title">تعبئة mint</string>
     <string name="reload_mint_topup_label">مبلغ التعبئة</string>
@@ -693,7 +680,6 @@
     <string name="ai_suggested_alt_text_hint">اقتراح من الذكاء الاصطناعي، يمكنك تعديله</string>
     <string name="ai_suggested_alt_text_dismiss">رفض اقتراح الذكاء الاصطناعي</string>
     <string name="zap_type">نوع الزاب</string>
-    <string name="zap_type_explainer">نوع الزاب لكل الخيارات</string>
     <string name="zap_type_public">عام</string>
     <string name="zap_type_public_explainer">يستطيع الجميع رؤية المعاملة والرسالة</string>
     <string name="zap_type_private">خاص</string>
@@ -715,7 +701,6 @@
     <string name="delete_media_server">حذف خادم الوسائط</string>
     <string name="payment_targets_explainer">انشر عناوين الدفع الخاصة بك حتى يتمكن الآخرون من إرسال الأموال إليك مباشرة.</string>
     <string name="no_payment_targets_message">لم يتم تعيين أهداف دفع. أضف واحداً أدناه ↓</string>
-    <string name="payment_target_type">نوع الشبكة (مثل bitcoin)</string>
     <string name="payment_target_authority">العنوان</string>
     <string name="delete_payment_target">حذف هدف الدفع</string>
     <string name="uploading_state_ready">لم يبدأ بعد</string>
@@ -744,9 +729,6 @@
     <string name="follow_set_man_dialog_title2">قوائمك و%1$s</string>
     <string name="follow_set_copy_dialog_title">نسخ/استنساخ قائمة المتابَعين</string>
     <string name="follow_set_desc_modify_label">تعديل الوصف</string>
-    <string name="follow_set_empty_desc_label">هذه القائمة لا تحتوي على وصف</string>
-    <string name="follow_set_current_desc_label">الوصف الحالي:</string>
-    <string name="follow_set_copy_indicator_description">عيّن اسماً/وصفاً جديداً للقائمة المستنسخة أدناه.</string>
     <string name="follow_set_creation_name_label">اسم القائمة</string>
     <string name="follow_set_copy_name_label">اسم القائمة الجديدة</string>
     <string name="follow_set_creation_desc_label">وصف القائمة (اختياري)</string>
@@ -754,9 +736,6 @@
     <string name="follow_set_creation_action_btn_label">إنشاء قائمة</string>
     <string name="follow_set_copy_action_btn_label">نسخ/استنساخ القائمة</string>
     <string name="follow_set_rename_btn_label">إعادة تسمية القائمة</string>
-    <string name="follow_set_desc_modify_btn_label">تعديل</string>
-    <string name="follow_set_rename_dialog_indicator_first_part">أنت تعيد التسمية من </string>
-    <string name="follow_set_rename_dialog_indicator_second_part"> إلى..</string>
     <string name="invalid_port_number">رقم المنفذ غير صالح</string>
     <string name="call_calling">جارٍ الاتصال…</string>
     <string name="call_connecting">جارٍ الاتصال…</string>
@@ -936,7 +915,6 @@
     <string name="music_playlist_remove_track">إزالة المقطع من قائمة التشغيل</string>
     <string name="loading_location">جارٍ تحميل الموقع</string>
     <string name="lack_location_permissions">لا توجد أذونات للموقع</string>
-    <string name="add_sensitive_content_explainer">يضيف تحذيرًا للمحتوى الحساس قبل عرض محتواك. هذا مثالي لأي محتوى NSFW أو محتوى قد يجده بعض الأشخاص مسيئًا أو مزعجًا</string>
     <string name="add_sensitive_content_description_placeholder">السبب (اختياري)</string>
     <string name="messages_create_public_private_chat_description">مجموعة عامة أو خاصة جديدة</string>
     <string name="messages_new_message_to">إلى</string>
@@ -1022,7 +1000,6 @@
     <string name="wallet_pay">دفع</string>
     <string name="wallet_payment_success">تمت الدفعة بنجاح</string>
     <string name="wallet_payment_sending">جارٍ إرسال الدفعة…</string>
-    <string name="wallet_amount_sats">المبلغ (sats)</string>
     <string name="wallet_description">الوصف (اختياري)</string>
     <string name="wallet_create_invoice">إنشاء فاتورة</string>
     <string name="wallet_creating_invoice">جارٍ إنشاء الفاتورة…</string>
@@ -1063,7 +1040,6 @@
     <string name="cashu_action_send_ln">إرسال LN</string>
     <string name="cashu_action_send_token">إرسال رمز</string>
     <string name="cashu_action_redeem">استرداد</string>
-    <string name="cashu_amount_sats">المبلغ (sats)</string>
     <string name="cashu_pick_mint">اختر mint</string>
     <string name="cashu_memo_optional">ملاحظة (اختيارية)</string>
     <string name="cashu_invoice_bolt11">فاتورة Lightning (bolt11)</string>
@@ -1120,23 +1096,19 @@
     <string name="cashu_settings_delete_confirm_title">سحب التوصية؟</string>
     <string name="cashu_settings_add_recommendation">التوصية بـ mint</string>
     <string name="cashu_settings_restore_title">الاسترداد من البذرة</string>
-    <string name="cashu_settings_restore_subtitle">إعادة اشتقاق كل سر سابق وطلب من كل mint إعادة أي توقيعات عمياء لا تزال موجودة. مفيد بعد فقدان الجهاز أو حذف رمز روغ-relay.</string>
     <string name="cashu_settings_restore_running">جارٍ فحص الـ mints…</string>
     <string name="cashu_settings_restore_nothing_found">لم يتم العثور على أدلة قابلة للاسترداد.</string>
     <string name="cashu_settings_restore_failed">تعذّر التحقق من %1$s: %2$s</string>
     <string name="cashu_settings_restore_unreachable">تعذّر الوصول إلى الـ mint. تحقّق من الاتصال وحاول مجددًا.</string>
     <string name="cashu_settings_restore_no_seed">لا تزال النسخة الاحتياطية من المحفظة قيد التحميل، لذا لا توجد بذرة للمسح بها. حاول مجددًا بعد قليل.</string>
     <string name="cashu_settings_stop_nutzaps">إيقاف استلام nutzaps</string>
-    <string name="cashu_settings_stop_nutzaps_subtitle">سحب kind:10019 الخاص بك حتى لا يتمكن الآخرون من إرسال nutzaps إليك. تبقى محفظتك ورصيدك سليمَين.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">إيقاف استلام nutzaps؟</string>
     <string name="cashu_settings_stop_nutzaps_confirm_body">سنستبدل حدث معلومات nutzap الخاص بك بحدث فارغ ونطلب حذفه. لن يتمكن الناس بعد الآن من إرسال nutzaps إليك. يمكنك تشغيله مجددًا عبر تعديل محفظتك. رصيدك غير متأثر.</string>
     <string name="cashu_settings_recreate_key">إعادة إنشاء مفتاح nutzap</string>
-    <string name="cashu_settings_recreate_key_subtitle">أنشئ مفتاحًا جديدًا تمامًا لاستقبال nutzaps. نادرًا ما يكون مطلوبًا — عادةً فقط إذا تعرّض مفتاحك الحالي للكشف. ستُفقد nutzaps التي أُرسلت بالفعل إلى مفتاحك القديم ولم تُستردّ بعد.</string>
     <string name="cashu_settings_recreate_key_confirm_title">إعادة إنشاء مفتاح nutzap؟</string>
     <string name="cashu_settings_recreate_key_confirm_body">سيتم إنشاء مفتاح P2PK جديد ونشره في kind:10019 و kind:17375 الخاصين بك، مع الإبقاء على mints الحالية. سيبدأ المُرسِلون بقفل nutzaps على المفتاح الجديد. أي nutzaps أُرسلت بالفعل إلى مفتاحك القديم ولم تستردّها بعد ستصبح غير قابلة للاسترداد. هذا نادرًا ما يكون مطلوبًا.</string>
     <string name="cashu_settings_recreate_key_action">إعادة إنشاء المفتاح</string>
     <string name="cashu_settings_import_key">استيراد مفتاح nutzap</string>
-    <string name="cashu_settings_import_key_subtitle">استبدل مفتاح nutzap بمفتاح تلصقه — مثلًا لاستعادة محفظة من نسخة احتياطية. نادرًا ما يكون مطلوبًا. لن تكون nutzaps المقفلة على مفتاحك القديم قابلة للاسترداد بعد الآن.</string>
     <string name="cashu_settings_import_key_confirm_title">استيراد مفتاح nutzap؟</string>
     <string name="cashu_settings_import_key_confirm_body">الصق المفتاح الخاص P2PK (hex) لاستخدامه في استقبال nutzaps. سيُعاد نشر kind:10019 و kind:17375 الخاصين بك معه، مع الإبقاء على mints الحالية. لن تكون nutzaps المقفلة على مفتاحك الحالي قابلة للاسترداد ما لم يتطابق ذلك المفتاح. هذا نادرًا ما يكون مطلوبًا.</string>
     <string name="cashu_settings_import_key_field">المفتاح الخاص P2PK (hex)</string>
@@ -1179,7 +1151,6 @@
     <string name="onchain_send_close">إغلاق</string>
     <string name="onchain_send_to">إلى</string>
     <string name="onchain_send_post_author">كاتب المنشور</string>
-    <string name="onchain_send_recipient">المستلم</string>
     <string name="onchain_send_recipient_placeholder">الاسم، أو NIP-05، أو npub، أو عنوان بيتكوين</string>
     <string name="onchain_send_change_recipient">تغيير المستلم</string>
     <string name="onchain_send_amount">المبلغ</string>
@@ -1221,7 +1192,6 @@
     <string name="calendar_event_all_day">حدث طوال اليوم</string>
     <string name="calendar_event_start">يبدأ</string>
     <string name="calendar_event_end">ينتهي</string>
-    <string name="calendar_event_hashtags">الوسوم (مفصولة بفواصل)</string>
     <string name="calendar_event_pick_date">اختر تاريخًا</string>
     <string name="calendar_event_pick_time">اختر وقتًا</string>
     <string name="calendar_event_invalid">العنوان وتاريخ البدء مطلوبان.</string>
@@ -1503,8 +1473,6 @@
     <string name="contact_list_screen_title">قائمة المتابعة</string>
     <string name="contact_list_screen_title_with_count">قائمة المتابعة (%1$d)</string>
     <string name="follow_pack_creation_name_label">اسم الحزمة</string>
-    <string name="follow_pack_copy_name_label">اسم الحزمة الجديدة</string>
-    <string name="follow_pack_creation_desc_label">وصف الحزمة</string>
     <string name="follow_set_broadcast">بثّ القائمة</string>
     <string name="follow_pack_broadcast">بثّ الحزمة</string>
     <string name="follow_set_delete">حذف القائمة</string>
@@ -1564,7 +1532,6 @@
     <string name="start_with_a_great_feed_by_following_the_same_people_as_someone_you_trust">ابدأ بتغذية رائعة بمتابعة نفس الأشخاص الذين يتابعهم شخص تثق به.</string>
     <string name="import_follow_list">استيراد قائمة المتابَعين</string>
     <string name="select_users_to_follow">اختر المستخدمين للمتابعة</string>
-    <string name="profile_to_import_from">الملف الشخصي للاستيراد منه</string>
     <string name="name_search_npub1_alice_example_com">بحث، npub1…، alice@example.com</string>
     <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">يدعم npub وnprofile وNIP-05 والنظام الست عشري وNamecoin ‏(.bit)</string>
     <string name="tip">نصيحة</string>
@@ -1622,21 +1589,13 @@
     <string name="event_sync_cancel">إلغاء</string>
     <string name="event_sync_relays_progress">المرحّلات: %1$d / %2$d</string>
     <string name="event_sync_done_title">اكتملت المزامنة</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="zero">تمت إعادة توجيه %1$d حدث إلى المرحّلات الوجهة من أصل %2$d مُستَلَم.</item>
-        <item quantity="one">تمت إعادة توجيه %1$d حدث إلى المرحّلات الوجهة من أصل %2$d مُستَلَم.</item>
-        <item quantity="two">تمت إعادة توجيه %1$d حدثين إلى المرحّلات الوجهة من أصل %2$d مُستَلَم.</item>
-        <item quantity="few">تمت إعادة توجيه %1$d أحداث إلى المرحّلات الوجهة من أصل %2$d مُستَلَم.</item>
-        <item quantity="many">تمت إعادة توجيه %1$d حدثًا إلى المرحّلات الوجهة من أصل %2$d مُستَلَم.</item>
-        <item quantity="other">تمت إعادة توجيه %1$d حدث إلى المرحّلات الوجهة من أصل %2$d مُستَلَم.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="zero">%1$d حدث قُبِل كجديد من قِبل المرحّلات الوجهة.</item>
-        <item quantity="one">%1$d حدث قُبِل كجديد من قِبل المرحّلات الوجهة.</item>
-        <item quantity="two">%1$d حدثان قُبِلا كجديدين من قِبل المرحّلات الوجهة.</item>
-        <item quantity="few">%1$d أحداث قُبِلت كجديدة من قِبل المرحّلات الوجهة.</item>
-        <item quantity="many">%1$d حدثًا قُبِل كجديد من قِبل المرحّلات الوجهة.</item>
-        <item quantity="other">%1$d حدث قُبِل كجديد من قِبل المرحّلات الوجهة.</item>
+        <item quantity="zero">%1$s حدث قُبِل كجديد من قِبل المرحّلات الوجهة.</item>
+        <item quantity="one">%1$s حدث قُبِل كجديد من قِبل المرحّلات الوجهة.</item>
+        <item quantity="two">%1$s حدثان قُبِلا كجديدين من قِبل المرحّلات الوجهة.</item>
+        <item quantity="few">%1$s أحداث قُبِلت كجديدة من قِبل المرحّلات الوجهة.</item>
+        <item quantity="many">%1$s حدثًا قُبِل كجديد من قِبل المرحّلات الوجهة.</item>
+        <item quantity="other">%1$s حدث قُبِل كجديد من قِبل المرحّلات الوجهة.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="zero">اكتمل في %1$d ثانية.</item>
@@ -1742,10 +1701,11 @@
     <string name="event_sync_date_filter_until">حتى</string>
     <string name="event_sync_date_filter_now">الآن</string>
     <string name="event_sync_date_filter_all_time">كل الأوقات</string>
+    <string name="event_sync_date_filter_30_days">آخر 30 يومًا</string>
+    <string name="event_sync_date_filter_12_months">آخر 12 شهرًا</string>
+    <string name="event_sync_date_filter_custom">مخصص</string>
     <string name="web_bookmark_title_label">العنوان</string>
-    <string name="web_bookmark_title_placeholder">عنوان الإشارة المرجعية</string>
     <string name="web_bookmark_description_label">الوصف</string>
-    <string name="web_bookmark_description_placeholder">وصف مختصر</string>
     <string name="web_bookmark_tags_label">الوسوم (مفصولة بفاصلة)</string>
     <string name="web_bookmark_save">حفظ</string>
     <string name="web_bookmark_delete">حذف</string>
@@ -1754,13 +1714,10 @@
     <string name="goal_closed">تم إغلاق هذا الهدف</string>
     <string name="fundraiser_ends">ينتهي %1$s</string>
     <string name="fundraiser_onchain_donation">تبرع على السلسلة</string>
-    <string name="goal_amount_label">مبلغ الهدف (sats)</string>
     <string name="goal_description_label">صف هدفك</string>
     <string name="goal_description_placeholder">ما الذي تجمع التبرعات من أجله؟</string>
     <string name="goal_summary_label">ملخص مختصر</string>
     <string name="goal_summary_placeholder">وصف موجز يظهر في المعاينات</string>
-    <string name="goal_image_label">رابط الصورة (اختياري)</string>
-    <string name="goal_website_label">رابط الموقع الإلكتروني (اختياري)</string>
     <string name="goal_set_deadline">تحديد موعد نهائي</string>
     <string name="request_to_vanish_description">طلب من relay حذف جميع بياناتك بشكل دائم حتى التاريخ المحدد. هذا الإجراء مبني على NIP-62 وملزم قانونيًا في بعض الدول.</string>
     <string name="vanish_target_relay">Relay المستهدفة</string>
@@ -1874,12 +1831,10 @@
     <string name="emoji_pack_management_title">إضافة إلى قائمة الإيموجي</string>
     <string name="add_to_emoji_list">إضافة إلى قائمة الإيموجي الخاصة بي</string>
     <string name="remove_from_emoji_list">إزالة من قائمة الإيموجي الخاصة بي</string>
-    <string name="emoji_shortcode_label">الرمز المختصر (مثال: :smile:)</string>
     <string name="emoji_shortcode_invalid">أحرف وأرقام وشرطات وشرطات سفلية فقط</string>
     <string name="emoji_url_label">رابط الصورة</string>
     <string name="emoji_pack_address_label">عنوان الحزمة (اختياري)</string>
     <string name="emoji_pack_name_label">اسم الحزمة</string>
-    <string name="emoji_pack_description_label">الوصف (اختياري)</string>
     <string name="emoji_pack_image_label">رابط صورة الغلاف (اختياري)</string>
     <string name="emoji_pack_upload_image_cta">رفع صورة غلاف</string>
     <string name="emoji_pack_upload_image_hint">اختر صورة مربعة لتمثيل حزمة الإيموجي هذه.</string>
@@ -1925,8 +1880,6 @@
     <string name="marmot_no_invitations_desc">عندما يضيفك شخص ما إلى مجموعة ستظهر هنا حتى تردّ عليها.</string>
     <string name="marmot_no_messages_yet">لا توجد رسائل بعد</string>
     <string name="marmot_group_name">اسم المجموعة</string>
-    <string name="marmot_group_name_placeholder">أدخل اسم المجموعة</string>
-    <string name="marmot_group_description_placeholder">أدخل وصف المجموعة (اختياري)</string>
     <string name="marmot_edit_info_footer">ستُطبَّق التغييرات على المجموعة عبر MLS وتُنشر لجميع الأعضاء.</string>
     <!-- Marmot kind:1210 group system rows. Rendered as centered captions in the
          conversation, from the row's structured fields. %1$s is the member who
@@ -1942,7 +1895,6 @@
     <string name="marmot_leave_group_confirm">هل أنت متأكد أنك تريد مغادرة "%1$s"؟ لن تتلقى رسائل من هذه المجموعة بعد الآن.</string>
     <string name="marmot_keypackage_required">يجب أن يكون قد نشر KeyPackage (kind:30443) لإمكانية الإضافة.</string>
     <string name="marmot_add_to_group">إضافة إلى المجموعة</string>
-    <string name="marmot_add_member">إضافة عضو</string>
     <string name="marmot_add_member_action">إضافة عضو</string>
     <string name="marmot_add_member_placeholder">الاسم، أو npub، أو NIP-05</string>
     <string name="marmot_member_suffix_you"> (أنت)</string>
@@ -2040,7 +1992,6 @@
     <string name="blocked_section_explainer">لن يتصل Amethyst أبدًا بهذه الـ relays</string>
     <string name="blocked_users">المستخدمين المحظورين</string>
     <string name="bookmark_list_creation_screen_title">قائمة إشارات مرجعية جديدة</string>
-    <string name="bookmark_list_edit_sub_title">بيانات تعريف قائمة الإشارات المرجعية</string>
     <string name="bookmark_list_explainer">يمكن لأي شخص على Nostr رؤية بيانات تعريف قوائم الإشارات المرجعية. الأعضاء الخاصون فقط مشفَّرون.</string>
     <string name="bookmarks">المفضلة</string>
     <string name="boost">تعزيز</string>
@@ -2380,7 +2331,6 @@
     <string name="follow_pack_creation_dialog_title">حزمة متابَعين جديدة</string>
     <string name="follow_pack_edit_list_metadata">تعديل حزمة المتابعة</string>
     <string name="follow_pack_explainer">يمكن لأي شخص على Nostr رؤية البيانات التعريفية لحزمة المتابعة، وكثيرًا ما تُنشر في مواقع عديدة كأطقم بدء تشغيل للمستخدمين الجدد.</string>
-    <string name="follow_pack_title">بيانات تعريفية لحزمة المتابعة</string>
     <string name="follow_packs">حزم المتابعة</string>
     <string name="follow_set_creation_dialog_title">قائمة متابَعين جديدة</string>
     <string name="follow_set_edit_list_metadata">تعديل القائمة</string>
@@ -2739,7 +2689,6 @@
     <string name="nest_presence_raised_hand">رفع يده</string>
     <string name="nest_presence_speaking">يتحدث</string>
     <string name="nest_raise_hand">رفع اليد</string>
-    <string name="nests_servers_my_explainer">محفوظ كحدث قابل للاستبدال من النوع kind-10112 حتى يتمكن العملاء الآخرون من قراءة تفضيلاتك.</string>
     <string name="nests_servers_my_section">خوادمك</string>
     <string name="nests_servers_recommended_explainer">اقتراحات مدمجة يمكنك إضافتها إلى قائمتك بنقرة واحدة.</string>
     <string name="nests_servers_recommended_section">الخوادم الموصى بها</string>
@@ -2873,7 +2822,6 @@
     <string name="payment_targets_section_explainer">أضف عناوين دفع لشبكات مختلفة (مثل bitcoin، lightning، ethereum).</string>
     <string name="pdf_saved_to_the_gallery">تم حفظ ملف PDF في Downloads/Amethyst</string>
     <string name="people_list_explainer">يمكن لأي شخص على Nostr رؤية البيانات التعريفية لقوائم المتابعة. الأعضاء الخاصون فقط مشفّرون.</string>
-    <string name="people_list_title">بيانات تعريفية لقائمة المتابعة</string>
     <string name="pictures">الصور</string>
     <string name="pin_conversation">تثبيت في الأعلى</string>
     <string name="pin_to_profile">تثبيت في الملف الشخصي</string>
@@ -2927,7 +2875,6 @@
     <string name="public_chat">الدردشة العامة</string>
     <string name="public_chat_explainer">المحادثات العامة مرئية للجميع على Nostr ويمكن لأي شخص المشاركة فيها. إنها مناسبة للمجتمعات المفتوحة حول مواضيع محددة. يمكن التحكم في الإشراف عبر حذف المنشورات على relay المجموعة</string>
     <string name="public_chat_relays_explainer">أدخل من 1 إلى 3 relay تستضيف هذه المجموعة. تستخدم تطبيقات Nostr هذا الإعداد لمعرفة مكان تنزيل الرسائل وإرسالها.</string>
-    <string name="public_chat_title">بيانات المحادثة العامة</string>
     <string name="public_chats">المحادثات العامة</string>
     <string name="public_home_section_explainer">يخزّن هذا النوع من الـ relay جميع محتواك. سيرسل Amethyst منشوراتك إليها وسيستخدم الآخرون هذه الـ relays للعثور على محتواك. أدخل ما بين 1 و3 relays. يمكن أن تكون relays شخصية أو مدفوعة أو عامة.</string>
     <string name="public_home_section_explainer_profile">المستخدم ينشر محتواه إلى هذه الـ relays</string>
@@ -2949,7 +2896,6 @@
     <string name="record_a_message_description">اضغط مطوّلًا لتسجيل رسالة</string>
     <string name="relay_chat">محادثة relay</string>
     <string name="relay_chat_explainer">محادثات relay هي مجموعات دردشة يتحكم فيها الـ relay المضيف. إنها مرئية للجميع على Nostr ويمكن لأي شخص المشاركة فيها. إنها مناسبة للمجتمعات المفتوحة حول مواضيع محددة. بعض هذه المجموعات مؤقتة وبالتالي تختفي رسائل الدردشة بمرور الوقت</string>
-    <string name="relay_chat_title">محادثات relay</string>
     <string name="relay_management_tab_events">الأحداث</string>
     <string name="relay_management_tab_ips">عناوين IP</string>
     <string name="relay_management_tab_kinds">الأنواع</string>
@@ -3220,7 +3166,7 @@
     <!-- Mostro instance terms (kind 38385) -->
     <!-- Kanban boards (kind 30301) and cards (kind 30302) -->
     <!-- WalletScrutiny build verifications (kind 30301) -->
-    <string name="event_sync_events_sent">الأحداث المعاد توزيعها · جديد: %1$d · مُرسَل: %2$d · مُستَقبَل: %3$d</string>
+    <string name="event_sync_events_sent">الأحداث المعاد توزيعها · جديد: %1$s · مُرسَل: %2$s · مُستَقبَل: %3$s</string>
     <string name="nest_mute">كتم الصوت</string>
     <string name="nest_unmute">إلغاء كتم الصوت</string>
     <string name="assistant_card_blossom_delete">حذف الملف %1$s من %2$s.</string>
@@ -4962,4 +4908,81 @@
     <string name="relay_settings_connected_explainer">إضافةً إلى قوائمك، يتصل التطبيق بالمرحّلات التي ينشر فيها من تتابعهم.</string>
     <string name="relay_settings_board_relay">المرحّل</string>
     <string name="relay_settings_board_hint">انقر على خلية لإسناد مهمة إلى مرحّل أو سحبها منه. الخلايا المحاطة بإطار هي إعدادات التطبيق الافتراضية.</string>
+    <string name="event_sync_incomplete_title">المزامنة غير مكتملة</string>
+    <string name="event_sync_stopped_title">توقفت المزامنة</string>
+    <string name="event_sync_missed_relay">توقف %1$s عن الرد ولا تزال تنقصه أحداث.</string>
+    <string name="event_sync_resume_body">استأنف للمتابعة من حيث توقفت.</string>
+    <string name="event_sync_start_over">البدء من جديد</string>
+    <string name="event_sync_catching_up">العودة إلى المرحّلات التي تأخرت</string>
+    <string name="event_sync_destination_later">الباقي لاحقًا</string>
+    <string name="event_sync_destination_missed">لا يرد</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="zero">لم يتوقف أي مرحّل عن الإرسال قبل النهاية (%1$d).</item>
+        <item quantity="one">توقف مرحّل واحد (%1$d) عن الإرسال قبل النهاية.</item>
+        <item quantity="two">توقف مرحّلان (%1$d) عن الإرسال قبل النهاية.</item>
+        <item quantity="few">توقفت %1$d مرحّلات عن الإرسال قبل النهاية.</item>
+        <item quantity="many">توقف %1$d مرحّلًا عن الإرسال قبل النهاية.</item>
+        <item quantity="other">توقف %1$d مرحّل عن الإرسال قبل النهاية.</item>
+    </plurals>
+    <string name="assistant_card_sync_between">الأحداث من %1$s إلى %2$s فقط</string>
+    <string name="assistant_card_sync_replaces">يحلّ هذا محل المزامنة غير المكتملة، ولن يمكن استئنافها بعد ذلك</string>
+    <string name="assistant_card_sync_resume">استئناف المزامنة المنقطعة من حيث توقفت</string>
+    <string name="assistant_card_sync_since">الأحداث منذ %1$s فقط</string>
+    <string name="assistant_card_sync_stop">إيقاف المزامنة الجارية. يمكنك استئنافها لاحقًا.</string>
+    <string name="assistant_card_sync_until">الأحداث حتى %1$s فقط</string>
+    <string name="event_sync_relay_said">يقول المرحّل: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="zero">أحداث آخر %1$d يوم فقط</item>
+        <item quantity="one">أحداث آخر يوم فقط (%1$d)</item>
+        <item quantity="two">أحداث آخر يومين فقط (%1$d)</item>
+        <item quantity="few">أحداث آخر %1$d أيام فقط</item>
+        <item quantity="many">أحداث آخر %1$d يومًا فقط</item>
+        <item quantity="other">أحداث آخر %1$d يوم فقط</item>
+    </plurals>
+    <string name="form_more_info">مزيد من المعلومات</string>
+    <string name="form_show_secret">إظهار</string>
+    <string name="form_hide_secret">إخفاء</string>
+    <string name="new_user_metadata_section_links">الروابط</string>
+    <string name="new_user_metadata_section_payments">المدفوعات</string>
+    <string name="payment_target_network">الشبكة</string>
+    <string name="cashu_settings_restore_subtitle_short">اطلب من الـ mints إعادة الـ ecash التي لا تزال تحتفظ بها لبذرتك، مثلًا بعد فقدان جهاز.</string>
+    <string name="cashu_settings_stop_nutzaps_subtitle_short">لن يتمكن الآخرون بعد الآن من إرسال nutzaps إليك. يبقى رصيدك كما هو.</string>
+    <string name="cashu_settings_recreate_key_subtitle_short">نادرًا ما يلزم. ستضيع الـ nutzaps غير المستردة المرسلة إلى المفتاح القديم.</string>
+    <string name="cashu_settings_import_key_subtitle_short">استخدم مفتاحًا من نسخة احتياطية. لن يعود بالإمكان استرداد الـ nutzaps المقفلة على المفتاح القديم.</string>
+    <string name="zap_amounts_subtitle">تظهر عند النقر على زاب. اتركها فارغة لكتابة مبلغ في كل مرة.</string>
+    <string name="zap_payto_subtitle">يفتح تطبيقات مثل Venmo أو Monero. لا يُنشر شيء على الـ Relays.</string>
+    <string name="zapraiser_target">الهدف</string>
+    <string name="zapraiser_helper">تعرض التطبيقات الداعمة شريط تقدم نحوه.</string>
+    <string name="add_sensitive_content_helper">يرى القراء تحذيرًا أولًا. للمحتوى NSFW أو المزعج.</string>
+    <string name="form_optional">اختياري</string>
+    <string name="emoji_shortcode">الرمز المختصر</string>
+    <string name="new_community_rules_kinds_edit_hint">اختر الأنواع المسموح بها. انقر على القلم بجانب نوع محدد لضبط حدود الحجم أو المنشورات اليومية.</string>
+    <string name="podcast_section_about">حول</string>
+    <string name="podcast_section_links">الروابط</string>
+    <string name="podcast_show_type_episodic_hint">الأحدث أولًا</string>
+    <string name="podcast_show_type_serial_hint">بالترتيب، الأقدم أولًا</string>
+    <string name="media_duration_label">المدة</string>
+    <string name="media_seconds_suffix">ث</string>
+    <string name="drss_show_field_tags_short">الوسوم</string>
+    <string name="drss_show_comma_helper">افصل بفواصل</string>
+    <string name="drss_show_field_retention_short">الاحتفاظ بالحلقات لمدة</string>
+    <string name="nest_create_field_cover">صورة الغلاف</string>
+    <string name="nest_create_section_server">الخادم</string>
+    <string name="buzz_attest_issue_title">إصدار شهادة</string>
+    <string name="buzz_attest_agent_placeholder">الاسم أو npub أو hex</string>
+    <string name="buzz_attest_conditions_title">الشروط</string>
+    <string name="buzz_attest_conditions_subtitle">اختياري. اتركه فارغًا لشهادة غير مقيدة.</string>
+    <string name="ots_settings_badge_auto">AUTO</string>
+    <string name="ots_settings_badge_auto_tor">AUTO (TOR)</string>
+    <string name="ots_settings_url_invalid">يجب أن يبدأ بـ http:// أو https://</string>
+    <string name="ots_settings_default_explorer_info">افتراضيًا، يُستخدم mempool.space عندما يكون Tor نشطًا، وblockstream.info في غير ذلك.</string>
+    <string name="profile_app_recommendations_hint">تظهر التطبيقات التي تفعّلها للعموم في ملفك الشخصي.</string>
+    <string name="new_tor_circuits">دوائر Tor جديدة</string>
+    <string name="new_tor_circuits_explainer">وجّه الاتصالات الجديدة عبر دوائر جديدة.</string>
+    <string name="new_tor_circuits_success">تستخدم الاتصالات الجديدة الآن دوائر جديدة.</string>
+    <string name="new_tor_circuits_bypassed">تم تجاوز Tor في هذه الجلسة.</string>
+    <string name="new_tor_circuits_not_ready">Tor لا يزال يتصل. حاول مجددًا بعد قليل.</string>
+    <string name="new_tor_circuits_cooldown">حاول مجددًا بعد بضع ثوانٍ.</string>
+    <string name="new_tor_circuits_failed">تعذّر الحصول على دوائر جديدة.</string>
+    <string name="hide_sensitive_content">إخفاء</string>
 </resources>

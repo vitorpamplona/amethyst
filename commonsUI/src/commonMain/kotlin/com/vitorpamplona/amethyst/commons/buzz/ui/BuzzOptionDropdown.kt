@@ -20,7 +20,6 @@
  */
 package com.vitorpamplona.amethyst.commons.buzz.ui
 
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -28,7 +27,6 @@ import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,6 +34,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 
 /** One suggested value for an [EditableSuggestDropdown] — its stored [value] and the [label] shown. */
 data class DropdownOption(
@@ -50,6 +50,9 @@ data class DropdownOption(
  * any value (free entry is preserved). The menu narrows to options matching the current text. This
  * is the "code → picker, but still open-ended" pattern for fields whose value set is well-known but
  * not closed (model / provider / runtime names, common event kinds).
+ *
+ * Drawn in the form look: [label] above a tonal rounded field, [supportingText] as the helper line
+ * under it, and an optional example-value [placeholder].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -61,34 +64,35 @@ fun EditableSuggestDropdown(
     modifier: Modifier = Modifier,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     supportingText: String? = null,
+    placeholder: String? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val filtered = remember(value, options) { if (value.isBlank()) options else options.filter { it.matches(value) } }
     val showMenu = expanded && filtered.isNotEmpty()
 
-    ExposedDropdownMenuBox(expanded = showMenu, onExpandedChange = { expanded = it }) {
-        OutlinedTextField(
-            value = value,
-            onValueChange = {
-                onValueChange(it)
-                expanded = true
-            },
-            label = { Text(label) },
-            singleLine = true,
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = showMenu) },
-            keyboardOptions = keyboardOptions,
-            supportingText = supportingText?.let { { Text(it) } },
-            modifier = modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable),
-        )
-        ExposedDropdownMenu(expanded = showMenu, onDismissRequest = { expanded = false }) {
-            filtered.forEach { opt ->
-                DropdownMenuItem(
-                    text = { Text(opt.label) },
-                    onClick = {
-                        onValueChange(opt.value)
-                        expanded = false
-                    },
-                )
+    LabeledField(label = label, modifier = modifier, helper = supportingText) {
+        ExposedDropdownMenuBox(expanded = showMenu, onExpandedChange = { expanded = it }) {
+            FormTextField(
+                value = value,
+                onValueChange = {
+                    onValueChange(it)
+                    expanded = true
+                },
+                placeholder = placeholder,
+                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = showMenu) },
+                keyboardOptions = keyboardOptions,
+                modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable),
+            )
+            ExposedDropdownMenu(expanded = showMenu, onDismissRequest = { expanded = false }) {
+                filtered.forEach { opt ->
+                    DropdownMenuItem(
+                        text = { Text(opt.label) },
+                        onClick = {
+                            onValueChange(opt.value)
+                            expanded = false
+                        },
+                    )
+                }
             }
         }
     }

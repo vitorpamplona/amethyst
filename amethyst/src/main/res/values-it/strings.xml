@@ -152,6 +152,8 @@
     <string name="mute_button">Audio acceso. Clicca per disattivarlo</string>
     <string name="play">Riproduci</string>
     <string name="pause">Pausa</string>
+    <string name="event_sync_title">Sincronizzazione relay</string>
+    <string name="event_sync_cancel">Annulla</string>
     <string name="relay_move_channel_name">Sposta relay</string>
     <string name="relay_move_channel_description">Puoi lasciare questa schermata. La copia continua.</string>
     <string name="relay_move_notification_copying">Copia su %1$s</string>

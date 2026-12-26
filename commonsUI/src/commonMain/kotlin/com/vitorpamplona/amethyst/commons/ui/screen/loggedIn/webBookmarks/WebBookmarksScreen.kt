@@ -32,14 +32,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -56,6 +58,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -68,27 +73,28 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cancel
-import com.vitorpamplona.amethyst.commons.resources.no
 import com.vitorpamplona.amethyst.commons.resources.web_bookmark_add_title
 import com.vitorpamplona.amethyst.commons.resources.web_bookmark_delete
 import com.vitorpamplona.amethyst.commons.resources.web_bookmark_delete_confirm
 import com.vitorpamplona.amethyst.commons.resources.web_bookmark_description_label
-import com.vitorpamplona.amethyst.commons.resources.web_bookmark_description_placeholder
 import com.vitorpamplona.amethyst.commons.resources.web_bookmark_edit_title
 import com.vitorpamplona.amethyst.commons.resources.web_bookmark_open_url
 import com.vitorpamplona.amethyst.commons.resources.web_bookmark_save
 import com.vitorpamplona.amethyst.commons.resources.web_bookmark_tags_label
 import com.vitorpamplona.amethyst.commons.resources.web_bookmark_tags_placeholder
 import com.vitorpamplona.amethyst.commons.resources.web_bookmark_title_label
-import com.vitorpamplona.amethyst.commons.resources.web_bookmark_title_placeholder
 import com.vitorpamplona.amethyst.commons.resources.web_bookmark_url_label
 import com.vitorpamplona.amethyst.commons.resources.web_bookmark_url_placeholder
 import com.vitorpamplona.amethyst.commons.resources.web_bookmarks
-import com.vitorpamplona.amethyst.commons.resources.yes
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.UrlPreviewState
+import com.vitorpamplona.amethyst.commons.ui.components.formDangerButtonColors
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.feeds.RefresheableBox
 import com.vitorpamplona.amethyst.commons.ui.feeds.RenderFeedContentState
 import com.vitorpamplona.amethyst.commons.ui.feeds.ScrollStateKeys
@@ -255,21 +261,26 @@ private fun WebBookmarkCard(
     if (showDeleteDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
+            icon = { Icon(symbol = MaterialSymbols.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
             title = { Text(stringRes(Res.string.web_bookmark_delete)) },
             text = { Text(stringRes(Res.string.web_bookmark_delete_confirm)) },
+            // The answer names the action and wears the danger color, instead of a bare Yes / No.
             confirmButton = {
-                TextButton(onClick = {
-                    accountViewModel.launchSigner {
-                        accountViewModel.account.deleteWebBookmark(event)
-                    }
-                    showDeleteDialog = false
-                }) {
-                    Text(stringRes(Res.string.yes))
+                Button(
+                    onClick = {
+                        accountViewModel.launchSigner {
+                            accountViewModel.account.deleteWebBookmark(event)
+                        }
+                        showDeleteDialog = false
+                    },
+                    colors = formDangerButtonColors(),
+                ) {
+                    Text(stringRes(Res.string.web_bookmark_delete))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteDialog = false }) {
-                    Text(stringRes(Res.string.no))
+                    Text(stringRes(Res.string.cancel))
                 }
             },
         )
@@ -425,6 +436,8 @@ fun WebBookmarkEditDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        // A dialog's default surfaceContainerHigh is the fields' own fill; one step lower keeps them visible.
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = {
             Text(
                 stringRes(
@@ -433,63 +446,70 @@ fun WebBookmarkEditDialog(
             )
         },
         text = {
-            Column {
-                OutlinedTextField(
-                    value = url,
-                    onValueChange = { url = it },
-                    label = { Text(stringRes(Res.string.web_bookmark_url_label)) },
-                    placeholder = { Text(stringRes(Res.string.web_bookmark_url_placeholder)) },
-                    singleLine = true,
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .onFocusChanged { focusState ->
+            Column(
+                modifier = Modifier.keyboardVerticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
+            ) {
+                // The title and description fill in from the page once the link loses focus.
+                LabeledField(Res.string.web_bookmark_url_label) {
+                    FormTextField(
+                        value = url,
+                        onValueChange = { url = it },
+                        placeholder = stringRes(Res.string.web_bookmark_url_placeholder),
+                        leadingIcon = MaterialSymbols.Link,
+                        trailingIcon =
+                            if (isLoadingPreview) {
+                                {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(20.dp),
+                                        strokeWidth = 2.dp,
+                                    )
+                                }
+                            } else {
+                                null
+                            },
+                        keyboardOptions =
+                            KeyboardOptions(
+                                keyboardType = KeyboardType.Uri,
+                                autoCorrectEnabled = false,
+                                imeAction = ImeAction.Next,
+                            ),
+                        modifier =
+                            Modifier.onFocusChanged { focusState ->
                                 if (!focusState.isFocused && url.isNotBlank()) {
                                     fetchOpenGraphData(url)
                                 }
                             },
-                    trailingIcon = {
-                        if (isLoadingPreview) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                strokeWidth = 2.dp,
-                            )
-                        }
-                    },
-                )
+                    )
+                }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                LabeledField(Res.string.web_bookmark_title_label) {
+                    FormProseField(
+                        value = title,
+                        onValueChange = { title = it },
+                        minLines = 1,
+                        maxLines = 1,
+                    )
+                }
 
-                SpellCheckedOutlinedTextField(
-                    value = title,
-                    onValueChange = { title = it },
-                    label = { Text(stringRes(Res.string.web_bookmark_title_label)) },
-                    placeholder = { Text(stringRes(Res.string.web_bookmark_title_placeholder)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                LabeledField(Res.string.web_bookmark_description_label) {
+                    FormProseField(
+                        value = description,
+                        onValueChange = { description = it },
+                        minLines = 2,
+                        maxLines = 3,
+                    )
+                }
 
-                Spacer(modifier = Modifier.height(8.dp))
-
-                SpellCheckedOutlinedTextField(
-                    value = description,
-                    onValueChange = { description = it },
-                    label = { Text(stringRes(Res.string.web_bookmark_description_label)) },
-                    placeholder = { Text(stringRes(Res.string.web_bookmark_description_placeholder)) },
-                    maxLines = 3,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                OutlinedTextField(
-                    value = tags,
-                    onValueChange = { tags = it },
-                    label = { Text(stringRes(Res.string.web_bookmark_tags_label)) },
-                    placeholder = { Text(stringRes(Res.string.web_bookmark_tags_placeholder)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                LabeledField(Res.string.web_bookmark_tags_label) {
+                    FormTextField(
+                        value = tags,
+                        onValueChange = { tags = it },
+                        placeholder = stringRes(Res.string.web_bookmark_tags_placeholder),
+                        leadingIcon = MaterialSymbols.Tag,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, imeAction = ImeAction.Done),
+                    )
+                }
             }
         },
         confirmButton = {

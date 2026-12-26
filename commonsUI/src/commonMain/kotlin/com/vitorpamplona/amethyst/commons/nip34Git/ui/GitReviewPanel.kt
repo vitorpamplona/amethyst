@@ -20,7 +20,6 @@
  */
 package com.vitorpamplona.amethyst.commons.nip34Git.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -29,16 +28,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -54,7 +49,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -91,6 +85,14 @@ import com.vitorpamplona.amethyst.commons.resources.git_review_verdict_changes
 import com.vitorpamplona.amethyst.commons.resources.git_review_verdict_concept_ack
 import com.vitorpamplona.amethyst.commons.resources.git_review_verdict_concept_nack
 import com.vitorpamplona.amethyst.commons.resources.git_review_verdict_nack
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormCheckboxRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormRadioRow
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.StatusKind
 import com.vitorpamplona.amethyst.commons.ui.note.UsernameDisplay
@@ -281,40 +283,47 @@ private fun ReviewDialog(
     val picked = remember(initial) { mutableStateListOf<Boolean>().apply { repeat(initial?.comments?.size ?: 0) { add(true) } } }
     AlertDialog(
         onDismissRequest = onDismiss,
+        // A dialog's default surfaceContainerHigh is the fields' own fill; one step lower keeps them visible.
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(stringRes(Res.string.git_review_dialog_title)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                GitReviewEvent.Verdict.entries.forEach { option ->
-                    Row(
-                        Modifier.fillMaxWidth().selectable(selected = verdict == option, onClick = { verdict = option }),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = verdict == option, onClick = { verdict = option })
-                        Text(verdictLabel(option))
+            Column(Modifier.keyboardVerticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(FormFieldSpacing)) {
+                FormCard(Modifier.selectableGroup()) {
+                    GitReviewEvent.Verdict.entries.forEachIndexed { index, option ->
+                        if (index > 0) FormDivider()
+                        FormRadioRow(
+                            title = verdictLabel(option),
+                            selected = verdict == option,
+                            onClick = { verdict = option },
+                        )
                     }
                 }
-                OutlinedTextField(
-                    value = summary,
-                    onValueChange = { summary = it },
-                    label = { Text(stringRes(Res.string.git_review_summary)) },
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    minLines = 2,
-                )
+                // The note on inline comments and on who merges stays visible under the summary.
+                LabeledField(Res.string.git_review_summary, helper = stringRes(Res.string.git_review_hint)) {
+                    FormProseField(
+                        value = summary,
+                        onValueChange = { summary = it },
+                        minLines = 2,
+                        maxLines = 6,
+                    )
+                }
                 val comments = initial?.comments.orEmpty()
                 if (comments.isNotEmpty()) {
-                    Text(stringRes(Res.string.git_review_inline_comments), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
-                    comments.forEachIndexed { index, comment ->
-                        Row(Modifier.fillMaxWidth().clickable { picked[index] = !picked[index] }, verticalAlignment = Alignment.Top) {
-                            Checkbox(checked = picked.getOrElse(index) { false }, onCheckedChange = { picked[index] = it })
-                            Column(Modifier.padding(top = 10.dp)) {
+                    LabeledField(Res.string.git_review_inline_comments) {
+                        FormCard {
+                            comments.forEachIndexed { index, comment ->
+                                if (index > 0) FormDivider()
                                 val lines = if (comment.endLine > comment.startLine) "${comment.startLine}\u2013${comment.endLine}" else "${comment.startLine}"
-                                Text("${comment.path}:$lines", style = MaterialTheme.typography.labelMedium, fontFamily = FontFamily.Monospace)
-                                Text(comment.body, style = MaterialTheme.typography.bodySmall)
+                                FormCheckboxRow(
+                                    title = "${comment.path}:$lines",
+                                    subtitle = comment.body,
+                                    checked = picked.getOrElse(index) { false },
+                                    onCheckedChange = { picked[index] = it },
+                                )
                             }
                         }
                     }
                 }
-                Text(stringRes(Res.string.git_review_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText)
             }
         },
         confirmButton = {

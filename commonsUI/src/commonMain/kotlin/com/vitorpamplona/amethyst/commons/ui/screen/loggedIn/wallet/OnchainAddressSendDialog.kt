@@ -39,7 +39,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -438,15 +437,11 @@ internal fun DestinationSection(
                 focusFieldNext = false
             }
         }
-        OutlinedTextField(
+        OnchainTextField(
             value = addressInput,
             onValueChange = { onAddressChange(it.trim()) },
-            placeholder = { Text(stringRes(Res.string.wallet_onchain_send_address_placeholder)) },
-            singleLine = true,
-            isError = error != null,
-            supportingText = error?.let { message -> { Text(message) } },
-            colors = onchainTextFieldColors(),
-            shape = RoundedCornerShape(12.dp),
+            placeholder = stringRes(Res.string.wallet_onchain_send_address_placeholder),
+            error = error,
             trailingIcon = {
                 Row {
                     IconButton(
@@ -530,15 +525,13 @@ private fun AddressAmountSection(
             }
         }
 
-    val amountSupportingText: (@Composable () -> Unit)? = error?.let { message -> { Text(message) } }
-
-    OutlinedTextField(
+    OnchainTextField(
         value = amountText,
         onValueChange = { onAmountChange(it.filter(Char::isDigit).take(16)) },
-        singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        placeholder = { Text("0") },
-        suffix = { Text(stringRes(Res.string.onchain_send_sats_suffix), color = MaterialTheme.colorScheme.onSurfaceVariant) },
+        placeholder = "0",
+        suffix = stringRes(Res.string.onchain_send_sats_suffix),
+        textStyle = MaterialTheme.typography.titleMedium,
         trailingIcon = {
             TextButton(
                 onClick = onMax,
@@ -548,12 +541,7 @@ private fun AddressAmountSection(
                 Text(stringRes(Res.string.wallet_onchain_send_max), fontWeight = FontWeight.SemiBold)
             }
         },
-        isError = error != null,
-        supportingText = amountSupportingText,
-        colors = onchainTextFieldColors(),
-        shape = RoundedCornerShape(12.dp),
-        textStyle = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.fillMaxWidth(),
+        error = error,
     )
 
     if (pendingSats > 0) {

@@ -22,10 +22,8 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.buzz
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -44,8 +42,9 @@ import com.vitorpamplona.amethyst.commons.resources.buzz_forum_invalid_relay
 import com.vitorpamplona.amethyst.commons.resources.buzz_forum_new_title
 import com.vitorpamplona.amethyst.commons.resources.buzz_forum_post_action
 import com.vitorpamplona.amethyst.commons.resources.buzz_forum_post_failed
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
-import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.ActionTopBar
@@ -132,33 +131,30 @@ fun BuzzForumPostScreen(
             )
         },
     ) { padding ->
-        Column(
-            modifier =
-                Modifier
-                    .padding(padding)
-                    .fillMaxSize()
-                    .keyboardVerticalScroll(rememberScrollState())
-                    .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            SpellCheckedOutlinedTextField(
-                value = body,
-                onValueChange = {
-                    body = it
-                    error = null
-                },
-                label = { Text(stringRes(Res.string.buzz_forum_body_label)) },
-                minLines = 5,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !isPosting,
-            )
-
-            error?.let {
-                Text(
-                    text = it,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
+        // One prose field under the "New forum topic" top bar: the prompt is the placeholder, so
+        // no label repeats the title; a failure shows as one red line under the field.
+        FormScreenColumn(Modifier.padding(padding).consumeWindowInsets(padding).imePaddingSafe()) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FormProseField(
+                    value = body,
+                    onValueChange = {
+                        body = it
+                        error = null
+                    },
+                    placeholder = stringRes(Res.string.buzz_forum_body_label),
+                    minLines = 8,
+                    maxLines = Int.MAX_VALUE,
+                    isError = error != null,
+                    enabled = !isPosting,
                 )
+                error?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+                }
             }
         }
     }

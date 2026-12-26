@@ -155,6 +155,8 @@
     <string name="play">پخش</string>
     <string name="pause">مکث</string>
     <string name="nest_notification_channel">Nests</string>
+    <string name="event_sync_title">همگام‌سازی relay</string>
+    <string name="event_sync_cancel">لغو</string>
     <string name="relay_move_channel_name">انتقال رله</string>
     <string name="relay_move_channel_description">می\u200Cتوانید این صفحه را ترک کنید. کپی ادامه پیدا می\u200Cکند.</string>
     <string name="relay_move_notification_copying">در حال کپی به %1$s</string>

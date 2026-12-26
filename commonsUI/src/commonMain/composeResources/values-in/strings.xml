@@ -118,7 +118,6 @@
     <string name="clink_offer_label">Penawaran CLINK (noffer)</string>
     <string name="clink_budget_set">Anggaran</string>
     <string name="clink_budget_title">Anggaran pengeluaran</string>
-    <string name="clink_budget_amount_sats">Jumlah (sats)</string>
     <string name="clink_budget_request">Permintaan</string>
     <string name="clink_budget_approved">Anggaran disetujui</string>
     <string name="clink_debit_pay_only">Hanya bayar</string>
@@ -172,19 +171,14 @@
     <string name="channel_name">Nama kanal</string>
     <string name="my_awesome_group">Groupku Luar Biasa</string>
     <string name="picture_url">Url gambar</string>
-    <string name="optional_picture_url">URL Gambar (Opsional)</string>
     <string name="about_us">Tentang kami…</string>
     <string name="search_and_add_a_user">Cari dan tambahkan pengguna</string>
     <string name="add_a_relay">Tambah Relay</string>
-    <string name="my_name">Nama @tag saya</string>
     <string name="display_name">Nama Tampilan</string>
-    <string name="my_display_name">Nama tampilan saya</string>
     <string name="welcome">Selamat datang, Ostrich!</string>
     <string name="username">Nama pengguna</string>
     <string name="about_me">Tentang saya</string>
     <string name="avatar_url">URL avatar</string>
-    <string name="banner_url">URL banner</string>
-    <string name="website_url">URL situs web</string>
     <string name="pronouns">Kata ganti</string>
     <string name="stale_relay_hint_label">relay sumber mungkin sudah usang</string>
     <string name="stale_relay_hint_icon_description">Peringatan relay usang</string>
@@ -341,7 +335,6 @@
     <string name="new_community_relay_marker_requests">Permintaan</string>
     <string name="new_community_relay_marker_approvals">Persetujuan</string>
     <string name="new_community_rules_hint">Menerbitkan dokumen aturan yang dapat dibaca mesin (NIP-9B) bersama komunitas. Klien yang mendukungnya memblokir postingan yang tidak sesuai sebelum dikirim.</string>
-    <string name="new_community_rules_kinds_hint">Ketuk untuk mengizinkan jenis. Tekan lama suatu jenis untuk mengatur batas ukuran per acara atau batas postingan harian.</string>
     <string name="new_community_rules_kind_custom_label">Jenis kustom</string>
     <string name="new_community_rules_kind_add">Tambahkan jenis</string>
     <string name="new_community_rules_limits_title">Batas untuk jenis %1$d</string>
@@ -361,13 +354,11 @@
     <string name="reject_badge">Tolak</string>
     <string name="unaccept_badge">Hapus dari profil</string>
     <string name="badge_name_label">Nama</string>
-    <string name="badge_name_placeholder">Nama lencana yang mudah dibaca</string>
     <string name="badge_description_label">Deskripsi</string>
     <string name="badge_description_placeholder">Mengapa lencana ini diberikan?</string>
     <string name="badge_upload_image_cta">Unggah gambar</string>
     <string name="badge_upload_image_hint">Pilih gambar persegi sebagai tampilan lencana Anda.</string>
     <string name="award_badge_loading">Memuat lencana…</string>
-    <string name="award_badge_search_label">Cari pengguna</string>
     <string name="award_badge_search_placeholder">Nama, npub, atau NIP-05</string>
     <string name="award_badge_remove_recipient">Hapus</string>
     <string name="badge_untitled">Lencana tanpa judul</string>
@@ -379,7 +370,6 @@
     <string name="profile_apps_header_empty">Aplikasi</string>
     <string name="profile_apps_empty_hint">Rekomendasikan aplikasi Nostr yang Anda gunakan agar orang lain dapat menemukannya.</string>
     <string name="profile_app_recommendations_title">Aplikasi yang direkomendasikan</string>
-    <string name="profile_app_recommendations_description">Pilih aplikasi Nostr yang Anda rekomendasikan secara publik. Rekomendasi muncul di profil Anda dan membantu orang lain menemukan aplikasi untuk konten yang tidak dapat dibuka oleh klien ini.</string>
     <string name="profile_app_recommendations_empty">Belum ada aplikasi ditemukan. Aplikasi akan muncul di sini saat ditemukan di relay Anda.</string>
     <string name="profile_app_recommendations_search">Cari aplikasi berdasarkan nama</string>
     <string name="profile_app_recommendations_search_empty">Tidak ada aplikasi yang cocok dengan pencarian Anda.</string>
@@ -528,7 +518,6 @@
     <string name="nest_create_field_service_hint">Auth sidecar — default ke nostrnests.com</string>
     <string name="nest_create_field_endpoint">Endpoint relay MoQ</string>
     <string name="nest_create_field_endpoint_hint">URL WebTransport — biasanya host yang sama</string>
-    <string name="nest_create_field_image">URL gambar sampul (opsional)</string>
     <string name="nest_create_cancel">Batal</string>
     <string name="nest_create_submit">Mulai ruang</string>
     <string name="nest_create_schedule_toggle">Jadwalkan untuk nanti</string>
@@ -548,7 +537,6 @@
     <string name="music_track_artist_label">Artis</string>
     <string name="music_track_artist_placeholder">Nama artis</string>
     <string name="music_track_album_label">Album (opsional)</string>
-    <string name="music_track_duration_label">Durasi dalam detik (opsional)</string>
     <string name="music_track_description_label">Lirik atau kredit (opsional)</string>
     <string name="music_track_delete">Hapus trek ini</string>
     <string name="music_track_delete_confirm">Publikasikan penghapusan NIP-09 untuk trek musik ini?</string>
@@ -615,7 +603,6 @@
     <string name="private_bookmark_add_action_label">Tambah sebagai bookmark pribadi</string>
     <string name="bookmark_remove_action_label">Hapus dari Daftar Bookmark</string>
     <string name="quick_zap_amounts">Jumlah Zap Cepat</string>
-    <string name="quick_zap_amounts_explainer">Ditampilkan saat menekan tombol zap. Setiap jumlah dapat dibayar melalui jalur apa pun yang didukung penerima — Lightning, Cashu, atau on-chain (on-chain hanya untuk jumlah besar). Ketuk jumlah untuk menghapusnya. Jika dikosongkan, dialog untuk memasukkan jumlah akan terbuka setiap kali.</string>
     <string name="send_onchain_instead">Kirim via on-chain</string>
     <string name="reload_mint_title">Isi ulang mint</string>
     <string name="reload_mint_topup_label">Jumlah isi ulang</string>
@@ -653,7 +640,6 @@
     <string name="ai_suggested_alt_text_hint">Disarankan AI, edit saya</string>
     <string name="ai_suggested_alt_text_dismiss">Abaikan saran AI</string>
     <string name="zap_type">Tipe Zap</string>
-    <string name="zap_type_explainer">Tipe Zap untuk semua opsi</string>
     <string name="zap_type_public">Publik</string>
     <string name="zap_type_public_explainer">Semua orang bisa melihat transaksi dan pesan</string>
     <string name="zap_type_private">Privat</string>
@@ -674,7 +660,6 @@
     <string name="delete_media_server">Hapus server media</string>
     <string name="payment_targets_explainer">Publikasikan alamat pembayaran Anda agar orang lain dapat mengirim dana langsung.</string>
     <string name="no_payment_targets_message">Belum ada target pembayaran. Tambahkan satu di bawah ↓</string>
-    <string name="payment_target_type">Jenis jaringan (mis. bitcoin)</string>
     <string name="payment_target_authority">Alamat</string>
     <string name="delete_payment_target">Hapus target pembayaran</string>
     <string name="uploading_state_ready">Belum Dimulai</string>
@@ -702,9 +687,6 @@
     <string name="follow_set_man_dialog_title2">Daftar Anda dan %1$s</string>
     <string name="follow_set_copy_dialog_title">Salin/Klon Daftar Ikut</string>
     <string name="follow_set_desc_modify_label">Ubah deskripsi</string>
-    <string name="follow_set_empty_desc_label">Daftar ini tidak memiliki deskripsi</string>
-    <string name="follow_set_current_desc_label">Deskripsi saat ini:</string>
-    <string name="follow_set_copy_indicator_description">Atur nama/deskripsi baru untuk daftar yang dikloning di bawah.</string>
     <string name="follow_set_creation_name_label">Nama daftar</string>
     <string name="follow_set_copy_name_label">Nama daftar baru</string>
     <string name="follow_set_creation_desc_label">Deskripsi daftar (opsional)</string>
@@ -712,9 +694,6 @@
     <string name="follow_set_creation_action_btn_label">Buat daftar</string>
     <string name="follow_set_copy_action_btn_label">Salin/Kloning daftar</string>
     <string name="follow_set_rename_btn_label">Ganti nama daftar</string>
-    <string name="follow_set_desc_modify_btn_label">Ubah</string>
-    <string name="follow_set_rename_dialog_indicator_first_part">Anda mengganti nama dari </string>
-    <string name="follow_set_rename_dialog_indicator_second_part"> menjadi..</string>
     <string name="invalid_port_number">Nomor port tidak valid</string>
     <string name="call_calling">Memanggil…</string>
     <string name="call_connecting">Menghubungkan…</string>
@@ -881,7 +860,6 @@
     <string name="music_playlist_remove_track">Hapus lagu dari playlist</string>
     <string name="loading_location">Memuat lokasi</string>
     <string name="lack_location_permissions">Tidak Ada Izin Lokasi</string>
-    <string name="add_sensitive_content_explainer">Menambahkan peringatan konten sensitif sebelum menampilkan konten Anda. Ini berguna untuk konten NSFW apa pun atau konten yang mungkin dianggap menyinggung atau mengganggu oleh sebagian orang</string>
     <string name="add_sensitive_content_description_placeholder">Alasan (opsional)</string>
     <string name="messages_create_public_private_chat_description">Grup Publik atau Privat Baru</string>
     <string name="messages_new_message_to">Ke</string>
@@ -967,7 +945,6 @@
     <string name="wallet_pay">Bayar</string>
     <string name="wallet_payment_success">Pembayaran berhasil</string>
     <string name="wallet_payment_sending">Mengirim pembayaran…</string>
-    <string name="wallet_amount_sats">Jumlah (sats)</string>
     <string name="wallet_description">Deskripsi (opsional)</string>
     <string name="wallet_create_invoice">Buat Invoice</string>
     <string name="wallet_creating_invoice">Membuat invoice…</string>
@@ -1008,7 +985,6 @@
     <string name="cashu_action_send_ln">Kirim LN</string>
     <string name="cashu_action_send_token">Kirim Token</string>
     <string name="cashu_action_redeem">Tukarkan</string>
-    <string name="cashu_amount_sats">Jumlah (sats)</string>
     <string name="cashu_pick_mint">Pilih mint</string>
     <string name="cashu_memo_optional">Memo (opsional)</string>
     <string name="cashu_invoice_bolt11">Invoice Lightning (bolt11)</string>
@@ -1050,23 +1026,19 @@
     <string name="cashu_settings_delete_confirm_title">Tarik rekomendasi?</string>
     <string name="cashu_settings_add_recommendation">Rekomendasikan mint</string>
     <string name="cashu_settings_restore_title">Pulihkan dari seed</string>
-    <string name="cashu_settings_restore_subtitle">Turunkan ulang setiap rahasia masa lalu dan tanyakan kepada setiap mint untuk mengembalikan tanda tangan buta yang masih tersimpan. Berguna setelah kehilangan perangkat atau penghapusan token oleh relay yang tidak bertanggung jawab.</string>
     <string name="cashu_settings_restore_running">Memindai mints…</string>
     <string name="cashu_settings_restore_nothing_found">Tidak ada bukti yang dapat dipulihkan.</string>
     <string name="cashu_settings_restore_failed">Tidak dapat memeriksa %1$s: %2$s</string>
     <string name="cashu_settings_restore_unreachable">mint tidak dapat dijangkau. Periksa koneksi dan coba lagi.</string>
     <string name="cashu_settings_restore_no_seed">cadangan dompet masih dimuat, jadi tidak ada seed untuk dipindai. Coba lagi sebentar lagi.</string>
     <string name="cashu_settings_stop_nutzaps">Berhenti menerima nutzap</string>
-    <string name="cashu_settings_stop_nutzaps_subtitle">Tarik kind:10019 Anda agar orang lain tidak lagi dapat mengirim nutzap kepada Anda. Dompet dan saldo Anda tetap tidak berubah.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">Berhenti menerima nutzap?</string>
     <string name="cashu_settings_stop_nutzaps_confirm_body">Kami akan mengganti event info nutzap Anda dengan yang kosong dan meminta penghapusannya. Orang tidak akan lagi dapat mengirim nutzap kepada Anda. Anda dapat mengaktifkannya kembali dengan mengedit dompet Anda. Saldo Anda tidak terpengaruh.</string>
     <string name="cashu_settings_recreate_key">Buat ulang kunci nutzap</string>
-    <string name="cashu_settings_recreate_key_subtitle">Buat kunci baru untuk menerima nutzap. Jarang diperlukan — biasanya hanya jika kunci Anda saat ini telah terekspos. Nutzap yang sudah dikirim ke kunci lama Anda tetapi belum ditukarkan akan hilang.</string>
     <string name="cashu_settings_recreate_key_confirm_title">Buat ulang kunci nutzap?</string>
     <string name="cashu_settings_recreate_key_confirm_body">Kunci P2PK baru akan dibuat dan dipublikasikan di kind:10019 dan kind:17375 Anda, dengan tetap menjaga mint Anda saat ini. Pengirim akan mulai mengunci nutzap ke kunci baru. Nutzap yang sudah dikirim ke kunci lama Anda yang belum ditukarkan akan menjadi tidak dapat dipulihkan. Ini jarang diperlukan.</string>
     <string name="cashu_settings_recreate_key_action">Buat ulang kunci</string>
     <string name="cashu_settings_import_key">Impor kunci nutzap</string>
-    <string name="cashu_settings_import_key_subtitle">Ganti kunci nutzap Anda dengan kunci yang Anda tempelkan — misalnya untuk memulihkan dompet dari cadangan. Jarang diperlukan. Nutzap yang dikunci ke kunci lama Anda tidak akan dapat ditukarkan lagi.</string>
     <string name="cashu_settings_import_key_confirm_title">Impor kunci nutzap?</string>
     <string name="cashu_settings_import_key_confirm_body">Tempel kunci privat P2PK (hex) untuk digunakan dalam menerima nutzap. kind:10019 dan kind:17375 Anda akan dipublikasikan ulang dengannya, dengan tetap menjaga mint Anda saat ini. Nutzap yang dikunci ke kunci Anda saat ini tidak akan dapat ditukarkan kecuali kunci tersebut cocok. Ini jarang diperlukan.</string>
     <string name="cashu_settings_import_key_field">Kunci privat P2PK (hex)</string>
@@ -1109,7 +1081,6 @@
     <string name="onchain_send_close">Tutup</string>
     <string name="onchain_send_to">Ke</string>
     <string name="onchain_send_post_author">Penulis postingan</string>
-    <string name="onchain_send_recipient">Penerima</string>
     <string name="onchain_send_recipient_placeholder">nama, NIP-05, npub, atau alamat Bitcoin</string>
     <string name="onchain_send_change_recipient">Ganti penerima</string>
     <string name="onchain_send_amount">Jumlah</string>
@@ -1151,7 +1122,6 @@
     <string name="calendar_event_all_day">Acara sepanjang hari</string>
     <string name="calendar_event_start">Mulai</string>
     <string name="calendar_event_end">Selesai</string>
-    <string name="calendar_event_hashtags">Tagar (dipisahkan koma)</string>
     <string name="calendar_event_pick_date">Pilih tanggal</string>
     <string name="calendar_event_pick_time">Pilih waktu</string>
     <string name="calendar_event_invalid">Judul dan waktu mulai diperlukan.</string>
@@ -1420,8 +1390,6 @@
     <string name="contact_list_screen_title">Daftar ikutan</string>
     <string name="contact_list_screen_title_with_count">Daftar ikutan (%1$d)</string>
     <string name="follow_pack_creation_name_label">Nama pack</string>
-    <string name="follow_pack_copy_name_label">Nama Pack baru</string>
-    <string name="follow_pack_creation_desc_label">Deskripsi pack</string>
     <string name="follow_set_broadcast">Siarkan Daftar</string>
     <string name="follow_pack_broadcast">Siarkan Pack</string>
     <string name="follow_set_delete">Hapus Daftar</string>
@@ -1466,7 +1434,6 @@
     <string name="start_with_a_great_feed_by_following_the_same_people_as_someone_you_trust">Mulai dengan feed yang bagus dengan mengikuti orang-orang yang sama seperti seseorang yang Anda percaya.</string>
     <string name="import_follow_list">Impor Daftar Ikut</string>
     <string name="select_users_to_follow">Pilih Pengguna untuk Diikuti</string>
-    <string name="profile_to_import_from">Profil untuk diimpor</string>
     <string name="name_search_npub1_alice_example_com">cari, npub1…, alice@example.com</string>
     <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">Mendukung npub, nprofile, NIP-05, hex, dan Namecoin (.bit)</string>
     <plurals name="accounts_found">
@@ -1508,11 +1475,8 @@
     <string name="event_sync_cancel">Batal</string>
     <string name="event_sync_relays_progress">Relay: %1$d / %2$d</string>
     <string name="event_sync_done_title">Sinkronisasi selesai</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="other">Diteruskan %1$d acara ke relay tujuan dari %2$d yang diterima.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="other">%1$d acara diterima sebagai baru oleh relay tujuan.</item>
+        <item quantity="other">%1$s acara diterima sebagai baru oleh relay tujuan.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="other">Selesai dalam %1$d detik.</item>
@@ -1599,10 +1563,11 @@
     <string name="event_sync_date_filter_until">Hingga</string>
     <string name="event_sync_date_filter_now">Sekarang</string>
     <string name="event_sync_date_filter_all_time">Sepanjang waktu</string>
+    <string name="event_sync_date_filter_30_days">30 hari terakhir</string>
+    <string name="event_sync_date_filter_12_months">12 bulan terakhir</string>
+    <string name="event_sync_date_filter_custom">Kustom</string>
     <string name="web_bookmark_title_label">Judul</string>
-    <string name="web_bookmark_title_placeholder">Judul bookmark</string>
     <string name="web_bookmark_description_label">Deskripsi</string>
-    <string name="web_bookmark_description_placeholder">Deskripsi singkat</string>
     <string name="web_bookmark_tags_label">Tag (dipisahkan koma)</string>
     <string name="web_bookmark_save">Simpan</string>
     <string name="web_bookmark_delete">Hapus</string>
@@ -1611,13 +1576,10 @@
     <string name="goal_closed">Tujuan ini telah ditutup</string>
     <string name="fundraiser_ends">Berakhir %1$s</string>
     <string name="fundraiser_onchain_donation">Donasi on-chain</string>
-    <string name="goal_amount_label">Jumlah target (sats)</string>
     <string name="goal_description_label">Deskripsikan tujuan Anda</string>
     <string name="goal_description_placeholder">Apa yang Anda galang dananya?</string>
     <string name="goal_summary_label">Ringkasan singkat</string>
     <string name="goal_summary_placeholder">Deskripsi singkat yang ditampilkan dalam pratinjau</string>
-    <string name="goal_image_label">URL gambar (opsional)</string>
-    <string name="goal_website_label">URL situs web (opsional)</string>
     <string name="goal_set_deadline">Tetapkan tenggat waktu</string>
     <string name="request_to_vanish_description">Minta relay untuk menghapus secara permanen semua data Anda hingga tanggal yang dipilih. Tindakan ini didasarkan pada NIP-62 dan mengikat secara hukum di beberapa yurisdiksi.</string>
     <string name="vanish_target_relay">Target Relay</string>
@@ -1715,12 +1677,10 @@
     <string name="emoji_pack_management_title">Tambah ke Daftar Emoji</string>
     <string name="add_to_emoji_list">Tambah ke daftar emoji saya</string>
     <string name="remove_from_emoji_list">Hapus dari daftar emoji saya</string>
-    <string name="emoji_shortcode_label">Kode singkat (contoh: :smile:)</string>
     <string name="emoji_shortcode_invalid">Hanya huruf, angka, tanda hubung, dan garis bawah</string>
     <string name="emoji_url_label">URL gambar</string>
     <string name="emoji_pack_address_label">Alamat paket (opsional)</string>
     <string name="emoji_pack_name_label">Nama paket</string>
-    <string name="emoji_pack_description_label">Deskripsi (opsional)</string>
     <string name="emoji_pack_image_label">URL gambar sampul (opsional)</string>
     <string name="emoji_pack_upload_image_cta">Unggah gambar sampul</string>
     <string name="emoji_pack_upload_image_hint">Pilih gambar persegi untuk mewakili paket emoji ini.</string>
@@ -1761,8 +1721,6 @@
     <string name="marmot_no_invitations_desc">Ketika seseorang menambahkan Anda ke grup, ini akan muncul di sini hingga Anda membalasnya.</string>
     <string name="marmot_no_messages_yet">Belum ada pesan</string>
     <string name="marmot_group_name">Nama grup</string>
-    <string name="marmot_group_name_placeholder">Masukkan nama grup</string>
-    <string name="marmot_group_description_placeholder">Masukkan deskripsi grup (opsional)</string>
     <string name="marmot_edit_info_footer">Perubahan akan dikonfirmasi ke grup melalui MLS dan disebarkan ke semua anggota.</string>
     <!-- Marmot kind:1210 group system rows. Rendered as centered captions in the
          conversation, from the row's structured fields. %1$s is the member who
@@ -1778,7 +1736,6 @@
     <string name="marmot_leave_group_confirm">Apakah Anda yakin ingin keluar dari "%1$s"? Anda tidak akan lagi menerima pesan dari grup ini.</string>
     <string name="marmot_keypackage_required">Mereka harus telah menerbitkan KeyPackage (kind:30443) untuk dapat ditambahkan.</string>
     <string name="marmot_add_to_group">Tambahkan ke grup</string>
-    <string name="marmot_add_member">Tambahkan anggota</string>
     <string name="marmot_add_member_action">Tambahkan Anggota</string>
     <string name="marmot_add_member_placeholder">Nama, npub, atau NIP-05</string>
     <string name="marmot_member_suffix_you"> (Anda)</string>
@@ -1876,7 +1833,6 @@
     <string name="blocked_section_explainer">Amethyst tidak akan pernah terhubung ke relay ini</string>
     <string name="blocked_users">Pengguna yang diblokir</string>
     <string name="bookmark_list_creation_screen_title">Daftar Bookmark Baru</string>
-    <string name="bookmark_list_edit_sub_title">Metadata Daftar Bookmark</string>
     <string name="bookmark_list_explainer">Metadata daftar bookmark dapat dilihat oleh siapa saja di Nostr. Hanya anggota pribadi Anda yang dienkripsi.</string>
     <string name="bookmarks">Markah</string>
     <string name="boost">Sebarkan</string>
@@ -2143,7 +2099,6 @@
     <string name="follow_list_mute_list">Daftar Bisukan</string>
     <string name="follow_pack_creation_dialog_title">Pack Ikut Baru</string>
     <string name="follow_pack_explainer">Metadata follow pack dapat dilihat oleh siapa saja di Nostr dan sering diterbitkan di banyak situs web sebagai kit awal bagi pengguna baru.</string>
-    <string name="follow_pack_title">Metadata Follow Pack</string>
     <string name="follow_set_creation_dialog_title">Daftar Ikut Baru</string>
     <string name="follow_set_edit_list_metadata">Edit Daftar</string>
     <string name="gallery_style">Gaya Galeri Profil</string>
@@ -2458,7 +2413,6 @@
     <string name="nest_presence_raised_hand">mengangkat tangan</string>
     <string name="nest_presence_speaking">sedang berbicara</string>
     <string name="nest_raise_hand">Angkat tangan</string>
-    <string name="nests_servers_my_explainer">Disimpan sebagai event yang dapat diganti kind-10112 agar klien lain dapat membaca preferensi Anda.</string>
     <string name="nests_servers_my_section">Server Anda</string>
     <string name="nests_servers_recommended_explainer">Saran bawaan yang dapat Anda tambahkan ke daftar dengan satu ketukan.</string>
     <string name="nests_servers_recommended_section">Server yang Direkomendasikan</string>
@@ -2568,7 +2522,6 @@
     <string name="payment_targets_section_explainer">Tambahkan alamat pembayaran untuk jaringan berbeda (mis. bitcoin, lightning, ethereum).</string>
     <string name="pdf_saved_to_the_gallery">PDF disimpan ke Unduhan/Amethyst</string>
     <string name="people_list_explainer">Metadata daftar ikutan dapat dilihat oleh siapa saja di Nostr. Hanya anggota privat Anda yang dienkripsi.</string>
-    <string name="people_list_title">Metadata Daftar Ikutan</string>
     <string name="pictures">Gambar</string>
     <string name="pin_conversation">Sematkan ke atas</string>
     <string name="pin_to_profile">Sematkan ke Profil</string>
@@ -2616,7 +2569,6 @@
     <string name="public_chat_explainer">Obrolan publik terlihat oleh semua orang di Nostr dan siapa pun dapat berpartisipasi. Sangat cocok untuk komunitas terbuka seputar topik tertentu. Moderasi dapat dilakukan dengan menghapus postingan di relay-nya</string>
     <string name="public_chat_relays_explainer">Masukkan antara 1–3 relay yang menjadi host grup ini. Klien Nostr menggunakan pengaturan ini untuk mengetahui tempat mengunduh dan mengirim pesan Anda.</string>
     <string name="public_chat_relays_title">relay</string>
-    <string name="public_chat_title">Metadata Obrolan Publik</string>
     <string name="public_chats">Obrolan Publik</string>
     <string name="public_home_section">Relay Outbox/Beranda Publik</string>
     <string name="public_home_section_explainer">Jenis relay ini menyimpan semua konten Anda. Amethyst akan mengirim postingan Anda ke sini dan orang lain akan menggunakan relay ini untuk menemukan konten Anda. Masukkan 1–3 relay. Bisa berupa relay pribadi, relay berbayar, atau relay publik.</string>
@@ -2640,7 +2592,6 @@
     <string name="record_a_message_description">Tekan dan tahan untuk merekam pesan</string>
     <string name="relay_chat">Obrolan relay</string>
     <string name="relay_chat_explainer">Obrolan relay adalah grup obrolan yang dikendalikan oleh relay induknya. Obrolan ini terlihat oleh semua orang di Nostr dan siapa pun dapat berpartisipasi. Sangat cocok untuk komunitas terbuka seputar topik tertentu. Beberapa grup ini bersifat sementara sehingga pesan obrolan akan menghilang seiring waktu</string>
-    <string name="relay_chat_title">Obrolan relay</string>
     <string name="relay_management_tab_events">Acara</string>
     <string name="relay_management_tab_ips">IP</string>
     <string name="relay_management_tab_kinds">Kind</string>
@@ -2931,7 +2882,6 @@
     <string name="event_sync_outbox_relays">Outbox</string>
     <string name="event_sync_inbox_relays">Inbox</string>
     <string name="event_sync_dm_relays">DMs</string>
-    <string name="event_sync_less_than_until">&lt;%1$s</string>
     <string name="hls_codec_label">Codec</string>
     <string name="hls_codec_h264">H.264</string>
     <string name="attestation_valid">Valid</string>
@@ -3008,7 +2958,7 @@
     <string name="zap_description">Zap</string>
     <string name="browser_address_hint">Cari atau masukkan alamat</string>
     <string name="napplet_untitled">nApplet Tanpa Judul</string>
-    <string name="event_sync_events_sent">Acara didistribusikan ulang · Baru: %1$d · Dikirim: %2$d · Diterima: %3$d</string>
+    <string name="event_sync_events_sent">Acara didistribusikan ulang · Baru: %1$s · Dikirim: %2$s · Diterima: %3$s</string>
     <string name="nest_mute">Bisukan</string>
     <string name="nest_unmute">Aktifkan suara</string>
     <string name="assistant_card_blossom_delete">Hapus file %1$s dari %2$s.</string>
@@ -4278,4 +4228,71 @@
     <string name="relay_settings_connected_explainer">Selain daftar Anda sendiri, aplikasi terhubung ke relay tempat orang yang Anda ikuti memposting.</string>
     <string name="relay_settings_board_relay">Relay</string>
     <string name="relay_settings_board_hint">Klik sel untuk memberi relay tugas atau mencabutnya. Sel bergaris tepi adalah default aplikasi.</string>
+    <string name="event_sync_incomplete_title">Sinkronisasi belum lengkap</string>
+    <string name="event_sync_stopped_title">Sinkronisasi berhenti</string>
+    <string name="event_sync_missed_relay">%1$s berhenti merespons dan masih kekurangan acara.</string>
+    <string name="event_sync_resume_body">Lanjutkan untuk meneruskan dari titik terakhir.</string>
+    <string name="event_sync_start_over">Mulai ulang</string>
+    <string name="event_sync_catching_up">Kembali ke relay yang tertinggal</string>
+    <string name="event_sync_destination_later">Sisanya nanti</string>
+    <string name="event_sync_destination_missed">Tidak merespons</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="other">%1$d relay berhenti mengirim sebelum selesai.</item>
+    </plurals>
+    <string name="assistant_card_sync_between">Hanya acara dari %1$s sampai %2$s</string>
+    <string name="assistant_card_sync_replaces">Ini menggantikan sinkronisasi yang belum selesai, yang setelahnya tidak dapat dilanjutkan</string>
+    <string name="assistant_card_sync_resume">Lanjutkan sinkronisasi yang terputus dari titik terakhirnya</string>
+    <string name="assistant_card_sync_since">Hanya acara sejak %1$s</string>
+    <string name="assistant_card_sync_stop">Hentikan sinkronisasi yang sedang berjalan. Anda dapat melanjutkannya nanti.</string>
+    <string name="assistant_card_sync_until">Hanya acara sampai %1$s</string>
+    <string name="event_sync_relay_said">Relay mengatakan: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="other">Hanya acara %1$d hari terakhir</item>
+    </plurals>
+    <string name="form_more_info">Info selengkapnya</string>
+    <string name="form_show_secret">Tampilkan</string>
+    <string name="form_hide_secret">Sembunyikan</string>
+    <string name="new_user_metadata_section_links">Tautan</string>
+    <string name="new_user_metadata_section_payments">Pembayaran</string>
+    <string name="payment_target_network">Jaringan</string>
+    <string name="cashu_settings_restore_subtitle_short">Minta mint Anda mengembalikan ecash yang masih mereka simpan untuk seed Anda, mis. setelah kehilangan perangkat.</string>
+    <string name="cashu_settings_stop_nutzaps_subtitle_short">Orang lain tidak bisa lagi mengirimi Anda nutzap. Saldo Anda tetap ada.</string>
+    <string name="cashu_settings_recreate_key_subtitle_short">Jarang diperlukan. Nutzap yang belum ditukarkan dan dikirim ke kunci lama akan hilang.</string>
+    <string name="cashu_settings_import_key_subtitle_short">Gunakan kunci dari cadangan. Nutzap yang terkunci ke kunci lama tidak bisa ditukarkan lagi.</string>
+    <string name="zap_amounts_subtitle">Ditampilkan saat Anda mengetuk zap. Biarkan kosong untuk mengetik jumlah setiap kali.</string>
+    <string name="zap_payto_subtitle">Membuka aplikasi seperti Venmo atau Monero. Tidak ada yang dipublikasikan ke relai.</string>
+    <string name="zapraiser_target">Target</string>
+    <string name="zapraiser_helper">Aplikasi yang mendukung menampilkan bilah kemajuan menuju target.</string>
+    <string name="add_sensitive_content_helper">Pembaca melihat peringatan terlebih dahulu. Untuk konten NSFW atau yang mengganggu.</string>
+    <string name="form_optional">Opsional</string>
+    <string name="emoji_shortcode">Kode pendek</string>
+    <string name="new_community_rules_kinds_edit_hint">Pilih jenis yang diizinkan. Ketuk pensil pada jenis yang dipilih untuk mengatur batas ukuran atau postingan harian.</string>
+    <string name="podcast_section_about">Tentang</string>
+    <string name="podcast_section_links">Tautan</string>
+    <string name="podcast_show_type_episodic_hint">Episode terbaru lebih dulu</string>
+    <string name="podcast_show_type_serial_hint">Diputar berurutan, dari yang terlama</string>
+    <string name="media_duration_label">Durasi</string>
+    <string name="media_seconds_suffix">dtk</string>
+    <string name="drss_show_field_tags_short">Tag</string>
+    <string name="drss_show_comma_helper">Pisahkan dengan koma</string>
+    <string name="drss_show_field_retention_short">Simpan episode selama</string>
+    <string name="nest_create_field_cover">Gambar sampul</string>
+    <string name="nest_create_section_server">Server</string>
+    <string name="buzz_attest_issue_title">Terbitkan atestasi</string>
+    <string name="buzz_attest_agent_placeholder">Nama, npub atau hex</string>
+    <string name="buzz_attest_conditions_title">Syarat</string>
+    <string name="buzz_attest_conditions_subtitle">Opsional. Biarkan kosong untuk atestasi tanpa batasan.</string>
+    <string name="ots_settings_badge_auto">OTOMATIS</string>
+    <string name="ots_settings_badge_auto_tor">OTOMATIS (TOR)</string>
+    <string name="ots_settings_url_invalid">Harus diawali dengan http:// atau https://</string>
+    <string name="ots_settings_default_explorer_info">Secara default, mempool.space digunakan saat Tor aktif, dan blockstream.info jika tidak.</string>
+    <string name="profile_app_recommendations_hint">Aplikasi yang Anda aktifkan ditampilkan secara publik di profil Anda.</string>
+    <string name="new_tor_circuits">Sirkuit Tor baru</string>
+    <string name="new_tor_circuits_explainer">Kirim koneksi baru melalui sirkuit baru.</string>
+    <string name="new_tor_circuits_success">Koneksi baru kini menggunakan sirkuit baru.</string>
+    <string name="new_tor_circuits_bypassed">Tor dilewati untuk sesi ini.</string>
+    <string name="new_tor_circuits_not_ready">Tor masih terhubung. Coba lagi sebentar lagi.</string>
+    <string name="new_tor_circuits_cooldown">Coba lagi dalam beberapa detik.</string>
+    <string name="new_tor_circuits_failed">Tidak dapat memperoleh sirkuit baru.</string>
+    <string name="hide_sensitive_content">Sembunyikan</string>
 </resources>

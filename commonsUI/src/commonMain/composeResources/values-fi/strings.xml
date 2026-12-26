@@ -121,7 +121,6 @@
     <string name="clink_offer_amount_range">Sallittu alue: %1$s–%2$s sats</string>
     <string name="clink_budget_set">Budjetti</string>
     <string name="clink_budget_title">Käyttöbudjetti</string>
-    <string name="clink_budget_amount_sats">Summa (sats)</string>
     <string name="clink_budget_request">Pyyntö</string>
     <string name="clink_budget_approved">Budjetti hyväksytty</string>
     <string name="clink_debit_pay_only">Vain maksu</string>
@@ -173,19 +172,14 @@
     <string name="channel_name">Kanavan nimi</string>
     <string name="my_awesome_group">Oma upea ryhmäni</string>
     <string name="picture_url">Kuvan URL</string>
-    <string name="optional_picture_url">Kuvan URL (valinnainen)</string>
     <string name="about_us">Tietoa meistä…</string>
     <string name="search_and_add_a_user">Etsi ja lisää käyttäjä</string>
     <string name="add_a_relay">Lisää rele</string>
-    <string name="my_name">@-tunnukseni</string>
     <string name="display_name">Näyttönimi</string>
-    <string name="my_display_name">Oma näyttönimeni</string>
     <string name="welcome">Tervetuloa, Ostrich!</string>
     <string name="username">Käyttäjänimi</string>
     <string name="about_me">Tietoja minusta</string>
     <string name="avatar_url">Avatarin URL</string>
-    <string name="banner_url">Bannerin URL</string>
-    <string name="website_url">Verkkosivuston URL</string>
     <string name="pronouns">Pronominit</string>
     <string name="stale_relay_hint_label">Lähderelay-palvelimet saattavat olla vanhentuneita</string>
     <string name="stale_relay_hint_icon_description">Vanhentunut relay-varoitus</string>
@@ -343,7 +337,6 @@
     <string name="new_community_relay_marker_requests">Pyynnöt</string>
     <string name="new_community_relay_marker_approvals">Hyväksynnät</string>
     <string name="new_community_rules_hint">Julkaisee koneluettavan sääntöasiakirjan (NIP-9B) yhteisön yhteydessä. Sitä tukevat asiakasohjelmat estävät julkaisut, jotka eivät vastaa sääntöjä, ennen lähettämistä.</string>
-    <string name="new_community_rules_kinds_hint">Napauta salliaksesi tyypin. Paina pitkään tyyppiä asettaaksesi tapahtumakohtaiset koko- tai päivittäiset julkaisurajoitukset.</string>
     <string name="new_community_rules_kind_custom_label">Mukautettu tyyppi</string>
     <string name="new_community_rules_kind_add">Lisää tyyppi</string>
     <string name="new_community_rules_limits_title">Rajoitukset tyypille %1$d</string>
@@ -363,13 +356,11 @@
     <string name="reject_badge">Hylkää</string>
     <string name="unaccept_badge">Poista profiilista</string>
     <string name="badge_name_label">Nimi</string>
-    <string name="badge_name_placeholder">Ihmisluettava merkin nimi</string>
     <string name="badge_description_label">Kuvaus</string>
     <string name="badge_description_placeholder">Miksi tämä merkki myönnetään?</string>
     <string name="badge_upload_image_cta">Lataa kuva</string>
     <string name="badge_upload_image_hint">Valitse neliönmuotoinen kuva merkkisi kuvakkeeksi.</string>
     <string name="award_badge_loading">Ladataan merkkiä…</string>
-    <string name="award_badge_search_label">Hae käyttäjiä</string>
     <string name="award_badge_search_placeholder">Nimi, npub tai NIP-05</string>
     <string name="award_badge_remove_recipient">Poista</string>
     <string name="badge_untitled">Nimetön merkki</string>
@@ -381,7 +372,6 @@
     <string name="profile_apps_header_empty">Sovellukset</string>
     <string name="profile_apps_empty_hint">Suosittele käyttämiäsi Nostr-sovelluksia, jotta muut voivat löytää ne.</string>
     <string name="profile_app_recommendations_title">Suositellut sovellukset</string>
-    <string name="profile_app_recommendations_description">Valitse, mitä Nostr-sovelluksia suosittelet julkisesti. Suositukset näkyvät profiilissasi ja auttavat muita löytämään sovelluksia sisällölle, jota tämä asiakasohjelma ei pysty avaamaan.</string>
     <string name="profile_app_recommendations_empty">Sovelluksia ei löydy vielä. Sovellukset ilmestyvät tähän, kun ne löydetään relayistasi.</string>
     <string name="profile_app_recommendations_search">Hae sovelluksia nimellä</string>
     <string name="profile_app_recommendations_search_empty">Hakuasi vastaavia sovelluksia ei löydy.</string>
@@ -535,7 +525,6 @@
     <string name="nest_create_field_service_hint">Auth-sivuvaunu — oletuksena nostrnests.com</string>
     <string name="nest_create_field_endpoint">MoQ relay -päätepiste</string>
     <string name="nest_create_field_endpoint_hint">WebTransport-URL — yleensä sama isäntä</string>
-    <string name="nest_create_field_image">Kansikuvan URL (valinnainen)</string>
     <string name="nest_create_cancel">Peruuta</string>
     <string name="nest_create_submit">Aloita tila</string>
     <string name="nest_create_schedule_toggle">Ajasta myöhemmäksi</string>
@@ -553,7 +542,6 @@
     <string name="music_track_artist_label">Artisti</string>
     <string name="music_track_artist_placeholder">Artistin nimi</string>
     <string name="music_track_album_label">Albumi (valinnainen)</string>
-    <string name="music_track_duration_label">Kesto sekunteina (valinnainen)</string>
     <string name="music_track_description_label">Sanoitukset tai tekijätiedot (valinnainen)</string>
     <string name="music_track_delete">Poista tämä kappale</string>
     <string name="music_track_delete_confirm">Julkaistanko NIP-09-poisto tälle musiikkikappaleelle?</string>
@@ -622,7 +610,6 @@
     <string name="private_bookmark_add_action_label">Lisää yksityisenä kirjanmerkkinä</string>
     <string name="bookmark_remove_action_label">Poista kirjanmerkkilistalta</string>
     <string name="quick_zap_amounts">Pikasap-summat</string>
-    <string name="quick_zap_amounts_explainer">Näytetään kun painat zap-painiketta. Kunkin summan voi maksaa millä tahansa vastaanottajan tukemalla maksutavalla — Lightning, Cashu tai on-chain (on-chain vain suuremmille summille). Napauta summaa poistaaksesi sen. Jos jätät sen tyhjäksi, se avaa valintaikkunan summan syöttämiseksi joka kerta.</string>
     <string name="send_onchain_instead">Lähetä on-chain sen sijaan</string>
     <string name="reload_mint_title">Lataa mint</string>
     <string name="reload_mint_sats_amount">%1$s sat</string>
@@ -661,7 +648,6 @@
     <string name="ai_suggested_alt_text_hint">Tekoälyn ehdottama, muokkaa minua</string>
     <string name="ai_suggested_alt_text_dismiss">Hylkää tekoälyn ehdotus</string>
     <string name="zap_type">Zap-tyyppi</string>
-    <string name="zap_type_explainer">Zap-tyyppi kaikille vaihtoehdoille</string>
     <string name="zap_type_public">Julkinen</string>
     <string name="zap_type_public_explainer">Kaikki voivat nähdä tapahtuman ja viestin</string>
     <string name="zap_type_private">Yksityinen</string>
@@ -683,7 +669,6 @@
     <string name="delete_media_server">Poista mediapalvelin</string>
     <string name="payment_targets_explainer">Julkaise maksuosoitteesi, jotta muut voivat lähettää sinulle varoja suoraan.</string>
     <string name="no_payment_targets_message">Maksukohteet puuttuvat. Lisää yksi alla ↓</string>
-    <string name="payment_target_type">Verkkotyyppi (esim. bitcoin)</string>
     <string name="payment_target_authority">Osoite</string>
     <string name="delete_payment_target">Poista maksukohde</string>
     <string name="uploading_state_ready">Ei aloitettu</string>
@@ -712,9 +697,6 @@
     <string name="follow_set_man_dialog_title2">Listasi ja %1$s</string>
     <string name="follow_set_copy_dialog_title">Kopioi/kloonaa seurauslista</string>
     <string name="follow_set_desc_modify_label">Muokkaa kuvausta</string>
-    <string name="follow_set_empty_desc_label">Tällä listalla ei ole kuvausta</string>
-    <string name="follow_set_current_desc_label">Nykyinen kuvaus:</string>
-    <string name="follow_set_copy_indicator_description">Aseta alla olevalle kloonatulle listalle uusi nimi/kuvaus.</string>
     <string name="follow_set_creation_name_label">Listan nimi</string>
     <string name="follow_set_copy_name_label">Uuden listan nimi</string>
     <string name="follow_set_creation_desc_label">Listan kuvaus (valinnainen)</string>
@@ -722,9 +704,6 @@
     <string name="follow_set_creation_action_btn_label">Luo lista</string>
     <string name="follow_set_copy_action_btn_label">Kopioi/kloonaa lista</string>
     <string name="follow_set_rename_btn_label">Nimeä lista uudelleen</string>
-    <string name="follow_set_desc_modify_btn_label">Muokkaa</string>
-    <string name="follow_set_rename_dialog_indicator_first_part">Nimeät uudelleen: </string>
-    <string name="follow_set_rename_dialog_indicator_second_part"> muotoon..</string>
     <string name="invalid_port_number">Virheellinen porttinumero</string>
     <string name="call_calling">Soitetaan…</string>
     <string name="call_connecting">Yhdistetään…</string>
@@ -895,7 +874,6 @@
     <string name="music_playlist_remove_track">Poista kappale soittolistalta</string>
     <string name="loading_location">Ladataan sijaintia</string>
     <string name="lack_location_permissions">Ei sijaintioikeuksia</string>
-    <string name="add_sensitive_content_explainer">Lisää herkkä sisältö -varoitus ennen sisällön näyttämistä. Tämä on suositeltua kaikelle aikuissisällölle tai sisällölle, jota jotkut saattavat pitää loukkaavana tai häiritsevänä</string>
     <string name="add_sensitive_content_description_placeholder">Syy (valinnainen)</string>
     <string name="messages_create_public_private_chat_description">Uusi julkinen tai yksityinen ryhmä</string>
     <string name="messages_new_message_to">Vastaanottaja</string>
@@ -982,7 +960,6 @@
     <string name="wallet_pay">Maksa</string>
     <string name="wallet_payment_success">Maksu onnistui</string>
     <string name="wallet_payment_sending">Lähetetään maksua…</string>
-    <string name="wallet_amount_sats">Summa (sats)</string>
     <string name="wallet_description">Kuvaus (valinnainen)</string>
     <string name="wallet_create_invoice">Luo lasku</string>
     <string name="wallet_creating_invoice">Luodaan laskua…</string>
@@ -1025,7 +1002,6 @@
     <string name="cashu_action_send_ln">Lähetä LN</string>
     <string name="cashu_action_send_token">Lähetä token</string>
     <string name="cashu_action_redeem">Lunasta</string>
-    <string name="cashu_amount_sats">Määrä (sats)</string>
     <string name="cashu_pick_mint">Valitse mint</string>
     <string name="cashu_memo_optional">Muistiinpano (valinnainen)</string>
     <string name="cashu_invoice_bolt11">Lightning-lasku (bolt11)</string>
@@ -1070,23 +1046,19 @@
     <string name="cashu_settings_delete_confirm_title">Peruuta suositus?</string>
     <string name="cashu_settings_add_recommendation">Suosittele minttiä</string>
     <string name="cashu_settings_restore_title">Palauta siemenestä</string>
-    <string name="cashu_settings_restore_subtitle">Johda uudelleen kaikki aiemmat salaisuudet ja pyydä kutakin minttiä palauttamaan mahdolliset sokeat allekirjoitukset. Hyödyllinen laitteen katoamisen tai relayhyökkäyksen jälkeen.</string>
     <string name="cashu_settings_restore_running">Skannataan minttejä…</string>
     <string name="cashu_settings_restore_nothing_found">Palautettavia todisteita ei löydy.</string>
     <string name="cashu_settings_restore_failed">Minttiä %1$s ei voitu tarkistaa: %2$s</string>
     <string name="cashu_settings_restore_unreachable">minttiin ei saada yhteyttä. Tarkista yhteys ja yritä uudelleen.</string>
     <string name="cashu_settings_restore_no_seed">lompakon varmuuskopio latautuu yhä, joten skannattavaa siementä ei ole. Yritä hetken päästä uudelleen.</string>
     <string name="cashu_settings_stop_nutzaps">Lopeta nutzapien vastaanottaminen</string>
-    <string name="cashu_settings_stop_nutzaps_subtitle">Peruuta kind:10019-tapahtumasi, jotta muut eivät enää voi lähettää sinulle nutzapeja. Lompakkosi ja saldosi säilyvät.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">Lopeta nutzapien vastaanottaminen?</string>
     <string name="cashu_settings_stop_nutzaps_confirm_body">Korvaamme nutzap-tietotapahtumasi tyhjällä ja pyydämme sen poistamista. Ihmiset eivät enää voi nutzapata sinua. Voit ottaa sen uudelleen käyttöön muokkaamalla lompakkoasi. Saldoosi ei vaikuteta.</string>
     <string name="cashu_settings_recreate_key">Luo nutzap-avain uudelleen</string>
-    <string name="cashu_settings_recreate_key_subtitle">Luo uusi avain nutzapien vastaanottamiseen. Tarvitaan harvoin — yleensä vain jos nykyinen avaimesi on paljastunut. Vanhoihin avaimeen lähetetyt mutta lunastamatta jääneet nutzapit menetetään.</string>
     <string name="cashu_settings_recreate_key_confirm_title">Luodaanko nutzap-avain uudelleen?</string>
     <string name="cashu_settings_recreate_key_confirm_body">Uusi P2PK-avain luodaan ja julkaistaan kind:10019- ja kind:17375-tapahtumissasi pitäen nykyiset mintit. Lähettäjät alkavat lukita nutzapit uuteen avaimeen. Vanhoihin avaimeen jo lähetetyt lunastamatta jääneet nutzapit eivät ole enää palautettavissa. Tätä tarvitaan harvoin.</string>
     <string name="cashu_settings_recreate_key_action">Luo avain uudelleen</string>
     <string name="cashu_settings_import_key">Tuo nutzap-avain</string>
-    <string name="cashu_settings_import_key_subtitle">Korvaa nutzap-avaimesi liittämällä uusi — esim. lompakon palauttamiseksi varmuuskopiosta. Tarvitaan harvoin. Vanhoihin avaimeen lukitut nutzapit eivät enää ole lunastettavissa.</string>
     <string name="cashu_settings_import_key_confirm_title">Tuodaanko nutzap-avain?</string>
     <string name="cashu_settings_import_key_confirm_body">Liitä P2PK-yksityisavain (hex) käytettäväksi nutzapien vastaanottamiseen. Kind:10019- ja kind:17375-tapahtumasi julkaistaan uudelleen sillä pitäen nykyiset mintit. Nykyiseen avaimeen lukitut nutzapit eivät ole enää lunastettavissa, ellei avain täsmää. Tätä tarvitaan harvoin.</string>
     <string name="cashu_settings_import_key_field">P2PK-yksityisavain (hex)</string>
@@ -1129,7 +1101,6 @@
     <string name="onchain_send_close">Sulje</string>
     <string name="onchain_send_to">Vastaanottaja</string>
     <string name="onchain_send_post_author">Julkaisun tekijä</string>
-    <string name="onchain_send_recipient">Vastaanottaja</string>
     <string name="onchain_send_recipient_placeholder">nimi, NIP-05, npub tai bitcoin-osoite</string>
     <string name="onchain_send_change_recipient">Vaihda vastaanottaja</string>
     <string name="onchain_send_amount">Määrä</string>
@@ -1171,7 +1142,6 @@
     <string name="calendar_event_all_day">Koko päivän tapahtuma</string>
     <string name="calendar_event_start">Alkaa</string>
     <string name="calendar_event_end">Päättyy</string>
-    <string name="calendar_event_hashtags">Hashtagit (pilkulla erotettu)</string>
     <string name="calendar_event_pick_date">Valitse päivämäärä</string>
     <string name="calendar_event_pick_time">Valitse aika</string>
     <string name="calendar_event_invalid">Otsikko ja aloitusaika ovat pakollisia.</string>
@@ -1447,8 +1417,6 @@
     <string name="contact_list_screen_title">Seurauslista</string>
     <string name="contact_list_screen_title_with_count">Seurauslista (%1$d)</string>
     <string name="follow_pack_creation_name_label">Paketin nimi</string>
-    <string name="follow_pack_copy_name_label">Uuden paketin nimi</string>
-    <string name="follow_pack_creation_desc_label">Paketin kuvaus</string>
     <string name="follow_set_broadcast">Lähetä lista</string>
     <string name="follow_pack_broadcast">Lähetä paketti</string>
     <string name="follow_set_delete">Poista lista</string>
@@ -1496,7 +1464,6 @@
     <string name="start_with_a_great_feed_by_following_the_same_people_as_someone_you_trust">Aloita loistavalla syötteellä seuraamalla samoja ihmisiä kuin joku, johon luotat.</string>
     <string name="import_follow_list">Tuo seurantalista</string>
     <string name="select_users_to_follow">Valitse seurattavat käyttäjät</string>
-    <string name="profile_to_import_from">Profiili, josta tuodaan</string>
     <string name="name_search_npub1_alice_example_com">haku, npub1…, alice@example.com</string>
     <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">Tukee npub-, nprofile-, NIP-05-, hex- ja Namecoin (.bit) -muotoja</string>
     <string name="tip">Vinkki</string>
@@ -1542,13 +1509,9 @@
     <string name="event_sync_cancel">Peruuta</string>
     <string name="event_sync_relays_progress">Relayt: %1$d / %2$d</string>
     <string name="event_sync_done_title">Synkronointi valmis</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">Välitetty %1$d tapahtuma kohderelayhyn, %2$d vastaanotetusta.</item>
-        <item quantity="other">Välitetty %1$d tapahtumaa kohderelayhyn, %2$d vastaanotetusta.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">%1$d tapahtuma hyväksytty uutena kohderelayn toimesta.</item>
-        <item quantity="other">%1$d tapahtumaa hyväksytty uusina kohderelayn toimesta.</item>
+        <item quantity="one">%1$s tapahtuma hyväksytty uutena kohderelayn toimesta.</item>
+        <item quantity="other">%1$s tapahtumaa hyväksytty uusina kohderelayn toimesta.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">Valmistui %1$d sekunnissa.</item>
@@ -1640,10 +1603,11 @@
     <string name="event_sync_date_filter_until">Asti</string>
     <string name="event_sync_date_filter_now">Nyt</string>
     <string name="event_sync_date_filter_all_time">Kaikki aikavälit</string>
+    <string name="event_sync_date_filter_30_days">Viimeiset 30 päivää</string>
+    <string name="event_sync_date_filter_12_months">Viimeiset 12 kuukautta</string>
+    <string name="event_sync_date_filter_custom">Mukautettu</string>
     <string name="web_bookmark_title_label">Otsikko</string>
-    <string name="web_bookmark_title_placeholder">Kirjanmerkin otsikko</string>
     <string name="web_bookmark_description_label">Kuvaus</string>
-    <string name="web_bookmark_description_placeholder">Lyhyt kuvaus</string>
     <string name="web_bookmark_tags_label">Tunnisteet (pilkulla erotettu)</string>
     <string name="web_bookmark_save">Tallenna</string>
     <string name="web_bookmark_delete">Poista</string>
@@ -1652,13 +1616,10 @@
     <string name="goal_closed">Tämä tavoite on päättynyt</string>
     <string name="fundraiser_ends">Päättyy %1$s</string>
     <string name="fundraiser_onchain_donation">On-chain-lahjoitus</string>
-    <string name="goal_amount_label">Tavoitesumma (sat)</string>
     <string name="goal_description_label">Kuvaile tavoitteesi</string>
     <string name="goal_description_placeholder">Mihin keräät varoja?</string>
     <string name="goal_summary_label">Lyhyt yhteenveto</string>
     <string name="goal_summary_placeholder">Lyhyt kuvaus esikatselmuksissa näytettäväksi</string>
-    <string name="goal_image_label">Kuvan URL (valinnainen)</string>
-    <string name="goal_website_label">Verkkosivun URL (valinnainen)</string>
     <string name="goal_set_deadline">Aseta määräaika</string>
     <string name="request_to_vanish_description">Pyydä relaytä poistamaan pysyvästi kaikki tietosi valittuun päivämäärään asti. Tämä toiminto perustuu NIP-62:een ja on juridisesti sitova joissain lainkäyttöalueissa.</string>
     <string name="vanish_target_relay">Kohderelayt</string>
@@ -1759,12 +1720,10 @@
     <string name="emoji_pack_management_title">Lisää emoji-listaan</string>
     <string name="add_to_emoji_list">Lisää omaan emoji-listaani</string>
     <string name="remove_from_emoji_list">Poista omasta emoji-listastani</string>
-    <string name="emoji_shortcode_label">Lyhytkoodi (esim. :smile:)</string>
     <string name="emoji_shortcode_invalid">Vain kirjaimet, numerot, väliviivojen ja alaviivat</string>
     <string name="emoji_url_label">Kuvan URL</string>
     <string name="emoji_pack_address_label">Paketin osoite (valinnainen)</string>
     <string name="emoji_pack_name_label">Paketin nimi</string>
-    <string name="emoji_pack_description_label">Kuvaus (valinnainen)</string>
     <string name="emoji_pack_image_label">Kansikuvan URL (valinnainen)</string>
     <string name="emoji_pack_upload_image_cta">Lataa kansikuva</string>
     <string name="emoji_pack_upload_image_hint">Valitse neliönmuotoinen kuva edustamaan tätä emoji-pakettia.</string>
@@ -1806,8 +1765,6 @@
     <string name="marmot_no_invitations_desc">Kun joku lisää sinut ryhmään, se näkyy tässä, kunnes vastaat.</string>
     <string name="marmot_no_messages_yet">Ei viestejä vielä</string>
     <string name="marmot_group_name">Ryhmän nimi</string>
-    <string name="marmot_group_name_placeholder">Syötä ryhmän nimi</string>
-    <string name="marmot_group_description_placeholder">Syötä ryhmän kuvaus (valinnainen)</string>
     <string name="marmot_edit_info_footer">Muutokset tallennetaan ryhmään MLS:n kautta ja välitetään kaikille jäsenille.</string>
     <!-- Marmot kind:1210 group system rows. Rendered as centered captions in the
          conversation, from the row's structured fields. %1$s is the member who
@@ -1823,7 +1780,6 @@
     <string name="marmot_leave_group_confirm">Haluatko varmasti poistua ryhmästä "%1$s"? Et enää saa viestejä tästä ryhmästä.</string>
     <string name="marmot_keypackage_required">Heidän täytyy olla julkaissut KeyPackage (kind:30443) voidakseen lisätä heidät.</string>
     <string name="marmot_add_to_group">Lisää ryhmään</string>
-    <string name="marmot_add_member">Lisää jäsen</string>
     <string name="marmot_add_member_action">Lisää jäsen</string>
     <string name="marmot_add_member_placeholder">Nimi, npub tai NIP-05</string>
     <string name="marmot_member_suffix_you"> (sinä)</string>
@@ -1922,7 +1878,6 @@
     <string name="blocked_section_explainer">Amethyst ei koskaan yhdistä näihin relaihin</string>
     <string name="blocked_users">Estetyt käyttäjät</string>
     <string name="bookmark_list_creation_screen_title">Uusi kirjanmerkkilistat</string>
-    <string name="bookmark_list_edit_sub_title">Kirjanmerkkilistaston metatiedot</string>
     <string name="bookmark_list_explainer">Kirjanmerkkilistaston metatiedot ovat kaikkien Nostr-käyttäjien nähtävissä. Vain yksityiset jäsenesi on salattu.</string>
     <string name="bookmarks">Kirjanmerkit</string>
     <string name="boost">Tehosta</string>
@@ -2206,7 +2161,6 @@
     <string name="follow_pack_creation_dialog_title">Uusi seurauslista-paketti</string>
     <string name="follow_pack_edit_list_metadata">Muokkaa seurantapakettia</string>
     <string name="follow_pack_explainer">Seurantapaketin metatiedot ovat kaikkien nähtävillä Nostrissa ja julkaistaan usein monilla verkkosivuilla uusien käyttäjien aloituspakettina.</string>
-    <string name="follow_pack_title">Seurantapaketin metatiedot</string>
     <string name="follow_packs">Seuraajapaketit</string>
     <string name="follow_set_creation_dialog_title">Uusi seurauslista</string>
     <string name="follow_set_edit_list_metadata">Muokkaa listaa</string>
@@ -2541,7 +2495,6 @@
     <string name="nest_presence_raised_hand">nosti kätensä</string>
     <string name="nest_presence_speaking">puhuu</string>
     <string name="nest_raise_hand">Nosta käsi</string>
-    <string name="nests_servers_my_explainer">Tallennetaan kind-10112-korvattavana tapahtumana, jotta muut asiakkaat voivat lukea asetuksesi.</string>
     <string name="nests_servers_my_section">Omat palvelimesi</string>
     <string name="nests_servers_recommended_explainer">Sisäänrakennettuja ehdotuksia, jotka voit lisätä listaasi yhdellä napautuksella.</string>
     <string name="nests_servers_recommended_section">Suositellut palvelimet</string>
@@ -2654,7 +2607,6 @@
     <string name="payment_targets_section_explainer">Lisää maksuosoitteet eri verkkoihin (esim. bitcoin, lightning, ethereum).</string>
     <string name="pdf_saved_to_the_gallery">PDF tallennettu kansioon Lataukset/Amethyst</string>
     <string name="people_list_explainer">Seurantalistojen metatiedot ovat kaikkien nähtävillä Nostrissa. Vain yksityiset jäsenesi ovat salattuja.</string>
-    <string name="people_list_title">Seurantalistan metatiedot</string>
     <string name="pictures">Kuvat</string>
     <string name="pin_conversation">Kiinnitä ylös</string>
     <string name="pin_to_profile">Kiinnitä profiiliin</string>
@@ -2704,7 +2656,6 @@
     <string name="public_chat_explainer">Julkiset chatit ovat näkyvissä kaikille Nostrissa ja kuka tahansa voi osallistua niihin. Ne sopivat hyvin avoimiin yhteisöihin tiettyjen aiheiden ympärille. Moderointia voidaan hallita poistamalla julkaisuja sen relay-palvelimilta</string>
     <string name="public_chat_relays_explainer">Syötä 1–3 relay-palvelinta, jotka isännöivät tätä ryhmää. Nostr-asiakkaat käyttävät tätä asetusta tietääkseen, mistä ladata viestejä ja mihin lähettää viestisi.</string>
     <string name="public_chat_relays_title">relay-palvelimet</string>
-    <string name="public_chat_title">Julkisen chatin metatiedot</string>
     <string name="public_chats">Julkiset keskustelut</string>
     <string name="public_home_section">Julkiset lähtevien/kodin relayit</string>
     <string name="public_home_section_explainer">Tämä relay-tyyppi tallentaa kaiken sisältösi. Amethyst lähettää julkaisusi tänne ja muut käyttävät näitä relayita löytääkseen sisältösi. Lisää 1–3 relayia. Ne voivat olla henkilökohtaisia, maksullisia tai julkisia relayita.</string>
@@ -2728,7 +2679,6 @@
     <string name="record_a_message_description">Paina ja pidä pohjassa tallentaaksesi ääniviesti</string>
     <string name="relay_chat">relay-chat</string>
     <string name="relay_chat_explainer">relay-chatit ovat chat-ryhmiä, joita hallinnoi niiden kotipalvelin. Ne ovat näkyvissä kaikille Nostrissa ja kuka tahansa voi osallistua niihin. Ne sopivat hyvin avoimiin yhteisöihin tiettyjen aiheiden ympärille. Osa näistä ryhmistä on katoavia, joten chat-viestit häviävät ajan myötä</string>
-    <string name="relay_chat_title">relay-chatit</string>
     <string name="relay_management_tab_events">Tapahtumat</string>
     <string name="relay_management_tab_ips">IP-osoitteet</string>
     <string name="relay_management_tab_kinds">Tyypit</string>
@@ -2975,7 +2925,7 @@
     <!-- Mostro instance terms (kind 38385) -->
     <!-- Kanban boards (kind 30301) and cards (kind 30302) -->
     <!-- WalletScrutiny build verifications (kind 30301) -->
-    <string name="event_sync_events_sent">Uudelleen jaetut tapahtumat · Uudet: %1$d · Lähetetyt: %2$d · Vastaanotetut: %3$d</string>
+    <string name="event_sync_events_sent">Uudelleen jaetut tapahtumat · Uudet: %1$s · Lähetetyt: %2$s · Vastaanotetut: %3$s</string>
     <string name="nest_mute">Mykistä</string>
     <string name="nest_unmute">Poista mykistys</string>
     <string name="assistant_card_blossom_delete">Poista tiedosto %1$s palvelimilta %2$s.</string>
@@ -4337,4 +4287,73 @@
     <string name="relay_settings_connected_explainer">Omien listojesi lisäksi sovellus yhdistää relayihin, joihin seurattavasi julkaisevat.</string>
     <string name="relay_settings_board_relay">Relay</string>
     <string name="relay_settings_board_hint">Napsauta solua antaaksesi relaylle tehtävän tai poistaaksesi sen. Kehystetyt solut ovat sovelluksen oletuksia.</string>
+    <string name="event_sync_incomplete_title">Synkronointi jäi kesken</string>
+    <string name="event_sync_stopped_title">Synkronointi pysäytetty</string>
+    <string name="event_sync_missed_relay">%1$s lakkasi vastaamasta, ja siltä puuttuu vielä tapahtumia.</string>
+    <string name="event_sync_resume_body">Jatka siitä, mihin synkronointi jäi.</string>
+    <string name="event_sync_start_over">Aloita alusta</string>
+    <string name="event_sync_catching_up">Palataan relayihin, jotka jäivät jälkeen</string>
+    <string name="event_sync_destination_later">Loput myöhemmin</string>
+    <string name="event_sync_destination_missed">Ei vastaa</string>
+    <plurals name="event_sync_unfinished_sources">
+        <item quantity="one">%1$d relay lopetti lähettämisen ennen loppua.</item>
+        <item quantity="other">%1$d relaytä lopetti lähettämisen ennen loppua.</item>
+    </plurals>
+    <string name="assistant_card_sync_between">Vain tapahtumat ajalta %1$s – %2$s</string>
+    <string name="assistant_card_sync_replaces">Tämä korvaa keskeneräisen synkronoinnin, eikä sitä voi enää jatkaa</string>
+    <string name="assistant_card_sync_resume">Jatka keskeytynyttä synkronointia siitä, mihin se jäi</string>
+    <string name="assistant_card_sync_since">Vain tapahtumat alkaen %1$s</string>
+    <string name="assistant_card_sync_stop">Pysäytä käynnissä oleva synkronointi. Voit jatkaa sitä myöhemmin.</string>
+    <string name="assistant_card_sync_until">Vain tapahtumat %1$s asti</string>
+    <string name="event_sync_relay_said">Relay ilmoittaa: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">Vain viimeisen %1$d päivän tapahtumat</item>
+        <item quantity="other">Vain viimeisten %1$d päivän tapahtumat</item>
+    </plurals>
+    <string name="form_more_info">Lisätietoja</string>
+    <string name="form_show_secret">Näytä</string>
+    <string name="form_hide_secret">Piilota</string>
+    <string name="new_user_metadata_section_links">Linkit</string>
+    <string name="new_user_metadata_section_payments">Maksut</string>
+    <string name="payment_target_network">Verkko</string>
+    <string name="cashu_settings_restore_subtitle_short">Pyydä mintejäsi palauttamaan ecash, jota ne vielä säilyttävät siemenellesi, esim. laitteen katoamisen jälkeen.</string>
+    <string name="cashu_settings_stop_nutzaps_subtitle_short">Muut eivät voi enää lähettää sinulle nutzapeja. Saldosi säilyy.</string>
+    <string name="cashu_settings_recreate_key_subtitle_short">Harvoin tarpeen. Vanhaan avaimeen lähetetyt lunastamattomat nutzapit menetetään.</string>
+    <string name="cashu_settings_import_key_subtitle_short">Käytä avainta varmuuskopiosta. Vanhaan avaimeen lukittuja nutzapeja ei voi enää lunastaa.</string>
+    <string name="zap_amounts_subtitle">Näytetään, kun napautat zapia. Jätä tyhjäksi kirjoittaaksesi summan joka kerta.</string>
+    <string name="zap_payto_subtitle">Avaa sovelluksia, kuten Venmo tai Monero. Mitään ei julkaista releille.</string>
+    <string name="zapraiser_target">Tavoite</string>
+    <string name="zapraiser_helper">Tukevat sovellukset näyttävät edistymispalkin sitä kohti.</string>
+    <string name="add_sensitive_content_helper">Lukijat näkevät ensin varoituksen. NSFW- tai järkyttävälle sisällölle.</string>
+    <string name="form_optional">Valinnainen</string>
+    <string name="emoji_shortcode">Lyhytkoodi</string>
+    <string name="new_community_rules_kinds_edit_hint">Valitse sallitut tyypit. Napauta valitun tyypin kynää asettaaksesi koko- tai päiväkohtaiset julkaisurajat.</string>
+    <string name="podcast_section_about">Tietoja</string>
+    <string name="podcast_section_links">Linkit</string>
+    <string name="podcast_show_type_episodic_hint">Uusimmat jaksot ensin</string>
+    <string name="podcast_show_type_serial_hint">Järjestyksessä, vanhin ensin</string>
+    <string name="media_duration_label">Kesto</string>
+    <string name="media_seconds_suffix">s</string>
+    <string name="drss_show_field_tags_short">Tunnisteet</string>
+    <string name="drss_show_comma_helper">Erota pilkuilla</string>
+    <string name="drss_show_field_retention_short">Säilytä jaksot</string>
+    <string name="nest_create_field_cover">Kansikuva</string>
+    <string name="nest_create_section_server">Palvelin</string>
+    <string name="buzz_attest_issue_title">Myönnä todistus</string>
+    <string name="buzz_attest_agent_placeholder">Nimi, npub tai hex</string>
+    <string name="buzz_attest_conditions_title">Ehdot</string>
+    <string name="buzz_attest_conditions_subtitle">Valinnainen. Jätä tyhjäksi rajoittamatonta todistusta varten.</string>
+    <string name="ots_settings_badge_auto">AUTO</string>
+    <string name="ots_settings_badge_auto_tor">AUTO (TOR)</string>
+    <string name="ots_settings_url_invalid">Täytyy alkaa http:// tai https://</string>
+    <string name="ots_settings_default_explorer_info">Oletuksena käytetään mempool.spacea, kun Tor on päällä, ja muuten blockstream.infoa.</string>
+    <string name="profile_app_recommendations_hint">Käyttöön ottamasi sovellukset näkyvät julkisesti profiilissasi.</string>
+    <string name="new_tor_circuits">Uudet Tor-piirit</string>
+    <string name="new_tor_circuits_explainer">Lähetä uudet yhteydet uusien piirien kautta.</string>
+    <string name="new_tor_circuits_success">Uudet yhteydet käyttävät nyt uusia piirejä.</string>
+    <string name="new_tor_circuits_bypassed">Tor ohitetaan tässä istunnossa.</string>
+    <string name="new_tor_circuits_not_ready">Tor yhdistää vielä. Yritä pian uudelleen.</string>
+    <string name="new_tor_circuits_cooldown">Yritä uudelleen muutaman sekunnin kuluttua.</string>
+    <string name="new_tor_circuits_failed">Uusien piirien hankinta epäonnistui.</string>
+    <string name="hide_sensitive_content">Piilota</string>
 </resources>

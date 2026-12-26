@@ -23,24 +23,15 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -51,10 +42,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.cashu.ops.describeMintError
@@ -76,29 +65,39 @@ import com.vitorpamplona.amethyst.commons.resources.cashu_settings_import_key_ac
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_import_key_confirm_body
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_import_key_confirm_title
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_import_key_field
-import com.vitorpamplona.amethyst.commons.resources.cashu_settings_import_key_subtitle
+import com.vitorpamplona.amethyst.commons.resources.cashu_settings_import_key_subtitle_short
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_my_recommendations
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_recommendations_subtitle
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_recreate_key
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_recreate_key_action
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_recreate_key_confirm_body
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_recreate_key_confirm_title
-import com.vitorpamplona.amethyst.commons.resources.cashu_settings_recreate_key_subtitle
+import com.vitorpamplona.amethyst.commons.resources.cashu_settings_recreate_key_subtitle_short
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_restore_failed
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_restore_no_seed
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_restore_nothing_found
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_restore_result
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_restore_running
-import com.vitorpamplona.amethyst.commons.resources.cashu_settings_restore_subtitle
+import com.vitorpamplona.amethyst.commons.resources.cashu_settings_restore_subtitle_short
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_restore_title
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_restore_unreachable
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_stop_nutzaps
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_stop_nutzaps_confirm_body
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_stop_nutzaps_confirm_title
-import com.vitorpamplona.amethyst.commons.resources.cashu_settings_stop_nutzaps_subtitle
+import com.vitorpamplona.amethyst.commons.resources.cashu_settings_stop_nutzaps_subtitle_short
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_title
 import com.vitorpamplona.amethyst.commons.resources.danger_zone
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormControlRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
+import com.vitorpamplona.amethyst.commons.ui.components.FormDividerIconIndent
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
+import com.vitorpamplona.amethyst.commons.ui.components.FormSecretField
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -150,99 +149,93 @@ fun CashuWalletSettingsScreen(
             )
         },
     ) { padding ->
-        LazyColumn(
+        FormScreenColumn(
             modifier =
                 Modifier
-                    .fillMaxSize()
                     .padding(padding)
                     .consumeWindowInsets(padding)
-                    .imePaddingSafe()
-                    .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .imePaddingSafe(),
         ) {
-            item { Spacer(modifier = Modifier.height(8.dp)) }
+            // NUT-09 recovery: ask every mint in our list which blind
+            // signatures it has previously issued for our seed and
+            // republish them as fresh kind:7375 events. Useful after a
+            // device loss or rogue-relay NIP-09 of our token events. Kept
+            // last before the Danger Zone as an occasional maintenance action.
+            val restoreState by viewModel.restoreState.collectAsState()
+            val restoreSubtitle =
+                when (val s = restoreState) {
+                    is CashuWalletViewModel.RestoreFlowState.Idle -> {
+                        stringRes(Res.string.cashu_settings_restore_subtitle_short)
+                    }
 
-            item {
+                    is CashuWalletViewModel.RestoreFlowState.Running -> {
+                        stringRes(Res.string.cashu_settings_restore_running)
+                    }
+
+                    is CashuWalletViewModel.RestoreFlowState.Completed -> {
+                        val lines = mutableListOf<String>()
+                        if (s.totalSatsRecovered == 0L && s.failures.isEmpty()) {
+                            lines += stringRes(Res.string.cashu_settings_restore_nothing_found)
+                        }
+                        if (s.totalSatsRecovered > 0L) {
+                            lines +=
+                                stringRes(
+                                    Res.string.cashu_settings_restore_result,
+                                    s.totalSatsRecovered.toString(),
+                                    s.proofsRecovered.toString(),
+                                )
+                        }
+                        // A mint that could not be checked is not a mint with nothing to
+                        // recover: say which one and why, or "nothing found" reads as a loss.
+                        s.failures.forEach { (mint, failure) ->
+                            val reason =
+                                when (failure) {
+                                    is CashuWalletViewModel.RestoreFailure.NoSeed -> {
+                                        stringRes(Res.string.cashu_settings_restore_no_seed)
+                                    }
+
+                                    // Offline, the exception's message can be a bare host name.
+                                    is CashuWalletViewModel.RestoreFailure.Failed -> {
+                                        if (failure.error is IOException) {
+                                            stringRes(Res.string.cashu_settings_restore_unreachable)
+                                        } else {
+                                            describeMintError(failure.error)
+                                        }
+                                    }
+                                }
+                            lines += stringRes(Res.string.cashu_settings_restore_failed, mint, reason)
+                        }
+                        lines.joinToString("\n")
+                    }
+
+                    is CashuWalletViewModel.RestoreFlowState.Error -> {
+                        s.message
+                    }
+                }
+            val restoring = restoreState is CashuWalletViewModel.RestoreFlowState.Running
+
+            FormCard {
                 SettingsRow(
                     icon = MaterialSymbols.Edit,
                     title = stringRes(Res.string.cashu_settings_edit_wallet),
                     subtitle = stringRes(Res.string.cashu_settings_edit_wallet_subtitle),
                     onClick = { nav.nav(Route.CashuWalletMints) },
                 )
-            }
-
-            item {
+                FormDivider(FormDividerIconIndent)
                 SettingsRow(
                     icon = MaterialSymbols.ThumbUp,
                     title = stringRes(Res.string.cashu_settings_my_recommendations),
                     subtitle = stringRes(Res.string.cashu_settings_recommendations_subtitle),
                     onClick = { nav.nav(Route.CashuMintRecommendations) },
                 )
-            }
-
-            // NUT-09 recovery: ask every mint in our list which blind
-            // signatures it has previously issued for our seed and
-            // republish them as fresh kind:7375 events. Useful after a
-            // device loss or rogue-relay NIP-09 of our token events. Kept
-            // last before the Danger Zone as an occasional maintenance action.
-            item {
-                val restoreState by viewModel.restoreState.collectAsState()
-                val restoreSubtitle =
-                    when (val s = restoreState) {
-                        is CashuWalletViewModel.RestoreFlowState.Idle -> {
-                            stringRes(Res.string.cashu_settings_restore_subtitle)
-                        }
-
-                        is CashuWalletViewModel.RestoreFlowState.Running -> {
-                            stringRes(Res.string.cashu_settings_restore_running)
-                        }
-
-                        is CashuWalletViewModel.RestoreFlowState.Completed -> {
-                            val lines = mutableListOf<String>()
-                            if (s.totalSatsRecovered == 0L && s.failures.isEmpty()) {
-                                lines += stringRes(Res.string.cashu_settings_restore_nothing_found)
-                            }
-                            if (s.totalSatsRecovered > 0L) {
-                                lines +=
-                                    stringRes(
-                                        Res.string.cashu_settings_restore_result,
-                                        s.totalSatsRecovered.toString(),
-                                        s.proofsRecovered.toString(),
-                                    )
-                            }
-                            // A mint that could not be checked is not a mint with nothing to
-                            // recover: say which one and why, or "nothing found" reads as a loss.
-                            s.failures.forEach { (mint, failure) ->
-                                val reason =
-                                    when (failure) {
-                                        is CashuWalletViewModel.RestoreFailure.NoSeed -> {
-                                            stringRes(Res.string.cashu_settings_restore_no_seed)
-                                        }
-
-                                        // Offline, the exception's message can be a bare host name.
-                                        is CashuWalletViewModel.RestoreFailure.Failed -> {
-                                            if (failure.error is IOException) {
-                                                stringRes(Res.string.cashu_settings_restore_unreachable)
-                                            } else {
-                                                describeMintError(failure.error)
-                                            }
-                                        }
-                                    }
-                                lines += stringRes(Res.string.cashu_settings_restore_failed, mint, reason)
-                            }
-                            lines.joinToString("\n")
-                        }
-
-                        is CashuWalletViewModel.RestoreFlowState.Error -> {
-                            s.message
-                        }
-                    }
+                FormDivider(FormDividerIconIndent)
                 SettingsRow(
                     icon = MaterialSymbols.CloudDownload,
                     title = stringRes(Res.string.cashu_settings_restore_title),
                     subtitle = restoreSubtitle,
+                    busy = restoring,
                     onClick = {
-                        if (restoreState !is CashuWalletViewModel.RestoreFlowState.Running) {
+                        if (!restoring) {
                             viewModel.restoreFromAllMints()
                         }
                     },
@@ -251,54 +244,42 @@ fun CashuWalletSettingsScreen(
 
             // Destructive actions — only meaningful when a wallet exists.
             if (walletEvent != null) {
-                item {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = stringRes(Res.string.danger_zone),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-                item {
-                    SettingsRow(
-                        icon = MaterialSymbols.Block,
-                        title = stringRes(Res.string.cashu_settings_stop_nutzaps),
-                        subtitle = stringRes(Res.string.cashu_settings_stop_nutzaps_subtitle),
-                        isDanger = true,
-                        onClick = { showStopNutzapsConfirm = true },
-                    )
-                }
-                item {
-                    SettingsRow(
-                        icon = MaterialSymbols.Refresh,
-                        title = stringRes(Res.string.cashu_settings_recreate_key),
-                        subtitle = stringRes(Res.string.cashu_settings_recreate_key_subtitle),
-                        isDanger = true,
-                        onClick = { showRecreateKeyConfirm = true },
-                    )
-                }
-                item {
-                    SettingsRow(
-                        icon = MaterialSymbols.ContentPaste,
-                        title = stringRes(Res.string.cashu_settings_import_key),
-                        subtitle = stringRes(Res.string.cashu_settings_import_key_subtitle),
-                        isDanger = true,
-                        onClick = { showImportKeyDialog = true },
-                    )
-                }
-                item {
-                    SettingsRow(
-                        icon = MaterialSymbols.DeleteForever,
-                        title = stringRes(Res.string.cashu_settings_delete_wallet),
-                        subtitle = stringRes(Res.string.cashu_settings_delete_wallet_subtitle),
-                        isDanger = true,
-                        onClick = { showDeleteWalletConfirm = true },
-                    )
+                FormSection(title = stringRes(Res.string.danger_zone), isDanger = true) {
+                    FormCard {
+                        SettingsRow(
+                            icon = MaterialSymbols.Block,
+                            title = stringRes(Res.string.cashu_settings_stop_nutzaps),
+                            subtitle = stringRes(Res.string.cashu_settings_stop_nutzaps_subtitle_short),
+                            isDanger = true,
+                            onClick = { showStopNutzapsConfirm = true },
+                        )
+                        FormDivider(FormDividerIconIndent)
+                        SettingsRow(
+                            icon = MaterialSymbols.Refresh,
+                            title = stringRes(Res.string.cashu_settings_recreate_key),
+                            subtitle = stringRes(Res.string.cashu_settings_recreate_key_subtitle_short),
+                            isDanger = true,
+                            onClick = { showRecreateKeyConfirm = true },
+                        )
+                        FormDivider(FormDividerIconIndent)
+                        SettingsRow(
+                            icon = MaterialSymbols.ContentPaste,
+                            title = stringRes(Res.string.cashu_settings_import_key),
+                            subtitle = stringRes(Res.string.cashu_settings_import_key_subtitle_short),
+                            isDanger = true,
+                            onClick = { showImportKeyDialog = true },
+                        )
+                        FormDivider(FormDividerIconIndent)
+                        SettingsRow(
+                            icon = MaterialSymbols.DeleteForever,
+                            title = stringRes(Res.string.cashu_settings_delete_wallet),
+                            subtitle = stringRes(Res.string.cashu_settings_delete_wallet_subtitle),
+                            isDanger = true,
+                            onClick = { showDeleteWalletConfirm = true },
+                        )
+                    }
                 }
             }
-
-            item { Spacer(modifier = Modifier.height(24.dp)) }
         }
     }
 
@@ -309,6 +290,7 @@ fun CashuWalletSettingsScreen(
             text = { Text(stringRes(Res.string.cashu_settings_stop_nutzaps_confirm_body)) },
             confirmButton = {
                 TextButton(
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                     onClick = {
                         viewModel.stopNutzaps()
                         showStopNutzapsConfirm = false
@@ -330,6 +312,7 @@ fun CashuWalletSettingsScreen(
             text = { Text(stringRes(Res.string.cashu_settings_recreate_key_confirm_body)) },
             confirmButton = {
                 TextButton(
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                     onClick = {
                         viewModel.recreateNutzapKey()
                         showRecreateKeyConfirm = false
@@ -351,34 +334,38 @@ fun CashuWalletSettingsScreen(
         AlertDialog(
             onDismissRequest = { if (!working) showImportKeyDialog = false },
             title = { Text(stringRes(Res.string.cashu_settings_import_key_confirm_title)) },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
             text = {
-                Column {
-                    Text(stringRes(Res.string.cashu_settings_import_key_confirm_body))
-                    Spacer(modifier = Modifier.height(12.dp))
-                    OutlinedTextField(
-                        value = keyInput,
-                        onValueChange = {
-                            keyInput = it
-                            error = null
-                        },
-                        label = { Text(stringRes(Res.string.cashu_settings_import_key_field)) },
-                        placeholder = { Text("hex…") },
-                        singleLine = true,
-                        isError = error != null,
-                        modifier = Modifier.fillMaxWidth(),
+                Column(
+                    modifier = Modifier.keyboardVerticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
+                ) {
+                    Text(
+                        text = stringRes(Res.string.cashu_settings_import_key_confirm_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    error?.let {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = it,
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodySmall,
+                    LabeledField(
+                        label = Res.string.cashu_settings_import_key_field,
+                        helper = error,
+                        isError = error != null,
+                    ) {
+                        FormSecretField(
+                            value = keyInput,
+                            onValueChange = {
+                                keyInput = it
+                                error = null
+                            },
+                            placeholder = "hex…",
+                            isError = error != null,
+                            enabled = !working,
                         )
                     }
                 }
             },
             confirmButton = {
                 TextButton(
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                     enabled = keyInput.isNotBlank() && !working,
                     onClick = {
                         working = true
@@ -411,6 +398,7 @@ fun CashuWalletSettingsScreen(
             text = { Text(stringRes(Res.string.cashu_settings_delete_wallet_confirm_body)) },
             confirmButton = {
                 TextButton(
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                     onClick = {
                         showDeleteWalletConfirm = false
                         // Tear down the wallet, then go to the top-level Wallet
@@ -433,6 +421,10 @@ fun CashuWalletSettingsScreen(
     }
 }
 
+/**
+ * One row of a settings card: tonal icon tile, title over a short subtitle, and a
+ * chevron (or a spinner while [busy]). The whole row is the click target.
+ */
 @Composable
 private fun SettingsRow(
     icon: MaterialSymbol,
@@ -440,41 +432,18 @@ private fun SettingsRow(
     subtitle: String?,
     onClick: () -> Unit,
     isDanger: Boolean = false,
+    busy: Boolean = false,
 ) {
-    Card(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+    FormControlRow(
+        title = title,
+        subtitle = subtitle,
+        icon = icon,
+        isDanger = isDanger,
+        modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                symbol = icon,
-                contentDescription = null,
-                modifier = Modifier.size(22.dp),
-                tint = if (isDanger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-            )
-            Spacer(modifier = Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium,
-                    color = if (isDanger) MaterialTheme.colorScheme.error else Color.Unspecified,
-                )
-                if (subtitle != null) {
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+        if (busy) {
+            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+        } else {
             Icon(
                 symbol = MaterialSymbols.ChevronRight,
                 contentDescription = null,
@@ -497,12 +466,22 @@ private fun SettingsRow(
 @Composable
 fun SettingsRowEditWalletPreview() {
     ThemeComparisonColumn {
-        SettingsRow(
-            icon = MaterialSymbols.Edit,
-            title = "My mints",
-            subtitle = "Add or remove the mints your wallet uses.",
-            onClick = {},
-        )
+        FormCard {
+            SettingsRow(
+                icon = MaterialSymbols.Edit,
+                title = "My mints",
+                subtitle = "Add or remove the mints your wallet uses.",
+                onClick = {},
+            )
+            FormDivider(FormDividerIconIndent)
+            SettingsRow(
+                icon = MaterialSymbols.DeleteForever,
+                title = "Delete wallet",
+                subtitle = "Remove the wallet and stop nutzaps.",
+                isDanger = true,
+                onClick = {},
+            )
+        }
     }
 }
 
@@ -510,11 +489,14 @@ fun SettingsRowEditWalletPreview() {
 @Composable
 fun SettingsRowNoSubtitlePreview() {
     ThemeComparisonColumn {
-        SettingsRow(
-            icon = MaterialSymbols.Settings,
-            title = "Some setting",
-            subtitle = null,
-            onClick = {},
-        )
+        FormCard {
+            SettingsRow(
+                icon = MaterialSymbols.Settings,
+                title = "Some setting",
+                subtitle = null,
+                busy = true,
+                onClick = {},
+            )
+        }
     }
 }
