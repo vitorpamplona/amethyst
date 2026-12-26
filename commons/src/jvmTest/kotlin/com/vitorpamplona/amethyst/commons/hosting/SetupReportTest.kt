@@ -213,7 +213,7 @@ class SetupReportTest {
         SetupReport.Stage.entries.forEach { assertTrue(script.contains("stage ${it.code}\n"), it.code) }
         assertTrue(script.contains("trap finish EXIT"))
         assertTrue(script.contains("python3 -m http.server 80"))
-        assertTrue(script.contains("-v /opt/amethyst/status:/srv/status:ro"))
+        assertTrue(script.contains("-v amethyst-status:/srv/status:ro"))
         assertTrue(script.contains("handle /amethyst-setup {"))
         // Clients send no SNI for an IP; Caddy must still pick the address's certificate.
         assertTrue(script.contains("default_sni @ADDRESS@"))

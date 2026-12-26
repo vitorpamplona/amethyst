@@ -212,8 +212,8 @@ object SetupScript {
           -e MALLOC_ARENA_MAX=2 -e JAVA_OPTS=-XX:MaxRAMPercentage=50 \
           -p 127.0.0.1:7447:7447 \
           -v geode-data:/var/lib/geode \
-          -v /opt/amethyst/update:$UPDATE_MOUNT \
-          -v /opt/amethyst/geode.toml:/etc/geode/geode.toml:ro \
+          -v amethyst-update:$UPDATE_MOUNT \
+          -v amethyst-geode:/etc/geode:ro \
           "§IMAGE" --config /etc/geode/geode.toml
         """.trimIndent()
 
@@ -531,19 +531,23 @@ object SetupScript {
         @SSH@
         ufw --force enable
 
-        mkdir -p /opt/amethyst
-        cat > /opt/amethyst/geode.toml <<'AMETHYST_EOF'
+        mkdir -p /opt/amethyst/{update,geode,caddy,status}
+        cat > /opt/amethyst/geode/geode.toml <<'AMETHYST_EOF'
         @GEODE_TOML@
         AMETHYST_EOF
-        cat > /opt/amethyst/Caddyfile <<'AMETHYST_EOF'
+        cat > /opt/amethyst/caddy/Caddyfile <<'AMETHYST_EOF'
         @CADDYFILE@
         AMETHYST_EOF
-        sed -i "s/$ADDRESS/§ADDR/g" /opt/amethyst/geode.toml /opt/amethyst/Caddyfile
-        chmod 644 /opt/amethyst/geode.toml /opt/amethyst/Caddyfile
+        sed -i "s/$ADDRESS/§ADDR/g" /opt/amethyst/geode/geode.toml /opt/amethyst/caddy/Caddyfile
+        chmod 644 /opt/amethyst/geode/geode.toml /opt/amethyst/caddy/Caddyfile
 
         stage images
         docker network inspect personal >>$QUIET 2>&1 || docker network create personal
-        docker pull @IMAGE@
+        for v in update geode caddy status; do
+          docker volume inspect amethyst-§v >>$QUIET 2>&1 || docker volume create amethyst-§v -o type=none -o o=bind -o device=/opt/amethyst/§v >>$QUIET
+        done
+        IMG=@IMAGE@
+        docker pull §IMG
         docker pull @PROXY_IMAGE@
         @DATA_DISK@
         cat > /opt/amethyst/run-geode.sh <<'AMETHYST_EOF'
@@ -559,13 +563,13 @@ object SetupScript {
 
         stage starting
         docker rm -f caddy >>$QUIET 2>&1 || true
-        /opt/amethyst/run-geode.sh "@IMAGE@"
-        docker image inspect "@IMAGE@" --format '{{index .RepoDigests 0}}' | sed 's/.*@//' > /opt/amethyst/update/current || true
+        /opt/amethyst/run-geode.sh "§IMG"
+        docker image inspect "§IMG" --format '{{index .RepoDigests 0}}' | sed 's/.*@//' > /opt/amethyst/update/current || true
         systemctl stop amethyst-setup-status >>$QUIET 2>&1 || true
         docker run -d --name caddy --restart unless-stopped --network personal \
           -p 80:80 -p 443:443 -p 443:443/udp \
-          -v /opt/amethyst/Caddyfile:/etc/caddy/Caddyfile:ro \
-          -v $STATUS:/srv/status:ro \
+          -v amethyst-caddy:/etc/caddy:ro \
+          -v amethyst-status:/srv/status:ro \
           -v caddy-data:/data -v caddy-config:/config \
           @PROXY_IMAGE@
 

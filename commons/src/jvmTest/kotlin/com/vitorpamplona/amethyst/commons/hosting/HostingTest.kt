@@ -95,7 +95,7 @@ class HostingTest {
         assertTrue("min_rank = 7" in script)
         assertTrue("-e MALLOC_ARENA_MAX=2 -e JAVA_OPTS=-XX:MaxRAMPercentage=50" in script)
         assertTrue("profile shortlived" in script)
-        assertTrue("docker pull ${ServerRecipes.GEODE_PERSONAL.image}" in script)
+        assertTrue("IMG=${ServerRecipes.GEODE_PERSONAL.image}\ndocker pull \$IMG" in script)
         assertTrue("\nAMETHYST_EOF\n" in script, "heredoc terminators start the line")
         assertTrue("ufw allow 22" !in script, "SSH stays closed")
         assertTrue('§' !in script && "@IMAGE@" !in script)
@@ -112,6 +112,10 @@ class HostingTest {
         assertFalse("/etc/apt" in script, script.lines().filter { "/etc/apt" in it }.joinToString("\n"))
         // The same policy flagged the line with `command -v` as a host command.
         assertFalse("command -v" in script)
+        // And a container started with a host path mounted (`-v /opt/…:…`): the host's directories
+        // reach the containers as named volumes bound to them instead.
+        assertFalse("-v /" in script, script.lines().filter { "-v /" in it }.joinToString("\n"))
+        assertTrue("docker volume create amethyst-§v -o type=none -o o=bind -o device=/opt/amethyst/§v".replace('§', '$') in script)
     }
 
     @Test
