@@ -112,7 +112,8 @@ them beside this repo:
 kiko-kmp 0.2.6 and djot-kmp 0.1.0 were released for the web, but some of their web files are missing
 from the release's Blossom server: until they are uploaded, add `-PkikoKmpDir=../kiko-kmp
 -PdjotKmpDir=../djot-kmp` too. There is no web app module yet
-(`commons/plans/2026-10-09-web-app.md`, W2).
+(`commons/plans/2026-10-09-web-app.md`, W2). Compiling is as heavy as the other
+targets; linking an executable took more than 13 GB of memory (same plan, W1).
 
 ---
 
