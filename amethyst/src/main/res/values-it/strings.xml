@@ -159,4 +159,74 @@
     <string name="relay_move_notification_copying">Copia su %1$s</string>
     <string name="relay_move_notification_checking">Controllo di %1$s…</string>
     <string name="relay_move_notification_pause">Pausa</string>
+    <string name="always_on_notif_tile_label">Servizio di notifica</string>
+    <string name="share_target_as_highlight">Nuova evidenziazione</string>
+    <string name="share_target_as_picture">Nuova immagine</string>
+    <string name="share_target_as_short_video">Nuovo short</string>
+    <string name="share_target_as_video">Nuovo video</string>
+    <string name="share_target_scan_qr">Scansiona codice QR</string>
+    <string name="shortcut_scan_qr_short">Scansiona QR</string>
+    <string name="shortcut_scan_qr_long">Scansiona un codice QR</string>
+    <string name="always_on_notif_hide_details">Nascondi dettagli</string>
+    <string name="always_on_notif_show_details">Mostra dettagli</string>
+    <string name="always_on_notif_tile_subtitle_off">Disattivato</string>
+    <string name="always_on_notif_tile_subtitle_on">Attivo</string>
+    <string name="blossom_sync_cancel">Annulla</string>
+    <string name="blossom_sync_channel_description">Mostra a che punto è la copia dei tuoi file tra i tuoi server Blossom.</string>
+    <string name="blossom_sync_channel_name">Sincronizzazione Blossom</string>
+    <string name="pow_notification_channel_description">Mostra i post che stanno ancora calcolando la loro proof of work NIP-13, così possono finire dopo che lasci Amethyst.</string>
+    <string name="pow_notification_channel_name">Calcolo della proof of work</string>
+    <string name="pow_notification_send_without_pow">Invia ora</string>
+    <string name="blossom_syncing">Copia dei tuoi file tra i server…</string>
+    <plurals name="pow_mining_job">
+        <item quantity="one">%1$s • calcolo a %2$d bit</item>
+        <item quantity="other">%1$s • calcolo a %2$d bit</item>
+    </plurals>
+    <plurals name="pow_mining_progress">
+        <item quantity="one">Calcolo della proof of work… (%1$d post in coda)</item>
+        <item quantity="other">Calcolo della proof of work… (%1$d post in coda)</item>
+    </plurals>
+    <string name="pow_mining_title">Calcolo della proof of work</string>
+    <string name="pow_notification_sending">Invio ai relay…</string>
+    <string name="pow_notification_cancel_all">Annulla</string>
+    <string name="front_page_print_channel_name">The Observer, stampa</string>
+    <string name="front_page_print_channel_description">Mostra The Observer durante la stampa, così può finire dopo che lasci Amethyst.</string>
+    <string name="front_page_print_cancel">Annulla</string>
+    <string name="front_page_print_title">Stampa di The Observer</string>
+    <string name="front_page_print_step_probe">Verifica della tua classificazione</string>
+    <string name="front_page_print_step_pull">Lettura delle sezioni · %1$d di %2$d</string>
+    <string name="front_page_print_step_write">Scrittura</string>
+    <string name="front_page_print_step_fix">Correzione della pagina</string>
+    <string name="front_page_print_step_check">Verifica di citazioni, immagini e link</string>
+    <string name="front_page_print_step_publish">Pubblicazione del tuo Observer</string>
+    <string name="pow_time_left">≈ %1$s rimanenti</string>
+    <string name="pow_time_left_soon">a momenti</string>
+    <string name="pow_estimate_instant">&lt;1 s</string>
+    <plurals name="pow_estimate_seconds">
+        <item quantity="one">%1$d secondo</item>
+        <item quantity="other">%1$d secondi</item>
+    </plurals>
+    <plurals name="pow_estimate_minutes">
+        <item quantity="one">%1$d minuto</item>
+        <item quantity="other">%1$d minuti</item>
+    </plurals>
+    <plurals name="pow_estimate_hours">
+        <item quantity="one">%1$d ora</item>
+        <item quantity="other">%1$d ore</item>
+    </plurals>
+    <plurals name="pow_estimate_days">
+        <item quantity="one">%1$d giorno</item>
+        <item quantity="other">%1$d giorni</item>
+    </plurals>
+    <string name="post">Pubblica</string>
+    <string name="pow_kind_report">Segnalazione</string>
+    <string name="health_connect_rationale_activity_label">Health Connect e Amethyst</string>
+    <string name="pow_kind_chat_message">Messaggio di chat</string>
+    <string name="nest_notification_broadcasting">Nest — In diretta</string>
+    <string name="nest_notification_channel">Nest</string>
+    <string name="napplet_cap_signer">Cifratura</string>
+    <string name="napplet_cap_outbox">Outbox</string>
+    <string name="napplet_cap_fs">File</string>
+    <string name="napplet_cap_common">Azioni social</string>
+    <string name="napplet_cap_intent">Aprire altre app</string>
 </resources>
