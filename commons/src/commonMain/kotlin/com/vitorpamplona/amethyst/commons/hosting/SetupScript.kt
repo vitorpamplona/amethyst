@@ -442,7 +442,8 @@ object SetupScript {
      *  - A kernel fix only counts once the machine restarts: a timer of ours reboots at 04:00 UTC
      *    when the updates ask for it. Security updates go on through the package's own debconf
      *    switch. Neither writes under /etc/apt, and nothing names a `/dev/` path ([QUIET]):
-     *    Sovereign Hybrid's cloud-init policy refuses both (`off_net_package_source`, `host_escape`).
+     *    Sovereign Hybrid's cloud-init policy refuses both (`off_net_package_source`, `host_escape`),
+     *    and `host_escape` also caught the line with `command -v`, so python3 is found by its path.
      *  - Caddy takes port 80 over from the small server, and serves the report from then on.
      *  - The update script backs up the databases, not the files: a newer geode may migrate them,
      *    and an older one can't read that.
@@ -464,7 +465,7 @@ object SetupScript {
         report() { printf '%s\n' "§@" > §R.tmp && mv -f §R.tmp §R; }
         stage() { STAGE="§1"; echo "setup: stage §1"; report "running §1"; }
         serve_status() {
-          command -v python3 >>$QUIET 2>&1 || return 0
+          [ -x /usr/bin/python3 ] || return 0
           systemctl stop amethyst-setup-status >>$QUIET 2>&1 || true
           systemctl reset-failed amethyst-setup-status >>$QUIET 2>&1 || true
           systemd-run --quiet --unit=amethyst-setup-status python3 -m http.server 80 --bind 0.0.0.0 --directory $STATUS >>$QUIET 2>&1 || true

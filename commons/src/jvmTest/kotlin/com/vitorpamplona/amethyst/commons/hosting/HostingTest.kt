@@ -108,6 +108,8 @@ class HostingTest {
         val script = SetupScript.render(ServerRecipes.GEODE_PERSONAL, settings)
         assertFalse("/dev/" in script, script.lines().filter { "/dev/" in it }.joinToString("\n"))
         assertFalse("/etc/apt" in script, script.lines().filter { "/etc/apt" in it }.joinToString("\n"))
+        // The same policy flagged the line with `command -v` as a host command.
+        assertFalse("command -v" in script)
     }
 
     @Test
