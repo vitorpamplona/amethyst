@@ -162,4 +162,71 @@
     <string name="relay_move_notification_copying">در حال کپی به %1$s</string>
     <string name="relay_move_notification_checking">در حال بررسی %1$s…</string>
     <string name="relay_move_notification_pause">توقف</string>
+    <string name="always_on_notif_tile_label">سرویس اعلان</string>
+    <string name="share_target_as_highlight">برجستهٔ جدید</string>
+    <string name="share_target_as_picture">تصویر جدید</string>
+    <string name="share_target_as_short_video">ویدیوی کوتاه جدید</string>
+    <string name="share_target_as_video">ویدیوی جدید</string>
+    <string name="share_target_scan_qr">اسکن کد QR</string>
+    <string name="shortcut_scan_qr_short">اسکن QR</string>
+    <string name="shortcut_scan_qr_long">اسکن یک کد QR</string>
+    <string name="always_on_notif_hide_details">پنهان کردن جزئیات</string>
+    <string name="always_on_notif_show_details">نمایش جزئیات</string>
+    <string name="always_on_notif_tile_subtitle_off">خاموش</string>
+    <string name="always_on_notif_tile_subtitle_on">روشن</string>
+    <string name="blossom_sync_cancel">لغو</string>
+    <string name="blossom_sync_channel_description">پیشرفت کپی فایل\u200Cهای شما بین سرورهای Blossom را نشان می\u200Cدهد.</string>
+    <string name="blossom_sync_channel_name">همگام\u200Cسازی Blossom</string>
+    <string name="pow_notification_channel_description">پست\u200Cهایی را نشان می\u200Cدهد که هنوز در حال استخراج اثبات کار NIP-13 هستند تا پس از ترک برنامه بتوانند تمام شوند.</string>
+    <string name="pow_notification_channel_name">استخراج اثبات کار</string>
+    <string name="pow_notification_send_without_pow">ارسال اکنون</string>
+    <string name="blossom_syncing">در حال کپی فایل\u200Cهای شما بین سرورها…</string>
+    <plurals name="pow_mining_job">
+        <item quantity="one">%1$s • استخراج با %2$d بیت</item>
+        <item quantity="other">%1$s • استخراج با %2$d بیت</item>
+    </plurals>
+    <plurals name="pow_mining_progress">
+        <item quantity="one">در حال استخراج اثبات کار… (%1$d پست در صف)</item>
+        <item quantity="other">در حال استخراج اثبات کار… (%1$d پست در صف)</item>
+    </plurals>
+    <string name="pow_mining_title">در حال استخراج اثبات کار</string>
+    <string name="pow_notification_sending">در حال ارسال به رله\u200Cها…</string>
+    <string name="pow_notification_cancel_all">لغو</string>
+    <string name="front_page_print_channel_name">The Observer، در حال چاپ</string>
+    <string name="front_page_print_channel_description">The Observer را هنگام چاپ نشان می\u200Cدهد تا پس از ترک برنامه بتواند تمام شود.</string>
+    <string name="front_page_print_cancel">لغو</string>
+    <string name="front_page_print_title">در حال چاپ The Observer</string>
+    <string name="front_page_print_step_probe">در حال بررسی رتبه\u200Cبندی شما</string>
+    <string name="front_page_print_step_pull">در حال خواندن بخش\u200Cها · %1$d از %2$d</string>
+    <string name="front_page_print_step_write">در حال نوشتن</string>
+    <string name="front_page_print_step_fix">در حال اصلاح صفحه</string>
+    <string name="front_page_print_step_check">در حال بررسی نقل\u200Cقول\u200Cها، تصاویر و پیوندها</string>
+    <string name="front_page_print_step_publish">در حال انتشار Observer شما</string>
+    <string name="pow_time_left">≈ %1$s مانده</string>
+    <string name="pow_time_left_soon">هر لحظه ممکن است تمام شود</string>
+    <string name="pow_estimate_instant">&lt;1 ثانیه</string>
+    <plurals name="pow_estimate_seconds">
+        <item quantity="one">%1$d ثانیه</item>
+        <item quantity="other">%1$d ثانیه</item>
+    </plurals>
+    <plurals name="pow_estimate_minutes">
+        <item quantity="one">%1$d دقیقه</item>
+        <item quantity="other">%1$d دقیقه</item>
+    </plurals>
+    <plurals name="pow_estimate_hours">
+        <item quantity="one">%1$d ساعت</item>
+        <item quantity="other">%1$d ساعت</item>
+    </plurals>
+    <plurals name="pow_estimate_days">
+        <item quantity="one">%1$d روز</item>
+        <item quantity="other">%1$d روز</item>
+    </plurals>
+    <string name="pow_kind_report">گزارش</string>
+    <string name="health_connect_rationale_activity_label">Health Connect و Amethyst</string>
+    <string name="pow_kind_chat_message">پیام گفتگو</string>
+    <string name="napplet_cap_signer">رمزگذاری</string>
+    <string name="napplet_cap_outbox">صندوق خروجی</string>
+    <string name="napplet_cap_fs">فایل\u200Cها</string>
+    <string name="napplet_cap_common">کارهای اجتماعی</string>
+    <string name="napplet_cap_intent">باز کردن برنامه\u200Cهای دیگر</string>
 </resources>
