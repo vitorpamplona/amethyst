@@ -37,13 +37,13 @@ import com.vitorpamplona.amethyst.commons.resources.sno_shard_ideaspace
 import com.vitorpamplona.amethyst.commons.sno.ui.SnoObjectViewer
 import com.vitorpamplona.amethyst.commons.ui.note.SnoObjectCard
 import com.vitorpamplona.amethyst.commons.ui.note.SnoObjectUnreadableCard
+import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.cyberspace.CyberspaceCoordinate
 import com.vitorpamplona.quartz.cyberspace.CyberspacePlane
 import com.vitorpamplona.quartz.cyberspace.deck0003Sno.SnoPaletteRef
 import com.vitorpamplona.quartz.cyberspace.deck0003Sno.SnoResult
 import com.vitorpamplona.quartz.cyberspace.deck0003Sno.SnoShardEvent
-import org.jetbrains.compose.resources.stringResource
 
 private val VIEWER_HEIGHT = 360.dp
 
@@ -130,8 +130,8 @@ private fun placeOf(noteEvent: SnoShardEvent): String? {
     val plane = CyberspaceCoordinate.planeOf(coordinate) ?: return null
     val short = coordinate.take(SHORT_COORDINATE) + "\u2026" + coordinate.takeLast(SHORT_COORDINATE)
     return when (plane) {
-        CyberspacePlane.DATASPACE -> stringResource(Res.string.sno_shard_dataspace, short)
-        CyberspacePlane.IDEASPACE -> stringResource(Res.string.sno_shard_ideaspace, short)
+        CyberspacePlane.DATASPACE -> stringRes(Res.string.sno_shard_dataspace, short)
+        CyberspacePlane.IDEASPACE -> stringRes(Res.string.sno_shard_ideaspace, short)
     }
 }
 

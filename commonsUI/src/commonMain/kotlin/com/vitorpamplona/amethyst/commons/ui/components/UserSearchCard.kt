@@ -44,7 +44,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserInfo
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.accessibility_navigate
 import com.vitorpamplona.amethyst.commons.resources.accessibility_user_avatar
-import org.jetbrains.compose.resources.stringResource
+import com.vitorpamplona.amethyst.commons.ui.stringRes
 
 /**
  * A card displaying user search result with avatar, name, and nip05/pubkey.
@@ -88,7 +88,7 @@ fun UserSearchCard(
                 userHex = user.pubkeyHex,
                 pictureUrl = metadata?.info?.picture ?: user.profilePicture(),
                 size = 40.dp,
-                contentDescription = stringResource(Res.string.accessibility_user_avatar),
+                contentDescription = stringRes(Res.string.accessibility_user_avatar),
                 badge = badge,
             )
 
@@ -117,7 +117,7 @@ fun UserSearchCard(
 
             Icon(
                 MaterialSymbols.AutoMirrored.ArrowForward,
-                contentDescription = stringResource(Res.string.accessibility_navigate),
+                contentDescription = stringRes(Res.string.accessibility_navigate),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

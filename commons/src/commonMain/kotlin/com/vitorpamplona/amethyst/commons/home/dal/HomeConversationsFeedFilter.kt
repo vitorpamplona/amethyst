@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.home.dal
 
 import com.vitorpamplona.amethyst.commons.feeds.AdditiveFeedFilter
+import com.vitorpamplona.amethyst.commons.feeds.DefaultFeedMergeOrder
 import com.vitorpamplona.amethyst.commons.feeds.FilterByListParams
 import com.vitorpamplona.amethyst.commons.feeds.UniverseFeedFilter
 import com.vitorpamplona.amethyst.commons.feeds.rebuildFeed
@@ -112,6 +113,8 @@ class HomeConversationsFeedFilter(
     ): Boolean = accepts(note, filterParams, disabledKinds)
 
     override fun sort(items: Set<Note>): List<Note> = items.sortedByDefaultFeedOrder()
+
+    override fun mergeOrder() = DefaultFeedMergeOrder
 
     companion object {
         fun acceptsEvent(

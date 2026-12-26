@@ -44,10 +44,10 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.podcast_value_for_value
 import com.vitorpamplona.amethyst.commons.resources.podcast_value_split_percent
 import com.vitorpamplona.amethyst.commons.resources.podcast_value_zap_split_hint
+import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.Size5dp
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.quartz.podcasts.PodcastValue
-import org.jetbrains.compose.resources.stringResource
 
 /**
  * Renders a Podcasting-2.0 value-for-value split as a tinted card: a "Value-for-Value" header, a
@@ -87,7 +87,7 @@ fun PodcastValueSplits(value: PodcastValue) {
                 tint = MaterialTheme.colorScheme.primary,
             )
             Text(
-                text = stringResource(Res.string.podcast_value_for_value),
+                text = stringRes(Res.string.podcast_value_for_value),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary,
@@ -96,7 +96,7 @@ fun PodcastValueSplits(value: PodcastValue) {
         }
 
         Text(
-            text = stringResource(Res.string.podcast_value_zap_split_hint),
+            text = stringRes(Res.string.podcast_value_zap_split_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.grayText,
         )
@@ -130,7 +130,7 @@ fun PodcastValueSplits(value: PodcastValue) {
                         }
                 }
                 Text(
-                    text = stringResource(Res.string.podcast_value_split_percent, percent),
+                    text = stringRes(Res.string.podcast_value_split_percent, percent),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,

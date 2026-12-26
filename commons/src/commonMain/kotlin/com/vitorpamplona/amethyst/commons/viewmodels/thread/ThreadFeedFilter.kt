@@ -34,6 +34,11 @@ import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
 import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.collections.immutable.toImmutableSet
+import kotlin.concurrent.Volatile
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.minusAssign
+import kotlin.concurrent.atomics.plusAssign
 
 /**
  * Filter for assembling and sorting thread feeds.
@@ -53,9 +58,60 @@ class ThreadFeedFilter(
 ) : FeedFilter<Note>() {
     override fun feedKey(): String = noteId
 
-    override fun feed(): List<Note> = thread(noteId, cacheProvider, account.userProfile(), account.followingKeySet())
+    // The notes the last finished build showed, and how many builds are walking the cache now.
+    // A bundle that reaches none of those notes cannot change the thread: see [mayAffect].
+    @Volatile
+    private var lastThread: Set<Note>? = null
+
+    @OptIn(ExperimentalAtomicApi::class)
+    private val buildsRunning = AtomicInt(0)
+
+    @OptIn(ExperimentalAtomicApi::class)
+    override fun feed(): List<Note> {
+        buildsRunning += 1
+        try {
+            val notes = thread(noteId, cacheProvider, account.userProfile(), account.followingKeySet())
+            // Published before the count drops, so a bundle checked after this build sees its notes.
+            lastThread = notes.toHashSet()
+            return notes
+        } finally {
+            buildsRunning -= 1
+        }
+    }
+
+    /**
+     * Every event bundle (about one a second) rebuilt every open thread: the thread walk and the
+     * level sort, for each thread screen in the back stack. Only a bundle that reaches the thread
+     * can change it. While a build runs, its notes are not known yet, so any bundle counts.
+     */
+    @OptIn(ExperimentalAtomicApi::class)
+    override fun mayAffect(newItems: Set<Note>): Boolean {
+        if (buildsRunning.load() > 0) return true
+        val shown = lastThread ?: return true
+        return mayAffectThread(shown, newItems, noteId, account.userProfile().pubkeyHex)
+    }
 
     companion object {
+        /**
+         * Whether [newItems] can change the thread of [noteId], last built as [shown]: a note of
+         * it (an event that arrived for a placeholder, a newer version), a reply to one of its
+         * notes, a parent of one, the opened note itself, or anything of [myPubkey]'s (a contact
+         * list moves the reply order; a draft).
+         */
+        fun mayAffectThread(
+            shown: Set<Note>,
+            newItems: Set<Note>,
+            noteId: String,
+            myPubkey: String,
+        ): Boolean =
+            newItems.any { note ->
+                note in shown ||
+                    note.idHex == noteId ||
+                    note.event?.pubKey == myPubkey ||
+                    note.replyTo?.any { it in shown } == true ||
+                    note.replies.any { it in shown }
+            }
+
         /**
          * The thread [noteId] belongs to, in the order the thread screen shows it: assembled
          * by [ThreadAssembler], ordered by [ThreadLevelCalculator] reply-level signatures

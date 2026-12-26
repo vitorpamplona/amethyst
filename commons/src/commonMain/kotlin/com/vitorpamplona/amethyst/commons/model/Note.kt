@@ -76,6 +76,10 @@ import com.vitorpamplona.quartz.utils.containsAny
 import com.vitorpamplona.quartz.utils.internIfPossible
 import com.vitorpamplona.quartz.utils.launchAndWaitAll
 import com.vitorpamplona.quartz.utils.plus
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.PersistentMap
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -151,21 +155,37 @@ open class Note(
         rumorHost = HostStub(envelope.id, envelope.pubKey, envelope.kind, envelope.createdAt)
     }
 
-    var inGatherers: List<NotesGatherer>? = null
+    // Every note that links this one (each reaction, reply, zap...) is one of its gatherers, so a
+    // popular note has thousands: the list is persistent with a membership set past a few entries
+    // ([NoteChildIndex.gatherers]), replaced under [syncLock], instead of copied whole on each add.
+    @Volatile
+    private var gatherersSnapshot: PersistentList<NotesGatherer>? = null
 
-    fun inGatherers() = inGatherers ?: listOf<NotesGatherer>().also { inGatherers = it }
+    // The gatherers that aren't notes (channels, chatrooms, groups), in the same order: a handful
+    // at most, so a lookup for a room doesn't scan every note that links this one.
+    @Volatile
+    private var roomGatherersSnapshot: PersistentList<NotesGatherer> = persistentListOf()
+
+    val inGatherers: List<NotesGatherer>? get() = gatherersSnapshot
+
+    fun inGatherers(): List<NotesGatherer> = gatherersSnapshot ?: persistentListOf()
+
+    /** The [inGatherers] that are not notes (channels, chatrooms, groups), in the same order. */
+    fun roomGatherers(): List<NotesGatherer> = roomGatherersSnapshot
 
     fun addGatherer(gatherer: NotesGatherer) {
-        val list = inGatherers()
-        if (gatherer !in list) {
-            inGatherers = inGatherers() + gatherer
+        syncLock.withLock {
+            val next = appendIfAbsent(gatherersSnapshot ?: persistentListOf(), gatherer, childIndex?.gatherers) { childIndex().gatherers = it } ?: return
+            gatherersSnapshot = next
+            if (gatherer !is Note) roomGatherersSnapshot = roomGatherersSnapshot.adding(gatherer)
         }
     }
 
     fun removeGatherer(gatherer: NotesGatherer) {
-        val list = inGatherers()
-        if (gatherer in list) {
-            inGatherers = inGatherers() - gatherer
+        syncLock.withLock {
+            val current = gatherersSnapshot ?: return
+            gatherersSnapshot = removeIfPresent(current, gatherer, childIndex?.gatherers) ?: return
+            if (gatherer !is Note) roomGatherersSnapshot = roomGatherersSnapshot.removing(gatherer)
         }
     }
 
@@ -221,18 +241,25 @@ open class Note(
     /** A note holds its children, so a subscription for them (a thread, a poll's votes) keeps its cursors here. */
     override val relayCursors: RelayCursors get() = childCursors()
 
-    // These fields are updated every time an event related to this note is received.
-    @Volatile
-    var replies = listOf<Note>()
-        private set
+    // These fields are updated every time an event related to this note is received. Each is an
+    // immutable snapshot published through a volatile field and replaced under [syncLock]; the
+    // persistent collections make an add O(log n) instead of a copy of the whole list, and
+    // [childIndex] makes its dedupe check O(1) once a list is long.
+    private var childIndex: NoteChildIndex? = null
+
+    private fun childIndex(): NoteChildIndex = childIndex ?: NoteChildIndex().also { childIndex = it }
 
     @Volatile
-    var reactions = mapOf<String, List<Note>>()
-        private set
+    private var repliesSnapshot: PersistentList<Note> = persistentListOf()
+    val replies: List<Note> get() = repliesSnapshot
 
     @Volatile
-    var boosts = listOf<Note>()
-        private set
+    private var reactionsSnapshot: PersistentMap<String, PersistentList<Note>> = persistentMapOf()
+    val reactions: Map<String, List<Note>> get() = reactionsSnapshot
+
+    @Volatile
+    private var boostsSnapshot: PersistentList<Note> = persistentListOf()
+    val boosts: List<Note> get() = boostsSnapshot
 
     /**
      * Concord chat edits (kind 3302) targeting this message, held here — like [reactions] and
@@ -243,8 +270,8 @@ open class Note(
      * author-matching edit.
      */
     @Volatile
-    var edits = listOf<Note>()
-        private set
+    private var editsSnapshot: PersistentList<Note> = persistentListOf()
+    val edits: List<Note> get() = editsSnapshot
 
     /**
      * NIP-03 OpenTimestamps attestations (kind 1040) proving this note existed by a given time,
@@ -254,12 +281,12 @@ open class Note(
      * list directly. Each attestation memoizes its own blockchain verdict in [Note.otsVerification].
      */
     @Volatile
-    var timestamps = listOf<Note>()
-        private set
+    private var timestampsSnapshot: PersistentList<Note> = persistentListOf()
+    val timestamps: List<Note> get() = timestampsSnapshot
 
     @Volatile
-    var reports = mapOf<User, List<Note>>()
-        private set
+    private var reportsSnapshot: PersistentMap<User, PersistentList<Note>> = persistentMapOf()
+    val reports: Map<User, List<Note>> get() = reportsSnapshot
 
     /**
      * NIP-32 hashtag labels (kind 1985) targeting this note.
@@ -269,15 +296,19 @@ open class Note(
      * surface posts a follow has tagged and to attribute the label in the UI.
      */
     @Volatile
-    var labels = mapOf<String, List<Note>>()
-        private set
+    private var labelsSnapshot: PersistentMap<String, PersistentList<Note>> = persistentMapOf()
+    val labels: Map<String, List<Note>> get() = labelsSnapshot
 
     // `@Volatile`: written under [syncLock], read lock-free by addZap/removeZap's fast paths.
     @Volatile
-    var zaps = mapOf<Note, Note?>()
-        private set
+    private var zapsSnapshot: PersistentMap<Note, Note?> = persistentMapOf()
+    val zaps: Map<Note, Note?> get() = zapsSnapshot
 
+    // Written under [syncLock]: incrementally when a receipt is added, recomputed by
+    // [updateZapTotal] when one goes or another zap kind changes.
+    @Volatile
     var zapsAmount: BigDecimal = BigDecimal(0)
+        private set
 
     /**
      * NIP-BC onchain zaps targeting this note.
@@ -341,8 +372,8 @@ open class Note(
 
     // `@Volatile`: written under [syncLock], read lock-free by removeZapPayment's fast path.
     @Volatile
-    var zapPayments = mapOf<Note, Note?>()
-        private set
+    private var zapPaymentsSnapshot: PersistentMap<Note, Note?> = persistentMapOf()
+    val zapPayments: Map<Note, Note?> get() = zapPaymentsSnapshot
 
     /**
      * BOLT-11 invoices settled by melting NIP-60 ecash, each naming who paid (the cache is
@@ -410,7 +441,7 @@ open class Note(
             }
 
             is IsInPublicChatChannel -> {
-                inGatherers?.forEach {
+                roomGatherersSnapshot.forEach {
                     if (it is Channel) {
                         it.relays().firstOrNull()?.let { return it }
                     }
@@ -422,7 +453,7 @@ open class Note(
             }
 
             is LiveActivitiesChatMessageEvent -> {
-                inGatherers?.forEach {
+                roomGatherersSnapshot.forEach {
                     if (it is Channel) {
                         it.relays().firstOrNull()?.let { return it }
                     }
@@ -508,7 +539,8 @@ open class Note(
             // rest of the cache: the id with this note's key (an addressable note's key is its
             // address instead), the pubkey with the author's, tag values through the intern
             // pool. Parsers no longer intern: most events they produce are never kept.
-            event.shareStrings(if (this is AddressableNote) event.id else idHex, author.pubkeyHex, String::internIfPossible)
+            // [shareTagValue] skips the values not worth a pool lookup.
+            event.shareStrings(if (this is AddressableNote) event.id else idHex, author.pubkeyHex, ::shareTagValue)
             this.event = event
             this.author = author
             this.replyTo = replyTo
@@ -533,64 +565,53 @@ open class Note(
 
     fun addReply(note: Note) {
         syncLock.withLock {
-            if (note !in replies) {
-                replies = replies + note
-                flowSet?.replies?.invalidateData()
-            }
+            val next = appendIfAbsent(repliesSnapshot, note, childIndex?.replies) { childIndex().replies = it } ?: return
+            repliesSnapshot = next
+            flowSet?.replies?.invalidateData()
         }
     }
 
     fun removeReply(note: Note) {
         syncLock.withLock {
-            if (note in replies) {
-                replies = replies - note
-                flowSet?.replies?.invalidateData()
-            }
+            repliesSnapshot = removeIfPresent(repliesSnapshot, note, childIndex?.replies) ?: return
+            flowSet?.replies?.invalidateData()
         }
     }
 
     fun addEdit(note: Note) {
         syncLock.withLock {
-            if (note !in edits) {
-                edits = edits + note
-                flowSet?.edits?.invalidateData()
-            }
+            val next = appendIfAbsent(editsSnapshot, note, childIndex?.edits) { childIndex().edits = it } ?: return
+            editsSnapshot = next
+            flowSet?.edits?.invalidateData()
         }
     }
 
     fun removeEdit(note: Note) {
         syncLock.withLock {
-            if (note in edits) {
-                edits = edits - note
-                flowSet?.edits?.invalidateData()
-            }
+            editsSnapshot = removeIfPresent(editsSnapshot, note, childIndex?.edits) ?: return
+            flowSet?.edits?.invalidateData()
         }
     }
 
     fun addTimestamp(note: Note) {
         syncLock.withLock {
-            if (note !in timestamps) {
-                timestamps = timestamps + note
-                flowSet?.ots?.invalidateData()
-            }
+            val next = appendIfAbsent(timestampsSnapshot, note, childIndex?.timestamps) { childIndex().timestamps = it } ?: return
+            timestampsSnapshot = next
+            flowSet?.ots?.invalidateData()
         }
     }
 
     fun removeTimestamp(note: Note) {
         syncLock.withLock {
-            if (note in timestamps) {
-                timestamps = timestamps - note
-                flowSet?.ots?.invalidateData()
-            }
+            timestampsSnapshot = removeIfPresent(timestampsSnapshot, note, childIndex?.timestamps) ?: return
+            flowSet?.ots?.invalidateData()
         }
     }
 
     fun removeBoost(note: Note) {
         syncLock.withLock {
-            if (note in boosts) {
-                boosts = boosts - note
-                flowSet?.boosts?.invalidateData()
-            }
+            boostsSnapshot = removeIfPresent(boostsSnapshot, note, childIndex?.boosts) ?: return
+            flowSet?.boosts?.invalidateData()
         }
     }
 
@@ -620,22 +641,26 @@ open class Note(
                 onchainZaps.values.map { it.source } +
                 bolt12Zaps.values.map { it.source }
 
-        replies = listOf()
-        reactions = mapOf()
-        boosts = listOf()
-        edits = listOf()
-        timestamps = listOf()
-        reports = mapOf()
-        labels = mapOf()
-        zaps = mapOf()
-        onchainZaps = mapOf()
-        onchainZapResolved = false
-        nutzaps = mapOf()
-        bolt12Zaps = mapOf()
-        zapPayments = mapOf()
-        cashuMeltZaps = mapOf()
-        zapsAmount = BigDecimal(0)
-        relays = listOf()
+        syncLock.withLock {
+            // Gatherers aren't children: keep their index.
+            childIndex = childIndex?.gatherers?.let { gatherers -> NoteChildIndex().also { it.gatherers = gatherers } }
+            repliesSnapshot = persistentListOf()
+            reactionsSnapshot = persistentMapOf()
+            boostsSnapshot = persistentListOf()
+            editsSnapshot = persistentListOf()
+            timestampsSnapshot = persistentListOf()
+            reportsSnapshot = persistentMapOf()
+            labelsSnapshot = persistentMapOf()
+            zapsSnapshot = persistentMapOf()
+            onchainZaps = mapOf()
+            onchainZapResolved = false
+            nutzaps = mapOf()
+            bolt12Zaps = mapOf()
+            zapPaymentsSnapshot = persistentMapOf()
+            cashuMeltZaps = mapOf()
+            zapsAmount = BigDecimal(0)
+            relays = listOf()
+        }
 
         if (repliesChanged) flowSet?.replies?.invalidateData()
         if (reactionsChanged) flowSet?.reactions?.invalidateData()
@@ -679,20 +704,8 @@ open class Note(
             val tags = note.event?.tags ?: emptyArray()
             val reaction = note.event?.content?.firstFullCharOrEmoji(ImmutableListOfLists(tags)) ?: "+"
 
-            if (reactions[reaction]?.contains(note) == true) {
-                reactions[reaction]?.let {
-                    if (note in it) {
-                        val newList = it.minus(note)
-                        if (newList.isEmpty()) {
-                            reactions = reactions.minus(reaction)
-                        } else {
-                            reactions = reactions + Pair(reaction, newList)
-                        }
-
-                        flowSet?.reactions?.invalidateData()
-                    }
-                }
-            }
+            reactionsSnapshot = removeFromBucket(reactionsSnapshot, reaction, note, childIndex?.reactions) ?: return
+            flowSet?.reactions?.invalidateData()
         }
     }
 
@@ -700,20 +713,10 @@ open class Note(
         syncLock.withLock {
             val author = deleteNote.author ?: return
 
-            if (reports[author]?.contains(deleteNote) == true) {
-                reports[author]?.let {
-                    val newList = it.minus(deleteNote)
-                    // Drop the author key when their last report goes, otherwise
-                    // countReportAuthorsBy() keeps counting a deleted report.
-                    reports =
-                        if (newList.isEmpty()) {
-                            reports.minus(author)
-                        } else {
-                            reports + Pair(author, newList)
-                        }
-                    flowSet?.reports?.invalidateData()
-                }
-            }
+            // Drops the author key when their last report goes, otherwise
+            // countReportAuthorsBy() keeps counting a deleted report.
+            reportsSnapshot = removeFromBucket(reportsSnapshot, author, deleteNote, childIndex?.reports) ?: return
+            flowSet?.reports?.invalidateData()
         }
     }
 
@@ -729,12 +732,12 @@ open class Note(
         if (current.isEmpty() || (current[note] == null && !current.containsValue(note))) return
 
         syncLock.withLock {
-            if (zaps[note] != null) {
-                zaps = zaps.minus(note)
+            if (zapsSnapshot[note] != null) {
+                zapsSnapshot = zapsSnapshot.removing(note)
                 updateZapTotal()
                 flowSet?.zaps?.invalidateData()
-            } else if (zaps.containsValue(note)) {
-                zaps = zaps.filterValues { it != note }
+            } else if (zapsSnapshot.containsValue(note)) {
+                zapsSnapshot = zapsSnapshot.withoutValue(note)
                 updateZapTotal()
                 flowSet?.zaps?.invalidateData()
             }
@@ -749,11 +752,11 @@ open class Note(
         if (current.isEmpty() || (!current.containsKey(note) && !current.containsValue(note))) return
 
         syncLock.withLock {
-            if (zapPayments.containsKey(note)) {
-                zapPayments = zapPayments.minus(note)
+            if (zapPaymentsSnapshot.containsKey(note)) {
+                zapPaymentsSnapshot = zapPaymentsSnapshot.removing(note)
                 flowSet?.zaps?.invalidateData()
-            } else if (zapPayments.containsValue(note)) {
-                zapPayments = zapPayments.filterValues { it != note }
+            } else if (zapPaymentsSnapshot.containsValue(note)) {
+                zapPaymentsSnapshot = zapPaymentsSnapshot.withoutValue(note)
                 flowSet?.zaps?.invalidateData()
             }
         }
@@ -761,10 +764,9 @@ open class Note(
 
     fun addBoost(note: Note) {
         syncLock.withLock {
-            if (note !in boosts) {
-                boosts = boosts + note
-                flowSet?.boosts?.invalidateData()
-            }
+            val next = appendIfAbsent(boostsSnapshot, note, childIndex?.boosts) { childIndex().boosts = it } ?: return
+            boostsSnapshot = next
+            flowSet?.boosts?.invalidateData()
         }
     }
 
@@ -773,8 +775,15 @@ open class Note(
         zap: Note?,
     ): Boolean =
         syncLock.withLock {
-            if (zaps[zapRequest] == null) {
-                zaps = zaps + Pair(zapRequest, zap)
+            // A request with no receipt yet, or none at all: a receipt replaces a null value.
+            if (zapsSnapshot[zapRequest] == null) {
+                zapsSnapshot = zapsSnapshot.putting(zapRequest, zap)
+                // The replaced value was null and counted nothing, so the total only gains this
+                // receipt: no need to re-sum every zap (an O(n) BigDecimal pass per receipt).
+                val receipt = zap?.event
+                if (receipt is ZapReceiptEvent) {
+                    receipt.amount?.let { zapsAmount += it }
+                }
                 return@withLock true
             }
             return@withLock false
@@ -784,10 +793,9 @@ open class Note(
         zapRequest: Note,
         zap: Note?,
     ) {
-        if (zaps[zapRequest] == null) {
+        if (zapsSnapshot[zapRequest] == null) {
             val inserted = innerAddZap(zapRequest, zap)
             if (inserted && zap != null) {
-                updateZapTotal()
                 flowSet?.zaps?.invalidateData()
             }
         }
@@ -1020,8 +1028,8 @@ open class Note(
         zapPayment: Note?,
     ): Boolean =
         syncLock.withLock {
-            if (zapPayments[zapPaymentRequest] == null) {
-                zapPayments = zapPayments + Pair(zapPaymentRequest, zapPayment)
+            if (zapPaymentsSnapshot[zapPaymentRequest] == null) {
+                zapPaymentsSnapshot = zapPaymentsSnapshot.putting(zapPaymentRequest, zapPayment)
                 return@withLock true
             }
             return@withLock false
@@ -1061,14 +1069,11 @@ open class Note(
             val tags = note.event?.tags ?: emptyArray()
             val reaction = note.event?.content?.firstFullCharOrEmoji(ImmutableListOfLists(tags)) ?: "+"
 
-            val listOfAuthors = reactions[reaction]
-            if (listOfAuthors == null) {
-                reactions = reactions + Pair(reaction, listOf(note))
-                flowSet?.reactions?.invalidateData()
-            } else if (!listOfAuthors.contains(note)) {
-                reactions = reactions + Pair(reaction, listOfAuthors + note)
-                flowSet?.reactions?.invalidateData()
-            }
+            reactionsSnapshot =
+                appendToBucket(reactionsSnapshot, reaction, note, childIndex?.reactions) {
+                    childIndex().reactions[reaction] = it
+                } ?: return
+            flowSet?.reactions?.invalidateData()
         }
     }
 
@@ -1076,15 +1081,11 @@ open class Note(
         syncLock.withLock {
             val author = note.author ?: return
 
-            val reportsByAuthor = reports[author]
-
-            if (reportsByAuthor == null) {
-                reports = reports + Pair(author, listOf(note))
-                flowSet?.reports?.invalidateData()
-            } else if (!reportsByAuthor.contains(note)) {
-                reports = reports + Pair(author, reportsByAuthor + note)
-                flowSet?.reports?.invalidateData()
-            }
+            reportsSnapshot =
+                appendToBucket(reportsSnapshot, author, note, childIndex?.reports) {
+                    childIndex().reports[author] = it
+                } ?: return
+            flowSet?.reports?.invalidateData()
         }
     }
 
@@ -1094,26 +1095,23 @@ open class Note(
         note: Note,
     ) {
         syncLock.withLock {
-            val listOfLabelers = labels[hashtag]
-            if (listOfLabelers == null) {
-                labels = labels + Pair(hashtag, listOf(note))
-                flowSet?.labels?.invalidateData()
-            } else if (!listOfLabelers.contains(note)) {
-                labels = labels + Pair(hashtag, listOfLabelers + note)
-                flowSet?.labels?.invalidateData()
-            }
+            labelsSnapshot =
+                appendToBucket(labelsSnapshot, hashtag, note, childIndex?.labels) {
+                    childIndex().labels[hashtag] = it
+                } ?: return
+            flowSet?.labels?.invalidateData()
         }
     }
 
     /** Detach a LabelEvent note (e.g. deleted) from every hashtag bucket it was in. */
     fun removeLabel(note: Note) {
         syncLock.withLock {
-            if (labels.none { it.value.contains(note) }) return
-
-            labels =
-                labels
-                    .mapValues { it.value - note }
-                    .filterValues { it.isNotEmpty() }
+            var next = labelsSnapshot
+            labelsSnapshot.keys.forEach { hashtag ->
+                removeFromBucket(next, hashtag, note, childIndex?.labels)?.let { next = it }
+            }
+            if (next === labelsSnapshot) return
+            labelsSnapshot = next
             flowSet?.labels?.invalidateData()
         }
     }
@@ -1334,11 +1332,13 @@ open class Note(
                 }
             }.flatten()
 
-    private fun updateZapTotal() {
+    private fun updateZapTotal() = syncLock.withLock { recomputeZapTotal() }
+
+    private fun recomputeZapTotal() {
         var sumOfAmounts = BigDecimal(0)
 
         // Regular Zap Receipts
-        zaps.forEach {
+        zapsSnapshot.forEach {
             val noteEvent = it.value?.event
             if (noteEvent is ZapReceiptEvent) {
                 sumOfAmounts += noteEvent.amount ?: BigDecimal(0)
@@ -1645,17 +1645,26 @@ open class Note(
         }
 
         replyTo = null
-        replies = emptyList()
-        reactions = emptyMap()
-        boosts = emptyList()
-        reports = emptyMap()
-        zaps = emptyMap()
-        nutzaps = emptyMap()
-        onchainZaps = emptyMap()
-        bolt12Zaps = emptyMap()
-        zapPayments = emptyMap()
-        labels = emptyMap()
-        zapsAmount = BigDecimal(0)
+        syncLock.withLock {
+            childIndex?.let {
+                it.replies = null
+                it.boosts = null
+                it.reactions.clear()
+                it.reports.clear()
+                it.labels.clear()
+            }
+            repliesSnapshot = persistentListOf()
+            reactionsSnapshot = persistentMapOf()
+            boostsSnapshot = persistentListOf()
+            reportsSnapshot = persistentMapOf()
+            zapsSnapshot = persistentMapOf()
+            nutzaps = emptyMap()
+            onchainZaps = emptyMap()
+            bolt12Zaps = emptyMap()
+            zapPaymentsSnapshot = persistentMapOf()
+            labelsSnapshot = persistentMapOf()
+            zapsAmount = BigDecimal(0)
+        }
     }
 
     fun isHiddenFor(accountChoices: LiveHiddenUsers): Boolean {
@@ -1909,3 +1918,41 @@ inline fun <reified T : Event> List<Note>.latestByAuthor(): Map<User, T> {
 
     return oneResponsePerUser
 }
+
+/** This map without every entry whose value is [value], keeping the order of the rest. */
+private fun <K, V> PersistentMap<K, V>.withoutValue(value: V): PersistentMap<K, V> {
+    val builder = builder()
+    forEach { if (it.value == value) builder.remove(it.key) }
+    return builder.build()
+}
+
+/**
+ * Tag values longer than this are nearly always unique (a zap's `description`, a `bolt11`, an
+ * `imeta` url or blurhash), so interning them only costs a hash of the whole string and a pool
+ * entry that nothing shares. Ids, pubkeys, relay urls, kinds and hashtags are all shorter.
+ */
+private const val MAX_SHARED_TAG_VALUE_LENGTH = 100
+
+// One shared instance per ASCII character: tag names (`e`, `p`, `t`, ...) are shared from here
+// with an array read instead of a pool lookup.
+private val ASCII_ONE_CHAR_STRINGS = Array(128) { it.toChar().toString() }
+
+/**
+ * The interner [Note.loadEvent] hands to `shareStrings`: a 1-char tag name comes from a table,
+ * a long unique value is kept as it is, and only the rest goes through the intern pool.
+ */
+private fun shareTagValue(value: String): String =
+    when {
+        value.length == 1 -> {
+            val code = value[0].code
+            if (code < ASCII_ONE_CHAR_STRINGS.size) ASCII_ONE_CHAR_STRINGS[code] else value
+        }
+
+        value.isEmpty() || value.length > MAX_SHARED_TAG_VALUE_LENGTH -> {
+            value
+        }
+
+        else -> {
+            value.internIfPossible()
+        }
+    }

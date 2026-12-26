@@ -33,6 +33,7 @@ import androidx.compose.material3.RippleDefaults
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -140,6 +141,8 @@ fun isDarkTheme(
  * scale before the font family is applied: the desktop passes one sized for desktop reading.
  * [showHover] false hides the hover layer: the desktop clears it while its window is in the
  * background and while the wheel scrolls, as native apps do. See [HoverGatedIndication].
+ * [showHoverState], when given, is used instead of [showHover]: only the indication reads it, so
+ * a hover toggle (every wheel scroll start on the desktop) recomposes nothing.
  */
 @Composable
 fun AmethystMaterialTheme(
@@ -153,6 +156,7 @@ fun AmethystMaterialTheme(
     iconWeight: Int = MaterialSymbolsDefaults.WEIGHT,
     typography: Typography = DefaultTypography,
     showHover: Boolean = true,
+    showHoverState: State<Boolean>? = null,
     colors: ColorScheme = remember(darkTheme, accentColor) { if (darkTheme) amethystDarkColors(accentColor) else amethystLightColors(accentColor) },
     content: @Composable () -> Unit,
 ) {
@@ -172,7 +176,8 @@ fun AmethystMaterialTheme(
 
     // Hover turns on and off through the indication, not the ripple configuration: a new
     // configuration replaces every ripple, and the new ones lose the hover already under the pointer.
-    val hoverAllowed = rememberUpdatedState(showHover)
+    val updatedShowHover = rememberUpdatedState(showHover)
+    val hoverAllowed = showHoverState ?: updatedShowHover
 
     MaterialTheme(
         colorScheme = colors,

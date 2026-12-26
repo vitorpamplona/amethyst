@@ -25,8 +25,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,10 +37,9 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
 import coil3.compose.LocalPlatformContext
-import coil3.compose.SubcomposeAsyncImage
-import coil3.compose.SubcomposeAsyncImageContent
 import coil3.network.NetworkHeaders
 import coil3.network.httpHeaders
 import coil3.request.ImageRequest
@@ -126,7 +126,13 @@ fun RobohashFallbackAsyncImage(
                 )
             }
 
-        SubcomposeAsyncImage(
+        // AsyncImage, not SubcomposeAsyncImage: a feed composes dozens of avatars, and the
+        // subcomposition each one opened (plus the state collector inside it) cost a layout pass
+        // and a recomposition per load. The fallback painter stands in while loading and on error,
+        // drawn with the same alignment, scale, alpha and filter as before.
+        val successImage = remember { mutableStateOf<CoilImage?>(null) }
+        val callbacks = rememberAvatarCallbacks(successImage, onError)
+        AsyncImage(
             // ProfilePictureUrl only loads where the host registered its thumbnail-cache fetcher
             // (see LocalProfilePictureCache). That fetcher delegates to Coil's http-only
             // NetworkFetcher, so a LOCAL model (e.g. a decrypted Concord community icon cached at
@@ -140,38 +146,18 @@ fun RobohashFallbackAsyncImage(
                 },
             contentDescription = contentDescription,
             modifier = modifier,
+            placeholder = fallbackPainter,
+            error = fallbackPainter,
             alignment = alignment,
             contentScale = contentScale,
             alpha = alpha,
             colorFilter = colorFilter,
             filterQuality = filterQuality,
-            onState = onError?.let { onError -> { if (it is AsyncImagePainter.State.Error) onError() } },
-        ) {
-            val state by painter.state.collectAsState()
-            AnimatedImageAutoPlay((state as? AsyncImagePainter.State.Success)?.result?.image, autoPlayGif)
-
-            when (state) {
-                is AsyncImagePainter.State.Success -> {
-                    SubcomposeAsyncImageContent()
-                }
-
-                is AsyncImagePainter.State.Loading,
-                is AsyncImagePainter.State.Error,
-                -> {
-                    Image(
-                        painter = fallbackPainter,
-                        contentDescription = contentDescription,
-                        modifier = Modifier.fillMaxSize(),
-                        alignment = alignment,
-                        contentScale = contentScale,
-                        alpha = alpha,
-                        colorFilter = colorFilter,
-                    )
-                }
-
-                else -> {}
-            }
-        }
+            onLoading = callbacks.onLoading,
+            onSuccess = callbacks.onSuccess,
+            onError = callbacks.onError,
+        )
+        AutoPlayDecoded(successImage, autoPlayGif)
     } else {
         if (loadRobohash) {
             Image(
@@ -238,31 +224,55 @@ fun GifProfilePicture(
             }
         }
 
+    val successImage = remember { mutableStateOf<CoilImage?>(null) }
+    val callbacks = rememberAvatarCallbacks(successImage, onError)
     Box(modifier = modifier) {
-        SubcomposeAsyncImage(
+        AsyncImage(
             model = model,
             contentDescription = contentDescription,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize(),
-            onState = onError?.let { onError -> { if (it is AsyncImagePainter.State.Error) onError() } },
-        ) {
-            val state by painter.state.collectAsState()
-            AnimatedImageAutoPlay((state as? AsyncImagePainter.State.Success)?.result?.image, autoPlay)
-
-            when (state) {
-                is AsyncImagePainter.State.Success -> {
-                    SubcomposeAsyncImageContent()
-                }
-
-                else -> {
-                    Image(
-                        painter = fallbackPainter,
-                        contentDescription = contentDescription,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop,
-                    )
-                }
-            }
-        }
+            placeholder = fallbackPainter,
+            error = fallbackPainter,
+            onLoading = callbacks.onLoading,
+            onSuccess = callbacks.onSuccess,
+            onError = callbacks.onError,
+        )
     }
+    AutoPlayDecoded(successImage, autoPlay)
+}
+
+/**
+ * Records the decoded image of a successful load in a state (for [AnimatedImageAutoPlay]) and
+ * calls the caller's onError when the load fails, so it can try its next fallback URL.
+ */
+private class AvatarCallbacks(
+    val onLoading: (AsyncImagePainter.State.Loading) -> Unit,
+    val onSuccess: (AsyncImagePainter.State.Success) -> Unit,
+    val onError: (AsyncImagePainter.State.Error) -> Unit,
+)
+
+@Composable
+private fun rememberAvatarCallbacks(
+    successImage: MutableState<CoilImage?>,
+    onError: (() -> Unit)?,
+): AvatarCallbacks =
+    remember(successImage, onError) {
+        AvatarCallbacks(
+            onLoading = { successImage.value = null },
+            onSuccess = { successImage.value = it.result.image },
+            onError = {
+                successImage.value = null
+                onError?.invoke()
+            },
+        )
+    }
+
+/** Reads [successImage] in its own scope, so a finished load recomposes only this. */
+@Composable
+private fun AutoPlayDecoded(
+    successImage: State<CoilImage?>,
+    autoPlay: Boolean,
+) {
+    AnimatedImageAutoPlay(successImage.value, autoPlay)
 }

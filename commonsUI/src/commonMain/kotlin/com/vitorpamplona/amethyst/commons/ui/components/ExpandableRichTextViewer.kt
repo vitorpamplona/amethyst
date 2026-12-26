@@ -103,6 +103,16 @@ fun ExpandableRichTextViewer(
 }
 
 /**
+ * The text a collapsed [ExpandableTextViewer] draws for [content]: cut where "Show More" goes,
+ * with the footnotes the preview still calls kept. The feed prefetcher parses exactly this, so the
+ * card's parse is a cache hit; change the crop here and both follow.
+ */
+fun collapsedPreviewText(
+    content: String,
+    whereToCut: Int = ExpandableTextCutOffCalculator.indexToCutOff(content),
+): String = MarkdownFootnotes.crop(content, whereToCut)
+
+/**
  * Crops [content] to a preview with "Show More" under it, and "Show Less" once expanded, drawing
  * the text through [displayText]. [ExpandableRichTextViewer] hands it the rich-text viewer; a
  * kind whose body is always one format (a markdown chapter) hands it that renderer directly.
@@ -137,8 +147,7 @@ fun ExpandableTextViewer(
                 if (showFullText) {
                     content
                 } else {
-                    // The notes the preview still calls keep their definitions.
-                    MarkdownFootnotes.crop(content, whereToCut)
+                    collapsedPreviewText(content, whereToCut)
                 }
             }
         }

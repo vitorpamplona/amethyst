@@ -235,16 +235,20 @@ class FeedsKeptCurrent(
         ): Boolean =
             showSensitiveContent == before.showSensitiveContent &&
                 maxHashtagLimit == before.maxHashtagLimit &&
-                hiddenUsers.containsAll(before.hiddenUsers) &&
-                spammers.containsAll(before.spammers) &&
-                hiddenWords.containsAll(before.hiddenWords) &&
-                (listWords === before.listWords || listWords.containsAll(before.listWords)) &&
-                mutedThreads.containsAll(before.mutedThreads) &&
-                hiddenHashtags.containsAll(before.hiddenHashtags) &&
+                // `===` first: a spam flag keeps every other set's instance, and a 5,000-person
+                // mute list is not walked to learn it did not change.
+                hiddenUsers.hasAll(before.hiddenUsers) &&
+                spammers.hasAll(before.spammers) &&
+                hiddenWords.hasAll(before.hiddenWords) &&
+                listWords.hasAll(before.listWords) &&
+                mutedThreads.hasAll(before.mutedThreads) &&
+                hiddenHashtags.hasAll(before.hiddenHashtags) &&
                 (
-                    pendingDeletedNotes.containsAll(before.pendingDeletedNotes) ||
+                    pendingDeletedNotes.hasAll(before.pendingDeletedNotes) ||
                         before.pendingDeletedNotes.all { it in pendingDeletedNotes || isGone(it) }
                 )
+
+        private fun <T> Set<T>.hasAll(other: Set<T>) = this === other || other.isEmpty() || containsAll(other)
 
         /**
          * The notes in [notes] that are hidden as being in the future, within a day (further ahead

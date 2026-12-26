@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.commons.chats.publicChannels.concord.isConcord
 import com.vitorpamplona.amethyst.commons.chats.publicChannels.relayGroup.isRelayGroupTimelineMessage
 import com.vitorpamplona.amethyst.commons.chats.publicChannels.relayGroup.newestTimelineNote
 import com.vitorpamplona.amethyst.commons.feeds.AdditiveFeedFilter
+import com.vitorpamplona.amethyst.commons.feeds.newestByDefaultFeedOrder
 import com.vitorpamplona.amethyst.commons.feeds.sortedByDefaultFeedOrder
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.Note
@@ -159,8 +160,7 @@ class ChatroomListKnownFeedFilter(
                             .getOrCreatePublicChatChannel(channelId)
                             .notes
                             .filter { _, it -> account.isAcceptable(it) && it.event != null }
-                            .sortedByDefaultFeedOrder()
-                            .firstOrNull()
+                            .newestByDefaultFeedOrder()
                     }
             }
 
@@ -175,8 +175,7 @@ class ChatroomListKnownFeedFilter(
                             .getOrCreateEphemeralChannel(it)
                             .notes
                             .filter { _, it -> account.isAcceptable(it) && it.event != null }
-                            .sortedByDefaultFeedOrder()
-                            .firstOrNull()
+                            .newestByDefaultFeedOrder()
                     }
             }
 
@@ -191,8 +190,7 @@ class ChatroomListKnownFeedFilter(
                     val channel = LocalCache.getOrCreateGeohashChannel(geohash)
                     channel.notes
                         .filter { _, it -> account.isAcceptable(it) && it.event != null }
-                        .sortedByDefaultFeedOrder()
-                        .firstOrNull() ?: channel.placeholderNote()
+                        .newestByDefaultFeedOrder() ?: channel.placeholderNote()
                 }
             }
 

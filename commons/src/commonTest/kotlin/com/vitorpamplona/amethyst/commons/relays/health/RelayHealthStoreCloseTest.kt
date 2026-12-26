@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.relays.health
 
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -127,4 +128,16 @@ class RelayHealthStoreCloseTest {
             // Idempotent + does not throw.
             store.close()
         }
+
+    @Test
+    fun the_first_tick_can_run_inside_the_constructor() {
+        // An eager dispatcher runs the tick before the constructor returns: every field it reads
+        // must already be set by then.
+        val thrown = mutableListOf<Throwable>()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined + CoroutineExceptionHandler { _, e -> thrown += e })
+        val store = RelayHealthStore(persistence = CountingPersistence(), parentScope = scope)
+        store.recordIncoming(url, atSeconds = 1_700_000_000L)
+        scope.cancel()
+        assertTrue(thrown.isEmpty(), "the first tick threw: $thrown")
+    }
 }

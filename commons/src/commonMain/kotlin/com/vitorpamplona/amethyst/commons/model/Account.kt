@@ -121,6 +121,7 @@ import com.vitorpamplona.amethyst.commons.model.nip28PublicChats.PublicChatListS
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupChannel
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupListDecryptionCache
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupListState
+import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiPackDecryptionCache
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiPackState
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.OwnedEmojiPacksState
 import com.vitorpamplona.amethyst.commons.model.nip34Git.GraspRelayListState
@@ -994,7 +995,7 @@ class Account(
     /** True for a Concord rumor whose own `expiration` has passed: never displayed (CORD-08 §3). */
     private fun isConcordExpired(note: Note): Boolean {
         val event = note.event ?: return false
-        if (note.inGatherers?.any { it is ConcordChannel } != true) return false
+        if (note.roomGatherers().none { it is ConcordChannel }) return false
         return ConcordDisappearing.isExpired(event)
     }
 
@@ -1005,7 +1006,7 @@ class Account(
      */
     private fun isUnbelievedConcordTimerNotice(note: Note): Boolean {
         val event = note.event as? ConcordTimerNoticeEvent ?: return false
-        val channel = note.inGatherers?.firstNotNullOfOrNull { it as? ConcordChannel } ?: return true
+        val channel = note.roomGatherers().firstNotNullOfOrNull { it as? ConcordChannel } ?: return true
         val authority =
             concordSessions
                 .sessionFor(channel.channelId.communityId)
@@ -1193,8 +1194,11 @@ class Account(
     val bookmarkState = BookmarkListState(signer, cache, scope)
     val gitRepositoryListState = GitRepositoryListState(signer, cache, scope)
     val pinState = PinListState(signer, cache, scope)
-    val emoji = EmojiPackState(signer, cache, scope, settings.syncedSettings.reactions.reactionChoices)
-    val ownedEmojiPacks = OwnedEmojiPacksState(signer, cache, scope)
+
+    // One decryption of each own pack's private emojis, for the picker and the pack editor.
+    val emojiPackDecryptionCache = EmojiPackDecryptionCache(signer)
+    val emoji = EmojiPackState(signer, cache, scope, settings.syncedSettings.reactions.reactionChoices, emojiPackDecryptionCache)
+    val ownedEmojiPacks = OwnedEmojiPacksState(signer, cache, scope, emojiPackDecryptionCache)
 
     // needs `emoji` above: nickname edits resolve :shortcodes: against the account's packs
     val userAssertionDecryptionCache = UserAssertionDecryptionCache(signer)
@@ -5130,7 +5134,7 @@ class Account(
      * next feed pass.
      */
     private fun isConcordBanned(note: Note): Boolean {
-        val channel = note.inGatherers?.firstNotNullOfOrNull { it as? ConcordChannel } ?: return false
+        val channel = note.roomGatherers().firstNotNullOfOrNull { it as? ConcordChannel } ?: return false
         val author = note.author?.pubkeyHex ?: note.event?.pubKey ?: return false
         val authority =
             concordSessions

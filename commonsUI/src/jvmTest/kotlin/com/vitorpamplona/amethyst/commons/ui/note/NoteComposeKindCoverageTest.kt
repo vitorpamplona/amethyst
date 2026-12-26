@@ -21,6 +21,8 @@
 package com.vitorpamplona.amethyst.commons.ui.note
 
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordSealPageEvent
+import com.vitorpamplona.quartz.concord.cord04Roles.nicknames.ConcordNicknameEvent
+import com.vitorpamplona.quartz.concord.cord04Roles.timeouts.ConcordTimeoutEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
@@ -60,6 +62,12 @@ class NoteComposeKindCoverageTest {
                 // A page of a locked Concord channel's sealed history: a rumor on the channel's
                 // encrypted plane, fetched by wrap id. It is no chat kind, so it never becomes a note.
                 ConcordSealPageEvent::class.java,
+                // Concord moderation state in the Guestbook (CORD-04 §8, §10): a timeout silences a
+                // member until a time, a nickname replaces their display name. Clients apply them
+                // to the member, not as posts, so they get no card; drop them from here when the
+                // timeout and nickname feature lands.
+                ConcordTimeoutEvent::class.java,
+                ConcordNicknameEvent::class.java,
             )
 
         /** EventFactory.kt within quartz's sources: a `commonMain/kotlin` dir, or a sources jar (`commonMain/…`). */

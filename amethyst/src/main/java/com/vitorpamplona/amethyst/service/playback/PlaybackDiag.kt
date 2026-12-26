@@ -26,7 +26,7 @@ package com.vitorpamplona.amethyst.service.playback
  *
  * Emitted with `Log.d`, which fires only while `Log.minLevel <= DEBUG`. No shipped variant is
  * there by default: [com.vitorpamplona.amethyst.Amethyst.DEFAULT_LOG_LEVEL] gives debug AND
- * benchmark builds `INFO` (the `benchmark` build type counts as `isDebug`) and release `WARN`, so
+ * benchmark builds `INFO` (the `benchmark` build type through `isBenchmark`) and release `WARN`, so
  * this trace is silent everywhere until `Amethyst.VERBOSE_LOGS` is flipped to true. To capture a
  * playback investigation, set that flag, install a debug build and run:
  *

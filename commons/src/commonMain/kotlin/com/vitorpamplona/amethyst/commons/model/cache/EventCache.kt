@@ -2167,10 +2167,12 @@ open class EventCache :
                 if (addressSet.isNotEmpty()) {
                     notes.forEach { _, note ->
                         val noteEvent = note.event
+                        // Cheap checks first: addressTag() builds a string and scans for the d
+                        // tag, and this runs for every note in the cache.
                         if (noteEvent is AddressableEvent &&
-                            noteEvent.addressTag() in addressSet &&
                             noteEvent.pubKey == event.pubKey &&
-                            noteEvent.createdAt <= event.createdAt
+                            noteEvent.createdAt <= event.createdAt &&
+                            noteEvent.addressTag() in addressSet
                         ) {
                             deleteNote(note)
                         }

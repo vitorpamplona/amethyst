@@ -44,7 +44,7 @@ import com.vitorpamplona.amethyst.commons.resources.git_status_draft
 import com.vitorpamplona.amethyst.commons.resources.git_status_merged
 import com.vitorpamplona.amethyst.commons.resources.git_status_open
 import com.vitorpamplona.amethyst.commons.resources.git_status_resolved
-import org.jetbrains.compose.resources.stringResource
+import com.vitorpamplona.amethyst.commons.ui.stringRes
 
 private val PillShape = RoundedCornerShape(8.dp)
 
@@ -85,7 +85,7 @@ internal fun gitStatusStyle(
     when (kind) {
         StatusKind.OPEN -> {
             StatusStyle(
-                label = stringResource(Res.string.git_status_open),
+                label = stringRes(Res.string.git_status_open),
                 symbol = MaterialSymbols.RadioButtonChecked,
                 container = Color(0xFF1F883D),
                 content = Color.White,
@@ -94,7 +94,7 @@ internal fun gitStatusStyle(
 
         StatusKind.APPLIED -> {
             StatusStyle(
-                label = stringResource(if (forIssue) Res.string.git_status_resolved else Res.string.git_status_merged),
+                label = stringRes(if (forIssue) Res.string.git_status_resolved else Res.string.git_status_merged),
                 symbol = if (forIssue) MaterialSymbols.CheckCircle else MaterialSymbols.CallMerge,
                 container = Color(0xFF8250DF),
                 content = Color.White,
@@ -103,7 +103,7 @@ internal fun gitStatusStyle(
 
         StatusKind.CLOSED -> {
             StatusStyle(
-                label = stringResource(Res.string.git_status_closed),
+                label = stringRes(Res.string.git_status_closed),
                 symbol = MaterialSymbols.Cancel,
                 container = Color(0xFFCF222E),
                 content = Color.White,
@@ -112,7 +112,7 @@ internal fun gitStatusStyle(
 
         StatusKind.DRAFT -> {
             StatusStyle(
-                label = stringResource(Res.string.git_status_draft),
+                label = stringRes(Res.string.git_status_draft),
                 symbol = MaterialSymbols.EditNote,
                 container = MaterialTheme.colorScheme.surfaceVariant,
                 content = MaterialTheme.colorScheme.onSurfaceVariant,

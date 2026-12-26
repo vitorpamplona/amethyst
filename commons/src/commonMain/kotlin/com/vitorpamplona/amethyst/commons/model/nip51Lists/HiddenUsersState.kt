@@ -81,22 +81,20 @@ class HiddenUsersState(
      */
     val pendingShownUsers: MutableStateFlow<Set<String>> = MutableStateFlow(setOf())
 
-    /** What only this device knows yet: spam flags and the hides, shows and deletions being signed. */
-    private class LocalState(
-        val transientHiddenUsers: Set<String>,
+    /** The hides and shows being signed: they change who is hidden, so they rebuild the big sets. */
+    private class PendingUsers(
         val pendingHiddenUsers: Set<String>,
         val pendingShownUsers: Set<String>,
-        val pendingDeletedNotes: Set<String>,
     )
 
-    private fun localStateNow() = LocalState(transientHiddenUsers.value, pendingHiddenUsers.value, pendingShownUsers.value, pendingDeletedNotes.value)
+    private fun pendingUsersNow() = PendingUsers(pendingHiddenUsers.value, pendingShownUsers.value)
 
-    private val transientAndPending = combine(transientHiddenUsers, pendingHiddenUsers, pendingShownUsers, pendingDeletedNotes, ::LocalState)
+    private val pendingUsers = combine(pendingHiddenUsers, pendingShownUsers, ::PendingUsers)
 
-    private fun assembleLiveHiddenUsers(
+    private fun assembleBaseHiddenUsers(
         blockList: List<MuteTag>,
         muteList: List<MuteTag>,
-        local: LocalState,
+        pending: PendingUsers,
         lists: AppliedMuteSets,
         showSensitiveContent: Boolean?,
         maxHashtagLimit: Int,
@@ -109,10 +107,8 @@ class HiddenUsersState(
             myPubKey = myPubKey,
             showSensitiveContent = showSensitiveContent,
             maxHashtagLimit = maxHashtagLimit,
-            transientHiddenUsers = local.transientHiddenUsers,
-            pendingHiddenUsers = local.pendingHiddenUsers,
-            pendingShownUsers = local.pendingShownUsers,
-            pendingDeletedNotes = local.pendingDeletedNotes,
+            pendingHiddenUsers = pending.pendingHiddenUsers,
+            pendingShownUsers = pending.pendingShownUsers,
             matcher = ::matcherFor,
         )
 
@@ -141,10 +137,9 @@ class HiddenUsersState(
         val matcher: HiddenWordsMatcher,
     )
 
-    // Spam detection changes the transient users about once a second while a busy feed loads:
-    // reuse the matcher while the words stay the same instead of building it again. The same
+    // Reuse the matcher while the words stay the same instead of building it again. The same
     // instance also keeps the profiles' remembered results and lets equal values compare equal.
-    // Only the flow below reaches it, through assembleLiveHiddenUsers, one emission at a time.
+    // Only the base flow below reaches it, through assembleBaseHiddenUsers, one emission at a time.
     private var lastMatcher: BuiltMatcher? = null
 
     private fun matcherFor(
@@ -155,27 +150,66 @@ class HiddenUsersState(
         return HiddenWordsMatcher.of(ownWords, listWords).also { lastMatcher = BuiltMatcher(ownWords, listWords, it) }
     }
 
-    val flow: StateFlow<LiveHiddenUsers> =
+    private fun baseNow() =
+        assembleBaseHiddenUsers(
+            blockList.value,
+            muteList.value,
+            pendingUsersNow(),
+            appliedMuteSets(subscribedMuteSets.value),
+            settings.syncedSettings.security.showSensitiveContent.value,
+            settings.syncedSettings.security.maxHashtagLimit.value,
+        )
+
+    /**
+     * Who the lists and settings hide: the big sets (a 5,000-person mute list, the subscribed mute
+     * sets). Rebuilt only when those change, not for each spam flag, so the sets keep their identity
+     * across flags and comparing two values of [flow] stops at `===`.
+     */
+    private val baseFlow =
         combine(
             blockList,
             muteList,
-            transientAndPending,
+            pendingUsers,
             appliedMuteSetsFlow,
             securitySettingsFlow,
-        ) { blockList, muteList, local, lists, (showSensitiveContent, maxHashtagLimit) ->
-            assembleLiveHiddenUsers(blockList, muteList, local, lists, showSensitiveContent, maxHashtagLimit)
-        }.onStart {
-            emit(
-                assembleLiveHiddenUsers(
-                    blockList.value,
-                    muteList.value,
-                    localStateNow(),
-                    appliedMuteSets(subscribedMuteSets.value),
-                    settings.syncedSettings.security.showSensitiveContent.value,
-                    settings.syncedSettings.security.maxHashtagLimit.value,
-                ),
+        ) { blockList, muteList, pending, lists, (showSensitiveContent, maxHashtagLimit) ->
+            assembleBaseHiddenUsers(blockList, muteList, pending, lists, showSensitiveContent, maxHashtagLimit)
+        }
+
+    private class SpammerHashes(
+        val spammers: Set<String>,
+        val hashes: Set<Int>,
+    )
+
+    // Only the flow below reaches it, one emission at a time.
+    private var lastSpammerHashes = SpammerHashes(emptySet(), emptySet())
+
+    private fun spammerHashes(spammers: Set<String>): Set<Int> {
+        val last = lastSpammerHashes
+        if (last.spammers === spammers) return last.hashes
+        return spammers.mapTo(HashSet()) { it.hashCode() }.also { lastSpammerHashes = SpammerHashes(spammers, it) }
+    }
+
+    /** Lays what only this device knows, the spam flags and deletions being signed, over [base]. A copy of a few fields. */
+    private fun withLocal(
+        base: LiveHiddenUsers,
+        spammers: Set<String>,
+        pendingDeletedNotes: Set<String>,
+    ): LiveHiddenUsers =
+        if (spammers.isEmpty() && pendingDeletedNotes.isEmpty()) {
+            base
+        } else {
+            base.copy(
+                spammersHashCodes = spammerHashes(spammers),
+                spammers = spammers,
+                pendingDeletedNotes = pendingDeletedNotes,
             )
-        }.flowOn(Dispatchers.IO)
+        }
+
+    val flow: StateFlow<LiveHiddenUsers> =
+        combine(baseFlow, transientHiddenUsers, pendingDeletedNotes, ::withLocal)
+            .onStart { emit(withLocal(baseNow(), transientHiddenUsers.value, pendingDeletedNotes.value)) }
+            .flowOn(Dispatchers.IO)
             .stateIn(
                 scope,
                 SharingStarted.Eagerly,
@@ -202,6 +236,12 @@ class HiddenUsersState(
 
     fun hideUser(pubkeyHex: HexKey) {
         transientHiddenUsers.update { it + pubkeyHex }
+    }
+
+    /** Hides all of [pubkeyHexes] in one update: one copy of the set and one new value, not one per user. */
+    fun hideUsers(pubkeyHexes: Collection<HexKey>) {
+        if (pubkeyHexes.isEmpty()) return
+        transientHiddenUsers.update { it + pubkeyHexes }
     }
 
     fun isHidden(pubkeyHex: HexKey) = pubkeyHex in transientHiddenUsers.value

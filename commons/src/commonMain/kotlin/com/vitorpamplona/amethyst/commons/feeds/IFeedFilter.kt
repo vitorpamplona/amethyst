@@ -31,4 +31,11 @@ interface IFeedFilter<T> {
     fun showHiddenKey(): Boolean = false
 
     fun feed(): List<T>
+
+    /**
+     * Whether [newItems], one bundle of new events, could change what [feed] returns. Asked only
+     * of a filter that is not additive, whose feed would otherwise be rebuilt from scratch on every
+     * bundle: false skips that rebuild. True unless the filter knows better.
+     */
+    fun mayAffect(newItems: Set<T>): Boolean = true
 }

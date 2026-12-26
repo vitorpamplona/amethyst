@@ -206,20 +206,56 @@ class CardFeedContentState(
                 builtGeneration = gen
                 lastAccount = (localFilter as? NotificationFeedFilter)?.account
 
-                val cards =
-                    convertToCard(notes)
-                        .sortedWith(NotificationFeedOrderCard)
-                        .take(localFilter.limit())
-                        .toImmutableList()
-
-                updateFeed(cards)
+                updateFeed(buildAllCards(notes))
             }
         } finally {
             isRefreshing.value = false
         }
     }
 
-    private fun convertToCard(notes: Collection<Note>): List<Card> {
+    /**
+     * The full build: the first [FeedFilter.limit] cards [notes] make, in feed order.
+     *
+     * Every card is made from one local day's notes and is dated inside that day, so the cards of
+     * a newer day all sort ahead of an older day's. Days are converted newest first, and once they
+     * made a limit's worth of cards no older day can reach the list: a feed of months of
+     * reactions builds the last few days instead of all of them. The standing questions (pending
+     * invites), which sort first whatever their date, are always converted.
+     */
+    internal fun buildAllCards(notes: Collection<Note>): ImmutableList<Card> {
+        val limit = localFilter.limit()
+        val invites = pendingInvites
+        if (notes.size <= limit) {
+            return convertToCard(notes, invites).sortedWith(NotificationFeedOrderCard).take(limit).toImmutableList()
+        }
+
+        val dayCounter = LocalClock.epochDayCounter()
+        val standing = ArrayList<Note>()
+        val byDay = HashMap<Long, ArrayList<Note>>()
+        notes.forEach { note ->
+            if (note is ConcordDirectInviteNote || (note.event is MemberAddedNotificationEvent && invites[note.idHex] != null)) {
+                standing.add(note)
+            } else {
+                byDay.getOrPut(dayCounter.epochDay(note.createdAt() ?: 0L)) { ArrayList() }.add(note)
+            }
+        }
+
+        val cards = ArrayList<Card>(convertToCard(standing, invites))
+        var datedCards = 0
+        for (day in byDay.keys.sortedDescending()) {
+            if (datedCards >= limit) break
+            val dayCards = convertToCard(byDay.getValue(day), invites)
+            datedCards += dayCards.size
+            cards.addAll(dayCards)
+        }
+        return cards.sortedWith(NotificationFeedOrderCard).take(limit).toImmutableList()
+    }
+
+    /** The cards [notes] make, in no particular order: every caller sorts what it keeps. */
+    internal fun convertToCard(
+        notes: Collection<Note>,
+        invites: Map<HexKey, BuzzChannelInvite> = pendingInvites,
+    ): List<Card> {
         val reactionsPerEvent = mutableMapOf<Note, MutableList<Note>>()
         notes
             .filter { it.event is ReactionEvent }
@@ -236,16 +272,23 @@ class CardFeedContentState(
         // val reactionCards = reactionsPerEvent.map { LikeSetCard(it.key, it.value) }
         val zapsPerUser = mutableMapOf<User, MutableList<CombinedZap>>()
         val zapsPerEvent = mutableMapOf<Note, MutableList<CombinedZap>>()
+        // Per zapped post, its zap receipts mapped back to their requests, built once: finding the
+        // request by scanning the post's zaps for each receipt was quadratic on a much-zapped post.
+        val requestsByReceipt = HashMap<Note, Map<Note, Note>>()
         notes
             .filter { it.event is ZapReceiptEvent }
             .forEach { zapEvent ->
                 val zappedPost = zapEvent.replyTo?.lastOrNull()
                 if (zappedPost != null) {
                     val zapRequest =
-                        zappedPost.zaps
-                            .filter { it.value == zapEvent }
-                            .keys
-                            .firstOrNull()
+                        requestsByReceipt
+                            .getOrPut(zappedPost) {
+                                val byReceipt = HashMap<Note, Note>()
+                                zappedPost.zaps.forEach { (request, receipt) ->
+                                    if (receipt != null && receipt !in byReceipt) byReceipt[receipt] = request
+                                }
+                                byReceipt
+                            }[zapEvent]
                     if (zapRequest != null) {
                         // var newZapRequestEvent = LocalCache.checkPrivateZap(zapRequest.event as Event)
                         // zapRequest.event = newZapRequestEvent
@@ -346,23 +389,39 @@ class CardFeedContentState(
 
                 val days = singleList.keys.sortedBy { it }
 
-                days
-                    .mapNotNull { day ->
-                        val sortedList =
-                            singleList
-                                .get(day)
-                                ?.sortedWith(compareByDescending<Note> { it.createdAt() }.thenBy { it.idHex })
+                // Which card each note goes to: its day, then its place among that day's notes,
+                // newest first, 30 to a card. Each kind's list is then walked once, in its own
+                // order, into the cards: filtering every list for each card was quadratic in a
+                // post's reactions.
+                val cardOf = HashMap<Note, Int>()
+                var cardCount = 0
+                days.forEach { day ->
+                    val dayNotes = singleList.getValue(day)
+                    val firstCard = cardCount
+                    dayNotes
+                        .sortedWith(compareByDescending<Note> { it.createdAt() }.thenBy { it.idHex })
+                        .forEachIndexed { index, note -> cardOf[note] = firstCard + index / 30 }
+                    cardCount += (dayNotes.size + 29) / 30
+                }
 
-                        sortedList?.chunked(30)?.map { chunk ->
-                            MultiSetCard(
-                                baseNote,
-                                boostsInCard.filter { it in chunk }.toImmutableList(),
-                                reactionsInCard.filter { it in chunk }.toImmutableList(),
-                                zapsInCard.filter { it.response in chunk }.toImmutableList(),
-                                nutzapsInCard.filter { it in chunk }.toImmutableList(),
-                            )
-                        }
-                    }.flatten()
+                val boosts = Array(cardCount) { ArrayList<Note>() }
+                val reactions = Array(cardCount) { ArrayList<Note>() }
+                val zaps = Array(cardCount) { ArrayList<CombinedZap>() }
+                val nutzaps = Array(cardCount) { ArrayList<Note>() }
+                boostsInCard.forEach { boosts[cardOf.getValue(it)].add(it) }
+                reactionsInCard.forEach { reactions[cardOf.getValue(it)].add(it) }
+                zapsInCard.forEach { zaps[cardOf.getValue(it.response)].add(it) }
+                nutzapsInCard.forEach { nutzaps[cardOf.getValue(it)].add(it) }
+
+                List(cardCount) { card ->
+                    MultiSetCard(
+                        baseNote,
+                        boosts[card].toImmutableList(),
+                        reactions[card].toImmutableList(),
+                        zaps[card].toImmutableList(),
+                        nutzaps[card].toImmutableList(),
+                    )
+                }
             }
 
         val userZaps =
@@ -418,7 +477,7 @@ class CardFeedContentState(
                         // card — a duplicate of the grouped one.
                         it.event !is NutzapEvent
                 }.map {
-                    val pendingInvite = if (it.event is MemberAddedNotificationEvent) pendingInvites[it.idHex] else null
+                    val pendingInvite = if (it.event is MemberAddedNotificationEvent) invites[it.idHex] else null
                     if (it is ConcordDirectInviteNote) {
                         ConcordDirectInviteNotificationCard(it)
                     } else if (pendingInvite != null) {
@@ -432,8 +491,7 @@ class CardFeedContentState(
                     }
                 }
 
-        return (multiCards + textNoteCards + userZaps + userNutzaps)
-            .sortedWith(NotificationFeedOrderCard)
+        return multiCards + textNoteCards + userZaps + userNutzaps
     }
 
     /**

@@ -26,6 +26,8 @@ import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.FilterShape
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.SingleSubEoseManager
 import com.vitorpamplona.amethyst.commons.relayClient.event.EventFinderQueryState
 import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
+import com.vitorpamplona.amethyst.commons.util.KmpLock
+import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
@@ -40,6 +42,7 @@ class EventWatcherSubAssembler(
         private set(value) {
             field = value
             watchedById = value.associateBy { it.idHex }
+            plansLock.withLock { plansByRelay = HashMap() }
         }
 
     // By id, made once per pass rather than on every answer.
@@ -62,35 +65,82 @@ class EventWatcherSubAssembler(
         time: Long,
         filters: List<Filter>?,
     ) {
-        val live = filters?.filter { it.until == null }
-        if (!live.isNullOrEmpty()) {
-            val watched = watchedById
-            // One shape per filter, shared by every note it names: a filter of 300 ids is not copied 300 times.
-            val shapes = HashMap<Filter, FilterShape>()
-            val answered = mutableMapOf<Note, MutableList<Filter>>()
-            val refused = mutableSetOf<Note>()
-            live.forEach { filter ->
+        if (!filters.isNullOrEmpty()) {
+            val plan = answerPlanFor(relay, filters)
+            if (plan.notes.isNotEmpty()) {
                 // Cut at its limit: what it names may lack older replies or reactions.
-                val cut = wasCut(relay, filter)
-                filter.tags?.forEach { (tag, values) ->
-                    if (tag !in WATCHED_TAGS) return@forEach
-                    values.forEach { id ->
-                        val note = watched[id] ?: return@forEach
-                        val since = filter.since
-                        val own = note.childCursorsOrNull()?.since(relay, cursorSource)
-                        if (!cut && (since == null || (own != null && own >= since))) {
-                            answered.getOrPut(note) { mutableListOf() }.add(filter)
-                        } else {
-                            refused.add(note)
+                val cut = BooleanArray(plan.live.size) { wasCut(relay, plan.live[it]) }
+                plan.notes.forEachIndexed { n, note ->
+                    val named = plan.filtersOf[n]
+                    val own = note.childCursorsOrNull()?.since(relay, cursorSource)
+                    // Every filter naming the note must count: one planned for the object it
+                    // replaced, or cut, leaves the note where it was.
+                    val accepted =
+                        named.all { i ->
+                            val since = plan.live[i].since
+                            !cut[i] && (since == null || (own != null && own >= since))
                         }
-                    }
+                    if (accepted) note.childCursors().newEose(relay, plan.shapesOf[n], time, cursorSource)
                 }
-            }
-            answered.forEach { (note, asked) ->
-                if (note !in refused) note.childCursors().newEose(relay, asked.map { shapes.getOrPut(it) { FilterShape.of(it) } }, time, cursorSource)
             }
         }
         super.newEose(relay, time, filters)
+    }
+
+    /**
+     * Which watched notes each live filter of a request names, with each note's shapes, made once
+     * per request on a relay ([filters] by identity, as the pool reports every answer to it) and
+     * watched set. A live reaction under a screen of 300 notes otherwise copied every filter into a
+     * new shape and every note into a new shape list, so each note's cursor merged its shapes again.
+     */
+    private class AnswerPlan(
+        val filters: List<Filter>,
+        val watched: Map<String, Note>,
+        val live: List<Filter>,
+        val notes: List<Note>,
+        // Per note, the indices in [live] of the filters naming it, once per time it is named.
+        val filtersOf: List<IntArray>,
+        val shapesOf: List<List<FilterShape>>,
+    )
+
+    private val plansLock = KmpLock()
+
+    // Dropped with each new watched set, so it never keeps notes the screen let go of.
+    private var plansByRelay = HashMap<NormalizedRelayUrl, AnswerPlan>()
+
+    private fun answerPlanFor(
+        relay: NormalizedRelayUrl,
+        filters: List<Filter>,
+    ): AnswerPlan {
+        val watched = watchedById
+        plansLock.withLock {
+            val known = plansByRelay[relay]
+            if (known != null && known.filters === filters && known.watched === watched) return known
+        }
+        val live = filters.filter { it.until == null }
+        // One shape per filter, shared by every note it names: a filter of 300 ids is not copied 300 times.
+        val shapes = live.map { FilterShape.of(it) }
+        val named = LinkedHashMap<Note, MutableList<Int>>()
+        live.forEachIndexed { i, filter ->
+            filter.tags?.forEach { (tag, values) ->
+                if (tag !in WATCHED_TAGS) return@forEach
+                values.forEach { id ->
+                    val note = watched[id] ?: return@forEach
+                    named.getOrPut(note) { mutableListOf() }.add(i)
+                }
+            }
+        }
+        val plan =
+            AnswerPlan(
+                filters = filters,
+                watched = watched,
+                live = live,
+                notes = named.keys.toList(),
+                filtersOf = named.values.map { it.toIntArray() },
+                shapesOf = named.values.map { indices -> indices.map { shapes[it] } },
+            )
+        plansLock.withLock { if (watchedById === watched) plansByRelay[relay] = plan }
+        return plan
     }
 
     private fun sinceByRelay(note: Note) = note.childCursorsOrNull()?.sinceByRelay(cursorSource).orEmpty()
