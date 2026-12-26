@@ -33,6 +33,7 @@ import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46ConsentPrompter
 import com.vitorpamplona.amethyst.commons.relayClient.assemblers.CashuMintDirectoryFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.nip47WalletConnect.NWCPaymentFilterAssembler
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
+import com.vitorpamplona.amethyst.commons.service.pow.PoWPublishQueue
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
@@ -240,6 +241,7 @@ internal fun testAccount(
     signer: NostrSigner,
     client: INostrClient,
     scope: CoroutineScope,
+    powQueue: PoWPublishQueue? = null,
 ) = Account(
     settings = settings,
     signer = signer,
@@ -257,6 +259,7 @@ internal fun testAccount(
     marmotNotifier = { MarmotGroupNotifier.None },
     nip46Consent = Nip46ConsentPrompter.Unanswered,
     geohashIdentityStore = InMemoryGeohashIdentityStore(),
+    powQueue = { powQueue },
 )
 
 /** The account's flows settle on other dispatchers: wait for [predicate] in real time. */

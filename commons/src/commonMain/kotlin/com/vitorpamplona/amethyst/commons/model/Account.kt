@@ -337,6 +337,7 @@ import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hashtags
 import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
 import com.vitorpamplona.quartz.nip01Core.tags.people.pTag
 import com.vitorpamplona.quartz.nip01Core.tags.people.pTags
+import com.vitorpamplona.quartz.nip01Core.tags.people.taggedUserIds
 import com.vitorpamplona.quartz.nip01Core.tags.references.references
 import com.vitorpamplona.quartz.nip02FollowList.tags.ContactTag
 import com.vitorpamplona.quartz.nip03Timestamp.OtsResolver
@@ -2261,6 +2262,10 @@ class Account(
         val queue = powQueue() ?: return false
         if (seals.isEmpty()) return true
 
+        // Kept by the queued job until it publishes: mining can take minutes, and the wraps are
+        // routed by the recipients' relay lists only after it.
+        val recipients = cache.load(seals.mapTo(mutableSetOf()) { it.recipient })
+
         val record =
             existingRecord
                 ?: PersistedPoWJob(
@@ -2292,7 +2297,7 @@ class Account(
                 seals.map { NIP17Factory().wrapSeal(it, expirationDelta, templateConversion = mineWrap) }
             },
             publish = { wraps ->
-                broadcastPrivately(wraps, displayedNoteId)
+                cache.holding(recipients) { broadcastPrivately(wraps, displayedNoteId) }
                 onPublished()
             },
         )
@@ -3893,7 +3898,11 @@ class Account(
 
     override suspend fun sendNip04PrivateMessage(eventTemplate: EventTemplate<EncryptedDmEvent>) {
         if (!isWriteable()) return
+        // Held while the signer works: the message is routed by the recipient's relay lists after it.
+        cache.holding(cache.load(eventTemplate.tags.taggedUserIds().toSet())) { sendHeldNip04PrivateMessage(eventTemplate) }
+    }
 
+    private suspend fun sendHeldNip04PrivateMessage(eventTemplate: EventTemplate<EncryptedDmEvent>) {
         val newEvent = signer.sign(eventTemplate)
         val recipient = newEvent.verifiedRecipientPubKey()
         val destinationRelays = recipient?.let { cache.getOrCreateUser(it).dmInboxRelays() } ?: emptyList()
@@ -3929,6 +3938,11 @@ class Account(
             }
 
             override fun wrapPowDifficulty() = powDifficultyFor(GiftWrapEvent.KIND)
+
+            override suspend fun <T> holding(
+                people: Set<HexKey>,
+                block: suspend () -> T,
+            ): T = cache.holding(cache.load(people), block)
 
             override fun showLocally(
                 rumor: ChatMessageEvent,
@@ -4012,7 +4026,15 @@ class Account(
         onSent: suspend () -> Unit = {},
     ) {
         if (!isWriteable()) return
+        // Held while the signer works: the wraps are routed by these people's relay lists after it.
+        cache.holding(cache.load(template.tags.taggedUserIds().toSet())) { sendHeldPrivateNote(template, powOverrideDifficulty, onSent) }
+    }
 
+    private suspend fun sendHeldPrivateNote(
+        template: EventTemplate<TextNoteEvent>,
+        powOverrideDifficulty: Int?,
+        onSent: suspend () -> Unit,
+    ) {
         val powDifficulty = powDifficultyFor(GiftWrapEvent.KIND, powOverrideDifficulty)
         if (powDifficulty != null) {
             // See sendNip17EncryptedFile: sign inline, queue only wrap mining.
