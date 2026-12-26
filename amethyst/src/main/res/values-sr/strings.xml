@@ -161,4 +161,79 @@
     <string name="relay_move_notification_copying">Kopiranje na %1$s</string>
     <string name="relay_move_notification_checking">Proveravamo %1$s…</string>
     <string name="relay_move_notification_pause">Pauziraj</string>
+    <string name="always_on_notif_tile_label">Usluga obaveštenja</string>
+    <string name="share_target_as_highlight">Novi istaknuti odlomak</string>
+    <string name="share_target_as_picture">Nova slika</string>
+    <string name="share_target_as_short_video">Novi kratki video</string>
+    <string name="share_target_as_video">Novi video</string>
+    <string name="share_target_scan_qr">Skeniraj QR kod</string>
+    <string name="shortcut_scan_qr_short">Skeniraj QR</string>
+    <string name="shortcut_scan_qr_long">Skeniraj QR kod</string>
+    <string name="always_on_notif_hide_details">Sakrij detalje</string>
+    <string name="always_on_notif_show_details">Prikaži detalje</string>
+    <string name="always_on_notif_tile_subtitle_off">Isključeno</string>
+    <string name="always_on_notif_tile_subtitle_on">Uključeno</string>
+    <string name="blossom_sync_cancel">Otkaži</string>
+    <string name="blossom_sync_channel_description">Prikazuje napredak kopiranja datoteka na vaše Blossom servere.</string>
+    <string name="blossom_sync_channel_name">Blossom sinhronizacija</string>
+    <string name="pow_notification_channel_description">Prikazuje objave za koje se još rudari NIP-13 dokaz rada, kako bi se završile i nakon što napustite aplikaciju.</string>
+    <string name="pow_notification_channel_name">Rudarenje dokaza rada</string>
+    <string name="pow_notification_send_without_pow">Pošalji odmah</string>
+    <string name="blossom_syncing">Kopiranje datoteka na servere…</string>
+    <plurals name="pow_mining_job">
+        <item quantity="one">%1$s • rudarenje na %2$d bit</item>
+        <item quantity="few">%1$s • rudarenje na %2$d bita</item>
+        <item quantity="other">%1$s • rudarenje na %2$d bitova</item>
+    </plurals>
+    <plurals name="pow_mining_progress">
+        <item quantity="one">Rudarenje dokaza rada… (%1$d objava na čekanju)</item>
+        <item quantity="few">Rudarenje dokaza rada… (%1$d objave na čekanju)</item>
+        <item quantity="other">Rudarenje dokaza rada… (%1$d objava na čekanju)</item>
+    </plurals>
+    <string name="pow_mining_title">Rudarenje dokaza rada</string>
+    <string name="pow_notification_sending">Slanje na relay-e…</string>
+    <string name="pow_notification_cancel_all">Otkaži</string>
+    <string name="front_page_print_channel_name">The Observer, štampanje</string>
+    <string name="front_page_print_channel_description">Prikazuje The Observer dok se štampa, kako bi se završio i nakon što napustite aplikaciju.</string>
+    <string name="front_page_print_cancel">Otkaži</string>
+    <string name="front_page_print_title">Štampa se The Observer</string>
+    <string name="front_page_print_step_probe">Provera vašeg rangiranja</string>
+    <string name="front_page_print_step_pull">Čitanje rubrika · %1$d od %2$d</string>
+    <string name="front_page_print_step_write">Pisanje</string>
+    <string name="front_page_print_step_fix">Ispravljanje stranice</string>
+    <string name="front_page_print_step_check">Provera citata, slika i linkova</string>
+    <string name="front_page_print_step_publish">Objavljivanje vašeg Observera</string>
+    <string name="pow_time_left">još ≈ %1$s</string>
+    <string name="pow_time_left_soon">svakog trenutka</string>
+    <string name="pow_estimate_instant">&lt;1 s</string>
+    <plurals name="pow_estimate_seconds">
+        <item quantity="one">%1$d sekunda</item>
+        <item quantity="few">%1$d sekunde</item>
+        <item quantity="other">%1$d sekundi</item>
+    </plurals>
+    <plurals name="pow_estimate_minutes">
+        <item quantity="one">%1$d minut</item>
+        <item quantity="few">%1$d minuta</item>
+        <item quantity="other">%1$d minuta</item>
+    </plurals>
+    <plurals name="pow_estimate_hours">
+        <item quantity="one">%1$d sat</item>
+        <item quantity="few">%1$d sata</item>
+        <item quantity="other">%1$d sati</item>
+    </plurals>
+    <plurals name="pow_estimate_days">
+        <item quantity="one">%1$d dan</item>
+        <item quantity="few">%1$d dana</item>
+        <item quantity="other">%1$d dana</item>
+    </plurals>
+    <string name="boost">Repost</string>
+    <string name="pow_kind_report">Prijava</string>
+    <string name="health_connect_rationale_activity_label">Health Connect i Amethyst</string>
+    <string name="pow_kind_chat_message">Poruka u ćaskanju</string>
+    <string name="nest_notification_channel">Nests</string>
+    <string name="napplet_cap_signer">Šifrovanje</string>
+    <string name="napplet_cap_outbox">Odlazno</string>
+    <string name="napplet_cap_fs">Datoteke</string>
+    <string name="napplet_cap_common">Društvene radnje</string>
+    <string name="napplet_cap_intent">Otvaranje drugih aplikacija</string>
 </resources>
