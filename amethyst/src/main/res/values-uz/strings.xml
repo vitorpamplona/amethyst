@@ -216,4 +216,18 @@
     <string name="relay_move_notification_copying">%1$s ga nusxalanmoqda</string>
     <string name="relay_move_notification_checking">%1$s tekshirilmoqda…</string>
     <string name="relay_move_notification_pause">Pauza</string>
+    <string name="front_page_print_channel_name">The Observer, chop etilmoqda</string>
+    <string name="front_page_print_channel_description">The Observer chop etilayotganda uni ko\'rsatib turadi, shunda ilovadan chiqqaningizdan keyin ham ish yakunlanadi.</string>
+    <string name="front_page_print_cancel">Bekor qilish</string>
+    <string name="front_page_print_title">The Observer chop etilmoqda</string>
+    <string name="front_page_print_step_probe">Reytingingiz tekshirilmoqda</string>
+    <string name="front_page_print_step_pull">Bo\'limlar o\'qilmoqda · %1$d / %2$d</string>
+    <string name="front_page_print_step_write">Yozilmoqda</string>
+    <string name="front_page_print_step_fix">Sahifa tuzatilmoqda</string>
+    <string name="front_page_print_step_check">Iqtiboslar, rasmlar va havolalar tekshirilmoqda</string>
+    <string name="front_page_print_step_publish">Observer\'ingiz nashr etilmoqda</string>
+    <string name="napplet_cap_outbox">Chiqish relaylari</string>
+    <string name="napplet_cap_fs">Fayllar</string>
+    <string name="napplet_cap_common">Ijtimoiy amallar</string>
+    <string name="napplet_cap_intent">Boshqa ilovalarni ochish</string>
 </resources>
