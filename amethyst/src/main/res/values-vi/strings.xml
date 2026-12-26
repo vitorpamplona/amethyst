@@ -159,4 +159,73 @@
     <string name="relay_move_notification_copying">Đang sao chép sang %1$s</string>
     <string name="relay_move_notification_checking">Đang kiểm tra %1$s…</string>
     <string name="relay_move_notification_pause">Tạm dừng</string>
+    <string name="always_on_notif_tile_label">Dịch vụ thông báo</string>
+    <string name="share_target_as_highlight">Nổi bật mới</string>
+    <string name="share_target_as_picture">Ảnh mới</string>
+    <string name="share_target_as_short_video">Video ngắn mới</string>
+    <string name="share_target_as_video">Video mới</string>
+    <string name="share_target_scan_qr">Quét mã QR</string>
+    <string name="shortcut_scan_qr_short">Quét QR</string>
+    <string name="shortcut_scan_qr_long">Quét một mã QR</string>
+    <string name="always_on_notif_hide_details">Ẩn chi tiết</string>
+    <string name="always_on_notif_show_details">Hiện chi tiết</string>
+    <string name="always_on_notif_tile_subtitle_off">Tắt</string>
+    <string name="always_on_notif_tile_subtitle_on">Bật</string>
+    <string name="blossom_sync_cancel">Hủy</string>
+    <string name="blossom_sync_channel_description">Hiển thị tiến trình khi sao chép tệp của bạn giữa các máy chủ Blossom.</string>
+    <string name="blossom_sync_channel_name">Đồng bộ Blossom</string>
+    <string name="pow_notification_channel_description">Hiển thị các bài đăng vẫn đang đào bằng chứng công việc NIP-13 để chúng có thể hoàn tất sau khi bạn rời ứng dụng.</string>
+    <string name="pow_notification_channel_name">Đào bằng chứng công việc</string>
+    <string name="pow_notification_send_without_pow">Gửi ngay</string>
+    <string name="blossom_syncing">Đang sao chép tệp của bạn giữa các máy chủ…</string>
+    <plurals name="pow_mining_job">
+        <item quantity="one">%1$s • đang đào ở mức %2$d bit</item>
+        <item quantity="other">%1$s • đang đào ở mức %2$d bit</item>
+    </plurals>
+    <plurals name="pow_mining_progress">
+        <item quantity="one">Đang đào bằng chứng công việc… (%1$d bài đăng trong hàng đợi)</item>
+        <item quantity="other">Đang đào bằng chứng công việc… (%1$d bài đăng trong hàng đợi)</item>
+    </plurals>
+    <string name="pow_mining_title">Đang đào bằng chứng công việc</string>
+    <string name="pow_notification_sending">Đang gửi đến các relay…</string>
+    <string name="pow_notification_cancel_all">Hủy</string>
+    <string name="front_page_print_channel_name">The Observer, đang in</string>
+    <string name="front_page_print_channel_description">Hiển thị The Observer khi đang in, để có thể hoàn tất sau khi bạn rời ứng dụng.</string>
+    <string name="front_page_print_cancel">Hủy</string>
+    <string name="front_page_print_title">Đang in The Observer</string>
+    <string name="front_page_print_step_probe">Đang kiểm tra xếp hạng của bạn</string>
+    <string name="front_page_print_step_pull">Đang đọc các ban · %1$d trên %2$d</string>
+    <string name="front_page_print_step_write">Đang viết</string>
+    <string name="front_page_print_step_fix">Đang sửa trang báo</string>
+    <string name="front_page_print_step_check">Đang kiểm tra trích dẫn, ảnh và liên kết</string>
+    <string name="front_page_print_step_publish">Đang đăng số Observer của bạn</string>
+    <string name="pow_time_left">còn ≈ %1$s</string>
+    <string name="pow_time_left_soon">sắp xong</string>
+    <string name="pow_estimate_instant">&lt;1 giây</string>
+    <plurals name="pow_estimate_seconds">
+        <item quantity="one">%1$d giây</item>
+        <item quantity="other">%1$d giây</item>
+    </plurals>
+    <plurals name="pow_estimate_minutes">
+        <item quantity="one">%1$d phút</item>
+        <item quantity="other">%1$d phút</item>
+    </plurals>
+    <plurals name="pow_estimate_hours">
+        <item quantity="one">%1$d giờ</item>
+        <item quantity="other">%1$d giờ</item>
+    </plurals>
+    <plurals name="pow_estimate_days">
+        <item quantity="one">%1$d ngày</item>
+        <item quantity="other">%1$d ngày</item>
+    </plurals>
+    <string name="boost">Đăng lại</string>
+    <string name="pow_kind_report">Báo cáo</string>
+    <string name="health_connect_rationale_activity_label">Health Connect và Amethyst</string>
+    <string name="pow_kind_chat_message">Tin nhắn trò chuyện</string>
+    <string name="nest_notification_channel">Nests</string>
+    <string name="napplet_cap_signer">Mã hóa</string>
+    <string name="napplet_cap_outbox">Hộp thư đi</string>
+    <string name="napplet_cap_fs">Tệp</string>
+    <string name="napplet_cap_common">Hành động xã hội</string>
+    <string name="napplet_cap_intent">Mở ứng dụng khác</string>
 </resources>
