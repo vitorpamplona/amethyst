@@ -59,6 +59,7 @@ import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.OkHttpMintTransport
 import com.vitorpamplona.quartz.nip77Negentropy.NegentropySettings
+import com.vitorpamplona.quartz.nip86RelayManagement.rpc.Nip86Method
 import com.vitorpamplona.quartz.nip86RelayManagement.server.BanListPolicy
 import com.vitorpamplona.quartz.nipB7Blossom.server.BlossomAuthVerifier
 import com.vitorpamplona.quartz.utils.TimeUtils
@@ -182,6 +183,7 @@ class PersonalServer(
         parallelVerify = parallelVerify,
         negentropySettings = negentropySettings,
         adminPubkeys = setOf(owner),
+        nip86Offered = { it !in NOT_OFFERED },
         nip86Extras =
             buildMap {
                 put(PersonalStatus.METHOD) { _ -> status() }
@@ -371,3 +373,24 @@ internal const val PERSONAL_READERS = 2
 
 /** Page cache per connection of a personal store, in KiB, unless `[database].cache_size_kib` is set. */
 internal const val PERSONAL_CACHE_KIB = 8 * 1024
+
+/**
+ * The NIP-86 allow lists, which a personal relay doesn't offer. Its policy already says who may
+ * write (the owner, plus the web of trust on the inbox), and an allow list is ANDed with it, so it
+ * could only narrow that: one allowed pubkey would block the owner and every gift wrap. Kind lists go
+ * too: the web of trust is the only filter, and `allowkind`, the only undo of `disallowkind`, starts
+ * an allow list. Bans stay, so spam still comes out.
+ */
+internal val NOT_OFFERED =
+    setOf(
+        Nip86Method.ALLOW_PUBKEY,
+        Nip86Method.UNALLOW_PUBKEY,
+        Nip86Method.LIST_ALLOWED_PUBKEYS,
+        Nip86Method.ALLOW_EVENT,
+        Nip86Method.UNALLOW_EVENT,
+        Nip86Method.LIST_ALLOWED_EVENTS,
+        Nip86Method.ALLOW_KIND,
+        Nip86Method.LIST_ALLOWED_KINDS,
+        Nip86Method.DISALLOW_KIND,
+        Nip86Method.LIST_DISALLOWED_KINDS,
+    )

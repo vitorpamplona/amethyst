@@ -117,6 +117,12 @@ class RelayEngine(
     /** This relay's own read-only NIP-86 methods, beside the spec's ([Nip86Server]'s `extraMethods`). */
     nip86Extras: Map<String, suspend (JsonArray) -> JsonElement> = emptyMap(),
     /**
+     * Which NIP-86 methods this relay offers, of those [nip86Server] implements: one it doesn't is
+     * answered "method not supported" and left out of `supportedmethods` (by the transport, since
+     * the server's list is fixed). Every method by default; a personal relay drops the allow lists.
+     */
+    val nip86Offered: (String) -> Boolean = { true },
+    /**
      * The relay's own identity. When set, the NIP-11 doc advertises its
      * pubkey as `self` (overriding whatever the persisted doc says), and
      * it signs the relay-authored NIP-43 events. Null (the default) leaves
