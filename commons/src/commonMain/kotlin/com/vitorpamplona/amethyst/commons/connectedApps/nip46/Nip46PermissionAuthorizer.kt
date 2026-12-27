@@ -235,8 +235,10 @@ class Nip46PermissionAuthorizer(
         // through opConsent, also means one prompt per request.
         val gated = if (standing == NostrOpDecision.DENY) null else runGate?.allows(clientPubKey, request)
         if (gated != null) {
-            if (gated) touchLastUsed(coordinate)
-            return gated
+            // Checked again: it may have been forgotten while the gate asked someone.
+            if (!gated || !isPaired(clientPubKey)) return false
+            touchLastUsed(coordinate)
+            return true
         }
 
         // A decrypt request also carries a narrower op ("decrypt messages from THIS counterparty").
@@ -309,7 +311,10 @@ class Nip46PermissionAuthorizer(
         op: NostrSignerOp,
     ): String = "$coordinate|${op.key}"
 
-    override suspend fun onLogout(clientPubKey: HexKey) = forget(clientPubKey)
+    /** Anyone can send a `logout`: for a client that is not paired there is nothing to do. */
+    override suspend fun onLogout(clientPubKey: HexKey) {
+        if (isPaired(clientPubKey)) forget(clientPubKey)
+    }
 
     /**
      * Fully disconnects [clientPubKey], from either the client's `logout` request or the user's

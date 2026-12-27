@@ -164,7 +164,7 @@ class DataStoreNostrSignerPermissionStore(
     }
 
     override suspend fun clearAll(coordinate: String) {
-        storeFor(coordinate).edit { it.clear() }
+        stores.getDataStoreIfExists(nameFor(coordinate))?.edit { it.clear() }
     }
 
     private fun opKey(op: NostrSignerOp) = stringPreferencesKey("$OP_PREFIX${op.key}")

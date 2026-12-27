@@ -633,6 +633,36 @@ class Nip46PermissionAuthorizerTest {
     )
 
     @Test
+    fun theRunGateIsNotAskedAboutAClientThatNeverPaired() =
+        runTest {
+            var asked = 0
+            val ledger = ledger()
+            val authorizer =
+                gatedAuthorizer(ledger) { _, _ ->
+                    asked++
+                    true
+                }
+            everyOperation.forEach { assertFalse(authorizer.authorize(client, it), it.method) }
+            assertEquals(0, asked)
+            ledger.setPolicy(coordinate, AppSignerPolicy.PARANOID)
+            everyOperation.forEach { assertTrue(authorizer.authorize(client, it), it.method) }
+        }
+
+    @Test
+    fun aLogoutFromAClientThatNeverPairedChangesNothing() =
+        runTest {
+            var disconnected = 0
+            val ledger = ledger()
+            val authorizer = Nip46PermissionAuthorizer(ledger, signerPubKey = signer, validateSecret = { _, _ -> true }, onDisconnected = { disconnected++ })
+            authorizer.onLogout(client)
+            assertEquals(0, disconnected)
+            ledger.setPolicy(coordinate, AppSignerPolicy.REASONABLE)
+            authorizer.onLogout(client)
+            assertEquals(1, disconnected)
+            assertFalse(authorizer.isPaired(client))
+        }
+
+    @Test
     fun theRunGateRefusesWhatTheLedgerTrusts() =
         runTest {
             val ledger = ledger()
