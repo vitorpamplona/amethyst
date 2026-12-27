@@ -141,13 +141,25 @@ object EventLocator {
         access: OneShotRelayAccess,
         author: HexKey,
         timeoutMs: Long,
-    ): Set<NormalizedRelayUrl> {
-        val list =
-            access.relayListOf(author) ?: run {
-                val filter = Filter(authors = listOf(author), kinds = listOf(AdvertisedRelayListEvent.KIND), limit = 1)
-                access.fetch(access.bootstrapRelays(), filter, timeoutMs)
-                access.relayListOf(author)
-            }
-        return list?.dialableWriteRelays()?.toSet() ?: emptySet()
+    ): Set<NormalizedRelayUrl> = authorOutboxRelays(access, listOf(author), timeoutMs).getValue(author)
+
+    /** The same for many [authors], with one fetch for all the lists the store lacks. */
+    suspend fun authorOutboxRelays(
+        access: OneShotRelayAccess,
+        authors: Collection<HexKey>,
+        timeoutMs: Long,
+    ): Map<HexKey, Set<NormalizedRelayUrl>> {
+        val lists = authors.toSet().associateWithTo(LinkedHashMap()) { access.relayListOf(it) }
+        val missing = lists.filterValues { it == null }.keys
+        if (missing.isNotEmpty()) {
+            // Several filters of one request: relays cap the authors of a filter.
+            val filters = missing.chunked(AUTHORS_PER_FILTER) { Filter(authors = it.toList(), kinds = listOf(AdvertisedRelayListEvent.KIND), limit = it.size) }
+            val relays = access.bootstrapRelays()
+            if (relays.isNotEmpty()) access.fetch(relays.associateWith { filters }, timeoutMs)
+            missing.toList().forEach { lists[it] = access.relayListOf(it) }
+        }
+        return lists.mapValues { (_, list) -> list?.dialableWriteRelays()?.toSet() ?: emptySet() }
     }
+
+    private const val AUTHORS_PER_FILTER = 100
 }

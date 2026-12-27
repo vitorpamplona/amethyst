@@ -46,7 +46,8 @@ internal class RelayAnswers {
     fun heard(
         asked: Set<NormalizedRelayUrl>,
         result: FetchAllResult,
-    ) {
+    ) = synchronized(this) {
+        // Reads may run side by side.
         asked.forEach { relay ->
             when (val failure = RelayReadFailure.of(result, relay)) {
                 null -> served.add(relay)

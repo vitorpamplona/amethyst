@@ -278,7 +278,7 @@ object Podcast20Commands {
             val person = user?.let { UserHints.resolve(ctx, it) }
             val author = person?.pubKey ?: ctx.identity.pubKeyHex
             val answers = RelayAnswers()
-            val access = NoteSupport.access(ctx, answers::heard)
+            val access = NoteSupport.access(ctx, answers::heard, skipSilent = true)
             val relays = PodcastDirectory(access, timeoutMs, only, also).relaysOf(PodcastPerson(author, person?.relays.orEmpty()))
             // One filter each: in a shared one, `limit` episodes would crowd out the show and its trailers.
             val filters =

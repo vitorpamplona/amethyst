@@ -89,7 +89,7 @@ object SoftwareCommands {
             if (who == null && onRelay == null && ctx.anonymous) throw BadArgs("whose apps? give a USER or a relay url (there is no account here)")
             val author = who?.let { UserHints.resolve(ctx, it) } ?: if (onRelay == null) UserHints(ctx.identity.pubKeyHex, emptySet()) else null
             val answers = RelayAnswers()
-            val query = SoftwareCatalogQuery(NoteSupport.access(ctx, answers::heard), timeoutMs, extra)
+            val query = SoftwareCatalogQuery(NoteSupport.access(ctx, answers::heard, skipSilent = true), timeoutMs, extra)
             val relays = if (onRelay != null) setOf(onRelay) + extra else query.relaysOf(author!!.pubKey) + author.relays
             val found = query.apps(relays, author?.pubKey, limit)
             if (found.isEmpty()) answers.failure()?.let { return it }
@@ -112,7 +112,7 @@ object SoftwareCommands {
             ctx.prepare()
             return forEachInput(targets) { target ->
                 val answers = RelayAnswers()
-                val query = SoftwareCatalogQuery(NoteSupport.access(ctx, answers::heard), timeoutMs, extra)
+                val query = SoftwareCatalogQuery(NoteSupport.access(ctx, answers::heard, skipSilent = true), timeoutMs, extra)
                 checkTarget(target)
                 when (val match = query.resolveApp(target)) {
                     is SoftwareAppMatch.NotFound -> {

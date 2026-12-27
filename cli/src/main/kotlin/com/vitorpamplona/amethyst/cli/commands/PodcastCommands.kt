@@ -221,9 +221,9 @@ object PodcastCommands {
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
             val relays = RelayAnswers()
-            val directory = PodcastDirectory(NoteSupport.access(ctx, relays::heard), timeoutMs, where.only, where.also)
+            val directory = PodcastDirectory(NoteSupport.access(ctx, relays::heard, skipSilent = true), timeoutMs, where.only, where.also)
             val people = people(ctx, users)
-            val shows = people.map { directory.showsOf(it, limit) }
+            val shows = directory.showsOf(people, limit)
             val first = people.first().pubKey
             val own = shows.first().firstOrNull { it.pubKey == first }
             if (shows.all { it.isEmpty() }) relays.failure()?.let { return it }
@@ -302,7 +302,7 @@ object PodcastCommands {
         player: ExternalPlayer.Player?,
     ): Int {
         val relays = RelayAnswers()
-        val access = NoteSupport.access(ctx, relays::heard)
+        val access = NoteSupport.access(ctx, relays::heard, skipSilent = true)
         val code = target.trim().removePrefix("nostr:").lowercase()
         val episode: PodcastEpisodeEvent
         if (prefix == null && (code.startsWith("nevent1") || code.startsWith("note1"))) {

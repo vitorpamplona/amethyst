@@ -101,4 +101,20 @@ class SoftwareCatalogQueryTest {
             assertEquals(setOf(devHome, shop, ZAPSTORE_APP_RELAY), relays)
             assertTrue(query.apps(relays, dev.pubKey, 10).single().name() == "App")
         }
+
+    /** The relays of ten co-publishers take the requests one of them does. */
+    @Test
+    fun manySignersAreLookedUpTogether() =
+        runTest {
+            val signers = List(9) { NostrSignerInternal(KeyPair()) }
+            signers.forEachIndexed { i, signer -> signer.post(relay("bootstrap"), 10002, 1, arrayOf("r", relay("home$i").url)) }
+            dev.post(relay("bootstrap"), 10002, 1, arrayOf("r", devHome.url))
+            dev.post(devHome, 32267, 5, arrayOf("d", "org.app"), *signers.map { arrayOf("p", it.pubKey) }.toTypedArray())
+            signers.last().release(relay("home8"), "2.0.0", 50)
+
+            val app = assertIs<SoftwareAppMatch.Found>(query.resolveApp(NAddress.create(32267, dev.pubKey, "org.app", devHome)))
+            val before = access.requests.size
+            assertEquals(1, query.releases(app.app, app.relays, 10).size)
+            assertTrue(access.requests.size - before <= 3, "${access.requests.size - before} requests")
+        }
 }

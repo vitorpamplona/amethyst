@@ -70,16 +70,28 @@ class SoftwareCatalogQuery(
     private val timeoutMs: Long,
     private val extraRelays: Set<NormalizedRelayUrl> = emptySet(),
 ) {
-    suspend fun relaysOf(author: HexKey): Set<NormalizedRelayUrl> {
-        val outbox = EventLocator.authorOutboxRelays(access, author, timeoutMs)
-        val lists = access.fetch(outbox + access.bootstrapRelays(), Filter(kinds = listOf(AppCatalogRelayListEvent.KIND), authors = listOf(author), limit = 1), timeoutMs)
-        val catalog =
-            lists
-                .map { it.second }
-                .filterIsInstance<AppCatalogRelayListEvent>()
-                .filter { it.pubKey == author }
-                .maxByOrNull { it.createdAt }
-        return outbox + catalog?.publicReadRelays().orEmpty().take(MAX_CATALOG_RELAYS) + ZAPSTORE_APP_RELAY + extraRelays
+    private val found = HashMap<HexKey, Set<NormalizedRelayUrl>>()
+
+    suspend fun relaysOf(author: HexKey): Set<NormalizedRelayUrl> = relaysOf(listOf(author))
+
+    /** The relays of all of [authors], with two requests for however many they are; none for those looked up before. */
+    private suspend fun relaysOf(authors: List<HexKey>): Set<NormalizedRelayUrl> {
+        val unknown = authors.distinct().filterNot { it in found }
+        if (unknown.isNotEmpty()) {
+            val outboxes = EventLocator.authorOutboxRelays(access, unknown, timeoutMs)
+            val asked = outboxes.values.flatMapTo(LinkedHashSet()) { it } + access.bootstrapRelays()
+            val catalogs =
+                access
+                    .fetch(asked, Filter(kinds = listOf(AppCatalogRelayListEvent.KIND), authors = unknown, limit = unknown.size), timeoutMs)
+                    .map { it.second }
+                    .filterIsInstance<AppCatalogRelayListEvent>()
+                    .groupBy { it.pubKey }
+            unknown.forEach { author ->
+                val catalog = catalogs[author]?.maxByOrNull { it.createdAt }
+                found[author] = outboxes.getValue(author) + catalog?.publicReadRelays().orEmpty().take(MAX_CATALOG_RELAYS)
+            }
+        }
+        return authors.flatMapTo(LinkedHashSet()) { found.getValue(it) } + ZAPSTORE_APP_RELAY + extraRelays
     }
 
     /** Apps on [relays], [author]'s alone when given, newest first. */
@@ -114,7 +126,7 @@ class SoftwareCatalogQuery(
         limit: Int,
     ): List<SoftwareRelease> {
         // A co-publisher's releases are on that person's relays, not the app publisher's.
-        val everywhere = relays + SoftwareReleases.trustedSigners(app).take(MAX_SIGNERS).flatMap { relaysOf(it) }
+        val everywhere = relays + relaysOf(SoftwareReleases.trustedSigners(app).take(MAX_SIGNERS))
         val matcher = SoftwareReleases.ReleaseMatcher(app)
         val releases = SoftwareReleases.sorted(current<ReleaseArtifactSetEvent>(everywhere, SoftwareReleases.filter(app)).filter { matcher.matches(it) }).take(limit)
 
@@ -124,8 +136,9 @@ class SoftwareCatalogQuery(
             named
                 .map { it.eventId }
                 .distinct()
-                .chunked(IDS_PER_FILTER)
-                .flatMap { ids -> access.fetch(from, Filter(ids = ids, kinds = listOf(SoftwareAssetEvent.KIND)), timeoutMs) }
+                .chunked(IDS_PER_FILTER) { Filter(ids = it.toList(), kinds = listOf(SoftwareAssetEvent.KIND)) }
+                .chunked(FILTERS_PER_REQUEST)
+                .flatMap { filters -> access.fetch(from.associateWith { filters }, timeoutMs) }
                 .map { it.second }
                 .filterIsInstance<SoftwareAssetEvent>()
                 .associateBy { it.id }
@@ -156,6 +169,7 @@ class SoftwareCatalogQuery(
 
     companion object {
         private const val IDS_PER_FILTER = 100
+        private const val FILTERS_PER_REQUEST = 10
         private const val MAX_SAME_ID = 20
         private const val MAX_SIGNERS = 10
         private const val MAX_HINTS = 10

@@ -32,6 +32,13 @@ import com.vitorpamplona.quartz.nip01Core.tags.people.taggedUserIds
 import com.vitorpamplona.quartz.nipF4Podcasts.authored.AuthoredPodcastsEvent
 import com.vitorpamplona.quartz.nipF4Podcasts.episode.PodcastEpisodeEvent
 import com.vitorpamplona.quartz.nipF4Podcasts.metadata.PodcastMetadataEvent
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 
 /** Someone to look podcasts up for, with the relays their code or NIP-05 address suggested. */
 data class PodcastPerson(
@@ -64,6 +71,9 @@ class PodcastListing(
  *
  * Every show is read from its own NIP-65 write relays and the hints it came with, and from
  * [alsoRelays]; [onlyRelays], when given, replaces all of that.
+ *
+ * What can be asked together is: the relay lists of many people in one request, and the shows of
+ * one person at most [PARALLEL_READS] at a time.
  */
 class PodcastDirectory(
     private val access: OneShotRelayAccess,
@@ -71,11 +81,28 @@ class PodcastDirectory(
     private val onlyRelays: Set<NormalizedRelayUrl> = emptySet(),
     private val alsoRelays: Set<NormalizedRelayUrl> = emptySet(),
 ) {
+    private val turns = Semaphore(PARALLEL_READS)
+    private val outboxesLock = Mutex()
+    private val outboxes = HashMap<HexKey, Set<NormalizedRelayUrl>>()
+
+    /** The write relays of [people], each looked up once: a list nobody has is not asked for again. */
+    private suspend fun outboxesOf(people: Collection<HexKey>): Map<HexKey, Set<NormalizedRelayUrl>> =
+        outboxesLock.withLock {
+            val unknown = people.filterNot { it in outboxes }
+            if (unknown.isNotEmpty()) outboxes += EventLocator.authorOutboxRelays(access, unknown, timeoutMs)
+            people.associateWith { outboxes.getValue(it) }
+        }
+
     /** Where [person]'s events are: never the reader's own relays, unless nothing better is known. */
     suspend fun relaysOf(person: PodcastPerson): Set<NormalizedRelayUrl> {
         if (onlyRelays.isNotEmpty()) return onlyRelays
-        val theirs = EventLocator.authorOutboxRelays(access, person.pubKey, timeoutMs) + person.hints
+        val theirs = outboxesOf(listOf(person.pubKey)).getValue(person.pubKey) + person.hints
         return theirs.ifEmpty { access.bootstrapRelays() } + alsoRelays
+    }
+
+    /** Looks up in one request the relay lists that the next calls to [relaysOf] will need. */
+    private suspend fun prepareRelaysOf(people: Collection<HexKey>) {
+        if (onlyRelays.isEmpty() && people.isNotEmpty()) outboxesOf(people)
     }
 
     /** The show [person]'s own key publishes, with its newest [episodes]; null when it has neither metadata nor episodes. */
@@ -83,7 +110,31 @@ class PodcastDirectory(
         person: PodcastPerson,
         episodes: Int,
         verifyAuthors: Boolean = true,
-    ): PodcastListing? {
+    ): PodcastListing? = ownShows(listOf(person), episodes, verifyAuthors).single()
+
+    /** [ownShow] of each of [people], in their order. */
+    private suspend fun ownShows(
+        people: List<PodcastPerson>,
+        episodes: Int,
+        verifyAuthors: Boolean = true,
+    ): List<PodcastListing?> {
+        prepareRelaysOf(people.map { it.pubKey })
+        val found = people.mapTogether { readShow(it, episodes) }
+        // One host makes many shows: their list is read once for all of them.
+        val listed = if (verifyAuthors) listsOfAuthors(found.mapNotNull { it?.show }) else emptyMap()
+        return found.map { read -> read?.let { PodcastListing(it.pubKey, it.show, authorsOf(it.show, listed), it.episodes) } }
+    }
+
+    private class ShowRead(
+        val pubKey: HexKey,
+        val show: PodcastMetadataEvent?,
+        val episodes: List<PodcastEpisodeEvent>,
+    )
+
+    private suspend fun readShow(
+        person: PodcastPerson,
+        episodes: Int,
+    ): ShowRead? {
         val key = listOf(person.pubKey)
         // Two filters: in one, `limit` counts episodes first and the older metadata never comes.
         val filters =
@@ -99,7 +150,7 @@ class PodcastDirectory(
                 .sortedByDescending { it.createdAt }
                 .take(episodes)
         if (show == null && newest.isEmpty()) return null
-        return PodcastListing(person.pubKey, show, authorsOf(show, verifyAuthors), newest)
+        return ShowRead(person.pubKey, show, newest)
     }
 
     /** The shows of others [person] makes: in their podcast list, and naming them as an author. */
@@ -108,11 +159,13 @@ class PodcastDirectory(
         episodes: Int,
     ): List<PodcastListing> {
         val relays = relaysOf(person)
-        return listedShows(listOf(person.pubKey), relays)[person.pubKey]
-            .orEmpty()
-            .filter { it != person.pubKey }
-            .take(MAX_SHOWS)
-            .mapNotNull { ownShow(PodcastPerson(it, relays), episodes) }
+        val listed =
+            listedShows(listOf(person.pubKey), relays)[person.pubKey]
+                .orEmpty()
+                .filter { it != person.pubKey }
+                .take(MAX_SHOWS)
+        return ownShows(listed.map { PodcastPerson(it, relays) }, episodes)
+            .filterNotNull()
             .filter { listing -> !listing.isMockSpam && listing.show?.claimedAuthors()?.any { it.pubKey == person.pubKey } == true }
     }
 
@@ -120,24 +173,45 @@ class PodcastDirectory(
     suspend fun showsOf(
         person: PodcastPerson,
         episodes: Int,
-    ): List<PodcastListing> = listOfNotNull(ownShow(person, episodes)) + showsBy(person, episodes)
+    ): List<PodcastListing> = showsOf(listOf(person), episodes).single()
 
-    private suspend fun authorsOf(
+    /** [showsOf] of each of [people], in their order. */
+    suspend fun showsOf(
+        people: List<PodcastPerson>,
+        episodes: Int,
+    ): List<List<PodcastListing>> {
+        val own = ownShows(people, episodes)
+        return people.mapTogether { showsBy(it, episodes) }.mapIndexed { i, by -> listOfNotNull(own[i]) + by }
+    }
+
+    private fun authorsOf(
         show: PodcastMetadataEvent?,
-        verify: Boolean,
-    ): List<PodcastAuthorClaim> {
-        val claimed = show?.claimedAuthors().orEmpty().distinctBy { it.pubKey }
-        if (claimed.isEmpty()) return emptyList()
-        // Anyone can name anyone as an author: only the author's own list confirms it.
-        val listed =
-            if (verify) {
-                val people = claimed.take(MAX_AUTHORS).map { it.pubKey }
-                val relays = people.flatMapTo(LinkedHashSet()) { relaysOf(PodcastPerson(it)) }
-                listedShows(people, relays)
-            } else {
-                emptyMap()
+        listed: Map<HexKey, Set<HexKey>>,
+    ): List<PodcastAuthorClaim> =
+        show
+            ?.claimedAuthors()
+            .orEmpty()
+            .distinctBy { it.pubKey }
+            .map { PodcastAuthorClaim(it.pubKey, it.role, show?.pubKey in listed[it.pubKey].orEmpty()) }
+
+    /**
+     * What the authors that [shows] name list as theirs. Anyone can name anyone as an author: only
+     * the author's own list confirms it.
+     */
+    private suspend fun listsOfAuthors(shows: List<PodcastMetadataEvent>): Map<HexKey, Set<HexKey>> {
+        val authors =
+            shows.flatMapTo(LinkedHashSet()) { show ->
+                show
+                    .claimedAuthors()
+                    .distinctBy { it.pubKey }
+                    .take(MAX_AUTHORS)
+                    .map { it.pubKey }
             }
-        return claimed.map { PodcastAuthorClaim(it.pubKey, it.role, show?.pubKey in listed[it.pubKey].orEmpty()) }
+        prepareRelaysOf(authors)
+        return authors
+            .chunked(MAX_AUTHORS)
+            .mapTogether { some -> listedShows(some, some.flatMapTo(LinkedHashSet()) { relaysOf(PodcastPerson(it)) }) }
+            .fold(emptyMap()) { all, some -> all + some }
     }
 
     /** The show keys each of [people] lists as theirs, in the newest version of either list kind. */
@@ -158,10 +232,13 @@ class PodcastDirectory(
         filters: List<Filter>,
     ): List<Event> {
         if (relays.isEmpty()) return emptyList()
-        val fetched = access.fetch(relays.associateWith { filters }, timeoutMs).map { it.second }
+        val fetched = turns.withPermit { access.fetch(relays.associateWith { filters }, timeoutMs) }.map { it.second }
         // A relay may send what was not asked for.
         return access.withoutStoredDeletions(fetched.filter { event -> filters.any { it.match(event) } }.distinctBy { it.id })
     }
+
+    /** Runs [work] on all at once, in order; [turns] bounds how many of them read at a time. */
+    private suspend fun <T, R> List<T>.mapTogether(work: suspend (T) -> R): List<R> = coroutineScope { map { async { work(it) } }.awaitAll() }
 
     companion object {
         /** The author list's kind in the NIP's text; its example says [AuthoredPodcastsEvent.KIND]. */
@@ -169,6 +246,7 @@ class PodcastDirectory(
         private val LIST_KINDS = listOf(AuthoredPodcastsEvent.KIND, AUTHORED_KIND_IN_TEXT)
         private const val MAX_SHOWS = 25
         private const val MAX_AUTHORS = 10
+        private const val PARALLEL_READS = 5
     }
 }
 

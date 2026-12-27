@@ -21,14 +21,19 @@
 package com.vitorpamplona.amethyst.commons.podcasts
 
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.FakeRelayAccess
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotRelayAccess
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.relay
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
+import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.nipF4Podcasts.authored.AuthoredPodcastsEvent
 import com.vitorpamplona.quartz.nipF4Podcasts.episode.PodcastEpisodeEvent
 import com.vitorpamplona.quartz.nipF4Podcasts.metadata.PodcastMetadataEvent
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -138,5 +143,47 @@ class PodcastDirectoryTest {
             val good = show.post(PodcastEpisodeEvent.KIND, 1, arrayOf("audio", "ipfs://x"), arrayOf("audio", "HTTPS://a.example/b.mp3")) as PodcastEpisodeEvent
             assertEquals("HTTPS://a.example/b.mp3", PodcastEpisodeChoice.audioUrl(good))
             assertTrue(good.audios().size == 2)
+        }
+
+    /** Every read slow, as with one relay that never answers: what doesn't depend on another read must not wait for it. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun manyShowsAreReadTogether() =
+        runTest {
+            host.livesAtHome()
+            val shows = List(12) { NostrSignerInternal(KeyPair()) }
+            shows.forEach {
+                it.livesAtHome()
+                it.show("Show", host)
+            }
+            host.post(AuthoredPodcastsEvent.KIND, 5, *shows.map { arrayOf("p", it.pubKey) }.toTypedArray())
+            val slow =
+                object : OneShotRelayAccess by access {
+                    override suspend fun fetch(
+                        filters: Map<NormalizedRelayUrl, List<Filter>>,
+                        timeoutMs: Long,
+                    ): List<Pair<NormalizedRelayUrl, Event>> {
+                        delay(timeoutMs)
+                        return access.fetch(filters, timeoutMs)
+                    }
+                }
+
+            val found = PodcastDirectory(slow, 1_000).showsOf(PodcastPerson(host.pubKey), episodes = 5)
+            assertEquals(12, found.size)
+            assertTrue(found.all { listing -> listing.authors.single().verified })
+            // Relay lists, own show, list, the shows' relay lists, 12 shows five at a time, the host's list.
+            assertTrue(testScheduler.currentTime <= 9_000, "took ${testScheduler.currentTime} ms")
+            assertTrue(access.requests.size <= 18, "${access.requests.size} requests")
+        }
+
+    @Test
+    fun severalPeoplesShowsKeepTheirOrder() =
+        runTest {
+            listOf(host, show, stranger).forEach { it.livesAtHome() }
+            show.show("Theirs", host)
+            stranger.show("A stranger's")
+            host.post(AuthoredPodcastsEvent.KIND, 5, arrayOf("p", show.pubKey))
+            val found = directory.showsOf(listOf(stranger, host).map { PodcastPerson(it.pubKey) }, episodes = 1)
+            assertEquals(listOf(listOf("A stranger's"), listOf("Theirs")), found.map { shows -> shows.map { it.show?.title() } })
         }
 }
