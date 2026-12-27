@@ -30,7 +30,6 @@ import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.NamecoinLookupExcep
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.NamecoinNameResolver
 import kotlinx.coroutines.CoroutineScope
 import okhttp3.OkHttpClient
-import javax.net.SocketFactory
 
 /**
  * Namecoin lookups with the saved settings (`amy namecoin settings`), on the apps' own
@@ -42,7 +41,7 @@ class AmyNamecoin(
     scope: CoroutineScope,
 ) {
     val settings = NamecoinSettingsStore(AmyPlatformFactories.sharedSettings(dataDir), scope)
-    val services = NamecoinServices(settings, scope, SocketFactory::getDefault, { okHttpClient })
+    val services = NamecoinServices(settings, scope, { LocalOnly.socketFactory() }, { okHttpClient })
 
     fun resolver(timeoutMs: Long = 20_000L) =
         NamecoinNameResolver(

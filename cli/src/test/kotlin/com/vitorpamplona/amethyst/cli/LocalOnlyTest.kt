@@ -23,7 +23,10 @@ package com.vitorpamplona.amethyst.cli
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import kotlinx.coroutines.runBlocking
 import okhttp3.Dns
+import java.io.IOException
 import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.ServerSocket
 import java.net.UnknownHostException
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -72,6 +75,15 @@ class LocalOnlyTest {
     fun anUnguardedResolverIsLeftAlone() {
         val inner = resolver("stale.example" to "1.1.1.1")
         assertEquals(inner, LocalOnly.dns(inner, guarded = false))
+    }
+
+    @Test
+    fun aGuardedSocketRefusesAPublicAddress() {
+        val refused = assertFailsWith<IOException> { LocalOnly.socketFactory(guarded = true).createSocket().use { it.connect(InetSocketAddress("1.1.1.1", 50002), 50) } }
+        assertTrue(refused.message.orEmpty().contains(LocalOnly.ENV), refused.message)
+        ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { server ->
+            LocalOnly.socketFactory(guarded = true).createSocket().use { it.connect(InetSocketAddress("127.0.0.1", server.localPort), 1000) }
+        }
     }
 
     @Test

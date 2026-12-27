@@ -273,7 +273,7 @@ object NamecoinCommand {
         require(name == null || name.startsWith("d/") || name.startsWith("id/")) { "--name takes a d/ or id/ name" }
 
         val servers = asked ?: withNamecoin(dataDir) { it.settings.loaded().toElectrumxServers() } ?: DEFAULT_ELECTRUMX_SERVERS
-        val client = ElectrumXClient()
+        val client = ElectrumXClient(socketFactory = { LocalOnly.socketFactory() })
         val results = coroutineScope { servers.map { async { client.testServer(it, name) } }.awaitAll() }
         val working = results.count { it.success }
         val fields =
@@ -338,7 +338,7 @@ object NamecoinCommand {
 
         val outcome =
             if (servers != null) {
-                NamecoinNameResolver(electrumxClient = ElectrumXClient(), lookupTimeoutMs = timeoutMs, serverListProvider = { servers }).resolveDetailed(identifier)
+                NamecoinNameResolver(electrumxClient = ElectrumXClient(socketFactory = { LocalOnly.socketFactory() }), lookupTimeoutMs = timeoutMs, serverListProvider = { servers }).resolveDetailed(identifier)
             } else {
                 withNamecoin(dataDir) { it.resolver(timeoutMs).resolveDetailed(identifier) }
             }
