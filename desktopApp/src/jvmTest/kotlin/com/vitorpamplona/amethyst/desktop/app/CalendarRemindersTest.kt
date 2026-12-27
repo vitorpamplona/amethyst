@@ -23,6 +23,8 @@ package com.vitorpamplona.amethyst.desktop.app
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.preferences.AppPreferenceStores
+import com.vitorpamplona.amethyst.commons.model.preferences.CALENDAR_REMINDER_LOG_STORE
+import com.vitorpamplona.amethyst.commons.model.preferences.CALENDAR_REMINDER_SETTINGS_STORE
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationDispatcher
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationSpec
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationTarget
@@ -40,9 +42,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import okio.Path.Companion.toOkioPath
@@ -93,7 +97,12 @@ class CalendarRemindersTest {
 
     @AfterTest
     fun tearDown() {
-        scopes.forEach { it.cancel() }
+        // Windows deletes no file that is still open: wait for the reminders, then for their stores.
+        runBlocking {
+            scopes.forEach { it.coroutineContext.job.cancelAndJoin() }
+            stores.release(CALENDAR_REMINDER_SETTINGS_STORE)
+            stores.release(CALENDAR_REMINDER_LOG_STORE)
+        }
         prefs.removeNode()
         assertTrue(dir.deleteRecursively())
     }

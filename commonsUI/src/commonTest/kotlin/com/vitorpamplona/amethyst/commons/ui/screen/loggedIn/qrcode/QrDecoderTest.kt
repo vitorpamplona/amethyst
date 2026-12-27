@@ -64,7 +64,7 @@ class QrDecoderTest {
         for (level in QrEncoder.Level.entries) {
             var length = 1
             while (true) {
-                val text = String(CharArray(length) { 'a' + random.nextInt(26) })
+                val text = CharArray(length) { 'a' + random.nextInt(26) }.concatToString()
                 val matrix = QrEncoder.encode(text, level) ?: break
                 seen.add((matrix.width - 17) / 4)
                 assertEquals(text, QrSymbolReader.read(matrix)?.text, "$length letters at $level")
