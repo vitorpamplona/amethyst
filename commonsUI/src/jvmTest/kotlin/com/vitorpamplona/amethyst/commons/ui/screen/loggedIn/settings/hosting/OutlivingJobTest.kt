@@ -38,15 +38,18 @@ class OutlivingJobTest {
         runBlocking {
             val longLived = CoroutineScope(Dispatchers.Default + Job())
             val screen = CoroutineScope(Dispatchers.Default + Job())
+            val started = CompletableDeferred<Unit>()
             val release = CompletableDeferred<Unit>()
             val finished = CompletableDeferred<Unit>()
             screen.launch {
                 outliving(longLived) {
+                    started.complete(Unit)
                     release.await()
                     finished.complete(Unit)
                 }
             }
             // The user leaves while the host is still resizing.
+            withTimeout(5_000) { started.await() }
             screen.cancel()
             release.complete(Unit)
             withTimeout(5_000) { finished.await() }
