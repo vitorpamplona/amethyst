@@ -35,9 +35,11 @@ object ArgNames {
             "allow-fallback",
             "anon",
             "any-key",
+            "any-repo",
             "applied",
             "as-self",
             "assigned",
+            "auth",
             "broadcast",
             "buzz",
             "check",
@@ -52,6 +54,7 @@ object ArgNames {
             "draft",
             "drop-v2",
             "dry-run",
+            "eager-auth",
             "existing",
             "explicit",
             "follow",
@@ -72,6 +75,7 @@ object ArgNames {
             "legacy",
             "listing",
             "locked",
+            "log",
             "mine",
             "mirror",
             "multiple",
@@ -79,6 +83,7 @@ object ArgNames {
             "new",
             "nip04",
             "no-aggregators",
+            "no-auth",
             "no-backdate",
             "no-fetch",
             "no-key",
@@ -133,7 +138,7 @@ object ArgNames {
      * Names that are a switch in some verbs and take a value in others. Each `Args(...)` that reads
      * one says which with `booleanFlags` or `valueFlags`.
      */
-    val DUAL_USE: Set<String> = setOf("admin-adds", "group", "history", "mentionable", "only", "root", "unlisted")
+    val DUAL_USE: Set<String> = setOf("admin-adds", "grasp", "group", "history", "mentionable", "only", "root", "unlisted")
 
     /** Names some verb reads as a list, so a repeat is not an error before that verb has read them. */
     val LISTS: Set<String> =
@@ -183,6 +188,7 @@ object ArgNames {
             "tag",
             "topic",
             "type",
+            "url",
             "web",
             "website",
             "words",

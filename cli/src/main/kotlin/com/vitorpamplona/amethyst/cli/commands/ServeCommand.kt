@@ -21,53 +21,59 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
+import com.vitorpamplona.amethyst.cli.EventsFile
 import com.vitorpamplona.amethyst.cli.Output
-import com.vitorpamplona.geode.KtorRelay
-import com.vitorpamplona.geode.RelayEngine
-import com.vitorpamplona.geode.RelayInfo
-import com.vitorpamplona.geode.config.RuntimeConfig
-import com.vitorpamplona.geode.config.RuntimeConfigData
-import com.vitorpamplona.geode.grasp.GraspGitHost
-import com.vitorpamplona.quartz.buzz.relay.BuzzMembershipPolicy
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrl
-import com.vitorpamplona.quartz.nip01Core.relay.server.policies.IRelayPolicy
-import com.vitorpamplona.quartz.nip01Core.relay.server.policies.VerifyPolicy
-import com.vitorpamplona.quartz.nip01Core.store.sqlite.EventStore
-import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation.RelayInformationLimitation
+import com.vitorpamplona.amethyst.cli.ServeLog
+import com.vitorpamplona.amethyst.cli.ServeOptions
+import com.vitorpamplona.amethyst.cli.ServedRelay
+import com.vitorpamplona.amethyst.cli.UserArgs
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import kotlinx.coroutines.awaitCancellation
-import java.io.File
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 
 /**
- * `amy serve [--host H] [--port N] [--path P] [--db FILE] [--admin NPUBS]` —
- * run a Nostr relay (nak's `serve`). Embeds **geode** (the standalone Ktor
- * relay built on quartz's relay-server code), so amy serves the exact same
- * relay implementation, including NIP-86 admin and NIP-77 Negentropy.
+ * `amy serve`: run a Nostr relay. Embeds **geode** (the standalone Ktor relay built on quartz's
+ * relay-server code), so amy serves the exact same relay implementation, including NIP-86 admin and
+ * NIP-77 Negentropy.
  *
- * In-memory by default (ephemeral, like nak serve); pass `--db FILE` for a
- * persistent SQLite store. The account's own pubkey is always an admin so
- * `amy admin ws://host:port …` works against it out of the box; `--admin`
- * adds more (comma-separated npub/hex). Blocks until interrupted.
+ * In memory by default; `--db FILE` keeps a SQLite store. It needs no account and never makes one:
+ * the account in use is an admin when there is one, `--admin` adds more, and with neither the relay
+ * runs without an admin. [ServeOptions] holds the flags and [ServedRelay] the running relay.
  */
 object ServeCommand {
     val USAGE: String =
         """
-        |amy serve — run a Nostr relay (embeds geode, incl. NIP-86 admin + NIP-77 Negentropy)
+        |amy serve: run a Nostr relay (embeds geode, incl. NIP-86 admin + NIP-77 Negentropy)
         |
-        |  serve [--host H] [--port N] [--path P]      in-memory by default (ephemeral); --db FILE
-        |        [--db FILE] [--admin NPUBS]            for a persistent SQLite store. The account's
-        |        [--buzz [--members NPUBS]]             pubkey is always an admin; --admin adds more
-        |        [--git-root DIR]                       also a dev GRASP server: git smart HTTP for
-        |        [--max-message-length N]               announced repositories on the relay's port
-        |                                               (comma-separated npub/hex). Blocks until
-        |                                               interrupted. Defaults: 127.0.0.1:7447/
+        |  serve [--host H] [--port N] [--path P]      default ws://127.0.0.1:7447/; --port 0 picks a
+        |        [--url URL]...                         free one. --url adds an address clients reach it
+        |                                               at (a proxy, a .onion): sign-ins name the address
+        |        [--db FILE]                            keep events in a SQLite file; default: in memory
+        |        [--admin USERS]                        who may run `amy admin` on it, besides the account
+        |                                               in use. Works without an account: then only these
+        |        [--auth | --no-auth]                   every client is asked to sign in (NIP-42) and may
+        |                                               ignore it (--eager-auth says the same); --auth
+        |                                               serves only those that do, --no-auth never asks
+        |        [--events FILE|-] [--no-verify]        load NDJSON events (.gz too, - is stdin) before the
+        |                                               port opens; --no-verify takes unsigned ones from
+        |                                               the file, never from clients
+        |        [--grasp | --git-root DIR]             also a GRASP-01 git server on the same port, in a
+        |                                               temporary directory or in DIR
+        |        [--any-repo]                           take repositories that do not list this server
+        |        [--log]                                write each request to stderr, and a status line
+        |                                               when it changes. It shows what was asked, not
+        |                                               the answer; a sign-in shows only its pubkey
+        |        [--max-message-length N]               advertise N in NIP-11, so a test can show a
+        |                                               client a relay that takes only small events
+        |        [--buzz [--members USERS]]             a private Buzz workspace: only members (admins
+        |                                               and --members) and NIP-OA-attested agents
         |
-        |  --max-message-length advertises N as NIP-11 limitation.max_message_length, so a test
-        |  can show a client a relay that takes only small events.
-        |
-        |  --buzz turns this into a private Buzz workspace relay (NIP-42 required; only members
-        |  and NIP-OA-attested agents may read/write). Members = admins + --members.
+        |  USERS: comma-separated npub, nprofile, hex, NIP-05 or alias. Runs until interrupted.
         """.trimMargin()
 
     suspend fun run(
@@ -77,103 +83,78 @@ object ServeCommand {
         if (rest.firstOrNull() == "--help" || rest.firstOrNull() == "-h") {
             return Output.help(USAGE)
         }
-        val args = Args(rest)
-        val host = args.flag("host") ?: "127.0.0.1"
-        val port = args.intFlag("port", 7447)
-        val path = args.flag("path") ?: "/"
-        val dbFile = args.flag("db")
-        // A dev GRASP server: git smart HTTP for announced repositories, on the relay's port.
-        val gitRoot = args.flag("git-root")
-        val maxMessageLength = args.intFlagOrNull("max-message-length", min = 1)
-        val extraAdmins = args.listFlag("admin")
-        val buzz = args.bool("buzz")
-        val extraMembers = args.listFlag("members")
+        val args = Args(rest, booleanFlags = ServeOptions.SWITCHES)
+        val options = ServeOptions.read(args)
+        val namedAdmins = args.listFlag("admin")
+        val namedMembers = args.listFlag("members")
+        if (namedMembers.isNotEmpty() && !options.buzz) throw BadArgs("--members goes with --buzz")
         args.rejectUnknown()
 
-        // Resolve admin + member pubkeys (self + --admin [+ --members]) up front, then drop the
-        // Context — the embedded relay owns its own store and needs no account.
-        val (adminPubkeys, memberPubkeys) =
-            Context.open(dataDir).use { ctx ->
-                val admins =
-                    buildSet {
-                        add(ctx.identity.pubKeyHex)
-                        extraAdmins.forEach { add(ctx.requireUserHex(it)) }
-                    }
-                val members =
-                    buildSet {
-                        addAll(admins)
-                        extraMembers.forEach { add(ctx.requireUserHex(it)) }
-                    }
-                admins to members
-            }
+        val own = ownPubKey(dataDir)
+        if (options.buzz && own == null && namedAdmins.isEmpty() && namedMembers.isEmpty()) {
+            throw BadArgs("--buzz lets only members in, and there are none: give --admin or --members, or use an account")
+        }
+        val named = UserArgs.resolve(namedAdmins + namedMembers) { Context.openOrAnonymous(dataDir) }
+        val admins = listOfNotNull(own).toSet() + named.take(namedAdmins.size)
+        val members = admins + named.drop(namedAdmins.size)
 
-        // 0.0.0.0 isn't routable in a NIP-42 challenge; advertise loopback.
-        val advertisedHost = if (host == "0.0.0.0") "127.0.0.1" else host
-        val url = "ws://$advertisedHost:$port$path".normalizeRelayUrl()
-
-        // --buzz locks the relay to members + NIP-OA-attested agents; otherwise a vanilla relay.
-        // Either way VerifyPolicy goes first: nothing else checks EVENT or AUTH signatures
-        // (FullAuthPolicy and BuzzMembershipPolicy leave the AUTH signature to it), so without
-        // it the relay stores forged events and takes a forged AUTH.
-        val policyBuilder: () -> IRelayPolicy =
-            if (buzz) {
-                { VerifyPolicy + BuzzMembershipPolicy(url, memberPubkeys) }
-            } else {
-                { VerifyPolicy }
-            }
-
-        // The NIP-11 doc: geode's default, plus the advertised message cap when one is asked for.
-        val defaultInfo = RelayInfo.default(url).document
-        val info =
-            if (maxMessageLength == null) {
-                defaultInfo
-            } else {
-                defaultInfo.copy(limitation = (defaultInfo.limitation ?: RelayInformationLimitation()).copy(max_message_length = maxMessageLength))
-            }
-        val runtimeConfig = RuntimeConfig(file = null, seed = RuntimeConfigData(info = info))
-
-        // In-memory is RelayEngine's default; only build a SQLite store for --db.
+        val log = if (options.log) ServeLog(json = Output.mode != Output.Mode.TEXT) else null
         val relay =
-            if (dbFile != null) {
-                RelayEngine(url, store = EventStore(dbName = dbFile, relay = url), runtimeConfig = runtimeConfig, policyBuilder = policyBuilder, adminPubkeys = adminPubkeys)
-            } else {
-                RelayEngine(url, runtimeConfig = runtimeConfig, policyBuilder = policyBuilder, adminPubkeys = adminPubkeys)
+            try {
+                ServedRelay.start(options, admins, members, log?.let { it::request }, log?.let { it::git })
+            } catch (e: ServedRelay.ImportFailed) {
+                return Output.error("store_error", e.message)
             }
-        val extensions =
-            gitRoot
-                ?.let { dir ->
-                    val root = File(dir).absoluteFile
-                    if (!root.mkdirs() && !root.isDirectory) return Output.error("bad_args", "cannot create --git-root $root")
-                    // The git routes sit at the server's root, whatever --path the relay takes.
-                    val base = "http://$advertisedHost:$port"
-                    listOf(GraspGitHost(root, relay.store, publicBase = { base }))
-                }.orEmpty()
-        val server = KtorRelay(relay, host = host, port = port, path = path, extensions = extensions).start()
+        Runtime.getRuntime().addShutdownHook(Thread { relay.close() })
 
-        Runtime.getRuntime().addShutdownHook(
-            Thread {
-                val _ = runCatching { server.stop() }
-                val _ = runCatching { relay.close() }
-            },
-        )
+        Output.emit(startResult(options, relay, admins, members))
+        val note =
+            when {
+                options.buzz -> " (Buzz workspace, ${members.size} members)"
+                admins.isEmpty() -> " (no admin: name one with --admin)"
+                else -> ""
+            }
+        System.err.println("[serve] relay up at ${relay.server.url}$note — Ctrl-C to stop")
 
-        Output.emit(
-            mapOf(
-                "listening" to server.url,
-                "host" to host,
-                "port" to port,
-                "path" to path,
-                "persistent" to (dbFile != null),
-                "git_root" to gitRoot?.let { File(it).absolutePath },
-                "max_message_length" to maxMessageLength,
-                "admin_pubkeys" to adminPubkeys.toList(),
-                "buzz" to buzz,
-                "members" to if (buzz) memberPubkeys.toList() else null,
-            ),
-        )
-        System.err.println("[serve] relay up at ${server.url}${if (buzz) " (Buzz workspace, ${memberPubkeys.size} members)" else ""} — Ctrl-C to stop")
-
-        // Block until the process is interrupted; the shutdown hook tears down.
-        awaitCancellation()
+        coroutineScope {
+            relay.git?.let { launch { it.keepSweeping() } }
+            log?.startIn(this) {
+                mapOf(
+                    "events" to relay.engine.store.count(Filter()),
+                    "connections" to relay.server.activeSessionCount,
+                    "git_repositories" to relay.git?.repositoryCount(),
+                )
+            }
+            // Block until the process is interrupted; the shutdown hook tears down.
+            awaitCancellation()
+        }
     }
+
+    /**
+     * The pubkey of the account in use, read without its key: serving signs nothing, so it must not
+     * ask for a passphrase. Null without an account, whose stand-in key must never become an admin.
+     */
+    private fun ownPubKey(dataDir: DataDir): HexKey? = if (dataDir.hasAccount) dataDir.loadIdentityFileOrNull()?.pubKeyHex else null
+
+    private fun startResult(
+        options: ServeOptions,
+        relay: ServedRelay,
+        admins: Set<HexKey>,
+        members: Set<HexKey>,
+    ): Map<String, Any?> =
+        linkedMapOf(
+            "listening" to relay.server.url,
+            "host" to options.host,
+            "port" to relay.port,
+            "path" to options.path,
+            "urls" to relay.addresses.all.map { it.url },
+            "persistent" to (options.db != null),
+            "auth" to options.auth.label,
+            "git_root" to relay.gitRoot?.path,
+            "max_message_length" to options.maxMessageLength,
+            "events" to relay.imported?.let(EventsFile::asResult),
+            "admin_pubkeys" to admins.toList(),
+            "buzz" to options.buzz,
+            "members" to if (options.buzz) members.toList() else null,
+        )
 }
