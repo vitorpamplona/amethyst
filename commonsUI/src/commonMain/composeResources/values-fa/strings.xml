@@ -4587,7 +4587,6 @@
     <string name="geocache_log_type_note">یادداشت</string>
     <string name="geocache_log_type_maintenance">نیازمند رسیدگی</string>
     <string name="geocache_log_cache_label">گنج</string>
-    <string name="geocache_log_your_log">ثبت شما</string>
     <string name="geocache_log_placeholder">چطور بود؟</string>
     <string name="geocache_log_add_photo">افزودن عکس</string>
     <string name="geocache_log_mission_answer">پاسخ شما به جستجوی کلید</string>
@@ -10336,14 +10335,12 @@
     <string name="marmot_poll_options">گزینه\u200Cها</string>
     <string name="marmot_poll_option_count">%1$d/%2$d</string>
     <string name="marmot_poll_remove_option">حذف گزینه</string>
-    <string name="marmot_poll_multiple_answers">چند پاسخ</string>
     <string name="marmot_poll_pick_one">هر عضو یک پاسخ انتخاب می\u200Cکند</string>
     <string name="marmot_poll_pick_many">هر عضو می\u200Cتواند چند پاسخ انتخاب کند</string>
     <string name="marmot_poll_closes_at">%1$s بسته می\u200Cشود</string>
     <string name="marmot_poll_stays_open">برای رأی باز می\u200Cماند</string>
     <string name="marmot_poll_duplicate_option">دو گزینه یک چیز می\u200Cگویند.</string>
     <string name="marmot_poll_invalid_text">این متن بیش از حد طولانی است یا نویسه\u200Cهایی دارد که نظرسنجی نمی\u200Cتواند نشان دهد.</string>
-    <string name="marmot_poll_has_deadline">بستن پس از</string>
     <string name="marmot_poll_no_deadline">هرگز</string>
     <plurals name="marmot_poll_deadline_hours">
         <item quantity="one">%1$d ساعت</item>
@@ -12785,4 +12782,11 @@
         <item quantity="other">%1$d گزینه</item>
     </plurals>
     <string name="secret_emoji_summary">پنهان پشت %1$s</string>
+    <string name="composer_section_details">جزئیات</string>
+    <string name="composer_section_sharing">اشتراک\u200Cگذاری</string>
+    <plurals name="marmot_poll_deadline_too_far">
+        <item quantity="one">نظرسنجی گروهی ظرف %1$d روز بسته می\u200Cشود. زمان زودتری انتخاب کنید.</item>
+        <item quantity="other">نظرسنجی گروهی ظرف %1$d روز بسته می\u200Cشود. زمان زودتری انتخاب کنید.</item>
+    </plurals>
+    <string name="calendar_event_when_section">زمان</string>
 </resources>

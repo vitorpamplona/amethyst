@@ -4494,7 +4494,6 @@
     <string name="geocache_log_type_note">Muistiinpano</string>
     <string name="geocache_log_type_maintenance">Kaipaa huoltoa</string>
     <string name="geocache_log_cache_label">Kätkö</string>
-    <string name="geocache_log_your_log">Lokimerkintäsi</string>
     <string name="geocache_log_placeholder">Miten meni?</string>
     <string name="geocache_log_add_photo">Lisää kuva</string>
     <string name="geocache_log_mission_answer">Vastauksesi Key Questiin</string>
@@ -10336,14 +10335,12 @@
     <string name="marmot_poll_options">Vaihtoehdot</string>
     <string name="marmot_poll_option_count">%1$d/%2$d</string>
     <string name="marmot_poll_remove_option">Poista vaihtoehto</string>
-    <string name="marmot_poll_multiple_answers">Useita vastauksia</string>
     <string name="marmot_poll_pick_one">Jokainen jäsen valitsee yhden vastauksen</string>
     <string name="marmot_poll_pick_many">Jokainen jäsen voi valita useita</string>
     <string name="marmot_poll_closes_at">Sulkeutuu %1$s</string>
     <string name="marmot_poll_stays_open">Pysyy avoinna äänestykselle</string>
     <string name="marmot_poll_duplicate_option">Kaksi vaihtoehtoa sanoo samaa.</string>
     <string name="marmot_poll_invalid_text">Teksti on liian pitkä tai siinä on merkkejä, joita kysely ei voi näyttää.</string>
-    <string name="marmot_poll_has_deadline">Sulje, kun on kulunut</string>
     <string name="marmot_poll_no_deadline">Ei koskaan</string>
     <plurals name="marmot_poll_deadline_hours">
         <item quantity="one">%1$d tunti</item>
@@ -12785,4 +12782,11 @@
         <item quantity="other">%1$d vaihtoehtoa</item>
     </plurals>
     <string name="secret_emoji_summary">Piilossa emojin %1$s takana</string>
+    <string name="composer_section_details">Tiedot</string>
+    <string name="composer_section_sharing">Jakaminen</string>
+    <plurals name="marmot_poll_deadline_too_far">
+        <item quantity="one">Ryhmäkysely sulkeutuu %1$d päivän kuluessa. Valitse aiempi ajankohta.</item>
+        <item quantity="other">Ryhmäkysely sulkeutuu %1$d päivän kuluessa. Valitse aiempi ajankohta.</item>
+    </plurals>
+    <string name="calendar_event_when_section">Milloin</string>
 </resources>

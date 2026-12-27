@@ -3289,7 +3289,6 @@
     <string name="geocache_log_type_note">Заметка</string>
     <string name="geocache_log_type_maintenance">Нужно обслуживание</string>
     <string name="geocache_log_cache_label">Тайник</string>
-    <string name="geocache_log_your_log">Ваша запись</string>
     <string name="geocache_log_placeholder">Как всё прошло?</string>
     <string name="geocache_log_add_photo">Добавить фото</string>
     <string name="geocache_log_mission_answer">Ваш ответ Key Quest</string>
@@ -9260,14 +9259,12 @@
     <string name="marmot_poll_options">Варианты</string>
     <string name="marmot_poll_option_count">%1$d/%2$d</string>
     <string name="marmot_poll_remove_option">Удалить вариант</string>
-    <string name="marmot_poll_multiple_answers">Несколько ответов</string>
     <string name="marmot_poll_pick_one">Каждый участник выбирает один ответ</string>
     <string name="marmot_poll_pick_many">Каждый участник может выбрать несколько</string>
     <string name="marmot_poll_closes_at">Закроется %1$s</string>
     <string name="marmot_poll_stays_open">Остаётся открытым для голосования</string>
     <string name="marmot_poll_duplicate_option">Два варианта совпадают.</string>
     <string name="marmot_poll_invalid_text">Текст слишком длинный или содержит символы, которые опрос не может показать.</string>
-    <string name="marmot_poll_has_deadline">Закрыть через</string>
     <string name="marmot_poll_no_deadline">Никогда</string>
     <plurals name="marmot_poll_deadline_hours">
         <item quantity="one">%1$d час</item>
@@ -13845,4 +13842,13 @@
         <item quantity="other">%1$d варианта</item>
     </plurals>
     <string name="secret_emoji_summary">Скрыто за %1$s</string>
+    <string name="composer_section_details">Подробности</string>
+    <string name="composer_section_sharing">Общий доступ</string>
+    <plurals name="marmot_poll_deadline_too_far">
+        <item quantity="one">Групповой опрос закрывается в течение %1$d дня. Выберите более раннее время.</item>
+        <item quantity="few">Групповой опрос закрывается в течение %1$d дней. Выберите более раннее время.</item>
+        <item quantity="many">Групповой опрос закрывается в течение %1$d дней. Выберите более раннее время.</item>
+        <item quantity="other">Групповой опрос закрывается в течение %1$d дня. Выберите более раннее время.</item>
+    </plurals>
+    <string name="calendar_event_when_section">Когда</string>
 </resources>

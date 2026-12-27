@@ -4501,7 +4501,6 @@
     <string name="geocache_log_type_note">Qayd</string>
     <string name="geocache_log_type_maintenance">Ta'mir kerak</string>
     <string name="geocache_log_cache_label">Kesh</string>
-    <string name="geocache_log_your_log">Yozuvingiz</string>
     <string name="geocache_log_placeholder">Qanday o'tdi?</string>
     <string name="geocache_log_add_photo">Rasm qo'shish</string>
     <string name="geocache_log_mission_answer">Kalit izlash javobingiz</string>
@@ -10336,14 +10335,12 @@
     <string name="marmot_poll_options">Variantlar</string>
     <string name="marmot_poll_option_count">%1$d/%2$d</string>
     <string name="marmot_poll_remove_option">Variantni olib tashlash</string>
-    <string name="marmot_poll_multiple_answers">Bir nechta javob</string>
     <string name="marmot_poll_pick_one">Har bir a'zo bitta javob tanlaydi</string>
     <string name="marmot_poll_pick_many">Har bir a'zo bir nechtasini tanlashi mumkin</string>
     <string name="marmot_poll_closes_at">Yopilishi: %1$s</string>
     <string name="marmot_poll_stays_open">Ovozlar uchun ochiq qoladi</string>
     <string name="marmot_poll_duplicate_option">Ikki variant bir xil.</string>
     <string name="marmot_poll_invalid_text">Bu matn juda uzun yoki unda so'rovnoma ko'rsata olmaydigan belgilar bor.</string>
-    <string name="marmot_poll_has_deadline">Yopilish vaqti</string>
     <string name="marmot_poll_no_deadline">Hech qachon</string>
     <plurals name="marmot_poll_deadline_hours">
         <item quantity="one">%1$d soat</item>
@@ -12785,4 +12782,11 @@
         <item quantity="other">%1$d variant</item>
     </plurals>
     <string name="secret_emoji_summary">%1$s ortiga yashirilgan</string>
+    <string name="composer_section_details">Tafsilotlar</string>
+    <string name="composer_section_sharing">Ulashish</string>
+    <plurals name="marmot_poll_deadline_too_far">
+        <item quantity="one">Guruh so'rovnomasi %1$d kun ichida yopiladi. Ertaroq vaqtni tanlang.</item>
+        <item quantity="other">Guruh so'rovnomasi %1$d kun ichida yopiladi. Ertaroq vaqtni tanlang.</item>
+    </plurals>
+    <string name="calendar_event_when_section">Qachon</string>
 </resources>

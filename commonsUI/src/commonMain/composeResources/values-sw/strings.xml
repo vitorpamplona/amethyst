@@ -4494,7 +4494,6 @@
     <string name="geocache_log_type_note">Dokezo</string>
     <string name="geocache_log_type_maintenance">Inahitaji matengenezo</string>
     <string name="geocache_log_cache_label">Geocache</string>
-    <string name="geocache_log_your_log">Kumbukumbu yako</string>
     <string name="geocache_log_placeholder">Ilikuwaje?</string>
     <string name="geocache_log_add_photo">Ongeza picha</string>
     <string name="geocache_log_mission_answer">Jibu lako la Key Quest</string>
@@ -10336,14 +10335,12 @@
     <string name="marmot_poll_options">Chaguo</string>
     <string name="marmot_poll_option_count">%1$d/%2$d</string>
     <string name="marmot_poll_remove_option">Ondoa chaguo</string>
-    <string name="marmot_poll_multiple_answers">Majibu mengi</string>
     <string name="marmot_poll_pick_one">Kila mwanachama huchagua jibu moja</string>
     <string name="marmot_poll_pick_many">Kila mwanachama anaweza kuchagua kadhaa</string>
     <string name="marmot_poll_closes_at">Itafungwa %1$s</string>
     <string name="marmot_poll_stays_open">Inabaki wazi kwa kura</string>
     <string name="marmot_poll_duplicate_option">Chaguo mbili zinasema kitu kilekile.</string>
     <string name="marmot_poll_invalid_text">Maandishi haya ni marefu mno, au yana herufi ambazo kura haiwezi kuonyesha.</string>
-    <string name="marmot_poll_has_deadline">Funga baada ya</string>
     <string name="marmot_poll_no_deadline">Kamwe</string>
     <plurals name="marmot_poll_deadline_hours">
         <item quantity="one">saa %1$d</item>
@@ -12785,4 +12782,11 @@
         <item quantity="other">chaguo %1$d</item>
     </plurals>
     <string name="secret_emoji_summary">Imefichwa nyuma ya %1$s</string>
+    <string name="composer_section_details">Maelezo</string>
+    <string name="composer_section_sharing">Kushiriki</string>
+    <plurals name="marmot_poll_deadline_too_far">
+        <item quantity="one">Kura ya maoni ya kikundi hufungwa ndani ya siku %1$d. Chagua muda wa mapema zaidi.</item>
+        <item quantity="other">Kura ya maoni ya kikundi hufungwa ndani ya siku %1$d. Chagua muda wa mapema zaidi.</item>
+    </plurals>
+    <string name="calendar_event_when_section">Lini</string>
 </resources>

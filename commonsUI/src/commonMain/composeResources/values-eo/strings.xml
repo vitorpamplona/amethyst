@@ -4587,7 +4587,6 @@
     <string name="geocache_log_type_note">Noto</string>
     <string name="geocache_log_type_maintenance">Bezonas prizorgon</string>
     <string name="geocache_log_cache_label">Kaŝaĵo</string>
-    <string name="geocache_log_your_log">Via protokolero</string>
     <string name="geocache_log_placeholder">Kiel ĝi iris?</string>
     <string name="geocache_log_add_photo">Aldoni foton</string>
     <string name="geocache_log_mission_answer">Via respondo al la ŝlosilserĉo</string>
@@ -10336,14 +10335,12 @@
     <string name="marmot_poll_options">Opcioj</string>
     <string name="marmot_poll_option_count">%1$d/%2$d</string>
     <string name="marmot_poll_remove_option">Forigi opcion</string>
-    <string name="marmot_poll_multiple_answers">Pluraj respondoj</string>
     <string name="marmot_poll_pick_one">Ĉiu ano elektas unu respondon</string>
     <string name="marmot_poll_pick_many">Ĉiu ano povas elekti plurajn</string>
     <string name="marmot_poll_closes_at">Fermiĝos %1$s</string>
     <string name="marmot_poll_stays_open">Restas malfermita por voĉoj</string>
     <string name="marmot_poll_duplicate_option">Du opcioj diras la samon.</string>
     <string name="marmot_poll_invalid_text">Ĉi tiu teksto estas tro longa, aŭ havas signojn, kiujn voĉdono ne povas montri.</string>
-    <string name="marmot_poll_has_deadline">Fermi post</string>
     <string name="marmot_poll_no_deadline">Neniam</string>
     <plurals name="marmot_poll_deadline_hours">
         <item quantity="one">%1$d horo</item>
@@ -12785,4 +12782,11 @@
         <item quantity="other">%1$d opcioj</item>
     </plurals>
     <string name="secret_emoji_summary">Kaŝita malantaŭ %1$s</string>
+    <string name="composer_section_details">Detaloj</string>
+    <string name="composer_section_sharing">Kunhavigo</string>
+    <plurals name="marmot_poll_deadline_too_far">
+        <item quantity="one">Grupa enketo fermiĝas ene de %1$d tago. Elektu pli fruan tempon.</item>
+        <item quantity="other">Grupa enketo fermiĝas ene de %1$d tagoj. Elektu pli fruan tempon.</item>
+    </plurals>
+    <string name="calendar_event_when_section">Kiam</string>
 </resources>

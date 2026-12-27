@@ -4339,7 +4339,6 @@
     <string name="geocache_log_type_note">메모</string>
     <string name="geocache_log_type_maintenance">관리 필요</string>
     <string name="geocache_log_cache_label">캐시</string>
-    <string name="geocache_log_your_log">내 로그</string>
     <string name="geocache_log_placeholder">어땠나요?</string>
     <string name="geocache_log_add_photo">사진 추가</string>
     <string name="geocache_log_mission_answer">키 퀘스트 정답</string>
@@ -9902,14 +9901,12 @@
     <string name="marmot_poll_options">선택지</string>
     <string name="marmot_poll_option_count">%1$d/%2$d</string>
     <string name="marmot_poll_remove_option">선택지 제거</string>
-    <string name="marmot_poll_multiple_answers">복수 선택</string>
     <string name="marmot_poll_pick_one">멤버마다 답변 하나를 선택합니다</string>
     <string name="marmot_poll_pick_many">멤버마다 여러 개를 선택할 수 있습니다</string>
     <string name="marmot_poll_closes_at">%1$s 마감</string>
     <string name="marmot_poll_stays_open">계속 투표를 받습니다</string>
     <string name="marmot_poll_duplicate_option">같은 내용의 선택지가 두 개 있습니다.</string>
     <string name="marmot_poll_invalid_text">텍스트가 너무 길거나 투표에 표시할 수 없는 문자가 있습니다.</string>
-    <string name="marmot_poll_has_deadline">마감 시점</string>
     <string name="marmot_poll_no_deadline">마감 없음</string>
     <plurals name="marmot_poll_deadline_hours">
         <item quantity="other">%1$d시간</item>
@@ -12255,4 +12252,10 @@
         <item quantity="other">선택지 %1$d개</item>
     </plurals>
     <string name="secret_emoji_summary">%1$s 뒤에 숨김</string>
+    <string name="composer_section_details">세부 정보</string>
+    <string name="composer_section_sharing">공유</string>
+    <plurals name="marmot_poll_deadline_too_far">
+        <item quantity="other">그룹 투표는 %1$d일 이내에 마감됩니다. 더 이른 시간을 선택하세요.</item>
+    </plurals>
+    <string name="calendar_event_when_section">일시</string>
 </resources>

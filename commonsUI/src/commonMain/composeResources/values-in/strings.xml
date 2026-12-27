@@ -4428,7 +4428,6 @@
     <string name="geocache_log_type_note">Catatan</string>
     <string name="geocache_log_type_maintenance">Perlu perawatan</string>
     <string name="geocache_log_cache_label">Cache</string>
-    <string name="geocache_log_your_log">Log Anda</string>
     <string name="geocache_log_placeholder">Bagaimana hasilnya?</string>
     <string name="geocache_log_add_photo">Tambahkan foto</string>
     <string name="geocache_log_mission_answer">Jawaban Key Quest Anda</string>
@@ -9902,14 +9901,12 @@
     <string name="marmot_poll_options">Opsi</string>
     <string name="marmot_poll_option_count">%1$d/%2$d</string>
     <string name="marmot_poll_remove_option">Hapus opsi</string>
-    <string name="marmot_poll_multiple_answers">Beberapa jawaban</string>
     <string name="marmot_poll_pick_one">Setiap anggota memilih satu jawaban</string>
     <string name="marmot_poll_pick_many">Setiap anggota dapat memilih beberapa</string>
     <string name="marmot_poll_closes_at">Ditutup %1$s</string>
     <string name="marmot_poll_stays_open">Tetap terbuka untuk pemungutan suara</string>
     <string name="marmot_poll_duplicate_option">Dua opsi berisi hal yang sama.</string>
     <string name="marmot_poll_invalid_text">Teks ini terlalu panjang, atau memuat karakter yang tidak dapat ditampilkan polling.</string>
-    <string name="marmot_poll_has_deadline">Tutup setelah</string>
     <string name="marmot_poll_no_deadline">Tidak pernah</string>
     <plurals name="marmot_poll_deadline_hours">
         <item quantity="other">%1$d jam</item>
@@ -12255,4 +12252,10 @@
         <item quantity="other">%1$d opsi</item>
     </plurals>
     <string name="secret_emoji_summary">Tersembunyi di balik %1$s</string>
+    <string name="composer_section_details">Detail</string>
+    <string name="composer_section_sharing">Berbagi</string>
+    <plurals name="marmot_poll_deadline_too_far">
+        <item quantity="other">Polling grup ditutup dalam %1$d hari. Pilih waktu yang lebih awal.</item>
+    </plurals>
+    <string name="calendar_event_when_section">Kapan</string>
 </resources>

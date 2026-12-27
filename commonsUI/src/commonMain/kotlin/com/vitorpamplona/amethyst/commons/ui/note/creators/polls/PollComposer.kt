@@ -42,6 +42,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.then
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -131,7 +132,6 @@ import com.vitorpamplona.amethyst.commons.ui.note.formatDateTime
 import com.vitorpamplona.amethyst.commons.ui.note.rememberIs24HourClock
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.home.PollDeadline
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.home.PollOptionDraft
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.home.ShortNotePostViewModel
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.text.MentionPreservingInputTransformation
@@ -166,7 +166,7 @@ fun PollComposer(
     val closesAt = remember(deadline, scheduledFor) { deadline.closesAt(scheduledFor ?: TimeUtils.now()) }
     val passed = remember(deadline, scheduledFor) { postViewModel.isPollDeadlinePassed() }
     val filled by remember(postViewModel.pollOptions) { derivedStateOf { postViewModel.pollOptions.count { !it.isEmpty } } }
-    val deadlineText = deadlineText(closesAt, passed)
+    val deadlineText = pollDeadlineText(closesAt, passed)
 
     ComposerOptionCard(
         icon = if (zaps) MaterialSymbols.Bolt else MaterialSymbols.Poll,
@@ -181,8 +181,9 @@ fun PollComposer(
     }
 }
 
+/** When voting closes, as the summary and the closing-time tile say it. */
 @Composable
-private fun deadlineText(
+internal fun pollDeadlineText(
     closesAt: Long?,
     passed: Boolean,
 ): String =
@@ -214,7 +215,7 @@ private fun PollOptionsSection(
                 AnimatedVisibility(visibleState = appear, enter = fadeIn() + expandVertically()) {
                     val trailing = postViewModel.isTrailingPollOption(option)
                     PollOptionTile(
-                        option = option,
+                        state = option.state,
                         placeholder =
                             if (trailing) {
                                 stringRes(Res.string.marmot_poll_add_option)
@@ -252,7 +253,7 @@ private fun PollOptionsSection(
 
 /** A validation line, in the card's help-text place and the theme's error colour. */
 @Composable
-private fun PollErrorText(text: String) {
+internal fun PollErrorText(text: String) {
     Text(
         text,
         color = MaterialTheme.colorScheme.error,
@@ -267,13 +268,14 @@ private fun PollErrorText(text: String) {
  * is one line of text, so Enter and Tab move on to the next one and a pasted line break becomes a
  * space. An image link shows the picture under it, the way the poll card will. The [trailing]
  * tile is the empty one at the end that the next option is typed into: it shows a +.
+ * [fieldModifier] goes on the text field (a focus requester).
  *
  * Not a ComposerTextTile: the option is a TextFieldState with the mention-preserving input and
  * output transformations, which the kit's String tile can't carry.
  */
 @Composable
-private fun PollOptionTile(
-    option: PollOptionDraft,
+internal fun PollOptionTile(
+    state: TextFieldState,
     placeholder: String,
     trailing: Boolean,
     error: Boolean,
@@ -281,11 +283,11 @@ private fun PollOptionTile(
     onRemove: (() -> Unit)?,
     onEdited: (textChanged: Boolean) -> Unit,
     onNext: () -> Unit,
+    fieldModifier: Modifier = Modifier,
     leading: @Composable () -> Unit,
 ) {
     val style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface)
-    val state = option.state
-    val imageUrl by remember(option, showImages) {
+    val imageUrl by remember(state, showImages) {
         // The data-saver setting that keeps feed images from loading keeps this one too.
         derivedStateOf { if (showImages) findURLs(state.text.toString()).firstOrNull { RichTextParser.isImageUrl(it) } else null }
     }
@@ -331,6 +333,7 @@ private fun PollOptionTile(
                         Modifier
                             .weight(1f)
                             .padding(vertical = 13.dp)
+                            .then(fieldModifier)
                             // The field focus moves to (Enter, Tab, a tap) is the one the suggestions complete into.
                             .onFocusChanged {
                                 if (it.isFocused) onEdited(false)
@@ -505,16 +508,38 @@ private fun DeadlineSetting(
     passed: Boolean,
     deadlineText: String,
 ) {
-    val deadline = postViewModel.pollDeadline
+    PollDeadlineSetting(
+        deadline = postViewModel.pollDeadline,
+        presets = DEADLINES,
+        deadlineText = deadlineText,
+        pickerStart = closesAt?.takeIf { !passed } ?: TimeUtils.oneDayAhead(),
+        onDeadline = { postViewModel.pollDeadline = it },
+    )
+}
+
+/**
+ * When voting closes: a choice tile per length in [presets] (seconds; null is "Never"), then the
+ * closing-time tile, showing [deadlineText], that opens the calendar at [pickerStart] for a date
+ * and time the choices don't offer. [latest] (epoch seconds) is the last day the calendar offers.
+ */
+@Composable
+internal fun PollDeadlineSetting(
+    deadline: PollDeadline,
+    presets: List<Long?>,
+    deadlineText: String,
+    pickerStart: Long,
+    onDeadline: (PollDeadline) -> Unit,
+    latest: Long? = null,
+) {
     var picking by remember { mutableStateOf(false) }
 
     ComposerChoiceRow {
-        DEADLINES.forEach { seconds ->
+        presets.forEach { seconds ->
             val option = seconds?.let { PollDeadline.After(it) } ?: PollDeadline.Never
             ComposerChoiceTile(
                 title = pollDeadlineLabel(seconds),
                 selected = deadline == option,
-                onClick = { postViewModel.pollDeadline = option },
+                onClick = { onDeadline(option) },
                 modifier = Modifier.weight(1f),
             )
         }
@@ -530,9 +555,10 @@ private fun DeadlineSetting(
 
     if (picking) {
         PollDeadlineDialogs(
-            initial = closesAt?.takeIf { !passed } ?: TimeUtils.oneDayAhead(),
+            initial = pickerStart,
+            latest = latest,
             onPicked = {
-                postViewModel.pollDeadline = PollDeadline.At(it)
+                onDeadline(PollDeadline.At(it))
                 picking = false
             },
             onDismiss = { picking = false },
@@ -545,6 +571,7 @@ private fun DeadlineSetting(
 @Composable
 private fun PollDeadlineDialogs(
     initial: Long,
+    latest: Long?,
     onPicked: (Long) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -563,8 +590,11 @@ private fun PollDeadlineDialogs(
             yearRange = currentYear..2050,
             selectableDates =
                 object : SelectableDates {
-                    // Only today and later, with a day's slack for the time zones ahead of UTC.
-                    override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis >= currentTimeMillis() - 86400000
+                    // Only today and later, with a day's slack for the time zones ahead of UTC,
+                    // and up to the latest day a deadline may be (with the same slack).
+                    override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+                        utcTimeMillis >= currentTimeMillis() - 86400000 &&
+                            (latest == null || utcTimeMillis <= latest * 1000 + 86400000)
                 },
         )
     val timePickerState =

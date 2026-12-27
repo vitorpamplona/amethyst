@@ -25,15 +25,15 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -53,6 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -63,6 +64,7 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cancel
+import com.vitorpamplona.amethyst.commons.resources.composer_section_details
 import com.vitorpamplona.amethyst.commons.resources.media_seconds_suffix
 import com.vitorpamplona.amethyst.commons.resources.podcast_cover_upload_cta
 import com.vitorpamplona.amethyst.commons.resources.podcast_cover_upload_hint
@@ -94,24 +96,25 @@ import com.vitorpamplona.amethyst.commons.service.upload.ui.StrippingFailureDial
 import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.DocumentSelectSingle
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.GallerySelectSingle
-import com.vitorpamplona.amethyst.commons.ui.components.FormCardShape
-import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
-import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
-import com.vitorpamplona.amethyst.commons.ui.components.FormSection
-import com.vitorpamplona.amethyst.commons.ui.components.FormSectionSpacing
-import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
-import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.ActionTopBar
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerCardShape
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerFormColumn
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerLabeledTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionBadge
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionCard
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionIcon
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTextTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTileSpacing
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.composerCardColor
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.music.CoverImagePicker
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.music.DeleteOutlinedButton
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.music.PickedMediaFileCard
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.music.UploadInProgressBanner
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.music.UploadPlaceholder
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.StringResource
@@ -177,7 +180,7 @@ fun NewPodcastEpisodeScreen(
                     .consumeWindowInsets(pad)
                     .imePaddingSafe(),
         ) {
-            FormScreenColumn {
+            ComposerFormColumn {
                 if (isBusy) UploadInProgressBanner(Res.string.podcast_publishing_banner)
 
                 CoverImagePicker(
@@ -198,28 +201,28 @@ fun NewPodcastEpisodeScreen(
                     enabled = !isBusy,
                 )
 
-                FormSection {
-                    LabeledField(Res.string.podcast_episode_title_label) {
-                        FormProseField(
+                ComposerOptionCard(icon = MaterialSymbols.Podcasts, title = stringRes(Res.string.composer_section_details)) {
+                    ComposerLabeledTile(stringRes(Res.string.podcast_episode_title_label), isError = vm.title.value.isBlank()) {
+                        ComposerTextTile(
                             value = vm.title.value,
                             onValueChange = { vm.title.value = it },
                             placeholder = stringRes(Res.string.podcast_episode_title_placeholder),
-                            minLines = 1,
-                            maxLines = 1,
                             isError = vm.title.value.isBlank(),
                             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
                         )
                     }
 
-                    LabeledField(Res.string.podcast_episode_summary_label) {
-                        FormProseField(
+                    ComposerLabeledTile(stringRes(Res.string.podcast_episode_summary_label)) {
+                        ComposerTextTile(
                             value = vm.description.value,
                             onValueChange = { vm.description.value = it },
+                            placeholder = "",
                             minLines = 4,
+                            maxLines = 8,
                         )
                     }
 
-                    LabeledField(Res.string.workout_duration) {
+                    ComposerLabeledTile(stringRes(Res.string.workout_duration)) {
                         DigitsField(vm.durationSeconds, placeholder = "1800", leadingIcon = MaterialSymbols.Timer, suffix = stringRes(Res.string.media_seconds_suffix))
                     }
                 }
@@ -246,52 +249,53 @@ private fun MoreDetailsSection(
     var showMore by rememberSaveable { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
 
-    // Outlined, not tonal: the V4V recipients inside are tonal FormCards and must stay visible.
-    Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clip(FormCardShape)
-                .border(1.dp, colors.outlineVariant, FormCardShape),
-    ) {
-        Row(
+    // The V4V split is a section card of its own, so it opens under this one instead of inside it.
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .clickable { showMore = !showMore }
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    .clip(ComposerCardShape)
+                    .background(composerCardColor()),
         ) {
-            Icon(MaterialSymbols.Tune, contentDescription = null, modifier = Modifier.size(22.dp), tint = colors.primary)
-            Text(
-                text = stringRes(Res.string.podcast_episode_more_details),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f),
-            )
-            Icon(
-                symbol = if (showMore) MaterialSymbols.ExpandLess else MaterialSymbols.ExpandMore,
-                contentDescription = null,
-                tint = colors.grayText,
-            )
-        }
-
-        AnimatedVisibility(
-            visible = showMore,
-            enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut(),
-        ) {
-            Column(
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(FormSectionSpacing),
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable(role = Role.Button) { showMore = !showMore }
+                        .heightIn(min = 56.dp)
+                        .padding(start = 12.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                FormSection {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        LabeledField(Res.string.podcast_episode_season_label, modifier = Modifier.weight(1f)) {
+                ComposerOptionBadge { ComposerOptionIcon(MaterialSymbols.Tune) }
+                Text(
+                    text = stringRes(Res.string.podcast_episode_more_details),
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(
+                    symbol = if (showMore) MaterialSymbols.ExpandLess else MaterialSymbols.ExpandMore,
+                    contentDescription = null,
+                    tint = colors.onSurfaceVariant,
+                )
+            }
+
+            AnimatedVisibility(
+                visible = showMore,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(ComposerTileSpacing),
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(ComposerTileSpacing)) {
+                        ComposerLabeledTile(stringRes(Res.string.podcast_episode_season_label), modifier = Modifier.weight(1f)) {
                             DigitsField(vm.season, placeholder = "1")
                         }
-                        LabeledField(Res.string.podcast_episode_number_label, modifier = Modifier.weight(1f)) {
+                        ComposerLabeledTile(stringRes(Res.string.podcast_episode_number_label), modifier = Modifier.weight(1f)) {
                             DigitsField(vm.episodeNumber, placeholder = "12")
                         }
                     }
@@ -300,30 +304,38 @@ private fun MoreDetailsSection(
                     UrlField(vm.transcriptUrl, Res.string.podcast_episode_transcript_label, MaterialSymbols.ClosedCaption)
                     UrlField(vm.chaptersUrl, Res.string.podcast_episode_chapters_label, MaterialSymbols.FormatListNumbered)
 
-                    LabeledField(Res.string.podcast_episode_topics_label) {
-                        FormTextField(
+                    ComposerLabeledTile(stringRes(Res.string.podcast_episode_topics_label)) {
+                        ComposerTextTile(
                             value = vm.topics.value,
                             onValueChange = { vm.topics.value = it },
                             placeholder = stringRes(Res.string.podcast_episode_topics_placeholder),
+                            prose = false,
                             leadingIcon = MaterialSymbols.Tag,
                             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, imeAction = ImeAction.Next),
                         )
                     }
 
-                    LabeledField(Res.string.podcast_episode_audio_url_label) {
-                        FormTextField(
+                    ComposerLabeledTile(stringRes(Res.string.podcast_episode_audio_url_label)) {
+                        ComposerTextTile(
                             value = vm.audioUrl.value,
                             onValueChange = { vm.audioUrl.value = it },
                             placeholder = stringRes(Res.string.podcast_episode_audio_url_placeholder),
+                            prose = false,
                             leadingIcon = MaterialSymbols.Link,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
                         )
                     }
                 }
-
-                // Episode-level V4V override; leave empty to inherit the show's split.
-                V4VSplitEditor(vm.splitEditor, accountViewModel)
             }
+        }
+
+        // Episode-level V4V override; leave empty to inherit the show's split.
+        AnimatedVisibility(
+            visible = showMore,
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut(),
+        ) {
+            V4VSplitEditor(vm.splitEditor, accountViewModel)
         }
     }
 }
@@ -336,10 +348,11 @@ private fun DigitsField(
     leadingIcon: MaterialSymbol? = null,
     suffix: String? = null,
 ) {
-    FormTextField(
+    ComposerTextTile(
         value = state.value,
         onValueChange = { input -> state.value = input.filter { it.isDigit() } },
         placeholder = placeholder,
+        prose = false,
         leadingIcon = leadingIcon,
         suffix = suffix,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
@@ -352,11 +365,12 @@ private fun UrlField(
     labelRes: StringResource,
     icon: MaterialSymbol,
 ) {
-    LabeledField(labelRes) {
-        FormTextField(
+    ComposerLabeledTile(stringRes(labelRes)) {
+        ComposerTextTile(
             value = state.value,
             onValueChange = { state.value = it },
             placeholder = "https://",
+            prose = false,
             leadingIcon = icon,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
         )

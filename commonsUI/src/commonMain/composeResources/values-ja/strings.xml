@@ -3089,7 +3089,6 @@
     <string name="geocache_log_type_note">メモ</string>
     <string name="geocache_log_type_maintenance">メンテナンスが必要</string>
     <string name="geocache_log_cache_label">キャッシュ</string>
-    <string name="geocache_log_your_log">あなたのログ</string>
     <string name="geocache_log_placeholder">どうでしたか？</string>
     <string name="geocache_log_add_photo">写真を追加</string>
     <string name="geocache_log_mission_answer">Key Quest の回答</string>
@@ -8303,14 +8302,12 @@
     <string name="marmot_poll_options">選択肢</string>
     <string name="marmot_poll_option_count">%1$d/%2$d</string>
     <string name="marmot_poll_remove_option">選択肢を削除</string>
-    <string name="marmot_poll_multiple_answers">複数回答</string>
     <string name="marmot_poll_pick_one">各メンバーは 1 つの回答を選択</string>
     <string name="marmot_poll_pick_many">各メンバーは複数選択可能</string>
     <string name="marmot_poll_closes_at">%1$s に締め切り</string>
     <string name="marmot_poll_stays_open">投票を受け付け続けます</string>
     <string name="marmot_poll_duplicate_option">2 つの選択肢が同じ内容です。</string>
     <string name="marmot_poll_invalid_text">テキストが長すぎるか、投票で表示できない文字が含まれています。</string>
-    <string name="marmot_poll_has_deadline">締め切り</string>
     <string name="marmot_poll_no_deadline">なし</string>
     <plurals name="marmot_poll_deadline_hours">
         <item quantity="other">%1$d 時間</item>
@@ -12255,4 +12252,10 @@
         <item quantity="other">%1$d 個の選択肢</item>
     </plurals>
     <string name="secret_emoji_summary">%1$s に隠されています</string>
+    <string name="composer_section_details">詳細</string>
+    <string name="composer_section_sharing">共有</string>
+    <plurals name="marmot_poll_deadline_too_far">
+        <item quantity="other">グループ投票は%1$d日以内に締め切られます。もっと早い日時を選んでください。</item>
+    </plurals>
+    <string name="calendar_event_when_section">日時</string>
 </resources>

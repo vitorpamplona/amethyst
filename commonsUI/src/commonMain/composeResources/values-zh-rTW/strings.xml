@@ -4358,7 +4358,6 @@
     <string name="geocache_log_type_note">備註</string>
     <string name="geocache_log_type_maintenance">需要維護</string>
     <string name="geocache_log_cache_label">藏寶點</string>
-    <string name="geocache_log_your_log">您的記錄</string>
     <string name="geocache_log_placeholder">過程如何？</string>
     <string name="geocache_log_add_photo">新增照片</string>
     <string name="geocache_log_mission_answer">您的 Key Quest 答案</string>
@@ -9902,14 +9901,12 @@
     <string name="marmot_poll_options">選項</string>
     <string name="marmot_poll_option_count">%1$d/%2$d</string>
     <string name="marmot_poll_remove_option">移除選項</string>
-    <string name="marmot_poll_multiple_answers">多選</string>
     <string name="marmot_poll_pick_one">每位成員選擇一個答案</string>
     <string name="marmot_poll_pick_many">每位成員可以選擇多個</string>
     <string name="marmot_poll_closes_at">%1$s 截止</string>
     <string name="marmot_poll_stays_open">持續開放投票</string>
     <string name="marmot_poll_duplicate_option">有兩個選項內容相同。</string>
     <string name="marmot_poll_invalid_text">此文字過長，或包含投票無法顯示的字元。</string>
-    <string name="marmot_poll_has_deadline">截止時間</string>
     <string name="marmot_poll_no_deadline">永不</string>
     <plurals name="marmot_poll_deadline_hours">
         <item quantity="other">%1$d 小時</item>
@@ -12255,4 +12252,10 @@
         <item quantity="other">%1$d 個選項</item>
     </plurals>
     <string name="secret_emoji_summary">隱藏在 %1$s 後面</string>
+    <string name="composer_section_details">詳細資訊</string>
+    <string name="composer_section_sharing">分享</string>
+    <plurals name="marmot_poll_deadline_too_far">
+        <item quantity="other">群組投票須在 %1$d 天內結束。請選擇更早的時間。</item>
+    </plurals>
+    <string name="calendar_event_when_section">時間</string>
 </resources>

@@ -4587,7 +4587,6 @@
     <string name="geocache_log_type_note">குறிப்பு</string>
     <string name="geocache_log_type_maintenance">பராமரிப்பு தேவை</string>
     <string name="geocache_log_cache_label">கேஷ்</string>
-    <string name="geocache_log_your_log">உங்கள் பதிவு</string>
     <string name="geocache_log_placeholder">எப்படிச் சென்றது?</string>
     <string name="geocache_log_add_photo">புகைப்படம் சேர்</string>
     <string name="geocache_log_mission_answer">உங்கள் சாவி வேட்டை பதில்</string>
@@ -10336,14 +10335,12 @@
     <string name="marmot_poll_options">விருப்பங்கள்</string>
     <string name="marmot_poll_option_count">%1$d/%2$d</string>
     <string name="marmot_poll_remove_option">விருப்பத்தை அகற்று</string>
-    <string name="marmot_poll_multiple_answers">பல பதில்கள்</string>
     <string name="marmot_poll_pick_one">ஒவ்வோர் உறுப்பினரும் ஒரு பதிலைத் தேர்ந்தெடுப்பார்</string>
     <string name="marmot_poll_pick_many">ஒவ்வோர் உறுப்பினரும் பலவற்றைத் தேர்ந்தெடுக்கலாம்</string>
     <string name="marmot_poll_closes_at">%1$s முடியும்</string>
     <string name="marmot_poll_stays_open">வாக்களிக்கத் திறந்தே இருக்கும்</string>
     <string name="marmot_poll_duplicate_option">இரண்டு விருப்பங்கள் ஒரே மாதிரி உள்ளன.</string>
     <string name="marmot_poll_invalid_text">இந்த உரை மிக நீளமானது, அல்லது வாக்கெடுப்பில் காட்ட முடியாத எழுத்துகள் உள்ளன.</string>
-    <string name="marmot_poll_has_deadline">இதன் பிறகு முடி</string>
     <string name="marmot_poll_no_deadline">ஒருபோதும் இல்லை</string>
     <plurals name="marmot_poll_deadline_hours">
         <item quantity="one">%1$d மணிநேரம்</item>
@@ -12785,4 +12782,11 @@
         <item quantity="other">%1$d விருப்பங்கள்</item>
     </plurals>
     <string name="secret_emoji_summary">%1$s பின்னால் மறைக்கப்பட்டது</string>
+    <string name="composer_section_details">விவரங்கள்</string>
+    <string name="composer_section_sharing">பகிர்தல்</string>
+    <plurals name="marmot_poll_deadline_too_far">
+        <item quantity="one">குழு வாக்கெடுப்பு %1$d நாளுக்குள் முடிவடையும். முந்தைய நேரத்தைத் தேர்ந்தெடுக்கவும்.</item>
+        <item quantity="other">குழு வாக்கெடுப்பு %1$d நாட்களுக்குள் முடிவடையும். முந்தைய நேரத்தைத் தேர்ந்தெடுக்கவும்.</item>
+    </plurals>
+    <string name="calendar_event_when_section">எப்போது</string>
 </resources>

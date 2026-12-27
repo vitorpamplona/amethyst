@@ -182,7 +182,6 @@
     <string name="geocache_log_type_note">Notitie</string>
     <string name="geocache_log_type_maintenance">Onderhoud nodig</string>
     <string name="geocache_log_cache_label">Cache</string>
-    <string name="geocache_log_your_log">Jouw log</string>
     <string name="geocache_log_placeholder">Hoe ging het?</string>
     <string name="geocache_log_add_photo">Foto toevoegen</string>
     <string name="geocache_log_mission_answer">Jouw Key Quest-antwoord</string>
@@ -8183,14 +8182,12 @@
     <string name="marmot_poll_options">Opties</string>
     <string name="marmot_poll_option_count">%1$d/%2$d</string>
     <string name="marmot_poll_remove_option">Optie verwijderen</string>
-    <string name="marmot_poll_multiple_answers">Meerdere antwoorden</string>
     <string name="marmot_poll_pick_one">Elk lid kiest één antwoord</string>
     <string name="marmot_poll_pick_many">Elk lid kan er meerdere kiezen</string>
     <string name="marmot_poll_closes_at">Sluit %1$s</string>
     <string name="marmot_poll_stays_open">Blijft open voor stemmen</string>
     <string name="marmot_poll_duplicate_option">Twee opties zeggen hetzelfde.</string>
     <string name="marmot_poll_invalid_text">Deze tekst is te lang of bevat tekens die een poll niet kan weergeven.</string>
-    <string name="marmot_poll_has_deadline">Sluiten na</string>
     <string name="marmot_poll_no_deadline">Nooit</string>
     <plurals name="marmot_poll_deadline_hours">
         <item quantity="one">%1$d uur</item>
@@ -12785,4 +12782,11 @@
         <item quantity="other">%1$d opties</item>
     </plurals>
     <string name="secret_emoji_summary">Verborgen achter %1$s</string>
+    <string name="composer_section_details">Details</string>
+    <string name="composer_section_sharing">Delen</string>
+    <plurals name="marmot_poll_deadline_too_far">
+        <item quantity="one">Een groepspeiling sluit binnen %1$d dag. Kies een eerder tijdstip.</item>
+        <item quantity="other">Een groepspeiling sluit binnen %1$d dagen. Kies een eerder tijdstip.</item>
+    </plurals>
+    <string name="calendar_event_when_section">Wanneer</string>
 </resources>

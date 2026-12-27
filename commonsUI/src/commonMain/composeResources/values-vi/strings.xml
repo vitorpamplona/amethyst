@@ -4406,7 +4406,6 @@
     <string name="geocache_log_type_note">Ghi chú</string>
     <string name="geocache_log_type_maintenance">Cần bảo trì</string>
     <string name="geocache_log_cache_label">Cache</string>
-    <string name="geocache_log_your_log">Nhật ký của bạn</string>
     <string name="geocache_log_placeholder">Mọi chuyện thế nào?</string>
     <string name="geocache_log_add_photo">Thêm ảnh</string>
     <string name="geocache_log_mission_answer">Câu trả lời Nhiệm vụ khóa của bạn</string>
@@ -10258,14 +10257,12 @@
     <string name="marmot_poll_options">Lựa chọn</string>
     <string name="marmot_poll_option_count">%1$d/%2$d</string>
     <string name="marmot_poll_remove_option">Xóa lựa chọn</string>
-    <string name="marmot_poll_multiple_answers">Nhiều đáp án</string>
     <string name="marmot_poll_pick_one">Mỗi thành viên chọn một đáp án</string>
     <string name="marmot_poll_pick_many">Mỗi thành viên có thể chọn nhiều đáp án</string>
     <string name="marmot_poll_closes_at">Đóng %1$s</string>
     <string name="marmot_poll_stays_open">Luôn mở để bỏ phiếu</string>
     <string name="marmot_poll_duplicate_option">Hai lựa chọn có nội dung giống nhau.</string>
     <string name="marmot_poll_invalid_text">Nội dung này quá dài, hoặc có ký tự mà bình chọn không hiển thị được.</string>
-    <string name="marmot_poll_has_deadline">Đóng sau</string>
     <string name="marmot_poll_no_deadline">Không bao giờ</string>
     <plurals name="marmot_poll_deadline_hours">
         <item quantity="one">%1$d giờ</item>
@@ -12707,4 +12704,10 @@
         <item quantity="other">%1$d lựa chọn</item>
     </plurals>
     <string name="secret_emoji_summary">Ẩn sau %1$s</string>
+    <string name="composer_section_details">Chi tiết</string>
+    <string name="composer_section_sharing">Chia sẻ</string>
+    <plurals name="marmot_poll_deadline_too_far">
+        <item quantity="other">Cuộc thăm dò nhóm đóng trong vòng %1$d ngày. Hãy chọn thời điểm sớm hơn.</item>
+    </plurals>
+    <string name="calendar_event_when_section">Thời gian</string>
 </resources>

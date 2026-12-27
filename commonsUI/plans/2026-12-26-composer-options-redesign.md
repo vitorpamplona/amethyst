@@ -79,6 +79,22 @@ One language, the Studio's, for every option:
 - Removed: the per-option toggle buttons (`ForwardZapToButton`, `MarkAsSensitiveButton`, …) and
   the old panel headers.
 
+## Second pass: the other creators
+
+- Composers on the shared toolbar, options and cards: Buzz forum posts (content warning and
+  expiration through `ForumPostTemplates`, which `amy buzz forum post` also calls) and the
+  Marmot poll sheet (the New Post poll's tiles and deadline presets; the old
+  `PollComposerParts` pieces are gone).
+- Content warning and expiration added where the event carries them: geocache found logs
+  (`GeocacheTemplates.foundLog`), calendar appointments (`CalendarTemplates` day/time builders;
+  an edit keeps both) and zap goals (`ZapGoalTemplates.goal`). The expiration is its own tag,
+  apart from an appointment's end or a goal's deadline.
+- Forms restyled with the kit, no new options: calendar collections, geocaches, cache hunts,
+  workouts, communities, git repositories, music tracks and playlists, podcast episodes and
+  trailers, nests, relay and geohash chats, Marmot groups. Section cards are
+  `ComposerOptionCard(onRemove = null)`; `ComposerFormColumn` and `ComposerLabeledTile` joined
+  the kit for them.
+
 ## Follow-ups
 
 - The note composer's voice section still uses `VoiceAnonymizationSection` /
@@ -86,4 +102,7 @@ One language, the Studio's, for every option:
 - Voice replies: a content warning needs the event build moved into a commons action first.
 - Git issues keep their media row in the description header (a form layout); workouts could
   take a location card.
-- `PollComposerParts`' older pieces still serve the Marmot poll sheet.
+- `EditNestSheet` and `EditPodcastShowScreen` share restyled pieces (`NestServerFields`,
+  `V4VSplitEditor`, `UploadPlaceholder`) but their own fields are still in the old style.
+- `MarmotGroupInfoScreen` still uses `MarmotRetentionPicker`; `CreateGroupScreen` keeps a
+  private copy of its labels in the kit style.

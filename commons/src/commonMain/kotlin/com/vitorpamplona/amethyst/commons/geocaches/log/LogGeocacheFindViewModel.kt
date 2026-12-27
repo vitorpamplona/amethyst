@@ -20,11 +20,16 @@
  */
 package com.vitorpamplona.amethyst.commons.geocaches.log
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import com.vitorpamplona.amethyst.commons.geocaches.actions.GeocacheTemplates
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.composer.IExpiration
 import com.vitorpamplona.amethyst.commons.service.uploads.CompressorQuality
 import com.vitorpamplona.amethyst.commons.service.uploads.MediaUploader
 import com.vitorpamplona.amethyst.commons.service.uploads.MediaUri
@@ -35,11 +40,11 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip19Bech32.decodePrivateKeyAsHexOrNull
-import com.vitorpamplona.quartz.nipCCGeocaching.foundLog.GeocacheFoundLogEvent
 import com.vitorpamplona.quartz.nipCCGeocaching.listing.GeocacheListingEvent
 import com.vitorpamplona.quartz.nipCCGeocaching.verification.GeocacheVerificationEvent
 import com.vitorpamplona.quartz.nipCCGeocaching.verification.GeocacheVerificationValidator
 import com.vitorpamplona.quartz.utils.Hex
+import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -69,7 +74,9 @@ enum class ScanOutcome {
  *   from a *different* cache reads as a mistake rather than silently producing a log that every
  *   other client will reject.
  */
-class LogGeocacheFindViewModel : ViewModel() {
+class LogGeocacheFindViewModel :
+    ViewModel(),
+    IExpiration {
     private lateinit var account: Account
 
     val message = mutableStateOf("")
@@ -78,6 +85,27 @@ class LogGeocacheFindViewModel : ViewModel() {
     val isUploading = mutableStateOf(false)
     val isPublishing = mutableStateOf(false)
     val scanOutcome = mutableStateOf(ScanOutcome.NONE)
+
+    /** Content warning (NIP-36): on, readers see [contentWarningDescription] before the log opens. */
+    var wantsToMarkAsSensitive by mutableStateOf(false)
+    var contentWarningDescription by mutableStateOf("")
+
+    /** Expiration (NIP-40): on, relays drop the log at [expirationDate]. */
+    var wantsExpirationDate by mutableStateOf(false)
+    override var expirationDate by mutableLongStateOf(TimeUtils.oneDayAhead())
+
+    fun toggleMarkAsSensitive() {
+        wantsToMarkAsSensitive = !wantsToMarkAsSensitive
+    }
+
+    fun toggleExpirationDate() {
+        wantsExpirationDate = !wantsExpirationDate
+        if (wantsExpirationDate) {
+            expirationDate = TimeUtils.oneDayAhead()
+        }
+    }
+
+    fun activeOptionCount(): Int = listOf(wantsToMarkAsSensitive, wantsExpirationDate).count { it }
 
     /**
      * The signed proof, not the key. A [GeocacheVerificationEvent] is already public — it is
@@ -210,13 +238,7 @@ class LogGeocacheFindViewModel : ViewModel() {
         }
     }
 
-    /**
-     * Publishes the 7516.
-     *
-     * The Key Quest answer is appended to the log body rather than given a tag of its own:
-     * NIP-CC defines `mission` on the listing but nothing for the response, so the only
-     * interoperable place for it is the text every client already renders.
-     */
+    /** Publishes the 7516, built by [GeocacheTemplates.foundLog]. */
     suspend fun publish(): Boolean {
         val listing = listing() ?: return false
         val address = cacheAddress ?: return false
@@ -224,23 +246,16 @@ class LogGeocacheFindViewModel : ViewModel() {
 
         isPublishing.value = true
         try {
-            val body =
-                buildString {
-                    append(message.value.trim())
-                    val answer = missionAnswer.value.trim()
-                    if (answer.isNotEmpty()) {
-                        if (isNotEmpty()) append("\n\n")
-                        append(answer)
-                    }
-                }
-
             val template =
-                GeocacheFoundLogEvent.build(
-                    message = body,
+                GeocacheTemplates.foundLog(
+                    message = message.value,
                     cache = address,
                     relayHint = listing.logRelays().firstOrNull(),
+                    missionAnswer = missionAnswer.value,
                     verification = verification,
-                    images = images.toList().ifEmpty { null },
+                    images = images.toList(),
+                    contentWarning = if (wantsToMarkAsSensitive) contentWarningDescription else null,
+                    expiration = if (wantsExpirationDate) expirationDate else null,
                 )
 
             // The cache names where finders should log. Honouring that is what keeps the

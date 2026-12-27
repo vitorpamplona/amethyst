@@ -182,7 +182,6 @@
     <string name="geocache_log_type_note">Anteckning</string>
     <string name="geocache_log_type_maintenance">Behöver underhåll</string>
     <string name="geocache_log_cache_label">Cache</string>
-    <string name="geocache_log_your_log">Din logg</string>
     <string name="geocache_log_placeholder">Hur gick det?</string>
     <string name="geocache_log_add_photo">Lägg till ett foto</string>
     <string name="geocache_log_mission_answer">Ditt Key Quest-svar</string>
@@ -8154,14 +8153,12 @@
     <string name="marmot_poll_options">Alternativ</string>
     <string name="marmot_poll_option_count">%1$d/%2$d</string>
     <string name="marmot_poll_remove_option">Ta bort alternativ</string>
-    <string name="marmot_poll_multiple_answers">Flera svar</string>
     <string name="marmot_poll_pick_one">Varje medlem väljer ett svar</string>
     <string name="marmot_poll_pick_many">Varje medlem kan välja flera</string>
     <string name="marmot_poll_closes_at">Stänger %1$s</string>
     <string name="marmot_poll_stays_open">Förblir öppen för röster</string>
     <string name="marmot_poll_duplicate_option">Två alternativ säger samma sak.</string>
     <string name="marmot_poll_invalid_text">Texten är för lång eller innehåller tecken som en omröstning inte kan visa.</string>
-    <string name="marmot_poll_has_deadline">Stäng efter</string>
     <string name="marmot_poll_no_deadline">Aldrig</string>
     <plurals name="marmot_poll_deadline_hours">
         <item quantity="one">%1$d timme</item>
@@ -12785,4 +12782,11 @@
         <item quantity="other">%1$d alternativ</item>
     </plurals>
     <string name="secret_emoji_summary">Dold bakom %1$s</string>
+    <string name="composer_section_details">Detaljer</string>
+    <string name="composer_section_sharing">Delning</string>
+    <plurals name="marmot_poll_deadline_too_far">
+        <item quantity="one">En gruppomröstning stänger inom %1$d dag. Välj en tidigare tid.</item>
+        <item quantity="other">En gruppomröstning stänger inom %1$d dagar. Välj en tidigare tid.</item>
+    </plurals>
+    <string name="calendar_event_when_section">När</string>
 </resources>

@@ -4428,7 +4428,6 @@
     <string name="geocache_log_type_note">โน้ต</string>
     <string name="geocache_log_type_maintenance">ต้องบำรุงรักษา</string>
     <string name="geocache_log_cache_label">แคช</string>
-    <string name="geocache_log_your_log">บันทึกของคุณ</string>
     <string name="geocache_log_placeholder">เป็นอย่างไรบ้าง?</string>
     <string name="geocache_log_add_photo">เพิ่มรูปภาพ</string>
     <string name="geocache_log_mission_answer">คำตอบ Key Quest ของคุณ</string>
@@ -9902,14 +9901,12 @@
     <string name="marmot_poll_options">ตัวเลือก</string>
     <string name="marmot_poll_option_count">%1$d/%2$d</string>
     <string name="marmot_poll_remove_option">ลบตัวเลือก</string>
-    <string name="marmot_poll_multiple_answers">หลายคำตอบ</string>
     <string name="marmot_poll_pick_one">สมาชิกแต่ละคนเลือกได้หนึ่งคำตอบ</string>
     <string name="marmot_poll_pick_many">สมาชิกแต่ละคนเลือกได้หลายคำตอบ</string>
     <string name="marmot_poll_closes_at">ปิด %1$s</string>
     <string name="marmot_poll_stays_open">เปิดรับโหวตตลอด</string>
     <string name="marmot_poll_duplicate_option">มีสองตัวเลือกที่ข้อความเหมือนกัน</string>
     <string name="marmot_poll_invalid_text">ข้อความนี้ยาวเกินไป หรือมีตัวอักษรที่โพลแสดงไม่ได้</string>
-    <string name="marmot_poll_has_deadline">ปิดหลังจาก</string>
     <string name="marmot_poll_no_deadline">ไม่ปิด</string>
     <plurals name="marmot_poll_deadline_hours">
         <item quantity="other">%1$d ชั่วโมง</item>
@@ -12255,4 +12252,10 @@
         <item quantity="other">%1$d ตัวเลือก</item>
     </plurals>
     <string name="secret_emoji_summary">ซ่อนอยู่หลัง %1$s</string>
+    <string name="composer_section_details">รายละเอียด</string>
+    <string name="composer_section_sharing">การแชร์</string>
+    <plurals name="marmot_poll_deadline_too_far">
+        <item quantity="other">โพลกลุ่มจะปิดภายใน %1$d วัน เลือกเวลาที่เร็วกว่านี้</item>
+    </plurals>
+    <string name="calendar_event_when_section">เมื่อไร</string>
 </resources>

@@ -192,7 +192,6 @@
     <string name="geocache_log_type_note">Poznámka</string>
     <string name="geocache_log_type_maintenance">Potřebuje údržbu</string>
     <string name="geocache_log_cache_label">Keš</string>
-    <string name="geocache_log_your_log">Váš log</string>
     <string name="geocache_log_placeholder">Jak to šlo?</string>
     <string name="geocache_log_add_photo">Přidat fotku</string>
     <string name="geocache_log_mission_answer">Vaše odpověď Key Quest</string>
@@ -8760,14 +8759,12 @@
     <string name="marmot_poll_options">Možnosti</string>
     <string name="marmot_poll_option_count">%1$d/%2$d</string>
     <string name="marmot_poll_remove_option">Odebrat možnost</string>
-    <string name="marmot_poll_multiple_answers">Více odpovědí</string>
     <string name="marmot_poll_pick_one">Každý člen vybírá jednu odpověď</string>
     <string name="marmot_poll_pick_many">Každý člen může vybrat několik</string>
     <string name="marmot_poll_closes_at">Končí %1$s</string>
     <string name="marmot_poll_stays_open">Zůstává otevřená pro hlasování</string>
     <string name="marmot_poll_duplicate_option">Dvě možnosti říkají totéž.</string>
     <string name="marmot_poll_invalid_text">Tento text je příliš dlouhý nebo obsahuje znaky, které anketa neumí zobrazit.</string>
-    <string name="marmot_poll_has_deadline">Uzavřít po</string>
     <string name="marmot_poll_no_deadline">Nikdy</string>
     <plurals name="marmot_poll_deadline_hours">
         <item quantity="one">%1$d hodina</item>
@@ -13845,4 +13842,13 @@
         <item quantity="other">%1$d možností</item>
     </plurals>
     <string name="secret_emoji_summary">Skryto za %1$s</string>
+    <string name="composer_section_details">Podrobnosti</string>
+    <string name="composer_section_sharing">Sdílení</string>
+    <plurals name="marmot_poll_deadline_too_far">
+        <item quantity="one">Skupinová anketa se uzavírá nejpozději do %1$d dne. Vyberte dřívější čas.</item>
+        <item quantity="few">Skupinová anketa se uzavírá nejpozději do %1$d dnů. Vyberte dřívější čas.</item>
+        <item quantity="many">Skupinová anketa se uzavírá nejpozději do %1$d dne. Vyberte dřívější čas.</item>
+        <item quantity="other">Skupinová anketa se uzavírá nejpozději do %1$d dnů. Vyberte dřívější čas.</item>
+    </plurals>
+    <string name="calendar_event_when_section">Kdy</string>
 </resources>

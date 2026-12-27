@@ -4475,7 +4475,6 @@
     <string name="geocache_log_type_note">Nota</string>
     <string name="geocache_log_type_maintenance">Serve manutenzione</string>
     <string name="geocache_log_cache_label">Cache</string>
-    <string name="geocache_log_your_log">Il tuo log</string>
     <string name="geocache_log_placeholder">Com'è andata?</string>
     <string name="geocache_log_add_photo">Aggiungi una foto</string>
     <string name="geocache_log_mission_answer">La tua risposta alla Key Quest</string>
@@ -10347,14 +10346,12 @@
     <string name="marmot_poll_options">Opzioni</string>
     <string name="marmot_poll_option_count">%1$d/%2$d</string>
     <string name="marmot_poll_remove_option">Rimuovi opzione</string>
-    <string name="marmot_poll_multiple_answers">Risposte multiple</string>
     <string name="marmot_poll_pick_one">Ogni membro sceglie una risposta</string>
     <string name="marmot_poll_pick_many">Ogni membro può sceglierne più di una</string>
     <string name="marmot_poll_closes_at">Si chiude %1$s</string>
     <string name="marmot_poll_stays_open">Resta aperto ai voti</string>
     <string name="marmot_poll_duplicate_option">Due opzioni dicono la stessa cosa.</string>
     <string name="marmot_poll_invalid_text">Questo testo è troppo lungo o contiene caratteri che un sondaggio non può mostrare.</string>
-    <string name="marmot_poll_has_deadline">Chiudi dopo</string>
     <string name="marmot_poll_no_deadline">Mai</string>
     <plurals name="marmot_poll_deadline_hours">
         <item quantity="one">%1$d ora</item>
@@ -12796,4 +12793,12 @@
         <item quantity="other">%1$d opzioni</item>
     </plurals>
     <string name="secret_emoji_summary">Nascosto dietro %1$s</string>
+    <string name="composer_section_details">Dettagli</string>
+    <string name="composer_section_sharing">Condivisione</string>
+    <plurals name="marmot_poll_deadline_too_far">
+        <item quantity="one">Un sondaggio di gruppo si chiude entro %1$d giorno. Scegli un orario precedente.</item>
+        <item quantity="many">Un sondaggio di gruppo si chiude entro %1$d di giorni. Scegli un orario precedente.</item>
+        <item quantity="other">Un sondaggio di gruppo si chiude entro %1$d giorni. Scegli un orario precedente.</item>
+    </plurals>
+    <string name="calendar_event_when_section">Quando</string>
 </resources>

@@ -192,7 +192,6 @@
     <string name="geocache_log_type_note">Zapisek</string>
     <string name="geocache_log_type_maintenance">Potrebno vzdrževanje</string>
     <string name="geocache_log_cache_label">Zaklad</string>
-    <string name="geocache_log_your_log">Tvoj vpis</string>
     <string name="geocache_log_placeholder">Kako je šlo?</string>
     <string name="geocache_log_add_photo">Dodaj fotografijo</string>
     <string name="geocache_log_mission_answer">Tvoj odgovor za Key Quest</string>
@@ -8793,14 +8792,12 @@
     <string name="marmot_poll_options">Možnosti</string>
     <string name="marmot_poll_option_count">%1$d/%2$d</string>
     <string name="marmot_poll_remove_option">Odstrani možnost</string>
-    <string name="marmot_poll_multiple_answers">Več odgovorov</string>
     <string name="marmot_poll_pick_one">Vsak član izbere en odgovor</string>
     <string name="marmot_poll_pick_many">Vsak član lahko izbere več odgovorov</string>
     <string name="marmot_poll_closes_at">Zapre se %1$s</string>
     <string name="marmot_poll_stays_open">Ostane odprto za glasovanje</string>
     <string name="marmot_poll_duplicate_option">Dve možnosti povesta isto.</string>
     <string name="marmot_poll_invalid_text">To besedilo je predolgo ali vsebuje znake, ki jih glasovanje ne more prikazati.</string>
-    <string name="marmot_poll_has_deadline">Zapri po</string>
     <string name="marmot_poll_no_deadline">Nikoli</string>
     <plurals name="marmot_poll_deadline_hours">
         <item quantity="one">%1$d ura</item>
@@ -13845,4 +13842,13 @@
         <item quantity="other">%1$d možnosti</item>
     </plurals>
     <string name="secret_emoji_summary">Skrito za %1$s</string>
+    <string name="composer_section_details">Podrobnosti</string>
+    <string name="composer_section_sharing">Deljenje</string>
+    <plurals name="marmot_poll_deadline_too_far">
+        <item quantity="one">Skupinska anketa se zapre v %1$d dnevu. Izberite zgodnejši čas.</item>
+        <item quantity="two">Skupinska anketa se zapre v %1$d dneh. Izberite zgodnejši čas.</item>
+        <item quantity="few">Skupinska anketa se zapre v %1$d dneh. Izberite zgodnejši čas.</item>
+        <item quantity="other">Skupinska anketa se zapre v %1$d dneh. Izberite zgodnejši čas.</item>
+    </plurals>
+    <string name="calendar_event_when_section">Kdaj</string>
 </resources>

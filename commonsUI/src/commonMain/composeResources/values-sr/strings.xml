@@ -4644,7 +4644,6 @@
     <string name="geocache_log_type_note">Napomena</string>
     <string name="geocache_log_type_maintenance">Potrebno održavanje</string>
     <string name="geocache_log_cache_label">Keš</string>
-    <string name="geocache_log_your_log">Vaš zapis</string>
     <string name="geocache_log_placeholder">Kako je prošlo?</string>
     <string name="geocache_log_add_photo">Dodaj fotografiju</string>
     <string name="geocache_log_mission_answer">Vaš odgovor na potragu za ključem</string>
@@ -10770,14 +10769,12 @@
     <string name="marmot_poll_options">Opcije</string>
     <string name="marmot_poll_option_count">%1$d/%2$d</string>
     <string name="marmot_poll_remove_option">Ukloni opciju</string>
-    <string name="marmot_poll_multiple_answers">Više odgovora</string>
     <string name="marmot_poll_pick_one">Svaki član bira jedan odgovor</string>
     <string name="marmot_poll_pick_many">Svaki član može da izabere više odgovora</string>
     <string name="marmot_poll_closes_at">Zatvara se %1$s</string>
     <string name="marmot_poll_stays_open">Ostaje otvorena za glasanje</string>
     <string name="marmot_poll_duplicate_option">Dve opcije su iste.</string>
     <string name="marmot_poll_invalid_text">Ovaj tekst je predugačak ili sadrži znakove koje anketa ne može da prikaže.</string>
-    <string name="marmot_poll_has_deadline">Zatvori nakon</string>
     <string name="marmot_poll_no_deadline">Nikad</string>
     <plurals name="marmot_poll_deadline_hours">
         <item quantity="one">%1$d sat</item>
@@ -13315,4 +13312,12 @@
         <item quantity="other">%1$d opcija</item>
     </plurals>
     <string name="secret_emoji_summary">Skriveno iza %1$s</string>
+    <string name="composer_section_details">Detalji</string>
+    <string name="composer_section_sharing">Deljenje</string>
+    <plurals name="marmot_poll_deadline_too_far">
+        <item quantity="one">Grupna anketa se zatvara u roku od %1$d dana. Izaberite raniji termin.</item>
+        <item quantity="few">Grupna anketa se zatvara u roku od %1$d dana. Izaberite raniji termin.</item>
+        <item quantity="other">Grupna anketa se zatvara u roku od %1$d dana. Izaberite raniji termin.</item>
+    </plurals>
+    <string name="calendar_event_when_section">Kada</string>
 </resources>

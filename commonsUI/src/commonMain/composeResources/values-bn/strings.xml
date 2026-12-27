@@ -4512,7 +4512,6 @@
     <string name="geocache_log_type_note">নোট</string>
     <string name="geocache_log_type_maintenance">রক্ষণাবেক্ষণ প্রয়োজন</string>
     <string name="geocache_log_cache_label">ক্যাশ</string>
-    <string name="geocache_log_your_log">আপনার লগ</string>
     <string name="geocache_log_placeholder">কেমন হলো?</string>
     <string name="geocache_log_add_photo">ছবি যোগ করুন</string>
     <string name="geocache_log_mission_answer">আপনার কী কোয়েস্টের উত্তর</string>
@@ -10336,14 +10335,12 @@
     <string name="marmot_poll_options">বিকল্প</string>
     <string name="marmot_poll_option_count">%1$d/%2$d</string>
     <string name="marmot_poll_remove_option">বিকল্প সরান</string>
-    <string name="marmot_poll_multiple_answers">একাধিক উত্তর</string>
     <string name="marmot_poll_pick_one">প্রত্যেক সদস্য একটি উত্তর বেছে নেন</string>
     <string name="marmot_poll_pick_many">প্রত্যেক সদস্য একাধিক বেছে নিতে পারেন</string>
     <string name="marmot_poll_closes_at">%1$s বন্ধ হবে</string>
     <string name="marmot_poll_stays_open">ভোটের জন্য খোলা থাকবে</string>
     <string name="marmot_poll_duplicate_option">দুটি বিকল্প একই কথা বলছে।</string>
     <string name="marmot_poll_invalid_text">এই লেখা খুব লম্বা, অথবা এতে এমন অক্ষর আছে যা পোল দেখাতে পারে না।</string>
-    <string name="marmot_poll_has_deadline">যত সময় পর বন্ধ হবে</string>
     <string name="marmot_poll_no_deadline">কখনো না</string>
     <plurals name="marmot_poll_deadline_hours">
         <item quantity="one">%1$d ঘণ্টা</item>
@@ -12785,4 +12782,11 @@
         <item quantity="other">%1$dটি বিকল্প</item>
     </plurals>
     <string name="secret_emoji_summary">%1$s-এর পেছনে লুকানো</string>
+    <string name="composer_section_details">বিবরণ</string>
+    <string name="composer_section_sharing">শেয়ারিং</string>
+    <plurals name="marmot_poll_deadline_too_far">
+        <item quantity="one">গ্রুপ পোল %1$d দিনের মধ্যে বন্ধ হয়। আরও আগের সময় বেছে নিন।</item>
+        <item quantity="other">গ্রুপ পোল %1$d দিনের মধ্যে বন্ধ হয়। আরও আগের সময় বেছে নিন।</item>
+    </plurals>
+    <string name="calendar_event_when_section">কখন</string>
 </resources>

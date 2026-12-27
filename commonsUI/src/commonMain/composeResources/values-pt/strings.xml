@@ -182,7 +182,6 @@
     <string name="geocache_log_type_note">Nota</string>
     <string name="geocache_log_type_maintenance">Precisa de manutenção</string>
     <string name="geocache_log_cache_label">Cache</string>
-    <string name="geocache_log_your_log">Seu log</string>
     <string name="geocache_log_placeholder">Como foi?</string>
     <string name="geocache_log_add_photo">Adicionar uma foto</string>
     <string name="geocache_log_mission_answer">Sua resposta da Key Quest</string>
@@ -8155,14 +8154,12 @@
     <string name="marmot_poll_options">Opções</string>
     <string name="marmot_poll_option_count">%1$d/%2$d</string>
     <string name="marmot_poll_remove_option">Remover opção</string>
-    <string name="marmot_poll_multiple_answers">Múltiplas respostas</string>
     <string name="marmot_poll_pick_one">Cada membro escolhe uma resposta</string>
     <string name="marmot_poll_pick_many">Cada membro pode escolher várias</string>
     <string name="marmot_poll_closes_at">Encerra %1$s</string>
     <string name="marmot_poll_stays_open">Fica aberta para votos</string>
     <string name="marmot_poll_duplicate_option">Duas opções dizem a mesma coisa.</string>
     <string name="marmot_poll_invalid_text">Este texto é longo demais ou tem caracteres que uma enquete não consegue mostrar.</string>
-    <string name="marmot_poll_has_deadline">Encerrar após</string>
     <string name="marmot_poll_no_deadline">Nunca</string>
     <plurals name="marmot_poll_deadline_hours">
         <item quantity="one">%1$d hora</item>
@@ -12794,4 +12791,12 @@
         <item quantity="other">%1$d opções</item>
     </plurals>
     <string name="secret_emoji_summary">Escondido atrás de %1$s</string>
+    <string name="composer_section_details">Detalhes</string>
+    <string name="composer_section_sharing">Compartilhamento</string>
+    <plurals name="marmot_poll_deadline_too_far">
+        <item quantity="one">Uma enquete de grupo fecha em até %1$d dia. Escolha um horário anterior.</item>
+        <item quantity="many">Uma enquete de grupo fecha em até %1$d de dias. Escolha um horário anterior.</item>
+        <item quantity="other">Uma enquete de grupo fecha em até %1$d dias. Escolha um horário anterior.</item>
+    </plurals>
+    <string name="calendar_event_when_section">Quando</string>
 </resources>

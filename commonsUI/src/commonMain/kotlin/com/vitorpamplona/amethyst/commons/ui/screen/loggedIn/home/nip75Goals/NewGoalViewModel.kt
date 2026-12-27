@@ -29,6 +29,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.lifecycle.ViewModel
 import com.vitorpamplona.amethyst.commons.goals.actions.ZapGoalTemplates
 import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.model.composer.IExpiration
 import com.vitorpamplona.amethyst.commons.ui.text.onUiThread
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -36,7 +37,9 @@ import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.utils.TimeUtils
 
 @Stable
-class NewGoalViewModel : ViewModel() {
+class NewGoalViewModel :
+    ViewModel(),
+    IExpiration {
     lateinit var accountViewModel: AccountViewModel
     lateinit var account: Account
 
@@ -48,6 +51,27 @@ class NewGoalViewModel : ViewModel() {
 
     var wantsDeadline by mutableStateOf(false)
     var deadlineTimestamp by mutableLongStateOf(TimeUtils.now() + TimeUtils.ONE_WEEK)
+
+    /** Content warning (NIP-36): on, readers see [contentWarningDescription] before the goal opens. */
+    var wantsToMarkAsSensitive by mutableStateOf(false)
+    var contentWarningDescription by mutableStateOf("")
+
+    /** Expiration (NIP-40): on, relays drop the goal at [expirationDate]. Not its deadline ([deadlineTimestamp]). */
+    var wantsExpirationDate by mutableStateOf(false)
+    override var expirationDate by mutableLongStateOf(TimeUtils.oneDayAhead())
+
+    fun toggleMarkAsSensitive() {
+        wantsToMarkAsSensitive = !wantsToMarkAsSensitive
+    }
+
+    fun toggleExpirationDate() {
+        wantsExpirationDate = !wantsExpirationDate
+        if (wantsExpirationDate) {
+            expirationDate = TimeUtils.oneDayAhead()
+        }
+    }
+
+    fun activeOptionCount(): Int = listOf(wantsToMarkAsSensitive, wantsExpirationDate).count { it }
 
     fun init(accountVM: AccountViewModel) {
         this.accountViewModel = accountVM
@@ -68,6 +92,10 @@ class NewGoalViewModel : ViewModel() {
         websiteUrl = TextFieldValue("")
         wantsDeadline = false
         deadlineTimestamp = TimeUtils.now() + TimeUtils.ONE_WEEK
+        wantsToMarkAsSensitive = false
+        contentWarningDescription = ""
+        wantsExpirationDate = false
+        expirationDate = TimeUtils.oneDayAhead()
     }
 
     suspend fun sendPostSync() {
@@ -85,5 +113,7 @@ class NewGoalViewModel : ViewModel() {
             image = imageUrl.text,
             summary = summary.text,
             websiteUrl = websiteUrl.text,
+            contentWarning = if (wantsToMarkAsSensitive) contentWarningDescription else null,
+            expiration = if (wantsExpirationDate) expirationDate else null,
         )
 }

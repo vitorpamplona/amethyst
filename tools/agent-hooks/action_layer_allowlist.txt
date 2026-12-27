@@ -8,7 +8,7 @@
 6 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/BuzzAgentCommands.kt
 2 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/BuzzCommands.kt
 4 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/BuzzCommunityCommands.kt
-4 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/BuzzForumCommands.kt
+3 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/BuzzForumCommands.kt
 2 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/BuzzJobCommands.kt
 2 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/BuzzMessageCommands.kt
 2 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/BuzzReportCommands.kt
@@ -43,7 +43,7 @@
 1 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/note/types/PublicationSection.kt
 1 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/note/types/lists/MuteSetCard.kt
 2 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/badges/profile/ProfileBadgesScreen.kt
-2 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/buzz/BuzzForumPostScreen.kt
+1 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/buzz/BuzzForumPostScreen.kt
 1 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/buzz/ForumReplyNewMessageViewModel.kt
 1 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/calendars/detail/AddToCalendarSheet.kt
 1 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/chats/privateDM/ChatroomView.kt

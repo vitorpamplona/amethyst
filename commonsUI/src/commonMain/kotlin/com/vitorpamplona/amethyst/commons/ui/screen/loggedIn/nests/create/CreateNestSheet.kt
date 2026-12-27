@@ -20,8 +20,9 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.create
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -52,15 +53,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.nests.room.activity.NestBridge
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.composer_section_details
 import com.vitorpamplona.amethyst.commons.resources.nest_create_cancel
 import com.vitorpamplona.amethyst.commons.resources.nest_create_field_cover
 import com.vitorpamplona.amethyst.commons.resources.nest_create_field_endpoint
@@ -75,32 +77,32 @@ import com.vitorpamplona.amethyst.commons.resources.nest_create_submit
 import com.vitorpamplona.amethyst.commons.resources.nest_create_title
 import com.vitorpamplona.amethyst.commons.resources.nest_create_when
 import com.vitorpamplona.amethyst.commons.resources.next
+import com.vitorpamplona.amethyst.commons.resources.schedule_post
 import com.vitorpamplona.amethyst.commons.search.calendar.LocalClock
 import com.vitorpamplona.amethyst.commons.search.calendar.SearchDate
 import com.vitorpamplona.amethyst.commons.search.calendar.atTime
 import com.vitorpamplona.amethyst.commons.search.calendar.fromPickerMillis
 import com.vitorpamplona.amethyst.commons.search.calendar.secondOfDay
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.SelectSingleFromGallery
-import com.vitorpamplona.amethyst.commons.ui.components.FormCard
-import com.vitorpamplona.amethyst.commons.ui.components.FormControlRow
-import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
-import com.vitorpamplona.amethyst.commons.ui.components.FormDividerIconIndent
-import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
-import com.vitorpamplona.amethyst.commons.ui.components.FormSection
-import com.vitorpamplona.amethyst.commons.ui.components.FormSwitchRow
-import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
-import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.note.DateTimeStyle
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerActionTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerHelpText
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerLabeledTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionCard
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerSwitchTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTextTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTileShape
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTileSpacing
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.composerTileColor
 import com.vitorpamplona.amethyst.commons.ui.note.formatDateTime
 import com.vitorpamplona.amethyst.commons.ui.note.rememberIs24HourClock
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.NestsScreen
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.launch
@@ -151,45 +153,46 @@ fun CreateNestSheet(
                     .imePaddingSafe()
                     .padding(horizontal = 20.dp, vertical = 8.dp)
                     .keyboardVerticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(24.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(
                 text = stringRes(Res.string.nest_create_title),
                 style = MaterialTheme.typography.titleLarge,
             )
 
-            FormSection {
-                LabeledField(Res.string.nest_create_field_room, isError = state.error != null && state.roomName.isBlank()) {
-                    FormProseField(
+            ComposerOptionCard(icon = MaterialSymbols.Mic, title = stringRes(Res.string.composer_section_details)) {
+                val roomError = state.error != null && state.roomName.isBlank()
+                ComposerLabeledTile(stringRes(Res.string.nest_create_field_room), isError = roomError) {
+                    ComposerTextTile(
                         value = state.roomName,
                         onValueChange = viewModel::onRoomNameChange,
-                        minLines = 1,
-                        maxLines = 1,
-                        isError = state.error != null && state.roomName.isBlank(),
+                        placeholder = "",
+                        isError = roomError,
                     )
                 }
 
-                LabeledField(Res.string.nest_create_field_summary) {
-                    FormProseField(
+                ComposerLabeledTile(stringRes(Res.string.nest_create_field_summary)) {
+                    ComposerTextTile(
                         value = state.summary,
                         onValueChange = viewModel::onSummaryChange,
+                        placeholder = "",
                         minLines = 2,
                         maxLines = 6,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     )
                 }
 
-                LabeledField(Res.string.nest_create_field_cover) {
-                    FormTextField(
-                        value = state.imageUrl,
-                        onValueChange = viewModel::onImageUrlChange,
-                        placeholder = NEST_IMAGE_URL_EXAMPLE,
-                        keyboardOptions = NestUrlKeyboard,
-                        leadingContent = {
+                ComposerLabeledTile(stringRes(Res.string.nest_create_field_cover)) {
+                    // The gallery button uploads a picture and fills the URL in; the field takes a pasted one.
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ComposerTileSpacing)) {
+                        Box(
+                            modifier = Modifier.size(48.dp).clip(ComposerTileShape).background(composerTileColor()),
+                            contentAlignment = Alignment.Center,
+                        ) {
                             SelectSingleFromGallery(
                                 isUploading = state.isUploadingImage,
-                                tint = MaterialTheme.colorScheme.placeholderText,
-                                modifier = Modifier.padding(start = 5.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier,
                             ) { media ->
                                 viewModel.uploadForImage(
                                     uri = media,
@@ -197,22 +200,29 @@ fun CreateNestSheet(
                                     onError = accountViewModel.toastManager::toast,
                                 )
                             }
-                        },
-                    )
+                        }
+                        ComposerTextTile(
+                            value = state.imageUrl,
+                            onValueChange = viewModel::onImageUrlChange,
+                            placeholder = NEST_IMAGE_URL_EXAMPLE,
+                            prose = false,
+                            keyboardOptions = NestUrlKeyboard,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
             }
 
-            // Schedule toggle + start-time picker, one card. The picker row only shows when the
+            // Schedule toggle + start-time picker, one card. The picker tile only shows when the
             // toggle is on, so a "Start now" room doesn't spend space on a date it doesn't use.
-            FormCard {
-                FormSwitchRow(
+            ComposerOptionCard(icon = MaterialSymbols.Schedule, title = stringRes(Res.string.schedule_post)) {
+                ComposerSwitchTile(
                     title = stringRes(Res.string.nest_create_schedule_toggle),
+                    subtitle = null,
                     checked = state.scheduled,
-                    onCheckedChange = viewModel::onScheduledToggle,
-                    icon = MaterialSymbols.Schedule,
+                    onChange = viewModel::onScheduledToggle,
                 )
                 if (state.scheduled) {
-                    FormDivider(FormDividerIconIndent)
                     ScheduleStartPicker(
                         unixSeconds = state.scheduledStartUnix,
                         onChange = viewModel::onScheduledStartChange,
@@ -287,41 +297,37 @@ internal fun NestServerFields(
     serviceError: Boolean = false,
     endpointError: Boolean = false,
 ) {
-    FormSection(Res.string.nest_create_section_server) {
-        LabeledField(
-            label = Res.string.nest_create_field_service,
-            helper = stringRes(Res.string.nest_create_field_service_hint),
-            isError = serviceError,
-        ) {
-            FormTextField(
+    ComposerOptionCard(icon = MaterialSymbols.Dns, title = stringRes(Res.string.nest_create_section_server)) {
+        ComposerLabeledTile(stringRes(Res.string.nest_create_field_service), isError = serviceError) {
+            ComposerTextTile(
                 value = serviceUrl,
                 onValueChange = onServiceUrlChange,
                 placeholder = NEST_AUTH_URL_EXAMPLE,
+                prose = false,
                 leadingIcon = MaterialSymbols.Lock,
                 isError = serviceError,
                 keyboardOptions = NestUrlKeyboard,
             )
+            ComposerHelpText(stringRes(Res.string.nest_create_field_service_hint))
         }
-        LabeledField(
-            label = Res.string.nest_create_field_endpoint,
-            helper = stringRes(Res.string.nest_create_field_endpoint_hint),
-            isError = endpointError,
-        ) {
-            FormTextField(
+        ComposerLabeledTile(stringRes(Res.string.nest_create_field_endpoint), isError = endpointError) {
+            ComposerTextTile(
                 value = endpointUrl,
                 onValueChange = onEndpointUrlChange,
                 placeholder = NEST_RELAY_URL_EXAMPLE,
+                prose = false,
                 leadingIcon = MaterialSymbols.Dns,
                 isError = endpointError,
                 keyboardOptions = NestUrlKeyboard,
             )
+            ComposerHelpText(stringRes(Res.string.nest_create_field_endpoint_hint))
         }
     }
 }
 
 /**
  * Schedule-start picker. Shows the currently-selected start time
- * as a card row; tapping it opens a Material3 DatePicker → TimePicker
+ * as an action tile; tapping it opens a Material3 DatePicker → TimePicker
  * chain (same shape as [com.vitorpamplona.amethyst.commons.ui.note.creators.expiration.ExpirationDatePicker]
  * — hour + minute resolved in the local zone, then converted to
  * UTC unix seconds via the system zone offset).
@@ -373,17 +379,11 @@ private fun ScheduleStartPicker(
         timePickerState.minute = initialMinute
     }
 
-    FormControlRow(
-        title = pretty,
+    ComposerActionTile(
+        label = pretty,
         icon = MaterialSymbols.CalendarMonth,
-        modifier = Modifier.clickable(role = Role.Button) { showDate = true },
-    ) {
-        Icon(
-            symbol = MaterialSymbols.ChevronRight,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+        onClick = { showDate = true },
+    )
 
     if (showDate) {
         DatePickerDialog(

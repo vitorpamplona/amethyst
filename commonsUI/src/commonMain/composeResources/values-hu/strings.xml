@@ -182,7 +182,6 @@
     <string name="geocache_log_type_note">Megjegyzés</string>
     <string name="geocache_log_type_maintenance">Karbantartást igényel</string>
     <string name="geocache_log_cache_label">Láda</string>
-    <string name="geocache_log_your_log">Saját napló</string>
     <string name="geocache_log_placeholder">Hogy ment?</string>
     <string name="geocache_log_add_photo">Fénykép hozzáadása</string>
     <string name="geocache_log_mission_answer">Saját kulcsküldetés-válasz</string>
@@ -8183,14 +8182,12 @@
     <string name="marmot_poll_options">Válaszlehetőségek</string>
     <string name="marmot_poll_option_count">%1$d/%2$d</string>
     <string name="marmot_poll_remove_option">Válaszlehetőség eltávolítása</string>
-    <string name="marmot_poll_multiple_answers">Több válaszlehetőség</string>
     <string name="marmot_poll_pick_one">Minden tag egy választ adhat</string>
     <string name="marmot_poll_pick_many">Minden tag többet is választhat</string>
     <string name="marmot_poll_closes_at">Lezárul ekkor: %1$s</string>
     <string name="marmot_poll_stays_open">Nyitva hagyás a szavazásra</string>
     <string name="marmot_poll_duplicate_option">Két válaszlehetőség ugyanazt jelenti.</string>
     <string name="marmot_poll_invalid_text">Ez a szöveg túl hosszú, vagy olyan karaktereket tartalmaz, amelyeket a szavazás nem tud megjeleníteni.</string>
-    <string name="marmot_poll_has_deadline">Lezárás ennyi idő után</string>
     <string name="marmot_poll_no_deadline">Soha</string>
     <plurals name="marmot_poll_deadline_hours">
         <item quantity="one">%1$d óra</item>
@@ -12785,4 +12782,11 @@
         <item quantity="other">%1$d lehetőség</item>
     </plurals>
     <string name="secret_emoji_summary">Elrejtve e mögé: %1$s</string>
+    <string name="composer_section_details">Részletek</string>
+    <string name="composer_section_sharing">Megosztás</string>
+    <plurals name="marmot_poll_deadline_too_far">
+        <item quantity="one">A csoportos szavazás legfeljebb %1$d napon belül zárul. Válassz korábbi időpontot.</item>
+        <item quantity="other">A csoportos szavazás legfeljebb %1$d napon belül zárul. Válassz korábbi időpontot.</item>
+    </plurals>
+    <string name="calendar_event_when_section">Mikor</string>
 </resources>

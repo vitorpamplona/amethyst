@@ -182,7 +182,6 @@
     <string name="geocache_log_type_note">टीका</string>
     <string name="geocache_log_type_maintenance">देखरेख आवश्यक</string>
     <string name="geocache_log_cache_label">कोष</string>
-    <string name="geocache_log_your_log">आपका घटनाक्रम अभिलेख</string>
     <string name="geocache_log_placeholder">कैसे चला।</string>
     <string name="geocache_log_add_photo">चित्र जोडें</string>
     <string name="geocache_log_mission_answer">आपका मुख्य खोज उत्तर</string>
@@ -8181,14 +8180,12 @@
     <string name="marmot_poll_options">विकल्प</string>
     <string name="marmot_poll_option_count">%2$d में से %1$d</string>
     <string name="marmot_poll_remove_option">विकल्प हटाएँ</string>
-    <string name="marmot_poll_multiple_answers">अनेक उत्तर</string>
     <string name="marmot_poll_pick_one">प्रत्येक सदस्य एक उत्तर का चयन करता है</string>
     <string name="marmot_poll_pick_many">प्रत्येक सदस्य अनेक का चयन कर सकता है</string>
     <string name="marmot_poll_closes_at">आवृत %1$s</string>
     <string name="marmot_poll_stays_open">मतदान के लिए खुला रहता है</string>
     <string name="marmot_poll_duplicate_option">दो विकल्प एक ही बात कहते हैं।</string>
     <string name="marmot_poll_invalid_text">लेख अतिदीर्घ। अथवा इसमें कुछ अक्षर हैं जो एक मतदान दिखा नहीं सकता।</string>
-    <string name="marmot_poll_has_deadline">इसके पश्चात समाप्त करें</string>
     <string name="marmot_poll_no_deadline">कभी नहीं</string>
     <plurals name="marmot_poll_deadline_hours">
         <item quantity="one">%1$d घण्टा</item>
@@ -12785,4 +12782,11 @@
         <item quantity="other">%1$d विकल्प</item>
     </plurals>
     <string name="secret_emoji_summary">%1$s के पीछे छिपा</string>
+    <string name="composer_section_details">विवरण</string>
+    <string name="composer_section_sharing">साझाकरण</string>
+    <plurals name="marmot_poll_deadline_too_far">
+        <item quantity="one">समूह पोल %1$d दिन के भीतर बंद होता है। पहले का समय चुनें।</item>
+        <item quantity="other">समूह पोल %1$d दिन के भीतर बंद होता है। पहले का समय चुनें।</item>
+    </plurals>
+    <string name="calendar_event_when_section">कब</string>
 </resources>

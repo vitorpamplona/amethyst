@@ -200,7 +200,6 @@
     <string name="geocache_log_type_note">Note</string>
     <string name="geocache_log_type_maintenance">Needs maintenance</string>
     <string name="geocache_log_cache_label">Cache</string>
-    <string name="geocache_log_your_log">Your log</string>
     <string name="geocache_log_placeholder">How did it go?</string>
     <string name="geocache_log_add_photo">Add a photo</string>
     <string name="geocache_log_mission_answer">Your Key Quest answer</string>
@@ -9795,14 +9794,12 @@
     <string name="marmot_poll_options">Options</string>
     <string name="marmot_poll_option_count">%1$d/%2$d</string>
     <string name="marmot_poll_remove_option">Remove option</string>
-    <string name="marmot_poll_multiple_answers">Multiple answers</string>
     <string name="marmot_poll_pick_one">Each member picks one answer</string>
     <string name="marmot_poll_pick_many">Each member can pick several</string>
     <string name="marmot_poll_closes_at">Closes %1$s</string>
     <string name="marmot_poll_stays_open">Stays open for votes</string>
     <string name="marmot_poll_duplicate_option">Two options say the same thing.</string>
     <string name="marmot_poll_invalid_text">This text is too long, or has characters a poll can't show.</string>
-    <string name="marmot_poll_has_deadline">Close after</string>
     <string name="marmot_poll_no_deadline">Never</string>
     <plurals name="marmot_poll_deadline_hours">
         <item quantity="one">%1$d hour</item>
@@ -12924,4 +12921,11 @@
         <item quantity="other">%1$d options</item>
     </plurals>
     <string name="secret_emoji_summary">Hidden behind %1$s</string>
+    <string name="composer_section_details">Details</string>
+    <string name="composer_section_sharing">Sharing</string>
+    <plurals name="marmot_poll_deadline_too_far">
+        <item quantity="one">A group poll closes within %1$d day. Pick an earlier time.</item>
+        <item quantity="other">A group poll closes within %1$d days. Pick an earlier time.</item>
+    </plurals>
+    <string name="calendar_event_when_section">When</string>
 </resources>

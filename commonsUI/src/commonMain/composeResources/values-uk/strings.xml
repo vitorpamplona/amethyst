@@ -4905,7 +4905,6 @@
     <string name="geocache_log_type_note">Нотатка</string>
     <string name="geocache_log_type_maintenance">Потребує обслуговування</string>
     <string name="geocache_log_cache_label">Геокеш</string>
-    <string name="geocache_log_your_log">Ваш запис</string>
     <string name="geocache_log_placeholder">Як усе пройшло?</string>
     <string name="geocache_log_add_photo">Додати фото</string>
     <string name="geocache_log_mission_answer">Ваша відповідь на Key Quest</string>
@@ -11204,14 +11203,12 @@
     <string name="marmot_poll_options">Варіанти</string>
     <string name="marmot_poll_option_count">%1$d/%2$d</string>
     <string name="marmot_poll_remove_option">Вилучити варіант</string>
-    <string name="marmot_poll_multiple_answers">Кілька відповідей</string>
     <string name="marmot_poll_pick_one">Кожен учасник вибирає одну відповідь</string>
     <string name="marmot_poll_pick_many">Кожен учасник може вибрати кілька</string>
     <string name="marmot_poll_closes_at">Закривається %1$s</string>
     <string name="marmot_poll_stays_open">Лишається відкритим для голосів</string>
     <string name="marmot_poll_duplicate_option">Два варіанти однакові.</string>
     <string name="marmot_poll_invalid_text">Цей текст задовгий або містить символи, які не можна показати в опитуванні.</string>
-    <string name="marmot_poll_has_deadline">Закрити через</string>
     <string name="marmot_poll_no_deadline">Ніколи</string>
     <plurals name="marmot_poll_deadline_hours">
         <item quantity="one">%1$d годину</item>
@@ -13845,4 +13842,13 @@
         <item quantity="other">%1$d варіанта</item>
     </plurals>
     <string name="secret_emoji_summary">Приховано за %1$s</string>
+    <string name="composer_section_details">Подробиці</string>
+    <string name="composer_section_sharing">Спільний доступ</string>
+    <plurals name="marmot_poll_deadline_too_far">
+        <item quantity="one">Групове опитування закривається протягом %1$d дня. Виберіть раніший час.</item>
+        <item quantity="few">Групове опитування закривається протягом %1$d днів. Виберіть раніший час.</item>
+        <item quantity="many">Групове опитування закривається протягом %1$d днів. Виберіть раніший час.</item>
+        <item quantity="other">Групове опитування закривається протягом %1$d дня. Виберіть раніший час.</item>
+    </plurals>
+    <string name="calendar_event_when_section">Коли</string>
 </resources>

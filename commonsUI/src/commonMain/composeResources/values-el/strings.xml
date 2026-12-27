@@ -4455,7 +4455,6 @@
     <string name="geocache_log_type_note">Σημείωση</string>
     <string name="geocache_log_type_maintenance">Χρειάζεται συντήρηση</string>
     <string name="geocache_log_cache_label">Κρύπτη</string>
-    <string name="geocache_log_your_log">Η καταγραφή σας</string>
     <string name="geocache_log_placeholder">Πώς πήγε;</string>
     <string name="geocache_log_add_photo">Προσθήκη φωτογραφίας</string>
     <string name="geocache_log_mission_answer">Η απάντησή σας στην αποστολή-γρίφο</string>
@@ -10336,14 +10335,12 @@
     <string name="marmot_poll_options">Επιλογές</string>
     <string name="marmot_poll_option_count">%1$d/%2$d</string>
     <string name="marmot_poll_remove_option">Αφαίρεση επιλογής</string>
-    <string name="marmot_poll_multiple_answers">Πολλαπλές απαντήσεις</string>
     <string name="marmot_poll_pick_one">Κάθε μέλος επιλέγει μία απάντηση</string>
     <string name="marmot_poll_pick_many">Κάθε μέλος μπορεί να επιλέξει πολλές</string>
     <string name="marmot_poll_closes_at">Κλείνει %1$s</string>
     <string name="marmot_poll_stays_open">Παραμένει ανοιχτή για ψήφους</string>
     <string name="marmot_poll_duplicate_option">Δύο επιλογές λένε το ίδιο πράγμα.</string>
     <string name="marmot_poll_invalid_text">Αυτό το κείμενο είναι πολύ μεγάλο ή έχει χαρακτήρες που δεν μπορεί να εμφανίσει μια δημοσκόπηση.</string>
-    <string name="marmot_poll_has_deadline">Κλείσιμο μετά από</string>
     <string name="marmot_poll_no_deadline">Ποτέ</string>
     <plurals name="marmot_poll_deadline_hours">
         <item quantity="one">%1$d ώρα</item>
@@ -12785,4 +12782,11 @@
         <item quantity="other">%1$d επιλογές</item>
     </plurals>
     <string name="secret_emoji_summary">Κρυμμένο πίσω από %1$s</string>
+    <string name="composer_section_details">Λεπτομέρειες</string>
+    <string name="composer_section_sharing">Κοινή χρήση</string>
+    <plurals name="marmot_poll_deadline_too_far">
+        <item quantity="one">Μια ομαδική δημοσκόπηση κλείνει εντός %1$d ημέρας. Επιλέξτε νωρίτερη ώρα.</item>
+        <item quantity="other">Μια ομαδική δημοσκόπηση κλείνει εντός %1$d ημερών. Επιλέξτε νωρίτερη ώρα.</item>
+    </plurals>
+    <string name="calendar_event_when_section">Πότε</string>
 </resources>

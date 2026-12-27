@@ -192,7 +192,6 @@
     <string name="geocache_log_type_note">Uwaga</string>
     <string name="geocache_log_type_maintenance">Wymaga przeglądu</string>
     <string name="geocache_log_cache_label">Skrzynka</string>
-    <string name="geocache_log_your_log">Twój dziennik</string>
     <string name="geocache_log_placeholder">Jak poszło?</string>
     <string name="geocache_log_add_photo">Dodaj zdjęcie</string>
     <string name="geocache_log_mission_answer">Twoja odpowiedź w „Key Quest”</string>
@@ -8743,7 +8742,6 @@
     <string name="marmot_poll_options">Opcje</string>
     <string name="marmot_poll_option_count">%1$d/%2$d</string>
     <string name="marmot_poll_remove_option">Usuń opcję</string>
-    <string name="marmot_poll_multiple_answers">Wiele odpowiedzi</string>
     <string name="marmot_poll_pick_one">Każdy użytkownik wybiera jedną odpowiedź</string>
     <string name="marmot_poll_pick_many">Każdy członek może wybrać kilka</string>
     <string name="marmot_poll_no_deadline">Nigdy</string>
@@ -9234,7 +9232,6 @@
     <string name="marmot_poll_stays_open">Pozostaje otwarta na głosy</string>
     <string name="marmot_poll_duplicate_option">Dwie opcje mówią to samo.</string>
     <string name="marmot_poll_invalid_text">Ten tekst jest za długi lub zawiera znaki, których ankieta nie może wyświetlić.</string>
-    <string name="marmot_poll_has_deadline">Zamknij po</string>
     <plurals name="marmot_poll_deadline_hours">
         <item quantity="one">%1$d godzinie</item>
         <item quantity="few">%1$d godzinach</item>
@@ -13845,4 +13842,13 @@
         <item quantity="other">%1$d opcji</item>
     </plurals>
     <string name="secret_emoji_summary">Ukryte za %1$s</string>
+    <string name="composer_section_details">Szczegóły</string>
+    <string name="composer_section_sharing">Udostępnianie</string>
+    <plurals name="marmot_poll_deadline_too_far">
+        <item quantity="one">Ankieta grupowa zamyka się w ciągu %1$d dnia. Wybierz wcześniejszy termin.</item>
+        <item quantity="few">Ankieta grupowa zamyka się w ciągu %1$d dni. Wybierz wcześniejszy termin.</item>
+        <item quantity="many">Ankieta grupowa zamyka się w ciągu %1$d dni. Wybierz wcześniejszy termin.</item>
+        <item quantity="other">Ankieta grupowa zamyka się w ciągu %1$d dnia. Wybierz wcześniejszy termin.</item>
+    </plurals>
+    <string name="calendar_event_when_section">Kiedy</string>
 </resources>

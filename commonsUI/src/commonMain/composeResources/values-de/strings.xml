@@ -182,7 +182,6 @@
     <string name="geocache_log_type_note">Notiz</string>
     <string name="geocache_log_type_maintenance">Wartung erforderlich</string>
     <string name="geocache_log_cache_label">Cache</string>
-    <string name="geocache_log_your_log">Dein Log</string>
     <string name="geocache_log_placeholder">Wie lief es?</string>
     <string name="geocache_log_add_photo">Foto hinzufügen</string>
     <string name="geocache_log_mission_answer">Deine Key-Quest-Antwort</string>
@@ -8156,14 +8155,12 @@
     <string name="marmot_poll_options">Optionen</string>
     <string name="marmot_poll_option_count">%1$d/%2$d</string>
     <string name="marmot_poll_remove_option">Option entfernen</string>
-    <string name="marmot_poll_multiple_answers">Mehrere Antworten</string>
     <string name="marmot_poll_pick_one">Jedes Mitglied wählt eine Antwort</string>
     <string name="marmot_poll_pick_many">Jedes Mitglied kann mehrere wählen</string>
     <string name="marmot_poll_closes_at">Endet %1$s</string>
     <string name="marmot_poll_stays_open">Bleibt für Abstimmungen offen</string>
     <string name="marmot_poll_duplicate_option">Zwei Optionen sagen dasselbe.</string>
     <string name="marmot_poll_invalid_text">Dieser Text ist zu lang oder enthält Zeichen, die eine Umfrage nicht anzeigen kann.</string>
-    <string name="marmot_poll_has_deadline">Schließen nach</string>
     <string name="marmot_poll_no_deadline">Nie</string>
     <plurals name="marmot_poll_deadline_hours">
         <item quantity="one">%1$d Stunde</item>
@@ -12824,4 +12821,11 @@
         <item quantity="other">%1$d Optionen</item>
     </plurals>
     <string name="secret_emoji_summary">Versteckt hinter %1$s</string>
+    <string name="composer_section_details">Details</string>
+    <string name="composer_section_sharing">Teilen</string>
+    <plurals name="marmot_poll_deadline_too_far">
+        <item quantity="one">Eine Gruppenumfrage endet innerhalb von %1$d Tag. Wähle einen früheren Zeitpunkt.</item>
+        <item quantity="other">Eine Gruppenumfrage endet innerhalb von %1$d Tagen. Wähle einen früheren Zeitpunkt.</item>
+    </plurals>
+    <string name="calendar_event_when_section">Wann</string>
 </resources>

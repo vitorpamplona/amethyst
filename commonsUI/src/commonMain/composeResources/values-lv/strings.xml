@@ -4664,7 +4664,6 @@
     <string name="geocache_log_type_note">Piezīme</string>
     <string name="geocache_log_type_maintenance">Nepieciešama apkope</string>
     <string name="geocache_log_cache_label">Slēpnis</string>
-    <string name="geocache_log_your_log">Jūsu žurnāla ieraksts</string>
     <string name="geocache_log_placeholder">Kā gāja?</string>
     <string name="geocache_log_add_photo">Pievienot fotoattēlu</string>
     <string name="geocache_log_mission_answer">Jūsu atslēgas uzdevuma atbilde</string>
@@ -10767,14 +10766,12 @@
     <string name="marmot_poll_options">Iespējas</string>
     <string name="marmot_poll_option_count">%1$d/%2$d</string>
     <string name="marmot_poll_remove_option">Noņemt iespēju</string>
-    <string name="marmot_poll_multiple_answers">Vairākas atbildes</string>
     <string name="marmot_poll_pick_one">Katrs dalībnieks izvēlas vienu atbildi</string>
     <string name="marmot_poll_pick_many">Katrs dalībnieks var izvēlēties vairākas</string>
     <string name="marmot_poll_closes_at">Slēgs %1$s</string>
     <string name="marmot_poll_stays_open">Paliek atvērta balsošanai</string>
     <string name="marmot_poll_duplicate_option">Divas iespējas ir vienādas.</string>
     <string name="marmot_poll_invalid_text">Šis teksts ir pārāk garš vai satur rakstzīmes, ko aptauja nevar parādīt.</string>
-    <string name="marmot_poll_has_deadline">Slēgt pēc</string>
     <string name="marmot_poll_no_deadline">Nekad</string>
     <plurals name="marmot_poll_deadline_hours">
         <item quantity="zero">%1$d stundām</item>
@@ -13312,4 +13309,12 @@
         <item quantity="other">%1$d opcijas</item>
     </plurals>
     <string name="secret_emoji_summary">Paslēpts aiz %1$s</string>
+    <string name="composer_section_details">Informācija</string>
+    <string name="composer_section_sharing">Kopīgošana</string>
+    <plurals name="marmot_poll_deadline_too_far">
+        <item quantity="zero">Grupas aptauja tiek slēgta %1$d dienu laikā. Izvēlieties agrāku laiku.</item>
+        <item quantity="one">Grupas aptauja tiek slēgta %1$d dienas laikā. Izvēlieties agrāku laiku.</item>
+        <item quantity="other">Grupas aptauja tiek slēgta %1$d dienu laikā. Izvēlieties agrāku laiku.</item>
+    </plurals>
+    <string name="calendar_event_when_section">Kad</string>
 </resources>

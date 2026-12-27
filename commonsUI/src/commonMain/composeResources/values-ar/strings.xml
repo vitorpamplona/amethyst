@@ -5139,7 +5139,6 @@
     <string name="geocache_log_type_note">ملاحظة</string>
     <string name="geocache_log_type_maintenance">يحتاج إلى صيانة</string>
     <string name="geocache_log_cache_label">المخبأ</string>
-    <string name="geocache_log_your_log">سجلك</string>
     <string name="geocache_log_placeholder">كيف سار الأمر؟</string>
     <string name="geocache_log_add_photo">إضافة صورة</string>
     <string name="geocache_log_mission_answer">إجابتك عن مهمة المفتاح</string>
@@ -12072,14 +12071,12 @@
     <string name="marmot_poll_options">الخيارات</string>
     <string name="marmot_poll_option_count">%1$d/%2$d</string>
     <string name="marmot_poll_remove_option">إزالة الخيار</string>
-    <string name="marmot_poll_multiple_answers">إجابات متعددة</string>
     <string name="marmot_poll_pick_one">يختار كل عضو إجابة واحدة</string>
     <string name="marmot_poll_pick_many">يمكن لكل عضو اختيار عدة إجابات</string>
     <string name="marmot_poll_closes_at">يُغلق %1$s</string>
     <string name="marmot_poll_stays_open">يبقى مفتوحًا للتصويت</string>
     <string name="marmot_poll_duplicate_option">يتطابق نص خيارين.</string>
     <string name="marmot_poll_invalid_text">هذا النص طويل جدًا، أو يحتوي على أحرف لا يمكن للاستطلاع عرضها.</string>
-    <string name="marmot_poll_has_deadline">الإغلاق بعد</string>
     <string name="marmot_poll_no_deadline">أبدًا</string>
     <plurals name="marmot_poll_deadline_hours">
         <item quantity="zero">%1$d ساعة</item>
@@ -14905,4 +14902,15 @@
         <item quantity="other">%1$d خيار</item>
     </plurals>
     <string name="secret_emoji_summary">مخفي خلف %1$s</string>
+    <string name="composer_section_details">التفاصيل</string>
+    <string name="composer_section_sharing">المشاركة</string>
+    <plurals name="marmot_poll_deadline_too_far">
+        <item quantity="zero">يُغلق استطلاع المجموعة في غضون %1$d يوم. اختر وقتًا أقرب.</item>
+        <item quantity="one">يُغلق استطلاع المجموعة في غضون يوم واحد (%1$d). اختر وقتًا أقرب.</item>
+        <item quantity="two">يُغلق استطلاع المجموعة في غضون يومين (%1$d). اختر وقتًا أقرب.</item>
+        <item quantity="few">يُغلق استطلاع المجموعة في غضون %1$d أيام. اختر وقتًا أقرب.</item>
+        <item quantity="many">يُغلق استطلاع المجموعة في غضون %1$d يومًا. اختر وقتًا أقرب.</item>
+        <item quantity="other">يُغلق استطلاع المجموعة في غضون %1$d يوم. اختر وقتًا أقرب.</item>
+    </plurals>
+    <string name="calendar_event_when_section">الموعد</string>
 </resources>

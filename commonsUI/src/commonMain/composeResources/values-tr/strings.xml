@@ -4587,7 +4587,6 @@
     <string name="geocache_log_type_note">Not</string>
     <string name="geocache_log_type_maintenance">Bakım gerekiyor</string>
     <string name="geocache_log_cache_label">Geocache</string>
-    <string name="geocache_log_your_log">Kaydınız</string>
     <string name="geocache_log_placeholder">Nasıl geçti?</string>
     <string name="geocache_log_add_photo">Fotoğraf ekle</string>
     <string name="geocache_log_mission_answer">Anahtar Görevi yanıtınız</string>
@@ -10336,14 +10335,12 @@
     <string name="marmot_poll_options">Seçenekler</string>
     <string name="marmot_poll_option_count">%1$d/%2$d</string>
     <string name="marmot_poll_remove_option">Seçeneği kaldır</string>
-    <string name="marmot_poll_multiple_answers">Birden fazla yanıt</string>
     <string name="marmot_poll_pick_one">Her üye tek bir yanıt seçer</string>
     <string name="marmot_poll_pick_many">Her üye birden fazla yanıt seçebilir</string>
     <string name="marmot_poll_closes_at">Kapanış: %1$s</string>
     <string name="marmot_poll_stays_open">Oylamaya açık kalır</string>
     <string name="marmot_poll_duplicate_option">İki seçenek aynı şeyi söylüyor.</string>
     <string name="marmot_poll_invalid_text">Bu metin çok uzun veya anketin gösteremediği karakterler içeriyor.</string>
-    <string name="marmot_poll_has_deadline">Kapanma süresi</string>
     <string name="marmot_poll_no_deadline">Hiçbir zaman</string>
     <plurals name="marmot_poll_deadline_hours">
         <item quantity="one">%1$d saat</item>
@@ -12785,4 +12782,11 @@
         <item quantity="other">%1$d seçenek</item>
     </plurals>
     <string name="secret_emoji_summary">%1$s arkasında gizli</string>
+    <string name="composer_section_details">Ayrıntılar</string>
+    <string name="composer_section_sharing">Paylaşım</string>
+    <plurals name="marmot_poll_deadline_too_far">
+        <item quantity="one">Grup anketi en geç %1$d gün içinde kapanır. Daha erken bir zaman seçin.</item>
+        <item quantity="other">Grup anketi en geç %1$d gün içinde kapanır. Daha erken bir zaman seçin.</item>
+    </plurals>
+    <string name="calendar_event_when_section">Ne zaman</string>
 </resources>
