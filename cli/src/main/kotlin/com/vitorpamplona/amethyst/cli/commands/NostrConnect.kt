@@ -89,6 +89,7 @@ object NostrConnect {
         // sheet) can pre-grant exactly these ops. Blank is treated as absent.
         val perms = args.flag("perms")?.ifBlank { null }
         val chosenKey = ClientKeyFlag.read(args)
+        val qrCode = args.bool("qrcode")
         // `--nostrconnect` itself was consumed by LoginCommand on this same Args
         // instance before delegating here, so a plain rejectUnknown suffices.
         args.rejectUnknown()
@@ -123,6 +124,7 @@ object NostrConnect {
                         onListening = {
                             System.err.println("[nostrconnect] paste this into your signer within ${timeoutMs / 1000}s:")
                             System.err.println(code.uri)
+                            if (qrCode) TerminalQr.print(code.uri)
                         },
                     )
                 } catch (e: CancellationException) {

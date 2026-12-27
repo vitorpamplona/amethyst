@@ -65,6 +65,8 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -256,6 +258,60 @@ class Nip46SignerState(
     @Volatile
     var runGate: Nip46RunGate? = null
 
+    /** Hears every request answered in this session, for a front end that logs them (`amy bunker`). */
+    @Volatile
+    var requestListener: Nip46RequestListener? = null
+
+    /** Who may pair in this run beside the account's own secret and records. In memory only. */
+    private data class RunPairing(
+        /** Takes the place of the account's saved secret, until someone pairs with it. */
+        val oneTimeSecret: String? = null,
+        val extraSecrets: Set<String> = emptySet(),
+        val trustedClients: Set<HexKey> = emptySet(),
+    )
+
+    private val runPairing = MutableStateFlow(RunPairing())
+
+    /** Counts the times the secret or the key in the address was replaced. */
+    private val addressVersion = MutableStateFlow(0)
+
+    /** [bunkerUri], and again each time its secret or key is replaced. */
+    val bunkerUriFlow: Flow<String> = addressVersion.map { bunkerUri() }.distinctUntilChanged()
+
+    /**
+     * Pairs each app of this run with a secret of its own: [bunkerUri] carries a fresh one, replaced as
+     * soon as an app paired with it. The account's saved secret pairs nobody meanwhile, and is still
+     * there afterwards. Apps already paired are not affected.
+     */
+    fun useOneTimeSecrets() {
+        runPairing.update { it.copy(oneTimeSecret = RandomInstance.randomChars(32)) }
+        addressVersion.update { it + 1 }
+    }
+
+    /**
+     * Also accepts, for this run, anyone who presents one of [secrets] (as often as they like) and the
+     * [clients] by their key alone. [runGate] holds them like everyone else, and [clients] are not
+     * recorded as paired. An empty secret would let everybody in, so it is refused.
+     */
+    fun acceptForRun(
+        secrets: Set<String>,
+        clients: Set<HexKey>,
+    ) {
+        require(secrets.none { it.isBlank() }) { "a pairing secret can't be empty" }
+        runPairing.update { it.copy(extraSecrets = secrets, trustedClients = clients) }
+    }
+
+    /** The secret in the address right now; empty when the account has none yet. */
+    private fun currentSecret() = runPairing.value.oneTimeSecret ?: settings.nip46BunkerSecret.value
+
+    private fun mayPairWith(offered: String?): Boolean = !offered.isNullOrEmpty() && (offered == currentSecret() || offered in runPairing.value.extraSecrets)
+
+    /** Replaces the single-use secret an app just paired with. */
+    private fun spend(offered: String?) {
+        if (offered == null || offered != runPairing.value.oneTimeSecret) return
+        useOneTimeSecrets()
+    }
+
     /** On for this run only ([startForRun]), whatever the account's saved flag says. */
     private val enabledForRun = MutableStateFlow(false)
 
@@ -300,15 +356,22 @@ class Nip46SignerState(
             validateSecret = { clientPubKey, offered ->
                 // A new app pairs with the current bunker secret; an already-connected app
                 // re-authenticates by identity (it already holds a trust level in the ledger).
-                val secret = settings.nip46BunkerSecret.value
-                (secret.isNotEmpty() && offered == secret) ||
-                    ledger.hasPolicy(Nip46PermissionAuthorizer.coordinateFor(signer.pubKey, clientPubKey))
+                // Nobody pairs once the run ended, though the listener may still be stopping.
+                runGate !== Nip46RunGate.DENY_ALL &&
+                    (
+                        mayPairWith(offered) ||
+                            clientPubKey in runPairing.value.trustedClients ||
+                            ledger.hasPolicy(Nip46PermissionAuthorizer.coordinateFor(signer.pubKey, clientPubKey))
+                    )
             },
+            trustedThisRun = { it in runPairing.value.trustedClients },
+            onAccepted = { _, offered -> spend(offered) },
             onConnected = { clientPubKey, request ->
                 // A bunker-flow client talks to us on the inbox relays we always listen on, so we
                 // only persist its self-declared display metadata (never as authorization — just a label).
+                // One trusted for this run only has no record to put it beside.
                 val meta = request.clientMetadata
-                if (meta != null && !meta.isEmpty()) {
+                if (meta != null && !meta.isEmpty() && isPaired(clientPubKey)) {
                     clientStore.store(
                         Nip46PermissionAuthorizer.coordinateFor(signer.pubKey, clientPubKey),
                         Nip46ClientInfo(name = meta.name, url = meta.url, image = meta.image),
@@ -395,6 +458,7 @@ class Nip46SignerState(
                                         error = error,
                                     ),
                                 )
+                                requestListener?.onServiced(request, clientPubKey, error)
                             },
                             // Seed dedup with the ids we serviced last session so an app restart doesn't
                             // re-sign a relay's replay of the same stored requests (matched by exact id).
@@ -492,15 +556,19 @@ class Nip46SignerState(
 
     /** The `bunker://<transport-pubkey>?relay=…&secret=…` string to paste into another app. Generates keys/secret if needed. */
     fun bunkerUri(): String {
-        val secret = ensureSecret()
+        val secret = runPairing.value.oneTimeSecret ?: ensureSecret()
         // Advertise the transport key, not the identity key, so the address doesn't reveal who we are.
         return NostrConnectURI.buildBunker(transportSigner().pubKey, homeRelays(), secret)
     }
 
-    /** Replaces the pairing secret with a fresh one, revoking the ability of not-yet-connected apps to use the old one. */
+    /**
+     * Replaces the pairing secret with a fresh one, revoking the ability of not-yet-connected apps to use
+     * the old one. In a run with [useOneTimeSecrets], both the saved secret and the one-time one go.
+     */
     fun regenerateSecret(): String {
         val fresh = RandomInstance.randomChars(32)
         settings.changeNip46BunkerSecret(fresh)
+        if (runPairing.value.oneTimeSecret != null) useOneTimeSecrets() else addressVersion.update { it + 1 }
         return fresh
     }
 
@@ -516,7 +584,7 @@ class Nip46SignerState(
         val fresh = KeyPair()
         settings.changeNip46TransportKey(fresh.privKey!!.toHexKey())
         regenerateSecret()
-        return NostrConnectURI.buildBunker(fresh.pubKey.toHexKey(), homeRelays(), settings.nip46BunkerSecret.value)
+        return bunkerUri()
     }
 
     /** Recomputes [extraRelays] from the persisted client store — the source of truth for nostrconnect relays. */

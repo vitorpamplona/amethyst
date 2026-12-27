@@ -109,6 +109,16 @@ class Nip46PermissionAuthorizer(
     val coordinatePrefix: String = COORDINATE_PREFIX,
     /** What this run allows, whatever the ledger remembers ([Nip46RunGate]). `null` leaves it all to the ledger. */
     val runGate: Nip46RunGate? = null,
+    /**
+     * Clients the host trusts for this run without a record (`amy bunker -k`): paired, and allowed
+     * what the ledger does not deny. [runGate] holds them too, and nothing about them is saved.
+     */
+    val trustedThisRun: (clientPubKey: HexKey) -> Boolean = { false },
+    /**
+     * Invoked once a connect was accepted and its trust saved, before another client's connect is looked
+     * at: where a single-use secret is replaced. Not invoked for a connect that was refused or declined.
+     */
+    val onAccepted: ((clientPubKey: HexKey, offeredSecret: String?) -> Unit)? = null,
 ) : Nip46RequestAuthorizer {
     // Session-only ("allow until the signer restarts") grants: coordinate + op key, held in memory
     // and never persisted — mirrors the napplet broker's sessionAllows. Guarded by [throttleLock].
@@ -141,7 +151,8 @@ class Nip46PermissionAuthorizer(
                     false
                 }
             }
-        if (shouldWrite) ledger.updateLastUsed(coordinate, now)
+        // A client trusted for this run only has no record, and gets none here.
+        if (shouldWrite && ledger.hasPolicy(coordinate)) ledger.updateLastUsed(coordinate, now)
     }
 
     /**
@@ -150,7 +161,7 @@ class Nip46PermissionAuthorizer(
      * client stays paired across restarts, so a returning app that does not re-`connect` still reads
      * the identity it was already granted.
      */
-    override suspend fun isPaired(clientPubKey: HexKey): Boolean = ledger.hasPolicy(coordinateFor(clientPubKey))
+    override suspend fun isPaired(clientPubKey: HexKey): Boolean = trustedThisRun(clientPubKey) || ledger.hasPolicy(coordinateFor(clientPubKey))
 
     override suspend fun onConnect(
         clientPubKey: HexKey,
@@ -166,8 +177,11 @@ class Nip46PermissionAuthorizer(
         // request isn't prompted twice.
         val rejection =
             connectLock.withLock {
-                if (ledger.hasPolicy(coordinate)) {
+                if (trustedThisRun(clientPubKey) || ledger.hasPolicy(coordinate)) {
                     null
+                } else if (!validateSecret(clientPubKey, request.secret)) {
+                    // Checked again: a single-use secret may have gone to the client this one waited for.
+                    "invalid secret"
                 } else {
                     // First contact: ask the user (if a prompt is wired) which trust level to grant; a
                     // headless signer with no prompt falls back to the non-interactive default.
@@ -190,7 +204,7 @@ class Nip46PermissionAuthorizer(
                             "connection declined"
                         }
                     }
-                }
+                }.also { refused -> if (refused == null) onAccepted?.invoke(clientPubKey, request.secret) }
             }
         if (rejection != null) return Nip46ConnectDecision.Reject(rejection)
         touchLastUsed(coordinate)
@@ -239,7 +253,7 @@ class Nip46PermissionAuthorizer(
                 // otherwise prompt the user (if wired). No prompt → deny, so a headless signer only
                 // ever performs pre-granted operations.
                 NostrOpDecision.ASK -> {
-                    if (isSessionAllowed(coordinate, op)) {
+                    if (isSessionAllowed(coordinate, op) || trustedThisRun(clientPubKey)) {
                         true
                     } else if (narrowOp != null && isNarrowAllowed(coordinate, narrowOp)) {
                         true

@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode
 
+import com.vitorpamplona.amethyst.commons.qrcode.QrMatrix
+import com.vitorpamplona.amethyst.commons.qrcode.encodeQrMatrix
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer

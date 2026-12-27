@@ -65,6 +65,7 @@ object LoginCommand {
         |  login bunker://PUBKEY?relay=…&secret=…      sign through a remote NIP-46 bunker
         |  login --nostrconnect [--relay URL[,URL…]]   client-initiated: print a nostrconnect://
         |    [--name N] [--perms P] [--timeout SECS]    offer, wait for a signer, persist it
+        |    [--qrcode]                                 and draw the offer as a QR code
         |      both: [--connect-as NSEC|HEX | --connect-as-file PATH]   the client key the signer
         |                                sees (or ${"$"}NOSTR_CLIENT_KEY); a new one per login without it
         |  login --discard-pending       forget a bunker:// login its signer never answered

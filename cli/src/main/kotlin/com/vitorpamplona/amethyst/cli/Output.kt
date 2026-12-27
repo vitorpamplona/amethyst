@@ -717,7 +717,8 @@ object Output {
  *   - `CLICOLOR_FORCE=1` re-enables even when piped.
  */
 internal class Ansi(
-    private val enabled: Boolean,
+    /** Whether escape codes are written at all. */
+    val enabled: Boolean,
 ) {
     fun bold(s: String) = wrap(s, "[1m")
 

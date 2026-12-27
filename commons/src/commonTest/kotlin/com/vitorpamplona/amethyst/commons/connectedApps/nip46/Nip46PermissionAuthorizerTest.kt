@@ -20,6 +20,9 @@
  */
 package com.vitorpamplona.amethyst.commons.connectedApps.nip46
 
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.async
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.AppConnectResult
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.AppSignerPolicy
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.InMemoryNostrSignerPermissionStore
@@ -596,5 +599,80 @@ class Nip46PermissionAuthorizerTest {
             ledger.setPolicy(coordinate, AppSignerPolicy.FULL_TRUST)
 
             assertTrue(gatedAuthorizer(ledger) { _, _ -> null }.authorize(client, signRequest(TextNoteEvent.KIND)))
+        }
+
+    // ---------------------------------------------------------------------
+    // Single-use secrets and clients trusted for the run
+    // ---------------------------------------------------------------------
+
+    /** Both connects pass the first check while the operator is asked about the first one. */
+    @Test
+    fun twoConnectsAtOnceSpendASingleUseSecretOnce() =
+        runTest {
+            val ledger = ledger()
+            var secret = "one"
+            val authorizer =
+                Nip46PermissionAuthorizer(
+                    ledger,
+                    signerPubKey = signer,
+                    validateSecret = { client, s -> s == secret || ledger.hasPolicy(Nip46PermissionAuthorizer.coordinateFor(signer, client)) },
+                    connectConsent = { _, _, _ ->
+                        delay(1_000)
+                        AppConnectResult.Connected(AppSignerPolicy.FULL_TRUST)
+                    },
+                    onAccepted = { _, _ -> secret = "two" },
+                )
+            val decisions =
+                listOf(client, "d".repeat(64))
+                    .map { who -> async { authorizer.onConnect(who, BunkerRequestConnect(id = "1", remoteKey = signer, secret = "one")) } }
+                    .awaitAll()
+
+            assertEquals(1, decisions.count { it is Nip46ConnectDecision.Accept })
+            assertEquals("one", decisions.filterIsInstance<Nip46ConnectDecision.Accept>().single().ackSecret, "the app checks the secret it sent")
+            assertEquals(1, ledger.store.allPolicies().size)
+        }
+
+    @Test
+    fun aDeclinedConnectSpendsNothing() =
+        runTest {
+            var accepted = 0
+            val authorizer =
+                Nip46PermissionAuthorizer(
+                    ledger(),
+                    signerPubKey = signer,
+                    validateSecret = { _, s -> s == "one" },
+                    connectConsent = { _, _, _ -> AppConnectResult.Cancelled },
+                    onAccepted = { _, _ -> accepted++ },
+                )
+            assertTrue(authorizer.onConnect(client, BunkerRequestConnect(id = "1", remoteKey = signer, secret = "one")) is Nip46ConnectDecision.Reject)
+            assertEquals(0, accepted)
+        }
+
+    @Test
+    fun aClientTrustedForTheRunIsServedAndNotRecorded() =
+        runTest {
+            val ledger = ledger()
+            var gate: Nip46RunGate? = null
+            val authorizer =
+                Nip46PermissionAuthorizer(
+                    ledger,
+                    signerPubKey = signer,
+                    validateSecret = { who, _ -> who == client },
+                    connectConsent = { _, _, _ -> AppConnectResult.Cancelled },
+                    runGate = { who, request -> gate?.allows(who, request) },
+                    trustedThisRun = { it == client },
+                )
+            assertTrue(authorizer.isPaired(client))
+            assertFalse(authorizer.isPaired("d".repeat(64)))
+            assertTrue(authorizer.onConnect(client, BunkerRequestConnect(id = "1", remoteKey = signer, secret = null)) is Nip46ConnectDecision.Accept)
+            assertTrue(authorizer.authorize(client, BunkerRequestNip44Decrypt("2", signer, "ct")))
+            assertTrue(ledger.store.allPolicies().isEmpty())
+            assertEquals(null, ledger.lastUsed(coordinate))
+
+            gate = Nip46RunGate { _, _ -> false }
+            assertFalse(authorizer.authorize(client, signRequest(1)), "the run's gate holds it too")
+            gate = null
+            ledger.setOpDecision(coordinate, NostrSignerOp.SignKind(1), NostrOpDecision.DENY)
+            assertFalse(authorizer.authorize(client, signRequest(1)), "and so does a standing denial")
         }
 }

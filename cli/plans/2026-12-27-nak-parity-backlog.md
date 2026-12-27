@@ -87,8 +87,8 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `bunker/offer-race` | `amy login --nostrconnect` no longer misses a signer that answers immediately ✅ | bug | S | commons, cli |
 | `bunker/control-socket` | `amy bunker connect URI` hands the offer to the bunker already running and returns at once ✅ | partial | M | cli |
 | `bunker/clients` | List the apps paired with your bunker and revoke one ✅ | missing | S | commons, cli |
-| `bunker/one-time-secret` | Single-use pairing secrets, and a verb to change the bunker's secret or address | missing | M | commons, cli |
-| `bunker/authorized-clients` | Pre-authorize client keys and accept several secrets at once | missing | S | commons, cli |
+| `bunker/one-time-secret` | Single-use pairing secrets, and a verb to change the bunker's secret or address ✅ | missing | M | commons, cli |
+| `bunker/authorized-clients` | Pre-authorize client keys and accept several secrets at once ✅ | missing | S | commons, cli |
 | `bunker/auth-relay` | Use a bunker whose relay requires login, instead of timing out or hanging | missing | M | commons, cli |
 | `bunker/per-call-and-ephemeral` | Sign through a bunker URL, or host a bunker for any key, without saving an account | missing | M | cli, commons |
 | `query/relay-to-relay-sync` | `amy sync RELAY_A RELAY_B [filter]` copies what each relay lacks, storing nothing locally | partial | L | quartz, cli |
@@ -164,8 +164,8 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `keys-signers/confirm-or-dry-run` | See the signed event and target relays before anything is published | missing | S | cli |
 | `bunker/client-relay-fallback` | A bunker account keeps working when the signer moves it to relays it cannot reach | bug | S | quartz, cli, commons |
 | `bunker/login-secret-not-burned` | A failed key save no longer uses up a single-use bunker address ✅ | bug | S | cli |
-| `bunker/qrcode` | Show the bunker address or login offer as a QR code in the terminal | missing | S | commons, cli |
-| `bunker/request-log` | See which app asked the bunker for what, and whether it was signed | partial | M | cli, commons, quartz |
+| `bunker/qrcode` | Show the bunker address or login offer as a QR code in the terminal ✅ | missing | S | commons, cli |
+| `bunker/request-log` | See which app asked the bunker for what, and whether it was signed ✅ | partial | M | cli, commons, quartz |
 | `bunker/no-unsupported-warnings` | The bunker's log is no longer buried under '[Event Not Supported]' dumps ✅ | bug | S | commons |
 | `bunker/client-key` | Choose, reuse and see the client key amy uses towards a bunker ✅ | missing | S | cli |
 | `query/relay-hints-db` | amy remembers where an author's events were seen and uses it when their relay list is missing | partial | L | commons, cli |

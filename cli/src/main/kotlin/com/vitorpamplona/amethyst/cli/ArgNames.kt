@@ -73,6 +73,7 @@ object ArgNames {
             "legacy",
             "listing",
             "locked",
+            "log-requests",
             "mine",
             "mirror",
             "multiple",
@@ -95,6 +96,7 @@ object ArgNames {
             "offer-draw",
             "offline",
             "once",
+            "one-time",
             "onstage",
             "open",
             "paginate",
@@ -108,6 +110,7 @@ object ArgNames {
             "publish",
             "published",
             "publishing",
+            "qrcode",
             "raw",
             "read-only",
             "redownload",
@@ -147,6 +150,8 @@ object ArgNames {
             "attach",
             "audio",
             "author",
+            "authorized-keys",
+            "authorized-secrets",
             "categories",
             "clone",
             "commit",
@@ -213,11 +218,19 @@ object ArgNames {
             "time" to FlagAlias("created-at"),
         ) + listOf("e", "p", "d", "h").associateWith { FlagAlias("tag", tag = it) }
 
+    /** `bunker`: nak's `-k` and `-s`. */
+    val BUNKER_ALIASES: Map<String, FlagAlias> =
+        mapOf(
+            "k" to FlagAlias("authorized-keys"),
+            "s" to FlagAlias("authorized-secrets"),
+        )
+
     /** The short flags of a top-level command, for the parsing that happens before the command runs. */
     fun aliasesOf(command: String): Map<String, FlagAlias> =
         when (command) {
             "fetch", "subscribe", "count", "filter", "sync" -> FILTER_ALIASES
             "event" -> EVENT_ALIASES
+            "bunker" -> BUNKER_ALIASES
             else -> emptyMap()
         }
 }

@@ -20,13 +20,111 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
-/** What the bunker says on the terminal about its clients. */
-object BunkerLog {
-    /** `6efe970e… (name)`. The name is the client's own claim: control characters in it would drive the terminal. */
-    fun nameOf(
-        clientPubKey: String,
-        name: String?,
-    ): String = "${clientPubKey.take(8)}…" + printable(name).ifEmpty { null }?.let { " ($it)" }.orEmpty()
+import com.vitorpamplona.amethyst.cli.CliJson
+import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46RequestListener
+import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46SignerState
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerRequest
+import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerRequestConnect
+import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerRequestSign
+import kotlinx.coroutines.channels.Channel
 
-    private fun printable(name: String?): String = name.orEmpty().filterNot { it.isISOControl() || it.category == CharCategory.FORMAT }.trim().take(60)
+/**
+ * What a running bunker says about its clients: a line on stderr per request, and with [full]
+ * (`--log-requests`) the request itself. Requests are queued as they are answered and written by [run],
+ * which starts after the address is out, so the first line of stdout is always the address.
+ */
+class BunkerLog(
+    private val state: Nip46SignerState,
+    private val full: Boolean,
+) : Nip46RequestListener {
+    private class Serviced(
+        val request: BunkerRequest,
+        val client: HexKey,
+        val error: String?,
+    )
+
+    private val queue = Channel<Serviced>(Channel.UNLIMITED)
+
+    /** The apps known so far and the name each gave. */
+    private val names = HashMap<HexKey, String?>()
+
+    override fun onServiced(
+        request: BunkerRequest,
+        clientPubKey: HexKey,
+        error: String?,
+    ) {
+        queue.trySend(Serviced(request, clientPubKey, error))
+    }
+
+    /** Names the apps already paired. */
+    suspend fun start() {
+        val paired = state.pairedClients()
+        paired.forEach { names[it.pubKey] = it.info.name }
+        if (paired.isNotEmpty()) System.err.println("[bunker] ${paired.size} paired app(s): ${paired.joinToString { nameOf(it.pubKey, it.info.name) }}")
+    }
+
+    /** Writes each request as it comes, until cancelled. */
+    suspend fun run() {
+        for (serviced in queue) write(serviced)
+    }
+
+    /** What was answered and not written yet, once [run] is over. */
+    fun drain() {
+        while (true) write(queue.tryReceive().getOrNull() ?: return)
+    }
+
+    private fun write(serviced: Serviced) {
+        val (method, kind) = serviced.request.method to (serviced.request as? BunkerRequestSign)?.event?.kind
+        val connect = serviced.request as? BunkerRequestConnect
+        if (connect != null && serviced.error == null) {
+            val isNew = serviced.client !in names
+            names[serviced.client] = connect.clientMetadata?.name ?: names[serviced.client]
+            if (isNew) System.err.println("[bunker] paired with ${who(serviced.client)}")
+        }
+        System.err.println("[bunker] ${printable(method)}${kind?.let { " kind:$it" }.orEmpty()} from ${who(serviced.client)} -> ${serviced.error?.let(::printable) ?: "ok"}")
+        if (!full) return
+
+        val request =
+            mapOf(
+                "type" to "request",
+                "method" to method,
+                "kind" to kind,
+                "client_pubkey" to serviced.client,
+                "client_name" to names[serviced.client],
+                "ok" to (serviced.error == null),
+                "error" to serviced.error,
+                "params" to paramsOf(serviced.request),
+            )
+        if (Output.mode == Output.Mode.TEXT) System.err.println("[bunker]   ${CliJson.encode(request["params"])}") else Output.emit(request)
+    }
+
+    private fun who(client: HexKey) = nameOf(client, names[client])
+
+    companion object {
+        const val REDACTED = "[redacted]"
+
+        /** The request's parameters, without a pairing secret: it would let whoever reads the log pair. */
+        fun paramsOf(request: BunkerRequest): List<String> =
+            if (request.method == BunkerRequestConnect.METHOD_NAME) {
+                request.params.mapIndexed { index, value -> if (index == 1 && value.isNotEmpty()) REDACTED else value }
+            } else {
+                request.params.toList()
+            }
+
+        /** `6efe970e… (name)`. The name is the client's own claim. */
+        fun nameOf(
+            clientPubKey: HexKey,
+            name: String?,
+        ): String = "${clientPubKey.take(8)}…" + printable(name).ifEmpty { null }?.let { " ($it)" }.orEmpty()
+
+        /** Text a client chose, as one short line: its control characters would drive the terminal. */
+        private fun printable(text: String?): String =
+            text
+                .orEmpty()
+                .filterNot { it.isISOControl() || it.category == CharCategory.FORMAT }
+                .trim()
+                .take(80)
+    }
 }

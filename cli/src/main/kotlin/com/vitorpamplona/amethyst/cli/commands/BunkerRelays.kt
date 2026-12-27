@@ -24,6 +24,9 @@ import com.vitorpamplona.amethyst.cli.LocalOnly
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.listeners.RelayConnectionListener
 import com.vitorpamplona.quartz.nip01Core.relay.client.single.IRelayClient
+import com.vitorpamplona.quartz.nip01Core.relay.commands.toClient.Message
+import com.vitorpamplona.quartz.nip01Core.relay.commands.toClient.NoticeMessage
+import com.vitorpamplona.quartz.nip01Core.relay.commands.toClient.OkMessage
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
@@ -95,6 +98,19 @@ class BunkerRelays(
         errorMessage: String,
     ) {
         if (relay.url in relays) reasons[relay.url] = errorMessage
+    }
+
+    override suspend fun onIncomingMessage(
+        relay: IRelayClient,
+        msgStr: String,
+        msg: Message,
+    ) {
+        if (relay.url !in relays) return
+        when (msg) {
+            is NoticeMessage -> log("${relay.url.url} says: ${msg.message.take(200)}")
+            is OkMessage -> if (!msg.success) log("${relay.url.url} refused an answer: ${msg.message.take(200)}")
+            else -> {}
+        }
     }
 
     override fun onDisconnected(relay: IRelayClient) {

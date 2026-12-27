@@ -38,7 +38,10 @@ import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerResponse
 import com.vitorpamplona.quartz.nip46RemoteSigner.NostrConnectEvent
 import com.vitorpamplona.quartz.nip46RemoteSigner.NostrConnectURI
 import com.vitorpamplona.quartz.nip5fSocketSigner.UnixSocketListener
-import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.flow.dropWhile
+import com.vitorpamplona.amethyst.cli.ArgNames
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import com.vitorpamplona.quartz.nip46RemoteSigner.server.BunkerRequestProcessor
@@ -141,6 +144,14 @@ object BunkerCommand {
         |                                    none is (--with-inbox: both), under the account's own
         |                                    bunker transport key and secret (kept). Apps paired with
         |                                    a nostrconnect:// uri are still answered on their relays.
+        |    [--one-time]                   a new secret for each app: the address changes as soon as
+        |                                    one paired with it (printed again), and the kept secret
+        |                                    pairs nobody in this run
+        |    [-k, --authorized-keys PUBKEY[,…]]     client keys allowed without a secret, this run only
+        |    [-s, --authorized-secrets SECRET]…     more secrets to accept, this run only, reusable
+        |    [--qrcode]                     also draw the address as a QR code on stderr
+        |    [--log-requests]               also report each request in full (JSON lines after the
+        |                                    first object under --json). It holds private text
         |  bunker connect NOSTRCONNECT-URI             act as signer for a client's nostrconnect://
         |    [--perms P] [--interactive] [--timeout SECS]  offer (acks + services; same gating flags)
         |                                    With a bunker of the account already running, that one
@@ -177,19 +188,22 @@ object BunkerCommand {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest)
+        val args = Args(rest, aliases = ArgNames.BUNKER_ALIASES)
         val timeoutMs = args.timeoutMsOrNull()
         SignerGate.interactiveTtyError(args)?.let { return it }
         val devSelf = args.bool(DEV_TRANSPORT_SELF)
+        val options = BunkerRunOptions.from(args)
         val withInbox = args.bool("with-inbox")
         val named = RawEventSupport.targetRelays(args)
         args.rejectUnknown("secret", "perms")
         if (withInbox && devSelf) throw BadArgs("--with-inbox does not go with --$DEV_TRANSPORT_SELF, which has no inbox relays")
+        if (args.flag("secret")?.isBlank() == true) throw BadArgs("--secret needs a value: an empty secret would let anyone in")
+        if (devSelf) options.given?.let { throw BadArgs("$it does not go with --$DEV_TRANSPORT_SELF") }
         checkHostable(dataDir)?.let { return it }
 
         if (devSelf) return hosting(dataDir) { ctx -> advertiseSelf(ctx, args, named, timeoutMs) }
         return holdingAccount(dataDir, { alreadyRunning() }) { control ->
-            hosting(dataDir) { ctx -> advertiseAccount(ctx, args, named, withInbox, timeoutMs, control) }
+            hosting(dataDir) { ctx -> advertiseAccount(ctx, args, named, withInbox, options, timeoutMs, control) }
         }
     }
 
@@ -277,7 +291,7 @@ object BunkerCommand {
         val keys = if (all) emptyList() else args.positional.flatMap { it.split(',') }.map { it.trim() }.filter { it.isNotEmpty() }
         args.rejectUnknown()
         if (!all && keys.isEmpty()) throw BadArgs("forget needs a client's pubkey (see `amy bunker clients`) or --all")
-        val clients = keys.map { decodePublicKeyAsHexOrNull(it)?.takeIf { hex -> hex.length == 64 }?.lowercase() ?: throw BadArgs("not a public key: $it") }
+        val clients = keys.map(BunkerRunOptions::clientKey)
         checkHostable(dataDir)?.let { return it }
         val reply = act(dataDir, if (all) BunkerActions.FORGET_ALL else BunkerActions.FORGET, clients)!!
         val code = reply.print()
@@ -317,6 +331,7 @@ object BunkerCommand {
         args: Args,
         named: Set<NormalizedRelayUrl>,
         withInbox: Boolean,
+        options: BunkerRunOptions,
         timeoutMs: Long?,
         control: UnixSocketListener,
     ): Int {
@@ -332,23 +347,31 @@ object BunkerCommand {
         if (gate.gated) state.runGate = Nip46RunGate { client, request -> gate.allows("${client.take(8)}…", request) }
         val reach = BunkerRelays(ctx.client, relays)
         val actions = BunkerActions(ctx, state, serving = true)
+        val log = BunkerLog(state, options.logRequests)
         try {
             if (!reach.await()) return reach.unreachable().print()
             args.flag("secret")?.let { account.settings.changeNip46BunkerSecret(it) }
             // Kept before anyone is told them: the address must outlive an interrupt right after it is printed.
             actions.saveKeys()?.let { return Output.error("runtime", it) }
+            options.applyTo(state)
+            state.requestListener = log
             state.startForRun()
             // Clients answer the address at once and kind 24133 is ephemeral: print it once the listener is on.
             withTimeoutOrNull(LISTENER_READY_TIMEOUT_MS) { state.subscribedOn.first { it.isNotEmpty() } }
                 ?: System.err.println("[bunker] the listener is not on any relay yet; requests sent now may be lost")
 
-            Output.emit(actions.address() + reach.json())
+            val address = actions.address()
+            Output.emit(address + reach.json())
+            if (options.qrCode) TerminalQr.print(address["bunker_uri"].toString())
             System.err.println("[bunker] listening for ${ctx.identity.pubKeyHex.take(8)}… on ${relays.size} relay(s); paste the bunker:// uri into `amy login`")
             gate.logPolicy(SignerGate.permsOf(args))
-            serveAccount(state, actions, control, timeoutMs)
+            serveAccount(state, actions, control, timeoutMs, log) {
+                launch { state.bunkerUriFlow.dropWhile { it == address["bunker_uri"] }.collect { announce(actions, options) } }
+            }
             return 0
         } finally {
             state.stopAnswering()
+            state.requestListener = null
             reach.close()
         }
     }
@@ -443,21 +466,36 @@ object BunkerCommand {
         // Set before the listener starts, and never cleared: see Nip46SignerState.runGate.
         if (gate.gated) state.runGate = Nip46RunGate { client, request -> gate.allows("${client.take(8)}…", request) }
         val actions = BunkerActions(ctx, state, serving = true)
+        val log = BunkerLog(state, full = false)
         val reach = BunkerRelays(ctx.client, offer.relays)
         try {
             actions.saveKeys()?.let { return Output.error("runtime", it) }
+            state.requestListener = log
             state.startForRun()
             val code = actions.connect(uri, offer, reach).print()
             if (code != 0) return code
             System.err.println("[bunker] acked nostrconnect from ${offer.clientPubkey.take(8)}…; now servicing requests")
             offer.perms?.let { System.err.println("[bunker] client requested perms: $it") }
             gate.logPolicy(SignerGate.permsOf(args))
-            serveAccount(state, actions, control, timeoutMs)
+            serveAccount(state, actions, control, timeoutMs, log)
             return 0
         } finally {
             state.stopAnswering()
+            state.requestListener = null
             reach.close()
         }
+    }
+
+    /** The address changed: an app used the one-time secret, or `amy bunker rotate` was run. */
+    private fun announce(
+        actions: BunkerActions,
+        options: BunkerRunOptions,
+    ) {
+        val address = actions.address()
+        System.err.println("[bunker] the address changed: ${address["bunker_uri"]}")
+        // One object is the contract of a plain run; --one-time asks for one per address.
+        if (options.oneTime && Output.mode != Output.Mode.TEXT) Output.emit(mapOf("type" to "address") + address)
+        if (options.qrCode) TerminalQr.print(address["bunker_uri"].toString())
     }
 
     /** Serves until the timeout, or forever without one, and answers other amy runs on [control] meanwhile. */
@@ -466,12 +504,20 @@ object BunkerCommand {
         actions: BunkerActions,
         control: UnixSocketListener,
         timeoutMs: Long?,
+        log: BunkerLog,
+        beside: CoroutineScope.() -> Unit = {},
     ) = coroutineScope {
-        val paired = state.pairedClients()
-        if (paired.isNotEmpty()) System.err.println("[bunker] ${paired.size} paired app(s): ${paired.joinToString { BunkerLog.nameOf(it.pubKey, it.info.name) }}")
-        val side = launch { BunkerSocket.serve(control, actions::handle) }
-        serveUntil(timeoutMs)
-        side.cancel()
+        log.start()
+        beside()
+        launch { log.run() }
+        launch { BunkerSocket.serve(control, actions::handle) }
+        try {
+            serveUntil(timeoutMs)
+        } finally {
+            state.requestListener = null
+            log.drain()
+        }
+        coroutineContext.cancelChildren()
     }
 
     /** `--dev-transport-self`: ack from the account key and serve on the offer's relays, nothing kept. */
