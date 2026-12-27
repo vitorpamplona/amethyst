@@ -65,7 +65,7 @@ import java.util.concurrent.ConcurrentHashMap
  * remotely through this bunker. Long-running — stops at `--timeout` SECS or on
  * interrupt.
  *
- * By default every request is approved (the CLI bunker hosts the operator's own
+ * By default every request of a paired client is approved (the CLI bunker hosts the operator's own
  * key — the pairing secret is the gate). Opt-in gates narrow that, for clients of earlier runs too:
  *  - `--perms sign_event:1,nip44_encrypt,…` restricts the signer to the listed
  *    ops (anything else is rejected). Fully scriptable/headless.
@@ -89,24 +89,23 @@ object BunkerCommand {
     private const val LISTENER_READY_TIMEOUT_MS = 10_000L
 
     /**
-     * A bunker authorizer: validate the connect [secret], then let [gate] decide each op.
+     * A bunker authorizer: validate the connect [secret], then let [gate] decide each op of the
+     * clients that paired. [known] ones already did: the client whose `nostrconnect://` offer this
+     * run answers proves itself by that offer and need not `connect`.
      */
     private class CliAuthorizer(
         val secret: String,
         val gate: SignerGate,
+        known: Set<HexKey> = emptySet(),
     ) : Nip46RequestAuthorizer {
         /**
          * Clients that presented the right secret in this process's lifetime. The CLI bunker keeps no
          * state on disk, so pairing is in-memory: a client must `connect` once per `amy bunker` run
-         * before it can read the hosted identity.
+         * before it can read the hosted identity or have anything signed.
          */
-        private val paired = ConcurrentHashMap.newKeySet<HexKey>()
+        private val paired = ConcurrentHashMap.newKeySet<HexKey>().apply { addAll(known) }
 
-        /**
-         * Ungated (the headless default hosting the operator's own key) everything is open, matching
-         * [authorize]. Gated, the identity reads require a `connect` first.
-         */
-        override suspend fun isPaired(clientPubKey: HexKey): Boolean = !gate.gated || clientPubKey in paired
+        override suspend fun isPaired(clientPubKey: HexKey): Boolean = clientPubKey in paired
 
         override suspend fun onConnect(
             clientPubKey: HexKey,
@@ -122,7 +121,7 @@ object BunkerCommand {
         override suspend fun authorize(
             clientPubKey: HexKey,
             request: BunkerRequest,
-        ): Boolean = gate.allows("${clientPubKey.take(8)}…", request)
+        ): Boolean = isPaired(clientPubKey) && gate.allows("${clientPubKey.take(8)}…", request)
     }
 
     val USAGE: String =
@@ -133,7 +132,8 @@ object BunkerCommand {
         |    [--perms P] [--interactive]    --perms sign_event:1,nip44_encrypt,… restricts which ops
         |                                    are allowed (rest rejected); --interactive prompts y/N on
         |                                    the terminal for anything not pre-allowed (needs a TTY).
-        |                                    Default (neither): approve everything but `bunker deny`.
+        |                                    Default (neither): approve everything a paired client
+        |                                    asks but `bunker deny`.
         |    [--trust LEVEL]                 run by each client's stored trust and overrides (below),
         |                                    new clients getting LEVEL (full|reasonable|paranoid);
         |                                    what they don't allow is rejected, or prompted for
@@ -388,7 +388,7 @@ object BunkerCommand {
         // --perms/--interactive gate (below), not on the client's self-declared `perms`.
         offer.perms?.let { System.err.println("[bunker] client requested perms: $it") }
 
-        val authorizer = CliAuthorizer(offer.secret, gate)
+        val authorizer = CliAuthorizer(offer.secret, gate, known = setOf(offer.clientPubkey))
         gate.logPolicy(SignerGate.permsOf(args))
         serve(ctx, offer.relays, authorizer, timeoutMs)
         return 0

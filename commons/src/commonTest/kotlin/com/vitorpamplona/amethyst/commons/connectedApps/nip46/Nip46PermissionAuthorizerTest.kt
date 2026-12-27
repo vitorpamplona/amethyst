@@ -137,6 +137,39 @@ class Nip46PermissionAuthorizerTest {
             assertFalse(authorizer.isPaired(client))
         }
 
+    @Test
+    fun aClientThatNeverPairedIsRefusedWithoutAPrompt() =
+        runTest {
+            val ledger = ledger()
+            var prompts = 0
+            var asksEveryOp = false
+            val authorizer =
+                Nip46PermissionAuthorizer(
+                    ledger,
+                    signerPubKey = signer,
+                    validateSecret = { _, s -> s == "good" },
+                    opConsent = { _, _, _, _ ->
+                        prompts++
+                        SignerOpGrant.AllowOnce
+                    },
+                    asksEveryOp = { asksEveryOp },
+                )
+            // A grant with no trust level (a stale record) pairs nobody either.
+            ledger.setOpDecision(coordinate, NostrSignerOp.SignKind(TextNoteEvent.KIND), NostrOpDecision.ALLOW)
+
+            for (every in listOf(false, true)) {
+                asksEveryOp = every
+                assertFalse(authorizer.authorize(client, signRequest(TextNoteEvent.KIND)))
+                assertFalse(authorizer.authorize(client, BunkerRequestNip44Decrypt("2", alice, "ct")))
+            }
+            assertEquals(0, prompts)
+
+            asksEveryOp = false
+            authorizer.onConnect(client, BunkerRequestConnect(id = "1", remoteKey = client, secret = "good"))
+            assertTrue(authorizer.authorize(client, BunkerRequestNip44Decrypt("3", alice, "ct")))
+            assertEquals(1, prompts, "once paired, it is asked about as before")
+        }
+
     // ---------------------------------------------------------------------
     // Per-counterparty decrypt grants
     // ---------------------------------------------------------------------
@@ -355,6 +388,10 @@ class Nip46PermissionAuthorizerTest {
             assertEquals(null, ledger.store.loadOpDecision(coordinate, op), "session grant is not persisted")
 
             authorizer.forget(client)
+            assertFalse(authorizer.authorize(client, signRequest(TextNoteEvent.KIND)), "a forgotten client is a stranger")
+            assertEquals(1, prompts, "and a stranger raises no prompt")
+
+            ledger.setPolicy(coordinate, AppSignerPolicy.PARANOID)
             assertTrue(authorizer.authorize(client, signRequest(TextNoteEvent.KIND)))
             assertEquals(2, prompts, "forgetting clears the session grant, so it prompts again")
         }

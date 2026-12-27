@@ -56,6 +56,8 @@ import kotlinx.coroutines.sync.withLock
  * device gets independent grants.
  *
  * Authorization mirrors the napplet path:
+ *  - a client that never paired (no trust level in the ledger) is refused without asking anyone: the
+ *    transport pubkey is public (the `p` tag of every request), so a stranger can always reach us.
  *  - each signing/encryption/decryption request maps to a [NostrSignerOp]
  *    ([sign:kind][NostrSignerOp.SignKind] / [encrypt][NostrSignerOp.Encrypt] /
  *    [decrypt][NostrSignerOp.Decrypt]). `ALLOW` proceeds, `DENY` is refused, and
@@ -213,6 +215,8 @@ class Nip46PermissionAuthorizer(
         // sign/encrypt/decrypt, so this branch is a safety net).
         val op = request.toSignerOp() ?: return true
         val coordinate = coordinateFor(clientPubKey)
+        // Only a client that paired gets as far as a stored grant or a prompt.
+        if (!ledger.hasPolicy(coordinate)) return false
         // A decrypt request also carries a narrower op ("decrypt messages from THIS counterparty").
         // A standing narrow grant satisfies the request without widening the broad one.
         val narrowOp = request.toNarrowSignerOp()
