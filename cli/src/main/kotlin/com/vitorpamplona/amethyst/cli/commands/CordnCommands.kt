@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.cordn.appGroupRef.CordnGroupRef
+import com.vitorpamplona.cordn.client.CordnLinkInspection
 import com.vitorpamplona.cordn.client.ExposureNote
 import com.vitorpamplona.cordn.client.GroupExposure
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
@@ -88,6 +89,8 @@ object CordnCommands {
         |                     [--icon I] [--image URL] [--invite PK[,PK…]]
         |  cordn group list [--all-coordinators]          groups stored here, unread, newest
         |  cordn group info [--gid GID]                   metadata, members, exposure
+        |                                                 share_code (?m=), confirmed proofs
+        |  cordn group forget --gid GID [--goodbye T]     delete it here; stay a member
         |  cordn group edit [--gid GID] [--name N] [--about A] [--icon I] [--image URL]
         |                   [--add-admin PK[,PK…]] [--remove-admin PK[,PK…]]
         |  cordn group remove-member --pubkey PK [--gid GID] --yes
@@ -238,15 +241,19 @@ object CordnCommands {
         val encoded = args.positional.firstOrNull() ?: return Output.error("bad_args", "cordn ref decode needs a cordn1… reference")
         args.rejectUnknown()
 
-        val ref =
-            try {
-                CordnGroupRef.decode(encoded)
-            } catch (e: IllegalArgumentException) {
-                return Output.error("bad_ref", e.message ?: "not a cordn group reference")
+        // A bare ref, a share code with `?m=`, or a Staircase link: the metadata rides along.
+        val inspection = CordnLinkInspection.of(encoded)
+        val valid =
+            when (inspection) {
+                is CordnLinkInspection.Invalid -> return Output.error("bad_ref", inspection.reason)
+                is CordnLinkInspection.Valid -> inspection
             }
+        val ref = valid.ref
 
         Output.emit(
             mapOf(
+                "name" to valid.metadata?.name,
+                "icon" to valid.metadata?.icon,
                 "gid" to ref.gid,
                 "coordinator" to ref.coordinatorPubKey,
                 "relays" to ref.relays,

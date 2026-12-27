@@ -102,6 +102,13 @@ object NoteSupport {
         if (extraRelays.isNotEmpty() && target.sig.isNotEmpty()) notes.add(target, extraRelays)
         target.groupId()?.let { group -> extraRelays.forEach { notes.cache.getOrCreateRelayGroupChannel(GroupId(group, it)) } }
         if (notes.cache.relayGroupHostsFor(target).isNotEmpty()) return null
+        // Only a kind the cache files into its room (a chat message) names the host by being seen
+        // there; a reaction or repost doesn't. `--relay HOST` is the caller naming the host.
+        val groupId = target.groupId()
+        if (groupId != null && extraRelays.isNotEmpty()) {
+            extraRelays.forEach { notes.cache.getOrCreateRelayGroupChannel(GroupId(groupId, it)) }
+            return null
+        }
         return Output.error(
             "bad_args",
             "${if (target.sig.isEmpty()) "this draft" else "event ${target.id}"} belongs to NIP-29 group '${target.groupId()}' and its host relay is unknown; pass --relay HOST",

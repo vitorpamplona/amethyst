@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.drafts.actions
 
+import com.vitorpamplona.amethyst.commons.model.refuseSecretKey
 import com.vitorpamplona.quartz.experimental.zapPolls.tags.ClosedAtTag
 import com.vitorpamplona.quartz.experimental.zapPolls.tags.ConsensusThresholdTag
 import com.vitorpamplona.quartz.experimental.zapPolls.tags.MaximumTag
@@ -153,6 +154,7 @@ object DraftTemplates {
      * Signs (encrypts) [template] as the draft [draftTag] of [signer]. [after] is the date of the
      * version it replaces, which may come from a device whose clock is ahead: relays drop whatever
      * is not newer.
+     * Throws ([refuseSecretKey]) when it holds a private key: a draft goes to relays too.
      */
     suspend fun wrap(
         draftTag: String,
@@ -160,6 +162,7 @@ object DraftTemplates {
         signer: NostrSigner,
         after: Long? = null,
     ): Wrapped {
+        signer.refuseSecretKey(template)
         val rumor = RumorAssembler.assembleRumor(signer.pubKey, template)
         val now = TimeUtils.now()
         return Wrapped(rumor, DraftWrapEvent.create(draftTag, rumor, signer, if (after != null) maxOf(now, after + 1) else now))

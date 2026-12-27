@@ -21,8 +21,13 @@
 package com.vitorpamplona.amethyst.service.notifications
 
 import android.os.Looper
+import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.buzz.BuzzRelayDialect
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.notifications.dal.NotificationFeedFilter
+import com.vitorpamplona.quartz.buzz.stream.StreamMessageV2Event
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
@@ -30,8 +35,12 @@ import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip17Dm.messages.ChatMessageEvent
+import com.vitorpamplona.quartz.nip19Bech32.toNpub
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip22Comments.notify
+import com.vitorpamplona.quartz.nip29RelayGroups.GroupId
+import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMetadataEvent
+import com.vitorpamplona.quartz.nip29RelayGroups.tags.GroupIdTag
 import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 import io.mockk.every
@@ -44,6 +53,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.util.UUID
 
 /**
  * The cache-observer predicate of [NotificationDispatcher]: a private group rumor that looks like a
@@ -63,11 +73,13 @@ class NotificationDispatcherPredicateTest {
         mockkStatic(Looper::class)
         every { Looper.myLooper() } returns mockk<Looper>()
         every { Looper.getMainLooper() } returns mockk<Looper>()
+        BuzzRelayDialect.clearForTesting()
     }
 
     @After
     fun tearDown() {
         unmockkStatic(Looper::class)
+        BuzzRelayDialect.clearForTesting()
     }
 
     /** The same event without its signature: how a decrypted rumor sits in the cache. */
@@ -133,5 +145,150 @@ class NotificationDispatcherPredicateTest {
             LocalCache.justConsume(dm, null, true)
 
             assertTrue("DM rumors are routed to the private DM renderer on purpose", accepts(dm))
+        }
+
+    // ---- NIP-29 relay-group messages (kind 9 / 40002) ----
+
+    private val group = "group-" + UUID.randomUUID()
+
+    /** The group's messages, held here because the cache keeps notes weakly. */
+    private val held = mutableListOf<Note?>()
+
+    /** Signs a kind 9 by [by] in [group] and consumes it as the group's host relay delivers it. */
+    private suspend fun groupMessage(
+        by: NostrSignerInternal,
+        text: String,
+        vararg extraTags: Array<String>,
+    ): ChatEvent {
+        val event =
+            by.sign(
+                ChatEvent.build("$text ${UUID.randomUUID()}") {
+                    add(GroupIdTag.assemble(group))
+                    extraTags.forEach { add(it) }
+                },
+            )
+        LocalCache.justConsume(event, relay, false)
+        held.add(LocalCache.getNoteIfExists(event.id))
+        return event
+    }
+
+    private fun pTagMe() = arrayOf("p", me.pubKey)
+
+    @Test
+    fun `a group message that mentions me notifies`() =
+        runBlocking {
+            assertTrue(accepts(groupMessage(other, "hey nostr:${me.pubKey.hexToByteArray().toNpub()}", pTagMe())))
+        }
+
+    @Test
+    fun `a group reply to my message notifies`() =
+        runBlocking {
+            val mine = groupMessage(me, "my group message")
+
+            assertTrue(accepts(groupMessage(other, "a reply", arrayOf("q", mine.id), pTagMe())))
+        }
+
+    @Test
+    fun `group chatter that is not for me stays silent`() =
+        runBlocking {
+            val theirs = groupMessage(other, "gm")
+            val replyToThem = groupMessage(other, "gm to you", arrayOf("q", theirs.id), arrayOf("p", other.pubKey))
+
+            assertFalse("a plain message", accepts(theirs))
+            assertFalse("a reply to somebody else", accepts(replyToThem))
+        }
+
+    @Test
+    fun `my own group message that cites me stays silent`() =
+        runBlocking {
+            assertFalse(accepts(groupMessage(me, "I am nostr:${me.pubKey.hexToByteArray().toNpub()}", pTagMe())))
+        }
+
+    @Test
+    fun `a Buzz mention without a citation and a Buzz thread reply without a p tag notify`() =
+        runBlocking {
+            BuzzRelayDialect.mark(relay)
+            val mine = groupMessage(me, "my channel message")
+
+            assertTrue("mention", accepts(groupMessage(other, "@me look", pTagMe())))
+            assertTrue("thread reply", accepts(groupMessage(other, "on it", arrayOf("e", mine.id, "", "reply"))))
+        }
+
+    @Test
+    fun `a Buzz message for agents only stays silent even when it mentions me`() =
+        runBlocking {
+            BuzzRelayDialect.mark(relay)
+
+            assertFalse(accepts(groupMessage(other, "@me run it", pTagMe(), arrayOf("audience", "agents"))))
+        }
+
+    @Test
+    fun `a stream message that mentions me notifies`() =
+        runBlocking {
+            BuzzRelayDialect.mark(relay)
+            val message = other.sign(StreamMessageV2Event.build(group, "@me ${UUID.randomUUID()}", mentions = listOf(me.pubKey)))
+            LocalCache.checkDeletionAndConsume(message, relay, false)
+            held.add(LocalCache.getNoteIfExists(message.id))
+
+            assertTrue(accepts(message))
+        }
+
+    @Test
+    fun `an unsigned kind-9 that names a relay group and mentions me stays silent`() =
+        runBlocking {
+            // The channel exists, so only the signature tells this private rumor from the group's messages.
+            groupMessage(other, "hello")
+            val rumor =
+                other
+                    .sign(
+                        ChatEvent.build("private nostr:${me.pubKey.hexToByteArray().toNpub()} ${UUID.randomUUID()}") {
+                            add(GroupIdTag.assemble(group))
+                            add(pTagMe())
+                        },
+                    ).asRumor()
+            LocalCache.justConsume(rumor, null, true)
+            val note = LocalCache.getNoteIfExists(rumor.id)!!
+
+            assertTrue("the group's rules alone would take it", NotificationFeedFilter.isRelayGroupMessageForMe(note, me.pubKey))
+            assertFalse(accepts(rumor))
+        }
+
+    @Test
+    fun `a signed kind-9 outside any relay group stays silent`() =
+        runBlocking {
+            val chat = other.sign(ChatEvent.build("hi nostr:${me.pubKey.hexToByteArray().toNpub()} ${UUID.randomUUID()}") { add(pTagMe()) })
+            LocalCache.justConsume(chat, relay, false)
+            held.add(LocalCache.getNoteIfExists(chat.id))
+
+            assertFalse(accepts(chat))
+        }
+
+    @Test
+    fun `a group mention from before the dispatcher started stays silent`() =
+        runBlocking {
+            val mention = groupMessage(other, "hey nostr:${me.pubKey.hexToByteArray().toNpub()}", pTagMe())
+
+            assertFalse(NotificationDispatcher.isNotificationCandidate(mention, setOf(me.pubKey), mention.createdAt + 1))
+        }
+
+    @Test
+    fun `a Buzz DM without a p tag is for the participant only`() =
+        runBlocking {
+            val stranger = NostrSignerInternal(KeyPair())
+            val dm = groupMessage(other, "psst")
+            LocalCache.getRelayGroupChannelIfExists(GroupId(group, relay))!!.event =
+                other.sign(
+                    GroupMetadataEvent.build(group, name = "DM") {
+                        add(arrayOf("t", "dm"))
+                        add(pTagMe())
+                        add(arrayOf("p", other.pubKey))
+                    },
+                )
+            val note = LocalCache.getNoteIfExists(dm.id)!!
+
+            assertTrue(accepts(dm))
+            // The consumer asks the same question to choose the account, so the DM is not dropped there.
+            assertTrue(NotificationDispatcher.isForUser(dm, note, me.pubKey))
+            assertFalse(NotificationDispatcher.isForUser(dm, note, stranger.pubKey))
         }
 }

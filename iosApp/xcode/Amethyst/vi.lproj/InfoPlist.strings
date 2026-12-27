@@ -1,0 +1,6 @@
+/* iOS permission prompts. The English is in xcode/project.yml. */
+NSPhotoLibraryAddUsageDescription = "Amethyst lưu ảnh và video bạn chọn vào thư viện ảnh của bạn.";
+NSMicrophoneUsageDescription = "Amethyst dùng micrô cho cuộc gọi thoại và video, để nói trong phòng âm thanh khi bạn ở trên sân khấu, để ghi tin nhắn thoại, ghi chú thoại và video bạn chọn gửi, và cho các trang web bạn cho phép trong trình duyệt trong ứng dụng.";
+NSFaceIDUsageDescription = "Amethyst dùng Face ID để mở khóa ứng dụng và trước khi hiển thị khóa bí mật của bạn, khi bạn bật tùy chọn này.";
+NSCameraUsageDescription = "Amethyst dùng camera cho cuộc gọi video, khi bạn chụp ảnh hoặc quay video để đăng, quét mã QR, hoặc chọn tệp trong ứng dụng hay trang web, và cho các trang web bạn cho phép trong trình duyệt trong ứng dụng.";
+NSLocationWhenInUseUsageDescription = "Amethyst dùng vị trí gần đúng của bạn cho bảng tin “Xung quanh tôi”, trò chuyện theo vị trí, những địa điểm bạn chọn gắn thẻ trong bài đăng, và các trang web bạn cho phép trong trình duyệt trong ứng dụng.";

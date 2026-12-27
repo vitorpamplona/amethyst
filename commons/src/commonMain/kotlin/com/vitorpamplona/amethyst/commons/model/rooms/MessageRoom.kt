@@ -85,6 +85,15 @@ interface MessageRoom : NotesGatherer {
         optionCodes: Set<String>,
     ): Boolean = false
 
+    /** True when a voter may take their vote on this room's polls back ([withdrawPollVote]). */
+    fun canWithdrawPollVote(): Boolean = false
+
+    /** Withdraws [account]'s vote on [poll], leaving them with no vote. */
+    suspend fun withdrawPollVote(
+        account: Account,
+        poll: Note,
+    ): Boolean = false
+
     /**
      * True when a report of one of this room's messages stays among its members ([report]),
      * false when it goes out publicly about the author. Only a public report also blocks the
@@ -110,6 +119,15 @@ interface MessageRoom : NotesGatherer {
         account.report(author, type, explanation)
         return true
     }
+
+    /**
+     * The reports on [note] the room shows its members beside the message: those that stayed in
+     * the room ([keepsReports]). A room that keeps none shows none.
+     */
+    fun reportsShownOn(
+        account: Account,
+        note: Note,
+    ): List<Note> = emptyList()
 
     /** The reports on [note] that [account], as an admin of this room, may dismiss. */
     fun reportsToDismiss(

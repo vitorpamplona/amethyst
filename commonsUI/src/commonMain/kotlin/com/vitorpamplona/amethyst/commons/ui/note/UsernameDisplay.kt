@@ -50,6 +50,11 @@ fun NoteUsernameDisplay(
     accountViewModel: AccountViewModel,
     nav: INav? = null,
 ) {
+    val relaySigner = rememberProfilelessRelaySigner(baseNote)
+    if (relaySigner != null) {
+        RelaySignerName(relaySigner, weight, textColor)
+        return
+    }
     WatchAuthor(baseNote, accountViewModel) {
         if (nav == null) {
             UsernameDisplay(it, weight, textColor = textColor, accountViewModel = accountViewModel)

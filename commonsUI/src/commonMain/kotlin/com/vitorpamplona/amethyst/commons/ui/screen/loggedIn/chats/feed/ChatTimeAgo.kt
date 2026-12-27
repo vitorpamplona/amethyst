@@ -27,18 +27,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupChannel
 import com.vitorpamplona.amethyst.commons.nip17Dm.ui.IncognitoBadge
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.dm_sender_reported_icon
 import com.vitorpamplona.amethyst.commons.resources.expiration_date_label
 import com.vitorpamplona.amethyst.commons.resources.relay_group_pinned_content_description
 import com.vitorpamplona.amethyst.commons.resources.yesterday
@@ -143,6 +146,28 @@ fun chatFooterHasMeta(
 fun Note.isPinnedInRelayGroup(): Boolean = inGatherers?.firstNotNullOfOrNull { it as? RelayGroupChannel }?.isPinned(idHex) == true
 
 /**
+ * The pinned refs ([com.vitorpamplona.quartz.nip29RelayGroups.tags.GroupPin.ref]) of the relay group on
+ * screen, provided by its channel view from the live pin list. A group's pins are a plain field of
+ * [RelayGroupChannel], so a bubble that only read it would keep showing a pin, or miss a new one,
+ * until it happened to recompose; reading this instead recomposes it when the list changes.
+ * Null outside a relay group's view.
+ */
+val LocalRelayGroupPins = compositionLocalOf<Set<String>?> { null }
+
+/**
+ * [isPinnedInRelayGroup], kept current by [LocalRelayGroupPins] when a group's view provides it.
+ * Called by every bubble on every recomposition, so outside a group's view the note's group (which
+ * never changes) is looked up once, and a note in no group answers false without a scan.
+ */
+@Composable
+fun Note.isPinnedHere(): Boolean {
+    val pins = LocalRelayGroupPins.current
+    if (pins != null) return pins.isNotEmpty() && idHex in pins
+    val channel = remember(this, event) { inGatherers?.firstNotNullOfOrNull { it as? RelayGroupChannel } } ?: return false
+    return channel.isPinned(idHex)
+}
+
+/**
  * The small row at the bottom of a chat bubble: inline status glyphs (legacy-DM,
  * expiration, geohash, proof-of-work — each shown only when present) followed, on the
  * last message of an author run ([showTime]), by the timestamp and its delivery affordance
@@ -156,6 +181,8 @@ fun ChatMessageFooter(
     showTime: Boolean,
     accountViewModel: AccountViewModel,
     nav: INav,
+    /** In-room reports on the message ([observeRoomReportCount]); 0 hides the flag. */
+    reportCount: Int = 0,
 ) {
     val event = note.event
     val geoRaw = remember(event) { event?.geoHashOrScope() }
@@ -167,6 +194,7 @@ fun ChatMessageFooter(
     Row(verticalAlignment = Alignment.CenterVertically) {
         // Each glyph self-gates and renders nothing when not applicable.
         ChatPinnedBadge(note)
+        ChatReportedBadge(reportCount)
         IncognitoBadge(note)
         ChatExpiration(note)
 
@@ -180,7 +208,7 @@ fun ChatMessageFooter(
         }
 
         if (showTime) {
-            val hasGlyph = note.isPinnedInRelayGroup() || event is EncryptedDmEvent || event?.expiration() != null || geo != null || pow != null
+            val hasGlyph = note.isPinnedHere() || reportCount > 0 || event is EncryptedDmEvent || event?.expiration() != null || geo != null || pow != null
             if (hasGlyph) Spacer(StdHorzSpacer)
 
             // Drafts aren't published, so no relay/delivery detail; everything else gets
@@ -197,13 +225,60 @@ fun ChatMessageFooter(
 /** A small pin glyph on a bubble whose message is pinned in its NIP-29 group. */
 @Composable
 fun ChatPinnedBadge(note: Note) {
-    if (!note.isPinnedInRelayGroup()) return
+    if (!note.isPinnedHere()) return
     Icon(
         symbol = MaterialSymbols.PushPin,
         contentDescription = stringRes(Res.string.relay_group_pinned_content_description),
         modifier = Modifier.size(12.dp),
         tint = MaterialTheme.colorScheme.primary,
     )
+    Spacer(StdHorzSpacer)
+}
+
+/**
+ * How many reports members filed on [note] inside its room (a Marmot group delivers every
+ * member's kind 1984 to all of them), live as they arrive or an admin dismisses them. 0 for a
+ * message in a room that keeps no reports.
+ */
+@Composable
+fun observeRoomReportCount(
+    note: Note,
+    accountViewModel: AccountViewModel,
+): Int {
+    // Watched before asking whether the room keeps reports: a message can compose before its room
+    // resolves (a reply placed by its target, a group still loading), and an answer cached then
+    // would hide the flag for good. A report arriving, or the event changing, asks again.
+    val reports by note
+        .flow()
+        .reports.stateFlow
+        .collectAsStateWithLifecycle()
+    val keepsReports = remember(note, note.event, reports) { accountViewModel.reportStaysInRoom(note) }
+    if (!keepsReports) return 0
+    return remember(note, reports) { accountViewModel.reportsShownOn(note).size }
+}
+
+/**
+ * A flag on a bubble members reported inside its room, so the reporter sees the report went in and
+ * the group's admins see what to review (the long-press menu dismisses or removes). The count
+ * shows once there is more than one.
+ */
+@Composable
+fun ChatReportedBadge(reportCount: Int) {
+    if (reportCount <= 0) return
+    Icon(
+        symbol = MaterialSymbols.Flag,
+        contentDescription = stringRes(Res.string.dm_sender_reported_icon),
+        modifier = Modifier.size(12.dp),
+        tint = MaterialTheme.colorScheme.error,
+    )
+    if (reportCount > 1) {
+        Text(
+            text = reportCount.toString(),
+            color = MaterialTheme.colorScheme.error,
+            fontSize = Font12SP,
+            maxLines = 1,
+        )
+    }
     Spacer(StdHorzSpacer)
 }
 

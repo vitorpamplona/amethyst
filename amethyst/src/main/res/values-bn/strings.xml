@@ -161,4 +161,72 @@
     <string name="relay_move_notification_copying">%1$s-এ কপি করা হচ্ছে</string>
     <string name="relay_move_notification_checking">%1$s পরীক্ষা করা হচ্ছে…</string>
     <string name="relay_move_notification_pause">বিরতি দিন</string>
+    <string name="always_on_notif_tile_label">নোটিফিকেশন পরিষেবা</string>
+    <string name="share_target_as_highlight">নতুন হাইলাইট</string>
+    <string name="share_target_as_picture">নতুন ছবি</string>
+    <string name="share_target_as_short_video">নতুন শর্ট</string>
+    <string name="share_target_as_video">নতুন ভিডিও</string>
+    <string name="share_target_scan_qr">QR কোড স্ক্যান করুন</string>
+    <string name="shortcut_scan_qr_short">QR স্ক্যান</string>
+    <string name="shortcut_scan_qr_long">একটি QR কোড স্ক্যান করুন</string>
+    <string name="always_on_notif_hide_details">বিস্তারিত লুকান</string>
+    <string name="always_on_notif_show_details">বিস্তারিত দেখান</string>
+    <string name="always_on_notif_tile_subtitle_off">বন্ধ</string>
+    <string name="always_on_notif_tile_subtitle_on">চালু</string>
+    <string name="blossom_sync_cancel">বাতিল</string>
+    <string name="blossom_sync_channel_description">আপনার Blossom সার্ভারগুলোতে ফাইল কপি করার সময় অগ্রগতি দেখায়।</string>
+    <string name="blossom_sync_channel_name">Blossom সিঙ্ক</string>
+    <string name="pow_notification_channel_description">যেসব পোস্টের NIP-13 প্রুফ অব ওয়ার্ক এখনও মাইন হচ্ছে সেগুলো দেখায়, যাতে আপনি অ্যাপ ছেড়ে যাওয়ার পরও সেগুলো শেষ হতে পারে।</string>
+    <string name="pow_notification_channel_name">প্রুফ অব ওয়ার্ক মাইনিং</string>
+    <string name="pow_notification_send_without_pow">এখনই পাঠান</string>
+    <string name="blossom_syncing">আপনার ফাইলগুলো সার্ভারে কপি করা হচ্ছে…</string>
+    <plurals name="pow_mining_job">
+        <item quantity="one">%1$s • %2$d বিটে মাইন হচ্ছে</item>
+        <item quantity="other">%1$s • %2$d বিটে মাইন হচ্ছে</item>
+    </plurals>
+    <plurals name="pow_mining_progress">
+        <item quantity="one">প্রুফ অব ওয়ার্ক মাইন হচ্ছে… (সারিতে %1$dটি পোস্ট)</item>
+        <item quantity="other">প্রুফ অব ওয়ার্ক মাইন হচ্ছে… (সারিতে %1$dটি পোস্ট)</item>
+    </plurals>
+    <string name="pow_mining_title">প্রুফ অব ওয়ার্ক মাইন হচ্ছে</string>
+    <string name="pow_notification_sending">relay-তে পাঠানো হচ্ছে…</string>
+    <string name="pow_notification_cancel_all">বাতিল</string>
+    <string name="front_page_print_channel_name">The Observer ছাপা হচ্ছে</string>
+    <string name="front_page_print_channel_description">The Observer ছাপার সময় তা দেখায়, যাতে আপনি অ্যাপ ছেড়ে যাওয়ার পরও এটি শেষ হতে পারে।</string>
+    <string name="front_page_print_cancel">বাতিল</string>
+    <string name="front_page_print_title">The Observer ছাপা হচ্ছে</string>
+    <string name="front_page_print_step_probe">আপনার র‍্যাঙ্কিং যাচাই করা হচ্ছে</string>
+    <string name="front_page_print_step_pull">বিভাগগুলো পড়া হচ্ছে · %2$d-এর মধ্যে %1$d</string>
+    <string name="front_page_print_step_write">লেখা হচ্ছে</string>
+    <string name="front_page_print_step_fix">পৃষ্ঠা ঠিক করা হচ্ছে</string>
+    <string name="front_page_print_step_check">উদ্ধৃতি, ছবি ও লিংক যাচাই করা হচ্ছে</string>
+    <string name="front_page_print_step_publish">আপনার Observer প্রকাশ করা হচ্ছে</string>
+    <string name="pow_time_left">≈ %1$s বাকি</string>
+    <string name="pow_time_left_soon">যেকোনো মুহূর্তে</string>
+    <string name="pow_estimate_instant">&lt;1 সে</string>
+    <plurals name="pow_estimate_seconds">
+        <item quantity="one">%1$d সেকেন্ড</item>
+        <item quantity="other">%1$d সেকেন্ড</item>
+    </plurals>
+    <plurals name="pow_estimate_minutes">
+        <item quantity="one">%1$d মিনিট</item>
+        <item quantity="other">%1$d মিনিট</item>
+    </plurals>
+    <plurals name="pow_estimate_hours">
+        <item quantity="one">%1$d ঘণ্টা</item>
+        <item quantity="other">%1$d ঘণ্টা</item>
+    </plurals>
+    <plurals name="pow_estimate_days">
+        <item quantity="one">%1$d দিন</item>
+        <item quantity="other">%1$d দিন</item>
+    </plurals>
+    <string name="pow_kind_report">রিপোর্ট</string>
+    <string name="health_connect_rationale_activity_label">Health Connect ও Amethyst</string>
+    <string name="pow_kind_chat_message">চ্যাট বার্তা</string>
+    <string name="nest_notification_channel">নেস্ট</string>
+    <string name="napplet_cap_signer">এনক্রিপশন</string>
+    <string name="napplet_cap_outbox">আউটবক্স</string>
+    <string name="napplet_cap_fs">ফাইল</string>
+    <string name="napplet_cap_common">সামাজিক কার্যক্রম</string>
+    <string name="napplet_cap_intent">অন্য অ্যাপ খোলা</string>
 </resources>

@@ -34,6 +34,7 @@ import com.vitorpamplona.marmot.foundation.appEvents.MarmotPolls
 import com.vitorpamplona.marmot.foundation.appEvents.MarmotReport
 import com.vitorpamplona.marmot.foundation.appEvents.MarmotReportDismissal
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.utils.TimeUtils
 
 object MessageCommands {
     val USAGE: String =
@@ -60,6 +61,8 @@ object MessageCommands {
         |                                             publish a kind:1068 poll (2–10 options, ids "0".."9")
         |  marmot message vote GID POLL_ID OPTION_ID… publish a kind:1018 vote; replaces your earlier vote
         |  marmot message poll-results GID POLL_ID    the counted votes, per option and per voter
+        |  marmot message withdraw GID POLL_ID        publish a kind:1018 withdrawal of your vote (MDK 0.24);
+        |                                              refused once the poll has closed
         |  marmot message report GID EVENT_ID REASON [--text EXPLANATION]
         |                                             publish a kind:1984 report of a message (REASON: nudity,
         |                                              malware, profanity, illegal, spam, impersonation, other)
@@ -79,7 +82,7 @@ object MessageCommands {
         route(
             "message",
             tail,
-            "message <send|reply|list|show|watch|edit|react|unreact|delete|poll|vote|poll-results|report|dismiss-reports|agent-item|agent-request> …",
+            "message <send|reply|list|show|watch|edit|react|unreact|delete|poll|vote|withdraw|poll-results|report|dismiss-reports|agent-item|agent-request> …",
             mapOf(
                 "send" to { rest -> send(dataDir, rest) },
                 "reply" to { rest -> reply(dataDir, rest) },
@@ -93,6 +96,7 @@ object MessageCommands {
                 "poll" to { rest -> poll(dataDir, rest) },
                 "vote" to { rest -> vote(dataDir, rest) },
                 "poll-results" to { rest -> MessageReadCommands.pollResults(dataDir, rest) },
+                "withdraw" to { rest -> withdraw(dataDir, rest) },
                 "report" to { rest -> report(dataDir, rest) },
                 "dismiss-reports" to { rest -> dismissReports(dataDir, rest) },
                 "agent-item" to { rest -> agentItem(dataDir, rest) },
@@ -438,8 +442,10 @@ object MessageCommands {
             val definition =
                 MarmotPolls.parsePoll(poll)
                     ?: return Output.error("not_a_poll", "$pollId is not a poll this client can read")
+            val now = TimeUtils.now()
+            val revision = MarmotPolls.nextRevision(ctx.identity.pubKeyHex, poll.id, now, storedResponses(ctx, gid), withdrawal = false)
             val rumor =
-                MarmotPollRumors.vote(ctx.identity.pubKeyHex, poll, optionIds)
+                MarmotPollRumors.vote(ctx.identity.pubKeyHex, poll, optionIds, now, revision)
                     ?: return Output.error(
                         "bad_selection",
                         "can't vote ${optionIds.joinToString(",")} on $pollId: the poll is closed or the selection does not fit it " +
@@ -464,6 +470,71 @@ object MessageCommands {
             return 0
         }
     }
+
+    /**
+     * Withdraw this account's vote on a poll. `message withdraw <gid> <poll_event_id>`
+     *
+     * MDK 0.24's withdrawal, which White Noise reads: a kind 1018 with the poll's `e` tag and a
+     * positive `marmot-poll-revision`, and no `response`. The account then has no vote and may vote
+     * again while the poll is open. Refused (`poll_closed`) once the poll has closed, and when one
+     * of this account's responses is stamped after now, since the withdrawal would not win (the
+     * app's `withdrawMarmotPollVote` refuses the same cases).
+     */
+    private suspend fun withdraw(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        if (rest.size < 2) return Output.error("bad_args", "message withdraw <gid> <poll_event_id>")
+        val pollId = rest[1]
+        Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            val gid = ctx.resolveGroupId(rest[0])
+            ctx.syncIncoming()
+            if (!ctx.marmot.isMember(gid)) return Output.error("not_member", "not a member of group $gid")
+
+            val poll =
+                findStoredInnerEvent(ctx, gid, pollId)
+                    ?: return Output.error("not_found", "no stored message $pollId in group $gid")
+            MarmotPolls.parsePoll(poll) ?: return Output.error("not_a_poll", "$pollId is not a poll this client can read")
+            val me = ctx.identity.pubKeyHex
+            val now = TimeUtils.now()
+            val mine = storedResponses(ctx, gid).filter { it.pubKey == me }
+            if (mine.any { it.createdAt > now }) {
+                return Output.error("poll_closed", "can't withdraw on $pollId: a vote of yours is dated in the future")
+            }
+            val revision = MarmotPolls.nextRevision(me, poll.id, now, mine, withdrawal = true)
+            val rumor =
+                MarmotPollRumors.withdraw(me, poll, now, revision)
+                    ?: return Output.error("poll_closed", "can't withdraw on $pollId: the poll has closed")
+            val bundle = ctx.marmot.buildGroupMessage(gid, rumor)
+            ctx.marmot.persistDecryptedMessage(gid, rumor.toJson(), bundle.epoch)
+            val targets = ctx.marmotGroupRelays(gid).ifEmpty { ctx.outboxRelays() }
+            val ack = ctx.publish(bundle.signedEvent, targets)
+            RawEventSupport.publishGuard(ack, bundle.signedEvent.id)?.let { return it }
+
+            Output.emit(
+                mapOf(
+                    "group_id" to gid,
+                    "inner_event_id" to rumor.id,
+                    "outer_event_id" to bundle.signedEvent.id,
+                    "kind" to rumor.kind,
+                    "poll_id" to poll.id,
+                    "revision" to revision,
+                ) + RawEventSupport.ackFields(ack),
+            )
+            return 0
+        }
+    }
+
+    /** The poll responses (kind 1018) stored for [gid]: what [MarmotPolls.nextRevision] reads. */
+    private suspend fun storedResponses(
+        ctx: Context,
+        gid: String,
+    ): List<Event> =
+        ctx.marmot
+            .loadStoredMessages(gid)
+            .mapNotNull { Event.fromJsonOrNull(it) }
+            .filter { it.kind == MarmotPolls.KIND_POLL_RESPONSE }
 
     /**
      * Report another member's message to the group. `message report <gid> <event_id> <reason> [--text …]`

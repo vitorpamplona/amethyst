@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.model.marmotGroups
 
+import com.vitorpamplona.amethyst.commons.account.startup.LocalOnlyNetwork
 import com.vitorpamplona.marmot.appComponents.EncryptedMediaPolicyV2
 
 /** The Blossom servers a group's encrypted-media policy can name. */
@@ -36,6 +37,10 @@ object MarmotMediaPolicyServers {
                 } catch (e: IllegalArgumentException) {
                     null
                 }
-            }.distinct()
+            }
+            // A local-only test run names no server it cannot reach: other members would
+            // upload this group's media to it.
+            .filter { LocalOnlyNetwork.allowsUrl(it) }
+            .distinct()
             .take(EncryptedMediaPolicyV2.MAX_ENTRIES)
 }

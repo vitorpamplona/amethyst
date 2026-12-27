@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="napplet_invalid">nApplet no válida.</string>
+    <string name="napplet_webview_too_old">El WebView de este dispositivo es demasiado antiguo para ejecutar nApplets de forma segura.</string>
+    <string name="napplet_action_published">“%1$s” publicó una nota en tu nombre</string>
+    <string name="napplet_action_uploaded">“%1$s” subió un archivo</string>
+    <string name="napplet_action_paid">“%1$s” hizo un pago</string>
+    <string name="napplet_unavailable_title">No se pudo cargar “%1$s”</string>
+    <string name="napplet_unavailable_subtitle">Es posible que los servidores del editor estén fuera de línea o que no tengas conexión. Puedes intentarlo de nuevo.</string>
+    <string name="napplet_unavailable_retry">Intentar de nuevo</string>
+    <string name="napplet_console_load_error">Error al cargar (%1$d): %2$s</string>
+    <string name="napplet_console_http_error">HTTP %1$d %2$s</string>
+    <string name="napplet_route_blocked">No se cargó: Tor aún no está disponible para esta página. Inténtalo de nuevo en un momento.</string>
+</resources>

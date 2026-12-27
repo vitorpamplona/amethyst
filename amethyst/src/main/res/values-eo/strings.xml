@@ -162,4 +162,71 @@
     <string name="relay_move_notification_copying">Kopiante al %1$s</string>
     <string name="relay_move_notification_checking">Kontrolante %1$s…</string>
     <string name="relay_move_notification_pause">Paŭzi</string>
+    <string name="always_on_notif_tile_label">Sciiga servo</string>
+    <string name="share_target_as_highlight">Nova elstaraĵo</string>
+    <string name="share_target_as_picture">Nova bildo</string>
+    <string name="share_target_as_short_video">Nova mallonga video</string>
+    <string name="share_target_as_video">Nova video</string>
+    <string name="share_target_scan_qr">Skani QR-kodon</string>
+    <string name="shortcut_scan_qr_short">Skani QR</string>
+    <string name="shortcut_scan_qr_long">Skani QR-kodon</string>
+    <string name="always_on_notif_hide_details">Kaŝi detalojn</string>
+    <string name="always_on_notif_show_details">Montri detalojn</string>
+    <string name="always_on_notif_tile_subtitle_off">Malŝaltita</string>
+    <string name="always_on_notif_tile_subtitle_on">Ŝaltita</string>
+    <string name="blossom_sync_cancel">Nuligi</string>
+    <string name="blossom_sync_channel_description">Montras la progreson dum viaj dosieroj estas kopiataj inter viaj Blossom-serviloj.</string>
+    <string name="blossom_sync_channel_name">Blossom-sinkronigo</string>
+    <string name="pow_notification_channel_description">Montras afiŝojn, kies NIP-13-laborpruvo ankoraŭ estas minata, por ke ili povu finiĝi post kiam vi forlasas la aplikaĵon.</string>
+    <string name="pow_notification_channel_name">Minado de laborpruvo</string>
+    <string name="pow_notification_send_without_pow">Sendi nun</string>
+    <string name="blossom_syncing">Kopiado de viaj dosieroj inter serviloj…</string>
+    <plurals name="pow_mining_job">
+        <item quantity="one">%1$s • minado je %2$d bito</item>
+        <item quantity="other">%1$s • minado je %2$d bitoj</item>
+    </plurals>
+    <plurals name="pow_mining_progress">
+        <item quantity="one">Minado de laborpruvo… (%1$d afiŝo en la vico)</item>
+        <item quantity="other">Minado de laborpruvo… (%1$d afiŝoj en la vico)</item>
+    </plurals>
+    <string name="pow_mining_title">Minado de laborpruvo</string>
+    <string name="pow_notification_sending">Sendado al relay-oj…</string>
+    <string name="pow_notification_cancel_all">Nuligi</string>
+    <string name="front_page_print_channel_name">The Observer, presado</string>
+    <string name="front_page_print_channel_description">Montras The Observer dum ĝi estas presata, por ke ĝi povu finiĝi post kiam vi forlasas la aplikaĵon.</string>
+    <string name="front_page_print_cancel">Nuligi</string>
+    <string name="front_page_print_title">Presado de The Observer</string>
+    <string name="front_page_print_step_probe">Kontrolado de via rangigo</string>
+    <string name="front_page_print_step_pull">Legado de la redakcioj · %1$d el %2$d</string>
+    <string name="front_page_print_step_write">Verkado</string>
+    <string name="front_page_print_step_fix">Riparado de la paĝo</string>
+    <string name="front_page_print_step_check">Kontrolado de citaĵoj, bildoj kaj ligiloj</string>
+    <string name="front_page_print_step_publish">Publikigado de via Observer</string>
+    <string name="pow_time_left">restas ≈ %1$s</string>
+    <string name="pow_time_left_soon">jam tuj</string>
+    <string name="pow_estimate_instant">&lt;1 s</string>
+    <plurals name="pow_estimate_seconds">
+        <item quantity="one">%1$d sekundo</item>
+        <item quantity="other">%1$d sekundoj</item>
+    </plurals>
+    <plurals name="pow_estimate_minutes">
+        <item quantity="one">%1$d minuto</item>
+        <item quantity="other">%1$d minutoj</item>
+    </plurals>
+    <plurals name="pow_estimate_hours">
+        <item quantity="one">%1$d horo</item>
+        <item quantity="other">%1$d horoj</item>
+    </plurals>
+    <plurals name="pow_estimate_days">
+        <item quantity="one">%1$d tago</item>
+        <item quantity="other">%1$d tagoj</item>
+    </plurals>
+    <string name="pow_kind_report">Raporto</string>
+    <string name="health_connect_rationale_activity_label">Health Connect kaj Amethyst</string>
+    <string name="pow_kind_chat_message">Babilmesaĝo</string>
+    <string name="napplet_cap_signer">Ĉifrado</string>
+    <string name="napplet_cap_outbox">Elirkesto</string>
+    <string name="napplet_cap_fs">Dosieroj</string>
+    <string name="napplet_cap_common">Sociaj agoj</string>
+    <string name="napplet_cap_intent">Malfermi aliajn aplikaĵojn</string>
 </resources>

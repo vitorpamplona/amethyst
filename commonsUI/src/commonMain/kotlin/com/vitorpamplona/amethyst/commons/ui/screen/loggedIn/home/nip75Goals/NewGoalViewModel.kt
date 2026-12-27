@@ -29,6 +29,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.lifecycle.ViewModel
 import com.vitorpamplona.amethyst.commons.goals.actions.ZapGoalTemplates
 import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.model.refuseSecretKey
 import com.vitorpamplona.amethyst.commons.ui.text.onUiThread
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -72,6 +73,8 @@ class NewGoalViewModel : ViewModel() {
 
     suspend fun sendPostSync() {
         val template = createTemplate() ?: return
+        // Before the composer is cleared, so a refused text stays in it.
+        account.signer.refuseSecretKey(template)
         onUiThread { cancel() }
         account.signAndComputeBroadcast(template)
     }

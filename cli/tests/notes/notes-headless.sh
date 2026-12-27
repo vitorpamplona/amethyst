@@ -34,8 +34,8 @@
 #   9. A NIP-25 reaction to Bob's reply (root `e` first, target `e` last) is
 #      Bob's notification; a reply to a note from the store carries the
 #      author's outbox as its `e` hint; NIP-29 group content (an `h`-tagged
-#      kind:9) is reacted to on its host only, can't be reposted, and from the
-#      store needs --relay HOST.
+#      kind:9) is reacted to and reposted (with its `h`) on its host only, and
+#      from the store needs --relay HOST.
 #  10. A reply deleted while relay A was down — A still serves it — stays out
 #      of `notes thread`.
 #
@@ -293,9 +293,10 @@ else
   R_GROUP_NEVENT="$(ra alice encode nevent "$R_GROUP" --relay "$RA" | jq -r .nevent)"
   check route-group-react "$(ra bob notes react "$R_GROUP_NEVENT")" \
     "(.published_to | length) > 0 and (.published_to | all(startswith(\"$RA\")))" "only the host (A)"
-  ra bob notes repost "$R_GROUP_NEVENT" >>"$LOG_FILE"
-  RC=$?
-  [[ $RC -eq 2 ]] && record_result route-group-repost-refused pass || record_result route-group-repost-refused fail "exit=$RC"
+  # A repost stays in the group, as the app's RepostAction makes it: the group's `h`, the host only.
+  check route-group-repost "$(ra bob notes repost "$R_GROUP_NEVENT")" \
+    "(.tags | any(.[0] == \"h\" and .[1] == \"amygroup\")) and (.published_to | length) > 0 and (.published_to | all(startswith(\"$RA\")))" \
+    "h-tagged, only the host (A)"
   # Now a store hit: no relay says where the group lives.
   ra bob notes react "$R_GROUP" --content "🔥" >>"$LOG_FILE"
   RC=$?

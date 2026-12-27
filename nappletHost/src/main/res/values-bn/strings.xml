@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="napplet_invalid">অবৈধ nApplet।</string>
+    <string name="napplet_webview_too_old">এই ডিভাইসের WebView নিরাপদে nApplet চালানোর জন্য খুব পুরোনো।</string>
+    <string name="napplet_action_published">“%1$s” আপনার হয়ে একটি নোট প্রকাশ করেছে</string>
+    <string name="napplet_action_uploaded">“%1$s” একটি ফাইল আপলোড করেছে</string>
+    <string name="napplet_action_paid">“%1$s” একটি পেমেন্ট করেছে</string>
+    <string name="napplet_unavailable_title">“%1$s” লোড করা যায়নি</string>
+    <string name="napplet_unavailable_subtitle">প্রকাশকের সার্ভার অফলাইনে থাকতে পারে, অথবা আপনি সংযুক্ত নন। আবার চেষ্টা করতে পারেন।</string>
+    <string name="napplet_unavailable_retry">আবার চেষ্টা করুন</string>
+    <string name="napplet_console_load_error">লোড করা যায়নি (%1$d): %2$s</string>
+    <string name="napplet_console_http_error">HTTP %1$d %2$s</string>
+    <string name="napplet_route_blocked">লোড করা হয়নি: এই পৃষ্ঠার জন্য Tor এখনো উপলব্ধ নয়। একটু পরে আবার চেষ্টা করুন।</string>
+</resources>

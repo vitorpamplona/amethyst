@@ -129,6 +129,36 @@ class CordnScreenIndependenceTest {
         )
     }
 
+    /**
+     * The poll sheet both group screens open lives in the shared poll package, so it must belong
+     * to neither binding: each passes its own [PollRules][com.vitorpamplona.amethyst.commons.ui.note.creators.polls.PollRules].
+     */
+    @Test
+    fun `the shared poll sheet imports neither binding`() {
+        val repo =
+            generateSequence(File(".").absoluteFile) { it.parentFile }
+                .firstOrNull { File(it, "commonsUI").isDirectory && File(it, "amethyst").isDirectory }
+                ?: error("cannot locate the repository root from ${File(".").absolutePath}")
+        val polls = File(repo, "commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/note/creators/polls")
+        val files = polls.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+        assertTrue("found no files under $polls — the scan is broken, not the code", files.any { it.name == "CreatePollSheet.kt" })
+        val offences =
+            files.flatMap { file ->
+                file.readLines().withIndex().mapNotNull { (i, line) ->
+                    val trimmed = line.trimStart()
+                    if (trimmed.startsWith("import ") && (marmotImport.containsMatchIn(trimmed) || cordnImport.containsMatchIn(trimmed))) {
+                        "${file.name}:${i + 1}  $trimmed"
+                    } else {
+                        null
+                    }
+                }
+            }
+        assertTrue(
+            "the shared poll sheet must not import Marmot or cordn\n  " + offences.joinToString("\n  "),
+            offences.isEmpty(),
+        )
+    }
+
     @Test
     fun `the scan sees real files and real imports`() {
         // Without this the two tests above pass just as happily when the

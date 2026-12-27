@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="napplet_invalid">Nederīgs nApplet.</string>
+    <string name="napplet_webview_too_old">Šīs ierīces WebView ir pārāk vecs, lai droši palaistu nApplet.</string>
+    <string name="napplet_action_published">“%1$s” publicēja ierakstu jūsu vārdā</string>
+    <string name="napplet_action_uploaded">“%1$s” augšupielādēja failu</string>
+    <string name="napplet_action_paid">“%1$s” veica maksājumu</string>
+    <string name="napplet_unavailable_title">Neizdevās ielādēt “%1$s”</string>
+    <string name="napplet_unavailable_subtitle">Iespējams, izdevēja serveri ir bezsaistē vai jums nav savienojuma. Varat mēģināt vēlreiz.</string>
+    <string name="napplet_unavailable_retry">Mēģināt vēlreiz</string>
+    <string name="napplet_console_load_error">Neizdevās ielādēt (%1$d): %2$s</string>
+    <string name="napplet_console_http_error">HTTP %1$d %2$s</string>
+    <string name="napplet_route_blocked">Nav ielādēta: Tor šai lapai vēl nav pieejams. Pēc brīža mēģiniet vēlreiz.</string>
+</resources>

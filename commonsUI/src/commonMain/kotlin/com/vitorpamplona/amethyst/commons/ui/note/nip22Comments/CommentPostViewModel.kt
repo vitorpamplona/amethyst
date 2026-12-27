@@ -53,6 +53,7 @@ import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiPackState
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiSuggestionState
 import com.vitorpamplona.amethyst.commons.model.nipCDSlashCommands.SlashCommandTarget
+import com.vitorpamplona.amethyst.commons.model.refuseSecretKey
 import com.vitorpamplona.amethyst.commons.service.pow.PoWPolicy
 import com.vitorpamplona.amethyst.commons.service.pow.PoWReplay
 import com.vitorpamplona.amethyst.commons.service.upload.MediaUploadTracker
@@ -604,6 +605,8 @@ open class CommentPostViewModel :
 
     private suspend fun publishPostSync() {
         val template = createTemplate() ?: return
+        // Before the composer is cleared, so a refused text stays in it.
+        account.signer.refuseSecretKey(template)
 
         // captured before cancel() resets the composer
         val chosenPow = powOverride
@@ -880,15 +883,14 @@ open class CommentPostViewModel :
 
         if (message.selection.collapsed) {
             val lastWord = message.currentWord()
-            if (lastWord.startsWith("@")) {
+            // A query may span words ("@Lab Owner") while a suggested name still holds them.
+            if (userSuggestions?.processMentionIn(message) == true) {
                 userSuggestionsMainMessage = UserSuggestionAnchor.MAIN_MESSAGE
-                userSuggestions?.processCurrentWord(lastWord)
+                emojiSuggestions?.reset()
             } else {
                 userSuggestionsMainMessage = null
-                userSuggestions?.reset()
+                emojiSuggestions?.processCurrentWord(lastWord)
             }
-
-            emojiSuggestions?.processCurrentWord(lastWord)
         }
 
         draftTag.newVersion()
@@ -911,7 +913,7 @@ open class CommentPostViewModel :
     open fun autocompleteWithUser(item: User) {
         userSuggestions?.let { userSuggestions ->
             if (userSuggestionsMainMessage == UserSuggestionAnchor.MAIN_MESSAGE) {
-                val lastWord = message.currentWord()
+                val lastWord = userSuggestions.mentionQueryIn(message) ?: message.currentWord()
                 userSuggestions.replaceCurrentWord(message, lastWord, item)
                 urlPreviews.update(AttachedMediaState.stripMarkers(message.text.toString()))
             } else if (userSuggestionsMainMessage == UserSuggestionAnchor.FORWARD_ZAPS) {

@@ -114,7 +114,9 @@ class UserProfileGalleryFeedFilter(
                 noteEvent.host() == user.pubkeyHex &&
                 !noteEvent.videoUrl().isNullOrBlank()
 
+        // An unsigned rumor was sent privately (a picture inside a group or a DM): never on a profile.
         return (authoredByUser || clipOfUsersStream) &&
+            !it.isPrivateRumor() &&
             params.match(noteEvent, it.relays) &&
             account.isAcceptable(it)
     }

@@ -34,8 +34,10 @@ import com.vitorpamplona.amethyst.commons.service.upload.upload
 import com.vitorpamplona.cordn.appEncryptedMedia.CordnBlobUpload
 import com.vitorpamplona.cordn.appEncryptedMedia.CordnMediaEncryption
 import com.vitorpamplona.cordn.appEncryptedMedia.CordnMediaTag
+import com.vitorpamplona.cordn.client.CordnGroupException
 import com.vitorpamplona.cordn.client.CordnGroupManager
 import com.vitorpamplona.cordn.client.CordnRoomState
+import com.vitorpamplona.cordn.spec00Coordinator.CoordinatorRefusedException
 import com.vitorpamplona.cordn.spec02Envelopes.CordnCustomEmoji
 import com.vitorpamplona.cordn.spec02Envelopes.CordnDeliveredMessage
 import com.vitorpamplona.cordn.spec02Envelopes.CordnMessageReferences
@@ -156,6 +158,18 @@ internal object CordnMessageCommands {
                     // The manager refuses an edit or delete of somebody else's
                     // message. That is a rule, not a failure to handle here.
                     return@withSession Output.error("refused", e.message ?: "refused")
+                } catch (e: CordnGroupException) {
+                    // amy is one-shot: a send the group was not ready for is reported, not
+                    // queued (the app's CordnOutbox holds and resends; amy exits non-zero).
+                    when (e.reason) {
+                        CordnGroupException.Reason.CATCH_UP_FAILED,
+                        CordnGroupException.Reason.BEHIND,
+                        -> return@withSession Output.error("held", "not sent: ${e.message}", mapOf("reason" to e.reason.name.lowercase()))
+
+                        else -> throw e
+                    }
+                } catch (e: CoordinatorRefusedException) {
+                    return@withSession Output.error("rejected", "the coordinator refused the message: ${e.message}", mapOf("code" to e.code))
                 }
 
             Output.emit(sentRow(scope, gid, sent))
@@ -359,7 +373,8 @@ internal object CordnMessageCommands {
                 }
 
                 is CordnGroupManager.Delivery.EpochAdvanced -> {
-                    epochs += mapOf("gid" to delivery.gid, "cursor" to delivery.cursor, "epoch" to delivery.epoch)
+                    // Who committed: the member a "renamed" or "added" row is worded after.
+                    epochs += mapOf("gid" to delivery.gid, "cursor" to delivery.cursor, "epoch" to delivery.epoch, "committer" to delivery.committer)
                 }
 
                 is CordnGroupManager.Delivery.Echo -> {

@@ -21,8 +21,10 @@
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -32,20 +34,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.EmptyTagList
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.marmotGroupIdFor
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.could_not_decrypt_the_message
 import com.vitorpamplona.amethyst.commons.richtext.BaseMediaContent
+import com.vitorpamplona.amethyst.commons.richtext.EncryptedAttachmentKind
 import com.vitorpamplona.amethyst.commons.richtext.EncryptedMediaUrlImage
 import com.vitorpamplona.amethyst.commons.richtext.EncryptedMediaUrlVideo
-import com.vitorpamplona.amethyst.commons.richtext.RichTextParser
+import com.vitorpamplona.amethyst.commons.richtext.encryptedAttachmentKind
+import com.vitorpamplona.amethyst.commons.ui.components.FileAttachmentRow
 import com.vitorpamplona.amethyst.commons.ui.components.TranslatableRichTextViewer
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.platform.RenderAudioWithWaveform
 import com.vitorpamplona.amethyst.commons.ui.note.platform.ZoomableContentView
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.theme.innerPostModifier
+import com.vitorpamplona.amethyst.commons.util.prettyMime
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.marmot.appComponents.EncryptedMediaPolicyV2
 import com.vitorpamplona.marmot.appComponents.EncryptedMediaReferenceV2
@@ -146,7 +153,8 @@ fun RenderEncryptedMediaV2(
     // picture-less video surface. MIP-04 carries no waveform, so the player
     // shows its transport without bars — still the voice UI rather than a
     // video one.
-    if (RichTextParser.isAudioContent(reference.mediaType, url)) {
+    val kind = remember(reference, url) { encryptedAttachmentKind(reference.mediaType, url) }
+    if (kind == EncryptedAttachmentKind.AUDIO) {
         RenderAudioWithWaveform(
             mediaUrl = url,
             title = description,
@@ -159,10 +167,16 @@ fun RenderEncryptedMediaV2(
         return
     }
 
+    // A vCard, a PDF, an archive: no viewer below can draw it, and the video player buffers forever.
+    if (kind == EncryptedAttachmentKind.FILE) {
+        EncryptedFileCard(reference.filename, description, reference.mediaType)
+        return
+    }
+
     val dim = reference.dim?.let { DimensionTag.parse(it) }
     val content by remember(reference) {
         mutableStateOf<BaseMediaContent>(
-            if (reference.mediaType.startsWith("image/")) {
+            if (kind == EncryptedAttachmentKind.IMAGE) {
                 EncryptedMediaUrlImage(
                     url = url,
                     description = description,
@@ -268,8 +282,9 @@ private fun RenderMip04Content(
 
     val description = note.event?.alt()
 
-    // Same reason as the reference path above.
-    if (RichTextParser.isAudioContent(meta.mimeType, meta.url)) {
+    // Same reasons as the reference path above.
+    val kind = remember(meta) { encryptedAttachmentKind(meta.mimeType, meta.url) }
+    if (kind == EncryptedAttachmentKind.AUDIO) {
         RenderAudioWithWaveform(
             mediaUrl = meta.url,
             title = description,
@@ -282,7 +297,12 @@ private fun RenderMip04Content(
         return
     }
 
-    val isImage = meta.mimeType.startsWith("image/") || RichTextParser.isImageUrl(meta.url)
+    if (kind == EncryptedAttachmentKind.FILE) {
+        EncryptedFileCard(meta.filename, description, meta.mimeType)
+        return
+    }
+
+    val isImage = kind == EncryptedAttachmentKind.IMAGE
     val dim = meta.dimensions?.let { DimensionTag.parse(it) }
 
     val content by remember(meta) {
@@ -327,6 +347,28 @@ private fun RenderMip04Content(
         contentScale = ContentScale.FillWidth,
         accountViewModel,
     )
+}
+
+/**
+ * An encrypted attachment no media viewer can show, named by the file name its sender gave and
+ * typed by its declared MIME. Not clickable: its URL holds ciphertext, so opening it in a browser
+ * would download an unreadable blob, and fetching it just to draw this card would reach the
+ * group's media server before the reader asked for anything.
+ */
+@Composable
+private fun EncryptedFileCard(
+    filename: String,
+    description: String?,
+    mimeType: String,
+) {
+    Column(modifier = MaterialTheme.colorScheme.innerPostModifier.fillMaxWidth()) {
+        FileAttachmentRow(
+            symbol = MaterialSymbols.AttachFile,
+            title = filename.ifBlank { null } ?: description?.ifBlank { null } ?: prettyMime(mimeType),
+            subtitle = mimeType.ifBlank { null }?.let(::prettyMime),
+            titleMaxLines = 2,
+        )
+    }
 }
 
 @Composable

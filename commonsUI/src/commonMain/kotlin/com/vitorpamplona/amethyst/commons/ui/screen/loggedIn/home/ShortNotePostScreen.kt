@@ -80,9 +80,9 @@ import com.vitorpamplona.amethyst.commons.resources.disable_poll
 import com.vitorpamplona.amethyst.commons.resources.disable_private_note
 import com.vitorpamplona.amethyst.commons.resources.geohash_exclusive
 import com.vitorpamplona.amethyst.commons.resources.geohash_exclusive_explainer
+import com.vitorpamplona.amethyst.commons.resources.group_poll_question
 import com.vitorpamplona.amethyst.commons.resources.lightning_create_and_add_invoice
 import com.vitorpamplona.amethyst.commons.resources.lightning_invoice
-import com.vitorpamplona.amethyst.commons.resources.marmot_poll_question
 import com.vitorpamplona.amethyst.commons.resources.messages_new_message_subject
 import com.vitorpamplona.amethyst.commons.resources.messages_new_message_subject_caption
 import com.vitorpamplona.amethyst.commons.resources.poll
@@ -98,7 +98,6 @@ import com.vitorpamplona.amethyst.commons.resources.schedule_post_always_on_prom
 import com.vitorpamplona.amethyst.commons.resources.what_s_on_your_mind
 import com.vitorpamplona.amethyst.commons.resources.zapraiser
 import com.vitorpamplona.amethyst.commons.service.upload.ui.StrippingFailureDialog
-import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.ui.actions.mediaServers.FileServerSelectionRow
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.OnIncomingShare
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.RecordVoiceButton
@@ -488,16 +487,10 @@ private fun NewPostScreenBody(
                             }
                         }
                         MessageField(
-                            if (postViewModel.wantsPoll || postViewModel.wantsZapPoll) Res.string.marmot_poll_question else Res.string.what_s_on_your_mind,
+                            if (postViewModel.wantsPoll || postViewModel.wantsZapPoll) Res.string.group_poll_question else Res.string.what_s_on_your_mind,
                             postViewModel,
                             onFocused = postViewModel::onMessageFocused,
-                            onContentReceived = { uri, mimeType ->
-                                postViewModel.selectImage(
-                                    persistentListOf(
-                                        SelectedMedia(uri, mimeType),
-                                    ),
-                                )
-                            },
+                            onContentReceived = { postViewModel.selectImage(it) },
                             refocusKey = postViewModel.media.attachCount.takeIf { it > 0 },
                             mediaBlocks = rememberAttachedMediaBlocks(postViewModel.media, accountViewModel.mediaUploader) { postViewModel.mediaUploadTracker.isUploading },
                         )

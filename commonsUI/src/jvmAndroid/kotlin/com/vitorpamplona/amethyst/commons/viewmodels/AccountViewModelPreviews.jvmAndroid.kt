@@ -54,6 +54,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.auth.RelayAuthSnapshot
 import com.vitorpamplona.quartz.nip01Core.relay.client.stats.RelayStats
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.BasicOkHttpWebSocket
+import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip03Timestamp.EmptyOtsResolverBuilder
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.EmptyNip05Client
@@ -96,6 +97,7 @@ actual fun mockAccountViewModel(): AccountViewModel {
 internal fun previewAccountViewModel(
     keyPair: KeyPair,
     scope: CoroutineScope,
+    signer: NostrSigner = NostrSignerInternal(keyPair),
 ): AccountViewModel {
     val uiState =
         UiSettingsState(
@@ -113,7 +115,7 @@ internal fun previewAccountViewModel(
     val account =
         Account(
             settings = AccountSettings(keyPair),
-            signer = NostrSignerInternal(keyPair),
+            signer = signer,
             geolocationFlow = { MutableStateFlow<LocationResult>(LocationResult.Loading) },
             nwcFilterAssembler = { nwcFilters },
             cashuMintDirectoryFilterAssembler = { CashuMintDirectoryFilterAssembler(client) },

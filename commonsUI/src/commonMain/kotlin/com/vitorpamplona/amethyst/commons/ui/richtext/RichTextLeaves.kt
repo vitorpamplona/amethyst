@@ -49,6 +49,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.BleedingMedia
 import com.vitorpamplona.amethyst.commons.ui.components.ClickableTextPrimary
 import com.vitorpamplona.amethyst.commons.ui.components.ClickableUrlOrBlossom
 import com.vitorpamplona.amethyst.commons.ui.components.ProvideMediaBleed
+import com.vitorpamplona.amethyst.commons.ui.components.isRemoteMediaHeld
 import com.vitorpamplona.amethyst.commons.ui.components.rememberBlossomUriOpener
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.platform.LoadUrlPreview
@@ -69,7 +70,8 @@ private fun rememberBlossomServerUrl(blossomUri: String): String? {
     val finder = LocalAppServices.current.blossomServerFinder
     var serverUrl by remember(blossomUri, finder) { mutableStateOf(finder.cachedServerUrl(blossomUri)) }
 
-    if (serverUrl == null) {
+    // The URI names the servers to ask, so a held one is only looked up when its link is tapped.
+    if (serverUrl == null && !isRemoteMediaHeld()) {
         LaunchedEffect(blossomUri, finder) {
             serverUrl = finder.findServerUrl(blossomUri)
         }

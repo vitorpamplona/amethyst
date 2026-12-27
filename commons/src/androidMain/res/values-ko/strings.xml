@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_address_hint">검색어 또는 주소 입력</string>
+    <string name="napplet_untitled">제목 없는 nApplet</string>
+    <string name="browser_file_chooser_title">파일 선택</string>
+    <string name="browser_file_chooser_unavailable">파일을 선택할 수 있는 앱이 없습니다</string>
+    <string name="browser_link_copied">링크 복사됨</string>
+    <string name="browser_no_other_browser">설치된 다른 브라우저가 없습니다</string>
+    <string name="browser_download_started">%1$s 다운로드 중…</string>
+    <string name="browser_download_saved">%1$s을(를) 다운로드에 저장했습니다</string>
+    <string name="browser_download_failed">%1$s을(를) 다운로드할 수 없습니다</string>
+    <string name="browser_share_chooser">공유</string>
+    <string name="browser_site_data_cleared">사이트 데이터를 삭제했습니다</string>
+    <string name="browser_fullscreen_notice">%1$s이(가) 전체 화면입니다. 가장자리에서 스와이프하거나 뒤로를 눌러 종료하세요.</string>
+    <string name="browser_permission_camera">카메라 사용</string>
+    <string name="browser_permission_microphone">마이크 사용</string>
+    <string name="browser_permission_location">대략적인 위치 확인</string>
+    <string name="browser_permission_system_denied">Amethyst에 필요한 Android 권한이 없습니다. 시스템 설정에서 허용하세요.</string>
+    <string name="browser_permission_ask">묻기</string>
+    <string name="browser_permission_allowed">허용됨</string>
+    <string name="browser_permission_blocked">차단됨</string>
+    <string name="browser_permission_section">사이트 권한</string>
+    <string name="browser_ctx_open_new_window">새 창에서 열기</string>
+    <string name="browser_ctx_copy_link">링크 주소 복사</string>
+    <string name="browser_ctx_share_link">링크 공유</string>
+    <string name="browser_ctx_download_image">이미지 다운로드</string>
+    <string name="browser_ctx_copy_image_link">이미지 주소 복사</string>
+    <string name="browser_home_shortcut_unsupported">사용 중인 런처는 바로가기를 지원하지 않습니다</string>
+    <string name="browser_renderer_gone">이 페이지가 작동을 멈췄습니다</string>
+    <string name="browser_renderer_gone_reload">새로고침</string>
+</resources>

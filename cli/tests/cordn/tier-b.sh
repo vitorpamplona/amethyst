@@ -15,6 +15,11 @@
 # (kp_remove), a backlog big enough to be chunked (CEP-22), and a message
 # pushed down an open stream (msg_sub_many).
 #
+# Last, two round-5 audit checks amy can reach: K2 (a reader away across a
+# Commit gets the messages in order, each at its own epoch, and the Commit
+# named by its committer between them) and K6 (a burst of twenty writes, then
+# a restarted reader, loses and repeats nothing).
+#
 # The reference coordinator it runs against is UNLICENSED — read the header of
 # stack.sh, which boots it, before running this. Nothing here is wired into a
 # build, and it must not become so.
@@ -237,6 +242,80 @@ A=$(alice cordn group info --json)
 B=$(bob cordn group info --json)
 [ "$(echo "$A" | field "['epoch']")" = "$(echo "$B" | field "['epoch']")" ] && ok "same epoch" || bad "epochs differ"
 [ "$(echo "$A" | field "['members']")" = "$(echo "$B" | field "['members']")" ] && ok "same members" || bad "membership differs"
+
+# ── Round-5 audit checks that amy can reach (K2, K6) ─────────────────────────
+# K1, K3, K4 and the app's catch-up batch path live in CordnRuntime and the
+# screens, which amy does not run: they are unit tests (CordnRuntimeCatchUpTest,
+# CordnAdminChangesTest, CordnCalendarZoneTest). See the README.
+
+dave() { HOME="$WORK/dave" "$AMY" --account dave --secret-backend ncryptsec "$@" 2>/dev/null; }
+# A JSON reader for lists: index of the first message whose content is $1.
+msg_index() { python3 -c "import json,sys; m=json.load(sys.stdin)['messages']; print(next((i for i,x in enumerate(m) if x['content']==sys.argv[1]),-1))" "$1"; }
+msg_field() { python3 -c "import json,sys; m=json.load(sys.stdin)['messages']; print(next((str(x[sys.argv[2]]) for x in m if x['content']==sys.argv[1]),''))" "$1" "$2"; }
+
+step "K2 — order, epochs and committer across an epoch advance"
+# Carol reads a stretch that holds a message, a Commit and a message, in one
+# fetch, as a member who was away does. The Commit's delivery must name its
+# committer (the app words "Alice added Dave" from it) and sort between the two
+# messages, and each message must carry the epoch it was sealed at.
+mkdir -p "$WORK/dave"
+dave create --json >/dev/null
+DAVE_PK=$(dave whoami --json | field "['hex']")
+dave cordn coordinator add --coordinator "$COORD" --relay "$RELAY" --label tier-b --json >/dev/null
+dave cordn keypackage publish --json >/dev/null
+carol cordn fetch --json >/dev/null # carol starts level
+E0=$(alice cordn group info --json | field "['epoch']")
+bob cordn send --text "k2 before the commit" --json >/dev/null
+K2INV=$(alice cordn invite --pubkey "$DAVE_PK" --json)
+E1=$(echo "$K2INV" | field "['epoch']")
+[ "$E1" = "$((E0 + 1))" ] && ok "alice's commit moved $E0 → $E1" || bad "the invite did not advance one epoch ($E0 → $E1)"
+alice cordn send --text "k2 after the commit" --json >/dev/null
+K2=$(carol cordn fetch --json)
+BEFORE_I=$(echo "$K2" | msg_index "k2 before the commit")
+AFTER_I=$(echo "$K2" | msg_index "k2 after the commit")
+[ "$BEFORE_I" -ge 0 ] && [ "$AFTER_I" -gt "$BEFORE_I" ] && ok "the two messages arrive in send order" || bad "order after the epoch advance: before=$BEFORE_I after=$AFTER_I"
+[ "$(echo "$K2" | msg_field "k2 before the commit" epoch)" = "$E0" ] && ok "the first was sealed at epoch $E0" || bad "the first message's epoch: $(echo "$K2" | msg_field "k2 before the commit" epoch)"
+[ "$(echo "$K2" | msg_field "k2 after the commit" epoch)" = "$E1" ] && ok "the second at epoch $E1" || bad "the second message's epoch: $(echo "$K2" | msg_field "k2 after the commit" epoch)"
+[ "$(echo "$K2" | msg_field "k2 after the commit" sender)" = "$ALICE_PK" ] && ok "the sender after the commit is alice" || bad "wrong sender after the commit"
+CHANGE=$(echo "$K2" | python3 -c "import json,sys; d=json.load(sys.stdin); e=[x for x in d['epoch_changes'] if x['epoch']==int(sys.argv[1])]; print(json.dumps(e[0]) if e else '')" "$E1")
+[ -n "$CHANGE" ] && ok "carol read the epoch change" || bad "no epoch change to $E1 in carol's fetch"
+[ "$(echo "$CHANGE" | field "['committer']")" = "$ALICE_PK" ] && ok "and it names alice as the committer" || bad "the epoch change names committer '$(echo "$CHANGE" | field "['committer']")'"
+CC=$(echo "$CHANGE" | field "['cursor']")
+BC=$(echo "$K2" | msg_field "k2 before the commit" cursor)
+AC=$(echo "$K2" | msg_field "k2 after the commit" cursor)
+[ "$BC" -lt "$CC" ] && [ "$CC" -lt "$AC" ] && ok "the commit sorts between them ($BC < $CC < $AC)" || bad "commit cursor $CC is not between $BC and $AC"
+dave cordn join --all --json >/dev/null
+
+step "K6 — a burst of writes, then a restart, loses nothing"
+# Twenty sends from two accounts as fast as processes start, then a reader in a
+# fresh process. Every amy run is a restart, so the second fetch is the one that
+# says the cursor and the ratchet were written before the first one exited.
+#
+# Bob reads to the end first. `cordn send` seals at the epoch the sender's
+# state is at and does not catch up before it: bob had not read alice's
+# commit adding dave, so without this his half of the burst goes out at the
+# old epoch, carol (a member then) reads it, and dave, who joined at the new
+# epoch, gets "no epoch key this device holds opens it" for every one of
+# bob's ten. Round 6 found that; it is a cordn-kmp question (should a send
+# read to the end first?), reported rather than worked around here.
+bob cordn fetch --json >/dev/null
+SENT_ORDER=()
+for i in $(seq 10); do
+    alice cordn send --text "k6 alice $i" --json >/dev/null
+    SENT_ORDER+=("k6 alice $i")
+    bob cordn send --text "k6 bob $i" --json >/dev/null
+    SENT_ORDER+=("k6 bob $i")
+done
+K6=$(carol cordn fetch --json)
+GOT_ORDER=$(echo "$K6" | python3 -c "import json,sys; print('|'.join(x['content'] for x in json.load(sys.stdin)['messages'] if x['content'].startswith('k6 ')))")
+WANT_ORDER=$(IFS='|'; echo "${SENT_ORDER[*]}")
+[ "$GOT_ORDER" = "$WANT_ORDER" ] && ok "all 20, in send order" || bad "burst order: got '$GOT_ORDER'"
+[ "$(echo "$K6" | field "['undecryptable']")" = "[]" ] && ok "none undecryptable" || bad "gaps in the burst: $(echo "$K6" | field "['undecryptable']")"
+K6B=$(carol cordn fetch --json)
+[ "$(echo "$K6B" | python3 -c "import json,sys; print(len(json.load(sys.stdin)['messages']))")" = "0" ] && ok "a restarted reader does not read them twice" || bad "the burst came back on the next fetch"
+DK6=$(dave cordn fetch --json)
+DCOUNT=$(echo "$DK6" | python3 -c "import json,sys; print(sum(1 for x in json.load(sys.stdin)['messages'] if x['content'].startswith('k6 ')))")
+[ "$DCOUNT" = "20" ] && ok "dave, added just before, reads all 20 too" || bad "dave read $DCOUNT of 20"
 
 echo
 if [ "$fail" = "0" ]; then

@@ -35,6 +35,7 @@ import com.vitorpamplona.marmot.foundation.appEvents.MarmotReport
 import com.vitorpamplona.marmot.foundation.appEvents.MarmotReportDismissal
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
+import com.vitorpamplona.quartz.utils.TimeUtils
 
 /**
  * The stored events of one Marmot chat as the rows `marmot message list|show|watch` and
@@ -95,7 +96,7 @@ class MarmotMessageRows private constructor(
                 // A NIP-22 thread message (kind 1111): the thread it answers in, and the message it answers.
                 event?.let(MarmotMessageReferences::threadRoot)?.let { "thread_root" to it },
                 event?.let(MarmotMessageReferences::threadParent)?.let { "thread_parent" to it },
-                event?.let { MarmotPolls.parsePoll(it) }?.let { "poll" to pollFields(it) },
+                event?.let { MarmotPolls.parsePoll(it) }?.let { "poll" to pollFields(it) + tallyFields(event, it) },
                 event?.takeIf { it.kind == MarmotAppEvent.KIND_POLL_RESPONSE }?.let { MarmotPolls.parseResponse(it) }?.let { (poll, options) ->
                     "vote" to mapOf("poll_id" to poll, "options" to options)
                 },
@@ -122,6 +123,21 @@ class MarmotMessageRows private constructor(
                     ?.takeIf { it.isNotEmpty() }
                     ?.let { "attachments" to it },
             )
+    }
+
+    /** The poll's tally in a row, as MDK's own listing gives it: open or not, voters, votes per option and per voter. */
+    private fun tallyFields(
+        poll: Event,
+        definition: MarmotPolls.Definition,
+    ): Map<String, Any?> {
+        val tally = tally(poll, definition)
+        val counts = tally.counts()
+        return mapOf(
+            "open" to definition.isOpen(TimeUtils.now()),
+            "voters" to tally.voters,
+            "tally" to definition.options.associate { it.id to (counts[it.id] ?: 0) },
+            "votes" to tally.votes.mapValues { it.value.optionIds.toList() },
+        )
     }
 
     /** The votes [poll] has, counted as MDK and the app count them; retracted ones are left out. */

@@ -30,11 +30,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -44,11 +46,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.chats.publicChannels.concord.datasource.ConcordChannelHistorySubAssembler
@@ -58,11 +62,13 @@ import com.vitorpamplona.amethyst.commons.chats.ui.ThinSendButton
 import com.vitorpamplona.amethyst.commons.feeds.FeedContentState
 import com.vitorpamplona.amethyst.commons.feeds.FeedState
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.chats.formatHistoryReachDate
 import com.vitorpamplona.amethyst.commons.model.concord.ConcordCommunitySession
 import com.vitorpamplona.amethyst.commons.model.concord.ConcordMembership
+import com.vitorpamplona.amethyst.commons.model.concord.ConcordNicknameFold
 import com.vitorpamplona.amethyst.commons.model.concordChannelLastReadRoute
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiPackState
 import com.vitorpamplona.amethyst.commons.nip30CustomEmojis.ui.ShowEmojiSuggestionList
@@ -71,17 +77,21 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.back
 import com.vitorpamplona.amethyst.commons.resources.chat_composer_hint
 import com.vitorpamplona.amethyst.commons.resources.concord_banned_notice
+import com.vitorpamplona.amethyst.commons.resources.concord_channel_type_forum
+import com.vitorpamplona.amethyst.commons.resources.concord_channel_type_voice
 import com.vitorpamplona.amethyst.commons.resources.concord_dissolved_read_only
+import com.vitorpamplona.amethyst.commons.resources.concord_forum_post_title
 import com.vitorpamplona.amethyst.commons.resources.concord_private_channel_cut
 import com.vitorpamplona.amethyst.commons.resources.concord_private_channel_no_key
 import com.vitorpamplona.amethyst.commons.resources.concord_restricted_channel_notice
 import com.vitorpamplona.amethyst.commons.resources.concord_send_image_title
+import com.vitorpamplona.amethyst.commons.resources.concord_timeout_self_notice
 import com.vitorpamplona.amethyst.commons.resources.concord_timer_active
 import com.vitorpamplona.amethyst.commons.resources.concord_typing_many
 import com.vitorpamplona.amethyst.commons.resources.concord_typing_one
 import com.vitorpamplona.amethyst.commons.resources.concord_typing_two
+import com.vitorpamplona.amethyst.commons.resources.concord_voice_channel_unsupported
 import com.vitorpamplona.amethyst.commons.resources.nest_chat_send_failed_title
-import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.ui.actions.rememberUrlUserTagOutputTransformation
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.SelectFromGallery
 import com.vitorpamplona.amethyst.commons.ui.components.EditFieldLeadingIcons
@@ -102,6 +112,10 @@ import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.creators.emojiSuggestions.WatchAndLoadMyEmojiList
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.ShowUserSuggestionList
+import com.vitorpamplona.amethyst.commons.ui.note.dateAndTimeOfDay
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.LocalChatCollapseResolver
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.LocalChatDisplayNameResolver
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.LocalChatTitleResolver
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.RefreshingChatroomFeedView
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.concordTimerText
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.privateDM.send.upload.ChatFileUploader
@@ -128,18 +142,23 @@ import com.vitorpamplona.amethyst.commons.ui.theme.SuggestionListDefaultHeightCh
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.unicodeEmoji.ui.EmojiPickerButton
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityState
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelId
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelKeyring
+import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelView
+import com.vitorpamplona.quartz.concord.cord03Channels.ConcordForum
+import com.vitorpamplona.quartz.concord.cord04Roles.timeouts.ConcordTimeout
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.paging.RelayPagingProgress
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.utils.TimeUtils
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
@@ -221,15 +240,62 @@ fun ConcordChannelScreen(
         }
     }
 
+    // Community nicknames and Timeouts (CORD-04 §10, §8), folded off the Guestbook.
+    val revision by account.concordSessions.revision.collectAsStateWithLifecycle()
+    val session = remember(account, communityId, revision) { account.concordSessions.sessionFor(communityId) }
+    val nicknameFold by (session?.nicknames ?: remember { MutableStateFlow(ConcordNicknameFold.EMPTY) }).collectAsStateWithLifecycle()
+    val timeouts by (session?.timeouts ?: remember { MutableStateFlow(emptyMap<HexKey, ConcordTimeout>()) }).collectAsStateWithLifecycle()
+    // Re-read "now" when a running Timeout ends, so its collapse, my own silence and a silenced
+    // member's own nickname lift on time.
+    val nowSecs = rememberConcordTimeoutClock(timeouts)
+    val nicknames = remember(nicknameFold, nowSecs) { nicknameFold.at(nowSecs) }
+    val myTimeout = timeouts[account.signer.pubKey.lowercase()]?.takeIf { it.isRunning(nowSecs) }
+    val nameResolver: (Note) -> String? = remember(nicknames) { { note -> note.author?.pubkeyHex?.let { nicknames[it.lowercase()] } } }
+    // How the Channel opens (CORD-03 §2 `view`) and its topic, off the folded Control Plane.
+    val communityState by (session?.state ?: remember { MutableStateFlow<ConcordCommunityState?>(null) }).collectAsStateWithLifecycle()
+    val folded = communityState?.channels?.let { it[channelId] ?: it[channelId.lowercase()] }
+    val view = folded?.view ?: ConcordChannelView.CHAT
+    val topic = folded?.topic
+    // The composer's forum mode follows the folded view; written after composition, never during it.
+    LaunchedEffect(newMessageModel, view) { newMessageModel.isForum = view == ConcordChannelView.FORUM }
+    val titleResolver: ((Note) -> String?)? =
+        remember(view) {
+            if (view == ConcordChannelView.FORUM) ({ note -> note.event?.let { ConcordForum.titleOf(it) } }) else null
+        }
+    val collapseResolver: (Note) -> Boolean =
+        remember(timeouts, nowSecs) {
+            { note ->
+                val author = note.author?.pubkeyHex?.lowercase()
+                val at = note.event?.createdAt
+                author != null && at != null && timeouts[author]?.covers(at, nowSecs) == true
+            }
+        }
+
     Scaffold(
         topBar = {
             TopAppBar(
                 actions = { ConcordPinnedButton(communityId, pins, accountViewModel) { showPins = true } },
                 title = {
                     Column {
-                        Text(channel.toBestDisplayName(), maxLines = 1)
-                        channel.communityName?.let {
-                            Text(it, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            // A forum or a voice Channel says so beside its name (CORD-03 §2).
+                            when (view) {
+                                ConcordChannelView.FORUM -> {
+                                    SymbolIcon(symbol = MaterialSymbols.Forum, contentDescription = stringRes(Res.string.concord_channel_type_forum), modifier = Modifier.size(18.dp).padding(end = 4.dp))
+                                }
+
+                                ConcordChannelView.VOICE -> {
+                                    SymbolIcon(symbol = MaterialSymbols.Headphones, contentDescription = stringRes(Res.string.concord_channel_type_voice), modifier = Modifier.size(18.dp).padding(end = 4.dp))
+                                }
+
+                                ConcordChannelView.CHAT -> {}
+                            }
+                            Text(channel.toBestDisplayName(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        // The Channel's topic (CORD-03 §2) is the line under its name; else the community's.
+                        val subtitle = topic ?: channel.communityName
+                        subtitle?.let {
+                            Text(it, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 },
@@ -256,48 +322,55 @@ fun ConcordChannelScreen(
                 .imePaddingSafe(),
         ) {
             Column(Modifier.fillMaxHeight().weight(1f, true)) {
-                RefreshingChatroomFeedView(
-                    feedContentState = feedViewModel.feedState,
-                    accountViewModel = accountViewModel,
-                    nav = nav,
-                    routeForLastRead = concordChannelLastReadRoute(communityId, channelId),
-                    onWantsToReply = { newMessageModel.reply(it) },
-                    onWantsToEditDraft = {},
-                    onWantsToEditChatMessage = { newMessageModel.editConcordMessage(it) },
-                    jumpToNoteId = jumpToNoteId,
-                    onJumpHandled = { jumpToNoteId.value = null },
-                    // A status card at the oldest end: shows what it's reaching for while it pages and
-                    // crossfades to "All caught up" when every relay runs dry.
-                    olderBoundary = {
-                        DmHistoryLoadingCard(
-                            "Concord",
-                            "Concord",
-                            loadingHistory,
-                            historyStatus.exhausted,
-                            historyStatus.relayCount,
-                            historyStatus.stalledCount,
-                            historyStatus.reachedBack,
-                            historyStatus.relayProgress,
-                            ::formatHistoryReachDate,
-                        )
-                    },
-                    // Each relay's window-limit marker at its reached cursor (pure UI). Hidden when exhausted.
-                    markersInGap =
-                        if (limits.isEmpty()) {
-                            null
-                        } else {
-                            { newer, older -> RelayReachMarkers(limits, newer, older) {} }
+                CompositionLocalProvider(
+                    LocalChatDisplayNameResolver provides nameResolver,
+                    LocalChatCollapseResolver provides collapseResolver,
+                    LocalChatTitleResolver provides titleResolver,
+                ) {
+                    RefreshingChatroomFeedView(
+                        feedContentState = feedViewModel.feedState,
+                        accountViewModel = accountViewModel,
+                        nav = nav,
+                        routeForLastRead = concordChannelLastReadRoute(communityId, channelId),
+                        onWantsToReply = { newMessageModel.reply(it) },
+                        onWantsToEditDraft = {},
+                        // A running Timeout takes edits away with composition (CORD-04 §8).
+                        onWantsToEditChatMessage = if (myTimeout == null) ({ newMessageModel.editConcordMessage(it) }) else null,
+                        jumpToNoteId = jumpToNoteId,
+                        onJumpHandled = { jumpToNoteId.value = null },
+                        // A status card at the oldest end: shows what it's reaching for while it pages and
+                        // crossfades to "All caught up" when every relay runs dry.
+                        olderBoundary = {
+                            DmHistoryLoadingCard(
+                                "Concord",
+                                "Concord",
+                                loadingHistory,
+                                historyStatus.exhausted,
+                                historyStatus.relayCount,
+                                historyStatus.stalledCount,
+                                historyStatus.reachedBack,
+                                historyStatus.relayProgress,
+                                ::formatHistoryReachDate,
+                            )
                         },
-                    // Pulls each relay's next page while its marker is on screen, off viewport visibility.
-                    sentinels =
-                        if (limits.isEmpty()) {
-                            null
-                        } else {
-                            { items, listState ->
-                                RelayReachSentinels(limits, listState) { index -> items.getOrNull(index)?.event?.createdAt }
-                            }
-                        },
-                )
+                        // Each relay's window-limit marker at its reached cursor (pure UI). Hidden when exhausted.
+                        markersInGap =
+                            if (limits.isEmpty()) {
+                                null
+                            } else {
+                                { newer, older -> RelayReachMarkers(limits, newer, older) {} }
+                            },
+                        // Pulls each relay's next page while its marker is on screen, off viewport visibility.
+                        sentinels =
+                            if (limits.isEmpty()) {
+                                null
+                            } else {
+                                { items, listState ->
+                                    RelayReachSentinels(limits, listState) { index -> items.getOrNull(index)?.event?.createdAt }
+                                }
+                            },
+                    )
+                }
             }
 
             ConcordTypingIndicator(communityId, channelId, accountViewModel)
@@ -310,7 +383,21 @@ fun ConcordChannelScreen(
                 .metadata.stateFlow
                 .collectAsStateWithLifecycle()
             val canPost = remember(channelInfo) { channel.canPost() }
-            if (canPost) {
+            if (view == ConcordChannelView.VOICE) {
+                // A voice Channel opens its call with the chat beside it (CORD-03 §2). CORD-07 calls
+                // need an AV server and a call layer Amethyst does not have yet, so say so above the
+                // chat's composer rather than take the chat away too.
+                ConcordReadOnlyNotice(Res.string.concord_voice_channel_unsupported)
+            }
+            if (canPost && myTimeout != null) {
+                // CORD-04 §8: a timed-out member keeps reading but may not post until it ends.
+                Text(
+                    text = stringRes(Res.string.concord_timeout_self_notice, dateAndTimeOfDay(myTimeout.untilSecs)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.placeholderText,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                )
+            } else if (canPost) {
                 ConcordTimerIndicator(communityId, accountViewModel)
                 Spacer(modifier = DoubleVertSpacer)
                 ConcordMessageComposer(
@@ -576,20 +663,36 @@ private fun ConcordMessageComposer(
     val composerFocus = remember { FocusRequester() }
     val editing = newMessageModel.editingMessage.value
     val replying = newMessageModel.replyTo.value
+
+    // A forum Channel (CORD-03 §3): a new post carries a title above its body.
+    if (newMessageModel.isForum && editing == null && replying == null) {
+        val title = newMessageModel.postTitle.value
+        OutlinedTextField(
+            value = title,
+            onValueChange = { newMessageModel.postTitle.value = it },
+            singleLine = true,
+            // Send stays off while it is past the 256 bytes readers keep (canPost), so say why here.
+            isError = !newMessageModel.pendingTitleIsValid(),
+            label = { Text(stringRes(Res.string.concord_forum_post_title)) },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
+        )
+    }
     LaunchedEffect(editing, replying) {
         if (editing != null || replying != null) composerFocus.requestFocus()
     }
 
     val notSent = stringRes(Res.string.nest_chat_send_failed_title)
     val send: () -> Unit = {
-        scope.launch(Dispatchers.IO) {
-            try {
-                newMessageModel.sendPost()
-                onMessageSent()
-            } catch (e: Exception) {
-                currentCoroutineContext().ensureActive()
-                launch(Dispatchers.Main) {
-                    shortNotice.show(if (e is ConcordMessageNotSentException) notSent else "Failed to send message: ${e.message}")
+        if (!accountViewModel.refusesSecretKey(newMessageModel.message.text, newMessageModel.pendingTitle().orEmpty())) {
+            scope.launch(Dispatchers.IO) {
+                try {
+                    newMessageModel.sendPost()
+                    onMessageSent()
+                } catch (e: Exception) {
+                    currentCoroutineContext().ensureActive()
+                    launch(Dispatchers.Main) {
+                        shortNotice.show(if (e is ConcordMessageNotSentException) notSent else "Failed to send message: ${e.message}")
+                    }
                 }
             }
         }
@@ -655,9 +758,7 @@ private fun ConcordMessageComposer(
                     accountViewModel.sendConcordTyping(community, channel)
                 }
             },
-            onContentReceived = { uri, mimeType ->
-                newMessageModel.pickedMedia(persistentListOf(SelectedMedia(uri, mimeType)))
-            },
+            onContentReceived = { newMessageModel.pickedMedia(it) },
             inputTransformation = MentionPreservingInputTransformation,
             spellCheck = true,
             outputTransformation = rememberUrlUserTagOutputTransformation(),
@@ -729,6 +830,7 @@ private fun ConcordFileUploadDialog(
 ) {
     val longNotice = rememberLongNotice()
     val scope = rememberCoroutineScope()
+    val notSent = stringRes(Res.string.nest_chat_send_failed_title)
 
     ChatFileUploadDialog(
         state = state,
@@ -752,7 +854,13 @@ private fun ConcordFileUploadDialog(
                         accountViewModel.reportSignerErrors {
                             val imetas = uploads.mapNotNull { it.toConcordImeta() }
                             if (imetas.isNotEmpty()) {
-                                accountViewModel.account.concord.sendConcordChannelImageMessage(community, channel, "", imetas)
+                                // A forum post's title rides an image post too (CORD-03 §3).
+                                val title = newMessageModel.pendingTitle()
+                                if (accountViewModel.account.concord.sendConcordChannelImageMessage(community, channel, "", imetas, title = title)) {
+                                    if (title != null) newMessageModel.clearPostTitle()
+                                } else {
+                                    scope.launch(Dispatchers.Main) { longNotice.show(notSent) }
+                                }
                             }
                             onUpload()
                         }

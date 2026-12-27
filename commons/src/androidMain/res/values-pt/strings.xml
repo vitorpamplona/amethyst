@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_address_hint">Pesquise ou digite um endereço</string>
+    <string name="napplet_untitled">nApplet sem título</string>
+    <string name="browser_file_chooser_title">Escolha um arquivo</string>
+    <string name="browser_file_chooser_unavailable">Nenhum app disponível para escolher um arquivo</string>
+    <string name="browser_link_copied">Link copiado</string>
+    <string name="browser_no_other_browser">Nenhum outro navegador instalado</string>
+    <string name="browser_download_started">Baixando %1$s…</string>
+    <string name="browser_download_saved">%1$s salvo em Downloads</string>
+    <string name="browser_download_failed">Não foi possível baixar %1$s</string>
+    <string name="browser_share_chooser">Compartilhar</string>
+    <string name="browser_site_data_cleared">Dados do site apagados</string>
+    <string name="browser_fullscreen_notice">%1$s está em tela cheia. Deslize a partir de uma borda ou pressione Voltar para sair.</string>
+    <string name="browser_permission_camera">Usar sua câmera</string>
+    <string name="browser_permission_microphone">Usar seu microfone</string>
+    <string name="browser_permission_location">Saber sua localização aproximada</string>
+    <string name="browser_permission_system_denied">O Amethyst não tem a permissão do Android para isso. Permita nas configurações do sistema.</string>
+    <string name="browser_permission_ask">Perguntar</string>
+    <string name="browser_permission_allowed">Permitido</string>
+    <string name="browser_permission_blocked">Bloqueado</string>
+    <string name="browser_permission_section">Permissões do site</string>
+    <string name="browser_ctx_open_new_window">Abrir em nova janela</string>
+    <string name="browser_ctx_copy_link">Copiar endereço do link</string>
+    <string name="browser_ctx_share_link">Compartilhar link</string>
+    <string name="browser_ctx_download_image">Baixar imagem</string>
+    <string name="browser_ctx_copy_image_link">Copiar endereço da imagem</string>
+    <string name="browser_home_shortcut_unsupported">Seu launcher não oferece suporte a atalhos</string>
+    <string name="browser_renderer_gone">Esta página parou de funcionar</string>
+    <string name="browser_renderer_gone_reload">Recarregar</string>
+</resources>

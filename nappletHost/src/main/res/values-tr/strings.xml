@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="napplet_invalid">Geçersiz nApplet.</string>
+    <string name="napplet_webview_too_old">Bu cihazın WebView sürümü, nApplet\'leri güvenle çalıştırmak için çok eski.</string>
+    <string name="napplet_action_published">“%1$s” sizin adınıza bir not yayınladı</string>
+    <string name="napplet_action_uploaded">“%1$s” bir dosya yükledi</string>
+    <string name="napplet_action_paid">“%1$s” bir ödeme yaptı</string>
+    <string name="napplet_unavailable_title">“%1$s” yüklenemedi</string>
+    <string name="napplet_unavailable_subtitle">Yayıncının sunucuları çevrimdışı olabilir veya bağlantınız olmayabilir. Tekrar deneyebilirsiniz.</string>
+    <string name="napplet_unavailable_retry">Tekrar dene</string>
+    <string name="napplet_console_load_error">Yüklenemedi (%1$d): %2$s</string>
+    <string name="napplet_console_http_error">HTTP %1$d %2$s</string>
+    <string name="napplet_route_blocked">Yüklenmedi: Tor bu sayfa için henüz kullanılamıyor. Birazdan tekrar deneyin.</string>
+</resources>

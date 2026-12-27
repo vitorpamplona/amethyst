@@ -270,8 +270,9 @@ object NoteActionCommands {
         val args = Args(rest)
         val ref = args.positionalOrNull(0) ?: return Output.error("bad_args", "notes repost EVENT [--pow BITS [--pow-timeout SECS]]")
         val pow = NotePostFlags.parsePow(args)
-        // A repost embeds the whole event: of group content, that is the group's message in public.
-        return withTarget(dataDir, args, ref, words = 1, scopesToGroup = false) { target ->
+        // A repost of a NIP-29 group's message stays in the group: [RepostAction] copies its `h`
+        // tag and the planner routes it to the group's host alone, as the app does.
+        return withTarget(dataDir, args, ref, words = 1) { target ->
             val ctx = target.ctx
             target.notes.loadInteractionsOf(ctx.identity.pubKeyHex, target.note, REPOST_KINDS, target.interactionRelays())
             if (target.note.hasBoostedInTheLast5Minutes(ctx.identity.pubKeyHex)) {

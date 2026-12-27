@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="napplet_invalid">Ongeldige nApplet.</string>
+    <string name="napplet_webview_too_old">De WebView van dit apparaat is te oud om nApplets veilig uit te voeren.</string>
+    <string name="napplet_action_published">“%1$s” heeft namens jou een notitie gepubliceerd</string>
+    <string name="napplet_action_uploaded">“%1$s” heeft een bestand geüpload</string>
+    <string name="napplet_action_paid">“%1$s” heeft een betaling gedaan</string>
+    <string name="napplet_unavailable_title">Kon “%1$s” niet laden</string>
+    <string name="napplet_unavailable_subtitle">De servers van de uitgever zijn mogelijk offline, of je bent niet verbonden. Je kunt het opnieuw proberen.</string>
+    <string name="napplet_unavailable_retry">Opnieuw proberen</string>
+    <string name="napplet_console_load_error">Laden mislukt (%1$d): %2$s</string>
+    <string name="napplet_console_http_error">HTTP %1$d %2$s</string>
+    <string name="napplet_route_blocked">Niet geladen: Tor is nog niet beschikbaar voor deze pagina. Probeer het zo meteen opnieuw.</string>
+</resources>

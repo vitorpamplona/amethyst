@@ -59,14 +59,19 @@ cli/tests/
 │   │                               #   consumed KeyPackage rotation (78),
 │   │                               #   a group on two relays (79), a rejected
 │   │                               #   device link (80)
-│   ├── tests-gaps.sh               # tests 81-89, 100, 101: a leave reads as "left"
+│   ├── tests-gaps.sh               # tests 81-89, 100, 101, 149-153: a leave reads as "left"
 │   │                               #   (81), a 20-member group both ways (82),
 │   │                               #   reports (83), retention sweep (84), a link
 │   │                               #   wn cancels (85), agent items (86), push and
 │   │                               #   group image gaps (87, 89), a tree blob
 │   │                               #   re-uploaded and deleted (88), invites split
 │   │                               #   by a relay's size limit (100, a wn gap),
-│   │                               #   wn's chosen name as amy reads it (101)
+│   │                               #   wn's chosen name as amy reads it (101);
+│   │                               #   the round-5 audit checks: a vote changed and
+│   │                               #   withdrawn (149), a closed poll refusing a
+│   │                               #   withdrawal (150), the group name removed both
+│   │                               #   ways (151), the creator's first member_added
+│   │                               #   row (152), the sender after commits (153)
 │   ├── tests-pqid.sh               # tests 102-119: the account post-quantum
 │   │                               #   identity (0x8011): proofs in KeyPackages,
 │   │                               #   {0x8011} groups, enabling it in a group,
@@ -113,6 +118,9 @@ cli/tests/
 │   ├── buzz-relay-interop.sh #  amy's Buzz + NIP-29 verbs vs a REAL block/buzz relay
 │   ├── buzz-ui.sh         #   the desktop app + amy (+ Buzz's web invite page) on it
 │   └── buzz-ui-drive.sh   #   its OCR-driven click-through (sourced by buzz-ui.sh)
+├── lab/                   # a multi-app interop lab: lab.sh (relay, hosts, desktops off
+│   ├── lab.sh             #   screen), offscreen.sh, the Staircase / cordn-web drivers
+│   └── README.md          #   the runbook: rules, layout, "do not tap", a walk
 ├── relaygroup/            # NIP-29 round-trip vs embedded `amy serve` (geode)
 │   ├── relaygroup-headless.sh
 │   ├── relaygroup-relay29.sh       # amy vs fiatjaf/relay29, a second NIP-29 relay
@@ -202,7 +210,16 @@ Suite notes:
 - **`relaygroup/relaygroup-headless.sh`** runs NIP-29 create/message/join/
   list/browse against an embedded relay (`amy serve`, which boots geode) —
   no external relay binary. geode doesn't sign 39000-39003, so browse/info
-  emptiness is a relay capability, not a client bug.
+  emptiness is a relay capability, not a client bug. It also checks the
+  app's group routing with a second geode as the account's outbox: a
+  `nostr:npub…` in a group message is a `p` tag (`mention-p`); the kind 9, a
+  reaction, a repost and the kind 5s deleting each carry the group's `h` and
+  reach the group's relay only (`route-*`); and a group joined through loopback
+  is listed in kind 10009 on the reachable host the list already names
+  (`list-reachable-host`), loopback only when none is known
+  (`list-local-host-kept`). The fresh local-only bootstrap from the reachable
+  relays is the app's `LocalOnlyNetwork` path, which amy doesn't share; it is
+  covered by commons' `DefaultRelaysLocalOnlyTest`.
 - **`relaygroup/relaygroup-relay29.sh`** runs the same verbs and the moderation
   ones against **fiatjaf/relay29** (MIT; khatru29, the NIP author's relay library,
   pinned in `relay29-runner/go.mod`, built with `go build`, or `--relay29-bin`), which
@@ -240,7 +257,11 @@ Suite notes:
   agent role grants (`amy buzz agent grant|retire|grants`, kind 30181, the relay started with
   `BUZZ_AGENT_BINDINGS`, section 31) and groups people join, group handles and group
   mentions (`relaygroup create|edit --handle --mentionable`, `amy buzz post --mention-group`,
-  the relay started with `BUZZ_MENTIONABLE_GROUPS`, section 32) have sections of their own. Where amy still has no verb the event goes out through `amy event` in the
+  the relay started with `BUZZ_MENTIONABLE_GROUPS`, section 32) have sections of their own.
+  Section 33 runs relaygroup-headless.sh's routing checks on Buzz: a member whose outbox is
+  Buzz plus a geode posts a mention, a reaction, a repost and deletes them, and every one
+  carries the channel's `h`, is taken by Buzz and never reaches the geode. The suite needs
+  bash 4+ (`declare -A`); on macOS run it with a Homebrew bash, not `/bin/bash` 3.2. Where amy still has no verb the event goes out through `amy event` in the
   app's shape and the missing verb is a GAP row. Rows for features newer than the
   `BUZZ_PIN` (writer role, admin-only adds, groups, agents added to a DM in place) run
   only when the relay lists them in NIP-11 `supported_extensions`, so one script covers
@@ -330,6 +351,24 @@ The Marmot harnesses come in two flavours, same scenarios:
   `ws://` off loopback, so X keeps its own relays on 127.0.0.x. A full run (no `--tests`) records a skip as a failure
   (`INTEROP_SKIP_AS_FAIL`): every prerequisite is produced there, so a skip
   hides one that broke.
+  Tests 149-153 (`tests-gaps.sh`) make the round-5 audit's live Marmot checks
+  repeatable. wn-cli (MDK 0.24) has no poll verb and prints no tally (its
+  `messages list --json` leaves MDK's poll projection out), so 149-150 add a
+  second amy account, V, as the voter: V votes, changes the vote in the same
+  second (the `marmot-poll-revision` tag ranks it), withdraws
+  (`amy marmot message withdraw`) and votes again, and both amy accounts' tallies
+  (`message list` › `.poll.tally`, MDK's counting rule from marmot-kmp) follow
+  each step; 150 checks that once `--ends-at` passes a withdrawal fails with
+  `poll_closed`, a vote fails too and nothing goes out. wn stays in both groups
+  and must keep reading them. 151 has wn clear the name (`groups update --name ""`)
+  and then amy (`group rename GID ""`): each side holds a `group_renamed` row
+  with an empty name by the right actor and names the group no longer. 152 needs
+  marmot-kmp 289d684 (the creator's founding baseline): without it amy has no
+  `member_added` row for the first member it adds. 153 checks every author
+  after wn's rename and add and after amy's rename (wn's `.from`).
+  On macOS without the `127.0.0.2` alias these run with `RELAY_HOST=127.0.0.1
+  AMY_LOCAL_ONLY=1` (amy then drops the relay from other users' lists, but
+  dials nothing off the machine either).
   Tests 55-57 (`tests-wn-origin.sh`) used to be listed here as gaps of the
   reference CLI: `wn messages edit`, `wn groups retention --set` and
   `wn groups enable-disbanding` / `disband --confirm` have been in `wn` since
@@ -581,10 +620,22 @@ relays that answer an EVENT late: `slow-ok-relay.mjs` is a websocket front on th
 that holds the OK to a kind 1059. `relay4.concord-interop.test` holds it `SLOW_OK_MS` (95 s:
 past Armada's 8 s window and its 60 s retry of a silent inbox, inside its 120 s late-OK listen),
 so the row's miss notice goes up and the late OK must clear it (Armada `6a62142c`);
-`relay5` holds it `AMY_SLOW_OK_MS` (12 s), inside amy's 15 s wait, so amy's `dm send` counts it. A
+`relay5` holds it `AMY_SLOW_OK_MS` (12 s), inside amy's 15 s wait, so amy's `dm send` counts it.
+(l) runs in fresh communities: Timeouts and Nicknames both ways (CORD-04 §8, §10; `amy concord
+timeout`, `amy concord nick`, and `concord members`' `timeouts` / `nicknames`, against Armada's
+`useMemberStanding`). A running Timeout silences its target's own nickname and refuses their posts
+and self-naming on both clients; at expiry the name and the right to post come back with no new
+event (the refold the app's members screen and chat run on a clock, audit N4/N6); amy lifts a
+Timeout early and names an Armada member as owner; a plain member is refused. Forum titles
+(CORD-03 §3: `amy concord send --title`, `read`'s `title`) go both ways, and a 258-byte title
+refuses the send while 256 bytes still goes out (audit N1). What only the app's UI does is in unit
+tests, not here: an unchanged topic publishes nothing
+(`ConcordModerationActionsTest.anUnchangedTopicPublishesNothing`, N8), a community you posted in
+is Known (`ConcordCommunityOpenedTest`, `ConcordQuietCommunitiesFeedTest`), and previews name
+authors by nickname (`ConcordNicknameFoldNameOfTest`). A
 check that something is absent first sees it present, and only a whole read (or a specific
-refusal) counts as absent. A `gap` line names a behaviour amy lacks (today: Timeouts,
-Nicknames, community pauses, polls / calendar / channel zaps, the approval gate), or one the
+refusal) counts as absent. A `gap` line names a behaviour amy lacks (today: community pauses,
+polls / calendar / channel zaps, the approval gate), or one the
 Armada driver could not produce (h10: a Guestbook Leave that never reached the relay); it is
 not a failure. Armada re-folds a timeline only when a row
 arrives, not when one expires, so h29 posts a later message before it checks that an
@@ -593,8 +644,17 @@ expired one is gone. Every Armada service must stay up
 must come from the pinned Armada commit (`harness-vectors-at-pin`).
 
 ```bash
-ARMADA_DIR=~/src/armada RELAY_IP=192.0.2.2 cli/tests/concord/armada-interop.sh [--only a,g,h,i,j]
+ARMADA_DIR=~/src/armada RELAY_IP=192.0.2.2 cli/tests/concord/armada-interop.sh [--only a,g,h,i,j,l]
 ```
+
+It needs bash ≥ 4 (associative arrays; macOS's `/bin/bash` is 3.2, so put a newer one first on
+`PATH`), node ≥ 22 and a JDK; no Docker. `RELAY_IP` must not be loopback: amy refuses a relay from
+someone else's link or list whose name resolves to loopback, so on a Mac without a spare routable
+address use the LAN address (everyone still names it `relay.concord-interop.test` through the
+private hosts file, so amy dials only that relay). Give the harness its own Armada checkout
+(`git clone` of the pin plus `npm ci`, or a copy-on-write `cp -c -R` of another checkout's
+`node_modules`): it writes its driver into `$ARMADA_DIR/src/__interop__/`, so never point it at a
+checkout a running Armada serves.
 
 **`armada-ui.sh`** drives both REAL user interfaces: Armada's web app served by its own
 Vite and driven in Chromium by `armada-ui-driver.mjs` (Playwright, JSON over a local
@@ -674,6 +734,77 @@ Notifications, Accept opens UI Hall with #announcements and #general, the app's 
 amy (`expect` passes), Pat's reply and his edit render live (marked "(edited)"), Quinn's `+`
 reaction shows as a heart on the app's message, and the app's own reaction from the long-press
 sheet reaches amy.
+
+### cordn (amy ↔ the reference coordinator, ts-mls and Staircase) — `cordn/`
+
+Run by hand only: the reference coordinator in Docker (`ghcr.io/cordn-msg/cordn`) has no licence,
+so none of these is in a build or in CI (`stack.sh`'s header, and `suites.json`'s `cordn` entry).
+Each needs Docker with that image pulled, `./gradlew :cli:installDist :geode:installDist`, python3
+and bash; relay and coordinator listen on loopback only.
+
+- `tier-b.sh`: amy against amy through the reference coordinator, the whole lifecycle and all
+  eleven coordinator tools. Then two round-5 audit checks: **K2**, a reader away across a Commit
+  reads the messages in order, each at its own epoch, with the Commit between them named by its
+  committer (`cordn fetch` prints `epoch_changes[].committer`); and **K6**, a burst of twenty
+  interleaved writes then a restarted reader loses and repeats nothing, and a member who joined
+  just before reads all twenty. The burst's senders fetch first: `cordn send` seals at the epoch
+  its process last read, so a sender that never read a Commit writes at the old epoch and a
+  member who joined at the new one cannot open it (an open question for cordn-kmp).
+- `interop-client.sh`: amy and the reference client (ts-mls, `@cordn/cli` from npm, so Node and
+  npm too) in one group, with K2 (ts-mls commits an Add between two of its messages) and K6
+  (interleaved bursts from both clients).
+- `staircase-interop.sh`: amy and Staircase, the second reference implementation (MIT, pinned at
+  `7591d138`). It clones Staircase into `STATE` (default `$TMPDIR/amethyst-staircase-interop`,
+  outside the repo; `STAIRCASE_SRC` clones a local copy instead), applies
+  `patches/staircase.patch` with the relay, coordinator and label filled in (every public default
+  goes to loopback or a closed port), builds the web app with JDK 21 (about 20 minutes the first
+  time, reused while the commit, the patch, `PORT` and the coordinator key in `STATE` hold), serves
+  it on loopback, and drives two headless Chromiums with `staircase-driver.mjs` (Playwright from
+  npm into `STATE`, or `PLAYWRIGHT_DIR`). Chromium resolves no host name and blocks any request or
+  socket off loopback, and the run fails if it logged one. It checks messages both ways, the
+  identity proof (component `0x8009`: amy confirms every key, Staircase shows no "key not
+  confirmed", in a group Staircase made and in one amy admitted it to), links with `?m=` both ways
+  (`cordn ref decode` reads Staircase's link and code, Staircase reads the name out of amy's
+  `group info` `share_code` before joining), polls both ways (kinds 1068 and 1018), Staircase
+  making amy an admin (amy reads the Commit by its committer, then answers a join request as
+  admin), a Staircase forward into a second group, and `cordn group forget --goodbye`
+  (`forgetGroup`): Staircase shows the goodbye and still counts amy.
+
+```bash
+cli/tests/cordn/tier-b.sh
+cli/tests/cordn/interop-client.sh
+cli/tests/cordn/staircase-interop.sh          # KEEP=1 leaves the stack and the browsers up
+```
+
+What amy has no verb for is a unit test in `commons` instead: **K1** (a system-rows file that
+cannot be read is left as it is, not overwritten), **K2** and **K6** at the `CordnRuntime` level, and
+the catch-up path after a restart (`CordnRuntime.fileMessages`: a rename read while filing a
+catch-up batch survives the next restart) are `CordnRuntimeCatchUpTest`; **K3** (concurrent admin
+changes against a stale list) is `CordnAdminChangesTest`; **K4** (calendar events in an offset time
+zone) is `commonsUI`'s `CordnCalendarZoneTest` and cordn-kmp's `CordnCalendarOutboundTest`.
+
+## Interop runs stay local
+
+Every interop run, scripted or by hand, talks only to relays and services on this machine:
+
+- amy runs with `AMY_LOCAL_ONLY=1` (`lib.sh` sets it): it refuses any host that isn't
+  loopback, link-local or private, whatever a relay list or a link names. A local name
+  the check can't see as local (a hosts-file name for the LAN IP) goes in `AMY_ALLOW_HOSTS`
+  or `AMY_BOOTSTRAP_RELAYS`.
+- A desktop app starts only with `--local-only` (`tools/desktop-run/run-headless.sh start
+  --local-only`, or `lab/lab.sh start desktop`, which always passes it). Never log an interop
+  desktop in with a public `npub` (it reads public relays) and never `--signup` without
+  `--local-only` (it publishes the new account's lists to Amethyst's default relays). More
+  local relays the run may reach, such as a group relay or a second relay name, go in
+  `AMETHYST_REACHABLE_RELAYS` (the lab's `LAB_EXTRA_RELAYS`), not in an account's lists.
+- The other app runs from its own checkout, pointed at the local relay by a patch or its
+  settings, its browser or process limited to local hosts (the drivers in `lab/` resolve only
+  the lab names; MDK's `wnd` runs under a loopback-only sandbox).
+- A feature that needs a public service (push, a public Blossom server, NIP-05, link previews)
+  is recorded as needing a server, not configured. If anything reaches a public host, stop it.
+
+`lab/` holds the tooling for a multi-app lab (one relay, desktops off screen, the other apps'
+drivers): see `lab/README.md`.
 
 ## Prerequisites
 

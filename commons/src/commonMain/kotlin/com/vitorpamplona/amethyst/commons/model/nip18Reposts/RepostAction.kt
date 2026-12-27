@@ -26,6 +26,8 @@ import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip18Reposts.GenericRepostEvent
 import com.vitorpamplona.quartz.nip18Reposts.RepostEvent
+import com.vitorpamplona.quartz.nip29RelayGroups.groupId
+import com.vitorpamplona.quartz.nip29RelayGroups.hTag
 
 /**
  * Shared action for reposting (boosting) events.
@@ -55,11 +57,15 @@ object RepostAction {
 
         // Use NIP-18 RepostEvent (kind 6) for text notes (kind 1)
         // Use GenericRepostEvent (kind 16) for all other kinds
+        // A repost of a NIP-29 group's message stays in the group, like a reaction to it: it carries
+        // the group's `h` tag, which the host relay needs to accept it and which later lets its
+        // deletion name the group too.
+        val group = eventHint.event.groupId()
         val template =
             if (eventHint.event.kind == 1) {
-                RepostEvent.build(eventHint)
+                RepostEvent.build(eventHint) { group?.let { hTag(it) } }
             } else {
-                GenericRepostEvent.build(eventHint)
+                GenericRepostEvent.build(eventHint) { group?.let { hTag(it) } }
             }
 
         return signer.sign(template)

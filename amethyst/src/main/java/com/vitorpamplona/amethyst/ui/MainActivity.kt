@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.ui
 
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.compose.setContent
@@ -41,6 +42,8 @@ import com.vitorpamplona.amethyst.debugState
 import com.vitorpamplona.amethyst.napplet.NappletConsentCoordinator
 import com.vitorpamplona.amethyst.service.lang.LanguageTranslatorService
 import com.vitorpamplona.amethyst.service.notifications.NotificationRelayService
+import com.vitorpamplona.amethyst.ui.components.dropReplayedLaunchIntent
+import com.vitorpamplona.amethyst.ui.components.saveLaunchIntentConsumed
 import com.vitorpamplona.amethyst.ui.theme.AmethystTheme
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.launch
@@ -63,6 +66,13 @@ class MainActivity : AppCompatActivity() {
 
         Log.d("ActivityLifecycle") { "MainActivity.onCreate $this" }
 
+        // Debug builds: a test run's account and relays, from the launch intent's extras.
+        if (savedInstanceState == null) applyDebugStartup(intent)
+
+        // A recreated activity gets its original launch intent back: without this, the notification
+        // or share that first opened the app would open its screen again when Android rebuilds it.
+        dropReplayedLaunchIntent(savedInstanceState)
+
         setContent {
             AmethystTheme {
                 NowProvider {
@@ -74,6 +84,21 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        saveLaunchIntentConsumed(outState)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        applyDebugStartup(intent)
+    }
+
+    private fun applyDebugStartup(intent: Intent) {
+        val app = Amethyst.instance
+        app.debugStartup?.applyLaunchIntent(intent, app.sessionManager, app.torPrefs, app.client, app.applicationIOScope)
     }
 
     override fun onResume() {

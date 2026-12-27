@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="napplet_invalid">Μη έγκυρο nApplet.</string>
+    <string name="napplet_webview_too_old">Το WebView αυτής της συσκευής είναι πολύ παλιό για την ασφαλή εκτέλεση nApplet.</string>
+    <string name="napplet_action_published">Το «%1$s» δημοσίευσε μια σημείωση ως εσάς</string>
+    <string name="napplet_action_uploaded">Το «%1$s» μεταφόρτωσε ένα αρχείο</string>
+    <string name="napplet_action_paid">Το «%1$s» έκανε μια πληρωμή</string>
+    <string name="napplet_unavailable_title">Δεν ήταν δυνατή η φόρτωση του «%1$s»</string>
+    <string name="napplet_unavailable_subtitle">Οι διακομιστές του εκδότη μπορεί να είναι εκτός σύνδεσης ή να μην έχετε σύνδεση. Μπορείτε να δοκιμάσετε ξανά.</string>
+    <string name="napplet_unavailable_retry">Προσπαθήστε ξανά</string>
+    <string name="napplet_console_load_error">Αποτυχία φόρτωσης (%1$d): %2$s</string>
+    <string name="napplet_console_http_error">HTTP %1$d %2$s</string>
+    <string name="napplet_route_blocked">Δεν φορτώθηκε: το Tor δεν είναι ακόμη διαθέσιμο για αυτή τη σελίδα. Δοκιμάστε ξανά σε λίγο.</string>
+</resources>

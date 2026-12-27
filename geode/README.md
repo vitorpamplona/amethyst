@@ -98,7 +98,8 @@ geode --version
 Key sections: `[info]` (NIP-11 doc), `[network]` (bind + thread pools),
 `[database]` (SQLite path/tuning), `[options]` (AUTH / verify / search),
 `[authorization]` (allow/deny lists), `[[mirror]]` (upstream mirroring),
-`[http]` (NIP-FE limits), `[rate_limits]` (per-client EVENT and REQ rates),
+`[http]` (NIP-FE limits), `[rate_limits]` (per-client EVENT and REQ rates), `[limits]` (events per filter,
+filters and open REQs per connection),
 `[admin]` (NIP-86 management), `[identity]` (the
 relay's own key, NIP-11 `self`) and `[membership]` (NIP-43). See the example
 file for every knob.
@@ -147,6 +148,19 @@ waits it out is let through. Over HTTP the same refusal is a `429` with
 `Retry-After` set to it, rounded up to seconds. Quartz's `NostrClient` (Amethyst,
 `amy`) honors it: it holds that relay's REQs or EVENTs until the back-off passes,
 reconnects included, then sends them one per back-off.
+
+### Slow clients
+
+A client that takes nothing for 30 seconds, or leaves 16 MB unread, is
+disconnected. One that stalls during a large stored answer goes after 10
+seconds, since the answer holds one of `[database].readers`. Live events are
+delivered on threads of their own, so a slow client never holds up the writes.
+
+### Power cuts
+
+`[database].synchronous` is `OFF` by default: the fastest, and safe when the
+relay itself crashes or is killed, but a power cut can leave a database that
+doesn't open. Set it to `NORMAL` when the events can't be fetched again.
 
 ## Membership (NIP-43)
 

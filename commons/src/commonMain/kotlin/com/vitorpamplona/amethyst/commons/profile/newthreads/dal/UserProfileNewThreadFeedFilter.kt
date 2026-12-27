@@ -101,6 +101,8 @@ class UserProfileNewThreadFeedFilter(
 
     fun acceptableEvent(it: Note): Boolean =
         it.author == user &&
+            // An unsigned rumor was sent privately (a Marmot group's poll, a DM): never a profile note.
+            !it.isPrivateRumor() &&
             (isNewThreadPost(it) || isGameEnding(it)) &&
             account.isAcceptable(it)
 

@@ -1,0 +1,6 @@
+/* iOS permission prompts. The English is in xcode/project.yml. */
+NSPhotoLibraryAddUsageDescription = "Amethyst saglabā jūsu izvēlētos attēlus un video jūsu fotoattēlu bibliotēkā.";
+NSMicrophoneUsageDescription = "Amethyst izmanto mikrofonu balss un video zvaniem, lai runātu audio istabās, kad esat uz skatuves, lai ierakstītu balss ziņojumus, balss piezīmes un video, ko izvēlaties sūtīt, un vietnēm, kurām to atļaujat lietotnes pārlūkā.";
+NSFaceIDUsageDescription = "Amethyst izmanto Face ID, lai atbloķētu lietotni un pirms jūsu slepenās atslēgas parādīšanas, ja to ieslēdzat.";
+NSCameraUsageDescription = "Amethyst izmanto kameru video zvaniem, kad uzņemat fotoattēlu vai video publicēšanai, skenējat QR kodu vai izvēlaties failu lietotnē vai vietnē, un vietnēm, kurām to atļaujat lietotnes pārlūkā.";
+NSLocationWhenInUseUsageDescription = "Amethyst izmanto jūsu aptuveno atrašanās vietu plūsmai “Ap mani”, atrašanās vietas tērzēšanām, vietām, ko izvēlaties atzīmēt ierakstos, un vietnēm, kurām to atļaujat lietotnes pārlūkā.";

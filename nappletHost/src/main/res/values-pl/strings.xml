@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="napplet_invalid">Nieprawidłowy nApplet.</string>
+    <string name="napplet_webview_too_old">WebView na tym urządzeniu jest zbyt stary, aby bezpiecznie uruchamiać nApplety.</string>
+    <string name="napplet_action_published">„%1$s” opublikował wpis w Twoim imieniu</string>
+    <string name="napplet_action_uploaded">„%1$s” przesłał plik</string>
+    <string name="napplet_action_paid">„%1$s” wykonał płatność</string>
+    <string name="napplet_unavailable_title">Nie udało się załadować „%1$s”</string>
+    <string name="napplet_unavailable_subtitle">Serwery wydawcy mogą być niedostępne albo nie masz połączenia. Możesz spróbować ponownie.</string>
+    <string name="napplet_unavailable_retry">Spróbuj ponownie</string>
+    <string name="napplet_console_load_error">Nie udało się załadować (%1$d): %2$s</string>
+    <string name="napplet_console_http_error">HTTP %1$d %2$s</string>
+    <string name="napplet_route_blocked">Nie załadowano: Tor nie jest jeszcze dostępny dla tej strony. Spróbuj ponownie za chwilę.</string>
+</resources>
