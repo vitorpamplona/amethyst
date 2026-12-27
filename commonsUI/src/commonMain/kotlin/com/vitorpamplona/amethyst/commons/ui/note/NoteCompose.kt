@@ -518,6 +518,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.types.trust.RenderTrustedAsser
 import com.vitorpamplona.amethyst.commons.ui.note.types.trust.RenderTrustedList
 import com.vitorpamplona.amethyst.commons.ui.screen.LocalDisplaySettings
 import com.vitorpamplona.amethyst.commons.ui.screen.fullWidthHeaderPictureSize
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.HoldMessageRequestMediaOutsideChat
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.RenderChatClip
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.RenderConcordTimerNotice
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.nip28PublicChat.RenderPublicChatChannelHeader
@@ -2188,41 +2189,47 @@ internal fun RenderNoteRow(
             }
 
             is EncryptedDmEvent -> {
-                RenderPrivateMessage(
-                    baseNote,
-                    makeItShort,
-                    canPreview,
-                    quotesLeft,
-                    backgroundColor,
-                    accountViewModel,
-                    nav,
-                )
+                HoldMessageRequestMediaOutsideChat(baseNote, accountViewModel) {
+                    RenderPrivateMessage(
+                        baseNote,
+                        makeItShort,
+                        canPreview,
+                        quotesLeft,
+                        backgroundColor,
+                        accountViewModel,
+                        nav,
+                    )
+                }
             }
 
             is ChatMessageEvent -> {
-                RenderChatMessage(
-                    baseNote,
-                    makeItShort,
-                    canPreview,
-                    quotesLeft,
-                    backgroundColor,
-                    editState,
-                    accountViewModel,
-                    nav,
-                )
+                HoldMessageRequestMediaOutsideChat(baseNote, accountViewModel) {
+                    RenderChatMessage(
+                        baseNote,
+                        makeItShort,
+                        canPreview,
+                        quotesLeft,
+                        backgroundColor,
+                        editState,
+                        accountViewModel,
+                        nav,
+                    )
+                }
             }
 
             is ChatMessageEncryptedFileHeaderEvent -> {
-                RenderChatMessageEncryptedFile(
-                    baseNote,
-                    makeItShort,
-                    canPreview,
-                    quotesLeft,
-                    backgroundColor,
-                    editState,
-                    accountViewModel,
-                    nav,
-                )
+                HoldMessageRequestMediaOutsideChat(baseNote, accountViewModel) {
+                    RenderChatMessageEncryptedFile(
+                        baseNote,
+                        makeItShort,
+                        canPreview,
+                        quotesLeft,
+                        backgroundColor,
+                        editState,
+                        accountViewModel,
+                        nav,
+                    )
+                }
             }
 
             is SnoObjectEvent -> {

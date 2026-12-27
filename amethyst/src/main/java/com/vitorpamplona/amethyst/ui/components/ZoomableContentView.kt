@@ -116,6 +116,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.MediaFailureCard
 import com.vitorpamplona.amethyst.commons.ui.components.MediaKind
 import com.vitorpamplona.amethyst.commons.ui.components.ReportCaptureLoading
 import com.vitorpamplona.amethyst.commons.ui.components.WaitAndDisplay
+import com.vitorpamplona.amethyst.commons.ui.components.isRemoteMediaTapped
 import com.vitorpamplona.amethyst.commons.ui.components.mediaLoadFailureOf
 import com.vitorpamplona.amethyst.commons.ui.components.mediaSizingModifier
 import com.vitorpamplona.amethyst.commons.ui.components.pdf.PdfPreviewCard
@@ -484,10 +485,11 @@ fun UrlImageView(
     val ratio = content.dim?.aspectRatioOrNull() ?: MediaAspectRatioCache.get(content.url)
 
     val capture = LocalMediaCapture.current
+    val tapped = isRemoteMediaTapped()
     val showImage =
         remember {
             mutableStateOf(
-                alwayShowImage || capture != null || accountViewModel.settings.showImages(),
+                alwayShowImage || capture != null || tapped || accountViewModel.settings.showImages(),
             )
         }
 

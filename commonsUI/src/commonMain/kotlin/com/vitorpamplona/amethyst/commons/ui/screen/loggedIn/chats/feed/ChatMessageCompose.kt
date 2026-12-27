@@ -151,7 +151,7 @@ fun ChatroomMessageCompose(
             chatInlineQuoteRenderer(onWantsToReply, onWantsToEditDraft, onScrollToNote)
         }
 
-    val onFound: @Composable () -> Unit = {
+    val message: @Composable () -> Unit = {
         WatchBlockAndReport(
             note = baseNote,
             showHiddenWarning = false,
@@ -219,6 +219,8 @@ fun ChatroomMessageCompose(
             }
         }
     }
+
+    val onFound: @Composable () -> Unit = { HoldMessageRequestMedia(baseNote, accountViewModel, message) }
 
     CompositionLocalProvider(LocalInlineQuoteRenderer provides inlineQuoteRenderer) {
         if (onBlank != null) {
