@@ -95,20 +95,22 @@ class ChannelDiscoveryLoader(
                 .filter { it.event == null }
                 .map { it.idHex }
         if (unknown.isNotEmpty()) {
-            val definitions = Filter(kinds = listOf(ChannelCreateEvent.KIND), ids = unknown)
-            notes.addAll(access.query(definitions).map { null to it } + access.fetch(relays, definitions, timeoutMs))
+            val definitions = unknown.chunked(MAX_FILTER_VALUES).map { Filter(kinds = listOf(ChannelCreateEvent.KIND), ids = it) }
+            notes.addAll(definitions.flatMap { access.query(it) }.map { null to it } + access.fetch(relays.associateWith { definitions }, timeoutMs))
         }
         val shown =
-            notes.cache.publicChatChannels.values().filter { channel ->
-                val creator = channel.event?.pubKey
-                creator != null && (scope !is Scope.Authors || creator in scope.pubKeys) && (hidden == null || channel.creationEventNote?.isHiddenFor(hidden) != true)
-            }
-        // The page may hold a channel without its newest edit.
-        val edits = Filter(kinds = listOf(ChannelMetadataEvent.KIND), tags = mapOf("e" to shown.map { it.idHex }))
-        if (shown.isNotEmpty()) notes.addAll(access.query(edits).map { null to it } + access.fetch(relays, edits, timeoutMs))
+            notes.cache.publicChatChannels
+                .values()
+                .filter { channel ->
+                    val creator = channel.event?.pubKey
+                    creator != null && (scope !is Scope.Authors || creator in scope.pubKeys) && (hidden == null || channel.creationEventNote?.isHiddenFor(hidden) != true)
+                }.sortedWith(compareByDescending<PublicChatChannel> { it.lastNote?.createdAt() ?: 0L }.thenByDescending { it.event?.createdAt ?: 0L }.thenBy { it.idHex })
+                .take(limit)
+        // The page may hold a channel without its newest edit. Only the ones shown are asked for: a
+        // relay caps an answer to the newest edits overall, which would leave out a quiet channel's.
+        val edits = shown.map { it.idHex }.chunked(MAX_FILTER_VALUES).map { Filter(kinds = listOf(ChannelMetadataEvent.KIND), tags = mapOf("e" to it)) }
+        if (edits.isNotEmpty()) notes.addAll(edits.flatMap { access.query(it) }.map { null to it } + access.fetch(relays.associateWith { edits }, timeoutMs))
         return shown
-            .sortedWith(compareByDescending<PublicChatChannel> { it.lastNote?.createdAt() ?: 0L }.thenByDescending { it.event?.createdAt ?: 0L }.thenBy { it.idHex })
-            .take(limit)
     }
 
     /** NIP-72 communities on [relays], without the ones by someone [hidden] hides. */

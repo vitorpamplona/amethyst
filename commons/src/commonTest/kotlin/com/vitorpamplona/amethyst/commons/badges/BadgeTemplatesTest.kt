@@ -60,19 +60,18 @@ class BadgeTemplatesTest {
 
     @Test
     fun acceptingAddsThePairOnceAndDatesItAfterTheOldList() {
-        val accepted = BadgeTemplates.accept(emptyList(), award, definition, latestCreatedAt = 5_000, now = 100)!!
+        val accepted = BadgeTemplates.accept(emptyArray(), award, definition, latestCreatedAt = 5_000, now = 100)!!
         assertEquals(5_001, accepted.createdAt)
         assertEquals(listOf("30009:$issuer:bravery"), accepted.tags.filter { it[0] == "a" }.map { it[1] })
         assertEquals(listOf(award.id), accepted.tags.filter { it[0] == "e" }.map { it[1] })
 
-        val signedList = ProfileBadgesEvent("f".repeat(64), me, 5_001, accepted.tags, "", "0".repeat(128))
-        val current = signedList.acceptedBadges()
+        val current = accepted.tags
         assertNull(BadgeTemplates.accept(current, award, definition, 5_001), "already accepted")
 
         val removed = BadgeTemplates.unaccept(current, award.id, latestCreatedAt = 5_001, now = 100)!!
         assertEquals(5_002, removed.createdAt)
         assertTrue(removed.tags.none { it[0] == "e" })
-        assertNull(BadgeTemplates.unaccept(emptyList(), award.id, 0))
+        assertNull(BadgeTemplates.unaccept(emptyArray(), award.id, 0))
     }
 
     @Test
@@ -132,5 +131,21 @@ class BadgeTemplatesTest {
         val a = RelayUrlNormalizer.normalizeOrNull("wss://a.example")!!
         val b = RelayUrlNormalizer.normalizeOrNull("wss://b.example")!!
         assertEquals(setOf(a, b), BadgeTemplates.awardRelays(setOf(a), listOf(b, a)))
+    }
+
+    @Test
+    fun aListEditKeepsAnAwardListedWithoutItsBadgeAndTheUnknownTags() {
+        val loose = "9".repeat(64)
+        val current = arrayOf(arrayOf("x-other", "1"), arrayOf("e", loose), arrayOf("a", "30009:$issuer:set"), arrayOf("a", "30009:$issuer:bravery"), arrayOf("e", award.id))
+        assertNull(BadgeTemplates.accept(current, award, definition, 1))
+
+        val removed = BadgeTemplates.unaccept(current, award.id, 1)!!
+        assertEquals(listOf("x-other", "e", "a"), removed.tags.map { it[0] })
+        assertEquals("30009:$issuer:set", removed.tags.last()[1])
+        assertEquals(current.size - 1, BadgeTemplates.unaccept(current, loose, 1)!!.tags.size)
+
+        // Listed without its badge: accepting it again gives it one.
+        val paired = BadgeTemplates.accept(arrayOf(arrayOf("e", award.id)), award, definition, 1)!!
+        assertEquals(listOf("a", "e"), paired.tags.map { it[0] })
     }
 }

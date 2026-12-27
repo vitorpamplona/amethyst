@@ -228,7 +228,7 @@ object BadgeCommands {
             // The current list: the profile badges event, else the legacy accepted-badge set, as the app reads it.
             ActionSupport.newestOwn(ctx, args, profileFilter(me), timeoutMs = timeoutMs)
             val (profile, legacy) = profileOf(ctx, me)
-            val current = ProfileBadges.accepted(profile, legacy)
+            val current = ProfileBadges.acceptedTags(profile, legacy)
             val latest = maxOf(profile?.createdAt ?: 0L, legacy?.createdAt ?: 0L)
             val template =
                 if (accept) {
@@ -240,8 +240,10 @@ object BadgeCommands {
                 } else {
                     BadgeTemplates.unaccept(current, awardId, latest)
                 } ?: return@editing Output.error("no_change", if (accept) "already on your profile" else "not on your profile")
+            val targets = relays.ifEmpty { ctx.outboxRelays() }
+            if (targets.isEmpty()) return@editing RawEventSupport.noRelays()
             val signed = ctx.signer.sign(template)
-            RawEventSupport.publishAndEmit(ctx, signed, relays.ifEmpty { ctx.outboxRelays() }, mapOf("kind" to signed.kind, "badges" to signed.acceptedBadges().size, "changed" to true))
+            RawEventSupport.publishAndEmit(ctx, signed, targets, mapOf("kind" to signed.kind, "badges" to signed.acceptedBadges().size, "changed" to true))
         }
     }
 

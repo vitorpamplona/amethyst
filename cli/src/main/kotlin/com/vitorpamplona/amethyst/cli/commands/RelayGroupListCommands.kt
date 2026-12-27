@@ -30,6 +30,11 @@ import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip29RelayGroups.GroupId
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupAdminsEvent
 import com.vitorpamplona.quartz.nip51Lists.simpleGroupList.SimpleGroupListEvent
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 
 /** The account's kind-10009 list of relay groups: reading it, editing it, and following a group that moved. */
 internal object RelayGroupListCommands {
@@ -153,7 +158,9 @@ internal object RelayGroupListCommands {
                 account.allFollows.flow
                     .settled()
                     .authors - me
-            val states = groups.associateWith { RelayGroupSupport.state(ctx, it, timeoutMs) }
+            // Side by side: a relay that is gone, which is what this looks for, takes the whole timeout.
+            val slots = Semaphore(MAX_STATES_AT_ONCE)
+            val states = coroutineScope { groups.map { async { it to slots.withPermit { RelayGroupSupport.state(ctx, it, timeoutMs) } } }.awaitAll() }.toMap()
             val admins = states.mapValues { (groupId, state) -> adminsOf(ctx, groupId, state) }
 
             val people = admins.values.flatten().toSet() + friends - me
@@ -179,6 +186,7 @@ internal object RelayGroupListCommands {
                                 "relay" to groupId.relayUrl.url,
                                 "name" to state.metadata?.name(),
                                 "reachable" to state.answered,
+                                "admins_known" to (state.answered || admins.getValue(groupId).isNotEmpty()),
                                 "relocations" to
                                     found.map {
                                         mapOf(
@@ -197,7 +205,11 @@ internal object RelayGroupListCommands {
         }
     }
 
-    /** The group's admins: read now, or as last seen when its relay is gone, which is when a move matters most. */
+    /**
+     * The group's admins: read now, or as last seen when its relay stopped answering, which is when a
+     * move matters most. Ids such as `_` are used on many relays and anyone can sign a 39001, so a
+     * stored one counts only by the key the relay says is its own; without that they are not known.
+     */
     private suspend fun adminsOf(
         ctx: Context,
         groupId: GroupId,
@@ -205,8 +217,9 @@ internal object RelayGroupListCommands {
     ): Set<HexKey> {
         val current = state.admins.mapTo(HashSet<HexKey>()) { it.pubKey }
         if (current.isNotEmpty() || state.answered) return current
+        val relayKey = ctx.relayInfo(groupId.relayUrl)?.self ?: return emptySet()
         return ctx.store
-            .query<GroupAdminsEvent>(Filter(kinds = listOf(GroupAdminsEvent.KIND), tags = mapOf("d" to listOf(groupId.id))))
+            .query<GroupAdminsEvent>(Filter(kinds = listOf(GroupAdminsEvent.KIND), authors = listOf(relayKey), tags = mapOf("d" to listOf(groupId.id))))
             .maxByOrNull { it.createdAt }
             ?.admins()
             ?.mapTo(HashSet()) { it.pubKey }
@@ -215,4 +228,5 @@ internal object RelayGroupListCommands {
 
     private const val AUTHORS_PER_FILTER = 500
     private const val MAX_ADMIN_LOOKUPS = 20
+    private const val MAX_STATES_AT_ONCE = 8
 }

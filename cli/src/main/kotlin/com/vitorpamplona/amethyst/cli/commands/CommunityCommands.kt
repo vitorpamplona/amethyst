@@ -234,6 +234,7 @@ object CommunityCommands {
                     wotGates = wot?.map { (user, depth) -> WotTag(ctx.requireUserHex(user), depth) } ?: current?.wotGates().orEmpty(),
                     maxEventSize = if (maxSizeArg != null) maxSize else current?.maxEventSize(),
                     minRulesCreatedAt = current?.minRulesCreatedAt(),
+                    previous = current,
                     createdAt = TimeUtils.nextCreatedAt(current?.createdAt ?: 0L),
                 )
             val signed = ctx.signer.sign(template)

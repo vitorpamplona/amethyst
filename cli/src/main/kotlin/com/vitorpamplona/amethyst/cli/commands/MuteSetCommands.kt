@@ -23,9 +23,9 @@ package com.vitorpamplona.amethyst.cli.commands
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.commands.lists.ListSupport
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.OwnedMuteSet
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
-import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 
 /**
@@ -100,9 +100,8 @@ object MuteSetCommands {
             ctx.prepare()
             val author = userArg?.let { ctx.requireUserHex(it) } ?: ctx.identity.pubKeyHex
             val filter = Filter(kinds = listOf(MuteSetEvent.KIND), authors = listOf(author))
-            // The author's deletions too, so a set deleted since amy last saw it leaves the store.
-            val deletions = Filter(kinds = listOf(DeletionRequestEvent.KIND), authors = listOf(author))
-            ctx.drain(ctx.readRelaysOf(author).associateWith { listOf(filter, deletions) }, timeoutMs)
+            // With their deletions, so a set deleted since amy last saw it leaves the store.
+            ListSupport.refresh(ctx, author, filter, ctx.readRelaysOf(author), timeoutMs)
             val events =
                 ctx.store
                     .query<MuteSetEvent>(filter)

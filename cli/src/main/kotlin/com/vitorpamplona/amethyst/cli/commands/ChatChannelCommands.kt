@@ -390,9 +390,12 @@ internal object ChatChannelCommands {
             ctx.prepare()
             val channel = open(ctx, ref, extra, timeoutMs) ?: return notFound(ref)
             val hint = channel.toEventHint() ?: return notFound(ref)
-            val (targets, template) = build(ctx, hint, inputs, reason)
+            val (hidden, template) = build(ctx, hint, inputs, reason)
+            // A channel read from the store may name no relay; an empty set would send it nowhere and say it went.
+            val targets = (channel.relays() + extra).ifEmpty { ctx.outboxRelays() }
+            if (targets.isEmpty()) return RawEventSupport.noRelays()
             val signed: Event = ctx.signer.sign(template)
-            return RawEventSupport.publishAndEmit(ctx, signed, channel.relays() + extra, mapOf("kind" to signed.kind, "id" to ref.id, field to targets, "reason" to reason))
+            return RawEventSupport.publishAndEmit(ctx, signed, targets, mapOf("kind" to signed.kind, "id" to ref.id, field to hidden, "reason" to reason))
         }
     }
 

@@ -47,6 +47,7 @@ import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupRolesEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.tags.GroupAdminTag
 import com.vitorpamplona.quartz.nip51Lists.simpleGroupList.GroupTag
 import com.vitorpamplona.quartz.nip51Lists.simpleGroupList.SimpleGroupListEvent
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * NIP-MA: whether a relay stored this membership request (9000, 9001, 9021, 9022) for the channel's
@@ -280,6 +281,10 @@ internal object RelayGroupSupport {
             }
         } catch (e: CliFailure) {
             ListUpdate(groupId in joinedIds(ctx.account()), "the kind-10009 group list was not updated: ${e.message}")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            ListUpdate(groupId in joinedIds(ctx.account()), "the kind-10009 group list was not updated: ${JoinedListSupport.reason(e)}")
         }
 }
 

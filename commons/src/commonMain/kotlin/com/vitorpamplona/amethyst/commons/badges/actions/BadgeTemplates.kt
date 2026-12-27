@@ -21,11 +21,13 @@
 package com.vitorpamplona.amethyst.commons.badges.actions
 
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.core.TagArray
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.tags.aTag.ATag
 import com.vitorpamplona.quartz.nip01Core.tags.events.ETag
 import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
+import com.vitorpamplona.quartz.nip58Badges.accepted.acceptedBadges
 import com.vitorpamplona.quartz.nip58Badges.accepted.tags.AcceptedBadge
 import com.vitorpamplona.quartz.nip58Badges.award.BadgeAwardEvent
 import com.vitorpamplona.quartz.nip58Badges.definition.BadgeDefinitionEvent
@@ -104,30 +106,59 @@ object BadgeTemplates {
     ): Set<NormalizedRelayUrl> = outbox + awardeeInboxes
 
     /**
-     * The profile badges list (30008) with [award] of [definition] added to [current], dated after
-     * the list it replaces ([latestCreatedAt]). Null when it is already there.
+     * The profile badges list with [award] of [definition] added to [current], the tags of the list
+     * in force ([ProfileBadges.acceptedTags]), whose other entries are all kept. Dated after the list
+     * it replaces ([latestCreatedAt]). Null when it is already there; one listed without the badge it
+     * awards gets it.
      */
     fun accept(
-        current: List<AcceptedBadge>,
+        current: TagArray,
         award: BadgeAwardEvent,
         definition: BadgeDefinitionEvent,
         latestCreatedAt: Long,
         now: Long = TimeUtils.now(),
     ): EventTemplate<ProfileBadgesEvent>? {
-        if (current.any { it.badgeAward.eventId == award.id }) return null
+        if (current.acceptedBadges().any { it.badgeAward.eventId == award.id }) return null
         val accepted = AcceptedBadge(ATag(definition.kind, definition.pubKey, definition.dTag(), null), ETag(award.id))
-        return ProfileBadgesEvent.build(current + accepted, createdAt = maxOf(now, latestCreatedAt + 1))
+        return profileBadges(without(current, award.id) + AcceptedBadge.assemble(listOf(accepted)), latestCreatedAt, now)
     }
 
     /** The profile badges list without [awardId]; null when it was not there. */
     fun unaccept(
-        current: List<AcceptedBadge>,
+        current: TagArray,
         awardId: HexKey,
         latestCreatedAt: Long,
         now: Long = TimeUtils.now(),
     ): EventTemplate<ProfileBadgesEvent>? {
-        val updated = current.filterNot { it.badgeAward.eventId == awardId }
+        val updated = without(current, awardId)
         if (updated.size == current.size) return null
-        return ProfileBadgesEvent.build(updated, createdAt = maxOf(now, latestCreatedAt + 1))
+        return profileBadges(updated, latestCreatedAt, now)
     }
+
+    /** [tags] without the award [awardId] and the badge right before it that it awards. */
+    private fun without(
+        tags: TagArray,
+        awardId: HexKey,
+    ): List<Array<String>> {
+        val kept = mutableListOf<Array<String>>()
+        // Pairs run `a`, `e`: a badge goes with the award only while it is not another one's.
+        var badgeIsFree = false
+        for (tag in tags) {
+            val isAward = tag.size > 1 && tag[0] == "e"
+            if (isAward && tag[1] == awardId) {
+                if (badgeIsFree) kept.removeAt(kept.lastIndex)
+                badgeIsFree = false
+            } else {
+                kept += tag
+                badgeIsFree = tag.size > 1 && tag[0] == "a"
+            }
+        }
+        return kept
+    }
+
+    private fun profileBadges(
+        tags: List<Array<String>>,
+        latestCreatedAt: Long,
+        now: Long,
+    ) = EventTemplate<ProfileBadgesEvent>(maxOf(now, latestCreatedAt + 1), ProfileBadgesEvent.KIND, tags.toTypedArray(), "")
 }

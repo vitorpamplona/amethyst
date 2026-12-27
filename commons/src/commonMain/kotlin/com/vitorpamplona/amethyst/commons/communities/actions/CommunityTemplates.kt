@@ -38,6 +38,8 @@ import com.vitorpamplona.quartz.nip72ModCommunities.definition.tags.RulesTag
 import com.vitorpamplona.quartz.nip72ModCommunities.rules.CommunityRulesEvent
 import com.vitorpamplona.quartz.nip72ModCommunities.rules.CommunityRulesValidator
 import com.vitorpamplona.quartz.nip72ModCommunities.rules.tags.KindRuleTag
+import com.vitorpamplona.quartz.nip72ModCommunities.rules.tags.MaxEventSizeTag
+import com.vitorpamplona.quartz.nip72ModCommunities.rules.tags.MinRulesCreatedAtTag
 import com.vitorpamplona.quartz.nip72ModCommunities.rules.tags.PubkeyRuleTag
 import com.vitorpamplona.quartz.nip72ModCommunities.rules.tags.WotTag
 import com.vitorpamplona.quartz.utils.TimeUtils
@@ -112,7 +114,8 @@ object CommunityTemplates {
 
     /**
      * The machine-readable rules (NIP-9B, kind 34551) of the community [owner] defined at
-     * [communityDTag]. It shares that `d`, so a new version replaces the last.
+     * [communityDTag]. It shares that `d`, so a new version replaces the last. The tags of [previous]
+     * that are none of these fields are kept, as [editDefinition] does.
      */
     fun rules(
         owner: HexKey,
@@ -122,6 +125,7 @@ object CommunityTemplates {
         wotGates: List<WotTag> = emptyList(),
         maxEventSize: Int? = null,
         minRulesCreatedAt: Long? = null,
+        previous: CommunityRulesEvent? = null,
         createdAt: Long = TimeUtils.now(),
     ): EventTemplate<CommunityRulesEvent> {
         val built =
@@ -134,7 +138,9 @@ object CommunityTemplates {
                 maxEventSize = maxEventSize,
                 minRulesCreatedAt = minRulesCreatedAt,
                 createdAt = createdAt,
-            )
+            ) {
+                previous?.tags?.forEach { tag -> if (tag.isNotEmpty() && tag[0] !in RULES_TAGS) add(tag) }
+            }
         if (kindRules.none { it.maxBytes == null && it.maxPerAuthorPerDay != null }) return built
         // A quota without a size limit leaves the size's place empty ("k", kind, "", quota); the codec
         // drops that place, which would turn the quota into the size limit.
@@ -145,6 +151,8 @@ object CommunityTemplates {
             }
         return EventTemplate(built.createdAt, built.kind, (built.tags.filter { it.firstOrNull() != KindRuleTag.TAG_NAME } + kindTags).toTypedArray(), built.content)
     }
+
+    private val RULES_TAGS = setOf("d", "a", KindRuleTag.TAG_NAME, PubkeyRuleTag.TAG_NAME, WotTag.TAG_NAME, MaxEventSizeTag.TAG_NAME, MinRulesCreatedAtTag.TAG_NAME, "client")
 
     /**
      * What [rules] say against [author] posting [content] as a kind-1111 community post, or null when
