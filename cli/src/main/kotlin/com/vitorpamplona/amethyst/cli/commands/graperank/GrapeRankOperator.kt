@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.commands.RawEventSupport
 import com.vitorpamplona.amethyst.commons.defaults.Constants
+import com.vitorpamplona.amethyst.commons.model.trustedAssertions.rankProvider
 import com.vitorpamplona.quartz.experimental.graperank.GrapeRankUpdater
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
@@ -396,14 +397,20 @@ object GrapeRankOperator {
                     TrustProviderListEvent.add(latest, tag, isPrivate = isPrivate, signer = ctx.signer)
                 }
 
+            // Readers take the first rank row, so one added after another provider's is not used yet.
+            val inForce = event.rankProvider(ctx.signer)?.pubkey
             val ack = ctx.publish(event, outbox)
             RawEventSupport.publishGuard(ack, event.id)?.let { return it }
+            if (service == ProviderTypes.rank && inForce != provider) {
+                System.err.println("[amy] $inForce stays the score provider in force; `amy trust provider set $provider --relay ${relay.url}` replaces it")
+            }
             Output.emit(
                 mapOf(
                     "service" to service.toValue(),
                     "provider" to provider,
                     "relay" to relay.url,
                     "private" to isPrivate,
+                    "rank_provider_in_force" to inForce,
                     "changed" to true,
                     "event_id" to event.id,
                     "based_on" to latest?.id,
