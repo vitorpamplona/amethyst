@@ -416,8 +416,7 @@ sc_texts SC1 | grep -q "2 members" && ok "and still counts amy as a member" || b
 
 step "8. live signals: online and typing (draft live-signals.md)"
 # Only a coordinator whose tools/list names msg_post_live carries them (none published as of
-# v0.6.4; CORDN_IMAGE can name one built from Cordn-msg/cordn's spec/live-signals branch, see
-# live-signals.sh). Without one, both apps must say nothing and show nothing.
+# v0.6.4; CORDN_IMAGE can name one once Cordn publishes it, see live-signals.sh). Without one, both apps must say nothing and show nothing.
 LIVE=$(amy cordn coordinator info --json | field "['live_signals']")
 echo "   live_signals: $LIVE"
 sc SC1 chat "SC group one"

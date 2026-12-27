@@ -10,26 +10,22 @@
 #
 # The coordinator decides what this can check. It reads `tools/list`:
 #
-#   - with `msg_post_live` (a coordinator built from Cordn-msg/cordn's `spec/live-signals`
-#     branch, PR #19; not in any published image as of v0.6.4): A's online and typing reach B,
+#   - with `msg_post_live` (no published image has it as of v0.6.4; pass one that does in
+#     CORDN_IMAGE once Cordn publishes it): A's online and typing reach B,
 #     B's reach A, and the closing states (`offline`, `stop`) end them on the other side before
 #     their leases would have run out.
 #   - without it (`ghcr.io/cordn-msg/cordn:latest`, v0.6.4): nothing is posted, nothing is heard,
 #     and nothing fails, which is what the app must do on such a coordinator.
 #
-# The coordinator is UNLICENSED: read the header of stack.sh before running this. To build one
-# with live signals, in a directory of its own outside this repo:
-#
-#   gh api repos/Cordn-msg/cordn/tarball/<spec/live-signals head> | tar xz --strip-components=1
-#   docker build -t local/cordn-live .
-#   CORDN_IMAGE=local/cordn-live ./cli/tests/cordn/live-signals.sh
+# The coordinator is UNLICENSED: read the header of stack.sh before running this. Use only a
+# published image the maintainer has approved; don't build one from Cordn's source.
 #
 # Prereqs: what stack.sh needs (Docker, the coordinator image, `./gradlew :cli:installDist
 # :geode:installDist`), python3, bash.
 #
 # Usage:
 #   ./cli/tests/cordn/live-signals.sh                       # expects no live signals
-#   CORDN_IMAGE=local/cordn-live ./cli/tests/cordn/live-signals.sh
+#   CORDN_IMAGE=<published image with msg_post_live> ./cli/tests/cordn/live-signals.sh
 #
 # Exit 0 only if every step passed; 2 when a prerequisite is missing.
 
