@@ -22,17 +22,17 @@ package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
+import com.vitorpamplona.amethyst.commons.service.upload.SiteBlobServers
 import com.vitorpamplona.quartz.nip5aStaticWebsites.resolver.StaticSiteResolution
-import com.vitorpamplona.quartz.nip5aStaticWebsites.resolver.StaticSiteResolver
 import com.vitorpamplona.quartz.nip5aStaticWebsites.tags.PathTag
 import java.io.File
 
 /**
  * Shared Blossom resolve-and-emit used by both `amy nsite` (NIP-5A) and
- * `amy napplet` (NIP-5D): given a manifest's `path` + `server` tags, download the
+ * `amy napplet` (NIP-5D): given a manifest's `path` tags and servers, download the
  * requested path's blob, verify its sha256 against the pin, and print the result.
- * All resolution + verification lives in quartz (`StaticSiteResolver`); this is
- * thin glue around it.
+ * All resolution + verification lives in quartz (`StaticSiteResolver`), which servers
+ * to ask in commons ([SiteBlobServers]); this is thin glue around them.
  */
 internal object StaticSiteFetch {
     /**
@@ -44,23 +44,13 @@ internal object StaticSiteFetch {
     suspend fun resolveAndEmit(
         requestPath: String,
         paths: List<PathTag>,
-        servers: List<String>,
+        servers: SiteBlobServers,
         manifestFields: Map<String, Any?>,
         outFile: String?,
         maxInlineBytes: Long,
         blossom: BlossomClient,
     ): Int {
-        if (servers.isEmpty()) {
-            return Output.error("no_servers", "manifest lists no Blossom servers; pass --server URL")
-        }
-
-        val resolution =
-            StaticSiteResolver.resolve(
-                requestPath = requestPath,
-                paths = paths,
-                servers = servers,
-                fetch = { url -> blossom.download(url) },
-            )
+        val resolution = servers.resolve(requestPath, paths) { url -> blossom.download(url) }
 
         return when (resolution) {
             is StaticSiteResolution.PathNotInManifest -> {
@@ -72,10 +62,11 @@ internal object StaticSiteFetch {
             }
 
             is StaticSiteResolution.Unresolvable -> {
+                if (servers.known.isEmpty()) return noServers()
                 Output.error(
                     "unresolvable",
                     "no server returned a blob matching the manifest hash",
-                    mapOf("path" to requestPath, "sha256" to resolution.hash, "servers" to servers),
+                    mapOf("path" to requestPath, "sha256" to resolution.hash, "servers" to servers.known),
                 )
             }
 
@@ -85,6 +76,8 @@ internal object StaticSiteFetch {
             }
         }
     }
+
+    fun noServers(): Int = Output.error("no_servers", "neither the manifest nor its author's kind:10063 list names a Blossom server; pass --server URL")
 
     private fun emitResolved(
         resolved: StaticSiteResolution.Resolved,
