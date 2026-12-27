@@ -48,6 +48,7 @@ import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.service.AppServices
 import com.vitorpamplona.amethyst.commons.util.formatFileSize
 import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
+import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKey
 import com.vitorpamplona.quartz.nip19Bech32.toNpub
 import com.vitorpamplona.quartz.utils.Hex
 import com.vitorpamplona.quartz.utils.Log
@@ -82,6 +83,10 @@ class ServerToolServer(
     private val maintenanceOf: (Account) -> PersonalServerMaintenance,
     /** The account's watch, whose alerts the notification card shows; null where there is none. */
     private val watchOf: suspend (Account) -> PersonalServerWatch? = { null },
+    /** The conversations from outside the user's network that may be deleted now. */
+    private val strangersOf: (Account) -> List<ChatroomKey> = { it.deletableStrangerChatrooms() },
+    /** Deletes one of [strangersOf]'s conversations, if it still is one; how many messages went. */
+    private val deleteStranger: suspend (Account, ChatroomKey) -> Int = { account, room -> account.deleteStrangerChatroom(room) },
 ) : HostToolServer,
     ApprovalCards {
     /** On the screen's account and the platform's hosting services. */
@@ -115,6 +120,13 @@ class ServerToolServer(
 
     @Volatile
     private var knownSizes: List<HostingPlan> = emptyList()
+
+    /**
+     * The conversations the last delete-strangers card counted: the approval covers those, not
+     * whatever counts as strangers by the time it runs.
+     */
+    @Volatile
+    private var shownStrangers: List<ChatroomKey>? = null
 
     /** Monthly storage prices server_sizes was asked for, by GB, for the storage card. */
     @Volatile
@@ -516,10 +528,16 @@ class ServerToolServer(
     }
 
     private suspend fun deleteStrangers(account: Account): HostToolResult {
-        val rooms = account.deletableStrangerChatrooms()
+        // Only what the approval card counted, and of those only the ones still outside the network.
+        val shown = shownStrangers ?: return HostToolResult("Nothing was deleted: the approval didn't say which conversations. Ask again.", isError = true)
+        shownStrangers = null
+        val still = strangersOf(account).toSet()
+        val rooms = shown.filter { it in still }
         if (rooms.isEmpty()) return HostToolResult("No conversations from outside the user's network to delete (or the network isn't loaded yet, in which case nothing is deleted).")
-        val deleted = rooms.sumOf { account.deleteStrangerChatroom(it) }
-        return HostToolResult("Asked the relays to delete $deleted messages from ${rooms.size} people outside the user's network.")
+        val deleted = rooms.sumOf { deleteStranger(account, it) }
+        val newer = still.size - rooms.size
+        val more = if (newer > 0) " $newer more arrived or were found after the user approved; they were left alone." else ""
+        return HostToolResult("Asked the relays to delete $deleted messages from ${rooms.size} people outside the user's network.$more")
     }
 
     override fun card(
@@ -559,7 +577,9 @@ class ServerToolServer(
             }
 
             DELETE_STRANGERS -> {
-                cardOf(counted(CardCountKey.SERVER_DELETE_STRANGERS, accountOf().deletableStrangerChatrooms().size))
+                val rooms = strangersOf(accountOf())
+                shownStrangers = rooms
+                cardOf(counted(CardCountKey.SERVER_DELETE_STRANGERS, rooms.size))
             }
 
             GROW_STORAGE -> {

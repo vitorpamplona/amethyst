@@ -38,6 +38,7 @@ import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.client.EmptyNostrClient
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
+import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKey
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -411,5 +412,33 @@ class ServerToolServerTest {
             val lists = JsonObject(mapOf("lists" to JsonArray(listOf(JsonPrimitive("home"), JsonPrimitive("outbox")))))
             assertEquals(null, tools.card(ServerToolServer.ADD_TO_LISTS, lists))
             assertTrue(tools.call(ServerToolServer.ADD_TO_LISTS, lists).isError)
+        }
+
+    @Test
+    fun deletingStrangersDeletesOnlyThePeopleTheCardCounted() =
+        runTest {
+            fun room(n: Int) = ChatroomKey(setOf(n.toString(16).padStart(64, '0')))
+            var strangers = (1..3).map(::room)
+            val deleted = mutableListOf<ChatroomKey>()
+            val strangerTools =
+                ServerToolServer(
+                    accountOf = { account },
+                    maintenanceOf = { PersonalServerMaintenance(owner, emptyList(), HostingSecrets(vault), NoSync, { status }, { _, _ -> Result.failure(IllegalStateException()) }, { _, _ -> Result.failure(IllegalStateException()) }) },
+                    strangersOf = { strangers },
+                    deleteStranger = { _, key -> if (key in strangers) 1.also { deleted += key } else 0 },
+                )
+
+            // The card counts three; then nine more arrive before the user approves.
+            assertEquals(CardText.Count(CardCountKey.SERVER_DELETE_STRANGERS, 3), strangerTools.card(ServerToolServer.DELETE_STRANGERS, none)?.lines?.single())
+            strangers = (1..12).map(::room)
+            val result = strangerTools.call(ServerToolServer.DELETE_STRANGERS, none)
+
+            assertEquals((1..3).map(::room), deleted)
+            assertContains(result.text, "from 3 people")
+            assertContains(result.text, "9 more")
+
+            // An approval that no card described deletes nothing.
+            assertTrue(strangerTools.call(ServerToolServer.DELETE_STRANGERS, none).isError)
+            assertEquals(3, deleted.size)
         }
 }
