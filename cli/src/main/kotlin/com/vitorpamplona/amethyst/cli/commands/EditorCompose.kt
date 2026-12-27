@@ -52,38 +52,72 @@ internal object EditorCompose {
     }
 
     /**
-     * Opens [content] in the editor and returns what was saved; null when it was left as it was or
-     * the editor failed. The file is readable by its owner only, and gone afterwards.
+     * Opens [content] in the editor and hands what was written to [work], which posts it. Call it when
+     * nothing else is left to go wrong, for a text can take an hour to write.
+     *
+     * [read] finds the text in the saved file; null is nothing, and ends in `aborted`. The file is
+     * readable by its owner only and is deleted when [work] returns 0. After anything else (an error,
+     * an exception, Ctrl-C, an editor that failed) or with [keep], it stays and its path is printed.
+     * [draftOf] is the text alone, for a kept file that `--file` can post as it is.
      */
-    fun edit(
+    suspend fun <T : Any> compose(
         content: String,
+        read: (String) -> T?,
+        keep: Boolean = false,
+        draftOf: (T) -> String? = { it as? String },
         command: List<String> = editor(),
-    ): String? {
-        val file = privateFile()
-        val remove = Thread { delete(file) }
-        Runtime.getRuntime().addShutdownHook(remove)
+        work: suspend (T) -> Int,
+    ): Int {
+        val draft = Draft(privateFile(), content)
+        Runtime.getRuntime().addShutdownHook(draft.onExit)
+        var done = false
         try {
-            file.writeText(content)
+            draft.file.writeText(content)
             // An argument list, never a shell: the file's name and the variable stay data.
             val exit =
                 try {
-                    ProcessBuilder(command + file.path).inheritIO().start().waitFor()
+                    ProcessBuilder(command + draft.file.path).inheritIO().start().waitFor()
                 } catch (e: IOException) {
                     throw BadArgs("could not start ${command.first()}: ${e.message}")
                 }
             if (exit != 0) {
                 Output.warn("${command.first()} ended with code $exit")
-                return null
+                return aborted()
             }
-            return file.readText().takeIf { it != content }
+            val written =
+                draft.file
+                    .readText()
+                    .takeIf { it != content }
+                    ?.let(read)
+            if (written == null) {
+                done = true
+                return aborted()
+            }
+            draftOf(written)?.let { draft.file.writeText(it.trimEnd() + "\n") }
+            val code = work(written)
+            done = code == 0 && !keep
+            return code
         } finally {
-            delete(file)
-            val _ = runCatching { Runtime.getRuntime().removeShutdownHook(remove) }
+            val _ = runCatching { Runtime.getRuntime().removeShutdownHook(draft.onExit) }
+            if (done) delete(draft.file) else draft.keepIfWritten()
         }
     }
 
-    /** What a verb reports when [edit] gave it nothing. */
-    fun aborted(): Int = Output.error("aborted", "nothing was written, so nothing was posted")
+    private class Draft(
+        val file: File,
+        private val template: String,
+    ) {
+        val onExit = Thread { keepIfWritten() }
+
+        /** Leaves the file and says where it is, unless there is nothing of the user's in it. */
+        fun keepIfWritten() {
+            val text = runCatching { file.readText() }.getOrNull()
+            if (text.isNullOrBlank() || text == template) delete(file) else System.err.println("your text is kept in ${file.path}")
+        }
+    }
+
+    /** What a verb reports when [compose] got nothing. */
+    private fun aborted(): Int = Output.error("aborted", "nothing was written, so nothing was posted")
 
     private fun privateFile(): File {
         val path =

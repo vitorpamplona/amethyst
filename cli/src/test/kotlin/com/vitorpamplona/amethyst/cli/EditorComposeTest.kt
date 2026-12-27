@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.cli
 
 import com.vitorpamplona.amethyst.cli.commands.CommandLine
 import com.vitorpamplona.amethyst.cli.commands.EditorCompose
+import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.attribute.PosixFilePermissions
@@ -30,7 +31,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** `--edit`: the user's own editor, started without a shell. */
@@ -58,21 +58,63 @@ class EditorComposeTest {
         assertFailsWith<BadArgs> { CommandLine.split(" ", "x") }
     }
 
+    private fun compose(
+        editor: List<String>,
+        content: String = "start\n",
+        keep: Boolean = false,
+        work: suspend (String) -> Int,
+    ) = runBlocking { EditorCompose.compose(content, { it }, keep, command = editor, work = work) }
+
+    /** An editor that adds a line, and a note of the file it was given. */
+    private fun adding(
+        seen: File,
+        exit: Int = 0,
+    ) = listOf(script("echo \"\$1\" > '$seen'; ls -l \"\$1\" | cut -c1-10 >> '$seen'; echo added >> \"\$1\"; exit $exit"))
+
     @Test
-    fun theDraftIsPrivateAndGoneAfterwards() {
+    fun theDraftIsPrivateAndGoneOnceItIsPosted() {
         val seen = File(dir, "seen")
-        val editor = script("echo \"\$2\" > '$seen'; ls -l \"\$2\" | cut -c1-10 >> '$seen'; echo added >> \"\$2\"")
-        assertEquals("start\nadded\n", EditorCompose.edit("start\n", listOf(editor, "arg one")))
+        var got: String? = null
+        val exit =
+            compose(adding(seen)) {
+                got = it
+                0
+            }
+        assertEquals(0, exit)
+        assertEquals("start\nadded\n", got)
         val (path, mode) = seen.readLines()
         assertFalse(File(path).exists(), "the draft was deleted")
-        assertEquals(PosixFilePermissions.toString(PosixFilePermissions.fromString("rw-------")), mode.drop(1))
+        assertEquals("rw-------", mode.drop(1))
+    }
+
+    /** An hour's text must outlive a relay that is down, a mistyped name or an editor that fails. */
+    @Test
+    fun whatWasWrittenOutlivesAnyFailure() {
+        val seen = File(dir, "seen")
+
+        fun kept(): String {
+            val file = File(seen.readLines().first())
+            assertTrue(file.isFile, "the draft is kept")
+            assertEquals("rw-------", PosixFilePermissions.toString(Files.getPosixFilePermissions(file.toPath())))
+            return file.readText().also { file.delete() }
+        }
+
+        assertEquals(124, compose(adding(seen)) { 124 })
+        assertEquals("start\nadded\n", kept())
+        assertFailsWith<BadArgs> { compose(adding(seen)) { throw BadArgs("unknown user") } }
+        assertEquals("start\nadded\n", kept())
+        assertEquals(1, compose(adding(seen, exit = 3)) { 0 })
+        assertEquals("start\nadded\n", kept())
+        // A dry run posts nothing either.
+        assertEquals(0, compose(adding(seen), keep = true) { 0 })
+        assertEquals("start\nadded\n", kept())
     }
 
     @Test
-    fun aDraftLeftAloneOrAFailedEditorGivesNothing() {
-        assertNull(EditorCompose.edit("start", listOf("true")))
-        assertNull(EditorCompose.edit("start", listOf(script("echo x >> \"\$1\"; exit 3"))))
-        assertFailsWith<BadArgs> { EditorCompose.edit("start", listOf(File(dir, "missing").path)) }
+    fun aDraftLeftAloneOrAFailedEditorPostsNothing() {
+        assertEquals(1, compose(listOf("true")) { error("must not run") })
+        assertEquals(1, compose(listOf(script("exit 3"))) { error("must not run") })
+        assertFailsWith<BadArgs> { compose(listOf(File(dir, "missing").path)) { error("must not run") } }
     }
 
     @Test

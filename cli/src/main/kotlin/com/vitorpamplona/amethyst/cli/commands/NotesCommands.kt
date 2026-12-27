@@ -61,6 +61,7 @@ object NotesCommands {
         |    --mention USER[,…]   notify these people too
         |    --tag NAME=VALUE     an extra tag (repeatable; more values after `;`; `--tag -`: protected)
         |  post and reply take --edit, to write in ${'$'}VISUAL or ${'$'}EDITOR; reply takes --as comment|reply
+        |    (what you wrote is kept in a file, and named, whenever it is not posted)
         |
         |  notes react EVENT [--content +|-|EMOJI]     NIP-25 reaction (default +, a like)
         |  notes repost EVENT                          NIP-18 repost (kind:6, or kind:16 for non-notes)

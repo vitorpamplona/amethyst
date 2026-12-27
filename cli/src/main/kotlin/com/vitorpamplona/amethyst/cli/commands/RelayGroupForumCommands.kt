@@ -138,32 +138,41 @@ object RelayGroupForumCommands {
         if (titleFlag != null && titleFlag.isEmpty()) throw BadArgs("--title is blank")
         args.rejectUnknown()
 
-        val title: String
-        val body: String
-        if (edit) {
-            EditorCompose.check(textArg)
-            val what = if (titleFlag == null) "The first line is the topic's title, the rest its text." else "Write the text of \"$titleFlag\"."
-            val written = EditorCompose.edit(EditorTemplate.page("$what\nWrite above this line and save. Leave it empty to post nothing."))?.let(EditorTemplate::read) ?: return EditorCompose.aborted()
-            val (first, more) = EditorTemplate.titleAndBody(written)
-            title = titleFlag ?: first
-            body = if (titleFlag == null) more else written
-        } else {
-            title = titleFlag.orEmpty()
-            body = textArg.orNull().orEmpty().trim()
-        }
+        if (edit) EditorCompose.check(textArg)
+        val given = if (edit) "" else textArg.orNull().orEmpty().trim()
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             return group.on(ctx) { target ->
                 refuseBuzz(target)
                 val notes = OneShotNoteCache(NoteSupport.access(ctx), timeoutMs)
-                val channel = notes.cache.getOrCreateRelayGroupChannel(target.groupId)
-                ChatSupport.load(ctx, notes, RelayGroupReadCommands.timelineFilters(target.groupId, PREVIOUS_WINDOW), timeoutMs)
-                notes.loadMentions(body)
-                val base = NotePostOptions(body, subject = title, groupThreadId = target.id, groupPrevious = channel.previousEventRefs(ctx.identity.pubKeyHex))
-                val template: EventTemplate<out Event> = NotePostBuilder(notes.cache, emojiTags = flags::emojiTags).build(flags.applyTo(base, ctx, notes)) ?: return@on Output.error("bad_args", "nothing to post")
-                val (signed, _) = PostCommand.signMined(ctx, flags, template) ?: return@on 124
-                NoteOutput.send(ctx, signed, setOf(target.relay), dryRun, postedFields(target, signed) + mapOf("title" to title))
+                // Everything the flags name is resolved before the editor opens.
+                val options = flags.applyTo(NotePostOptions("", groupThreadId = target.id), ctx, notes)
+
+                suspend fun send(
+                    title: String,
+                    body: String,
+                ): Int {
+                    val channel = notes.cache.getOrCreateRelayGroupChannel(target.groupId)
+                    ChatSupport.load(ctx, notes, RelayGroupReadCommands.timelineFilters(target.groupId, PREVIOUS_WINDOW), timeoutMs)
+                    notes.loadMentions(body)
+                    val written = options.copy(message = body, subject = title, groupPrevious = channel.previousEventRefs(ctx.identity.pubKeyHex))
+                    val template: EventTemplate<out Event> = NotePostBuilder(notes.cache, emojiTags = flags::emojiTags).build(written) ?: return Output.error("bad_args", "nothing to post")
+                    val (signed, _) = PostCommand.signMined(ctx, flags, template) ?: return 124
+                    return NoteOutput.send(ctx, signed, setOf(target.relay), dryRun, postedFields(target, signed) + mapOf("title" to (signed as? ThreadEvent)?.title()))
+                }
+
+                if (!edit) return@on send(titleFlag.orEmpty(), given)
+                if (!ctx.signer.isWriteable()) return@on Output.error("read_only", "this account can't sign (npub-only login)")
+                val what = if (titleFlag == null) "The first line is the topic's title, the rest its text." else "Write the text of \"$titleFlag\"."
+                EditorCompose.compose(EditorTemplate.page("$what\nWrite above this line and save. Leave it empty to post nothing."), EditorTemplate::read, keep = dryRun) { text ->
+                    if (titleFlag != null) {
+                        send(titleFlag, text)
+                    } else {
+                        val (first, more) = EditorTemplate.titleAndBody(text)
+                        send(first, more)
+                    }
+                }
             }
         }
     }
@@ -186,8 +195,8 @@ object RelayGroupForumCommands {
         val flags = NotePostFlags.parse(args, allowPoll = false)
         args.rejectUnknown()
         if (edit) EditorCompose.check(textArg)
-        var text = if (edit) "" else textArg.orStdin("comment text")
-        if (!edit && text.isBlank()) throw BadArgs("comment text must not be blank")
+        val given = if (edit) "" else textArg.orStdin("comment text")
+        if (!edit && given.isBlank()) throw BadArgs("comment text must not be blank")
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -212,36 +221,42 @@ object RelayGroupForumCommands {
                     if (matches.size != 1) return@on notOne(matches, replyTo, "comment")
                     parent = matches.first()
                 }
-                if (edit) {
-                    val shown = if (replyTo != null) listOf(parent) else listOf<Event>(topic) + comments
-                    val names = RelayGroupReadCommands.profiles(ctx, shown.map { it.pubKey }, true, timeoutMs)
-                    val quoted = shown.map { EditorTemplate.Quoted(it.id, names.profileOf(it.pubKey)?.bestName() ?: it.pubKey.take(8), (listOfNotNull((it as? ThreadEvent)?.title()) + it.content).joinToString("\n")) }
-                    val edited = EditorCompose.edit(EditorTemplate.conversation(quoted, "Write under the message you answer and save. Leave them alone to post nothing.")) ?: return@on EditorCompose.aborted()
-                    when (val answer = EditorTemplate.readAnswer(edited, quoted)) {
-                        is EditorTemplate.Answer.Nothing -> {
-                            return@on EditorCompose.aborted()
-                        }
-
-                        is EditorTemplate.Answer.InSeveralPlaces -> {
-                            return@on Output.error("bad_args", "you wrote under more than one message; a comment answers one. Nothing was posted")
-                        }
-
-                        is EditorTemplate.Answer.To -> {
-                            text = answer.text
-                            parent = shown.first { it.id == answer.parentId }
-                        }
-                    }
-                }
-
                 val notes = OneShotNoteCache(NoteSupport.access(ctx), timeoutMs)
                 notes.addAll((comments + topic).map { target.relay to it })
-                val parentNote = notes.add(parent, setOf(target.relay)) ?: return@on Output.error("not_found", "${parent.id} was deleted")
-                notes.addUsers(NoteSupport.addressedPeople(parent), fetchMissing = true)
-                notes.loadMentions(text)
-                val options = flags.applyTo(ReplyActions.replyOptions(parentNote, text, notes.cache), ctx, notes)
-                val template = NotePostBuilder(notes.cache, emojiTags = flags::emojiTags).build(options) ?: return@on Output.error("bad_args", "nothing to post")
-                val (signed, _) = PostCommand.signMined(ctx, flags, template) ?: return@on 124
-                NoteOutput.send(ctx, signed, setOf(target.relay), dryRun, postedFields(target, signed) + mapOf("topic_id" to topic.id, "parent_id" to parent.id))
+
+                suspend fun send(
+                    text: String,
+                    parent: Event,
+                ): Int {
+                    val parentNote = notes.add(parent, setOf(target.relay)) ?: return Output.error("not_found", "${parent.id} was deleted")
+                    notes.addUsers(NoteSupport.addressedPeople(parent), fetchMissing = true)
+                    notes.loadMentions(text)
+                    val options = flags.applyTo(ReplyActions.replyOptions(parentNote, text, notes.cache), ctx, notes)
+                    val template = NotePostBuilder(notes.cache, emojiTags = flags::emojiTags).build(options) ?: return Output.error("bad_args", "nothing to post")
+                    val (signed, _) = PostCommand.signMined(ctx, flags, template) ?: return 124
+                    return NoteOutput.send(ctx, signed, setOf(target.relay), dryRun, postedFields(target, signed) + mapOf("topic_id" to topic.id, "parent_id" to parent.id))
+                }
+
+                if (!edit) return@on send(given, parent)
+                if (!ctx.signer.isWriteable()) return@on Output.error("read_only", "this account can't sign (npub-only login)")
+                // What the flags name is looked up before the editor opens, so a wrong name costs no text.
+                flags.applyTo(NotePostOptions(""), ctx, notes)
+                val shown = if (replyTo != null) listOf(parent) else listOf<Event>(topic) + comments
+                val names = RelayGroupReadCommands.profiles(ctx, shown.map { it.pubKey }, true, timeoutMs)
+                val quoted = shown.map { EditorTemplate.Quoted(it.id, names.profileOf(it.pubKey)?.bestName() ?: it.pubKey.take(8), (listOfNotNull((it as? ThreadEvent)?.title()) + it.content).joinToString("\n")) }
+                val conversation = EditorTemplate.Conversation(quoted, "Write under the message you answer and save. Leave them alone to post nothing.")
+                EditorCompose.compose(
+                    conversation.page,
+                    read = { edited -> conversation.readAnswer(edited).takeIf { it !is EditorTemplate.Answer.Nothing } },
+                    keep = dryRun,
+                    draftOf = { (it as? EditorTemplate.Answer.To)?.text },
+                ) { answer ->
+                    if (answer is EditorTemplate.Answer.To) {
+                        send(answer.text, shown.first { it.id == answer.parentId })
+                    } else {
+                        Output.error("bad_args", "you wrote under more than one message; a comment answers one. Nothing was posted")
+                    }
+                }
             }
         }
     }

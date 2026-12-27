@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.model.composer
 
+import com.vitorpamplona.crypto.random.RandomInstance
+
 /**
  * The file a text editor opens to write a note, and how it is read back. What the reader needs to
  * know goes under a scissors line, which cuts it off whole: dropping every line that starts with `#`,
@@ -44,12 +46,6 @@ object EditorTemplate {
     /** The first line as a title and the rest as the body, as in a commit message. */
     fun titleAndBody(text: String): Pair<String, String> = text.trim().let { it.substringBefore('\n').trim() to it.substringAfter('\n', "").trim() }
 
-    /** [notes] quoted one after another with room under each; the text goes under the one it answers. */
-    fun conversation(
-        notes: List<Quoted>,
-        help: String,
-    ): String = notes.joinToString("\n") { note -> quote(note).joinToString("\n") + "\n\n" } + footer(help)
-
     sealed interface Answer {
         class To(
             val parentId: String,
@@ -64,49 +60,87 @@ object EditorTemplate {
     }
 
     /**
-     * The answer written into [conversation] of [notes]: its parent is the note quoted right above it,
-     * or the first one when it is above them all. The quoted lines may be cut, all but the first of each.
+     * [notes] quoted one after another with room under each; the text goes under the one it answers.
+     *
+     * The line that opens each note ends in [mark], a word made up for this file: a note's own text can
+     * then never pass for the start of another one and steal the answer written under it.
      */
-    fun readAnswer(
-        edited: String,
-        notes: List<Quoted>,
-    ): Answer {
-        val byHeader = notes.associateBy(::header)
-        val written = LinkedHashMap<String, StringBuilder>()
-        var parent = notes.firstOrNull() ?: return Answer.Nothing
-        var quoted: Set<String> = emptySet()
-        above(edited).lines().forEach { line ->
-            val opened = byHeader[line.trimEnd()]
-            when {
-                opened != null -> {
-                    parent = opened
-                    quoted = quote(opened).mapTo(HashSet()) { it.trimEnd() }
+    class Conversation(
+        private val notes: List<Quoted>,
+        help: String,
+        private val mark: String = RandomInstance.randomChars(MARK_CHARS),
+    ) {
+        /** The file to edit. */
+        val page: String = notes.joinToString("\n") { note -> quote(note).joinToString("\n") + "\n\n" } + footer(help)
+
+        /**
+         * The answer written into [page]: its parent is the note quoted right above it, or the first
+         * one when it is above them all. The quoted lines may be cut, all but the first of each.
+         */
+        fun readAnswer(edited: String): Answer {
+            val byHeader = notes.associateBy(::header)
+            val written = LinkedHashMap<String, StringBuilder>()
+            var parent = notes.firstOrNull() ?: return Answer.Nothing
+            var quoted: Set<String> = emptySet()
+            above(edited).lines().forEach { line ->
+                val opened = byHeader[line.trimEnd()]
+                when {
+                    opened != null -> {
+                        parent = opened
+                        quoted = quote(opened).mapTo(HashSet()) { it.trimEnd() }
+                    }
+
+                    // A quote the user typed is not one of ours, and stays.
+                    line.startsWith(QUOTE) && line.trimEnd() in quoted -> {}
+
+                    else -> {
+                        written.getOrPut(parent.id) { StringBuilder() }.append(line).append('\n')
+                    }
                 }
+            }
+            val answers = written.mapValues { it.value.toString().trim() }.filterValues { it.isNotEmpty() }
+            return when (answers.size) {
+                0 -> Answer.Nothing
+                1 -> answers.entries.first().let { Answer.To(it.key, it.value) }
+                else -> Answer.InSeveralPlaces
+            }
+        }
 
-                // A quote the user typed is not one of ours, and stays.
-                line.startsWith(QUOTE) && line.trimEnd() in quoted -> {}
+        private fun quote(note: Quoted): List<String> = listOf(header(note)) + plain(note.text).lines().map { "$QUOTE $it" }
 
-                else -> {
-                    written.getOrPut(parent.id) { StringBuilder() }.append(line).append('\n')
+        private fun header(note: Quoted) = "$QUOTE [${note.id.take(ID_CHARS)}] ${plain(note.author).lines().first().trim()}: ($mark)"
+    }
+
+    /**
+     * [text] of a stranger as an editor may show it: without control characters (a terminal obeys
+     * some) and without the marks that make a line read in another order than it is written.
+     */
+    private fun plain(text: String): String =
+        buildString(text.length) {
+            text.replace("\r\n", "\n").forEach { char ->
+                when {
+                    char == '\n' || char == '\t' -> {
+                        append(char)
+                    }
+
+                    char == '\r' || char == '\u2028' || char == '\u2029' -> {
+                        append('\n')
+                    }
+
+                    char.isISOControl() || char in '\u202A'..'\u202E' || char in '\u2066'..'\u2069' -> {}
+
+                    else -> {
+                        append(char)
+                    }
                 }
             }
         }
-        val answers = written.mapValues { it.value.toString().trim() }.filterValues { it.isNotEmpty() }
-        return when (answers.size) {
-            0 -> Answer.Nothing
-            1 -> answers.entries.first().let { Answer.To(it.key, it.value) }
-            else -> Answer.InSeveralPlaces
-        }
-    }
 
-    private fun quote(note: Quoted): List<String> = listOf(header(note)) + note.text.lines().map { "$QUOTE $it" }
-
-    private fun header(note: Quoted) = "$QUOTE [${note.id.take(ID_CHARS)}] ${note.author.lines().first().trim()}:"
-
-    private fun footer(help: String) = SCISSORS + "\n" + help.lines().joinToString("\n") { "# $it".trimEnd() } + "\n"
+    private fun footer(help: String) = SCISSORS + "\n" + plain(help).lines().joinToString("\n") { "# $it".trimEnd() } + "\n"
 
     private fun above(edited: String): String = edited.replace("\r\n", "\n").let { text -> if (text.startsWith(SCISSORS)) "" else text.substringBefore("\n$SCISSORS") }
 
     private const val QUOTE = ">"
     private const val ID_CHARS = 12
+    private const val MARK_CHARS = 6
 }

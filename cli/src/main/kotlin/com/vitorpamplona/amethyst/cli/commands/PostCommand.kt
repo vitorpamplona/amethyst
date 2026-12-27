@@ -66,13 +66,8 @@ object PostCommand {
         val flags = NotePostFlags.parse(args)
         args.rejectUnknown()
         if (edit) EditorCompose.check(textArg)
-        val text =
-            if (edit) {
-                EditorCompose.edit(EditorTemplate.page("Write your note above this line and save. Leave it empty to post nothing."))?.let(EditorTemplate::read) ?: return EditorCompose.aborted()
-            } else {
-                textArg.orStdin("note text")
-            }
-        if (text.isBlank()) return Output.error("bad_args", "post text must not be blank")
+        val text = if (edit) "" else textArg.orStdin("note text")
+        if (!edit && text.isBlank()) return Output.error("bad_args", "post text must not be blank")
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -82,34 +77,42 @@ object PostCommand {
 
             // The composer's path: its builder over the trimmed text, its tags, its routing.
             val notes = OneShotNoteCache(NoteSupport.access(ctx))
-            val message = text.trim()
-            notes.loadMentions(message)
             flags.pollOptions().forEach { notes.loadMentions(it) }
-            val options = flags.applyTo(NotePostOptions(message), ctx, notes)
-            val template =
-                NotePostBuilder(notes.cache, emojiTags = flags::emojiTags).build(options)
-                    ?: return Output.error("bad_args", "nothing to post")
+            // Everything the flags name is resolved before the editor opens.
+            val options = flags.applyTo(NotePostOptions(""), ctx, notes)
 
-            val (signed, powMillis) = signMined(ctx, flags, template) ?: return 124
-            val planner = NoteSupport.planner(ctx, notes)
-            notes.addUsers(signed.taggedUserIds(), fetchMissing = true)
-            val mine = notes.addMine(signed) ?: return Output.error("runtime", "could not cache ${signed.id}")
-            return NoteOutput.send(
-                ctx,
-                signed,
-                planner.computeRelayListToBroadcast(mine) + extraRelays,
-                dryRun,
-                mapOf(
-                    "event_id" to signed.id,
-                    "kind" to signed.kind,
-                    "created_at" to signed.createdAt,
-                    "content" to signed.content,
-                    "tags" to signed.tags.map { it.toList() },
-                    "pow" to if (flags.pow != null) signed.pow() else null,
-                    "pow_target" to flags.pow?.target,
-                    "pow_millis" to powMillis,
-                ),
-            )
+            suspend fun post(message: String): Int {
+                notes.loadMentions(message)
+                val template =
+                    NotePostBuilder(notes.cache, emojiTags = flags::emojiTags).build(options.copy(message = message))
+                        ?: return Output.error("bad_args", "nothing to post")
+
+                val (signed, powMillis) = signMined(ctx, flags, template) ?: return 124
+                val planner = NoteSupport.planner(ctx, notes)
+                notes.addUsers(signed.taggedUserIds(), fetchMissing = true)
+                val mine = notes.addMine(signed) ?: return Output.error("runtime", "could not cache ${signed.id}")
+                return NoteOutput.send(
+                    ctx,
+                    signed,
+                    planner.computeRelayListToBroadcast(mine) + extraRelays,
+                    dryRun,
+                    mapOf(
+                        "event_id" to signed.id,
+                        "kind" to signed.kind,
+                        "created_at" to signed.createdAt,
+                        "content" to signed.content,
+                        "tags" to signed.tags.map { it.toList() },
+                        "pow" to if (flags.pow != null) signed.pow() else null,
+                        "pow_target" to flags.pow?.target,
+                        "pow_millis" to powMillis,
+                    ),
+                )
+            }
+
+            if (!edit) return post(text.trim())
+            if (!ctx.signer.isWriteable()) return Output.error("read_only", "this account can't sign (npub-only login)")
+            val page = EditorTemplate.page("Write your note above this line and save. Leave it empty to post nothing.")
+            return EditorCompose.compose(page, EditorTemplate::read, keep = dryRun) { post(it) }
         }
     }
 

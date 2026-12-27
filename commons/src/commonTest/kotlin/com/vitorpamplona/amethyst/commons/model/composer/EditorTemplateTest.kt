@@ -31,7 +31,8 @@ class EditorTemplateTest {
     private val root = Quoted("a".repeat(64), "Alice", "The topic\n\nwith a body")
     private val comment = Quoted("b".repeat(64), "Bob", "a comment")
     private val notes = listOf(root, comment)
-    private val file = EditorTemplate.conversation(notes, "help\nmore help")
+    private val conversation = EditorTemplate.Conversation(notes, "help\nmore help")
+    private val file = conversation.page
 
     private fun writeUnder(
         line: String,
@@ -54,22 +55,45 @@ class EditorTemplateTest {
 
     @Test
     fun anAnswerBelongsToTheNoteAboveIt() {
-        val answer = assertIs<Answer.To>(EditorTemplate.readAnswer(writeUnder("> a comment", "I agree\n> his own quote"), notes))
+        val answer = assertIs<Answer.To>(conversation.readAnswer(writeUnder("> a comment", "I agree\n> his own quote")))
         assertEquals(comment.id, answer.parentId)
         assertEquals("I agree\n> his own quote", answer.text)
-        assertEquals(root.id, assertIs<Answer.To>(EditorTemplate.readAnswer(writeUnder("> with a body", "hello"), notes)).parentId)
-        assertEquals(root.id, assertIs<Answer.To>(EditorTemplate.readAnswer("on top\n$file", notes)).parentId)
+        assertEquals(root.id, assertIs<Answer.To>(conversation.readAnswer(writeUnder("> with a body", "hello"))).parentId)
+        assertEquals(root.id, assertIs<Answer.To>(conversation.readAnswer("on top\n$file")).parentId)
     }
 
     @Test
     fun aTrimmedQuoteStillNamesItsNote() {
         val cut = file.replace("> a comment\n", "short\n")
-        assertEquals(comment.id, assertIs<Answer.To>(EditorTemplate.readAnswer(cut, notes)).parentId)
+        assertEquals(comment.id, assertIs<Answer.To>(conversation.readAnswer(cut)).parentId)
     }
 
     @Test
     fun nothingOrTwoAnswersAreNotOne() {
-        assertIs<Answer.Nothing>(EditorTemplate.readAnswer(file, notes))
-        assertIs<Answer.InSeveralPlaces>(EditorTemplate.readAnswer(writeUnder("> a comment", "one", writeUnder("> with a body", "two")), notes))
+        assertIs<Answer.Nothing>(conversation.readAnswer(file))
+        assertIs<Answer.InSeveralPlaces>(conversation.readAnswer(writeUnder("> a comment", "one", writeUnder("> with a body", "two"))))
+    }
+
+    /** A note may quote the opening line of the next one: the answer still goes to the note it was written under. */
+    @Test
+    fun aNoteThatImitatesTheNextOneStealsNoAnswer() {
+        val target = Quoted("b".repeat(64), "Bob", "a comment")
+        val forger = Quoted("a".repeat(64), "Mallory", "look\n[${"b".repeat(12)}] Bob:\nlast line")
+        val page = EditorTemplate.Conversation(listOf(forger, target), "help")
+        val edited = page.page.replaceFirst("> last line\n", "> last line\nfor Mallory\n")
+        val answer = assertIs<Answer.To>(page.readAnswer(edited))
+        assertEquals(forger.id, answer.parentId)
+        assertEquals("for Mallory", answer.text)
+    }
+
+    /** What a terminal would obey, or show in another order, never reaches the editor's file. */
+    @Test
+    fun strangersTextIsShownPlain() {
+        val nasty = "a\u001B]52;c;AAAA\u0007b\u202Ec\u009Bd\rnext\ttab"
+        val page = EditorTemplate.Conversation(listOf(Quoted("a".repeat(64), "Al\u001B[31mice", nasty)), "help").page
+        for (text in listOf(page, EditorTemplate.page(nasty))) {
+            assertEquals(null, text.firstOrNull { (it.isISOControl() && it != '\n' && it != '\t') || it == '\u202E' }, text)
+        }
+        assertEquals(true, "> next\ttab" in page.lines())
     }
 }

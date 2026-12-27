@@ -98,15 +98,18 @@ object NoteActionCommands {
                 }
             },
             dryRun = dryRun,
-            preflight = { _, _, target, _, _ ->
+            around = { ctx, notes, target, finish ->
                 val parent = target.event
                 if (form == ReplyForm.REPLY && parent !is TextNoteEvent) throw BadArgs("--as reply answers a kind 1 only: this is a kind ${parent?.kind}, which takes a comment")
-                val written = if (edit) writeReply(parent) else text
-                if (written == null) {
-                    EditorCompose.aborted()
+                if (edit) {
+                    // What the flags name is looked up before the editor opens, so a wrong name costs no text.
+                    flags.applyTo(NotePostOptions(""), ctx, notes)
+                    EditorCompose.compose(replyPage(parent), EditorTemplate::read, keep = dryRun) { written ->
+                        text = written
+                        finish()
+                    }
                 } else {
-                    text = written
-                    null
+                    finish()
                 }
             },
             build = { ctx, notes, target, _, seenOn ->
@@ -120,11 +123,8 @@ object NoteActionCommands {
         )
     }
 
-    /** A reply written in the user's editor, over the text it answers. */
-    private fun writeReply(parent: Event?): String? {
-        val help = "Write your reply above this line and save. Leave it empty to post nothing.\n\nYou are answering:\n" + parent?.content.orEmpty()
-        return EditorCompose.edit(EditorTemplate.page(help))?.let(EditorTemplate::read)
-    }
+    /** The page a reply is written on, over the text it answers. */
+    private fun replyPage(parent: Event?): String = EditorTemplate.page("Write your reply above this line and save. Leave it empty to post nothing.\n\nYou are answering:\n" + parent?.content.orEmpty())
 
     /** NIP-18 quote: a new kind:1 embedding `nostr:nevent…` with a `q` tag. */
     suspend fun quote(
@@ -274,6 +274,8 @@ object NoteActionCommands {
         dryRun: Boolean = false,
         /** Runs before [build]; a non-null exit code ends the verb there (it already reported). */
         preflight: (suspend (Context, OneShotNoteCache, Note, EventHintBundle<Event>, Set<NormalizedRelayUrl>) -> Int?)? = null,
+        /** Runs once all there is to look up was found, and calls the last argument to build and send. */
+        around: suspend (Context, OneShotNoteCache, Note, finish: suspend () -> Int) -> Int = { _, _, _, finish -> finish() },
     ): Int {
         val extraRelays = RawEventSupport.relayFlag(args)
         val refresh = args.bool("refresh")
@@ -307,30 +309,32 @@ object NoteActionCommands {
             // The same hint the app writes: the relay it saw the note on, and its author's home relay.
             val hint = targetNote.toEventHint<Event>() ?: EventHintBundle(target.event, target.seenOn.firstOrNull())
             preflight?.let { check -> check(ctx, notes, targetNote, hint, target.seenOn)?.let { return it } }
-            val signed =
-                try {
-                    build(ctx, notes, targetNote, hint, target.seenOn)
-                } catch (e: CancellationException) {
-                    Output.error("timeout", "pow: the proof of work was not reached within --pow-timeout; nothing was published")
-                    return 124
-                }
-            // People only our event adds (mentions in the text were loaded while tagging).
-            notes.addUsers(signed.taggedUserIds(), fetchMissing = true, alsoAsk = target.seenOn)
-            val mine = notes.addMine(signed) ?: return Output.error("runtime", "could not cache ${signed.id}")
-            return NoteOutput.send(
-                ctx,
-                signed,
-                NoteSupport.route(ctx, notes) { planner -> route(planner, targetNote, signed, mine) } + extraRelays,
-                dryRun,
-                mapOf(
-                    "event_id" to signed.id,
-                    "kind" to signed.kind,
-                    "created_at" to signed.createdAt,
-                    "content" to signed.content,
-                    "tags" to signed.tags.map { it.toList() },
-                    "target" to NoteSupport.targetFields(target),
-                ),
-            )
+            return around(ctx, notes, targetNote) {
+                val signed =
+                    try {
+                        build(ctx, notes, targetNote, hint, target.seenOn)
+                    } catch (e: CancellationException) {
+                        Output.error("timeout", "pow: the proof of work was not reached within --pow-timeout; nothing was published")
+                        return@around 124
+                    }
+                // People only our event adds (mentions in the text were loaded while tagging).
+                notes.addUsers(signed.taggedUserIds(), fetchMissing = true, alsoAsk = target.seenOn)
+                val mine = notes.addMine(signed) ?: return@around Output.error("runtime", "could not cache ${signed.id}")
+                NoteOutput.send(
+                    ctx,
+                    signed,
+                    NoteSupport.route(ctx, notes) { planner -> route(planner, targetNote, signed, mine) } + extraRelays,
+                    dryRun,
+                    mapOf(
+                        "event_id" to signed.id,
+                        "kind" to signed.kind,
+                        "created_at" to signed.createdAt,
+                        "content" to signed.content,
+                        "tags" to signed.tags.map { it.toList() },
+                        "target" to NoteSupport.targetFields(target),
+                    ),
+                )
+            }
         }
     }
 }
