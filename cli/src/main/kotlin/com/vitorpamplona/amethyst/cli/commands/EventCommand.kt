@@ -32,6 +32,7 @@ import com.vitorpamplona.amethyst.cli.Stdin
 import com.vitorpamplona.amethyst.cli.forEachInput
 import com.vitorpamplona.amethyst.commons.actions.RawEventActions
 import com.vitorpamplona.amethyst.commons.model.AMETHYST_CLIENT_TAG_NAME
+import com.vitorpamplona.amethyst.commons.model.SecretKeyGuardSigner
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.TagInput
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.UserInput
 import com.vitorpamplona.quartz.nip01Core.core.Address
@@ -186,7 +187,7 @@ object EventCommand {
             ctx.prepare()
             EventTags.codeWarnings(jsonTags).forEach(Output::warn)
             val typed = typedTags.mapIndexed { i, tag -> arrayOf(tag[0], decoded[i] ?: ctx.requireUserHex(tag[1])) + tag.drop(2) }
-            val signer = if (clientTag) NostrSignerWithClientTag(ctx.baseSigner, AMETHYST_CLIENT_TAG_NAME) else ctx.baseSigner
+            val signer = SecretKeyGuardSigner(ctx.baseSigner).let { if (clientTag) NostrSignerWithClientTag(it, AMETHYST_CLIENT_TAG_NAME) else it }
 
             // Several events are sent at once, but signed one after the other: a bunker or a browser asks its user for each.
             val signing = Mutex()

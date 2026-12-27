@@ -47,6 +47,8 @@ tasks.withType<ProcessResources>().configureEach {
 tasks.named<Test>("test") {
     // Tests run against servers of their own on this machine, and must reach no other.
     environment("AMY_LOCAL_ONLY", "1")
+    // RawEventTest names these in a --dry-run, which dials nobody.
+    environment("AMY_ALLOW_HOSTS", "out.example.com,in.example.com")
     inputs
         .dir(rootProject.layout.projectDirectory.dir("tools/buzz-agent"))
         .withPropertyName("buzzAgentWrapperReference")
