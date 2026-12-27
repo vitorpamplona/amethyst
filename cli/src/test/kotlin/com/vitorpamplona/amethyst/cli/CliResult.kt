@@ -77,9 +77,15 @@ fun amyPiped(
 fun amyFrom(
     stdin: InputStream,
     vararg argv: String,
+): CliResult = amyWith(stdin, ByteArrayOutputStream(), ByteArrayOutputStream(), *argv)
+
+/** [amyFrom] writing to the caller's streams, to watch them during the run or to be a slow reader. */
+fun amyWith(
+    stdin: InputStream,
+    outBuf: ByteArrayOutputStream,
+    errBuf: ByteArrayOutputStream,
+    vararg argv: String,
 ): CliResult {
-    val outBuf = ByteArrayOutputStream()
-    val errBuf = ByteArrayOutputStream()
     val prevIn = System.`in`
     val prevOut = System.out
     val prevErr = System.err

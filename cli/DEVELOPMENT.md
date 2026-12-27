@@ -425,8 +425,8 @@ contract.
   `no_servers`, `servers_unreachable`, `relay_error`, `sync_error`,
   `no_relay_served` (`fetch`, `count`, `subscribe`: every queried relay CLOSED the REQ, refused it for
   auth, could not be reached, or stayed silent past `--timeout`, and
-  nothing arrived; payload carries `relay_errors`), `incomplete` (`fetch
-  --paginate`: a walk delivered events and then gave up; what arrived is still
+  nothing arrived; payload carries `relay_errors`), `incomplete` (`fetch`:
+  a relay delivered events and then gave up; what arrived is still
   written, and the payload carries `count`, `out`, `incomplete_relays` and
   `relay_errors`).
 - **Groups:** `not_member` (you aren't in the group / group unknown),
