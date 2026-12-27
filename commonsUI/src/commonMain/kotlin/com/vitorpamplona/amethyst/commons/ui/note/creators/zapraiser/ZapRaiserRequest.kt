@@ -20,93 +20,68 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.note.creators.zapraiser
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
-import com.vitorpamplona.amethyst.commons.hashtags.CustomHashTagIcons
-import com.vitorpamplona.amethyst.commons.hashtags.Lightning
-import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.composer.IZapRaiser
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.sats
 import com.vitorpamplona.amethyst.commons.resources.zapraiser
-import com.vitorpamplona.amethyst.commons.resources.zapraiser_explainer
-import com.vitorpamplona.amethyst.commons.resources.zapraiser_target_amount_in_sats
-import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
-import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
-import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
+import com.vitorpamplona.amethyst.commons.resources.zapraiser_helper
+import com.vitorpamplona.amethyst.commons.resources.zapraiser_summary_goal
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerChoiceRow
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerChoiceTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTextTile
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.Size20Modifier
+import com.vitorpamplona.amethyst.commons.util.formatGrouped
 
+/** The goals offered as one-tap presets, in sats. */
+private val ZapRaiserPresets = listOf(1_000L, 10_000L, 21_000L, 100_000L)
+
+/** "Goal: 21,000 sats" once a goal is set, what the goal does before. */
 @Composable
-fun ZapRaiserRequest(
-    titleText: String? = null,
-    model: IZapRaiser,
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Icon(
-                imageVector = CustomHashTagIcons.Lightning,
-                null,
-                modifier = Size20Modifier,
-                tint = Color.Unspecified,
-            )
+fun zapRaiserSummary(model: IZapRaiser): String {
+    val amount = model.zapRaiserAmount.value
+    return if (amount != null && amount > 0) {
+        stringRes(Res.string.zapraiser_summary_goal, formatGrouped(amount))
+    } else {
+        stringRes(Res.string.zapraiser_helper)
+    }
+}
 
-            Text(
-                text = titleText ?: stringRes(Res.string.zapraiser),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
-
-        // The explainer folds behind the label's info icon, so the panel stays one field tall.
-        LabeledField(
-            label = Res.string.zapraiser_target_amount_in_sats,
-            info = stringRes(Res.string.zapraiser_explainer),
-        ) {
-            FormTextField(
-                value =
-                    if (model.zapRaiserAmount.value != null) {
-                        model.zapRaiserAmount.value.toString()
-                    } else {
-                        ""
-                    },
-                onValueChange = {
-                    val _ =
-                        runCatching {
-                            if (it.isEmpty()) {
-                                model.updateZapRaiserAmount(null)
-                            } else {
-                                model.updateZapRaiserAmount(it.toLongOrNull())
-                            }
-                        }
-                },
-                placeholder = "21000",
-                leadingIcon = MaterialSymbols.Flag,
-                suffix = stringRes(Res.string.sats),
-                keyboardOptions =
-                    KeyboardOptions.Default.copy(
-                        keyboardType = KeyboardType.Number,
-                    ),
+/** The goal in sats: typed, or one of the presets. */
+@Composable
+fun ZapRaiserTiles(model: IZapRaiser) {
+    val amount = model.zapRaiserAmount.value
+    ComposerTextTile(
+        value = amount?.toString() ?: "",
+        onValueChange = { text ->
+            val digits = text.filter { it.isDigit() }
+            if (digits.isEmpty()) {
+                model.updateZapRaiserAmount(null)
+            } else {
+                digits.toLongOrNull()?.let { model.updateZapRaiserAmount(it) }
+            }
+        },
+        placeholder = "21000",
+        prose = false,
+        leadingIcon = MaterialSymbols.Flag,
+        suffix = stringRes(Res.string.sats),
+        keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number),
+    )
+    ComposerChoiceRow {
+        ZapRaiserPresets.forEach { preset ->
+            ComposerChoiceTile(
+                title = compactSats(preset),
+                selected = amount == preset,
+                onClick = { model.updateZapRaiserAmount(preset) },
+                modifier = Modifier.weight(1f),
             )
         }
     }
 }
+
+/** 1000 -> "1k", 21000 -> "21k": the presets are round thousands. */
+private fun compactSats(sats: Long): String = if (sats % 1_000 == 0L) "${sats / 1_000}k" else sats.toString()

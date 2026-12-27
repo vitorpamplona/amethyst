@@ -37,7 +37,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment.Companion.CenterVertically
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -52,7 +55,6 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.messages_new_message_to
 import com.vitorpamplona.amethyst.commons.resources.messages_new_message_to_caption
 import com.vitorpamplona.amethyst.commons.resources.public_message
-import com.vitorpamplona.amethyst.commons.resources.zapraiser
 import com.vitorpamplona.amethyst.commons.service.upload.ui.StrippingFailureDialog
 import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.ui.actions.rememberUrlUserTagOutputTransformation
@@ -65,23 +67,20 @@ import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.PostingTopBar
 import com.vitorpamplona.amethyst.commons.ui.note.NoteCompose
-import com.vitorpamplona.amethyst.commons.ui.note.creators.contentWarning.ContentSensitivityExplainer
 import com.vitorpamplona.amethyst.commons.ui.note.creators.emojiSuggestions.WatchAndLoadMyEmojiList
-import com.vitorpamplona.amethyst.commons.ui.note.creators.expiration.ExpirationDatePicker
-import com.vitorpamplona.amethyst.commons.ui.note.creators.invoice.NewPostInvoiceRequest
-import com.vitorpamplona.amethyst.commons.ui.note.creators.location.GeoHashPostSection
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionsButton
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionsSheet
 import com.vitorpamplona.amethyst.commons.ui.note.creators.previews.DisplayPreviews
-import com.vitorpamplona.amethyst.commons.ui.note.creators.secretEmoji.SecretEmojiRequest
 import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerMediaTools
-import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerPostOptionTools
+import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerPostOptionCards
+import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerPostOptionSheetSections
 import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerToolbar
+import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.activePostOptionCount
 import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.composerBody
 import com.vitorpamplona.amethyst.commons.ui.note.creators.uploads.studio.AttachedMediaFailureBanner
 import com.vitorpamplona.amethyst.commons.ui.note.creators.uploads.studio.AttachedMediaStudioDialogs
 import com.vitorpamplona.amethyst.commons.ui.note.creators.uploads.studio.rememberAttachedMediaBlocks
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.ShowUserSuggestionList
-import com.vitorpamplona.amethyst.commons.ui.note.creators.zapraiser.ZapRaiserRequest
-import com.vitorpamplona.amethyst.commons.ui.note.creators.zapsplits.ForwardZapTo
 import com.vitorpamplona.amethyst.commons.ui.note.types.ReplyRenderType
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.privateDM.send.MessageFieldRow
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -90,7 +89,6 @@ import com.vitorpamplona.amethyst.commons.ui.text.onUiThread
 import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
 import com.vitorpamplona.amethyst.commons.ui.theme.Font14SP
 import com.vitorpamplona.amethyst.commons.ui.theme.Size10dp
-import com.vitorpamplona.amethyst.commons.ui.theme.Size5dp
 import com.vitorpamplona.amethyst.commons.ui.theme.SuggestionListDefaultHeightPage
 import com.vitorpamplona.amethyst.commons.ui.theme.imageModifier
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
@@ -228,60 +226,18 @@ fun PublicMessageScreenContent(
 
                 DisplayPreviews(postViewModel.urlPreviews, postViewModel.iMetaAttachments, accountViewModel, nav)
 
-                if (postViewModel.wantsToMarkAsSensitive) {
-                    ContentSensitivityExplainer(
-                        description = postViewModel.contentWarningDescription,
-                        onDescriptionChange = { postViewModel.contentWarningDescription = it },
-                    )
-                }
-
-                if (postViewModel.wantsExpirationDate) {
-                    Row(
-                        verticalAlignment = CenterVertically,
-                        modifier = Modifier.padding(vertical = Size5dp, horizontal = Size10dp),
-                    ) {
-                        ExpirationDatePicker(postViewModel)
-                    }
-                }
-
-                if (postViewModel.wantsToAddGeoHash) {
-                    GeoHashPostSection(postViewModel)
-                }
-
-                if (postViewModel.wantsForwardZapTo) {
-                    ForwardZapTo(postViewModel, accountViewModel)
-                }
-
                 AttachedMediaFailureBanner(
                     items = postViewModel.media.inOrder(),
                     modifier = Modifier.padding(horizontal = Size10dp),
                 )
 
+                // Every option that is on, as a card under the text: set it up there, × turns it off.
+                ComposerPostOptionCards(
+                    vm = postViewModel,
+                    accountViewModel = accountViewModel,
+                )
+
                 AttachedMediaStudioDialogs(postViewModel.media, postViewModel.mediaUploadTracker.isUploading, accountViewModel)
-
-                if (postViewModel.wantsInvoice) {
-                    NewPostInvoiceRequest(
-                        onSuccess = {
-                            postViewModel.insertAtCursor(it)
-                            postViewModel.wantsInvoice = false
-                        },
-                        accountViewModel,
-                    )
-                }
-
-                if (postViewModel.wantsSecretEmoji) {
-                    SecretEmojiRequest {
-                        postViewModel.insertAtCursor(it)
-                        postViewModel.wantsSecretEmoji = false
-                    }
-                }
-
-                if (postViewModel.wantsZapRaiser && postViewModel.hasLnAddress()) {
-                    ZapRaiserRequest(
-                        stringRes(id = Res.string.zapraiser),
-                        postViewModel,
-                    )
-                }
             }
         }
 
@@ -303,18 +259,27 @@ fun PublicMessageScreenContent(
             )
         }
 
-        BottomRowActions(postViewModel, accountViewModel)
+        BottomRowActions(postViewModel)
     }
 }
 
 @Composable
-private fun BottomRowActions(
-    postViewModel: NewPublicMessageViewModel,
-    accountViewModel: AccountViewModel,
-) {
+private fun BottomRowActions(postViewModel: NewPublicMessageViewModel) {
     ComposerToolbar { _ ->
         ComposerMediaTools(postViewModel)
-        ComposerPostOptionTools(postViewModel)
+
+        // Zaps, reach and extras are one tap away, in the options sheet.
+        var showOptions by remember { mutableStateOf(false) }
+        ComposerOptionsButton(
+            activeCount = postViewModel.activePostOptionCount(),
+            onClick = { showOptions = true },
+        )
+
+        if (showOptions) {
+            ComposerOptionsSheet(onDismiss = { showOptions = false }) {
+                ComposerPostOptionSheetSections(vm = postViewModel)
+            }
+        }
     }
 }
 

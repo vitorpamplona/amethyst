@@ -162,12 +162,9 @@
     <string name="send_payment_onchain_fee">Comisión de red</string>
     <string name="lightning_tips">Propinas mediante Lightning</string>
     <string name="note_to_receiver">Nota para el destinatario</string>
-    <string name="thank_you_so_much">¡Muchas gracias!</string>
     <string name="amount_in_sats">Cantidad en sats</string>
     <string name="send_sats">Enviar sats</string>
-    <string name="secret_emoji_maker">Creador de emojis secretos</string>
     <string name="secret_emoji_maker_explainer">Agrega un emoji con mensaje oculto para publicar.</string>
-    <string name="secret_note_to_receiver">Nota secreta al destinatario</string>
     <string name="secret_note_to_receiver_placeholder">Mi mensaje oculto</string>
     <string name="secret_visible_text">Prefijo visible</string>
     <string name="secret_add_to_text">Agregar a publicación</string>
@@ -310,7 +307,6 @@
     <string name="old_bookmarks_explainer">Tus marcadores antiguos</string>
     <string name="migrate_bookmarks_button">Mover todo a marcadores nuevos</string>
     <string name="schedule_post">Programar</string>
-    <string name="schedule_post_time_label">Hora programada</string>
     <string name="schedule_post_helper">Las publicaciones se realizan en ~15 minutos a partir de la hora programada.</string>
     <string name="schedule_post_pick_time">Elegir hora programada</string>
     <string name="schedule_post_pick_label">Programación para…</string>
@@ -750,7 +746,6 @@
     <string name="max_hashtag_limit_explainer">Oculta publicaciones con más hashtags que este límite. Establece 0 para desactivar</string>
     <string name="zapraiser">Recaudación de zaps</string>
     <string name="zapraiser_explainer">Agrega una meta de sats para recaudar por esta publicación. Los clientes compatibles pueden mostrarla como una barra de progreso para incentivar las donaciones.</string>
-    <string name="zapraiser_target_amount_in_sats">Cantidad objetivo en sats</string>
     <string name="sats_to_complete">Zapraiser en %1$s. %2$s sats hasta la meta</string>
     <string name="relay_event_count">Eventos almacenados</string>
     <string name="owner">Propietario</string>
@@ -846,7 +841,6 @@
     <string name="nip05_checking">Verificando dirección de Nostr</string>
     <string name="default_relays">Predeterminados</string>
     <string name="default_relays_longer">Restablecer valores predeterminados</string>
-    <string name="geohash_title">Revelar ubicación como </string>
     <string name="geohash_explainer">Agrega un Geohash de tu ubicación al mensaje. El público sabrá que te encuentras a menos de 5 km (3 mi) de la ubicación actual.</string>
     <string name="hashtag_exclusive">Publicación exclusiva de hashtag</string>
     <string name="external_url_scope">Comentar en un sitio web</string>
@@ -897,7 +891,6 @@
     <string name="error_dialog_talk_to_user_name">Mensaje %1$s</string>
     <string name="zap_split_title">Dividir y reenviar zaps</string>
     <string name="zap_split_explainer">Los clientes compatibles dividirán y reenviarán los zaps a los usuarios que se agreguen aquí en lugar de a ti.</string>
-    <string name="zap_split_search_and_add_user">Buscar y agregar usuario</string>
     <string name="zap_split_search_and_add_user_placeholder">Nombre de usuario o para mostrar</string>
     <string name="paid">Pagado</string>
     <string name="wallet_number">Billetera %1$s</string>
@@ -1332,7 +1325,6 @@
     <string name="accessibility_play_username">Reproducir nombre de usuario como audio</string>
     <string name="accessibility_pushpin">Marcador</string>
     <string name="accessibility_scan_qr_code">Escanear código QR</string>
-    <string name="load_from_text">Del msj</string>
     <string name="dvm_looking_for_app">Buscando aplicación</string>
     <string name="dvm_waiting_status">Trabajo solicitado, esperando respuesta</string>
     <string name="dvm_requesting_job">Solicitando trabajo a DVM</string>
@@ -1805,7 +1797,6 @@
     <string name="add_a_nip96_server">Agregar servidor NIP-96</string>
     <string name="add_client_tag_explainer">Cuando está activado, Amethyst añade una etiqueta de cliente NIP-89 a los eventos que publicas.</string>
     <string name="add_client_tag_title">Añadir etiqueta de cliente a mis eventos</string>
-    <string name="add_sensitive_content_label">Contenido delicado</string>
     <string name="add_to_public_bookmarks">Agregar a marcadores públicos</string>
     <string name="ai_writing_setting_description">Usa un modelo de IA en el dispositivo para proponer correcciones de texto y cambios de tono.</string>
     <string name="ai_writing_setting_title">Proponer mejoras de texto</string>
@@ -2953,7 +2944,6 @@
     <string name="original">original</string>
     <string name="send_payment_method_lightning">Lightning</string>
     <string name="send_payment_method_cashu">Cashu</string>
-    <string name="secret_visible_text_placeholder">😎</string>
     <string name="profile_apps_header">Apps · %1$d</string>
     <string name="profile_apps_header_empty">Apps</string>
     <string name="platform_web">Web</string>
@@ -5870,17 +5860,12 @@
         <item quantity="one">%1$d voto ›</item>
         <item quantity="other">%1$d votos ›</item>
     </plurals>
-    <string name="poll_remove">Quitar encuesta</string>
-    <string name="poll_zap_votes">Votar con zaps</string>
     <string name="poll_zap_votes_on">Cada voto es un zap, ponderado por los sats enviados</string>
     <string name="poll_zap_votes_off">Votos gratuitos, uno por persona</string>
     <string name="poll_pick_one">Cada votante elige una respuesta</string>
     <string name="poll_pick_many">Cada votante puede elegir varias</string>
-    <string name="poll_zap_value_range">Monto del voto</string>
     <string name="poll_zap_value_range_explainer">Los límites evitan el spam e impiden que alguien con un zap grande domine. Déjalo vacío para aceptar cualquier monto.</string>
     <string name="poll_zap_value_range_invalid">El mínimo es mayor que el máximo.</string>
-    <string name="poll_zap_value_any">Cualquiera</string>
-    <string name="poll_deadline_custom">Personalizado</string>
     <string name="poll_deadline_passed">Esa hora ya pasó. Elige una posterior.</string>
     <string name="publish">Publicar</string>
     <string name="composer_pop_out">Abrir en una ventana aparte</string>
@@ -12776,4 +12761,42 @@
         <item quantity="one">Suscripción activa · oculta %1$d palabra</item>
         <item quantity="other">Suscripción activa · oculta %1$d palabras</item>
     </plurals>
+    <string name="composer_options">Opciones</string>
+    <string name="composer_options_title">Opciones de la publicación</string>
+    <plurals name="composer_options_active">
+        <item quantity="one">%1$d activa</item>
+        <item quantity="other">%1$d activas</item>
+    </plurals>
+    <string name="composer_options_section_zaps">Zaps</string>
+    <string name="composer_options_section_reach">Alcance y visibilidad</string>
+    <string name="composer_options_section_extras">Extras</string>
+    <string name="composer_option_zap_split">División de zaps</string>
+    <string name="composer_option_expiration">Expira</string>
+    <string name="composer_option_secret_emoji">Emoji secreto</string>
+    <string name="composer_option_invoice">Factura</string>
+    <string name="composer_option_pow">Prueba de trabajo</string>
+    <string name="zap_split_you">Tú</string>
+    <string name="zap_split_keep_share">Quedarte con una parte</string>
+    <string name="zap_split_keep_share_subtitle">Desactivado: cada zap va a las personas de la lista</string>
+    <string name="zap_split_add_mentioned">Agregar a todos los mencionados en el texto</string>
+    <string name="zap_split_summary_empty">Agrega a quién van los zaps</string>
+    <string name="zap_split_summary_you">Tú %1$s</string>
+    <plurals name="zap_split_summary_you_and_others">
+        <item quantity="one">Tú %1$s · %2$d persona más</item>
+        <item quantity="other">Tú %1$s · %2$d personas más</item>
+    </plurals>
+    <plurals name="zap_split_summary_others">
+        <item quantity="one">Todo a %1$d persona</item>
+        <item quantity="other">Todo a %1$d personas</item>
+    </plurals>
+    <string name="zapraiser_summary_goal">Meta: %1$s sats</string>
+    <string name="invoice_summary_to">Pagado a %1$s</string>
+    <string name="invoice_create_and_add">Crear y agregar factura</string>
+    <string name="composer_content_warning_spoiler">Spoiler</string>
+    <string name="poll_composer_info">El texto de la publicación es la pregunta. Los votantes eligen entre las opciones de abajo.</string>
+    <plurals name="poll_composer_option_count">
+        <item quantity="one">%1$d opción</item>
+        <item quantity="other">%1$d opciones</item>
+    </plurals>
+    <string name="secret_emoji_summary">Oculto tras %1$s</string>
 </resources>

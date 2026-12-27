@@ -33,16 +33,17 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment.Companion.CenterVertically
 import androidx.compose.ui.Modifier
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.nip30CustomEmojis.ui.ShowEmojiSuggestionList
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.description
-import com.vitorpamplona.amethyst.commons.resources.lightning_create_and_add_invoice
-import com.vitorpamplona.amethyst.commons.resources.lightning_invoice
 import com.vitorpamplona.amethyst.commons.resources.new_product
-import com.vitorpamplona.amethyst.commons.resources.zapraiser
 import com.vitorpamplona.amethyst.commons.service.upload.ui.StrippingFailureDialog
 import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.rememberSharedMediaResolver
@@ -53,24 +54,20 @@ import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.PublishingTopBar
 import com.vitorpamplona.amethyst.commons.ui.note.BaseUserPicture
-import com.vitorpamplona.amethyst.commons.ui.note.creators.contentWarning.ContentSensitivityExplainer
 import com.vitorpamplona.amethyst.commons.ui.note.creators.emojiSuggestions.WatchAndLoadMyEmojiList
-import com.vitorpamplona.amethyst.commons.ui.note.creators.expiration.ExpirationDatePicker
-import com.vitorpamplona.amethyst.commons.ui.note.creators.invoice.InvoiceRequest
-import com.vitorpamplona.amethyst.commons.ui.note.creators.location.GeoHashPostSection
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionsButton
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionsSheet
 import com.vitorpamplona.amethyst.commons.ui.note.creators.messagefield.MessageField
 import com.vitorpamplona.amethyst.commons.ui.note.creators.previews.DisplayPreviews
-import com.vitorpamplona.amethyst.commons.ui.note.creators.secretEmoji.SecretEmojiRequest
 import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerMediaTools
-import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerPostOptionTools
+import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerPostOptionCards
+import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerPostOptionSheetSections
 import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerToolbar
 import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerToolsFormStartPadding
+import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.activePostOptionCount
 import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.composerBody
 import com.vitorpamplona.amethyst.commons.ui.note.creators.uploads.studio.MediaStudioDialog
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.ShowUserSuggestionList
-import com.vitorpamplona.amethyst.commons.ui.note.creators.zapraiser.ZapRaiserRequest
-import com.vitorpamplona.amethyst.commons.ui.note.creators.zapsplits.ForwardZapTo
-import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.text.onUiThread
 import com.vitorpamplona.amethyst.commons.ui.theme.Size10dp
 import com.vitorpamplona.amethyst.commons.ui.theme.Size35dp
@@ -223,45 +220,6 @@ private fun NewProductBody(
 
             DisplayPreviews(postViewModel.urlPreviews, postViewModel.iMetaDescription, accountViewModel, nav)
 
-            if (postViewModel.wantsToMarkAsSensitive) {
-                Row(
-                    verticalAlignment = CenterVertically,
-                    modifier = Modifier.padding(vertical = Size10dp, horizontal = Size10dp),
-                ) {
-                    ContentSensitivityExplainer(
-                        description = postViewModel.contentWarningDescription,
-                        onDescriptionChange = { postViewModel.contentWarningDescription = it },
-                    )
-                }
-            }
-
-            if (postViewModel.wantsExpirationDate) {
-                Row(
-                    verticalAlignment = CenterVertically,
-                    modifier = Modifier.padding(vertical = Size10dp, horizontal = Size10dp),
-                ) {
-                    ExpirationDatePicker(postViewModel)
-                }
-            }
-
-            if (postViewModel.wantsToAddGeoHash) {
-                Row(
-                    verticalAlignment = CenterVertically,
-                    modifier = Modifier.padding(vertical = Size10dp, horizontal = Size10dp),
-                ) {
-                    GeoHashPostSection(postViewModel)
-                }
-            }
-
-            if (postViewModel.wantsForwardZapTo) {
-                Row(
-                    verticalAlignment = CenterVertically,
-                    modifier = Modifier.padding(vertical = Size10dp, horizontal = Size10dp),
-                ) {
-                    ForwardZapTo(postViewModel, accountViewModel)
-                }
-            }
-
             postViewModel.multiOrchestrator?.let {
                 MediaStudioDialog(
                     media = it,
@@ -277,53 +235,13 @@ private fun NewProductBody(
                 )
             }
 
-            if (postViewModel.wantsInvoice) {
-                postViewModel.lnAddress()?.let { lud16 ->
-                    Row(
-                        verticalAlignment = CenterVertically,
-                        modifier = Modifier.padding(vertical = Size10dp, horizontal = Size10dp),
-                    ) {
-                        InvoiceRequest(
-                            lud16,
-                            accountViewModel.account.userProfile(),
-                            accountViewModel,
-                            stringRes(id = Res.string.lightning_invoice),
-                            stringRes(id = Res.string.lightning_create_and_add_invoice),
-                            onNewInvoice = {
-                                postViewModel.insertAtCursor(it)
-                                postViewModel.wantsInvoice = false
-                            },
-                            onError = { title, message -> accountViewModel.toastManager.toast(title, message) },
-                        )
-                    }
-                }
-            }
-
-            if (postViewModel.wantsSecretEmoji) {
-                Row(
-                    verticalAlignment = CenterVertically,
-                    modifier = Modifier.padding(vertical = Size10dp, horizontal = Size10dp),
-                ) {
-                    Column(Modifier.fillMaxWidth()) {
-                        SecretEmojiRequest {
-                            postViewModel.insertAtCursor(it)
-                            postViewModel.wantsSecretEmoji = false
-                        }
-                    }
-                }
-            }
-
-            if (postViewModel.wantsZapRaiser && postViewModel.hasLnAddress()) {
-                Row(
-                    verticalAlignment = CenterVertically,
-                    modifier = Modifier.padding(vertical = Size10dp, horizontal = Size10dp),
-                ) {
-                    ZapRaiserRequest(
-                        stringRes(id = Res.string.zapraiser),
-                        postViewModel,
-                    )
-                }
-            }
+            // Every option that is on, as a card under the listing: set it up there, × turns it off.
+            ComposerPostOptionCards(
+                vm = postViewModel,
+                accountViewModel = accountViewModel,
+                modifier = Modifier.padding(bottom = Size10dp),
+                startPadding = ComposerToolsFormStartPadding,
+            )
         }
 
         postViewModel.userSuggestions?.let {
@@ -352,6 +270,18 @@ private fun NewProductBody(
 private fun BottomRowActions(postViewModel: NewProductViewModel) {
     ComposerToolbar(startPadding = ComposerToolsFormStartPadding) { _ ->
         ComposerMediaTools(postViewModel)
-        ComposerPostOptionTools(postViewModel)
+
+        // Zaps, reach and extras are one tap away, in the options sheet.
+        var showOptions by remember { mutableStateOf(false) }
+        ComposerOptionsButton(
+            activeCount = postViewModel.activePostOptionCount(),
+            onClick = { showOptions = true },
+        )
+
+        if (showOptions) {
+            ComposerOptionsSheet(onDismiss = { showOptions = false }) {
+                ComposerPostOptionSheetSections(vm = postViewModel)
+            }
+        }
     }
 }

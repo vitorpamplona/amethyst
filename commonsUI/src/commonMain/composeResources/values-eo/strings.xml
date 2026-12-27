@@ -163,12 +163,9 @@
     <string name="send_payment_onchain_fee">Reto-pago</string>
     <string name="lightning_tips">Lightning-Gratifiko</string>
     <string name="note_to_receiver">Noto al Ricevanto</string>
-    <string name="thank_you_so_much">Dankegon!</string>
     <string name="amount_in_sats">Kvanto en Satoj</string>
     <string name="send_sats">Sendi Satojn</string>
-    <string name="secret_emoji_maker">Sekreta Emodzia Kreanto</string>
     <string name="secret_emoji_maker_explainer">Aldoni emoĝion kun kaŝita mesaĝo al afiŝo</string>
-    <string name="secret_note_to_receiver">Sekreta Noto al Ricevanto</string>
     <string name="secret_note_to_receiver_placeholder">Mia kaŝita mesaĝo</string>
     <string name="secret_visible_text">Videbla Antaŭaĵo</string>
     <string name="secret_add_to_text">Aldoni al Afiŝo</string>
@@ -311,7 +308,6 @@
     <string name="old_bookmarks_explainer">Viaj malnovaj legosignoj</string>
     <string name="migrate_bookmarks_button">Movi Ĉiujn al Novaj Legosignoj</string>
     <string name="schedule_post">Plani</string>
-    <string name="schedule_post_time_label">Planita tempo</string>
     <string name="schedule_post_helper">Afiŝoj publikiĝas ene de ~15 minutoj de la planita tempo.</string>
     <string name="schedule_post_pick_time">Elekti planitan tempon</string>
     <string name="schedule_post_pick_label">Plani por…</string>
@@ -759,7 +755,6 @@
     <string name="max_hashtag_limit_explainer">Kaŝas afiŝojn kun pli da hashtag-oj ol tiu ĉi limo. Agordu al 0 por malŝalti</string>
     <string name="zapraiser">Zapkolekto</string>
     <string name="zapraiser_explainer">Difinas kvanton de zapoj por kolekti por ĉi tiu afiŝo. Subtenantaj klientoj montrus ĉi tion kiel plenumskalo por kuraĝigi donacojn</string>
-    <string name="zapraiser_target_amount_in_sats">Celita Kvanto da Satoj</string>
     <string name="sats_to_complete">Zapkolekto je %1$s. %2$s satoj al celo</string>
     <string name="relay_event_count">Eventoj konservitaj</string>
     <string name="owner">Posedanto</string>
@@ -861,7 +856,6 @@
     <string name="nip05_checking">Kontrolanta de Nostr-adreso</string>
     <string name="default_relays">Defaŭlta</string>
     <string name="default_relays_longer">Restarigi al Defaŭltoj</string>
-    <string name="geohash_title">Montri Loko kiel </string>
     <string name="geohash_explainer">Aldonas Geohash de via loko al la afiŝo. La aŭdienco scios kiam vi estas je 5km (3mi) de la nuna loko</string>
     <string name="hashtag_exclusive">Kromsigno-ekskluziva Afiŝo</string>
     <string name="external_url_scope">Komenti pri retejo</string>
@@ -913,7 +907,6 @@
     <string name="error_dialog_button_ok">Okej</string>
     <string name="zap_split_title">Dividi kaj Plusendi Zaps</string>
     <string name="zap_split_explainer">Subtenantaj klientoj dividos kaj plusendos Zaps al la uzantoj aldonitaj ĉi tie anstataŭ al viaj</string>
-    <string name="zap_split_search_and_add_user">Serĉi kaj Aldoni Uzanton</string>
     <string name="zap_split_search_and_add_user_placeholder">Uzantnomo aŭ montrata nomo</string>
     <string name="paid">Pagita</string>
     <string name="wallet_number">Monujo %1$s</string>
@@ -1340,7 +1333,6 @@
     <string name="accessibility_play_username">Ludi uzantnomon kiel aŭdion</string>
     <string name="accessibility_pushpin">Pinglilo</string>
     <string name="accessibility_scan_qr_code">Skani QR-kodon</string>
-    <string name="load_from_text">El Mesaĝo</string>
     <string name="dvm_looking_for_app">Serĉante Aplikaĵon</string>
     <string name="dvm_waiting_status">Laboro Petita, atendante respondon</string>
     <string name="dvm_requesting_job">Petante Laboron de DVM</string>
@@ -1823,7 +1815,6 @@
     <string name="add_a_nip96_server">Aldoni NIP-96 Servilon</string>
     <string name="add_client_tag_explainer">Kiam ŝaltita, Amethyst aldonas NIP-89 klientan etikedon al eventoj kiujn vi publikigas.</string>
     <string name="add_client_tag_title">Aldoni klientan etikedon al miaj eventoj</string>
-    <string name="add_sensitive_content_label">Delikata Enhavo</string>
     <string name="add_to_public_bookmarks">Aldoni al Publikaj Legosignoj</string>
     <string name="ai_writing_setting_description">Uzas aparatan AI-modelon por proponi tekstajn korektojn kaj tondoŝanĝojn.</string>
     <string name="ai_writing_setting_title">Proponi tekstajn plibonigojn</string>
@@ -2955,7 +2946,6 @@
     <string name="malware">Malware</string>
     <string name="send_payment_method_lightning">Lightning</string>
     <string name="send_payment_method_cashu">Cashu</string>
-    <string name="secret_visible_text_placeholder">😎</string>
     <string name="platform_android">Android</string>
     <string name="platform_ios">iOS</string>
     <string name="workout_suggestion_distance_km">%1$s km</string>
@@ -7507,17 +7497,12 @@
         <item quantity="one">%1$d voĉo ›</item>
         <item quantity="other">%1$d voĉoj ›</item>
     </plurals>
-    <string name="poll_remove">Forigi voĉdonon</string>
-    <string name="poll_zap_votes">Voĉdoni per zapoj</string>
     <string name="poll_zap_votes_on">Ĉiu voĉo estas zapo, pezigita laŭ la senditaj satoj</string>
     <string name="poll_zap_votes_off">Senpagaj voĉoj, po unu por persono</string>
     <string name="poll_pick_one">Ĉiu voĉdonanto elektas unu respondon</string>
     <string name="poll_pick_many">Ĉiu voĉdonanto povas elekti plurajn</string>
-    <string name="poll_zap_value_range">Sumo por voĉo</string>
     <string name="poll_zap_value_range_explainer">Limoj forigas spamon kaj malhelpas, ke unu granda zapanto superregu. Lasu malplena por akcepti iun ajn sumon.</string>
     <string name="poll_zap_value_range_invalid">La minimumo estas pli granda ol la maksimumo.</string>
-    <string name="poll_zap_value_any">Iu ajn</string>
-    <string name="poll_deadline_custom">Propra</string>
     <string name="poll_deadline_passed">Tiu tempo jam pasis. Elektu pli postan.</string>
     <string name="publish">Publikigi</string>
     <string name="composer_pop_out">Malfermi en aparta fenestro</string>
@@ -12762,4 +12747,42 @@
         <item quantity="one">Abonita · kaŝas %1$d vorton</item>
         <item quantity="other">Abonita · kaŝas %1$d vortojn</item>
     </plurals>
+    <string name="composer_options">Opcioj</string>
+    <string name="composer_options_title">Afiŝaj opcioj</string>
+    <plurals name="composer_options_active">
+        <item quantity="one">%1$d ŝaltita</item>
+        <item quantity="other">%1$d ŝaltitaj</item>
+    </plurals>
+    <string name="composer_options_section_zaps">Zapoj</string>
+    <string name="composer_options_section_reach">Atingo kaj videbleco</string>
+    <string name="composer_options_section_extras">Aldonaĵoj</string>
+    <string name="composer_option_zap_split">Zapdivido</string>
+    <string name="composer_option_expiration">Eksvalidiĝas</string>
+    <string name="composer_option_secret_emoji">Sekreta emoĝio</string>
+    <string name="composer_option_invoice">Fakturo</string>
+    <string name="composer_option_pow">Laborpruvo</string>
+    <string name="zap_split_you">Vi</string>
+    <string name="zap_split_keep_share">Konservi parton por vi</string>
+    <string name="zap_split_keep_share_subtitle">Malŝaltite: ĉiu zapo iras al la listigitaj homoj</string>
+    <string name="zap_split_add_mentioned">Aldoni ĉiujn menciitajn en la teksto</string>
+    <string name="zap_split_summary_empty">Aldonu, al kiu iras la zapoj</string>
+    <string name="zap_split_summary_you">Vi %1$s</string>
+    <plurals name="zap_split_summary_you_and_others">
+        <item quantity="one">Vi %1$s · %2$d alia</item>
+        <item quantity="other">Vi %1$s · %2$d aliaj</item>
+    </plurals>
+    <plurals name="zap_split_summary_others">
+        <item quantity="one">Ĉio al %1$d persono</item>
+        <item quantity="other">Ĉio al %1$d personoj</item>
+    </plurals>
+    <string name="zapraiser_summary_goal">Celo: %1$s satoj</string>
+    <string name="invoice_summary_to">Pagita al %1$s</string>
+    <string name="invoice_create_and_add">Krei kaj aldoni fakturon</string>
+    <string name="composer_content_warning_spoiler">Intrigmalkaŝo</string>
+    <string name="poll_composer_info">La teksto de la afiŝo estas la demando. Voĉdonantoj elektas el la subaj opcioj.</string>
+    <plurals name="poll_composer_option_count">
+        <item quantity="one">%1$d opcio</item>
+        <item quantity="other">%1$d opcioj</item>
+    </plurals>
+    <string name="secret_emoji_summary">Kaŝita malantaŭ %1$s</string>
 </resources>

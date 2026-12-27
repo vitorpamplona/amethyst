@@ -20,10 +20,12 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.home
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -37,9 +39,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.vitorpamplona.amethyst.commons.ui.actions.mediaServers.FileServerSelectionRow
+import com.vitorpamplona.amethyst.commons.ui.actions.mediaServers.FileServerOptionCard
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.UploadProgressIndicator
-import com.vitorpamplona.amethyst.commons.ui.actions.uploads.VoiceAnonymizationSection
+import com.vitorpamplona.amethyst.commons.ui.actions.uploads.VoiceAnonymizationOptionCard
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.VoiceMessagePreview
 import com.vitorpamplona.amethyst.commons.ui.components.PlatformBackHandler
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
@@ -154,29 +156,33 @@ private fun VoiceReplyScreenBody(
                     },
                 )
             }
+        }
 
-            // Voice anonymization section, where the platform can re-voice a recording
-            if (accountViewModel.host.canAnonymizeVoice) {
-                VoiceAnonymizationSection(
+        // The recording's options as composer cards: how it sounds, then where it uploads.
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            // Where the platform can re-voice a recording, and not while it uploads.
+            if (viewModel.voiceOrchestrator == null && accountViewModel.host.canAnonymizeVoice) {
+                VoiceAnonymizationOptionCard(
                     selectedPreset = viewModel.selectedPreset,
                     processingPreset = viewModel.processingPreset,
                     onPresetSelected = { viewModel.selectPreset(it) },
                 )
             }
+
+            val fileServers by
+                accountViewModel.account.blossomServers.hostNameFlow
+                    .collectAsState()
+
+            FileServerOptionCard(
+                fileServers = fileServers,
+                selectedServer = viewModel.voiceSelectedServer ?: accountViewModel.account.settings.defaultFileServer,
+                onSelect = { viewModel.voiceSelectedServer = it },
+                enabled = !viewModel.isUploading,
+            )
         }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Server selection
-        val fileServers by
-            accountViewModel.account.blossomServers.hostNameFlow
-                .collectAsState()
-
-        FileServerSelectionRow(
-            fileServers = fileServers,
-            selectedServer = viewModel.voiceSelectedServer ?: accountViewModel.account.settings.defaultFileServer,
-            onSelect = { viewModel.voiceSelectedServer = it },
-        )
 
         Spacer(modifier = Modifier.height(80.dp))
     }

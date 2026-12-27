@@ -25,19 +25,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.vitorpamplona.amethyst.commons.drawing.RenderedDrawing
 import com.vitorpamplona.amethyst.commons.drawing.ui.DrawingButton
+import com.vitorpamplona.amethyst.commons.model.composer.IExpiration
+import com.vitorpamplona.amethyst.commons.model.composer.IZapRaiser
 import com.vitorpamplona.amethyst.commons.service.upload.MediaUploadTracker
 import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.SelectFromFiles
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.SelectFromGallery
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.TakePictureButton
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.TakeVideoButton
-import com.vitorpamplona.amethyst.commons.ui.note.creators.contentWarning.MarkAsSensitiveButton
-import com.vitorpamplona.amethyst.commons.ui.note.creators.expiration.ExpirationDateButton
-import com.vitorpamplona.amethyst.commons.ui.note.creators.invoice.AddLnInvoiceButton
-import com.vitorpamplona.amethyst.commons.ui.note.creators.location.AddGeoHashButton
-import com.vitorpamplona.amethyst.commons.ui.note.creators.secretEmoji.AddSecretEmojiButton
-import com.vitorpamplona.amethyst.commons.ui.note.creators.zapraiser.AddZapraiserButton
-import com.vitorpamplona.amethyst.commons.ui.note.creators.zapsplits.ForwardZapToButton
+import com.vitorpamplona.amethyst.commons.ui.note.creators.location.ILocationGrabber
+import com.vitorpamplona.amethyst.commons.ui.note.creators.zapsplits.IZapField
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import kotlinx.collections.immutable.ImmutableList
 
@@ -55,8 +52,17 @@ interface IComposerMediaTools {
     )
 }
 
-/** What a composer's post options ([ComposerPostOptionTools]) need from its view model. */
-interface IComposerPostOptions {
+/**
+ * What a composer's post options need from its view model: the toggles the options sheet
+ * ([ComposerPostOptionSheetSections]) flips and what their cards ([ComposerPostOptionCards]) edit.
+ */
+interface IComposerPostOptions :
+    IZapField,
+    IZapRaiser,
+    IExpiration,
+    ILocationGrabber {
+    var contentWarningDescription: String
+
     var wantsForwardZapTo: Boolean
     val canAddZapRaiser: Boolean
     var wantsZapRaiser: Boolean
@@ -72,6 +78,11 @@ interface IComposerPostOptions {
     fun toggleExpirationDate()
 
     fun hasLnAddress(): Boolean
+
+    fun lnAddress(): String?
+
+    /** Puts [newElement] (an invoice, a secret emoji) into the text at the cursor. */
+    fun insertAtCursor(newElement: String)
 }
 
 /**
@@ -107,45 +118,5 @@ fun ComposerMediaTools(vm: IComposerMediaTools) {
 
     DrawingButton(vm.accountViewModel, enabled = !busy) { drawing, alt ->
         vm.uploadDrawing(drawing, alt, vm.accountViewModel.toastManager::toast)
-    }
-}
-
-/**
- * The options every public composer offers, in one order: zap split, zapraiser (where allowed),
- * content warning, expiration, location, secret emoji and invoice (with a lightning address). Put
- * them in a [ComposerToolbar].
- */
-@Composable
-fun ComposerPostOptionTools(vm: IComposerPostOptions) {
-    ForwardZapToButton(vm.wantsForwardZapTo) {
-        vm.wantsForwardZapTo = !vm.wantsForwardZapTo
-    }
-
-    if (vm.canAddZapRaiser) {
-        AddZapraiserButton(vm.wantsZapRaiser) {
-            vm.wantsZapRaiser = !vm.wantsZapRaiser
-        }
-    }
-
-    MarkAsSensitiveButton(vm.wantsToMarkAsSensitive) {
-        vm.toggleMarkAsSensitive()
-    }
-
-    ExpirationDateButton(vm.wantsExpirationDate) {
-        vm.toggleExpirationDate()
-    }
-
-    AddGeoHashButton(vm.wantsToAddGeoHash) {
-        vm.wantsToAddGeoHash = !vm.wantsToAddGeoHash
-    }
-
-    AddSecretEmojiButton(vm.wantsSecretEmoji) {
-        vm.wantsSecretEmoji = !vm.wantsSecretEmoji
-    }
-
-    if (vm.canAddInvoice && vm.hasLnAddress()) {
-        AddLnInvoiceButton(vm.wantsInvoice) {
-            vm.wantsInvoice = !vm.wantsInvoice
-        }
     }
 }

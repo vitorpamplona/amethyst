@@ -457,15 +457,11 @@
     <string name="send_payment_onchain_fee">Provizija omrežja</string>
     <string name="lightning_tips">Lightning napitnine</string>
     <string name="note_to_receiver">Sporočilo prejemniku</string>
-    <string name="thank_you_so_much">Najlepša hvala!</string>
     <string name="amount_in_sats">Vsota v Sat</string>
     <string name="send_sats">Pošlji Sat</string>
-    <string name="secret_emoji_maker">Orodje za emoji s skrivnostmi</string>
     <string name="secret_emoji_maker_explainer">Izberi emoji za pošiljanje s skritim sporočilom</string>
-    <string name="secret_note_to_receiver">Skrivno sporočilo</string>
     <string name="secret_note_to_receiver_placeholder">Moje skrito sporočilo</string>
     <string name="secret_visible_text">Vidna predpona</string>
-    <string name="secret_visible_text_placeholder">😎</string>
     <string name="secret_add_to_text">Dodaj v zapisek</string>
     <string name="article">Članek</string>
     <string name="channel_name">Ime kanala</string>
@@ -759,7 +755,6 @@
     <string name="old_bookmarks_explainer">Vaši stari zaznamki</string>
     <string name="migrate_bookmarks_button">Premakni vse med nove zaznamke</string>
     <string name="schedule_post">Časovno načrtovanje</string>
-    <string name="schedule_post_time_label">Načrtovani čas</string>
     <string name="schedule_post_helper">Objave bodo objavljene v približno 15 minutah od načrtovanega časa.</string>
     <string name="schedule_post_pick_time">Izberi načrtovani čas</string>
     <string name="schedule_post_pick_label">Načrtovano za…</string>
@@ -1669,7 +1664,6 @@
     <string name="security_unlimited">∞</string>
     <string name="zapraiser">Zbiranje sredstev</string>
     <string name="zapraiser_explainer">Dodaj ciljni znesek v satoshi-jih, za zbiranje donacij v tej objavi. Podprti Nostr odjemalci lahko ta cilj prikažejo kot vrstico napredka za spodbujanje donacij</string>
-    <string name="zapraiser_target_amount_in_sats">Ciljni znesek v sat</string>
     <string name="sats_to_complete">Zapraiser na %1$s. %2$s satoshi-jev do cilja</string>
     <string name="relay_event_count">dogode shranjen</string>
     <string name="owner">Lastnik</string>
@@ -1789,7 +1783,6 @@
     <string name="nip05_checking">Preverjanje Nostr naslova</string>
     <string name="default_relays">Privzeto</string>
     <string name="default_relays_longer">Ponastavi na privzeto</string>
-    <string name="geohash_title">Prikaži lokacijo kot </string>
     <string name="geohash_explainer">Doda Geohash vaše lokacije k objavi. Javnost bo vedela, da se nahajate v radiju 5km (3milj) od trenutne lokacije</string>
     <string name="geohash_teleport_title">Teleportiraj</string>
     <string name="geohash_teleport_action">✈ Teleportiraj se sem</string>
@@ -1985,7 +1978,6 @@
     <string name="error_dialog_button_ok">OK</string>
     <string name="zap_split_title">Razdeli in posreduj Zape</string>
     <string name="zap_split_explainer">Podprti Nostr odjemalci bojo razdelili in posredovali Zap-e, uporabnikom dodanim tukaj namesto k vam</string>
-    <string name="zap_split_search_and_add_user">Išči in dodaj uporabnika</string>
     <string name="zap_split_search_and_add_user_placeholder">Uporabniško ime ali prikazano ime</string>
     <string name="paid">Plačano</string>
     <string name="wallet_number">Denarnica %1$s</string>
@@ -2730,7 +2722,6 @@
     <string name="accessibility_scan_qr_code">Skeniraj QR kodo</string>
     <string name="draft">Osnutek</string>
     <string name="bounty_label">Nagrada</string>
-    <string name="load_from_text">Iz zapiska</string>
     <string name="dvm_looking_for_app">Iščem aplikacijo</string>
     <string name="dvm_waiting_status">Zahteva poslana, čakam na odgovor</string>
     <string name="dvm_requesting_job">Zahtevam delo od DVM</string>
@@ -3577,7 +3568,6 @@
     <string name="add_a_nip96_server">Dodaj NIP-96 strežnik</string>
     <string name="add_client_tag_explainer">Če je omogočeno, Amethyst vašim objavljenim dogodkom doda NIP-87 oznako Nostr odjemalca.</string>
     <string name="add_client_tag_title">Vključi oznako Nostr odjemalca v moje dogodke</string>
-    <string name="add_sensitive_content_label">Občutljiva vsebina</string>
     <string name="add_to_messages">Dodaj med sporočila</string>
     <string name="add_to_public_bookmarks">Dodaj v javne zaznamke</string>
     <string name="ai_writing_setting_description">Uporablja model umetne inteligence v napravi za predloge popravkov besedila in spremembe tona.</string>
@@ -9554,17 +9544,12 @@
         <item quantity="few">Odstrani vse tvoje releje (%1$d)</item>
         <item quantity="other">Odstrani vse tvoje releje (%1$d)</item>
     </plurals>
-    <string name="poll_remove">Odstrani anketo</string>
-    <string name="poll_zap_votes">Glasovanje z zapi</string>
     <string name="poll_zap_votes_on">Vsak glas je zap, utežen s številom poslanih satov</string>
     <string name="poll_zap_votes_off">Brezplačni glasovi, en na osebo</string>
     <string name="poll_pick_one">Vsak glasovalec izbere en odgovor</string>
     <string name="poll_pick_many">Vsak glasovalec lahko izbere več odgovorov</string>
-    <string name="poll_zap_value_range">Znesek glasu</string>
     <string name="poll_zap_value_range_explainer">Omejitve preprečujejo neželeno pošto in to, da bi en velik zapper prevladal. Pusti prazno, da sprejmeš poljuben znesek.</string>
     <string name="poll_zap_value_range_invalid">Najmanjši znesek je večji od največjega.</string>
-    <string name="poll_zap_value_any">Poljubno</string>
-    <string name="poll_deadline_custom">Po meri</string>
     <string name="poll_deadline_passed">Ta čas je že minil. Izberi poznejšega.</string>
     <string name="publish">Objavi</string>
     <string name="composer_pop_out">Odpri v ločenem oknu</string>
@@ -13814,4 +13799,50 @@
         <item quantity="few">Naročeno · skriva %1$d besede</item>
         <item quantity="other">Naročeno · skriva %1$d besed</item>
     </plurals>
+    <string name="composer_options">Možnosti</string>
+    <string name="composer_options_title">Možnosti objave</string>
+    <plurals name="composer_options_active">
+        <item quantity="one">%1$d vklopljena</item>
+        <item quantity="two">%1$d vklopljeni</item>
+        <item quantity="few">%1$d vklopljene</item>
+        <item quantity="other">%1$d vklopljenih</item>
+    </plurals>
+    <string name="composer_options_section_zaps">Zapi</string>
+    <string name="composer_options_section_reach">Doseg in vidnost</string>
+    <string name="composer_options_section_extras">Dodatno</string>
+    <string name="composer_option_zap_split">Delitev zapov</string>
+    <string name="composer_option_expiration">Poteče</string>
+    <string name="composer_option_secret_emoji">Skrivni emoji</string>
+    <string name="composer_option_invoice">Račun</string>
+    <string name="composer_option_pow">Dokaz o delu</string>
+    <string name="zap_split_you">Ti</string>
+    <string name="zap_split_keep_share">Obdrži delež zase</string>
+    <string name="zap_split_keep_share_subtitle">Izklopljeno: vsak zap gre navedenim osebam</string>
+    <string name="zap_split_add_mentioned">Dodaj vse, omenjene v besedilu</string>
+    <string name="zap_split_summary_empty">Dodaj, komu gredo zapi</string>
+    <string name="zap_split_summary_you">Ti %1$s</string>
+    <plurals name="zap_split_summary_you_and_others">
+        <item quantity="one">Ti %1$s · še %2$d oseba</item>
+        <item quantity="two">Ti %1$s · še %2$d osebi</item>
+        <item quantity="few">Ti %1$s · še %2$d osebe</item>
+        <item quantity="other">Ti %1$s · še %2$d oseb</item>
+    </plurals>
+    <plurals name="zap_split_summary_others">
+        <item quantity="one">Vse %1$d osebi</item>
+        <item quantity="two">Vse %1$d osebama</item>
+        <item quantity="few">Vse %1$d osebam</item>
+        <item quantity="other">Vse %1$d osebam</item>
+    </plurals>
+    <string name="zapraiser_summary_goal">Cilj: %1$s satov</string>
+    <string name="invoice_summary_to">Plačano na %1$s</string>
+    <string name="invoice_create_and_add">Ustvari in dodaj račun</string>
+    <string name="composer_content_warning_spoiler">Spojler</string>
+    <string name="poll_composer_info">Besedilo objave je vprašanje. Glasujoči izbirajo med spodnjimi možnostmi.</string>
+    <plurals name="poll_composer_option_count">
+        <item quantity="one">%1$d možnost</item>
+        <item quantity="two">%1$d možnosti</item>
+        <item quantity="few">%1$d možnosti</item>
+        <item quantity="other">%1$d možnosti</item>
+    </plurals>
+    <string name="secret_emoji_summary">Skrito za %1$s</string>
 </resources>

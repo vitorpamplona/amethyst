@@ -24,6 +24,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
@@ -32,6 +33,7 @@ import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.composer.IExpiration
 import com.vitorpamplona.amethyst.commons.model.composer.NewMessageTagger
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiPackState.EmojiMedia
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiSuggestionState
@@ -43,6 +45,7 @@ import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.tags.people.toPTag
 import com.vitorpamplona.quartz.nip30CustomEmoji.emojis
+import com.vitorpamplona.quartz.utils.TimeUtils
 
 /**
  * Backs the "New Highlight" composer. A NIP-84 highlight is a quoted passage (the event
@@ -59,7 +62,8 @@ import com.vitorpamplona.quartz.nip30CustomEmoji.emojis
 @Stable
 class NewHighlightPostViewModel :
     ViewModel(),
-    IMessageField {
+    IMessageField,
+    IExpiration {
     private var accountViewModel: AccountViewModel? = null
     private var account: Account? = null
 
@@ -75,6 +79,14 @@ class NewHighlightPostViewModel :
     /** The source note, when highlighting a nostr article/note, for the reply-style preview. */
     var originalNote by mutableStateOf<Note?>(null)
         private set
+
+    /** Content warning (NIP-36): on, readers see [contentWarningDescription] before the highlight opens. */
+    var wantsToMarkAsSensitive by mutableStateOf(false)
+    var contentWarningDescription by mutableStateOf("")
+
+    /** Expiration (NIP-40): on, relays drop the highlight at [expirationDate]. */
+    var wantsExpirationDate by mutableStateOf(false)
+    override var expirationDate by mutableLongStateOf(TimeUtils.oneDayAhead())
 
     var userSuggestions: UserSuggestionState? = null
     var emojiSuggestions: EmojiSuggestionState? = null
@@ -164,6 +176,19 @@ class NewHighlightPostViewModel :
         emojiSuggestions?.reset()
     }
 
+    fun toggleMarkAsSensitive() {
+        wantsToMarkAsSensitive = !wantsToMarkAsSensitive
+    }
+
+    fun toggleExpirationDate() {
+        wantsExpirationDate = !wantsExpirationDate
+        if (wantsExpirationDate) {
+            expirationDate = TimeUtils.oneDayAhead()
+        }
+    }
+
+    fun activeOptionCount(): Int = listOf(wantsToMarkAsSensitive, wantsExpirationDate).count { it }
+
     fun canPost(): Boolean = quote.isNotBlank()
 
     suspend fun sendHighlight() {
@@ -191,6 +216,8 @@ class NewHighlightPostViewModel :
                 comment = tagger.message,
                 mentions = tagger.directMentionsUsers.map { it.toPTag() },
                 emojis = account.emoji.findEmojiTags(tagger.message),
+                contentWarning = if (wantsToMarkAsSensitive) contentWarningDescription else null,
+                expiration = if (wantsExpirationDate) expirationDate else null,
             ) ?: return
 
         account.signAndComputeBroadcast(template)

@@ -20,44 +20,44 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.note.creators.location
 
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.add_location
-import com.vitorpamplona.amethyst.commons.resources.remove_location
-import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
-import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.resources.lack_location_permissions
+import com.vitorpamplona.amethyst.commons.resources.loading_location
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionCard
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 
+/**
+ * The location option's card: the geohash the post carries ("#u4pru · ~5 km"); [extra] adds a
+ * screen's own tiles (location-exclusive) after the place.
+ */
 @Composable
-fun AddGeoHashButton(
-    isActive: Boolean,
-    onClick: () -> Unit,
+fun LocationOptionCard(
+    model: ILocationGrabber,
+    onRemove: () -> Unit,
+    extra: @Composable () -> Unit = {},
 ) {
-    HoverTooltip(stringRes(if (isActive) Res.string.remove_location else Res.string.add_location)) {
-        IconButton(
-            onClick = { onClick() },
-        ) {
-            if (!isActive) {
-                Icon(
-                    symbol = MaterialSymbols.LocationOff,
-                    contentDescription = stringRes(id = Res.string.add_location),
-                    modifier = Modifier.size(20.dp),
-                    tint = MaterialTheme.colorScheme.onBackground,
-                )
+    val location by model.locationFlow().collectAsStateWithLifecycle()
+    // The map pick wins over the GPS fix, as in each composer's build step.
+    val geohash = model.pickedGeoHash ?: (location as? LocationResult.Success)?.geoHash?.toString()
+    ComposerOptionCard(
+        icon = MaterialSymbols.LocationOn,
+        title = stringRes(Res.string.add_location),
+        summary =
+            if (geohash != null) {
+                "#$geohash · " + GeohashPickerDefaults.nearestLevel(geohash.length).areaSize()
+            } else if (location == LocationResult.LackPermission) {
+                stringRes(Res.string.lack_location_permissions)
             } else {
-                Icon(
-                    symbol = MaterialSymbols.LocationOn,
-                    contentDescription = stringRes(id = Res.string.remove_location),
-                    modifier = Modifier.size(20.dp),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            }
-        }
+                stringRes(Res.string.loading_location)
+            },
+        onRemove = onRemove,
+    ) {
+        GeoHashPostSection(model, extra)
     }
 }

@@ -172,12 +172,9 @@
     <string name="send_payment_onchain_fee">رسوم الشبكة</string>
     <string name="lightning_tips">Lightning تبرع</string>
     <string name="note_to_receiver">ملاحظة للمستقبل</string>
-    <string name="thank_you_so_much">شكرا جزيلا!</string>
     <string name="amount_in_sats">المبلغ ب الSats</string>
     <string name="send_sats">إرسال Sats</string>
-    <string name="secret_emoji_maker">صانع الرموز التعبيرية السرية</string>
     <string name="secret_emoji_maker_explainer">إضافة رمز تعبيري مع رسالة مخفية للمنشور</string>
-    <string name="secret_note_to_receiver">ملاحظة سرية للمستلم</string>
     <string name="secret_note_to_receiver_placeholder">رسالتي المخفية</string>
     <string name="secret_visible_text">بادئة مرئية</string>
     <string name="secret_add_to_text">إضافة إلى المنشور</string>
@@ -320,7 +317,6 @@
     <string name="old_bookmarks_explainer">إشاراتك المرجعية القديمة</string>
     <string name="migrate_bookmarks_button">نقل الكل إلى الإشارات المرجعية الجديدة</string>
     <string name="schedule_post">جدولة</string>
-    <string name="schedule_post_time_label">وقت الجدولة</string>
     <string name="schedule_post_helper">تُنشر المنشورات في غضون ~15 دقيقة من الوقت المجدول.</string>
     <string name="schedule_post_pick_time">اختر وقت الجدولة</string>
     <string name="schedule_post_pick_label">الجدولة لـ…</string>
@@ -781,7 +777,6 @@
     <string name="max_hashtag_limit_title">الحد الأقصى للوسوم في المنشور</string>
     <string name="max_hashtag_limit_explainer">تُخفي المنشورات التي تحتوي على وسوم أكثر من هذا الحد. اضبط على 0 للتعطيل</string>
     <string name="zapraiser_explainer">إضافة هدف الساتوشي المراد جمعه. سوف يظهر العملاء هذا كشريط تقدم لتحفيز التبرعات</string>
-    <string name="zapraiser_target_amount_in_sats">الساتوشي المراد جمعه</string>
     <string name="sats_to_complete">Zapraiser عند %1$s. %2$s sats لبلوغ الهدف</string>
     <string name="relay_event_count">الأحداث المخزّنة</string>
     <string name="owner">المالك</string>
@@ -890,7 +885,6 @@
     <string name="nip05_checking">التحقق من عنوان نوستر</string>
     <string name="default_relays">الافتراضي</string>
     <string name="default_relays_longer">اعادة الوضع الافتراضى</string>
-    <string name="geohash_title">عرض الموقع كـ </string>
     <string name="geohash_explainer">يُضيف Geohash لموقعك إلى المنشور. سيعرف الجمهور أنك في نطاق 5 كم (3 أميال) من الموقع الحالي</string>
     <string name="hashtag_exclusive">منشور حصري للوسم</string>
     <string name="external_url_scope">التعليق على موقع ويب</string>
@@ -941,7 +935,6 @@
     <string name="error_dialog_button_ok">موافق</string>
     <string name="zap_split_title">تقسيم و إعادة توجيه الزاب</string>
     <string name="zap_split_explainer">سوف يقسمون ويوجهون العملاء الداعمين الزاب للمستخدمين بدلاً منك</string>
-    <string name="zap_split_search_and_add_user">البحث و إضافة مستخدم</string>
     <string name="zap_split_search_and_add_user_placeholder">اسم المستخدم أو إسم العرض</string>
     <string name="paid">تم الدفع</string>
     <string name="wallet_number">المحفظة %1$s</string>
@@ -1373,7 +1366,6 @@
     <string name="accessibility_play_username">تشغيل اسم المستخدم صوتيًا</string>
     <string name="accessibility_pushpin">دبوس</string>
     <string name="accessibility_scan_qr_code">مسح رمز ال QR</string>
-    <string name="load_from_text">من رسالة</string>
     <string name="dvm_looking_for_app">البحث عن تطبيق</string>
     <string name="dvm_waiting_status">تم طلب المهمة، في انتظار الرد</string>
     <string name="dvm_requesting_job">طلب مهمة من DVM</string>
@@ -1923,7 +1915,6 @@
     <string name="add_a_nip96_server">إضافة خادم NIP-96</string>
     <string name="add_client_tag_explainer">عند التفعيل، يُضيف Amethyst وسم عميل NIP-89 إلى الأحداث التي تنشرها.</string>
     <string name="add_client_tag_title">إضافة وسم العميل إلى أحداثي</string>
-    <string name="add_sensitive_content_label">محتوى حساس</string>
     <string name="add_to_public_bookmarks">إضافة إلى المفضلات العامة</string>
     <string name="ai_writing_setting_description">يستخدم نموذج ذكاء اصطناعي على الجهاز لاقتراح تصحيحات نصية وتغييرات في النبرة.</string>
     <string name="ai_writing_setting_title">اقتراح تحسينات النص</string>
@@ -5301,7 +5292,6 @@
     <string name="send_payment_method_lightning">Lightning</string>
     <string name="send_payment_method_onchain">On-chain</string>
     <string name="send_payment_method_cashu">Cashu</string>
-    <string name="secret_visible_text_placeholder">😎</string>
     <string name="relay_url_not_valid">عنوان المرحّل غير صالح. استخدم اسم مضيف، أو عنوان IP بين قوسين (مثل [201:d0e:9ba5:8bbc::1]:8080).</string>
     <string name="pinned_chat_no_messages_loaded">لم تُحمَّل رسائل حديثة</string>
     <string name="upload_media">رفع الوسائط</string>
@@ -8594,17 +8584,12 @@
         <item quantity="many">%1$d صوتًا ›</item>
         <item quantity="other">%1$d صوت ›</item>
     </plurals>
-    <string name="poll_remove">إزالة الاستطلاع</string>
-    <string name="poll_zap_votes">التصويت بالـ zaps</string>
     <string name="poll_zap_votes_on">كل صوت هو zap، ويُوزن بعدد الـ sats المرسلة</string>
     <string name="poll_zap_votes_off">أصوات مجانية، صوت لكل شخص</string>
     <string name="poll_pick_one">يختار كل ناخب إجابة واحدة</string>
     <string name="poll_pick_many">يمكن لكل ناخب اختيار عدة إجابات</string>
-    <string name="poll_zap_value_range">مبلغ التصويت</string>
     <string name="poll_zap_value_range_explainer">تمنع الحدود الأصوات المزعجة وتحول دون هيمنة صاحب zap كبير واحد. اتركها فارغة لقبول أي مبلغ.</string>
     <string name="poll_zap_value_range_invalid">الحد الأدنى أعلى من الحد الأقصى.</string>
-    <string name="poll_zap_value_any">أي مبلغ</string>
-    <string name="poll_deadline_custom">مخصص</string>
     <string name="poll_deadline_passed">لقد مضى ذلك الوقت. اختر وقتًا لاحقًا.</string>
     <string name="publish">نشر</string>
     <string name="composer_pop_out">فتح في نافذة منفصلة</string>
@@ -14866,4 +14851,58 @@
         <item quantity="many">مشترك · إخفاء %1$d كلمة</item>
         <item quantity="other">مشترك · إخفاء %1$d كلمة</item>
     </plurals>
+    <string name="composer_options">الخيارات</string>
+    <string name="composer_options_title">خيارات المنشور</string>
+    <plurals name="composer_options_active">
+        <item quantity="zero">%1$d مفعّل</item>
+        <item quantity="one">%1$d مفعّل</item>
+        <item quantity="two">%1$d مفعّلان</item>
+        <item quantity="few">%1$d مفعّلة</item>
+        <item quantity="many">%1$d مفعّلًا</item>
+        <item quantity="other">%1$d مفعّل</item>
+    </plurals>
+    <string name="composer_options_section_zaps">الزاب</string>
+    <string name="composer_options_section_reach">الوصول والظهور</string>
+    <string name="composer_options_section_extras">إضافات</string>
+    <string name="composer_option_zap_split">تقسيم الزاب</string>
+    <string name="composer_option_expiration">ينتهي</string>
+    <string name="composer_option_secret_emoji">رمز تعبيري سري</string>
+    <string name="composer_option_invoice">فاتورة</string>
+    <string name="composer_option_pow">إثبات العمل</string>
+    <string name="zap_split_you">أنت</string>
+    <string name="zap_split_keep_share">احتفظ بحصة لنفسك</string>
+    <string name="zap_split_keep_share_subtitle">معطّل: كل زاب يذهب إلى الأشخاص المدرجين</string>
+    <string name="zap_split_add_mentioned">أضف كل من ذُكر في النص</string>
+    <string name="zap_split_summary_empty">أضف من تذهب إليهم الزابات</string>
+    <string name="zap_split_summary_you">أنت %1$s</string>
+    <plurals name="zap_split_summary_you_and_others">
+        <item quantity="zero">أنت %1$s · %2$d آخرين</item>
+        <item quantity="one">أنت %1$s · %2$d آخر</item>
+        <item quantity="two">أنت %1$s · %2$d آخران</item>
+        <item quantity="few">أنت %1$s · %2$d آخرين</item>
+        <item quantity="many">أنت %1$s · %2$d آخرًا</item>
+        <item quantity="other">أنت %1$s · %2$d آخر</item>
+    </plurals>
+    <plurals name="zap_split_summary_others">
+        <item quantity="zero">الكل إلى %1$d شخص</item>
+        <item quantity="one">الكل إلى %1$d شخص</item>
+        <item quantity="two">الكل إلى %1$d شخصين</item>
+        <item quantity="few">الكل إلى %1$d أشخاص</item>
+        <item quantity="many">الكل إلى %1$d شخصًا</item>
+        <item quantity="other">الكل إلى %1$d شخص</item>
+    </plurals>
+    <string name="zapraiser_summary_goal">الهدف: %1$s ساتوشي</string>
+    <string name="invoice_summary_to">يُدفع إلى %1$s</string>
+    <string name="invoice_create_and_add">إنشاء فاتورة وإضافتها</string>
+    <string name="composer_content_warning_spoiler">حرق للأحداث</string>
+    <string name="poll_composer_info">نص المنشور هو السؤال. يختار المصوّتون من الخيارات أدناه.</string>
+    <plurals name="poll_composer_option_count">
+        <item quantity="zero">%1$d خيار</item>
+        <item quantity="one">%1$d خيار</item>
+        <item quantity="two">%1$d خياران</item>
+        <item quantity="few">%1$d خيارات</item>
+        <item quantity="many">%1$d خيارًا</item>
+        <item quantity="other">%1$d خيار</item>
+    </plurals>
+    <string name="secret_emoji_summary">مخفي خلف %1$s</string>
 </resources>

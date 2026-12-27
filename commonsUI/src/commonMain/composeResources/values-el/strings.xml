@@ -162,12 +162,9 @@
     <string name="send_payment_onchain_fee">Τέλος δικτύου</string>
     <string name="lightning_tips">Φιλοδώρημα Lightning</string>
     <string name="note_to_receiver">Σημείωση για παραλήπτη</string>
-    <string name="thank_you_so_much">Σας ευχαριστώ πολύ!</string>
     <string name="amount_in_sats">Ποσό σε Sats</string>
     <string name="send_sats">Αποστολή Sats</string>
-    <string name="secret_emoji_maker">Δημιουργός κρυφού emoji</string>
     <string name="secret_emoji_maker_explainer">Προσθήκη emoji με κρυφό μήνυμα στην ανάρτηση</string>
-    <string name="secret_note_to_receiver">Κρυφή σημείωση στον παραλήπτη</string>
     <string name="secret_note_to_receiver_placeholder">Το κρυφό μήνυμά μου</string>
     <string name="secret_visible_text">Ορατό πρόθεμα</string>
     <string name="secret_add_to_text">Προσθήκη στην ανάρτηση</string>
@@ -309,7 +306,6 @@
     <string name="old_bookmarks_explainer">Οι παλαιοί σελιδοδείκτες σας</string>
     <string name="migrate_bookmarks_button">Μεταφορά Όλων στους Νέους Σελιδοδείκτες</string>
     <string name="schedule_post">Προγραμματισμός</string>
-    <string name="schedule_post_time_label">Προγραμματισμένη ώρα</string>
     <string name="schedule_post_helper">Οι αναρτήσεις δημοσιεύονται εντός ~15 λεπτών από την προγραμματισμένη ώρα.</string>
     <string name="schedule_post_pick_time">Επιλογή προγραμματισμένης ώρας</string>
     <string name="schedule_post_pick_label">Προγραμματισμός για…</string>
@@ -751,7 +747,6 @@
     <string name="max_hashtag_limit_title">Μέγιστο hashtags ανά ανάρτηση</string>
     <string name="max_hashtag_limit_explainer">Αποκρύπτει αναρτήσεις με περισσότερα hashtags από αυτό το όριο. Ορίστε 0 για απενεργοποίηση</string>
     <string name="zapraiser_explainer">Θέτει τον στόχο του ποσού σε sats (υποδιαίρεση του Bitcoin, 1 Bitcoin = 100.000.000 sats) που θέλετε να συγκεντρώσετε για αυτή τη δημοσίευση. Οι Nostr clients που υποστηρίζουν τη λειτουργία zapraiser ίσως δείχνουν μια μπάρα προόδου του στόχου σας ώστε να ενισχύσουν πιθανές δωρεές</string>
-    <string name="zapraiser_target_amount_in_sats">Το ποσό του στόχου σας σε sats</string>
     <string name="sats_to_complete">Zapraiser στο %1$s. %2$s sats ως την επίτευξη του στόχου</string>
     <string name="relay_event_count">Αποθηκευμένα γεγονότα</string>
     <string name="owner">Κάτοχος</string>
@@ -847,7 +842,6 @@
     <string name="nip05_checking">Έλεγχος διεύθυνσης Nostr</string>
     <string name="default_relays">Προεπιλογή</string>
     <string name="default_relays_longer">Επαναφορά προεπιλογών</string>
-    <string name="geohash_title">Εμφάνιση τοποθεσίας ως </string>
     <string name="geohash_explainer">Προσθέτει ένα Geohash (γεωγραφικό στίγμα) της τοποθεσίας σας στη δημοσίευση. Το κοινό θα γνωρίζει ότι βρίσκεστε σε απόσταση 5km (3μίλια) από την τρέχουσα τοποθεσία</string>
     <string name="hashtag_exclusive">Ανάρτηση αποκλειστικά hashtag</string>
     <string name="external_url_scope">Σχόλιο σε ιστότοπο</string>
@@ -898,7 +892,6 @@
     <string name="error_dialog_button_ok">ΟΚ</string>
     <string name="zap_split_title">Διαχωρισμός και προώθηση Zaps</string>
     <string name="zap_split_explainer">Οι cients θα διαχωρίσουν και θα προωθήσουν τα zaps στους χρήστες που προστέθηκαν εδώ αντί για εσάς</string>
-    <string name="zap_split_search_and_add_user">Αναζήτηση και Προσθήκη Χρήστη</string>
     <string name="zap_split_search_and_add_user_placeholder">Όνομα Χρήστη ή εμφανιζόμενο όνομα</string>
     <string name="paid">Πληρώθηκε</string>
     <string name="wallet_number">Πορτοφόλι %1$s</string>
@@ -1316,7 +1309,6 @@
     <string name="accessibility_play_username">Αναπαραγωγή ονόματος χρήστη ως ήχος</string>
     <string name="accessibility_pushpin">Καρφίτσα</string>
     <string name="accessibility_scan_qr_code">Σάρωση κωδικού QR</string>
-    <string name="load_from_text">Από Μήνυμα</string>
     <string name="dvm_looking_for_app">Αναζήτηση Εφαρμογής</string>
     <string name="dvm_waiting_status">Εργασία Ζητήθηκε, αναμονή απάντησης</string>
     <string name="dvm_requesting_job">Αίτηση Εργασίας από DVM</string>
@@ -1795,7 +1787,6 @@
     <string name="add_a_nip96_server">Προσθήκη Διακομιστή NIP-96</string>
     <string name="add_client_tag_explainer">Όταν είναι ενεργοποιημένο, το Amethyst προσαρτά μια ετικέτα πελάτη NIP-89 στα γεγονότα που δημοσιεύετε.</string>
     <string name="add_client_tag_title">Προσθήκη ετικέτας πελάτη στα γεγονότά μου</string>
-    <string name="add_sensitive_content_label">Ευαίσθητο Περιεχόμενο</string>
     <string name="add_to_public_bookmarks">Προσθήκη στους Δημόσιους Σελιδοδείκτες</string>
     <string name="ai_writing_setting_description">Χρησιμοποιεί ένα τοπικό μοντέλο AI για να προτείνει διορθώσεις κειμένου και αλλαγές τόνου.</string>
     <string name="ai_writing_setting_title">Πρόταση βελτιώσεων κειμένου</string>
@@ -4607,7 +4598,6 @@
     <string name="send_payment_method_lightning">Lightning</string>
     <string name="send_payment_method_onchain">On-chain</string>
     <string name="send_payment_method_cashu">Cashu</string>
-    <string name="secret_visible_text_placeholder">😎</string>
     <string name="relay_url_not_valid">Μη έγκυρη διεύθυνση relay. Χρησιμοποιήστε όνομα κεντρικού υπολογιστή ή διεύθυνση IP σε αγκύλες (για παράδειγμα [201:d0e:9ba5:8bbc::1]:8080).</string>
     <string name="my_awesome_name">Στρουθοκάμηλος Φοβερόπουλος</string>
     <string name="pinned_chat_no_messages_loaded">Δεν έχουν φορτωθεί πρόσφατα μηνύματα</string>
@@ -7495,17 +7485,12 @@
         <item quantity="one">%1$d ψήφος ›</item>
         <item quantity="other">%1$d ψήφοι ›</item>
     </plurals>
-    <string name="poll_remove">Αφαίρεση δημοσκόπησης</string>
-    <string name="poll_zap_votes">Ψηφοφορία με zap</string>
     <string name="poll_zap_votes_on">Κάθε ψήφος είναι ένα zap, με βάρος τα sats που στάλθηκαν</string>
     <string name="poll_zap_votes_off">Δωρεάν ψήφοι, μία ανά άτομο</string>
     <string name="poll_pick_one">Κάθε ψηφοφόρος επιλέγει μία απάντηση</string>
     <string name="poll_pick_many">Κάθε ψηφοφόρος μπορεί να επιλέξει πολλές</string>
-    <string name="poll_zap_value_range">Ποσό ψήφου</string>
     <string name="poll_zap_value_range_explainer">Τα όρια κρατούν μακριά το spam και εμποδίζουν ένα μεγάλο zap να κυριαρχήσει. Αφήστε τα κενά για να γίνεται δεκτό οποιοδήποτε ποσό.</string>
     <string name="poll_zap_value_range_invalid">Το ελάχιστο είναι μεγαλύτερο από το μέγιστο.</string>
-    <string name="poll_zap_value_any">Οποιοδήποτε</string>
-    <string name="poll_deadline_custom">Προσαρμοσμένη</string>
     <string name="poll_deadline_passed">Αυτή η ώρα έχει ήδη περάσει. Επιλέξτε μια μεταγενέστερη.</string>
     <string name="publish">Δημοσίευση</string>
     <string name="composer_pop_out">Άνοιγμα σε ξεχωριστό παράθυρο</string>
@@ -12762,4 +12747,42 @@
         <item quantity="one">Συνδρομή ενεργή · κρύβει %1$d λέξη</item>
         <item quantity="other">Συνδρομή ενεργή · κρύβει %1$d λέξεις</item>
     </plurals>
+    <string name="composer_options">Επιλογές</string>
+    <string name="composer_options_title">Επιλογές ανάρτησης</string>
+    <plurals name="composer_options_active">
+        <item quantity="one">%1$d ενεργή</item>
+        <item quantity="other">%1$d ενεργές</item>
+    </plurals>
+    <string name="composer_options_section_zaps">Zap</string>
+    <string name="composer_options_section_reach">Εμβέλεια και ορατότητα</string>
+    <string name="composer_options_section_extras">Επιπλέον</string>
+    <string name="composer_option_zap_split">Διαχωρισμός zap</string>
+    <string name="composer_option_expiration">Λήγει</string>
+    <string name="composer_option_secret_emoji">Μυστικό emoji</string>
+    <string name="composer_option_invoice">Τιμολόγιο</string>
+    <string name="composer_option_pow">Απόδειξη εργασίας</string>
+    <string name="zap_split_you">Εσύ</string>
+    <string name="zap_split_keep_share">Κράτα ένα μερίδιο για σένα</string>
+    <string name="zap_split_keep_share_subtitle">Ανενεργό: κάθε zap πηγαίνει στα άτομα της λίστας</string>
+    <string name="zap_split_add_mentioned">Προσθήκη όλων όσων αναφέρονται στο κείμενο</string>
+    <string name="zap_split_summary_empty">Πρόσθεσε σε ποιους πηγαίνουν τα zap</string>
+    <string name="zap_split_summary_you">Εσύ %1$s</string>
+    <plurals name="zap_split_summary_you_and_others">
+        <item quantity="one">Εσύ %1$s · %2$d ακόμη άτομο</item>
+        <item quantity="other">Εσύ %1$s · %2$d ακόμη άτομα</item>
+    </plurals>
+    <plurals name="zap_split_summary_others">
+        <item quantity="one">Όλα σε %1$d άτομο</item>
+        <item quantity="other">Όλα σε %1$d άτομα</item>
+    </plurals>
+    <string name="zapraiser_summary_goal">Στόχος: %1$s sats</string>
+    <string name="invoice_summary_to">Πληρωμή σε %1$s</string>
+    <string name="invoice_create_and_add">Δημιουργία και προσθήκη τιμολογίου</string>
+    <string name="composer_content_warning_spoiler">Spoiler</string>
+    <string name="poll_composer_info">Το κείμενο της ανάρτησης είναι η ερώτηση. Όσοι ψηφίζουν διαλέγουν από τις παρακάτω επιλογές.</string>
+    <plurals name="poll_composer_option_count">
+        <item quantity="one">%1$d επιλογή</item>
+        <item quantity="other">%1$d επιλογές</item>
+    </plurals>
+    <string name="secret_emoji_summary">Κρυμμένο πίσω από %1$s</string>
 </resources>
