@@ -95,10 +95,39 @@ class ComposerImage(
     val thumbnail: ImageBitmap?,
 )
 
-/** The images the next message will carry, and the last one that couldn't be added. */
+/**
+ * The images the next message will carry, and the last one that couldn't be added. [restoring]
+ * are the files a composer drawn before held (the screen left, a tab switched), read again by
+ * [restore].
+ */
 @Stable
-class ComposerAttachments {
+class ComposerAttachments(
+    restoring: List<File> = emptyList(),
+) {
     val images = mutableStateListOf<ComposerImage>()
+
+    private var restoring: List<File> = restoring
+
+    /** The attached files, those still being read back included, for a later composer to start from. */
+    val files: List<File> get() = restoring + images.map { it.file }
+
+    /** Reads back the files this composer started from, once; one gone since is left out. */
+    suspend fun restore() {
+        val files = restoring
+        if (files.isEmpty()) return
+        val read = withContext(Dispatchers.IO) { files.mapNotNull { if (it.isFile) read(it) as? ComposerImage else null } }
+        restoring = emptyList()
+        images.addAll(0, read)
+    }
+
+    /** Reads [file] for sending, with its picture, or gives its name when it can't be read. */
+    private fun read(file: File): Any =
+        try {
+            ComposerImage(file, ImageInput.fromFile(file), thumbnail(file.readBytes()))
+        } catch (e: IOException) {
+            Log.w(TAG, "Could not attach ${file.name}", e)
+            file.name
+        }
 
     /** The name of a file that couldn't be attached, until the next attempt. */
     var refused by mutableStateOf<String?>(null)
@@ -107,18 +136,7 @@ class ComposerAttachments {
     /** Reads [files] for sending, off the main thread. */
     suspend fun add(files: List<File>) {
         refused = null
-        val read =
-            withContext(Dispatchers.IO) {
-                files.map { file ->
-                    try {
-                        val input = ImageInput.fromFile(file)
-                        ComposerImage(file, input, thumbnail(file.readBytes()))
-                    } catch (e: IOException) {
-                        Log.w(TAG, "Could not attach ${file.name}", e)
-                        file.name
-                    }
-                }
-            }
+        val read = withContext(Dispatchers.IO) { files.map(::read) }
         read.forEach { if (it is ComposerImage) images.add(it) else refused = it as String }
     }
 
@@ -176,6 +194,7 @@ class ComposerAttachments {
     fun take(): List<ComposerImage> =
         images.toList().also {
             images.clear()
+            restoring = emptyList()
             refused = null
         }
 
