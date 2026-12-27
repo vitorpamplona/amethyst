@@ -21,6 +21,8 @@
 package com.vitorpamplona.amethyst.commons.wiki.actions
 
 import com.vitorpamplona.quartz.experimental.forks.forkOf
+import com.vitorpamplona.quartz.nip01Core.core.Address
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hashtags
 import com.vitorpamplona.quartz.nip01Core.tags.references.references
@@ -31,6 +33,7 @@ import com.vitorpamplona.quartz.nip18Reposts.quotes.quotes
 import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
 import com.vitorpamplona.quartz.nip30CustomEmoji.emojis
 import com.vitorpamplona.quartz.nip54Wiki.WikiArticleEvent
+import com.vitorpamplona.quartz.nip54Wiki.WikiMergeRequestEvent
 import com.vitorpamplona.quartz.nip54Wiki.WikiRedirectEvent
 
 /**
@@ -65,4 +68,19 @@ object WikiTemplates {
             forkOf?.let { forkOf(it) }
         }
     }
+
+    /** [fromSlug] points to [target]: a topic's other name leads to the article (kind 30819). */
+    fun redirect(
+        fromSlug: String,
+        target: Address,
+        relay: NormalizedRelayUrl? = null,
+    ): EventTemplate<WikiRedirectEvent>? = if (WikiRedirectEvent.normalizeSlug(fromSlug).isEmpty()) null else WikiRedirectEvent.build(fromSlug, target, relay)
+
+    /** Asks [target]'s author to merge [source], another version of their article, made from [target] as it is now (kind 818). */
+    fun mergeRequest(
+        source: WikiArticleEvent,
+        target: WikiArticleEvent,
+        explanation: String = "",
+        relay: NormalizedRelayUrl? = null,
+    ): EventTemplate<WikiMergeRequestEvent> = WikiMergeRequestEvent.build(target.address(), target.pubKey, source.id, explanation, target.id, relay)
 }

@@ -28,7 +28,7 @@ import com.vitorpamplona.amethyst.commons.audio.VisualizerStyle
 import com.vitorpamplona.amethyst.commons.badges.actions.BadgeTemplates
 import com.vitorpamplona.amethyst.commons.chats.privateDM.send.Nip17DmSender
 import com.vitorpamplona.amethyst.commons.chats.privateDM.send.Nip17SendPort
-import com.vitorpamplona.amethyst.commons.chats.privateDM.send.privateDeletionRecipients
+import com.vitorpamplona.amethyst.commons.chats.privateDM.send.privateDeletion
 import com.vitorpamplona.amethyst.commons.communities.actions.CommunityTemplates
 import com.vitorpamplona.amethyst.commons.connectedApps.nip46.InMemoryNip46ClientStore
 import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46ClientStore
@@ -2728,10 +2728,7 @@ class Account(
         val myRumors = notes.filter { it.author == userProfile() }.mapNotNull { it.event }
         if (myRumors.isEmpty()) return false
 
-        val recipients = privateDeletionRecipients(targetEvent, signer.pubKey)
-        broadcastPrivately(
-            NIP17Factory().createDeletionNIP17(DeletionRequestEvent.build(myRumors), recipients, signer),
-        )
+        broadcastPrivately(privateDeletion(myRumors, targetEvent, signer))
         return true
     }
 
@@ -3677,10 +3674,11 @@ class Account(
         val draftTag = draftNote.dTag()
         val extraRelays = draftNote.relays
 
-        val deletedDraft = DraftWrapEvent.createDeletedEvent(draftTag, signer)
-        val deletionEvent = signer.sign(DeletionRequestEvent.build(listOf(deletedDraft)))
+        val deleted = DraftTemplates.delete(draftTag, signer)
+        val deletedDraft = deleted.emptied
+        val deletionEvent = deleted.request
 
-        val relayList = (privateStorageRelayList.flow.value + localRelayList.flow.value + extraRelays).toSet()
+        val relayList = DraftTemplates.relays(privateStorageRelayList.flow.value, localRelayList.flow.value, extraRelays)
 
         cache.justConsumeMyOwnEvent(deletedDraft)
         cache.justConsumeMyOwnEvent(deletionEvent)

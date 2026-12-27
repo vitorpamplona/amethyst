@@ -30,6 +30,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.vitorpamplona.amethyst.commons.actions.notes.ExternalCommentTemplates
+import com.vitorpamplona.amethyst.commons.actions.notes.PostExtras
 import com.vitorpamplona.amethyst.commons.drawing.RenderedDrawing
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
@@ -801,25 +803,12 @@ open class CommentPostViewModel :
                 }
             } else {
                 val externalIdentity = externalIdentity ?: return null
-                CommentEvent.replyExternalIdentity(
-                    msg = tagger.message,
-                    extId = externalIdentity,
-                ) {
-                    tagger.pTags?.let { pTagList -> notify(pTagList.map { it.toPTag() }) }
-
-                    hashtags(findHashtags(tagger.message))
-                    references(findURLs(tagger.message))
-                    quotes(findNostrUris(tagger.message))
-
-                    localZapRaiserAmount?.let { zapraiser(it) }
-                    zapReceiver?.let { zapSplits(it) }
-                    contentWarningReason?.let { contentWarning(it) }
-                    localExpirationDate?.let { expiration(it) }
-
-                    emojis(emojis)
-                    imetas(usedAttachments)
-                    geoHash?.let { geohash(it) }
-                }
+                ExternalCommentTemplates.comment(
+                    subject = externalIdentity,
+                    message = tagger.message,
+                    mentions = tagger.pTags?.map { it.toPTag() },
+                    extras = PostExtras(geoHash, localZapRaiserAmount, zapReceiver, contentWarningReason, localExpirationDate, emojis, usedAttachments),
+                )
             }
 
         return template

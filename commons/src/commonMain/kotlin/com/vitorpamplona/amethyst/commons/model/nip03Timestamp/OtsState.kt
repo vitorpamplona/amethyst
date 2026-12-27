@@ -33,7 +33,6 @@ import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.io.encoding.Base64
 
 class OtsState(
     val signer: NostrSigner,
@@ -59,25 +58,9 @@ class OtsState(
         Log.d("Pending Attestations") { "Updating ${settings.pendingAttestations.value.size} pending attestations" }
 
         return settings.pendingAttestations.value.toList().mapNotNull { (key, value) ->
-            val otsState = OtsEvent.upgrade(lenientBase64.decode(value), key, otsResolver())
-
-            if (otsState != null) {
-                val hint = cache.getNoteIfExists(key)?.toEventHint<Event>()
-                val template =
-                    if (hint != null) {
-                        OtsEvent.build(hint, otsState)
-                    } else {
-                        OtsEvent.build(key, otsState)
-                    }
-
-                val otsEvent = signer.sign(template)
-
-                settings.pendingAttestations.update { it - key }
-
-                otsEvent
-            } else {
-                null
-            }
+            val otsEvent = OtsActions.attest(key, value, cache.getNoteIfExists(key)?.toEventHint<Event>(), signer, otsResolver())
+            if (otsEvent != null) settings.pendingAttestations.update { it - key }
+            otsEvent
         }
     }
 
@@ -93,21 +76,6 @@ class OtsState(
 
         val id = note.event?.id ?: note.idHex
 
-        settings.addPendingAttestation(
-            id = id,
-            stamp =
-                Base64.encode(
-                    OtsEvent.stamp(
-                        id,
-                        otsResolver(),
-                    ),
-                ),
-        )
+        settings.addPendingAttestation(id = id, stamp = OtsActions.stamp(id, otsResolver()))
     }
 }
-
-/**
- * Decodes with or without padding, as `java.util.Base64.getDecoder()` did before this moved to
- * commonMain; kotlin's `Base64.Default` requires it. Encoding still pads.
- */
-private val lenientBase64 = Base64.Default.withPadding(Base64.PaddingOption.PRESENT_OPTIONAL)
