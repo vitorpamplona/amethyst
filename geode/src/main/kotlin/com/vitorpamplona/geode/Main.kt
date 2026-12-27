@@ -47,15 +47,13 @@ import com.vitorpamplona.quartz.nip01Core.store.NdjsonImportExport
 import com.vitorpamplona.quartz.nip01Core.store.sqlite.EventStore
 import com.vitorpamplona.quartz.nip77Negentropy.NegentropySettings
 import com.vitorpamplona.quartz.utils.Log
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import java.io.File
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Standalone entry point. The first argument may be a verb:
@@ -185,6 +183,7 @@ private fun openStore(a: Args): StoreContext {
     val config =
         (a.opt(CONFIG_FLAG)?.let { StaticConfig.fromFile(File(it)) } ?: StaticConfig())
             .withStoreOverride(a.opt(STORE_FLAG))
+    config.validate()
     val fullTextSearch = !a.flag(NO_SEARCH_FLAG) && config.options.full_text_search
     // The verbs operate on the same store the server would, honoring the same
     // `[database].backend` selection — unscoped (relay = null) because bulk
@@ -299,21 +298,14 @@ private fun serve(args: Array<String>) {
         cliInfoFile?.let { RelayInfo.fromFile(it) }
             ?: config.resolveInfo(fullTextSearch)
 
-    // Deployment tuning from `[database]` — off by default; the quartz
-    // library defaults stay tuned for the app-side stores.
-    val extraPragmas =
-        buildList {
-            config.database.mmap_size?.let { add("PRAGMA mmap_size = $it;") }
-            if (config.database.temp_store_memory) add("PRAGMA temp_store = MEMORY;")
-        }
     val store =
         StoreFactory.open(
             config = config,
             relay = advertisedUrl,
             fullTextSearch = fullTextSearch,
             dbOverride = a.opt("--db"),
-            extraPragmas = extraPragmas,
         )
+    runBlocking { StoreMaintenance.open(store) }
 
     // Built once: every connection's policy shares these, so the limits are per client, not per socket.
     val rateLimits = config.rate_limits.toRateLimits()
@@ -364,6 +356,7 @@ private fun serve(args: Array<String>) {
             relayKey = relayKey,
             membership = config.membership.enabled,
             membershipRequestWindowSeconds = config.membership.request_window_seconds,
+            limits = config.limits.toRelayLimits(),
         )
     val server =
         KtorRelay(
@@ -476,29 +469,14 @@ private fun serve(args: Array<String>) {
             ).also { it.start() }
         }
 
-    // Periodic query-planner statistics refresh (`PRAGMA optimize`).
-    // Incremental and usually a no-op; failures are swallowed — a missed
-    // refresh only means slightly staler planner stats until the next tick.
-    // SQLite-only: the `optimize()` PRAGMA has no meaning for other backends,
-    // so the loop only runs when the configured store is the SQLite one.
     val maintenanceScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    if (config.database.expiration_sweep_seconds > 0) {
+        StoreMaintenance.every(config.database.expiration_sweep_seconds.seconds, "deleting expired events", maintenanceScope) { store.deleteExpiredEvents() }
+    }
+    // Refreshes SQLite's query-planner statistics. Incremental and usually a no-op.
     (store as? EventStore)?.let { sqlite ->
         config.database.optimize_interval_seconds?.let { secs ->
-            maintenanceScope.launch {
-                while (true) {
-                    delay(secs * 1000)
-                    try {
-                        sqlite.optimize()
-                    } catch (e: CancellationException) {
-                        throw e // shutdown cancelled us; don't swallow it
-                    } catch (e: Exception) {
-                        // A missed refresh only means slightly staler planner
-                        // stats until the next tick — log and keep the loop.
-                        // Errors (OOM, etc.) are NOT swallowed.
-                        println("PRAGMA optimize failed: ${e.message}")
-                    }
-                }
-            }
+            StoreMaintenance.every(secs.seconds, "PRAGMA optimize", maintenanceScope) { sqlite.optimize() }
         }
     }
 
