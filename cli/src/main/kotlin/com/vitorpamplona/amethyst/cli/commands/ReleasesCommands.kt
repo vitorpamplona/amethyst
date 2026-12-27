@@ -100,7 +100,7 @@ object ReleasesCommands {
         val notesFile = args.flag("notes-file")?.let(::File)
         val withListing = args.bool("listing")
         val yaml = File(args.flag("zapstore-yaml") ?: "zapstore.yaml")
-        val blossom = args.flag("blossom")?.trimEnd('/')
+        val blossom = BlossomArgs.server(args, "blossom")?.trimEnd('/')
         val flavorName = args.flag("android-flavor") ?: AndroidRelease.Flavor.GOOGLE_PLAY.fileTag
         val abisFlag = args.listFlag("android-abis").ifEmpty { listOf("arm64-v8a") }
         val urlBase = args.flag("url-base")

@@ -154,7 +154,7 @@ object MarmotMediaCommands {
         val args = Args(rest)
         val gid = args.positional(0, "gid")
         val path = args.positional(1, "file")
-        val serverFlag = args.flag("server")
+        val serverFlag = BlossomArgs.server(args)
         val caption = args.flag("caption") ?: ""
         val mime = args.flag("mime")
         args.rejectUnknown()

@@ -624,11 +624,17 @@ class Context(
         get() = if (deviceGroupsEnabled) marmotAccount().marmotDevices else null
 
     /** This account's Blossom servers (its kind 10063), from its outbox relays, in its order. */
-    suspend fun accountBlossomServers(timeoutMs: Long = 4_000): List<String> {
-        val self = identity.pubKeyHex
-        val filter = Filter(kinds = listOf(BlossomServersEvent.KIND), authors = listOf(self), limit = 1)
-        drain(outboxRelays().associateWith { listOf(filter) }, timeoutMs)
-        return (latestReplaceable(self, BlossomServersEvent.KIND) as? BlossomServersEvent)?.servers().orEmpty()
+    suspend fun accountBlossomServers(timeoutMs: Long = 4_000): List<String> = blossomServersOf(identity.pubKeyHex, outboxRelays(), timeoutMs)
+
+    /** The Blossom servers [pubKey] lists in its kind 10063, looked for on [relays], in its order. */
+    suspend fun blossomServersOf(
+        pubKey: HexKey,
+        relays: Set<NormalizedRelayUrl>,
+        timeoutMs: Long = 4_000,
+    ): List<String> {
+        val filter = Filter(kinds = listOf(BlossomServersEvent.KIND), authors = listOf(pubKey), limit = 1)
+        drain(relays.associateWith { listOf(filter) }, timeoutMs)
+        return (latestReplaceable(pubKey, BlossomServersEvent.KIND) as? BlossomServersEvent)?.servers().orEmpty()
     }
 
     /** Pin, mute and archive of this account's Marmot chats (`amy marmot devices chats|pin|mute|archive`). */

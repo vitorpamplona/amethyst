@@ -32,6 +32,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
@@ -76,6 +77,9 @@ object Stdin {
     fun requirePiped(missing: String) {
         if (isTerminal()) throw BadArgs("missing $missing: give it as an argument or pipe it to stdin")
     }
+
+    /** Stdin as raw bytes, for a verb that was told to read a file from it. */
+    fun bytes(): InputStream = System.`in`
 
     /**
      * Stdin line by line, as it arrives. A thread of its own does the reading, because a blocked read
@@ -189,6 +193,9 @@ internal class JsonSplitter {
 
     /** The buffer can no longer become a value; it is dropped as one when the next whole one starts. */
     private var broken = false
+
+    /** Nothing is open: the next line starts a new value. */
+    val isIdle: Boolean get() = buffer.isEmpty()
 
     fun line(text: String): List<Input> {
         val found = mutableListOf<Input>()

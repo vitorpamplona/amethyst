@@ -105,7 +105,7 @@ object ConcordChannelCommands {
         // --file PATH --server URL: an encrypted attachment (CORD-03 §3), sealed with a fresh
         // AES-256-GCM key, its ciphertext uploaded to the Blossom server; TEXT is the caption.
         val filePath = args.flag("file")
-        val server = args.flag("server")
+        val server = BlossomArgs.server(args)
         val mime = args.flag("mime")
         val text = if (filePath != null) args.positionalOrNull(2) ?: "" else args.positional(2, "text")
         if (filePath != null && server == null) return Output.error("bad_args", "--file needs --server URL (a Blossom server)").let { 2 }
