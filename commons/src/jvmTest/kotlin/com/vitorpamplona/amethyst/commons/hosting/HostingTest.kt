@@ -537,13 +537,19 @@ class HostingTest {
             assertNull(hosting.updateAvailable(done.status))
             assertEquals("2", done.deployment.recipeVersion)
 
-            // A rollback ends the wait with the host's reason, and the update is still on offer.
-            current = Result.success(statusWith("""{"current":"$old","wanted":"$new","result":{"state":"rolledback","digest":"$new","at":2,"reason":"the relay did not answer"}}"""))
+            // Trying again after a rollback: the earlier rollback is still on the server while the
+            // new attempt runs, so the wait goes on until this attempt's own outcome.
+            val earlier = statusWith("""{"current":"$old","wanted":"$new","result":{"state":"rolledback","digest":"$new","at":2,"reason":"the relay did not answer"}}""")
+            current = Result.success(earlier)
             hosting.refreshStatus()
+            answers += Result.success(earlier)
+            answers += Result.success(earlier)
+            answers += Result.success(earlier)
+            current = Result.success(statusWith("""{"current":"$old","wanted":"$new","result":{"state":"rolledback","digest":"$new","at":3,"reason":"the disk filled"}}"""))
             hosting.update()
             val back = assertIs<PersonalServerHosting.Step.Running>(hosting.step.value)
             assertEquals(
-                "the relay did not answer",
+                "the disk filled",
                 back.status
                     ?.update
                     ?.result

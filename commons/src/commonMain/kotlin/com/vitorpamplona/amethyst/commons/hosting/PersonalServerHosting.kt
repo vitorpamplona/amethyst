@@ -786,6 +786,8 @@ class PersonalServerHosting(
         val old = moving.from.addresses ?: return
         val digest = recipe.imageDigest ?: return
         _step.value = moving.copy(error = null, problem = null)
+        // The server keeps its last outcome until the host writes the next: an earlier failure isn't this one's.
+        val earlier = fetchStatus(old).getOrNull()?.update?.result
         requestUpdate(old, digest).onFailure {
             _step.value = moving.copy(error = it.message)
             return
@@ -796,7 +798,7 @@ class PersonalServerHosting(
             val update = fetchStatus(old).getOrNull()?.update ?: continue
             if (update.current == digest) return move(moving.deployment)
             val result = update.result
-            if (result != null && result.digest == digest && !result.succeeded) {
+            if (result != null && result != earlier && result.digest == digest && !result.succeeded) {
                 _step.value = moving.copy(error = result.reason ?: result.state)
                 return
             }
@@ -1119,6 +1121,8 @@ class PersonalServerHosting(
         val addresses = running.deployment.addresses ?: return
         val digest = updateAvailable(running.status) ?: return
         _step.value = running.copy(updating = true, error = null)
+        // The server keeps its last outcome until the host writes the next: an earlier failure isn't this one's.
+        val earlier = fetchStatus(addresses).getOrNull()?.update?.result ?: running.status?.update?.result
         requestUpdate(addresses, digest).onFailure {
             _step.value = running.copy(error = it.message)
             return
@@ -1135,7 +1139,7 @@ class PersonalServerHosting(
                 return
             }
             val result = update.result
-            if (result != null && result.digest == digest && !result.succeeded) {
+            if (result != null && result != earlier && result.digest == digest && !result.succeeded) {
                 _step.value = running.copy(status = status, updating = false, error = null)
                 return
             }
