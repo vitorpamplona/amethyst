@@ -26,6 +26,7 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.store.IEventStore
 import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
+import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
 import com.vitorpamplona.quartz.nip34Git.git.GitHttpAuth
 import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestEvent
 import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestUpdateEvent
@@ -128,8 +129,9 @@ class GraspGitHost(
                 .getAll("rest")
                 .orEmpty()
                 .joinToString("/")
-        // npub paths only: a hex owner would be a second directory for the same repository.
-        val owner = if (npub.startsWith("npub1")) decodePublicKeyAsHexOrNull(npub) else null
+        // Only the npub itself: the decoder also takes a hex key, and an npub with anything after it,
+        // and this text names the directory.
+        val owner = decodePublicKeyAsHexOrNull(npub)?.takeIf { NPub.create(it) == npub }
         if (owner == null || !repo.endsWith(".git") || repo.contains("..") || rest.contains("..") || repo.any { it.isISOControl() }) {
             return call.respondText("not a repository", status = HttpStatusCode.NotFound)
         }

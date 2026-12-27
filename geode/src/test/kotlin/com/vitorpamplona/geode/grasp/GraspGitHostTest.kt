@@ -300,6 +300,18 @@ class GraspGitHostTest {
         assertEquals(emptyList(), root.walk().filter { "outside" in it.name }.toList())
     }
 
+    /** The decoder takes an npub with anything after it, and the text used to name the directory: this made repositories anywhere. */
+    @Test
+    fun anOwnerIsAnNpubAndNothingMore() {
+        store(announcement("app"))
+        for (owner in listOf("$npub%2F..%2F..%2Fescaped", "${npub}zzz", "nostr:$npub", "@$npub", "$npub%20")) {
+            assertEquals(404, request("/$owner/app.git/info/refs?service=git-upload-pack").use { it.code }, owner)
+        }
+        assertFalse(File(tmp, "escaped").exists())
+        assertEquals(emptyList(), root.list().orEmpty().toList())
+        assertEquals(200, request("/$npub/app.git/info/refs?service=git-upload-pack").use { it.code })
+    }
+
     private companion object {
         const val NOTHING = "0000000000000000000000000000000000000000"
         const val COMMIT = "1111111111111111111111111111111111111111"
