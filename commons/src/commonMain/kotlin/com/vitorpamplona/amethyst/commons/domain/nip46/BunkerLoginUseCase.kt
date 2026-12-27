@@ -90,6 +90,7 @@ object BunkerLoginUseCase {
             remoteSigner.closeSubscription()
             throw Exception("The bunker address names no relay")
         }
+        val answers = SignerAnswersWatch(remoteSigner)
         remoteSigner.openSubscription()
 
         val started = TimeSource.Monotonic.markNow()
@@ -107,6 +108,8 @@ object BunkerLoginUseCase {
                 }
             } ?: throw SignerRelaysUnreachableException(remoteSigner.relays)
 
+            answers.await(budgetMs(SignerAnswersWatch.TIMEOUT_MS))
+
             val pubKey =
                 withTimeoutOrNull(budgetMs(Long.MAX_VALUE)) {
                     remoteSigner.connect()
@@ -117,6 +120,8 @@ object BunkerLoginUseCase {
             // Cancellation included: nobody else holds this signer to close it.
             remoteSigner.closeSubscription()
             throw e
+        } finally {
+            answers.close()
         }
     }
 }

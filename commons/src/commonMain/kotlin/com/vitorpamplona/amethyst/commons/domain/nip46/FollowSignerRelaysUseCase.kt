@@ -63,9 +63,12 @@ object FollowSignerRelaysUseCase {
         val scout = NostrSignerRemote(remote.signer, remote.remotePubkey, remote.relays, remote.client)
         // The scout dials the relays it is given as it moves there, so their challenges must be heard from now.
         val signIn = clientKeyAuth.open({ scout.relays - remote.relays }, remote.signer)
+        val heard = SignerAnswersWatch(scout)
         scout.openSubscription()
         try {
             val given = answerOrNull("switch_relays", askTimeoutMs) { scout.switchRelays() } ?: return SignerRelaysAnswer.Stayed
+            // The relays it named were dialed just now.
+            heard.await()
             val answers = answerOrNull("ping", pingTimeoutMs) { scout.ping() } != null
             if (!answers) return SignerRelaysAnswer.Unreachable(given)
 
@@ -74,6 +77,7 @@ object FollowSignerRelaysUseCase {
             answerOrNull("switch_relays", askTimeoutMs) { remote.switchRelays() }
             return SignerRelaysAnswer.Moved(given)
         } finally {
+            heard.close()
             signIn.close()
             scout.closeSubscription()
         }

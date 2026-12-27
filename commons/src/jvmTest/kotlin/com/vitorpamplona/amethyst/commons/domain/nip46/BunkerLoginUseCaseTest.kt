@@ -197,12 +197,13 @@ class BunkerLoginUseCaseTest {
     private fun clientOf(
         server: NostrServer,
         scope: CoroutineScope,
+        socket: (WebSocket) -> WebSocket = { it },
     ) = NostrClient(
         object : WebsocketBuilder {
             override fun build(
                 url: NormalizedRelayUrl,
                 out: WebSocketListener,
-            ) = if (url == relay) InProcessWebSocket(server, out) else NeverConnects
+            ) = if (url == relay) socket(InProcessWebSocket(server, out)) else NeverConnects
         },
         scope,
     )
@@ -236,6 +237,37 @@ class BunkerLoginUseCaseTest {
                 }
                 delay(300)
                 loginOnAuthRelay(server, scope, client, coordinator)
+            } finally {
+                scope.cancel()
+                server.close()
+            }
+        }
+
+    /**
+     * A relay may work on each frame on its own, so it can pass our request on, and the signer's quick
+     * answer back, before it opens the subscription the answer is for. That answer reached nobody,
+     * and the signer ignores the same request when it comes again.
+     */
+    @Test
+    fun aRelaySlowToOpenTheSubscriptionDoesNotLoseTheAnswer() =
+        runBlocking(Dispatchers.Default) {
+            val server = NostrServer(EventStore(null), policyBuilder = { VerifyPolicy + FullAuthPolicy(relay) })
+            val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+            try {
+                val client =
+                    clientOf(server, scope) { socket ->
+                        object : WebSocket by socket {
+                            override fun send(msg: String): Boolean {
+                                if (!msg.startsWith("[\"REQ\"")) return socket.send(msg)
+                                scope.launch {
+                                    delay(500)
+                                    socket.send(msg)
+                                }
+                                return true
+                            }
+                        }
+                    }
+                loginOnAuthRelay(server, scope, client, ClientKeyAuth.on(client))
             } finally {
                 scope.cancel()
                 server.close()
