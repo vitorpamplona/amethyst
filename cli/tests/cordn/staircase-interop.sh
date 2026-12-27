@@ -26,6 +26,9 @@
 #   6. forward: Staircase forwards amy's message into a second group; amy reads it there.
 #   7. forgetting a group with a goodbye (`CordnGroupManager.forgetGroup`): amy forgets the
 #      second group with a goodbye; Staircase shows it and still counts amy as a member.
+#   8. live signals (online, typing): where the coordinator lists msg_post_live, SC1's typing
+#      and presence reach amy and amy's reach SC1, and amy's stop ends it there; where it does
+#      not, neither side posts or shows anything.
 #
 # Not here: amy has no verb to change admins, rename, forward or show system rows, so the
 # rows Amethyst draws for those are unit tests in commons (CordnAdminChangesTest,
@@ -410,6 +413,39 @@ echo "   $FORGOT"
 amy cordn group list --json | grep -q "$G2" && bad "amy still lists group two" || ok "amy no longer lists group two"
 sc SC1 chat "SC group two" && sc_wait SC1 "bye from amy" && ok "SC1 shows the goodbye" || bad "SC1 never showed the goodbye"
 sc_texts SC1 | grep -q "2 members" && ok "and still counts amy as a member" || bad "SC1's member count changed"
+
+step "8. live signals: online and typing (draft live-signals.md)"
+# Only a coordinator whose tools/list names msg_post_live carries them (none published as of
+# v0.6.4; CORDN_IMAGE can name one built from Cordn-msg/cordn's spec/live-signals branch, see
+# live-signals.sh). Without one, both apps must say nothing and show nothing.
+LIVE=$(amy cordn coordinator info --json | field "['live_signals']")
+echo "   live_signals: $LIVE"
+sc SC1 chat "SC group one"
+amy cordn live --gid "$G1" --hold 16000 --json >"$RUN/live-hear.json" &
+HEAR=$!
+sleep 3
+# SC1 types and does not send: Staircase's TypingSender starts on the person's own edit.
+sc SC1 field -1 && sc SC1 type "typing, not sending"
+sleep 4
+sc_texts SC1 >"$RUN/sc1-live-typing.txt"
+wait "$HEAR"
+if [ "$LIVE" = true ]; then
+    python3 -c "import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if sys.argv[2] in d['typing_seen'] else 1)" "$RUN/live-hear.json" "$SC1_PK" &&
+        ok "amy saw SC1 typing" || bad "amy never saw SC1 typing"
+    python3 -c "import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if sys.argv[2] in d['online_seen'] else 1)" "$RUN/live-hear.json" "$SC1_PK" &&
+        ok "amy saw SC1 online" || bad "amy never saw SC1 online"
+    amy cordn live --gid "$G1" --online --typing --hold 15000 --json >"$RUN/live-say.json" &
+    SAY=$!
+    sc_wait SC1 "Interop Amy is typing" 15000 && ok "SC1 shows amy typing" || { bad "SC1 never showed amy typing"; sc_shot SC1 live-typing; }
+    sc_texts SC1 | grep -q "online" && ok "SC1's header counts amy online" || bad "SC1's header shows nobody online"
+    wait "$SAY"
+    sleep 3
+    sc_texts SC1 | grep -q "Interop Amy is typing" && bad "SC1 still shows amy typing after amy stopped" || ok "amy's stop ended it on SC1"
+else
+    python3 -c "import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if not d['typing_seen'] and not d['online_seen'] and not d['sent'] else 1)" "$RUN/live-hear.json" &&
+        ok "no live signals here: amy heard nothing and posted nothing" || bad "live signals on a coordinator that has none"
+fi
+sc SC1 key Escape 2>/dev/null || true
 
 step "nothing left this machine"
 BLOCKED=$(grep -c "blocked" "$NET" || true)
