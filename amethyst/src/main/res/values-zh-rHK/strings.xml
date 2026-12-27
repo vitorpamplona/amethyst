@@ -48,4 +48,66 @@
     <string name="relay_move_notification_copying">正在複製到 %1$s</string>
     <string name="relay_move_notification_checking">正在檢查 %1$s…</string>
     <string name="relay_move_notification_pause">暫停</string>
+    <string name="always_on_notif_tile_label">通知服務</string>
+    <string name="share_target_as_highlight">新增重點標示</string>
+    <string name="share_target_as_picture">新增圖片</string>
+    <string name="share_target_as_short_video">新增短影片</string>
+    <string name="share_target_as_video">新增影片</string>
+    <string name="share_target_scan_qr">掃描二維碼</string>
+    <string name="shortcut_scan_qr_short">掃描二維碼</string>
+    <string name="shortcut_scan_qr_long">掃描二維碼</string>
+    <string name="always_on_notif_hide_details">隱藏詳情</string>
+    <string name="always_on_notif_show_details">顯示詳情</string>
+    <string name="always_on_notif_tile_subtitle_off">關閉</string>
+    <string name="always_on_notif_tile_subtitle_on">開啟</string>
+    <string name="blossom_sync_cancel">取消</string>
+    <string name="blossom_sync_channel_description">在你的 Blossom 伺服器之間複製檔案時顯示進度。</string>
+    <string name="blossom_sync_channel_name">Blossom 同步</string>
+    <string name="pow_notification_channel_description">顯示仍在計算 NIP-13 工作量證明的帖子，讓它們在你離開應用程式後仍可完成。</string>
+    <string name="pow_notification_channel_name">工作量證明計算</string>
+    <string name="pow_notification_send_without_pow">立即傳送</string>
+    <string name="blossom_syncing">正在伺服器之間複製你的檔案…</string>
+    <plurals name="pow_mining_job">
+        <item quantity="other">%1$s • 正在以 %2$d 位元計算</item>
+    </plurals>
+    <plurals name="pow_mining_progress">
+        <item quantity="other">正在計算工作量證明…（佇列中有 %1$d 則帖子）</item>
+    </plurals>
+    <string name="pow_mining_title">正在計算工作量證明</string>
+    <string name="pow_notification_sending">正在傳送到中繼…</string>
+    <string name="pow_notification_cancel_all">取消</string>
+    <string name="front_page_print_channel_name">The Observer 印製進度</string>
+    <string name="front_page_print_channel_description">在 The Observer 印製時顯示，讓它在你離開應用程式後仍可完成。</string>
+    <string name="front_page_print_cancel">取消</string>
+    <string name="front_page_print_title">正在印製 The Observer</string>
+    <string name="front_page_print_step_probe">正在檢查你的排名</string>
+    <string name="front_page_print_step_pull">正在閱讀各版 · %1$d / %2$d</string>
+    <string name="front_page_print_step_write">正在撰寫</string>
+    <string name="front_page_print_step_fix">正在修正版面</string>
+    <string name="front_page_print_step_check">正在檢查引文、圖片和連結</string>
+    <string name="front_page_print_step_publish">正在發佈你的 Observer</string>
+    <string name="pow_time_left">剩餘約 %1$s</string>
+    <string name="pow_time_left_soon">即將完成</string>
+    <string name="pow_estimate_instant">&lt;1 秒</string>
+    <plurals name="pow_estimate_seconds">
+        <item quantity="other">%1$d 秒</item>
+    </plurals>
+    <plurals name="pow_estimate_minutes">
+        <item quantity="other">%1$d 分鐘</item>
+    </plurals>
+    <plurals name="pow_estimate_hours">
+        <item quantity="other">%1$d 小時</item>
+    </plurals>
+    <plurals name="pow_estimate_days">
+        <item quantity="other">%1$d 天</item>
+    </plurals>
+    <string name="pow_kind_report">舉報</string>
+    <string name="health_connect_rationale_activity_label">Health Connect 與 Amethyst</string>
+    <string name="pow_kind_chat_message">聊天訊息</string>
+    <string name="nest_notification_channel">語音聊天房</string>
+    <string name="napplet_cap_signer">加密</string>
+    <string name="napplet_cap_outbox">寄件箱</string>
+    <string name="napplet_cap_fs">檔案</string>
+    <string name="napplet_cap_common">社交操作</string>
+    <string name="napplet_cap_intent">打開其他應用程式</string>
 </resources>

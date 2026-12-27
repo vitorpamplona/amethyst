@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_address_hint">Išči ali vnesi naslov</string>
+    <string name="napplet_untitled">Neimenovani nApplet</string>
+    <string name="browser_file_chooser_title">Izberi datoteko</string>
+    <string name="browser_file_chooser_unavailable">Ni aplikacije za izbiro datoteke</string>
+    <string name="browser_link_copied">Povezava je kopirana</string>
+    <string name="browser_no_other_browser">Noben drug brskalnik ni nameščen</string>
+    <string name="browser_download_started">Prenašanje: %1$s…</string>
+    <string name="browser_download_saved">%1$s shranjeno v Prenosi</string>
+    <string name="browser_download_failed">Prenos ni uspel: %1$s</string>
+    <string name="browser_share_chooser">Deli</string>
+    <string name="browser_site_data_cleared">Podatki spletnega mesta so izbrisani</string>
+    <string name="browser_fullscreen_notice">%1$s je na celotnem zaslonu. Za izhod povleci z roba ali pritisni Nazaj.</string>
+    <string name="browser_permission_camera">Uporabi kamero</string>
+    <string name="browser_permission_microphone">Uporabi mikrofon</string>
+    <string name="browser_permission_location">Pozna tvojo približno lokacijo</string>
+    <string name="browser_permission_system_denied">Amethyst za to nima dovoljenja sistema Android. Dovoli ga v sistemskih nastavitvah.</string>
+    <string name="browser_permission_ask">Vprašaj</string>
+    <string name="browser_permission_allowed">Dovoljeno</string>
+    <string name="browser_permission_blocked">Blokirano</string>
+    <string name="browser_permission_section">Dovoljenja spletnega mesta</string>
+    <string name="browser_ctx_open_new_window">Odpri v novem oknu</string>
+    <string name="browser_ctx_copy_link">Kopiraj naslov povezave</string>
+    <string name="browser_ctx_share_link">Deli povezavo</string>
+    <string name="browser_ctx_download_image">Prenesi sliko</string>
+    <string name="browser_ctx_copy_image_link">Kopiraj naslov slike</string>
+    <string name="browser_home_shortcut_unsupported">Tvoj zaganjalnik ne podpira bližnjic</string>
+    <string name="browser_renderer_gone">Ta stran je nehala delovati</string>
+    <string name="browser_renderer_gone_reload">Znova naloži</string>
+</resources>

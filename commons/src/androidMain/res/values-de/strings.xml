@@ -2,4 +2,30 @@
 <resources>
     <string name="browser_address_hint">Suchen oder Adresse eingeben</string>
     <string name="napplet_untitled">Unbenanntes nApplet</string>
+    <string name="browser_file_chooser_title">Datei auswählen</string>
+    <string name="browser_file_chooser_unavailable">Keine App zum Auswählen einer Datei verfügbar</string>
+    <string name="browser_link_copied">Link kopiert</string>
+    <string name="browser_no_other_browser">Kein anderer Browser installiert</string>
+    <string name="browser_download_started">%1$s wird heruntergeladen…</string>
+    <string name="browser_download_saved">%1$s in Downloads gespeichert</string>
+    <string name="browser_download_failed">%1$s konnte nicht heruntergeladen werden</string>
+    <string name="browser_share_chooser">Teilen</string>
+    <string name="browser_site_data_cleared">Websitedaten gelöscht</string>
+    <string name="browser_fullscreen_notice">%1$s ist im Vollbild. Zum Beenden vom Rand wischen oder auf Zurück tippen.</string>
+    <string name="browser_permission_camera">Deine Kamera verwenden</string>
+    <string name="browser_permission_microphone">Dein Mikrofon verwenden</string>
+    <string name="browser_permission_location">Deinen ungefähren Standort kennen</string>
+    <string name="browser_permission_system_denied">Amethyst fehlt dafür die Android-Berechtigung. Erlaube sie in den Systemeinstellungen.</string>
+    <string name="browser_permission_ask">Fragen</string>
+    <string name="browser_permission_allowed">Erlaubt</string>
+    <string name="browser_permission_blocked">Blockiert</string>
+    <string name="browser_permission_section">Website-Berechtigungen</string>
+    <string name="browser_ctx_open_new_window">In neuem Fenster öffnen</string>
+    <string name="browser_ctx_copy_link">Linkadresse kopieren</string>
+    <string name="browser_ctx_share_link">Link teilen</string>
+    <string name="browser_ctx_download_image">Bild herunterladen</string>
+    <string name="browser_ctx_copy_image_link">Bildadresse kopieren</string>
+    <string name="browser_home_shortcut_unsupported">Dein Launcher unterstützt keine Verknüpfungen</string>
+    <string name="browser_renderer_gone">Diese Seite funktioniert nicht mehr</string>
+    <string name="browser_renderer_gone_reload">Neu laden</string>
 </resources>

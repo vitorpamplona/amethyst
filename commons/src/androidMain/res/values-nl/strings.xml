@@ -2,4 +2,30 @@
 <resources>
     <string name="browser_address_hint">Zoeken of adres invoeren</string>
     <string name="napplet_untitled">Naamloze nApplet</string>
+    <string name="browser_file_chooser_title">Kies een bestand</string>
+    <string name="browser_file_chooser_unavailable">Geen app beschikbaar om een bestand te kiezen</string>
+    <string name="browser_link_copied">Link gekopieerd</string>
+    <string name="browser_no_other_browser">Geen andere browser geïnstalleerd</string>
+    <string name="browser_download_started">%1$s downloaden…</string>
+    <string name="browser_download_saved">%1$s opgeslagen in Downloads</string>
+    <string name="browser_download_failed">Kon %1$s niet downloaden</string>
+    <string name="browser_share_chooser">Delen</string>
+    <string name="browser_site_data_cleared">Sitegegevens gewist</string>
+    <string name="browser_fullscreen_notice">%1$s is op volledig scherm. Veeg vanaf een rand of druk op Terug om af te sluiten.</string>
+    <string name="browser_permission_camera">Je camera gebruiken</string>
+    <string name="browser_permission_microphone">Je microfoon gebruiken</string>
+    <string name="browser_permission_location">Je geschatte locatie weten</string>
+    <string name="browser_permission_system_denied">Amethyst heeft hiervoor geen toestemming van Android. Sta het toe in de systeeminstellingen.</string>
+    <string name="browser_permission_ask">Vragen</string>
+    <string name="browser_permission_allowed">Toegestaan</string>
+    <string name="browser_permission_blocked">Geblokkeerd</string>
+    <string name="browser_permission_section">Sitemachtigingen</string>
+    <string name="browser_ctx_open_new_window">Openen in nieuw venster</string>
+    <string name="browser_ctx_copy_link">Linkadres kopiëren</string>
+    <string name="browser_ctx_share_link">Link delen</string>
+    <string name="browser_ctx_download_image">Afbeelding downloaden</string>
+    <string name="browser_ctx_copy_image_link">Afbeeldingsadres kopiëren</string>
+    <string name="browser_home_shortcut_unsupported">Je launcher ondersteunt geen snelkoppelingen</string>
+    <string name="browser_renderer_gone">Deze pagina werkt niet meer</string>
+    <string name="browser_renderer_gone_reload">Opnieuw laden</string>
 </resources>

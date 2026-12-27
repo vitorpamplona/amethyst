@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="napplet_invalid">nApplet si halali.</string>
+    <string name="napplet_webview_too_old">WebView ya kifaa hiki ni ya zamani mno kuendesha nApplet kwa usalama.</string>
+    <string name="napplet_action_published">“%1$s” imechapisha dokezo kwa niaba yako</string>
+    <string name="napplet_action_uploaded">“%1$s” imepakia faili</string>
+    <string name="napplet_action_paid">“%1$s” imefanya malipo</string>
+    <string name="napplet_unavailable_title">Haikuweza kupakia “%1$s”</string>
+    <string name="napplet_unavailable_subtitle">Huenda seva za mchapishaji haziko mtandaoni, au hujaunganishwa. Unaweza kujaribu tena.</string>
+    <string name="napplet_unavailable_retry">Jaribu tena</string>
+    <string name="napplet_console_load_error">Imeshindwa kupakia (%1$d): %2$s</string>
+    <string name="napplet_console_http_error">HTTP %1$d %2$s</string>
+    <string name="napplet_route_blocked">Haijapakiwa: Tor bado haipatikani kwa ukurasa huu. Jaribu tena baada ya muda mfupi.</string>
+</resources>

@@ -8,6 +8,7 @@ This is step B0, the walking skeleton: a read-only `npub` login and the feeds.
 |---|---|
 | `src/iosMain/…/ios/` | The Kotlin shim: `MainViewController()` (the entry Swift calls), the service graph (`IosAppModules`), and the ports the shared UI asks for (`IosAppServices`, `IosAccountViewModelHost`, `IosAppRoot`) |
 | `xcode/project.yml` | XcodeGen spec for the app target; the Xcode project is generated from it, not committed |
+| `xcode/Amethyst/<language>.lproj/InfoPlist.strings` | The translated permission prompts; the English ones are in `project.yml` |
 | `xcode/Amethyst/AmethystApp.swift` | The Swift `@main`, which only hosts `MainViewController()` |
 
 ## Build

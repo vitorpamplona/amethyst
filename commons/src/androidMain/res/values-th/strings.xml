@@ -2,4 +2,30 @@
 <resources>
     <string name="browser_address_hint">ค้นหาหรือป้อนที่อยู่</string>
     <string name="napplet_untitled">nApplet ไม่มีชื่อ</string>
+    <string name="browser_file_chooser_title">เลือกไฟล์</string>
+    <string name="browser_file_chooser_unavailable">ไม่มีแอปสำหรับเลือกไฟล์</string>
+    <string name="browser_link_copied">คัดลอกลิงก์แล้ว</string>
+    <string name="browser_no_other_browser">ไม่มีเบราว์เซอร์อื่นติดตั้งอยู่</string>
+    <string name="browser_download_started">กำลังดาวน์โหลด %1$s…</string>
+    <string name="browser_download_saved">บันทึก %1$s ลงในดาวน์โหลดแล้ว</string>
+    <string name="browser_download_failed">ดาวน์โหลด %1$s ไม่ได้</string>
+    <string name="browser_share_chooser">แชร์</string>
+    <string name="browser_site_data_cleared">ล้างข้อมูลเว็บไซต์แล้ว</string>
+    <string name="browser_fullscreen_notice">%1$s แสดงเต็มหน้าจออยู่ ปัดจากขอบหรือกดย้อนกลับเพื่อออก</string>
+    <string name="browser_permission_camera">ใช้กล้องของคุณ</string>
+    <string name="browser_permission_microphone">ใช้ไมโครโฟนของคุณ</string>
+    <string name="browser_permission_location">รู้ตำแหน่งโดยประมาณของคุณ</string>
+    <string name="browser_permission_system_denied">Amethyst ไม่มีสิทธิ์ของ Android สำหรับการทำงานนี้ อนุญาตได้ในการตั้งค่าระบบ</string>
+    <string name="browser_permission_ask">ถาม</string>
+    <string name="browser_permission_allowed">อนุญาตแล้ว</string>
+    <string name="browser_permission_blocked">บล็อกแล้ว</string>
+    <string name="browser_permission_section">สิทธิ์ของเว็บไซต์</string>
+    <string name="browser_ctx_open_new_window">เปิดในหน้าต่างใหม่</string>
+    <string name="browser_ctx_copy_link">คัดลอกที่อยู่ลิงก์</string>
+    <string name="browser_ctx_share_link">แชร์ลิงก์</string>
+    <string name="browser_ctx_download_image">ดาวน์โหลดรูปภาพ</string>
+    <string name="browser_ctx_copy_image_link">คัดลอกที่อยู่รูปภาพ</string>
+    <string name="browser_home_shortcut_unsupported">ตัวเรียกใช้งานของคุณไม่รองรับทางลัด</string>
+    <string name="browser_renderer_gone">หน้านี้หยุดทำงาน</string>
+    <string name="browser_renderer_gone_reload">โหลดใหม่</string>
 </resources>

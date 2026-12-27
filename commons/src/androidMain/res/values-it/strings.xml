@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_address_hint">Cerca o inserisci un indirizzo</string>
+    <string name="napplet_untitled">nApplet senza titolo</string>
+    <string name="browser_file_chooser_title">Scegli un file</string>
+    <string name="browser_file_chooser_unavailable">Nessuna app disponibile per scegliere un file</string>
+    <string name="browser_link_copied">Link copiato</string>
+    <string name="browser_no_other_browser">Nessun altro browser installato</string>
+    <string name="browser_download_started">Download di %1$s in corso…</string>
+    <string name="browser_download_saved">%1$s salvato in Download</string>
+    <string name="browser_download_failed">Impossibile scaricare %1$s</string>
+    <string name="browser_share_chooser">Condividi</string>
+    <string name="browser_site_data_cleared">Dati del sito cancellati</string>
+    <string name="browser_fullscreen_notice">%1$s è a schermo intero. Scorri da un bordo o premi Indietro per uscire.</string>
+    <string name="browser_permission_camera">Usare la tua fotocamera</string>
+    <string name="browser_permission_microphone">Usare il tuo microfono</string>
+    <string name="browser_permission_location">Conoscere la tua posizione approssimativa</string>
+    <string name="browser_permission_system_denied">Amethyst non ha l\'autorizzazione di Android per questo. Concedila nelle impostazioni di sistema.</string>
+    <string name="browser_permission_ask">Chiedi</string>
+    <string name="browser_permission_allowed">Consentito</string>
+    <string name="browser_permission_blocked">Bloccato</string>
+    <string name="browser_permission_section">Permessi del sito</string>
+    <string name="browser_ctx_open_new_window">Apri in una nuova finestra</string>
+    <string name="browser_ctx_copy_link">Copia indirizzo del link</string>
+    <string name="browser_ctx_share_link">Condividi link</string>
+    <string name="browser_ctx_download_image">Scarica immagine</string>
+    <string name="browser_ctx_copy_image_link">Copia indirizzo dell\'immagine</string>
+    <string name="browser_home_shortcut_unsupported">Il tuo launcher non supporta le scorciatoie</string>
+    <string name="browser_renderer_gone">Questa pagina ha smesso di funzionare</string>
+    <string name="browser_renderer_gone_reload">Ricarica</string>
+</resources>
