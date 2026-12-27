@@ -362,6 +362,8 @@ private fun serve(args: Array<String>) {
             OkHttpClient.Builder().publicOnly().build(),
             CoroutineScope(Dispatchers.IO + SupervisorJob()),
         )
+    // The import below checks this relay's ban list, which the engine it is built into holds.
+    lateinit var engine: RelayEngine
     val relay =
         RelayEngine(
             advertisedUrl,
@@ -376,7 +378,7 @@ private fun serve(args: Array<String>) {
                     RelayTransfer.METHOD_START to { params ->
                         val source = requireNotNull(RelayTransfer.relayParam(RelayTransfer.stringAt(params, 0))) { "invalid: expected [\"wss://<relay>\"]" }
                         require(source != advertisedUrl) { "invalid: that is this relay" }
-                        check(transfer.start(listOf(RelayTransfer.Relay("relay", source, store)), files = null)) { "error: a copy is already running" }
+                        check(transfer.start(listOf(RelayTransfer.Relay("relay", source, store) { engine.notBanned(it) }), files = null)) { "error: a copy is already running" }
                         transfer.status()
                     },
                     RelayTransfer.METHOD_STATUS to { _ -> transfer.status() },
@@ -385,6 +387,7 @@ private fun serve(args: Array<String>) {
             membership = config.membership.enabled,
             membershipRequestWindowSeconds = config.membership.request_window_seconds,
         )
+    engine = relay
     val server =
         KtorRelay(
             relay,

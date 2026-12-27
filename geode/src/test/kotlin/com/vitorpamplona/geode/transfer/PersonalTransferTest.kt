@@ -212,6 +212,37 @@ class PersonalTransferTest {
         }
 
     @Test
+    fun whatTheNewServerBannedStaysOut() =
+        runBlocking<Unit> {
+            val (post, wrap, _) = fillTheOldServer()
+            val self =
+                new.personal
+                    .status()["self"]!!
+                    .jsonPrimitive.content
+            old.personal.grants.grant(JsonArray(listOf(JsonPrimitive(self))))
+            // The owner took a spam DM out on the new server, and banned an author on its inbox.
+            new.personal.dm.nip86Server.banStore
+                .banEvent(wrap, "spam")
+            new.personal.inbox.nip86Server.banStore
+                .banPubkey(owner.pubKey, "test")
+
+            val status = copy()
+            assertEquals("done", status.str("state"), status.toString())
+            assertEquals(
+                0,
+                new.personal.dm.store
+                    .count(Filter()),
+                "the banned wrap came back",
+            )
+            assertEquals(
+                0,
+                new.personal.inbox.store
+                    .count(Filter()),
+                "the banned author's $post came back",
+            )
+        }
+
+    @Test
     fun withoutTheGrantOnlyThePublicInboxComesOver() =
         runBlocking<Unit> {
             val (post, _, _) = fillTheOldServer()

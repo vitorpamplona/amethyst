@@ -22,6 +22,7 @@ package com.vitorpamplona.geode.transfer
 
 import com.vitorpamplona.geode.blossom.BlobStore
 import com.vitorpamplona.geode.blossom.FileBlobStore
+import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.NostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.NegentropyStoreSync
@@ -33,6 +34,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrlOrNu
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.BasicOkHttpWebSocket
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.store.IEventStore
+import com.vitorpamplona.quartz.nip01Core.store.IEventStore.InsertOutcome
 import com.vitorpamplona.quartz.nipB7Blossom.BlossomAuthorizationEvent
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
@@ -81,11 +83,15 @@ class RelayTransfer(
     private val scope: CoroutineScope,
     private val idleTimeoutMs: Long = 30_000,
 ) {
-    /** One relay to copy: [source] into [store], named [name] in [status]. */
+    /**
+     * One relay to copy: [source] into [store], named [name] in [status]. Only events [admits]
+     * takes are stored: the target's ban list, so what its owner took out doesn't come back.
+     */
     class Relay(
         val name: String,
         val source: NormalizedRelayUrl,
         val store: IEventStore,
+        val admits: (Event) -> Boolean = { true },
     )
 
     /** The files [owner] uploaded to the Blossom server at [source] (`https://host`), into [store]. */
@@ -184,7 +190,7 @@ class RelayTransfer(
                 progress.state = State.FAILED
                 return
             }
-            val sync = NegentropyStoreSync(client, progress.relay.store, NegentropyStoreSync.Config(down = true, up = false, syncDeletions = false, idleTimeoutMs = idleTimeoutMs))
+            val sync = NegentropyStoreSync(client, AdmittingStore(progress.relay.store, progress.relay.admits), NegentropyStoreSync.Config(down = true, up = false, syncDeletions = false, idleTimeoutMs = idleTimeoutMs))
             val result = sync.syncGroup(source, Filter())
             progress.need = result.need
             progress.downloaded = result.downloaded
@@ -368,5 +374,21 @@ class RelayTransfer(
                 ?.jsonPrimitive
                 ?.contentOrNull
                 ?.takeIf { it.isNotBlank() }
+    }
+}
+
+/** [inner], except that an insert [admits] refuses is dropped: the copy skips it like a duplicate. */
+private class AdmittingStore(
+    private val inner: IEventStore,
+    private val admits: (Event) -> Boolean,
+) : IEventStore by inner {
+    override suspend fun insert(event: Event) {
+        if (admits(event)) inner.insert(event)
+    }
+
+    override suspend fun batchInsert(events: List<Event>): List<InsertOutcome> {
+        val keep = events.map(admits)
+        val outcomes = inner.batchInsert(events.filterIndexed { i, _ -> keep[i] }).iterator()
+        return keep.map { if (it) outcomes.next() else InsertOutcome.Rejected("blocked: banned on this relay") }
     }
 }

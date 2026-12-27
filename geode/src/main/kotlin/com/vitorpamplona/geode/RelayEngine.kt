@@ -27,10 +27,12 @@ import com.vitorpamplona.geode.config.snapshotOf
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
+import com.vitorpamplona.quartz.nip01Core.relay.commands.toRelay.EventCmd
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.server.NostrServer
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.EmptyPolicy
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.IRelayPolicy
+import com.vitorpamplona.quartz.nip01Core.relay.server.policies.PolicyResult
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerSync
 import com.vitorpamplona.quartz.nip01Core.store.IEventStore
 import com.vitorpamplona.quartz.nip01Core.store.sqlite.EventStore
@@ -263,6 +265,11 @@ class RelayEngine(
             System.err.println("warning: failed to write relay state file: ${it.message}")
         }
     }
+
+    private val importBans = BanListPolicy(banStore)
+
+    /** False for an event this relay's ban list refuses: what a copy into it ([RelayTransfer]) may not bring back. */
+    fun notBanned(event: Event): Boolean = importBans.accept(EventCmd(event)) is PolicyResult.Accepted
 
     val server =
         NostrServer(

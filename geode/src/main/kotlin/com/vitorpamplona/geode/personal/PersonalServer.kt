@@ -317,9 +317,9 @@ class PersonalServer(
         val filesSource = RelayTransfer.stringAt(params, 3)?.let { requireNotNull(RelayTransfer.filesParam(it)) { "invalid: files" } } ?: source.httpBase()
         val relays =
             listOf(
-                RelayTransfer.Relay("inbox", source, inbox.store),
-                RelayTransfer.Relay("dm", dmSource, dm.store),
-                RelayTransfer.Relay("private", privateSource, private.store),
+                RelayTransfer.Relay("inbox", source, inbox.store, inbox::notBanned),
+                RelayTransfer.Relay("dm", dmSource, dm.store, dm::notBanned),
+                RelayTransfer.Relay("private", privateSource, private.store, private::notBanned),
             )
         val files = blobStore?.let { RelayTransfer.Files(filesSource, owner, it) }
         check(transfer.start(relays, files)) { "error: a copy is already running" }
