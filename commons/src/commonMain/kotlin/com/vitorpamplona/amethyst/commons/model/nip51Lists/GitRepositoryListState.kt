@@ -25,13 +25,13 @@ import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.NoteState
 import com.vitorpamplona.amethyst.commons.model.cache.ICacheProvider
+import com.vitorpamplona.amethyst.commons.nip34Git.follow.GitRepositoryFollows
 import com.vitorpamplona.amethyst.commons.util.throttleLatest
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.tags.AddressBookmark
 import com.vitorpamplona.quartz.nip51Lists.gitRepositoryList.GitRepositoryListEvent
-import com.vitorpamplona.quartz.nip51Lists.remove
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -103,29 +103,14 @@ class GitRepositoryListState(
      * private repository (GRASP-08), whose coordinate must not appear in public tags, else publicly.
      */
     suspend fun addRepository(note: AddressableNote): GitRepositoryListEvent {
-        val list = getList()
-        val bookmark = AddressBookmark(note.address, note.relayHintUrl())
         val private = (note.event as? GitRepositoryEvent)?.isPrivate() == true
-        return if (list == null) {
-            if (private) {
-                GitRepositoryListEvent.create(privateRepositories = listOf(bookmark), signer = signer)
-            } else {
-                GitRepositoryListEvent.create(publicRepositories = listOf(bookmark), signer = signer)
-            }
-        } else {
-            GitRepositoryListEvent.add(earlierVersion = list, repository = bookmark, isPrivate = private, signer = signer)
-        }
+        return GitRepositoryFollows.follow(getList(), AddressBookmark(note.address, note.relayHintUrl()), private, signer)
     }
 
     /** Removes [note]'s address from the list: from the private section too when it is followed there. */
     suspend fun removeRepository(note: AddressableNote): GitRepositoryListEvent? {
         val list = getList() ?: return null
-        if (note.address in privateRepositoryAddressSet.value) {
-            return GitRepositoryListEvent.remove(list, AddressBookmark(note.address, note.relayHintUrl()), signer)
-        }
-        val idTag = AddressBookmark(note.address, note.relayHintUrl()).toTagIdOnly()
-        val newTags = list.tags.remove(idTag)
-        if (newTags.size == list.tags.size) return null
-        return GitRepositoryListEvent.resign(content = list.content, tags = newTags, signer = signer)
+        val bookmark = AddressBookmark(note.address, note.relayHintUrl())
+        return GitRepositoryFollows.unfollow(list, bookmark, note.address in privateRepositoryAddressSet.value, signer)
     }
 }

@@ -100,9 +100,7 @@ class GitDashboardViewModel(
 
     /** Marks everything in the inbox as read as of now. */
     fun markAllRead() {
-        account.markAsRead(INBOX_ROUTE, TimeUtils.now())
-        // The cutoff now covers every item's own marker: forget them, so they don't pile up.
-        account.settings.dropLastRead { it.startsWith(ITEM_ROUTE_PREFIX) }
+        markAllRead(account)
         refresh()
     }
 
@@ -117,14 +115,14 @@ class GitDashboardViewModel(
         val mine = GitDashboard.myRepositories(me, LocalCache)
         val followed = GitDashboard.followedRepositories(account.gitRepositoryListState.repositoryAddressSet.value, LocalCache)
         val watched = (mine + followed).map { it.note.address }
-        // A reader new to the inbox starts with the last week unread, not every item ever filed.
-        val cutoff = account.loadLastRead(INBOX_ROUTE).takeIf { it > 0 } ?: (TimeUtils.now() - FIRST_RUN_WINDOW).also { account.markAsRead(INBOX_ROUTE, it) }
+        val cutoff = readCutoff(account)
+        if (account.loadLastRead(INBOX_ROUTE) <= 0) account.markAsRead(INBOX_ROUTE, cutoff)
         val inbox =
             GitDashboard.inbox(
                 me = me,
                 watched = watched,
                 cache = LocalCache,
-                lastRead = { maxOf(cutoff, account.loadLastRead(itemReadRoute(it))) },
+                lastRead = { lastReadOf(account, it, cutoff) },
                 maintained = mine.map { it.note.address },
             )
         return GitDashboardState(
@@ -164,6 +162,23 @@ class GitDashboardViewModel(
         ) {
             account.markAsRead(itemReadRoute(item), TimeUtils.now())
         }
+
+        /** Marks everything in [account]'s inbox as read as of now. */
+        fun markAllRead(account: Account) {
+            account.markAsRead(INBOX_ROUTE, TimeUtils.now())
+            // The cutoff now covers every item's own marker: forget them, so they don't pile up.
+            account.settings.dropLastRead { it.startsWith(ITEM_ROUTE_PREFIX) }
+        }
+
+        /** When everything in the inbox was last marked read. A reader new to it starts with the last week unread, not every item ever filed. */
+        fun readCutoff(account: Account): Long = account.loadLastRead(INBOX_ROUTE).takeIf { it > 0 } ?: (TimeUtils.now() - FIRST_RUN_WINDOW)
+
+        /** When the reader last opened [item], or marked everything read ([cutoff]). */
+        fun lastReadOf(
+            account: Account,
+            item: Note,
+            cutoff: Long,
+        ): Long = maxOf(cutoff, account.loadLastRead(itemReadRoute(item)))
 
         // GitReplyEvent (kind 1622) is replaced by NIP-22 comments, but older repositories still carry it.
         @Suppress("DEPRECATION")

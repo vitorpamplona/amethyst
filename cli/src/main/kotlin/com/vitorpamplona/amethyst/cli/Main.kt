@@ -1306,35 +1306,40 @@ private fun printUsage() {
         |  muteset subscriptions                        the sets you subscribe to and whether each applies
         |  muteset subscribe SET [--relay URL] | unsubscribe SET
         |
-        |Git (NIP-34):
-        |  git init [--name N] [--clone URL]            bootstrap a repo from the local git checkout
-        |      [--no-state] [--repo PATH]                 (derives fields via `git`; publishes 30617+30618)
-        |  git announce --name N [--description D]      publish a kind:30617 repo announcement
-        |      [--clone URL[,URL]] [--web URL[,URL]]     (--d sets the identifier; defaults to name)
-        |      [--relay URL[,URL]] [--maintainer HEX[,]]
-        |      [--hashtag T[,T]] [--earliest-commit C] [--d ID]
-        |  git state REPO [--head B] [--branch n=c[,…]] publish a kind:30618 repository state
-        |      [--tag n=c[,…]]
-        |  git list [USER]                              list a user's repo announcements (default self)
-        |  git show NADDR|kind:pubkey:id                print one repo announcement
-        |  git grasp list [USER] | set URL[,URL]        GRASP hosting-server list (kind 10317)
-        |  git browse REPO [PATH] | cat REPO PATH       read repo tree/file over git smart-HTTP
-        |  git log REPO [--depth N]                     recent commit history (read-only)
-        |  git issue REPO --subject S [BODY]            publish a kind:1621 issue against a repo
-        |      [--hashtag T[,T]]                          (BODY from arg or stdin)
-        |  git patch REPO [--file P] [--root]           publish a kind:1617 patch (format-patch/stdin)
-        |      [--commit C] [--parent-commit P] [--in-reply-to ID]
-        |  git pr REPO --commit TIP --clone URL[,URL]   publish a kind:1618 pull request [DESC]
-        |      [--subject S] [--branch-name N] [--merge-base C] [--label L[,L]]
-        |  git pr-update PR --commit TIP --clone URL    publish a kind:1619 pull-request update
-        |  git comment TARGET [BODY]                    NIP-22 kind:1111 comment on issue/patch/PR/repo
-        |  git label TARGET LABEL[,LABEL]               NIP-32 kind:1985 labels on an issue/patch/PR
-        |  git apply PATCH_ID [--check|--print]         apply a fetched kind:1617 patch to the local tree
-        |  git open|applied|close|draft TARGET [MSG]    publish a kind:1630/1631/1632/1633 status
-        |  git issues|patches|prs REPO                  list a repo's issues/patches/PRs + status
-        |      [--open|--applied|--closed|--draft] [--limit N]
-        |  git thread EVENT_ID                          print an item + status timeline + comments
-        |  (git-packfile clone/push transport is out of scope — see cli/ROADMAP.md)
+        |Git (NIP-34; `amy git --help` has every flag):
+        |  git init | announce --name N                 announce a repository (30617) and its branches (30618)
+        |      [--clone URL,..] [--grasp HOST,..] [--private]
+        |  git update REPO [--name N] [--clone URL,..]  change your announcement; the rest of it stays
+        |  git list [USER] | show REPO [--counts]       repositories and one repository
+        |  git explore [--following] [--hashtag T,..]   repositories others announce
+        |  git follow|unfollow REPO | following [USER]  followed repositories (kind 10018)
+        |  git grasp list [USER] | set|add|remove URL   GRASP hosting-server list (kind 10317)
+        |  git refs REPO                                the signed branches, tags and default branch
+        |  git state REPO [--branch n=c,..] [--tag n=c,..] [--head B]
+        |      [--delete-branch B,..] [--delete-tag T,..] [--replace]
+        |  git push-ref REPO --branch B --commit C      sign a branch and move it on the GRASP servers
+        |  git tag REPO NAME BRANCH|COMMIT | delete-branch REPO BRANCH --yes
+        |  git browse REPO [PATH] | cat REPO PATH       read a repository over git smart-HTTP
+        |  git log REPO [--path P] | blame REPO PATH | show-commit REPO OID
+        |  git grep REPO TEXT | find REPO NAME          search file contents or names
+        |  git inbox [--needs-you|--unread|--all]       what waits on you in your and followed repositories
+        |  git issue REPO --subject S [BODY]            open an issue (BODY from arg or stdin)
+        |  git issues|patches|prs REPO [--open|..]      list them with status, title and labels
+        |      [--label L,..] [--search TEXT] [--author USER] [--limit N]
+        |  git thread|diff|checks TARGET                an item's discussion, changes with line numbers, or CI
+        |  git pr REPO --local | --source URL --branch B | --commit TIP --clone URL,..
+        |  git pr-update PR --local | --source URL | --commit TIP --clone URL,..
+        |  git edit REPO --path P --message M (--file F | --text T | --delete)
+        |  git send REPO [BASE]                         a checkout's commits as a patch series
+        |  git patch REPO [--file P] [--root]           one kind:1617 patch (format-patch/stdin)
+        |  git checkout PR                              fetch a PR's latest commits onto a local branch
+        |  git apply PATCH_ID [--series] [--check|--print]
+        |  git merge PR_OR_PATCH [--yes]                merge it on the GRASP servers
+        |  git comment TARGET [BODY] [--path F --line N[-M]]
+        |  git resolve TARGET COMMENT | unresolve COMMENT
+        |  git review TARGET ack|nack|concept-ack|concept-nack|changes-required [--summary S]
+        |  git label [remove] TARGET LABEL,.. | rename TARGET TITLE | cover-note TARGET [TEXT]
+        |  git open|applied|close|draft TARGET [MSG]    set its status (1630/1631/1632/1633)
         |
         |${PodcastCommands.USAGE}
         |

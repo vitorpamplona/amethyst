@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.commons.model.cache.EventCache
 import com.vitorpamplona.amethyst.commons.model.nip17Dms.Nip17WrapRelaySet
 import com.vitorpamplona.amethyst.commons.model.nip17Dms.Nip17WrapRelaySource
 import com.vitorpamplona.amethyst.commons.model.nip17Dms.Nip17WrapRelays
+import com.vitorpamplona.amethyst.commons.nip34Git.repository.repositoryRelays
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -37,7 +38,6 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.tags.people.taggedUserIds
 import com.vitorpamplona.quartz.nip17Dm.base.BaseDMGroupEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.isGroupScoped
-import com.vitorpamplona.quartz.nip34Git.grasp.GraspServer
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
 import com.vitorpamplona.quartz.nip34Git.state.GitRepositoryStateEvent
 import com.vitorpamplona.quartz.nip37Drafts.DraftWrapEvent
@@ -208,27 +208,17 @@ class BroadcastRelayPlanner(
     private fun privateGitRelays(event: Event): Set<NormalizedRelayUrl>? {
         // Gift wraps, seals, rumors and NIP-29 group content have their own routing rules.
         if (event is GiftWrapEvent || event is SealEvent || event is BaseDMGroupEvent || event.sig.isEmpty()) return null
-        if (event is GitRepositoryEvent) return if (event.isPrivate()) repositoryRelaysOf(event) else null
+        if (event is GitRepositoryEvent) return if (event.isPrivate()) event.repositoryRelays() else null
         if (cache.relayGroupHostsFor(event).isNotEmpty()) return null
         val walk = gitWalk(event)
         if (walk.repositories.isEmpty()) return null
         val announcements = walk.repositories.map { cache.getAddressableNoteIfExists(it)?.event as? GitRepositoryEvent }
         val private = announcements.filterNotNull().filter { it.isPrivate() }
-        if (private.isNotEmpty()) return private.flatMapTo(HashSet()) { repositoryRelaysOf(it) }
+        if (private.isNotEmpty()) return private.flatMapTo(HashSet()) { it.repositoryRelays() }
         if (announcements.all { it != null }) return null
         // Unknown: where its items were seen, rather than a hint someone else wrote; nowhere known,
         // the usual routing is all there is.
         return walk.seenOn.ifEmpty { walk.hints }.ifEmpty { null }
-    }
-
-    /** A private repository's relays: its `relays`, or with none listed, its GRASP servers' (from its clone URLs). */
-    private fun repositoryRelaysOf(announcement: GitRepositoryEvent): Set<NormalizedRelayUrl> {
-        val listed = announcement.relaysNorm().toSet()
-        if (listed.isNotEmpty()) return listed
-        return announcement
-            .clones()
-            .filter { it.contains("/npub1") }
-            .mapNotNullTo(HashSet()) { clone -> GraspServer.relayUrl(clone)?.let { RelayUrlNormalizer.normalizeOrNull(it) } }
     }
 
     /** What [gitWalk] found: the repositories an event belongs to, where its items were seen, and the hints naming them. */

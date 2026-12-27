@@ -25,84 +25,116 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.nip34Git.actions.GitTemplates
-import com.vitorpamplona.amethyst.commons.nip34Git.create.NewGitRepository
-import com.vitorpamplona.quartz.nip01Core.core.Address
-import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
-import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
-import com.vitorpamplona.quartz.nip34Git.state.GitRepositoryStateEvent
 
 /**
- * `amy git <verb>` — NIP-34 Nostr-native git collaboration, adapted to amy's
- * event-publish model. Mirrors the pure-Nostr surface of `nak git` and `ngit`:
- * repository announcements + state, patches, pull requests, issues, threaded
- * comments (NIP-22), and status updates. Thin assembly only — every event lives
- * in quartz's `nip34Git` package; the shared glue is in [GitSupport].
- *
- * Out of scope: the git *packfile* transport (`clone` / `fetch` / `push` of real
- * git objects to clone/GRASP servers). That needs a git plumbing layer, not an
- * event builder — see `cli/ROADMAP.md`.
+ * `amy git <verb>` — NIP-34 git collaboration over Nostr: repositories and their signed branches,
+ * patches, pull requests, issues, reviews, and the git objects behind them on GRASP servers. Thin
+ * assembly only: every event lives in quartz's `nip34Git` package and every action in commons, as
+ * the app runs them; the shared glue is in [GitSupport].
  */
 object GitCommands {
     val USAGE: String =
         """
-        |amy git — NIP-34 Nostr-native git collaboration
+        |amy git — git repositories, issues and pull requests over Nostr (NIP-34)
+        |
+        |REPO is an naddr, a nostr://npub/relay/id clone URL, npub:id, or 30617:pubkey:id.
+        |TARGET is an issue's, patch's or PR's note, nevent or 64-hex id. Relays they name are asked too.
         |
         |Repository:
-        |  git init [--name N] [--description D]          bootstrap a repo from the local git checkout
-        |      [--clone URL[,URL]] [--relay URL[,URL]]     (derives name/clone/earliest-commit/state via
-        |      [--no-state] [--repo PATH] [--d ID]          `git`; flags override; publishes 30617 + 30618)
-        |  git announce --name N [--description D]        publish a kind:30617 repo announcement
-        |      [--clone URL[,URL]] [--web URL[,URL]]       (--d / --identifier sets the identifier;
-        |      [--relay URL[,URL]] [--maintainer HEX[,]]    defaults to name)
-        |      [--hashtag T[,T]] [--earliest-commit C]      (--grasp adds each GRASP server's clone
-        |      [--grasp HOST[,HOST]] [--private]            URL and relay, as the app's New repository)
+        |  git init [--name N] [--description D]          announce the local git checkout as a repository
+        |      [--clone URL[,URL]] [--relay URL[,URL]]     (name, clone, earliest commit, branches and tags
+        |      [--grasp HOST[,HOST]] [--private]           from `git`; flags override; 30617 + 30618)
+        |      [--no-state] [--repo PATH] [--d ID]
+        |  git announce --name N [--description D]        announce a repository (30617). --d/--identifier
+        |      [--clone URL[,URL]] [--web URL[,URL]]       defaults to the name; --grasp adds each server's
+        |      [--relay URL[,URL]] [--maintainer USER[,]]  clone URL and relay. --private: only its own
+        |      [--hashtag T[,T]] [--earliest-commit C]     relays are sent it
+        |      [--grasp HOST[,HOST]] [--private]
         |      [--personal-fork] [--d ID | --identifier ID]
-        |  git state REPO|IDENTIFIER                       publish a kind:30618 repository state
-        |      [--head BRANCH] [--branch name=commit[,…]]   (branches/tags as name=commit CSV)
-        |      [--tag name=commit[,…]]
-        |  git list [USER]                                list a user's repo announcements (default self)
-        |  git show NADDR|kind:pubkey:id                  print one repo announcement
-        |  git grasp list [USER] | set URL[,URL]          a user's GRASP hosting-server list (kind 10317)
+        |  git update REPO|IDENTIFIER                      change your announcement; what you don't name stays
+        |      [--name N] [--description D]                (--clone, --web, --relays, --maintainer and
+        |      [--clone URL,..] [--web URL,..]              --hashtag replace the list; "" empties it)
+        |      [--relays URL,..] [--hashtag T,..]
+        |      [--maintainer USER,..] [--add-maintainer USER,..] [--remove-maintainer USER,..]
+        |      [--default-branch B]
+        |  git list [USER]                                a user's repositories (default: yours)
+        |  git show REPO [--counts]                       one repository: members, signed branches, open counts
+        |  git explore [--following] [--hashtag T,..]     repositories others announce, newest first
+        |      [--geohash G,..] [--limit N]
+        |  git follow|unfollow REPO                       your followed repositories (kind 10018)
+        |  git following [USER]
+        |  git grasp list [USER]                          a user's GRASP server list (kind 10317)
+        |  git grasp set|add|remove URL[,URL]
         |
-        |Read repo content (git smart-HTTP, read-only — needs a reachable git host):
+        |Branches and tags (kind 30618, signed by the maintainers):
+        |  git refs REPO                                  the signed branches, tags and default branch
+        |  git state REPO|IDENTIFIER                      sign changes on top of the newest state; no flags: read it
+        |      [--branch name=commit[,..]] [--tag name=commit[,..]] [--head BRANCH]
+        |      [--delete-branch B,..] [--delete-tag T,..]
+        |      [--replace]                                 (--replace drops every ref not given)
+        |  git push-ref REPO --branch B --commit C        sign it and move it on the GRASP servers, which
+        |  git tag REPO NAME BRANCH|COMMIT                must already hold the commit
+        |  git delete-branch REPO BRANCH --yes
+        |
+        |Read repo content (git smart-HTTP; REPO may also be a clone URL):
         |  git browse REPO [PATH] [--ref R] [--clone URL] list a repo's tree at PATH (default root)
         |  git cat REPO PATH [--ref R] [--out FILE]       print (or write) a file's contents at a ref
-        |  git log REPO [--ref R] [--depth N]             recent commit history (most recent first)
+        |  git log REPO [--ref R] [--path P] [--depth N]  recent commits (of one file with --path)
+        |  git blame REPO PATH [--ref R] [--depth N]      who last changed each line
+        |  git show-commit REPO OID [--stat|--name-only]  one commit and what it changed
+        |  git grep REPO TEXT [--ref R] [--limit N]       search file contents (any case)
+        |  git find REPO NAME [--ref R] [--limit N]       search file names (any case)
         |
         |Issues / patches / pull requests:
-        |  git issue REPO --subject S [BODY]              publish a kind:1621 issue (BODY arg or stdin)
-        |      [--hashtag T[,T]]
-        |  git patch REPO [--file PATH]                   publish a kind:1617 patch (git format-patch
-        |      [--root|--root-revision] [--commit C]        from --file or stdin)
+        |  git inbox [--needs-you|--unread|--all]         what waits on you in your and followed repositories
+        |      [--mark-read] [--limit N]
+        |  git issue REPO --subject S [BODY]              open an issue (BODY arg, or piped in)
+        |      [--hashtag T[,T]] [--imeta 'URL k=v'|..]
+        |  git issues|patches|prs REPO                    list them, with title, labels and status as of now
+        |      [--open|--applied|--closed|--draft|--status a,b] [--label L,..]
+        |      [--search TEXT] [--author USER] [--limit N]  (patches: --parts also lists a series' later patches)
+        |  git thread TARGET                              one item: statuses, reviews, comments, updates, CI
+        |  git diff TARGET [--stat|--name-only]           what a PR or patch series changes, with line numbers
+        |      [--revision N]
+        |  git checks TARGET [--logs] [--all]             its CI runs and jobs
+        |  git pr REPO --local [--repo PATH]              PR from a checkout's branch, pushed to the GRASP servers
+        |      [--branch B] [--into B] [--subject S] [--label L,..] [DESC]
+        |  git pr REPO --source URL --branch NAME         PR from a branch another server holds
+        |      [--into B] [--subject S] [--label L,..] [DESC]
+        |  git pr REPO --commit TIP --clone URL[,URL]     PR of a commit those URLs serve
+        |      [--into B] [--subject S] [--branch-name N] [--merge-base C] [--label L[,L]] [DESC]
+        |  git pr-update PR --local | --source URL [--branch B] | --commit TIP --clone URL[,URL]
+        |  git edit REPO --path P --message M             a commit changing one file, opened as a PR
+        |      (--file F | --text T | --delete) [--branch B] [--subject S] [--description D]
+        |  git send REPO [BASE] [--repo PATH]             a checkout's commits as a patch series
+        |      [--title T] [--description D] | [--revision-of ID]
+        |  git patch REPO [--file PATH]                   one kind:1617 patch (git format-patch output
+        |      [--root|--root-revision] [--commit C]       from --file or stdin)
         |      [--parent-commit P] [--in-reply-to ID]
-        |  git apply PATCH_ID [--check|--print]           apply a fetched kind:1617 patch to the local tree
-        |      [--repo PATH]                                (default: `git am`; --check dry-runs; --print emits it)
-        |  git merge PR_OR_PATCH_ID [--yes]               merge it on the repo's GRASP servers (merge
-        |                                                   commit; without --yes only prints the plan)
-        |  git pr REPO --commit TIP --clone URL[,URL]     publish a kind:1618 pull request [DESC arg]
-        |      [--subject S] [--branch-name N] [--merge-base C] [--label L[,L]]
-        |  git pr-update PR --commit TIP --clone URL[,URL] publish a kind:1619 pull-request update
-        |  git pr REPO --source URL --branch NAME          push the branch to the GRASP servers, then
-        |        [--into BRANCH] [--subject S]           publish the PR naming those that hold it
-        |  git pr-update PR --source URL [--branch NAME]  push the branch's new tip, then a kind:1619
-        |  git edit REPO --path P (--file F | --text T)   a commit setting one file on the branch's
-        |        --message M [--branch B]                signed tip, pushed and opened as a PR
-        |  git issues|patches|prs REPO                    list a repo's issues/patches/PRs + status
-        |      [--open|--applied|--closed|--draft|--status a,b] [--limit N]
-        |  git thread EVENT_ID                            print one item + its status timeline + comments
+        |  git checkout PR [--repo PATH] [--branch B]     fetch a PR's latest commits onto a local branch
+        |      [--print]
+        |  git apply PATCH_ID [--series] [--check|--print] apply a patch, or its whole series, to the local
+        |      [--repo PATH]                                tree (`git am`; --check dry-runs)
+        |  git merge PR_OR_PATCH_ID [--yes]               merge it on the repo's GRASP servers
+        |                                                   (without --yes only prints the plan)
         |
         |Comments, labels & status:
-        |  git comment TARGET [BODY]                      NIP-22 kind:1111 comment (BODY arg or stdin)
-        |  git label TARGET LABEL[,LABEL] [--namespace N] NIP-32 kind:1985 labels on an issue/patch/PR
-        |                                                   (default: one hashtag label each, as the app)
-        |  git rename TARGET TITLE                        retitle an issue/patch/PR (subject label)
-        |  git review TARGET ack|nack|concept-ack|…       a review verdict [--summary S]
+        |  git comment TARGET|COMMENT|REPO [BODY]         comment or answer one (BODY arg, or piped in)
+        |      [--imeta 'URL k=v'|..]
+        |  git comment TARGET [BODY] --path F --line N[-M] an inline comment on a change's lines
+        |      [--removed] [--commit C]                    (--removed: line N of the old file)
         |  git resolve TARGET COMMENT_ID                  mark an inline review thread resolved
-        |  git open|applied|close|draft TARGET [MESSAGE]  publish a kind:1630/1631/1632/1633 status
+        |  git unresolve COMMENT_ID                       take your resolution back
+        |  git review TARGET ack|nack|concept-ack|concept-nack|changes-required [--summary S]
+        |  git label TARGET LABEL[,LABEL] [--namespace N] label an issue, patch or PR
+        |  git label remove TARGET LABEL[,LABEL]          take back labels you added
+        |  git rename TARGET TITLE                        retitle it
+        |  git cover-note TARGET [TEXT]                   the summary shown above its description
+        |  git open|applied|close|draft TARGET [MESSAGE]  set its status (1630/1631/1632/1633)
         |      applied: [--merge-commit C] [--commit C[,C]] [--patch ID[,ID]]
         |
-        |Every write verb takes [--relay URL[,URL]] to override the target relays
-        |(default: the repo's advertised relays, else your outbox).
+        |Every verb takes [--relay URL[,URL]]: writes go there instead of the repo's own relays
+        |(else your outbox), reads ask there and the repo's relays.
         """.trimMargin()
 
     suspend fun dispatch(
@@ -112,224 +144,84 @@ object GitCommands {
         route(
             "git",
             tail,
-            "git <init|announce|state|list|show|grasp|browse|cat|log|issue|patch|apply|merge|pr|comment|label|open|applied|close|draft|rename|review|resolve|issues|patches|prs|thread>",
+            "git <init|announce|update|list|show|explore|follow|unfollow|following|grasp|refs|state|push-ref|tag|delete-branch|browse|cat|log|blame|show-commit|grep|find|inbox|issue|issues|patches|prs|thread|diff|checks|pr|pr-update|edit|send|patch|checkout|apply|merge|comment|resolve|unresolve|review|label|rename|cover-note|open|applied|close|draft>",
             mapOf(
                 "init" to { rest -> GitInitCommand.init(dataDir, rest) },
-                "announce" to { rest -> announce(dataDir, rest) },
-                "state" to { rest -> state(dataDir, rest) },
-                "list" to { rest -> list(dataDir, rest) },
-                "show" to { rest -> show(dataDir, rest) },
+                "announce" to { rest -> GitRepositoryCommands.announce(dataDir, rest) },
+                "update" to { rest -> GitRepositoryCommands.update(dataDir, rest) },
+                "list" to { rest -> GitRepositoryCommands.list(dataDir, rest) },
+                "show" to { rest -> GitRepositoryCommands.show(dataDir, rest) },
+                "explore" to { rest -> GitFollowCommands.explore(dataDir, rest) },
+                "follow" to { rest -> GitFollowCommands.follow(dataDir, rest) },
+                "unfollow" to { rest -> GitFollowCommands.unfollow(dataDir, rest) },
+                "following" to { rest -> GitFollowCommands.following(dataDir, rest) },
                 "grasp" to { rest -> GitGraspCommands.dispatch(dataDir, rest) },
+                "refs" to { rest -> GitStateCommands.refs(dataDir, rest) },
+                "state" to { rest -> GitStateCommands.state(dataDir, rest) },
+                "push-ref" to { rest -> GitStateCommands.pushRef(dataDir, rest) },
+                "tag" to { rest -> GitStateCommands.tag(dataDir, rest) },
+                "delete-branch" to { rest -> GitStateCommands.deleteBranch(dataDir, rest) },
                 "browse" to { rest -> GitBrowseCommands.browse(dataDir, rest) },
                 "cat" to { rest -> GitBrowseCommands.cat(dataDir, rest) },
                 "log" to { rest -> GitBrowseCommands.log(dataDir, rest) },
+                "blame" to { rest -> GitBrowseCommands.blame(dataDir, rest) },
+                "show-commit" to { rest -> GitBrowseCommands.showCommit(dataDir, rest) },
+                "grep" to { rest -> GitBrowseCommands.grep(dataDir, rest) },
+                "find" to { rest -> GitBrowseCommands.find(dataDir, rest) },
+                "inbox" to { rest -> GitFollowCommands.inbox(dataDir, rest) },
                 "issue" to { rest -> issue(dataDir, rest) },
                 "issues" to { rest -> GitReadCommands.issues(dataDir, rest) },
-                "patch" to { rest -> GitPatchCommands.patch(dataDir, rest) },
                 "patches" to { rest -> GitReadCommands.patches(dataDir, rest) },
+                "prs" to { rest -> GitReadCommands.prs(dataDir, rest) },
+                "thread" to { rest -> GitReadCommands.thread(dataDir, rest) },
+                "diff" to { rest -> GitDiffCommand.diff(dataDir, rest) },
+                "checks" to { rest -> GitReadCommands.checks(dataDir, rest) },
                 "pr" to { rest -> GitPrCommands.pr(dataDir, rest) },
                 "pr-update" to { rest -> GitPrCommands.prUpdate(dataDir, rest) },
                 "edit" to { rest -> GitProposeCommands.edit(dataDir, rest) },
-                "prs" to { rest -> GitReadCommands.prs(dataDir, rest) },
-                "thread" to { rest -> GitReadCommands.thread(dataDir, rest) },
+                "send" to { rest -> GitLocalCommands.send(dataDir, rest) },
+                "patch" to { rest -> GitPatchCommands.patch(dataDir, rest) },
+                "checkout" to { rest -> GitLocalCommands.checkout(dataDir, rest) },
+                "apply" to { rest -> GitApplyCommand.apply(dataDir, rest) },
+                "merge" to { rest -> GitMergeCommand.merge(dataDir, rest) },
                 "comment" to { rest -> GitCommentCommand.comment(dataDir, rest) },
+                "resolve" to { rest -> GitTriageCommands.resolve(dataDir, rest) },
+                "unresolve" to { rest -> GitTriageCommands.unresolve(dataDir, rest) },
+                "review" to { rest -> GitTriageCommands.review(dataDir, rest) },
                 "label" to { rest -> GitLabelCommand.label(dataDir, rest) },
                 "rename" to { rest -> GitTriageCommands.rename(dataDir, rest) },
-                "review" to { rest -> GitTriageCommands.review(dataDir, rest) },
-                "resolve" to { rest -> GitTriageCommands.resolve(dataDir, rest) },
-                "apply" to { rest -> GitApplyCommand.apply(dataDir, rest) },
+                "cover-note" to { rest -> GitTriageCommands.coverNote(dataDir, rest) },
                 "open" to { rest -> GitStatusCommands.open(dataDir, rest) },
-                "merge" to { rest -> GitMergeCommand.merge(dataDir, rest) },
                 "applied" to { rest -> GitStatusCommands.applied(dataDir, rest) },
-                "merged" to { rest -> GitStatusCommands.applied(dataDir, rest) },
-                "resolved" to { rest -> GitStatusCommands.applied(dataDir, rest) },
                 "close" to { rest -> GitStatusCommands.close(dataDir, rest) },
                 "draft" to { rest -> GitStatusCommands.draft(dataDir, rest) },
+                "merged" to { rest -> GitStatusCommands.applied(dataDir, rest) },
+                "resolved" to { rest -> GitStatusCommands.applied(dataDir, rest) },
             ),
             help = USAGE,
         )
-
-    private suspend fun announce(
-        dataDir: DataDir,
-        rest: Array<String>,
-    ): Int {
-        val args = Args(rest)
-        val name = args.flag("name") ?: return Output.error("bad_args", "git announce requires --name")
-        val private = args.bool("private")
-        // `--identifier` is the spelled-out alias of `--d` (the d-tag) — read
-        // eagerly so passing both spellings doesn't trip rejectUnknown().
-        val identifierAlias = args.flag("identifier")
-        val identifier = args.flag("d") ?: identifierAlias ?: name
-
-        Context.open(dataDir).use { ctx ->
-            ctx.prepare()
-            // The same announcement the app's "New repository" screen writes ([NewGitRepository]).
-            val template =
-                NewGitRepository.build(
-                    NewGitRepository.Draft(
-                        name = name,
-                        identifier = identifier,
-                        description = args.flag("description").orEmpty(),
-                        graspServers = GitSupport.csv(args, "grasp"),
-                        cloneUrls = GitSupport.csv(args, "clone"),
-                        webUrls = GitSupport.csv(args, "web"),
-                        relays = GitSupport.csv(args, "relay"),
-                        earliestUniqueCommit = args.flag("earliest-commit").orEmpty(),
-                        hashtags = GitSupport.csv(args, "hashtag"),
-                        maintainers = GitSupport.csv(args, "maintainer").map { ctx.requireUserHex(it) },
-                        personalFork = args.bool("personal-fork"),
-                        isPrivate = private,
-                    ),
-                    ctx.identity.pubKeyHex,
-                )
-            val signed = ctx.signer.sign(template)
-            val targets = RawEventSupport.publishTargets(ctx, args)
-            args.rejectUnknown()
-            val ack = ctx.publish(signed, targets)
-            RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
-            Output.emit(
-                mapOf(
-                    "event_id" to signed.id,
-                    "address" to Address.assemble(signed.kind, signed.pubKey, identifier),
-                ) + RawEventSupport.ackFields(ack),
-            )
-            return 0
-        }
-    }
-
-    private suspend fun state(
-        dataDir: DataDir,
-        rest: Array<String>,
-    ): Int {
-        val args = Args(rest)
-        val ref = args.positional(0, "repo-identifier-or-naddr")
-        val addr = GitSupport.resolveAddress(ref)
-        val dTag = addr?.dTag ?: ref
-        val head = args.flag("head")
-        val branches = GitSupport.keyValueCsv(args, "branch")
-        val tagRefs = GitSupport.keyValueCsv(args, "tag")
-        args.rejectUnknown("relay")
-        if (branches.isEmpty() && tagRefs.isEmpty() && head == null) {
-            return Output.error("bad_args", "git state needs at least one --branch, --tag, or --head")
-        }
-
-        Context.open(dataDir).use { ctx ->
-            ctx.prepare()
-            val template = GitTemplates.state(dTag, branches, tagRefs, head)
-            val signed = ctx.signer.sign(template)
-            // Deliver to the announcement's advertised relays (the announcement may
-            // be someone else's when we're a maintainer publishing state for it).
-            val announceOwner = addr?.pubKeyHex ?: ctx.identity.pubKeyHex
-            val repo = GitSupport.fetchRepo(ctx, Address(GitRepositoryEvent.KIND, announceOwner, dTag), args)
-            val targets = GitSupport.deliveryTargets(ctx, repo, args)
-            val ack = ctx.publish(signed, targets)
-            RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
-            Output.emit(
-                mapOf(
-                    "event_id" to signed.id,
-                    "address" to Address.assemble(GitRepositoryStateEvent.KIND, signed.pubKey, dTag),
-                    "branches" to branches.size,
-                    "tags" to tagRefs.size,
-                    "head" to head,
-                ) + RawEventSupport.ackFields(ack),
-            )
-            return 0
-        }
-    }
-
-    private suspend fun list(
-        dataDir: DataDir,
-        rest: Array<String>,
-    ): Int {
-        val args = Args(rest)
-        // Read-only: runs anonymously when there is no account (defaults to
-        // the anonymous key, so pass a USER to list someone's repos).
-        Context.openOrAnonymous(dataDir).use { ctx ->
-            ctx.prepare()
-            val author = args.positionalOrNull(0)?.let { ctx.requireUserHex(it) } ?: ctx.identity.pubKeyHex
-            val relays = RawEventSupport.queryTargets(ctx, args)
-            args.rejectUnknown()
-            val received = ctx.drain(relays.associateWith { listOf(Filter(kinds = listOf(GitRepositoryEvent.KIND), authors = listOf(author))) })
-            val repos =
-                received
-                    .asSequence()
-                    .map { it.second }
-                    .filterIsInstance<GitRepositoryEvent>()
-                    .distinctBy { it.dTag() }
-                    .sortedByDescending { it.createdAt }
-                    .map { repoSummary(it) }
-                    .toList()
-            Output.emit(mapOf("pubkey" to author, "count" to repos.size, "repositories" to repos))
-            return 0
-        }
-    }
-
-    private suspend fun show(
-        dataDir: DataDir,
-        rest: Array<String>,
-    ): Int {
-        val args = Args(rest)
-        val coord = args.positional(0, "naddr-or-coordinates")
-        // `--relay` is read later inside fetchRepo's queryTargets.
-        args.rejectUnknown("relay")
-        val addr = GitSupport.resolveAddress(coord) ?: return Output.error("bad_args", "expected an naddr or kind:pubkey:identifier (or pubkey:identifier)")
-        if (addr.kind != GitRepositoryEvent.KIND) {
-            return Output.error("bad_args", "not a git repository address (expected kind ${GitRepositoryEvent.KIND}, got ${addr.kind})")
-        }
-
-        Context.openOrAnonymous(dataDir).use { ctx ->
-            ctx.prepare()
-            val repo = GitSupport.fetchRepo(ctx, addr, args) ?: return Output.error("not_found", "no repository announcement found for $coord")
-            Output.emit(repoSummary(repo) + mapOf("event_id" to repo.id, "content" to repo.content))
-            return 0
-        }
-    }
 
     private suspend fun issue(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val coord = args.positional(0, "repo-naddr-or-coordinates")
+        val ref = GitSupport.requireRepository(args)
         val subject = args.flag("subject") ?: return Output.error("bad_args", "git issue requires --subject")
-        val addr = GitSupport.resolveAddress(coord) ?: return Output.error("bad_args", "expected an naddr or kind:pubkey:identifier")
-        val body = args.positionalOrNull(1) ?: ""
         val topics = GitSupport.csv(args, "hashtag")
+        val body = GitSupport.text(args, 1, "issue's body").orEmpty()
+        val imetas = GitSupport.imetas(args, body)
         // `--relay` is read later (deliveryTargets + fetchRepo's queryTargets).
         args.rejectUnknown("relay")
+        args.rejectExtraPositionals(2)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val repo = GitSupport.fetchRepo(ctx, addr, args) ?: return Output.error("not_found", "no repository announcement found for $coord")
+            val repo = GitSupport.fetchRepo(ctx, ref.address, args, ref.relays) ?: return Output.error("not_found", "no repository announcement found for ${ref.address.toValue()}")
             // The issue the app's "New issue" screen writes, filed under every confirmed maintainer.
-            val authority = GitSupport.authorityFor(ctx, addr, repo, args)
-            val template = GitTemplates.issue(subject, body, ActionSupport.hinted(ctx, repo), topics.map { it.removePrefix("#") }, authority)
-            val signed = ctx.signer.sign(template)
-            val targets = GitSupport.deliveryTargets(ctx, repo, args)
-            val ack = ctx.publish(signed, targets)
-            RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
-            Output.emit(
-                mapOf(
-                    "event_id" to signed.id,
-                    "kind" to signed.kind,
-                    "repository" to Address.assemble(addr.kind, addr.pubKeyHex, addr.dTag),
-                    "subject" to subject,
-                ) + RawEventSupport.ackFields(ack),
-            )
-            return 0
+            val authority = GitSupport.authorityFor(ctx, ref.address, repo, args)
+            val template = GitTemplates.issue(subject, body, ActionSupport.hinted(ctx, repo), topics.map { it.removePrefix("#") }, authority, imetas)
+            return GitSupport.send(ctx, template, GitSupport.deliveryTargets(ctx, repo, args), mapOf("repository" to ref.address.toValue(), "subject" to subject))
         }
     }
-
-    private fun repoSummary(repo: GitRepositoryEvent): Map<String, Any?> =
-        mapOf(
-            "identifier" to repo.dTag(),
-            "name" to repo.name(),
-            "description" to repo.description(),
-            "clone" to repo.clones(),
-            "web" to repo.webs(),
-            "relays" to repo.relays(),
-            "maintainers" to repo.maintainers(),
-            "hashtags" to repo.hashtags(),
-            "address" to Address.assemble(repo.kind, repo.pubKey, repo.dTag()),
-        )
 }

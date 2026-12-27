@@ -55,6 +55,22 @@ object GitInitCommand {
         val args = Args(rest)
         val repoDir = File(args.flag("repo") ?: ".").absoluteFile
         val noState = args.bool("no-state")
+        val description = args.flag("description").orEmpty()
+        val grasps = GitSupport.csv(args, "grasp")
+        val webs = GitSupport.csv(args, "web")
+        val relays = GitSupport.csv(args, "relay")
+        val hashtags = GitSupport.csv(args, "hashtag")
+        val maintainers = GitSupport.csv(args, "maintainer")
+        val personalFork = args.bool("personal-fork")
+        val private = args.bool("private")
+        val nameFlag = args.flag("name")
+        val identifierAlias = args.flag("identifier")
+        val identifierFlag = args.flag("d") ?: identifierAlias
+        val clones = GitSupport.csv(args, "clone")
+        val earliestFlag = args.flag("earliest-commit")
+        args.rejectUnknown()
+        args.rejectExtraPositionals(0)
+        GitRepositoryCommands.requireGrasps(grasps)
 
         val toplevel = git(repoDir, "rev-parse", "--show-toplevel")?.let { File(it) }
         val derivedName = toplevel?.name
@@ -75,11 +91,11 @@ object GitInitCommand {
             }
 
         val name =
-            args.flag("name") ?: derivedName
+            nameFlag ?: derivedName
                 ?: return Output.error("bad_args", "not a git repo and no --name given (run inside a repo, or pass --name)")
-        val identifier = args.flag("d") ?: args.flag("identifier") ?: GitRepositoryEvent.suggestIdentifier(name)
-        val cloneUrls = GitSupport.csv(args, "clone").ifEmpty { listOfNotNull(originUrl) }
-        val earliestCommit = args.flag("earliest-commit") ?: euc
+        val identifier = identifierFlag ?: GitRepositoryEvent.suggestIdentifier(name)
+        val cloneUrls = clones.ifEmpty { listOfNotNull(originUrl) }
+        val earliestCommit = earliestFlag ?: euc
         if (earliestCommit == null && toplevel != null) {
             System.err.println(
                 "[git init] warning: could not derive the earliest-unique-commit" +
@@ -95,21 +111,21 @@ object GitInitCommand {
                     NewGitRepository.Draft(
                         name = name,
                         identifier = identifier,
-                        description = args.flag("description").orEmpty(),
-                        graspServers = GitSupport.csv(args, "grasp"),
+                        description = description,
+                        graspServers = grasps,
                         cloneUrls = cloneUrls,
-                        webUrls = GitSupport.csv(args, "web"),
-                        relays = GitSupport.csv(args, "relay"),
+                        webUrls = webs,
+                        relays = relays,
                         earliestUniqueCommit = earliestCommit.orEmpty(),
-                        hashtags = GitSupport.csv(args, "hashtag"),
-                        maintainers = GitSupport.csv(args, "maintainer").map { ctx.requireUserHex(it) },
-                        personalFork = args.bool("personal-fork"),
+                        hashtags = hashtags,
+                        maintainers = maintainers.map { ctx.requireUserHex(it) },
+                        personalFork = personalFork,
+                        isPrivate = private,
                     ),
                     ctx.identity.pubKeyHex,
                 )
+            val targets = GitSupport.announcementTargets(ctx, announce.tags, args)
             val signedAnnounce = ctx.signer.sign(announce)
-            val targets = RawEventSupport.publishTargets(ctx, args)
-            args.rejectUnknown()
             val ackAnnounce = ctx.publish(signedAnnounce, targets)
             RawEventSupport.publishGuard(ackAnnounce, signedAnnounce.id)?.let { return it }
 
@@ -120,6 +136,7 @@ object GitInitCommand {
                     "name" to name,
                     "clone" to cloneUrls,
                     "earliest_commit" to earliestCommit,
+                    "private" to private,
                     "from_git_repo" to (toplevel != null),
                 )
 

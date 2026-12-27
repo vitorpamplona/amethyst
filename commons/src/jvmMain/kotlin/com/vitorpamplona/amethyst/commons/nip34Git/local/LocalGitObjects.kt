@@ -18,7 +18,7 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package com.vitorpamplona.amethyst.commons.claudecode
+package com.vitorpamplona.amethyst.commons.nip34Git.local
 
 import com.vitorpamplona.quartz.nip34Git.git.GitObject
 import com.vitorpamplona.quartz.nip34Git.git.GitObjectType
@@ -41,10 +41,11 @@ object LocalGitObjects {
         dir: File,
         base: String?,
         tip: String,
+        git: LocalGit = SystemGit,
     ): List<GitObject> =
         withContext(Dispatchers.IO) {
             val range = listOfNotNull(tip, base?.let { "^$it" })
-            val listing = GitWorkspace.git(dir, "rev-list", "--objects", *range.toTypedArray()) ?: throw IOException("git rev-list failed in $dir")
+            val listing = git.git(dir, "rev-list", "--objects", *range.toTypedArray()) ?: throw IOException("git rev-list failed in $dir")
             val oids =
                 listing
                     .lineSequence()
@@ -58,7 +59,8 @@ object LocalGitObjects {
     suspend fun resolve(
         dir: File,
         rev: String,
-    ): String? = withContext(Dispatchers.IO) { GitWorkspace.git(dir, "rev-parse", "--verify", "--quiet", "$rev^{commit}")?.trim()?.takeIf { it.isNotEmpty() } }
+        git: LocalGit = SystemGit,
+    ): String? = withContext(Dispatchers.IO) { git.git(dir, "rev-parse", "--verify", "--quiet", "$rev^{commit}")?.trim()?.takeIf { it.isNotEmpty() } }
 
     /**
      * The merge base of [tip] and [head], fetching [head] from [cloneUrls] first when the checkout
@@ -70,18 +72,19 @@ object LocalGitObjects {
         tip: String,
         cloneUrls: List<String>,
         branch: String?,
+        git: LocalGit = SystemGit,
     ): String? =
         withContext(Dispatchers.IO) {
-            if (!GitWorkspace.isCommitId(head) || !GitWorkspace.isCommitId(tip)) return@withContext null
-            if (GitWorkspace.git(dir, "cat-file", "-e", "$head^{commit}") == null) {
+            if (!GitInputs.isCommitId(head) || !GitInputs.isCommitId(tip)) return@withContext null
+            if (git.git(dir, "cat-file", "-e", "$head^{commit}") == null) {
                 // From the repository's events: only plain transports, and after `--`.
-                val ref = branch?.takeIf(GitWorkspace::isSafeBranchName) ?: head
-                for (url in cloneUrls.filter(GitWorkspace::isSafeRemoteUrl)) {
-                    GitWorkspace.run(dir, listOf("git", "fetch", "--no-tags", "--", url, ref), timeoutSeconds = 300, noLoginWindow = true)
-                    if (GitWorkspace.git(dir, "cat-file", "-e", "$head^{commit}") != null) break
+                val ref = branch?.takeIf(GitInputs::isSafeBranchName) ?: head
+                for (url in cloneUrls.filter(GitInputs::isSafeRemoteUrl)) {
+                    git.run(dir, listOf("git", "fetch", "--no-tags", "--", url, ref), timeoutSeconds = 300, noLoginWindow = true)
+                    if (git.git(dir, "cat-file", "-e", "$head^{commit}") != null) break
                 }
             }
-            GitWorkspace.git(dir, "merge-base", head, tip)?.trim()?.takeIf { it.isNotEmpty() }
+            git.git(dir, "merge-base", head, tip)?.trim()?.takeIf { it.isNotEmpty() }
         }
 
     /** Reads [oids] through one `git cat-file --batch`. */
@@ -94,7 +97,7 @@ object LocalGitObjects {
             ProcessBuilder("git", "cat-file", "--batch")
                 .directory(dir)
                 .redirectError(ProcessBuilder.Redirect.DISCARD)
-                .apply { environment().forgetInheritedRepository() }
+                .apply { LocalCommands.forgetInheritedRepository(environment()) }
                 .start()
         // Write the ids from another thread: git answers as it reads, and both pipes have limits.
         val writer =

@@ -26,7 +26,6 @@ import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.nip34Git.actions.GitTemplates
 import com.vitorpamplona.amethyst.commons.nip34Git.authority.GitAuthority
-import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
@@ -34,6 +33,7 @@ import com.vitorpamplona.quartz.nip34Git.status.GitStatusAppliedEvent
 import com.vitorpamplona.quartz.nip34Git.status.GitStatusClosedEvent
 import com.vitorpamplona.quartz.nip34Git.status.GitStatusDraftEvent
 import com.vitorpamplona.quartz.nip34Git.status.GitStatusOpenEvent
+import com.vitorpamplona.quartz.utils.TimeUtils
 
 /**
  * `amy git open|applied|close|draft TARGET` — publish a NIP-34 status event
@@ -70,13 +70,15 @@ object GitStatusCommands {
         kind: Int,
     ): Int {
         val args = Args(rest)
-        val (targetRef, msg) = args.targetAndMessage() ?: return Output.error("bad_args", "expected a note/nevent/64-hex target id")
+        val ref = GitSupport.requireEventRef(args, 0, "target id")
+        val msg = args.positionalOrNull(1).orEmpty()
         args.rejectUnknown("relay")
+        args.rejectExtraPositionals(2)
 
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val target = ctx.resolveTarget(targetRef, args) ?: return@use Output.error("not_found", "no event found for $targetRef")
-            ctx.emitStatus(target, args, kind, msg)
+            val target = GitSupport.fetchEvent(ctx, ref, args) ?: return@use Output.error("not_found", "no event found for ${ref.input}")
+            ctx.emitStatus(target, ref, args, kind, msg)
         }
     }
 
@@ -86,38 +88,27 @@ object GitStatusCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val (targetRef, msg) = args.targetAndMessage() ?: return Output.error("bad_args", "expected a note/nevent/64-hex target id")
+        val ref = GitSupport.requireEventRef(args, 0, "target id")
+        val msg = args.positionalOrNull(1).orEmpty()
         val mergeCommit = args.flag("merge-commit")
         val appliedAsCommits = GitSupport.csv(args, "commit")
-        val patchRefs = GitSupport.csv(args, "patch")
+        val patchRefs = GitSupport.csv(args, "patch").map { requireNotNull(GitSupport.eventRef(it)) { "--patch expects note/nevent/64-hex ids, got '$it'" } }
         args.rejectUnknown("relay")
+        args.rejectExtraPositionals(2)
 
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val target = ctx.resolveTarget(targetRef, args) ?: return@use Output.error("not_found", "no event found for $targetRef")
+            val target = GitSupport.fetchEvent(ctx, ref, args) ?: return@use Output.error("not_found", "no event found for ${ref.input}")
             val appliedPatches =
-                patchRefs.mapNotNull { ref ->
-                    GitSupport.resolveEventId(ref)?.let { id -> GitSupport.fetchEvent(ctx, id, args) as? GitPatchEvent }?.let { EventHintBundle(it) }
+                patchRefs.map { patch ->
+                    val event = GitSupport.fetchEvent(ctx, patch, args) as? GitPatchEvent ?: return@use Output.error("not_found", "no patch (kind 1617) found for ${patch.input}")
+                    EventHintBundle(event)
                 }
-            ctx.emitStatus(target, args, GitStatusAppliedEvent.KIND, msg, mergeCommit, appliedAsCommits, appliedPatches)
+            ctx.emitStatus(target, ref, args, GitStatusAppliedEvent.KIND, msg, mergeCommit, appliedAsCommits, appliedPatches)
         }
     }
 
     // ------------------------------------------------------------------
-
-    /** `TARGET [MESSAGE]` — the shape every status verb shares. */
-    private fun Args.targetAndMessage(): Pair<String, String>? {
-        val ref = positionalOrNull(0) ?: return null
-        return ref to (positionalOrNull(1) ?: "")
-    }
-
-    private suspend fun Context.resolveTarget(
-        ref: String,
-        args: Args,
-    ): Event? {
-        val id = GitSupport.resolveEventId(ref) ?: return null
-        return GitSupport.fetchEvent(this, id, args)
-    }
 
     /**
      * Signs and sends the status the app's status buttons write ([GitTemplates.status]): filed under
@@ -125,6 +116,7 @@ object GitStatusCommands {
      */
     private suspend fun Context.emitStatus(
         target: Event,
+        ref: GitSupport.EventRef,
         args: Args,
         kind: Int,
         content: String,
@@ -132,26 +124,19 @@ object GitStatusCommands {
         appliedAsCommits: List<String> = emptyList(),
         appliedPatches: List<EventHintBundle<GitPatchEvent>> = emptyList(),
     ): Int {
-        val repoATag = GitSupport.repositoryOf(target)
-        val repoAddress = repoATag?.let { Address(it.kind, it.pubKeyHex, it.dTag) }
-        val repo = repoAddress?.let { GitSupport.fetchRepo(this, it, args) }
-        val authority = repoAddress?.let { GitSupport.authorityFor(this, it, repo, args) } ?: GitAuthority.EMPTY
+        val home = GitSupport.homeOf(this, target, args, ref.relays)
+        val authority = home.address?.let { GitSupport.authorityFor(this, it, home.lead, args, ref.relays) } ?: GitAuthority.EMPTY
         val template =
             GitTemplates.status(kind, ActionSupport.hinted(this, target), signer.pubKey, authority, content, mergeCommit, appliedAsCommits, appliedPatches)
                 ?: error("unreachable status kind $kind")
-        val signed = signer.sign(template)
-        val targets = GitSupport.deliveryTargets(this, repo, args)
-        val ack = publish(signed, targets)
-        RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
-        Output.emit(
-            mapOf(
-                "event_id" to signed.id,
-                "kind" to signed.kind,
-                "status" to GitSupport.statusLabel(kind),
-                "target" to target.id,
-                "repository" to repoATag?.toTag(),
-            ) + RawEventSupport.ackFields(ack),
+        if (home.address != null && !authority.isMemberAt(signer.pubKey, target, TimeUtils.now())) {
+            System.err.println("[git] warning: you neither opened this nor maintain ${home.address.toValue()}: clients won't count your status.")
+        }
+        return GitSupport.send(
+            this,
+            template,
+            GitSupport.deliveryTargets(this, home, args),
+            mapOf("status" to GitSupport.statusLabel(kind), "target" to target.id, "repository" to home.address?.toValue()),
         )
-        return 0
     }
 }

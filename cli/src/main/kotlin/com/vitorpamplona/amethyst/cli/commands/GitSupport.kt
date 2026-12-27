@@ -21,26 +21,44 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.CliFailure
 import com.vitorpamplona.amethyst.cli.Context
+import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.model.cache.EventCache
+import com.vitorpamplona.amethyst.commons.nip34Git.GitPrivateRepositoryAuth
 import com.vitorpamplona.amethyst.commons.nip34Git.authority.GitAuthority
+import com.vitorpamplona.amethyst.commons.nip34Git.repository.GitRepositoryReference
+import com.vitorpamplona.amethyst.commons.nip34Git.repository.repositoryRelays
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.core.TagArray
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.anyRelayServed
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
+import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.tags.aTag.ATag
+import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
 import com.vitorpamplona.quartz.nip19Bech32.decodeEventIdAsHexOrNull
-import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
+import com.vitorpamplona.quartz.nip19Bech32.entities.NEvent
+import com.vitorpamplona.quartz.nip22Comments.CommentEvent
+import com.vitorpamplona.quartz.nip32Labeling.LabelEvent
 import com.vitorpamplona.quartz.nip34Git.git.GitHttpAuth
+import com.vitorpamplona.quartz.nip34Git.git.GitHttpClient
+import com.vitorpamplona.quartz.nip34Git.git.OkHttpGitTransport
+import com.vitorpamplona.quartz.nip34Git.gitThreadRootId
 import com.vitorpamplona.quartz.nip34Git.issue.GitIssueEvent
 import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
 import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestEvent
 import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestUpdateEvent
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryMembership
+import com.vitorpamplona.quartz.nip34Git.review.GitReviewEvent
 import com.vitorpamplona.quartz.nip34Git.state.GitRepositoryStateEvent
 import com.vitorpamplona.quartz.nip34Git.status.GitStatusEvent
+import com.vitorpamplona.quartz.nip92IMeta.IMetaTag
+import java.nio.file.Files
+import java.nio.file.Path
 
 /**
  * Shared, protocol-free glue for the `amy git` (NIP-34) sub-verbs — address /
@@ -49,32 +67,71 @@ import com.vitorpamplona.quartz.nip34Git.status.GitStatusEvent
  * object only parses CLI input and shapes the `--json` result maps.
  */
 object GitSupport {
-    /** Accept `naddr1…`, `kind:pubkey:dtag`, or `pubkey:dtag` (kind defaults to 30617). */
-    fun resolveAddress(input: String): Address? {
-        val trimmed = input.trim().removePrefix("nostr:")
-        if (trimmed.startsWith("naddr")) {
-            val n = NAddress.parse(trimmed) ?: return null
-            return Address(n.kind, n.author, n.dTag)
-        }
-        Address.parse(trimmed)?.let { return it }
-        val parts = trimmed.split(":")
-        return if (parts.size == 2 && parts[0].length == 64) Address(GitRepositoryEvent.KIND, parts[0], parts[1]) else null
+    const val REPOSITORY_FORMS = "give an naddr, a nostr:// clone URL, npub:identifier or 30617:pubkey:identifier"
+
+    /** How long a relay may stay silent on a repository's announcement before the stored copy answers. */
+    private const val ANNOUNCEMENT_IDLE_MS = 4_000L
+
+    private const val UNIX_TYPE_MASK = 0xF000
+    private const val UNIX_FIFO = 0x1000
+    private const val UNIX_FILE = 0x8000
+    private const val UNIX_SOCKET = 0xC000
+
+    /** How far a comment is followed up to the item, then the repository, it is about. */
+    private const val MAX_PARENTS = 4
+
+    /** The repository [input] names, in any form [GitRepositoryReference] reads, with the relays it says to ask. */
+    fun repositoryRef(input: String): GitRepositoryReference? = GitRepositoryReference.parse(input)
+
+    /** The REPO positional at [index]; anything that names no repository is `bad_args`. */
+    fun requireRepository(
+        args: Args,
+        index: Int = 0,
+    ): GitRepositoryReference {
+        val input = args.positional(index, "repository")
+        return requireNotNull(repositoryRef(input)) { "'$input' is not a repository: $REPOSITORY_FORMS" }
     }
+
+    /** An event as typed (note / nevent / hex) and the relays and author its nevent names. */
+    class EventRef(
+        val input: String,
+        val id: String,
+        val relays: Set<NormalizedRelayUrl> = emptySet(),
+    )
 
     /** Decode a `note1…` / `nevent1…` / 64-hex event reference to its raw event id. */
     fun resolveEventId(input: String): String? = decodeEventIdAsHexOrNull(input.trim().removePrefix("nostr:"))
+
+    /** [resolveEventId], keeping the relays a nevent names. */
+    fun eventRef(input: String): EventRef? {
+        val id = resolveEventId(input) ?: return null
+        val nevent = Nip19Parser.uriToRoute(input.trim())?.entity as? NEvent
+        return EventRef(input, id, nevent?.relay.orEmpty().toSet())
+    }
+
+    /** The event positional at [index], called [name] in the error; anything else is `bad_args`. */
+    fun requireEventRef(
+        args: Args,
+        index: Int,
+        name: String,
+    ): EventRef {
+        val input = args.positional(index, name)
+        return requireNotNull(eventRef(input)) { "expected a note/nevent/64-hex $name, got '$input'" }
+    }
 
     /** The `["a", …]` coordinate value of a repository announcement (`30617:pubkey:identifier`). */
     fun repoCoordinate(addr: Address): String = Address.assemble(GitRepositoryEvent.KIND, addr.pubKeyHex, addr.dTag)
 
     /**
-     * Cache-first fetch of a repository announcement (kind 30617) for [addr],
-     * draining the query relays only on a store miss.
+     * The newest announcement (kind 30617) of [addr], asked of the query relays, [hints] and the
+     * relays the stored copy names: an announcement is replaced whenever its owner edits it, so a
+     * stored one is only the answer when none of them has a newer one or none answers.
      */
     suspend fun fetchRepo(
         ctx: Context,
         addr: Address,
         args: Args,
+        hints: Collection<NormalizedRelayUrl> = emptyList(),
     ): GitRepositoryEvent? {
         val filter =
             Filter(
@@ -83,34 +140,87 @@ object GitSupport {
                 tags = mapOf("d" to listOf(addr.dTag)),
                 limit = 1,
             )
-        ctx.store
-            .query<Event>(filter)
-            .firstOrNull()
-            ?.let { return it as? GitRepositoryEvent }
-        val relays = RawEventSupport.queryTargets(ctx, args)
-        ctx.drain(relays.associateWith { listOf(filter) })
-        return ctx.store.query<Event>(filter).firstOrNull() as? GitRepositoryEvent
+
+        suspend fun stored() = ctx.store.query<GitRepositoryEvent>(filter).maxByOrNull { it.createdAt }
+        val relays = RawEventSupport.queryTargets(ctx, args) + hints + stored()?.repositoryRelays().orEmpty()
+        ctx.drain(relays.associateWith { listOf(filter) }, ANNOUNCEMENT_IDLE_MS)
+        return stored()
     }
 
     /**
-     * Cache-first fetch of any event by its raw [idHex], draining the query
-     * relays only on a store miss. Used to resolve the patch / PR / issue a
+     * Cache-first fetch of any event by its raw [idHex] (an event never changes), asking the query
+     * relays and [hints] only on a store miss. Used to resolve the patch / PR / issue a
      * status, comment, or thread view targets.
      */
     suspend fun fetchEvent(
         ctx: Context,
         idHex: String,
         args: Args,
+        hints: Collection<NormalizedRelayUrl> = emptyList(),
     ): Event? {
         val filter = Filter(ids = listOf(idHex), limit = 1)
         ctx.store
             .query<Event>(filter)
             .firstOrNull()
             ?.let { return it }
-        val relays = RawEventSupport.queryTargets(ctx, args)
+        val relays = RawEventSupport.queryTargets(ctx, args) + hints
         ctx.drain(relays.associateWith { listOf(filter) })
         return ctx.store.query<Event>(filter).firstOrNull()
     }
+
+    suspend fun fetchEvent(
+        ctx: Context,
+        ref: EventRef,
+        args: Args,
+    ): Event? = fetchEvent(ctx, ref.id, args, ref.relays)
+
+    /** The repository [event] belongs to, and its announcement when one was found. */
+    class Home(
+        val address: Address?,
+        val lead: GitRepositoryEvent?,
+        /** Where [event] or its announcement was said to be. */
+        val hints: Set<NormalizedRelayUrl>,
+    )
+
+    /**
+     * The repository [event] belongs to: the one it names, or the one its thread's issue, patch or
+     * PR does. A comment, a review or a label names only the item it is about, so that is fetched.
+     */
+    suspend fun homeOf(
+        ctx: Context,
+        event: Event,
+        args: Args,
+        hints: Set<NormalizedRelayUrl> = emptySet(),
+    ): Home {
+        val address = addressFor(ctx, event, args, hints) ?: return Home(null, null, hints)
+        return Home(address, if (event is GitRepositoryEvent) event else fetchRepo(ctx, address, args, hints), hints)
+    }
+
+    private suspend fun addressFor(
+        ctx: Context,
+        event: Event,
+        args: Args,
+        hints: Set<NormalizedRelayUrl>,
+    ): Address? {
+        var current = event
+        repeat(MAX_PARENTS) {
+            if (current is GitRepositoryEvent) return current.address()
+            repositoryOf(current)?.let { return Address(it.kind, it.pubKeyHex, it.dTag) }
+            (current as? CommentEvent)?.rootAddress()?.firstOrNull { it.kind == GitRepositoryEvent.KIND }?.let { return it }
+            val parent = parentIdOf(current)?.takeIf { it != current.id } ?: return null
+            current = fetchEvent(ctx, parent, args, hints) ?: return null
+        }
+        return null
+    }
+
+    /** The event whose thread [event] is in, for one that doesn't name its repository. */
+    internal fun parentIdOf(event: Event): String? =
+        when (event) {
+            is CommentEvent -> event.rootEventIds().firstOrNull() ?: event.replyEventIds().firstOrNull()
+            is GitReviewEvent -> event.reviewedEventId()
+            is LabelEvent -> event.labeledEvents().firstOrNull()
+            else -> event.gitThreadRootId()
+        }
 
     /** The repository this issue / patch / PR / status refers to, as an [ATag] (or null). */
     fun repositoryOf(event: Event): ATag? =
@@ -124,25 +234,26 @@ object GitSupport {
         }
 
     /**
-     * Where to deliver a collaboration event: the repo announcement's advertised
-     * `relays` (the NIP-34 monitored set), else the explicit `--relay` flag, else
-     * the account outbox. [repo] is the fetched announcement, or null when it
+     * Where to deliver a collaboration event: the explicit `--relay` flag, else the repository's
+     * own relays (the NIP-34 monitored set, or its GRASP servers'), else [hints], where the item was
+     * said to be, else the account outbox. [repo] is the fetched announcement, or null when it
      * couldn't be resolved.
+     *
+     * A private repository's events (GRASP-08) never fall back to the outbox: with nowhere of its
+     * own to go, the command fails before anything is sent.
      */
     suspend fun deliveryTargets(
         ctx: Context,
         repo: GitRepositoryEvent?,
         args: Args,
+        hints: Set<NormalizedRelayUrl> = emptySet(),
     ): Set<NormalizedRelayUrl> {
         val flag = RawEventSupport.relayFlag(args)
         if (flag.isNotEmpty()) return flag
-        val advertised =
-            repo
-                ?.relays()
-                ?.mapNotNull { RelayUrlNormalizer.normalizeOrNull(it) }
-                ?.toSet()
-                .orEmpty()
+        val advertised = repo?.repositoryRelays().orEmpty()
         if (advertised.isNotEmpty()) return advertised
+        if (repo?.isPrivate() == true) throw CliFailure("no_relays", "the private repository ${repo.dTag()} names no relay of its own; pass --relay")
+        if (repo == null && hints.isNotEmpty()) return hints
         // Falling back to the account outbox: the repo couldn't be resolved or
         // advertises no relays, so a maintainer watching only the repo's NIP-34
         // relays may never see this event. Say so instead of reporting silent success.
@@ -154,25 +265,116 @@ object GitSupport {
     }
 
     /**
+     * Where an event about something in [home] goes: [deliveryTargets] of its repository. One whose
+     * repository is known but whose announcement isn't may be private, so it is sent only where it
+     * was said to be, never to the outbox.
+     */
+    suspend fun deliveryTargets(
+        ctx: Context,
+        home: Home,
+        args: Args,
+    ): Set<NormalizedRelayUrl> {
+        if (home.address != null && home.lead == null && home.hints.isEmpty() && RawEventSupport.relayFlag(args).isEmpty()) {
+            throw CliFailure("not_found", "the announcement of ${home.address.toValue()} was not found, so it may be private: pass --relay to say where to send this")
+        }
+        return deliveryTargets(ctx, home.lead, args, home.hints)
+    }
+
+    /**
+     * Where the deletion of the user's own event in [home] goes: where the event went, and for a
+     * public repository the outbox too, since the app sends copies there.
+     */
+    suspend fun deletionTargets(
+        ctx: Context,
+        home: Home,
+        args: Args,
+    ): Set<NormalizedRelayUrl> {
+        val targets = deliveryTargets(ctx, home, args)
+        return if (home.lead?.isPrivate() == false && RawEventSupport.relayFlag(args).isEmpty()) targets + ctx.outboxRelays() else targets
+    }
+
+    /** Signs [template], sends it to [targets] and emits [fields] with its id, kind and acks. */
+    suspend fun <T : Event> send(
+        ctx: Context,
+        template: EventTemplate<T>,
+        targets: Set<NormalizedRelayUrl>,
+        fields: Map<String, Any?>,
+    ): Int {
+        val signed = ctx.signer.sign(template)
+        val ack = ctx.publish(signed, targets)
+        RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
+        Output.emit(mapOf("event_id" to signed.id, "kind" to signed.kind) + fields + RawEventSupport.ackFields(ack))
+        return 0
+    }
+
+    /**
+     * The text positional at [index], `-` for stdin, or what is piped in when it is left out. Null
+     * when there is neither. A terminal is never waited on; [name] says what is read in the notice a
+     * silent pipe would otherwise hide.
+     */
+    fun text(
+        args: Args,
+        index: Int,
+        name: String,
+    ): String? {
+        val typed = args.positionalOrNull(index)
+        if (typed != null && typed != "-") return typed
+        if (typed == null && !stdinIsPiped()) return null
+        if (typed == null && System.`in`.available() == 0) System.err.println("[git] reading the $name from stdin (pass \"\" for none)")
+        return System.`in`.readBytes().decodeToString()
+    }
+
+    /** Whether stdin is a pipe or a file: a terminal or `/dev/null` holds no text anyone meant to send. */
+    private fun stdinIsPiped(): Boolean =
+        try {
+            val type = (Files.getAttribute(Path.of("/dev/stdin"), "unix:mode") as Int) and UNIX_TYPE_MASK
+            type == UNIX_FIFO || type == UNIX_FILE || (type == UNIX_SOCKET && System.`in`.available() > 0)
+        } catch (_: Exception) {
+            System.console() == null && System.`in`.available() > 0
+        }
+
+    /** `--imeta 'URL k=v'|…`: the attachments [text] links. One it doesn't is a mistake, since no client would show it. */
+    fun imetas(
+        args: Args,
+        text: String,
+    ): List<IMetaTag> =
+        args.flag("imeta")?.split('|')?.map(NotePostFlags::parseImeta).orEmpty().onEach {
+            require(it.url in text) { "--imeta ${it.url} is not linked in the text" }
+        }
+
+    /**
+     * Where a repository's own announcement goes. A public one: its relays, `--relay` and, without
+     * that flag, the outbox its owner's followers read. A private one (GRASP-08): its own relays
+     * alone, or `no_relays` when it names none.
+     */
+    suspend fun announcementTargets(
+        ctx: Context,
+        tags: TagArray,
+        args: Args,
+    ): Set<NormalizedRelayUrl> {
+        val draft = GitRepositoryEvent("", ctx.identity.pubKeyHex, 0, tags, "", "")
+        val own = draft.repositoryRelays()
+        if (draft.isPrivate()) {
+            if (own.isEmpty()) throw CliFailure("no_relays", "a private repository's announcement goes only to its own relays: give it one with --relay or --grasp")
+            return own
+        }
+        val flag = RawEventSupport.relayFlag(args)
+        return own + flag.ifEmpty { ctx.outboxRelays() }
+    }
+
+    /**
      * Where to READ a repo's collaboration events from: the account's query
      * relays (explicit `--relay`, else outbox, else bootstrap) UNION the repo
-     * announcement's own advertised `relays` — the NIP-34 monitored set where
-     * patches/issues/statuses actually live. Without the union, a repo hosted on
+     * announcement's own relays — the NIP-34 monitored set where
+     * patches/issues/statuses actually live — and [hints]. Without the union, a repo hosted on
      * GRASP/git-specific relays (which general relays don't mirror) reads empty.
      */
     suspend fun readTargets(
         ctx: Context,
         repo: GitRepositoryEvent?,
         args: Args,
-    ): Set<NormalizedRelayUrl> {
-        val advertised =
-            repo
-                ?.relays()
-                ?.mapNotNull { RelayUrlNormalizer.normalizeOrNull(it) }
-                ?.toSet()
-                .orEmpty()
-        return RawEventSupport.queryTargets(ctx, args) + advertised
-    }
+        hints: Collection<NormalizedRelayUrl> = emptyList(),
+    ): Set<NormalizedRelayUrl> = RawEventSupport.queryTargets(ctx, args) + repo?.repositoryRelays().orEmpty() + hints
 
     /**
      * The [GitAuthority] over the announcements filed under [repository]'s identifier, drained from
@@ -184,9 +386,10 @@ object GitSupport {
         repository: Address,
         lead: GitRepositoryEvent?,
         args: Args,
+        hints: Collection<NormalizedRelayUrl> = emptyList(),
     ): GitAuthority {
         val filter = Filter(kinds = listOf(GitRepositoryEvent.KIND), tags = mapOf("d" to listOf(repository.dTag)))
-        ctx.drain(readTargets(ctx, lead, args).associateWith { listOf(filter) })
+        ctx.drain(readTargets(ctx, lead, args, hints).associateWith { listOf(filter) })
         val announcements =
             (ctx.store.query<GitRepositoryEvent>(filter) + listOfNotNull(lead))
                 .groupBy { it.pubKey }
@@ -203,6 +406,8 @@ object GitSupport {
         val relays: Set<NormalizedRelayUrl>,
         val states: List<GitRepositoryStateEvent>,
         val authority: GitAuthority,
+        /** Whether one of the repository's own relays (or, with none known, any relay asked) answered for the states. */
+        val statesAnswered: Boolean,
     ) {
         /** GRASP-08: its git requests carry a NIP-98 header and its events stay on its own relays. */
         val isPrivate get() = membership.confirmedAnnouncements.any { it.isPrivate() }
@@ -222,9 +427,10 @@ object GitSupport {
         args: Args,
         idleMs: Long,
         extraFilters: List<Filter> = emptyList(),
+        hints: Collection<NormalizedRelayUrl> = emptyList(),
     ): LoadedRepository? {
-        val lead = fetchRepo(ctx, address, args)
-        val readRelays = readTargets(ctx, lead, args)
+        val lead = fetchRepo(ctx, address, args, hints)
+        val readRelays = readTargets(ctx, lead, args, hints)
         val announcementFilter = Filter(kinds = listOf(GitRepositoryEvent.KIND), tags = mapOf("d" to listOf(address.dTag)))
         ctx.drain(readRelays.associateWith { listOf(announcementFilter) }, idleMs)
         val announcements =
@@ -233,9 +439,10 @@ object GitSupport {
                 .groupBy { it.pubKey }
                 .mapValues { (_, events) -> events.maxBy { it.createdAt } }
         val membership = GitRepositoryMembership.resolveFromLead(address.pubKeyHex, address.dTag, announcements) ?: return null
-        val relays = readRelays + membership.confirmedAnnouncements.flatMap { it.relaysNorm() }
+        val own = membership.confirmedAnnouncements.flatMapTo(HashSet()) { it.repositoryRelays() }
+        val relays = readRelays + own
         val stateFilter = Filter(kinds = listOf(GitRepositoryStateEvent.KIND), authors = membership.confirmedMaintainers, tags = mapOf("d" to listOf(address.dTag)))
-        ctx.drain(relays.associateWith { listOf(stateFilter) + extraFilters }, idleMs)
+        val answers = ctx.drainResult(relays.associateWith { listOf(stateFilter) + extraFilters }, idleMs).doneReasons
         return LoadedRepository(
             lead = lead,
             announcements = announcements,
@@ -243,7 +450,29 @@ object GitSupport {
             relays = relays,
             states = ctx.store.query<GitRepositoryStateEvent>(stateFilter),
             authority = GitAuthority.of(mapOf(address.dTag to announcements)),
+            statesAnswered = answers.filterKeys { own.isEmpty() || it in own }.anyRelayServed(),
         )
+    }
+
+    /**
+     * A git client for the repositories [announcements] describe: requests to a private one carry
+     * this account's signed authorization, by the app's rule for which URLs may ask for it
+     * ([GitPrivateRepositoryAuth]); every other server learns nothing about who asks.
+     */
+    fun gitClient(
+        ctx: Context,
+        announcements: Collection<GitRepositoryEvent>,
+    ): GitHttpClient = GitHttpClient(OkHttpGitTransport { ctx.okhttp }, gitAuth(ctx, announcements))
+
+    fun gitAuth(
+        ctx: Context,
+        announcements: Collection<GitRepositoryEvent>,
+    ): GitHttpAuth? {
+        val private = announcements.filter { it.isPrivate() }
+        if (private.isEmpty() || ctx.anonymous) return null
+        val known = EventCache()
+        private.forEach { known.justConsume(it, null, true) }
+        return GitPrivateRepositoryAuth(ctx.signer, known)
     }
 
     /** Parse a `--flag a,b,c` CSV flag into a trimmed, non-empty list. */
