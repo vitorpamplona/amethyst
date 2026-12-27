@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.relayClient.oneshot
 import com.vitorpamplona.amethyst.commons.model.HomeFeedType
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.IFeedTopNavFilter
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.hashtag.HashtagTopNavFilter
+import com.vitorpamplona.amethyst.commons.model.topNavFeeds.noteBased.author.AuthorsByOutboxTopNavFilter
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.relay.RelayTopNavFilter
 import com.vitorpamplona.amethyst.commons.moderation.notifications.effectiveAuthorPubKey
 import com.vitorpamplona.amethyst.commons.service.zaps.ZapReceiptCheck
@@ -36,6 +37,7 @@ import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip23LongContent.LongFormContentEvent
 import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
 import com.vitorpamplona.quartz.nip84Highlights.HighlightEvent
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -130,5 +132,18 @@ class OneShotReadsTest {
             assertEquals(listOf<String?>(note.id), ids(HashtagTopNavFilter(setOf("nostr"), setOf(home)), notes))
             assertEquals(listOf<String?>(article.id), ids(HashtagTopNavFilter(setOf("nostr"), setOf(home)), articles))
             assertEquals(listOf<String?>(untagged.id, note.id), ids(RelayTopNavFilter(home), notes))
+        }
+
+    @Test
+    fun aListOfPeopleWithNoRelayListIsLookedForOnTheGivenFallback() =
+        runTest {
+            val note = alice.sign(TextNoteEvent.build("hi", createdAt = 100))
+            val access = FakeRelayAccess()
+            access.publish(home, note)
+            val loader = HomeFeedLoader(access, timeoutMs = 1)
+
+            val loaded = loader.load(AuthorsByOutboxTopNavFilter(setOf(alice.pubKey), MutableStateFlow(emptySet()), setOf(home)), loader.hiddenUsers(me.pubKey, null), 10)
+
+            assertEquals(listOf<String?>(note.id), loaded.threads.map { it.event?.id })
         }
 }
