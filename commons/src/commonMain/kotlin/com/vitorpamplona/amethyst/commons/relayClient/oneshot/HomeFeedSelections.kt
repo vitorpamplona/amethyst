@@ -24,7 +24,9 @@ import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.IFeedTopNavFilter
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.hashtag.HashtagTopNavFilter
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.noteBased.NoteFeedFlow
+import com.vitorpamplona.quartz.drss.feedList.DrssFeedListEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip51Lists.followSet.FollowSetEvent
 import com.vitorpamplona.quartz.nip51Lists.geohashList.GeohashListEvent
 import com.vitorpamplona.quartz.nip51Lists.interestList.InterestListEvent
@@ -42,11 +44,12 @@ object HomeFeedSelections {
     /**
      * The posts [list] selects for [account]: a follow set's or starter pack's people, an interest
      * set's hashtags, a community, …, read as [NoteFeedFlow] reads them. Null for a kind the top
-     * bar has no feed for.
+     * bar has no feed for. An author with no usable relay list is looked for on [fallbackRelays].
      */
     suspend fun ofList(
         list: Event,
         account: Account,
+        fallbackRelays: Set<NormalizedRelayUrl>,
     ): IFeedTopNavFilter? {
         val outbox = account.outboxRelays.flow.value
         val proxy = account.proxyRelayList.flow.value
@@ -55,9 +58,10 @@ object HomeFeedSelections {
             return HashtagTopNavFilter((list.publicHashtags() + mine).toSet(), proxy.ifEmpty { outbox })
         }
         if (!hasFeed(list)) return null
-        val lists = NoteFeedFlow(MutableStateFlow(null), account.signer, account.outboxRelays.flow, account.blockedRelayList.flow, account.proxyRelayList.flow, account.feedDecryptionCaches)
-        return flow<IFeedTopNavFilter> { with(lists) { if (proxy.isEmpty()) processByOutbox(list, outbox) else processByProxy(list, proxy) } }.first()
+        // The suspending versions, which decrypt a private list: a bare call picks the ones that only read the cache.
+        val lists = NoteFeedFlow(MutableStateFlow(null), account.signer, account.outboxRelays.flow, account.blockedRelayList.flow, account.proxyRelayList.flow, account.feedDecryptionCaches, fallbackRelays)
+        return flow<IFeedTopNavFilter> { with(lists) { if (proxy.isEmpty()) this@flow.processByOutbox(list, outbox) else this@flow.processByProxy(list, proxy) } }.first()
     }
 
-    private fun hasFeed(list: Event) = list is FollowSetEvent || list is MuteListEvent || list is StarterPackEvent || list is CommunityListEvent || list is InterestListEvent || list is GeohashListEvent || list is CommunityDefinitionEvent
+    private fun hasFeed(list: Event) = list is FollowSetEvent || list is MuteListEvent || list is StarterPackEvent || list is DrssFeedListEvent || list is CommunityListEvent || list is InterestListEvent || list is GeohashListEvent || list is CommunityDefinitionEvent
 }

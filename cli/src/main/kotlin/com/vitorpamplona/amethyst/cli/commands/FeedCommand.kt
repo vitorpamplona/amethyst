@@ -333,7 +333,7 @@ object FeedCommand {
                     val ref = ActionSupport.address(selection.value) ?: RawEventSupport.AddressRef(Address(kind, ctx.identity.pubKeyHex, selection.value), emptySet())
                     if (selection.flag == "community" && ref.address.kind != kind) return Output.error("bad_args", "--community is an naddr1… or $kind:<pubkey>:<d>")
                     val list = ActionSupport.load(ctx, ref, args) ?: return Output.error("not_found", "no list at ${ref.address.toValue()}")
-                    HomeFeedSelections.ofList(list, account) ?: return Output.error("bad_args", "a kind ${list.kind} is not a feed")
+                    HomeFeedSelections.ofList(list, account, ctx.bootstrapRelays()) ?: return Output.error("bad_args", "a kind ${list.kind} is not a feed")
                 }
             }
         val loader = HomeFeedLoader(NoteSupport.access(ctx), timeoutSecs * 1000)
