@@ -27,7 +27,9 @@ import com.vitorpamplona.cordn.client.CordnBackup
 import com.vitorpamplona.cordn.client.CordnBlobCipher
 import com.vitorpamplona.cordn.client.CordnLocalState
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.utils.Log
 import okio.FileSystem
+import okio.IOException
 import okio.Path
 
 /**
@@ -77,8 +79,10 @@ object CordnBackupFiles {
     /**
      * Replaces this device's cordn tree with [archive]'s, returning the coordinator list to start.
      *
-     * **Replaces, and is not a merge.** The old tree goes first: a `gid` present in both that ended
-     * up half from each would fork the group. The handoff marker goes with it.
+     * **Replaces, and is not a merge.** A `gid` present in both that ended up half from each would
+     * fork the group. The handoff marker goes with the old tree. The new one is written beside it
+     * and then takes its place, so a full disk or a crash on the way leaves one of them whole;
+     * throws, with the old one in place, when it can't be done.
      */
     suspend fun restore(
         root: Path,
@@ -89,9 +93,41 @@ object CordnBackupFiles {
     ): List<CoordinatorConfig> {
         require(archive.accountPubKey == accountPubKey) { "this backup belongs to a different account" }
 
-        fileSystem.deleteRecursivelyQuietly(CordnStorageLayout.accountDirectoryFor(root, accountPubKey))
-        CordnLocalState.write(archive.toLocalState()) { CordnMigrationStores.storesFor(root, accountPubKey, cipher, fileSystem, it) }
+        val live = CordnStorageLayout.accountDirectoryFor(root, accountPubKey)
+        val parent = checkNotNull(live.parent)
+        val staging = parent / "restore-$accountPubKey"
+        val replaced = parent / "replaced-$accountPubKey"
+        // A swap that stopped half way left the old tree here, and it is the only one.
+        if (!fileSystem.exists(live) && fileSystem.exists(replaced)) fileSystem.atomicMove(replaced, live)
+        clear(fileSystem, staging)
+        clear(fileSystem, replaced)
+
+        fileSystem.createDirectories(staging)
+        val built = CordnStorageLayout.accountDirectoryFor(staging, accountPubKey)
+        try {
+            fileSystem.createDirectories(built)
+            CordnLocalState.write(archive.toLocalState()) { CordnMigrationStores.storesFor(staging, accountPubKey, cipher, fileSystem, it) }
+        } catch (e: Exception) {
+            fileSystem.deleteRecursivelyQuietly(staging)
+            throw e
+        }
+        if (fileSystem.exists(live)) fileSystem.atomicMove(live, replaced)
+        try {
+            fileSystem.atomicMove(built, live)
+        } catch (e: IOException) {
+            if (fileSystem.exists(replaced)) fileSystem.atomicMove(replaced, live)
+            throw e
+        }
+        fileSystem.deleteRecursivelyQuietly(staging)
+        if (!fileSystem.deleteRecursivelyQuietly(replaced) && fileSystem.exists(replaced)) Log.w("CordnBackupFiles") { "could not delete the replaced cordn state in $replaced" }
         return archive.coordinators
+    }
+
+    private fun clear(
+        fileSystem: FileSystem,
+        path: Path,
+    ) {
+        if (!fileSystem.deleteRecursivelyQuietly(path) && fileSystem.exists(path)) throw IOException("could not delete $path")
     }
 
     /**
