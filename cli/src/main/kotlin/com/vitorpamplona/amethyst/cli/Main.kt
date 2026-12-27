@@ -57,6 +57,7 @@ import com.vitorpamplona.amethyst.cli.commands.FetchCommand
 import com.vitorpamplona.amethyst.cli.commands.FilterCommand
 import com.vitorpamplona.amethyst.cli.commands.FofCommand
 import com.vitorpamplona.amethyst.cli.commands.FollowCommand
+import com.vitorpamplona.amethyst.cli.commands.GalleryCommands
 import com.vitorpamplona.amethyst.cli.commands.GeocacheCommands
 import com.vitorpamplona.amethyst.cli.commands.GeochatCommands
 import com.vitorpamplona.amethyst.cli.commands.GiftCommands
@@ -70,14 +71,17 @@ import com.vitorpamplona.amethyst.cli.commands.KeyPackageCommands
 import com.vitorpamplona.amethyst.cli.commands.KindCommand
 import com.vitorpamplona.amethyst.cli.commands.ListCommands
 import com.vitorpamplona.amethyst.cli.commands.LiveCommands
+import com.vitorpamplona.amethyst.cli.commands.LlamaGardenCommands
 import com.vitorpamplona.amethyst.cli.commands.LoginCommand
 import com.vitorpamplona.amethyst.cli.commands.LogoffCommand
+import com.vitorpamplona.amethyst.cli.commands.MarketCommands
 import com.vitorpamplona.amethyst.cli.commands.MarmotDevicesCommands
 import com.vitorpamplona.amethyst.cli.commands.MarmotMediaCommands
 import com.vitorpamplona.amethyst.cli.commands.MarmotPqCommands
 import com.vitorpamplona.amethyst.cli.commands.MarmotPqSuiteCommand
 import com.vitorpamplona.amethyst.cli.commands.MarmotResetCommand
 import com.vitorpamplona.amethyst.cli.commands.MarmotTreeBlobCommands
+import com.vitorpamplona.amethyst.cli.commands.MediaCommands
 import com.vitorpamplona.amethyst.cli.commands.MessageCommands
 import com.vitorpamplona.amethyst.cli.commands.MusicCommand
 import com.vitorpamplona.amethyst.cli.commands.MuteSetCommands
@@ -120,6 +124,7 @@ import com.vitorpamplona.amethyst.cli.commands.TrustCommand
 import com.vitorpamplona.amethyst.cli.commands.UseCommand
 import com.vitorpamplona.amethyst.cli.commands.VanishCommands
 import com.vitorpamplona.amethyst.cli.commands.VerifyCommand
+import com.vitorpamplona.amethyst.cli.commands.VoiceCommands
 import com.vitorpamplona.amethyst.cli.commands.WebBookmarkCommand
 import com.vitorpamplona.amethyst.cli.commands.WikiCommand
 import com.vitorpamplona.amethyst.cli.commands.WorkoutCommand
@@ -622,6 +627,30 @@ private suspend fun dispatch(argv: Array<String>): Int {
             BlossomCommands.dispatch(dataDir, tail)
         }
 
+        "media" -> {
+            MediaCommands.dispatch(dataDir, tail)
+        }
+
+        "voice" -> {
+            VoiceCommands.dispatch(dataDir, tail)
+        }
+
+        "gallery" -> {
+            GalleryCommands.dispatch(dataDir, tail)
+        }
+
+        "llamagarden" -> {
+            LlamaGardenCommands.dispatch(dataDir, tail)
+        }
+
+        "market" -> {
+            MarketCommands.dispatch(dataDir, tail)
+        }
+
+        "p2p" -> {
+            MarketCommands.p2p(dataDir, tail)
+        }
+
         "emoji" -> {
             EmojiCommands.dispatch(dataDir, tail)
         }
@@ -831,10 +860,11 @@ private fun printVerbList() {
         |  groups:      marmot relaygroup concord cordn geochat chat buzz
         |  relays:      relay admin serve store
         |  trust:       trust graperank fof
-        |  media/sites: blossom emoji nsite napplet podcast podcast20 git
-        |  content:     nest live calendar geocache relay-member badge community article highlight
-        |               wiki goal workout classified music webbookmark report label user-status edit poll
-        |               dvm app bookmark pin list pack
+        |  media/sites: blossom media voice gallery emoji nsite napplet podcast podcast20
+        |               llamagarden git
+        |  content:     nest live calendar geocache relay-member badge community article highlight wiki
+        |               goal workout classified market p2p music webbookmark report label user-status
+        |               edit poll dvm app bookmark pin list pack
         |  releases:    releases
         |  games:       chess
         |  payments:    cashu offer debit nwc bolt12 onchain payment-targets
@@ -1178,15 +1208,13 @@ private fun printUsage() {
         |  gift unwrap [GIFTWRAP-JSON]                  decrypt + unseal a kind:1059 wrap addressed
         |                                                to the active account.
         |
-        |Blossom blobs (NIP-B7 / BUD-01/02/04):
-        |  blossom upload --server URL FILE             upload a file (authed); prints the blob URL.
-        |          [--mime-type M]
-        |  blossom download URL [--out FILE]            download a blob (public). Accepts a full URL,
-        |  blossom download HASH --server URL            or a HASH plus --server.
-        |  blossom list --server URL [USER]             list a user's blobs (defaults to self)
-        |  blossom delete HASH --server URL             delete a blob you own
-        |  blossom check --server URL HASH[,HASH]       HEAD-check blobs exist (fails if any missing)
-        |  blossom mirror --server URL SOURCE-URL       ask the server to mirror a blob (BUD-04)
+        |${BlossomCommands.USAGE}
+        |
+        |${MediaCommands.USAGE}
+        |
+        |${VoiceCommands.USAGE}
+        |
+        |${GalleryCommands.USAGE}
         |
         |Custom emoji packs (NIP-30, kind:30030 / 10030):
         |  emoji pack list [USER]                       a user's emoji packs (default self)
@@ -1244,28 +1272,13 @@ private fun printUsage() {
         |  git thread EVENT_ID                          print an item + status timeline + comments
         |  (git-packfile clone/push transport is out of scope — see cli/ROADMAP.md)
         |
-        |Podcasts (NIP-F4):
-        |  podcast metadata --title T --image URL        publish kind:10154 show metadata
-        |      --description D [--website URL[,URL]]
-        |  podcast publish --title T --description D     publish a kind:54 episode
-        |      --audio URL[,URL] [--audio-type MIME]
-        |      [--image URL] [--content MARKDOWN]
-        |  podcast list [USER] [--limit N]              list a user's metadata + episodes
+        |${PodcastCommands.USAGE}
         |
-        |Podcasts (Podcasting 2.0 / podstr):
-        |  podcast20 metadata --title T                 publish kind:30078 show metadata (JSON body)
-        |      [--description D] [--author A] [--image URL] [--language L]
-        |      [--categories A,B] [--funding URL,URL] [--website URL]
-        |      [--copyright C] [--type episodic|serial] [--explicit] [--complete]
-        |      [--value-json JSON]                       value-for-value split block
-        |  podcast20 episode --title T --audio URL[,URL]  publish a kind:30054 episode
-        |      [--d ID] [--audio-type MIME] [--description D] [--image URL]
-        |      [--duration SECS] [--video URL] [--video-type MIME]
-        |      [--episode N] [--season N] [--transcript URL] [--chapters URL]
-        |      [--value-json JSON] [--topic A,B] [--content MARKDOWN] [--pubdate RFC2822]
-        |  podcast20 trailer --title T --url URL          publish a kind:30055 trailer
-        |      [--d ID] [--type MIME] [--length BYTES] [--season N] [--pubdate RFC2822]
-        |  podcast20 list [USER] [--limit N]            list a creator's metadata + episodes + trailers
+        |${Podcast20Commands.USAGE}
+        |
+        |${MusicCommand.USAGE}
+        |
+        |${LlamaGardenCommands.USAGE}
         |
         |Content (built by the app's shared commons templates; `amy <cmd> --help` for each):
         |  nest list|show|watch|chat|create|edit|close        NIP-53 audio rooms: find, host and run them
@@ -1283,10 +1296,11 @@ private fun printUsage() {
         |  highlight QUOTE --url|--event|--article      a NIP-84 highlight [--comment C]
         |  wiki publish SLUG --title T [BODY]           a NIP-54 wiki article [--fork EVENT]
         |  goal create --amount SATS [DESCRIPTION]      a NIP-75 zap goal
-        |  workout log --exercise X --duration SECS     a workout record
-        |  classified publish --title T --price SATS    a NIP-99 classified listing
-        |  music publish --title T --artist A --audio U a music track [--edit TRACK]
-        |  webbookmark save URL                         a NIP-B0 web bookmark
+        |  workout log|list|stats                       workout records and the My Fitness totals
+        |  classified publish|edit|status|list|show     NIP-99 classified listings
+        |  market list|bids                             NIP-15 stalls, products and auctions (read only)
+        |  p2p list                                     NIP-69 peer-to-peer orders (read only)
+        |  webbookmark save|list|delete                 NIP-B0 web bookmarks
         |  report EVENT|USER TYPE [REASON]              a NIP-56 report
         |  label EVENT HASHTAG                          a NIP-32 hashtag label
         |  user-status show|set|clear                   a NIP-38 user status
@@ -1299,20 +1313,9 @@ private fun printUsage() {
         |  list create|add|remove                       NIP-51 people lists
         |  pack create|add|remove                       follow packs (kind 39089)
         |
-        |Static websites (NIP-5A kind:15128/35128):
-        |  nsite fetch AUTHOR [--d ID] [--path P]      resolve one path over Nostr + Blossom and
-        |        [--server URL[,URL]] [--relay URL[,URL]]  VERIFY it against the manifest's sha256 pin
-        |        [--out FILE] [--timeout SECS]          (AUTHOR: npub|nprofile|hex|name@domain;
-        |        [--max-inline-bytes N]                 --d selects a kind:35128 named site, else the
-        |                                                kind:15128 root site; --path defaults to /)
+        |${NsiteCommands.USAGE}
         |
-        |Napplets (NIP-5D kind:5129/15129/35129):
-        |  napplet fetch AUTHOR [--d ID] [--path P]    like `nsite fetch`, plus NIP-5D verification:
-        |        [--server URL[,URL]] [--relay URL[,URL]]  recompute + check the `x` aggregate hash and
-        |        [--out FILE] [--timeout SECS]          report the napplet's `requires` capabilities
-        |        [--max-inline-bytes N]                 (--d selects a kind:35129 named napplet, else
-        |  napplet fetch --snapshot EVENT-ID            the kind:15129 root; --snapshot pins a kind:5129
-        |        [--path P] …                            immutable snapshot by event id)
+        |${NappletCommands.USAGE}
         |
         |Releases (NIP-82: the desktop app's updater, Zapstore and Orchard):
         |  releases apps [SCOPE]                         apps published on Nostr

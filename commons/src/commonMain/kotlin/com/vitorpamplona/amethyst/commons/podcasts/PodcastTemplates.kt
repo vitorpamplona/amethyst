@@ -72,6 +72,27 @@ object PodcastTemplates {
         val value: PodcastValue? = null,
     )
 
+    /** What an editor starts from for [existing]: saved as is, it publishes the same show again. */
+    fun draftOf(existing: Podcasting20PodcastMetadata): ShowDraft =
+        ShowDraft(
+            title = existing.showTitle().orEmpty(),
+            description = existing.showDescription(),
+            author = existing.showAuthor(),
+            email = existing.email(),
+            image = existing.showImage(),
+            language = existing.language(),
+            categories = existing.showCategories(),
+            explicit = existing.showIsExplicit(),
+            website = existing.showWebsites().firstOrNull(),
+            copyright = existing.showCopyright(),
+            funding = existing.showFundingUrls(),
+            locked = existing.isLocked(),
+            type = existing.type(),
+            complete = existing.showIsComplete(),
+            guid = existing.guid(),
+            value = existing.showValue(),
+        )
+
     /** The show metadata event for [draft], replacing [existing] (the user's current one, if any). */
     fun show(
         draft: ShowDraft,
@@ -97,6 +118,7 @@ object PodcastTemplates {
                 value = draft.value,
                 persons = existing?.showPersons().orEmpty(),
             ),
+            TimeUtils.nextCreatedAt(existing?.event?.createdAt),
         )
 
     /** An episode's fields as typed. */
@@ -123,6 +145,28 @@ object PodcastTemplates {
         /** The `pubdate`; null keeps [existing]'s, else now. */
         val pubdate: String? = null,
     )
+
+    /**
+     * What an editor starts from for [existing]. It lists no audio files, which [episode] keeps when
+     * the draft names none, each with its own type.
+     */
+    fun draftOf(existing: Podcasting20EpisodeEvent): EpisodeDraft =
+        EpisodeDraft(
+            title = existing.title().orEmpty(),
+            audioUrls = emptyList(),
+            description = existing.description(),
+            image = existing.image(),
+            durationInSeconds = existing.durationInSeconds(),
+            videoUrl = existing.video()?.url,
+            videoType = existing.video()?.mediaType,
+            episodeNumber = existing.number(),
+            season = existing.season(),
+            transcriptUrl = existing.transcriptUrl(),
+            chaptersUrl = existing.chaptersUrl(),
+            value = existing.value(),
+            topics = existing.topics(),
+            dTag = existing.dTag(),
+        )
 
     /**
      * The episode event for [draft]: a new one, or [existing] edited in place (same `d`, original
@@ -158,10 +202,14 @@ object PodcastTemplates {
             // The summary lives in the `description` tag; the body stays empty unless one was written,
             // so the episode screen doesn't show the same text twice.
             markdownContent = draft.markdown ?: existing?.content.orEmpty(),
+            createdAt = TimeUtils.nextCreatedAt(existing?.createdAt),
         )
     }
 
-    /** A trailer: [url] (an uploaded file or a link), titled, optionally of [season]. */
+    /**
+     * A trailer: [url] (an uploaded file or a link), titled, optionally of [season]. An edit of
+     * [existing] keeps its `d` and `pubdate`.
+     */
     fun trailer(
         title: String,
         url: String,
@@ -170,15 +218,17 @@ object PodcastTemplates {
         season: Int? = null,
         dTag: String? = null,
         pubdate: String? = null,
+        existing: Podcasting20TrailerEvent? = null,
     ): EventTemplate<Podcasting20TrailerEvent> =
         Podcasting20TrailerEvent.build(
-            dTag = dTag.clean() ?: newDTag("trailer"),
+            dTag = dTag.clean() ?: existing?.dTag() ?: newDTag("trailer"),
             title = title.trim(),
             url = url.trim(),
-            pubdate = pubdate.clean() ?: rfc2822Now(),
+            pubdate = pubdate.clean() ?: existing?.pubDate() ?: rfc2822Now(),
             lengthInBytes = lengthInBytes,
             mimeType = mimeType.clean(),
             season = season,
+            createdAt = TimeUtils.nextCreatedAt(existing?.createdAt),
         )
 
     private fun String?.clean(): String? = this?.trim()?.ifBlank { null }

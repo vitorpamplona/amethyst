@@ -24,51 +24,117 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.actions.notes.NotePostOptions
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.actions.ClassifiedTemplates
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.isInCatalog
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.listingStatus
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
+import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
 import com.vitorpamplona.quartz.nip99Classifieds.ProductImageMeta
 import com.vitorpamplona.quartz.nip99Classifieds.tags.ConditionTag
+import com.vitorpamplona.quartz.nip99Classifieds.tags.PriceTag
+import com.vitorpamplona.quartz.nip99Classifieds.tags.StatusTag
 
-/**
- * `amy classified publish --title T --price SATS [DESCRIPTION] [--location L] [--condition C]
- * [--category C] [--image URL,URL]` — a NIP-99 listing built by commons' [ClassifiedTemplates]
- * (the app's new-listing screen).
- */
+/** `amy classified …` — NIP-99 listings built by commons' [ClassifiedTemplates] (the app's new-listing screen). */
 object ClassifiedCommand {
-    val USAGE =
-        "classified publish --title T --price SATS [DESCRIPTION|-] [--location L] [--condition ${ConditionTag.CONDITION.entries.joinToString("|") { it.code }}] [--category C] [--image URL,URL] [--relay URL]"
+    private val CONDITIONS = ConditionTag.CONDITION.entries.joinToString("|") { it.code }
+
+    val USAGE: String =
+        """
+        |Classified listings (NIP-99 kind:30402):
+        |  classified publish --title T --price N      put something up for sale
+        |        [DESCRIPTION|-] [--currency C]          (price in sats unless --currency; --frequency
+        |        [--frequency month|week|…]              for a recurring one)
+        |        [--summary S] [--stock N]               --condition: $CONDITIONS
+        |        [--location L] [--condition C]
+        |        [--category C] [--image URL,URL]
+        |        [--geohash HASH] [--cw REASON]
+        |        [--expire WHEN] [--zapraiser SATS]
+        |        [--zap-split USER[:W],…] [--relay URL]
+        |  classified edit LISTING [--title …]         change a listing of yours: any of publish's flags up
+        |        [--description TEXT|-]                  to --image. What you leave out is kept; "" clears
+        |  classified status LISTING active|sold       mark a listing sold, or for sale again
+        |  classified list [USER] [--limit N]          a user's listings (default: yours)
+        |        [--status active|sold]
+        |  classified show LISTING                     one listing in full
+        """.trimMargin()
 
     suspend fun dispatch(
         dataDir: DataDir,
         tail: Array<String>,
-    ): Int = route("classified", tail, "classified <publish>", mapOf("publish" to { rest -> publish(dataDir, rest) }), help = USAGE)
+    ): Int =
+        route(
+            "classified",
+            tail,
+            "classified <publish|edit|status|list|show> …",
+            help = USAGE,
+            routes =
+                mapOf(
+                    "publish" to { rest -> publish(dataDir, rest) },
+                    "edit" to { rest -> edit(dataDir, rest) },
+                    "status" to { rest -> status(dataDir, rest) },
+                    "list" to { rest -> list(dataDir, rest) },
+                    "show" to { rest -> show(dataDir, rest) },
+                ),
+        )
+
+    private fun condition(args: Args): ConditionTag.CONDITION? =
+        args.flag("condition")?.let { raw ->
+            requireNotNull(ConditionTag.CONDITION.entries.firstOrNull { it.code == raw.lowercase() }) { "--condition expects $CONDITIONS, got '$raw'" }
+        }
+
+    private fun price(args: Args): String? =
+        args.flag("price")?.trim()?.also { raw ->
+            require(raw.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 } != null) { "--price expects a number, got '$raw'" }
+        }
+
+    private fun images(args: Args): List<ProductImageMeta>? = args.commaListOrNull("image")?.map { ProductImageMeta(url = it) }
+
+    /** The app's marketplace screens skip a listing without the fields it needs, so say so. */
+    private fun warnWhenHidden(event: Event) {
+        if (event is ClassifiedsEvent && !event.isWellFormed()) {
+            System.err.println("[classified] the marketplace screens only show listings with a title, a price and a picture: add one with `classified edit ${event.address().toValue()} --image URL`")
+        }
+    }
+
+    private fun outcome(event: Event): Map<String, Any?> {
+        warnWhenHidden(event)
+        event as ClassifiedsEvent
+        return mapOf("address" to event.address().toValue(), "shown_in_marketplace" to (event.isWellFormed() && event.isInCatalog()))
+    }
 
     private suspend fun publish(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val title = args.flag("title")?.trim()?.ifBlank { null } ?: return Output.error("bad_args", USAGE)
-        val price = args.flag("price")?.trim()?.takeIf { it.toDoubleOrNull() != null } ?: return Output.error("bad_args", "--price is a number of sats")
+        val title = requireNotNull(args.requireFlag("title").trim().ifBlank { null }) { "--title is empty" }
+        val price = requireNotNull(price(args)) { "missing required flag: --price" }
+        val currency =
+            args
+                .flag("currency")
+                ?.trim()
+                ?.uppercase()
+                ?.ifEmpty { null }
+        val frequency = args.flag("frequency")?.trim()?.ifEmpty { null }
+        val summary = args.flag("summary")
+        val stock = args.wholeNumber("stock")
         val description = ActionSupport.text(args, 0).orEmpty()
-        val conditionArg = args.flag("condition")
-        val condition = conditionArg?.let { c -> ConditionTag.CONDITION.entries.firstOrNull { it.code == c.lowercase() } ?: return Output.error("bad_args", USAGE) }
+        val condition = condition(args)
         val location = args.flag("location")
         val category = args.flag("category")
-        val images =
-            args
-                .flag("image")
-                ?.split(',')
-                ?.map { it.trim() }
-                ?.filter { it.isNotEmpty() }
-                .orEmpty()
+        val images = images(args).orEmpty()
+        val flags = NotePostFlags.parse(args, allowPoll = false)
+        require(args.flag("subject") == null && args.flag("pow") == null) { "a listing takes no --subject and no --pow" }
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
+        args.rejectExtraPositionals(1)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val notes = OneShotNoteCache(NoteSupport.access(ctx))
             val tagged = notes.tag(description)
+            val extras = flags.applyTo(NotePostOptions(tagged.message), ctx, notes)
             val template =
                 ClassifiedTemplates.listing(
                     ClassifiedTemplates.Listing(
@@ -78,10 +144,164 @@ object ClassifiedCommand {
                         location = location,
                         condition = condition,
                         category = category,
-                        pictures = images.map { ProductImageMeta(url = it) },
+                        pictures = images,
+                        geohash = extras.geohash,
+                        zapRaiserAmount = extras.zapRaiser,
+                        zapSplits = extras.zapSplits,
+                        contentWarning = extras.contentWarning,
+                        expiration = extras.expiration,
+                        emojis = flags.emojiTags(tagged.message),
+                        imetas = extras.attachments.filter { it.url in tagged.message },
+                        currency = currency ?: ClassifiedTemplates.SATS,
+                        frequency = frequency,
+                        summary = summary,
+                        stock = stock,
                     ),
                 )
-            ActionSupport.broadcastLikeTheApp(ctx, template, relays, { mapOf("address" to (it as ClassifiedsEvent).address().toValue()) }, notes)
+            ActionSupport.broadcastLikeTheApp(ctx, template, relays, ::outcome, notes)
         }
+    }
+
+    /** One of this account's listings, or an error already emitted. */
+    private suspend fun own(
+        ctx: Context,
+        args: Args,
+        ref: String,
+    ): Pair<ClassifiedsEvent?, Int> {
+        val listing = AuthoredEvents.find(ctx, args, ref, ClassifiedsEvent.KIND) as? ClassifiedsEvent ?: return null to Output.error("not_found", "no listing $ref")
+        if (listing.pubKey != ctx.identity.pubKeyHex) return null to Output.error("forbidden", "only the seller's account can change a listing")
+        return listing to 0
+    }
+
+    private suspend fun edit(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val ref = args.positional(0, "listing")
+        val title = args.flag("title")?.trim()
+        require(title == null || title.isNotEmpty()) { "a listing needs a title" }
+        val price = price(args)
+        val currency = args.flag("currency")?.trim()?.uppercase()
+        val frequency = args.flag("frequency")?.trim()
+        val description = args.flag("description")?.let { if (it == "-") System.`in`.readBytes().decodeToString() else it }
+        val changes =
+            ClassifiedTemplates.Changes(
+                title = title,
+                location = args.flag("location"),
+                condition = condition(args),
+                category = args.flag("category"),
+                pictures = images(args),
+                summary = args.flag("summary"),
+                stock = args.wholeNumber("stock"),
+            )
+        val relays = RawEventSupport.relayFlag(args)
+        args.rejectUnknown()
+        args.rejectExtraPositionals(1)
+        require(changes != ClassifiedTemplates.Changes() || price != null || currency != null || frequency != null || description != null) { "classified edit needs something to change" }
+        return Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            val (listing, code) = own(ctx, args, ref)
+            if (listing == null) return@use code
+            val current = listing.price()
+            val newPrice =
+                if (price == null && currency == null && frequency == null) {
+                    null
+                } else {
+                    val amount = price ?: current?.amount ?: return@use Output.error("bad_args", "the listing has no price yet: give --price")
+                    PriceTag(amount, currency?.ifEmpty { null } ?: current?.currency ?: ClassifiedTemplates.SATS, if (frequency != null) frequency.ifEmpty { null } else current?.frequency)
+                }
+            val notes = OneShotNoteCache(NoteSupport.access(ctx))
+            val text = description?.let { notes.tag(it).message }
+            ActionSupport.broadcastLikeTheApp(ctx, ClassifiedTemplates.edit(listing, changes.copy(price = newPrice, description = text)), relays, ::outcome, notes)
+        }
+    }
+
+    private suspend fun status(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val ref = args.positional(0, "listing")
+        val status =
+            when (val raw = args.positional(1, "active|sold").lowercase()) {
+                "active" -> StatusTag.STATUS.ACTIVE
+                "sold" -> StatusTag.STATUS.SOLD
+                else -> return Output.error("bad_args", "status is active or sold, got '$raw'")
+            }
+        val relays = RawEventSupport.relayFlag(args)
+        args.rejectUnknown()
+        args.rejectExtraPositionals(2)
+        return Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            val (listing, code) = own(ctx, args, ref)
+            if (listing == null) return@use code
+            ActionSupport.broadcastLikeTheApp(ctx, ClassifiedTemplates.edit(listing, ClassifiedTemplates.Changes(status = status)), relays, { outcome(it) + mapOf("status" to status.value) })
+        }
+    }
+
+    private suspend fun list(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val wanted = args.flag("status")?.lowercase()
+        require(wanted == null || wanted == "active" || wanted == "sold") { "--status is active or sold, got '$wanted'" }
+        return AuthoredEvents.list(
+            dataDir,
+            args,
+            ClassifiedsEvent::class.java,
+            listOf(ClassifiedsEvent.KIND),
+            "listings",
+            keep = { wanted == null || (it.listingStatus()?.gone == true) == (wanted == "sold") },
+        ) { _, it -> describe(it) }
+    }
+
+    private suspend fun show(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val ref = args.positional(0, "listing")
+        RawEventSupport.relayFlag(args)
+        args.rejectUnknown()
+        args.rejectExtraPositionals(1)
+        return Context.openOrAnonymous(dataDir).use { ctx ->
+            ctx.prepare()
+            val listing = AuthoredEvents.find(ctx, args, ref, ClassifiedsEvent.KIND) as? ClassifiedsEvent ?: return@use Output.error("not_found", "no listing $ref")
+            Output.emit(
+                describe(listing) +
+                    mapOf(
+                        "pubkey" to listing.pubKey,
+                        "description" to listing.content,
+                        "geohash" to listing.geohash(),
+                        "specs" to listing.specs().map { mapOf("name" to it.key, "value" to it.value) },
+                    ),
+            )
+            0
+        }
+    }
+
+    private fun describe(listing: ClassifiedsEvent): Map<String, Any?> {
+        val price = listing.price()
+        return mapOf(
+            "event_id" to listing.id,
+            "address" to listing.address().toValue(),
+            "title" to listing.title(),
+            "summary" to listing.summary(),
+            "price" to price?.amount,
+            "currency" to price?.currency,
+            "frequency" to price?.frequency,
+            // The badge the app shows; it shows none on a listing on sale.
+            "status" to (listing.listingStatus()?.name?.lowercase() ?: "active"),
+            "condition" to listing.condition(),
+            "location" to listing.location(),
+            "stock" to listing.stock(),
+            "categories" to listing.categories(),
+            "images" to listing.images(),
+            "shown_in_marketplace" to (listing.isWellFormed() && listing.isInCatalog()),
+            "published_at" to listing.publishedAt(),
+            "created_at" to listing.createdAt,
+        )
     }
 }

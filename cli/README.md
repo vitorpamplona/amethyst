@@ -418,9 +418,10 @@ URL) **or** a raw `http(s)` clone URL. This is the git-object read side of
 
 | Command | What it does |
 |---|---|
-| `amy podcast metadata --title T --image URL --description D [--website URL[,URL]]` | Publish kind:10154 show metadata (replaceable). |
+| `amy podcast metadata --title T --image URL --description D [--website URL[,URL]] [--author USER[:host\|cohost\|editor],…]` | Publish kind:10154 show metadata (replaceable). Needed in full the first time; later, a flag left out keeps what the show says and an empty one clears the websites or authors. |
 | `amy podcast publish --title T --description D --audio URL[,URL] [--audio-type MIME] [--image URL] [--content MD]` | Publish a kind:54 episode. |
 | `amy podcast list [USER] [--limit N]` | List a user's show metadata + episodes. |
+| `amy podcast authored [USER]` / `amy podcast authored set SHOW…` / `amy podcast authored clear --yes` | The kind:10064 list of shows a person says they make: an author of a show counts once the show and the person both say so. `set` replaces the list. |
 
 ### Podcasts (Podcasting 2.0 / podstr)
 
@@ -429,14 +430,18 @@ events. `--identifier` is accepted as an alias of `--d` everywhere here.
 
 | Command | What it does |
 |---|---|
-| `amy podcast20 metadata --title T [--description D] [--author A] [--email E] [--image URL] [--language L] [--categories A,B] [--funding URL,URL] [--website URL] [--copyright C] [--type episodic\|serial] [--explicit] [--complete] [--locked] [--guid G] [--value-json JSON] [--relay URL[,URL…]]` | Publish kind:30078 show metadata (JSON body). `--value-json` is the value-for-value split block. |
-| `amy podcast20 episode --title T --audio URL[,URL] [--d ID] [--audio-type MIME] [--description D] [--image URL] [--duration SECS] [--video URL] [--video-type MIME] [--episode N] [--season N] [--transcript URL] [--chapters URL] [--value-json JSON] [--topic A,B] [--content MARKDOWN] [--pubdate RFC2822] [--relay URL[,URL…]]` | Publish a kind:30054 episode. |
-| `amy podcast20 trailer --title T --url URL [--d ID] [--type MIME] [--length BYTES] [--season N] [--pubdate RFC2822] [--relay URL[,URL…]]` | Publish a kind:30055 trailer. |
+| `amy podcast20 metadata --title T [--description D] [--author A] [--email E] [--image URL] [--language L] [--categories A,B] [--funding URL,URL] [--website URL] [--copyright C] [--type episodic\|serial] [--[no-]explicit] [--[no-]complete] [--[no-]locked] [--guid G] [--value-json JSON] [--relay URL[,URL…]]` | Publish or edit the kind:30078 show metadata (JSON body). `--value-json` is the value-for-value split block. |
+| `amy podcast20 episode --title T --audio URL[,URL] [--d ID] [--audio-type MIME] [--description D] [--image URL] [--duration SECS] [--video URL] [--video-type MIME] [--episode N] [--season N] [--transcript URL] [--chapters URL] [--value-json JSON] [--topic A,B] [--content MARKDOWN] [--pubdate RFC2822] [--relay URL[,URL…]]` | Publish a kind:30054 episode, or edit the one with that `--d`. |
+| `amy podcast20 trailer --title T --url URL [--d ID] [--type MIME] [--length BYTES] [--season N] [--pubdate RFC2822] [--relay URL[,URL…]]` | Publish a kind:30055 trailer, or edit the one with that `--d`. |
 | `amy podcast20 list [USER] [--limit N] [--relay URL[,URL…]]` | List a creator's metadata + episodes + trailers. |
+| `amy podcast20 show EPISODE [--chapters] [--transcript]` | One episode in full; `--chapters` and `--transcript` also fetch the files it links to (`chapter_list`, `transcript_text`). |
 
-`podcast20 metadata` keeps the show's GUID and people from the version it replaces; `podcast20 episode
---d ID` with an existing ID edits that episode in place (keeps its pubdate, people, soundbites, extra
-audio and body; output `edited: true`). All three verbs build through the app's `PodcastTemplates`.
+An edit starts from what is published, as the app's editors do: a flag you leave out keeps its value
+(`podcast20 episode --d ID --image URL` changes only the image) and an empty one (`--description ""`,
+`--season ""`, `--value-json ""`) clears it. People, soundbites, extra audio files and the pubdate are
+kept too. The three verbs build through the app's `PodcastTemplates`, and fail with `no_relays` rather
+than replace a version they could not read. `list` and `show` print the value-for-value block in the
+shape `--value-json` takes.
 
 ### Content (shared templates)
 
@@ -479,10 +484,22 @@ event from `amy` and one from the app match tag for tag. Each accepts `[--relay 
 | `amy relay-member join RELAY CLAIM` / `amy relay-member leave RELAY` | NIP-43 membership requests to a relay. |
 | `amy wiki publish SLUG --title T [BODY\|-\|--file PATH] [--summary S] [--fork ARTICLE]` | A NIP-54 kind:30818 wiki article; the slug is normalized as the app does. |
 | `amy goal create --amount SATS [DESCRIPTION] [--summary S] [--image URL] [--website URL] [--closed-at UNIX]` | A NIP-75 kind:9041 zap goal counted on your relays. |
-| `amy workout log --exercise X --duration SECS [--distance N] [--unit km\|mi] [--calories K] [--title T] [NOTES]` | A workout record, as the app's workout logger writes it. |
-| `amy classified publish --title T --price SATS [DESCRIPTION\|-] [--location L] [--condition C] [--category C] [--image URL,URL]` | A NIP-99 kind:30402 classified listing. |
-| `amy music publish --title T --artist A --audio URL [--cover URL] [--album A] [--duration SECS] [--format F] [--edit TRACK] [DESCRIPTION]` | A music track; `--edit` keeps the track's address. |
-| `amy webbookmark save URL [--title T] [--topic A,B] [DESCRIPTION]` | A NIP-B0 kind:39701 web bookmark; saving a URL again edits it and keeps its first date. |
+| `amy workout log --exercise X --duration SECS [NOTES] [--title T] [--start UNIX] [--distance N] [--unit km\|mi] [--calories K] [--avg-hr BPM] [--max-hr BPM] [--steps N] [--elevation METERS] [--source NAME]` | A workout record (kind:1301), as the app's workout logger writes it. `--start` logs one done earlier. |
+| `amy workout list [USER] [--since UNIX] [--until UNIX] [--limit N]` / `amy workout stats [USER]` | A user's workouts, and the My Fitness numbers of the last 28 days: totals, this and last week, per exercise, bests, active days, streak. |
+| `amy classified publish --title T --price N [DESCRIPTION\|-] [--currency C] [--frequency month\|…] [--summary S] [--stock N] [--location L] [--condition C] [--category C] [--image URL,URL] [--geohash H] [--cw REASON] [--expire WHEN] [--zapraiser SATS] [--zap-split USER[:W],…]` | A NIP-99 kind:30402 classified listing, priced in sats unless `--currency`. One without a picture warns: the marketplace screens skip it (`shown_in_marketplace`). |
+| `amy classified edit LISTING [--title T] [--description TEXT\|-] …` / `amy classified status LISTING active\|sold` | A new version of one of your listings: what you leave out, and every tag amy does not know, is kept. |
+| `amy classified list [USER] [--status active\|sold]` / `amy classified show LISTING` | A user's listings, and one in full. |
+| `amy market list [USER] [--type stall\|product\|auction\|market]` / `amy market bids AUCTION` | NIP-15 stalls, products, auctions and marketplaces, and an auction's bids with the seller's answers. Read only, as in the app. |
+| `amy p2p list [--side buy\|sell] [--currency CODE] [--status pending\|…\|any] [--limit N]` | NIP-69 peer-to-peer orders (Mostro, RoboSats, …), open ones by default. Read only, as in the app. |
+| `amy music publish --title T --artist A --audio URL [--cover URL] [--album A] [--duration SECS] [--format F] [--edit TRACK] [DESCRIPTION]` | A music track (kind:36787); `--edit` keeps the track's address and what you leave out. |
+| `amy music list [USER]` / `amy music show TRACK\|PLAYLIST` | A user's tracks; one track, or a playlist with its tracks. |
+| `amy music playlist create --title T [NOTES] [--description D] [--cover URL] [--track TRACK,…] [--private] [--collaborative]` | A playlist (kind:34139). |
+| `amy music playlist edit PLAYLIST [--title T] [--notes TEXT] [--tracks A,B,C] [--public\|--private] [--[no-]collaborative] …` | Change one of yours; `--tracks` is the whole list in its new order. |
+| `amy music playlist add\|remove PLAYLIST TRACK…` / `amy music playlist list [USER]` | Add tracks or take them out (`changed: false` when nothing did); a user's playlists. |
+| `amy webbookmark save URL [DESCRIPTION] [--title T] [--topic A,B] [--from OLD-URL]` | A NIP-B0 kind:39701 web bookmark; saving a URL again edits it and keeps its first date. `--from` moves the bookmark of another URL to this one. |
+| `amy webbookmark list [USER] [--topic T]` / `amy webbookmark delete URL --yes` | A user's web bookmarks; delete yours of a page. |
+| `amy llamagarden list [--all] [--search T]` / `requests` | llama.garden's model torrents (the catalog, or with `--all` the ones still waiting too) and the models people asked for. |
+| `amy llamagarden request-model NAME [--link URL,…] [--type all\|base\|quant] [--vram GB]` / `add-torrent TORRENT-URL --name NAME …` / `request-seeders LISTING` / `approve\|reject LISTING` | What the app and the site write, mined to 20 bits as theirs are. A listing shows once a curator approves it. |
 | `amy report EVENT\|USER TYPE [REASON]` | A NIP-56 kind:1984 report of a note or of a user (USER as npub, nprofile or NIP-05; a hex id names an event). TYPE: `illegal`, `spam`, `impersonation`, `nudity`, `profanity`, `malware`, `harassment`, `violence`, `other`. |
 | `amy label EVENT HASHTAG` | A NIP-32 kind:1985 hashtag label on an event. |
 | `amy user-status show [USER] [--type T]` | The current NIP-38 statuses of USER (yours by default), one per type; blank and expired ones are left out. |
@@ -506,11 +523,13 @@ alias of `--d`; `--d` selects a named site/napplet, else the root one.
 
 | Command | What it does |
 |---|---|
-| `amy nsite fetch AUTHOR [--d ID] [--path P] [--server URL[,URL]] [--relay URL[,URL]] [--out FILE] [--max-inline-bytes N] [--timeout SECS]` | Resolve one path over Nostr + Blossom and verify it against the manifest's sha256 pin (kind:15128 root, or kind:35128 named with `--d`; `--path` defaults to `/`). |
-| `amy nsite publish DIR --server URL[,URL] [--d ID] [--relay URL[,URL]] [--title T] [--description D] [--source URL] [--icon URL]` | Upload a directory to Blossom and broadcast its NIP-5A manifest, including the `x` aggregate hash so it is self-verifying. |
+| `amy nsite fetch AUTHOR [--d ID] [--path P] [--server URL[,URL]] [--relay URL[,URL]] [--out FILE] [--max-inline-bytes N] [--timeout SECS]` | Resolve one path over Nostr + Blossom and verify it against the manifest's sha256 pin (kind:15128 root, or kind:35128 named with `--d`; `--path` defaults to `/`). `--snapshot EVENT-ID` reads a pinned kind:5128. |
+| `amy nsite show AUTHOR [--d ID]` | The manifest: every path and its sha256, the servers, title, icon and aggregate hash. |
+| `amy nsite publish DIR [--server URL[,URL]] [--d ID] [--relay URL[,URL]] [--title T] [--description D] [--source URL] [--icon URL] [--dry-run]` | Upload a directory to Blossom (default: your kind:10063 servers) and broadcast its NIP-5A manifest, including the `x` aggregate hash so it is self-verifying. `--dry-run` hashes and sends nothing. |
+| `amy nsite unpublish [--d ID] [--delete-blobs] --yes` / `amy nsite snapshot [--d ID]` | Delete your site's manifest (and with `--delete-blobs` the files no other site or napplet of yours uses); pin its current version (kind:5128). |
 | `amy nsite serve AUTHOR [--d ID] [--port N] [--server URL[,URL]] [--relay URL[,URL]] [--timeout SECS]` | Fetch the manifest and serve it over a local HTTP server (sha256-verified per request) so you can open it in a browser. |
-| `amy nsite list AUTHOR [--relay URL[,URL]] [--timeout SECS]` | Enumerate an author's sites: the root and every named one, latest per identifier. |
-| `amy napplet fetch AUTHOR [--d ID] [--path P] …` | Verify the single `/index.html` artifact against the signed `x` hash and report required `R` and optional `O` domains. `--snapshot EVENT-ID` pins a kind:5129 immutable snapshot by event id. |
+| `amy nsite list [AUTHOR] [--paths] [--relay URL[,URL]] [--timeout SECS]` / `amy nsite browse [--follows\|--global]` | Enumerate an author's sites, yours by default: the root and every named one, latest per identifier. `browse` lists the sites of the people you follow, or everyone's. |
+| `amy napplet fetch AUTHOR [--d ID] [--path P] …` / `amy napplet show AUTHOR [--d ID]` | Verify the single `/index.html` artifact against the signed `x` hash and report required `R` and optional `O` domains; `show` prints the manifest. `--snapshot EVENT-ID` pins a kind:5129 immutable snapshot by event id. |
 | `amy releases apps [SCOPE]` / `amy releases list APP` / `amy releases latest APP [--version V]` | Apps published on Nostr (NIP-82), an app's releases, and one release with its notes and files. Only releases signed by the publisher or someone the app credits count. |
 | `amy releases download APP [--version V] [--asset ID\|FILENAME\|PLATFORM] [--out FILE\|DIR] [--force]` | The file for this machine, or the one named. Kept only when its SHA-256 is the signed one (`hash_mismatch` otherwise). |
 | `amy releases publish DIR --version X.Y.Z [--only desktop\|android\|flatpak] [--listing] [--zapstore-yaml F] [--blossom URL] [--android-flavor googleplay\|fdroid] [--android-abis A[,A]\|all] [--notes-file F] [--url-base URL] [--relay URL[,URL]] [--dry-run] [--any-key]` | Publish a release on Nostr (NIP-82) for every app with files in DIR: the `amethyst-desktop-<version>-*` files for the desktop app's updater, and the APKs for Zapstore, tag for tag as `zsp` did (checked with apksig; `version_code`, SDK range, ABIs, `apk_certificate_hash`, `variant`, `supported_nip` from `zapstore.yaml`), and the `linux-*.flatpak` bundles for Orchard (0.2+), each checked by the ref in its header and named by URL and sha256. One signed kind:3063 asset per file and the kind:30063 release naming them; `--listing` adds the kind:32267 app; `--blossom` mirrors the APKs and the listing's images. Publishes to the signer's NIP-65 write relays (read fresh) plus the relay each store reads; `--relay` replaces both. Refuses any key but Amethyst's unless `--any-key`; `--dry-run` signs and prints, uploading nothing. |
@@ -521,9 +540,10 @@ alias of `--d`; `--d` selects a named site/napplet, else the root one.
 | `amy chess accept-draw GAME_ID` / `amy chess claim GAME_ID` | Accept the opponent's standing draw offer (a move declines it), or claim the game once your opponent has been silent on their move for three days. |
 | `amy chess await GAME_ID [--timeout SECS] [--poll-ms MS]` | Wait until it is your turn or the game is over, then print the game; exit 124 when neither comes in time (default 600 s). |
 | `amy chess play GAME_ID [--engine random\|minimax] [--depth N] [--seed N] [--max-plies N] [--think-ms MS] [--timeout SECS]` | A bot plays your side to the end (or `--max-plies`), waiting for each of its moves to come back from the relays. For testing the app against: see `cli/tests/chess/`. |
-| `amy napplet publish FILE-OR-DIR --server URL[,URL] --description D [--requires identity,relay,…] [--optional theme,…] [--d ID] [--relay URL[,URL]] [--title T] [--source URL] [--icon HASH --icon-mime MIME]` | Upload one self-contained `index.html` and publish its artifact hash, plain-text description and `R`/`O` domains (kind:15129 root / 35129 named). A directory must contain only that root file. |
+| `amy napplet publish FILE-OR-DIR [--server URL[,URL]] [--dry-run] --description D [--requires identity,relay,…] [--optional theme,…] [--d ID] [--relay URL[,URL]] [--title T] [--source URL] [--icon HASH --icon-mime MIME]` | Upload one self-contained `index.html` and publish its artifact hash, plain-text description and `R`/`O` domains (kind:15129 root / 35129 named). A directory must contain only that root file. |
 | `amy napplet serve AUTHOR [--d ID] [--port N] …` | Fetch the manifest and serve its hash-verified HTML artifact over local HTTP. |
-| `amy napplet list AUTHOR [--relay URL[,URL]] [--timeout SECS]` | Enumerate an author's napplets, latest per identifier. |
+| `amy napplet list [AUTHOR] [--relay URL[,URL]] [--timeout SECS]` / `amy napplet browse [--follows\|--global]` | Enumerate an author's napplets (yours by default), latest per identifier; or the ones of the people you follow, or everyone's. |
+| `amy napplet unpublish [--d ID] [--delete-blobs] --yes` / `amy napplet snapshot [--d ID]` | Delete your napplet's manifest, or pin its current version (kind:5129). |
 
 NIP-5D migration: legacy path-aggregate manifests must be bundled into one `index.html` and republished with a nonempty description. `--icon` now takes an already uploaded SHA-256 plus `--icon-mime` (`image/png`, `image/jpeg`, or `image/webp`). Optional `--archetypes feed,…` and `--intents "napplet:feed/edit filters relays"` preserve discovery metadata.
 
@@ -533,12 +553,31 @@ NIP-5D migration: legacy path-aggregate manifests must be bundled into one `inde
 
 | Command | What it does |
 |---|---|
-| `amy blossom upload --server URL FILE [--mime-type M]` | Upload a file (BUD-01, authed). Prints the blob URL + sha256. |
-| `amy blossom download URL [--out FILE]` | Download a blob (public). Accepts a full URL, or a `HASH` plus `--server URL`. |
-| `amy blossom list --server URL [USER]` | List a user's blobs (BUD-04). USER defaults to the active account. |
-| `amy blossom delete HASH --server URL` | Delete a blob you own (BUD-02). |
-| `amy blossom check --server URL HASH[,HASH]` | HEAD-check the server has each blob; exit 1 if any is missing. |
-| `amy blossom mirror --server URL SOURCE-URL` | Ask the server to mirror a blob from SOURCE-URL (BUD-04). |
+| `amy blossom upload [--server URL] FILE [--mime-type M] [--mirror] [--keep-metadata] [--quality Q] [--alt TEXT]` | Upload a file (BUD-01, authed), to your first kind:10063 server without `--server`. Prints the blob URL + sha256 and a ready `imeta`. |
+| `amy blossom media [--server URL] FILE …` | The same through BUD-05 `/media`, where the server may optimize the file. |
+| `amy blossom download URL\|HASH [--server URL[,URL]] [--author USER] [--auth] [--out FILE]` | Download a blob and check it against its hash (`hash_mismatch`): a URL, a `blossom:` URI, or a HASH from `--server` or the author's servers. |
+| `amy blossom list --server URL [USER]` | List a user's blobs (BUD-02). USER defaults to the active account. |
+| `amy blossom delete HASH[,HASH] --server URL[,URL]` (or `--all-servers --yes`) | Delete blobs you own (BUD-02). |
+| `amy blossom check --server URL HASH[,HASH]` / `check --server URL --upload FILE` | HEAD-check the server has each blob (exit 1 if any is missing), or ask whether it would take a file (BUD-06). |
+| `amy blossom mirror [--server URL] SOURCE-URL` | Ask the server (default: all of yours) to mirror a blob from SOURCE-URL (BUD-04). |
+| `amy blossom files [--missing]` / `amy blossom sync [--dry-run]` | Which of your servers holds which of your blobs, and copy each to the servers that lack it. |
+| `amy blossom import --from URL[,URL] [--dry-run]` | Copy your blobs from other servers to your own. |
+| `amy blossom servers [list [USER] [--health]]` / `servers add\|set\|remove URL…` / `servers add --defaults` / `servers clear --yes` | The kind:10063 server list, in the order uploads try them. |
+
+**`blossom upload` removes camera metadata.** As in the apps, a JPEG loses its EXIF block (GPS position,
+time, device) before it is sent, so the uploaded hash is not the file's. `metadata` in the output says what
+was done: `stripped`, `none_found`, `kept` (`--keep-metadata`), or `not_supported` for a format amy sends as it
+is (PNG, WebP, video), with a warning on stderr. A JPEG whose metadata cannot be removed is not uploaded
+(`strip_failed`).
+
+### Media posts, voice messages and gallery
+
+| Command | What it does |
+|---|---|
+| `amy media post FILE… [--caption T] [--alt T[\|T…]] [--cw REASON] [--short\|--long] [--dim WxH]` | Upload and post, as the app's media composer: all pictures in one NIP-68 kind:20, each video as NIP-71 (kind:21, or 22 when it is taller than wide or `--short`), other files as NIP-94 kind:1063. Takes `blossom upload`'s flags. A video's size is read with ffprobe or given with `--dim`; without it the video is posted as a file. |
+| `amy media list [USER] [--type picture\|video\|file]` | A user's media posts. |
+| `amy voice post FILE [--duration SECS]` / `amy voice reply EVENT FILE` / `amy voice list [USER]` | NIP-A0 voice messages (kind:1222, replies 1244) from a sound file, with length and waveform. WAV is read directly, other formats with ffmpeg. |
+| `amy gallery add EVENT URL` / `amy gallery remove URL\|ENTRY --yes` / `amy gallery list [USER]` | The pictures and videos on a profile (kind:1163). URL must be one the post shows; private posts are refused. |
 
 ### Custom emoji packs (NIP-30)
 

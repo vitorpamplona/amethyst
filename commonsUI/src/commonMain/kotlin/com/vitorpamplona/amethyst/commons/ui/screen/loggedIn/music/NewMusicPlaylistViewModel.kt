@@ -25,6 +25,7 @@ import androidx.lifecycle.ViewModel
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
+import com.vitorpamplona.amethyst.commons.music.actions.MusicPlaylistTemplates
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.music_playlist_send_failed_title
 import com.vitorpamplona.amethyst.commons.resources.upload_no_server_message
@@ -54,7 +55,7 @@ import kotlinx.coroutines.withContext
  * addressable event with the returned URL) and fills the metadata fields.
  *
  * In edit mode (`editDTag` set AND the event resolves from LocalCache), publishes via
- * [MusicPlaylistEvent.edit] so the playlist's track list (`a` tags) and every other tag the
+ * [MusicPlaylistTemplates.playlist] so the playlist's track list (`a` tags) and every other tag the
  * composer doesn't surface are preserved across save. When `editDTag` is set but the event isn't
  * in cache, falls back to create-mode so the user isn't trapped on a Delete button that wouldn't
  * do anything.
@@ -312,32 +313,17 @@ class NewMusicPlaylistViewModel : ViewModel() {
         snapshot: SendSnapshot,
         coverUrl: String?,
     ) {
-        val existing = snapshot.loadedEvent
-        val template =
-            if (existing != null) {
-                MusicPlaylistEvent.edit(
-                    earlierVersion = existing,
-                    title = snapshot.title,
-                    content = snapshot.notes,
-                    image = coverUrl,
-                    description = snapshot.description,
-                    tracks = snapshot.tracks,
-                    isPrivate = snapshot.isPrivate,
-                    isCollaborative = snapshot.isCollaborative,
-                )
-            } else {
-                MusicPlaylistEvent.build(
-                    title = snapshot.title,
-                    content = snapshot.notes,
-                    image = coverUrl,
-                    description = snapshot.description,
-                    tracks = snapshot.tracks,
-                    isPrivate = snapshot.isPrivate,
-                    isCollaborative = snapshot.isCollaborative,
-                )
-            }
-
-        account.signAndComputeBroadcast(template)
+        val playlist =
+            MusicPlaylistTemplates.Playlist(
+                title = snapshot.title,
+                description = snapshot.description,
+                notes = snapshot.notes,
+                coverUrl = coverUrl,
+                tracks = snapshot.tracks,
+                isPrivate = snapshot.isPrivate,
+                isCollaborative = snapshot.isCollaborative,
+            )
+        account.signAndComputeBroadcast(MusicPlaylistTemplates.playlist(playlist, snapshot.loadedEvent))
     }
 
     suspend fun deleteLoaded(): Boolean {
