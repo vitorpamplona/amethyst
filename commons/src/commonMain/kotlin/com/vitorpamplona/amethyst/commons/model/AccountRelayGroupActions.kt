@@ -83,6 +83,7 @@ import com.vitorpamplona.quartz.nip01Core.signers.eventTemplate
 import com.vitorpamplona.quartz.nip01Core.tags.events.ETag
 import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hashtags
 import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
+import com.vitorpamplona.quartz.nip01Core.tags.people.taggedUserIds
 import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.GroupId
 import com.vitorpamplona.quartz.nip29RelayGroups.hTag
@@ -599,7 +600,7 @@ class AccountRelayGroupActions(
         channel: RelayGroupChannel,
         code: String,
     ) {
-        val template = GroupCreateInviteEvent.build(channel.groupId.id, code)
+        val template = relayGroupInviteTemplate(channel.groupId.id, code)
         account.broadcaster.signAndSendPrivatelyOrBroadcast(template) { channel.relays().toList() }
     }
 
@@ -880,7 +881,7 @@ class AccountRelayGroupActions(
         channel: RelayGroupChannel,
         archived: Boolean,
     ) {
-        val template = GroupEditMetadataEvent.build(channel.groupId.id, archived = archived)
+        val template = relayGroupArchiveTemplate(channel.groupId.id, archived)
         account.broadcaster.signAndSendPrivatelyOrBroadcast(template) { channel.relays().toList() }
     }
 
@@ -985,6 +986,75 @@ fun relayGroupDeleteEventsTemplate(
     groupId: String,
     eventIds: List<HexKey>,
 ): EventTemplate<GroupDeleteEventEvent> = GroupDeleteEventEvent.build(groupId, eventIds)
+
+/**
+ * Buzz's reversible counterpart of deleting a group (kind 9002 carrying only `["archived", …]`,
+ * owner/admin): an archived channel leaves everyone's lists and takes no posts until it is brought back.
+ */
+fun relayGroupArchiveTemplate(
+    groupId: String,
+    archived: Boolean,
+): EventTemplate<GroupEditMetadataEvent> = GroupEditMetadataEvent.build(groupId, archived = archived)
+
+/** A moderator's invite [code] (kind 9009): who joins a closed group with it is let in. */
+fun relayGroupInviteTemplate(
+    groupId: String,
+    code: String,
+): EventTemplate<GroupCreateInviteEvent> = GroupCreateInviteEvent.build(groupId, code)
+
+/**
+ * A kind-9000 that puts [pubkeys] in the group with [roles] (none: a plain member), or, with
+ * [buzzRole], with Buzz's top-level `role`; the `p` tags stay bare then, as Buzz reads a role there first.
+ */
+fun relayGroupPutUsersTemplate(
+    groupId: String,
+    pubkeys: List<HexKey>,
+    roles: List<String> = emptyList(),
+    buzzRole: String? = null,
+): EventTemplate<GroupPutUserEvent> = GroupPutUserEvent.build(groupId, pubkeys.map { it to if (buzzRole == null) roles else emptyList() }, buzzRole = buzzRole)
+
+/** A one-time invite code no one can guess. */
+fun newRelayGroupInviteCode(): String = RandomInstance.bytes(6).toHexKey()
+
+/**
+ * The link people join a group from: its [naddr] as a `nostr:` URI, with NIP-29's `?invite=` suffix
+ * when joining takes a [code].
+ */
+fun relayGroupShareLink(
+    naddr: String,
+    code: String? = null,
+): String = if (code == null) "nostr:$naddr" else "nostr:$naddr?invite=$code"
+
+/**
+ * The join requests (kind 9021) still waiting for an admin: each person's newest, newest first,
+ * without the people already in [members], those who asked to leave since ([leaves], kind 9022), and
+ * those a moderator put in or removed since ([decisions], kinds 9000 and 9001).
+ */
+fun pendingRelayGroupRequests(
+    requests: Collection<GroupJoinRequestEvent>,
+    members: Set<HexKey>,
+    leaves: Collection<GroupLeaveRequestEvent> = emptyList(),
+    decisions: Collection<Event> = emptyList(),
+): List<GroupJoinRequestEvent> {
+    val settledAt = HashMap<HexKey, Long>()
+
+    fun settle(
+        user: HexKey,
+        at: Long,
+    ) {
+        settledAt[user] = maxOf(settledAt[user] ?: 0L, at)
+    }
+    leaves.forEach { settle(it.pubKey, it.createdAt) }
+    decisions.forEach { decision ->
+        if (decision is GroupPutUserEvent || decision is GroupRemoveUserEvent) decision.taggedUserIds().forEach { settle(it, decision.createdAt) }
+    }
+    return requests
+        .groupBy { it.pubKey }
+        .values
+        .map { sent -> sent.maxBy { it.createdAt } }
+        .filter { it.pubKey !in members && it.createdAt > (settledAt[it.pubKey] ?: 0L) }
+        .sortedByDescending { it.createdAt }
+}
 
 /**
  * A NIP-29 kind-9008: deletes group [groupId] and its messages for everyone (owner/admin only, the

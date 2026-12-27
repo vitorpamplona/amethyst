@@ -332,7 +332,6 @@ import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip01Core.signers.eventTemplate
-import com.vitorpamplona.quartz.nip01Core.tags.aTag.ATag
 import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hasMoreHashtagsThan
 import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hashtags
 import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
@@ -2898,8 +2897,9 @@ class Account(
     /**
      * Builds the next version of [list] for a tracked broadcast, which publishes it itself. It goes
      * into the cache under the lock, so the next edit builds on it; consuming it again is a no-op.
+     * Also how a one-shot front end edits a list: it publishes the version this returns.
      */
-    private suspend fun <T : Event> editListTracked(
+    suspend fun <T : Event> editListTracked(
         list: Any,
         build: suspend () -> T?,
     ): T? = listEdits.edit(list, build, ::cachedVersionCreatedAt, ::restamp) { cache.justConsumeMyOwnEvent(it) }
@@ -3308,12 +3308,10 @@ class Account(
     ): CommunityRulesEvent? {
         if (!isWriteable()) return null
 
-        val communityAddress = ATag(CommunityDefinitionEvent.KIND, signer.pubKey, communityDTag, null)
-
         val template =
-            CommunityRulesEvent.build(
-                dTag = communityDTag,
-                communityAddress = communityAddress,
+            CommunityTemplates.rules(
+                owner = signer.pubKey,
+                communityDTag = communityDTag,
                 kindRules = kindRules,
                 pubkeyRules = pubkeyRules,
                 wotGates = wotGates,

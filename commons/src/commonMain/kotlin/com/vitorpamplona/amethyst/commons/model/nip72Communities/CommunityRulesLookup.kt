@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.model.nip72Communities
 
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.cache.EventCache
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.cache.filter
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -41,13 +42,16 @@ import com.vitorpamplona.quartz.nip72ModCommunities.rules.CommunityRulesValidato
  * community \u2014 in which case the feed filter behaves like there are no rules,
  * matching pre-9A behaviour.
  */
-fun latestCommunityRules(community: CommunityDefinitionEvent): CommunityRulesEvent? {
+fun latestCommunityRules(
+    community: CommunityDefinitionEvent,
+    cache: EventCache = LocalCache,
+): CommunityRulesEvent? {
     val signers = community.moderatorKeys().toSet()
     if (signers.isEmpty()) return null
 
     val communityAddress = community.addressTag()
 
-    return LocalCache.addressables
+    return cache.addressables
         .filter(CommunityRulesEvent.KIND) { _, note ->
             val event = note.event as? CommunityRulesEvent ?: return@filter false
             event.pubKey in signers && event.communityAddress() == communityAddress
