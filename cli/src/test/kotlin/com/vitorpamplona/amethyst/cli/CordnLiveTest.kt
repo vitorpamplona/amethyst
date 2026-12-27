@@ -228,7 +228,10 @@ class CordnLiveTest {
             withSharedAmyHome {
                 LunchRoom()
                 val hello = ok("alice", "cordn", "send", "--text", "hello")["id"].asText()
+                coordinator.holdsStreams = true
+                val before = coordinator.streams
                 assertEquals(listOf(hello), ids(ok("bob", "cordn", "watch", "--timeout", "5")["messages"]))
+                assertTrue(coordinator.streams - before > 1, "the watch took one slice")
                 assertEquals(0, ok("bob", "cordn", "fetch")["messages"].size())
             }
         } finally {

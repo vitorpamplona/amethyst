@@ -64,6 +64,15 @@ class CordnTestCoordinator(
 
     val pubKey: HexKey get() = signer.pubKey
 
+    /** Leaves a subscription open until its caller gives up, as a real coordinator does; the fixture ends it at once. */
+    @Volatile
+    var holdsStreams = false
+
+    /** How many subscriptions were opened. */
+    @Volatile
+    var streams = 0
+        private set
+
     private val server =
         CvmFixtureServer(memory, signer, injectClientPubkey = true) { request ->
             if (request.method == "initialize") JsonRpcSuccess(request.id, INITIALIZE) else coordinator.handle(request)
@@ -71,7 +80,10 @@ class CordnTestCoordinator(
 
     init {
         server.start()
-        coordinator.emitStream = { frames, to, request -> frames.forEach { server.reply(it, to, request) } }
+        coordinator.emitStream = { frames, to, request ->
+            streams++
+            frames.forEach { server.reply(it, to, request) }
+        }
         relay.subscribe(signer.pubKey, intArrayOf(CvmKinds.MESSAGE) + CvmKinds.GIFT_WRAPS) { inbox.trySend(it) }
         scope.launch { announce() }
         scope.launch {
@@ -83,8 +95,11 @@ class CordnTestCoordinator(
     private suspend fun answer(event: Event) {
         memory.published.clear()
         memory.publish(event)
+        val before = streams
         server.pump()
-        memory.published.filter { it.id != event.id }.forEach { relay.publish(it) }
+        val replies = memory.published.filter { it.id != event.id }
+        // The result ends a stream, and goes out after its frames.
+        (if (holdsStreams && streams > before) replies.dropLast(1) else replies).forEach { relay.publish(it) }
     }
 
     /** The CEP-6 announcements `coordinator discover` looks for. */
