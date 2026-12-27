@@ -194,6 +194,38 @@ class EncryptedAppendLogTest {
         assertContentEquals(listOf("after"), cipher().readAll(file.toOkioPath()))
     }
 
+    /** The key was away (a locked keystore) while the log was written to: nothing it held is lost. */
+    @Test
+    fun `what cannot be decrypted is kept through every write`() {
+        val locked = { compactAfter: Int ->
+            var nonce = 0
+            // Opens only what it wrote itself.
+            EncryptedAppendLog(
+                encrypt = { byteArrayOf(0x11, (nonce++).toByte()) + it },
+                decrypt = { blob -> if (blob[0] == 0x11.toByte()) blob.copyOfRange(2, blob.size) else null },
+                compactAfterSegments = compactAfter,
+            )
+        }
+
+        val legacy = tempFile()
+        legacy.parentFile.mkdirs()
+        legacy.writeBytes(legacyBlob(listOf("old-one", "old-two")))
+        locked(200).append(legacy.toOkioPath(), "new")
+        assertContentEquals(listOf("old-one", "old-two"), cipher().readAll(legacy.toOkioPath()))
+
+        val rewritten = tempFile()
+        cipher().run { listOf("a", "b").forEach { append(rewritten.toOkioPath(), it) } }
+        locked(200).rewrite(rewritten.toOkioPath(), listOf("c"))
+        assertContentEquals(listOf("a", "b"), cipher().readAll(rewritten.toOkioPath()))
+        assertContentEquals(listOf("c"), locked(200).readAll(rewritten.toOkioPath()))
+
+        val folded = tempFile()
+        cipher().run { listOf("a", "b", "c").forEach { append(folded.toOkioPath(), it) } }
+        locked(4).run { listOf("d", "e", "f", "g", "h", "i").forEach { append(folded.toOkioPath(), it) } }
+        assertContentEquals(listOf("a", "b", "c"), cipher().readAll(folded.toOkioPath()))
+        assertContentEquals(listOf("d", "e", "f", "g", "h", "i"), locked(4).readAll(folded.toOkioPath()))
+    }
+
     @Test
     fun `a torn tail does not stop the log accepting new entries`() {
         // The bug this pins: decoding stopped at the torn record but the append
