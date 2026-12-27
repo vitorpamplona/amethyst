@@ -106,6 +106,12 @@ class AmyProcess(
         exit()
     }
 
+    /** SIGKILL: it gets to save nothing more. */
+    fun kill() {
+        process.destroyForcibly()
+        exit()
+    }
+
     override fun close() {
         if (!process.isAlive) return
         process.destroy()

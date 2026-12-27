@@ -249,17 +249,39 @@ class Nip46SignerState(
 
     /**
      * What this run lets its clients do, for a front end that narrows it (`amy bunker --perms`); null
-     * leaves it to the ledger, as the apps do. Never put null back to end a gated run: [setEnabled]
-     * stops the listener some time after it returns, and a request still in flight would then be
+     * leaves it to the ledger, as the apps do. Never put null back to end a gated run: the
+     * listener stops some time after it is told to, and a request still in flight would then be
      * answered by the trust the ledger remembers. End it with [stopAnswering].
      */
     @Volatile
     var runGate: Nip46RunGate? = null
 
-    /** Ends the run: refuses every operation from here on, those already in flight included, then stops the listener. */
+    /** On for this run only ([startForRun]), whatever the account's saved flag says. */
+    private val enabledForRun = MutableStateFlow(false)
+
+    /**
+     * Turns the signer on until [stopAnswering], without saving that it is on: for a front end that
+     * is a signer only while its command runs (`amy bunker`). A saved flag would turn the signer on
+     * for every later load of the account.
+     */
+    fun startForRun() {
+        ensureKeys()
+        enabledForRun.value = true
+    }
+
+    /**
+     * Ends a run started with [startForRun]: refuses every operation from here on, those already in
+     * flight included, then stops the listener. The saved flag is not touched.
+     */
     fun stopAnswering() {
         runGate = Nip46RunGate.DENY_ALL
-        setEnabled(false)
+        enabledForRun.value = false
+    }
+
+    /** Mints the pairing secret and the transport key if the account has none, so a caller can save them before anyone is told them. */
+    fun ensureKeys() {
+        ensureSecret()
+        ensureTransportKeyBytes()
     }
 
     /** [runGate]'s answer, unless the run ended while it was being asked (a prompt left on the terminal). */
@@ -326,8 +348,8 @@ class Nip46SignerState(
         }
 
         scope.launch(Dispatchers.IO) {
-            combine(settings.nip46SignerEnabled, listeningRelays, settings.nip46TransportKey) { enabled, relays, transportKey ->
-                Triple(enabled, relays, transportKey)
+            combine(settings.nip46SignerEnabled, enabledForRun, listeningRelays, settings.nip46TransportKey) { enabled, forRun, relays, transportKey ->
+                Triple(enabled || forRun, relays, transportKey)
             }
                 // Inbox/relay/key StateFlows can re-emit an identical value; without this every duplicate
                 // would tear the subscription down and re-open it on every relay for no reason. Including
@@ -463,8 +485,7 @@ class Nip46SignerState(
         if (enabled) {
             // Settle the secret and transport key BEFORE flipping the flag, so the listener starts
             // under the final key (the trigger may still hear the flag first; see the listener in init).
-            ensureSecret()
-            ensureTransportKeyBytes()
+            ensureKeys()
         }
         settings.changeNip46SignerEnabled(enabled)
     }
@@ -546,7 +567,7 @@ class Nip46SignerState(
      * The client-initiated (`nostrconnect://`) pairing flow: parse a client's
      * offer, send the connect ack that echoes its secret (so the client learns
      * our signer pubkey), register it as a connected app, and start listening on
-     * its relays. Enables the signer if it was off.
+     * its relays. Enables the signer if it was off, unless it is on for this run ([startForRun]).
      */
     suspend fun connectViaNostrConnect(uri: String): ConnectResult {
         val offer = NostrConnectURI.parseNostrConnect(uri) ?: return ConnectResult.InvalidUri
@@ -587,7 +608,7 @@ class Nip46SignerState(
             )
             refreshExtraRelaysFromStore()
 
-            setEnabled(true)
+            if (!enabledForRun.value) setEnabled(true)
 
             // The app answers the ack at once, on its own relays, and kind 24133 is ephemeral: answer
             // only once the (re)started listener is subscribed there, or that first request is lost and

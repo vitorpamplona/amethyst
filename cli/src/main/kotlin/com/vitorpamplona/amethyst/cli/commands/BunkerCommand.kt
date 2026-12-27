@@ -41,6 +41,7 @@ import com.vitorpamplona.quartz.nip46RemoteSigner.server.BunkerRequestProcessor
 import com.vitorpamplona.quartz.nip46RemoteSigner.server.Nip46ConnectDecision
 import com.vitorpamplona.quartz.nip46RemoteSigner.server.Nip46RequestAuthorizer
 import com.vitorpamplona.quartz.nip46RemoteSigner.server.NostrConnectSignerService
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
@@ -172,13 +173,13 @@ object BunkerCommand {
         val accountError = checkHostable(dataDir)
         if (accountError != null) return accountError
 
-        Context.open(dataDir).use { ctx ->
+        return closingOnInterrupt { Context.open(dataDir).use { ctx ->
             if (!ctx.identity.hasPrivateKey) {
-                return Output.error("read_only", "bunker host needs a local private key (this account is read-only)")
+                return@closingOnInterrupt Output.error("read_only", "bunker host needs a local private key (this account is read-only)")
             }
             ctx.prepare()
-            return if (devSelf) advertiseSelf(ctx, args, named, timeoutMs) else advertiseAccount(ctx, args, named, withInbox, timeoutMs)
-        }
+            if (devSelf) advertiseSelf(ctx, args, named, timeoutMs) else advertiseAccount(ctx, args, named, withInbox, timeoutMs)
+        } }
     }
 
     /** The app's bunker: the account's [Nip46SignerState], its transport key, secret and ledger. */
@@ -201,7 +202,9 @@ object BunkerCommand {
         if (gate.gated) state.runGate = Nip46RunGate { client, request -> gate.allows("${client.take(8)}…", request) }
         try {
             args.flag("secret")?.let { account.settings.changeNip46BunkerSecret(it) }
-            state.setEnabled(true)
+            // Kept before anyone is told them: the address must outlive an interrupt right after it is printed.
+            saveKeys(ctx, state)?.let { return it }
+            state.startForRun()
             // Clients answer the address at once and kind 24133 is ephemeral: print it once the listener is on.
             withTimeoutOrNull(LISTENER_READY_TIMEOUT_MS) { state.subscribedOn.first { it.isNotEmpty() } }
                 ?: System.err.println("[bunker] the listener is not on any relay yet; requests sent now may be lost")
@@ -222,7 +225,6 @@ object BunkerCommand {
             serveUntil(timeoutMs)
             return 0
         } finally {
-            // amy is a bunker only while this verb runs: the next run that loads the account must not answer clients.
             state.stopAnswering()
         }
     }
@@ -274,17 +276,17 @@ object BunkerCommand {
         val uri = args.positional(0, "nostrconnect-uri")
         args.rejectUnknown("perms")
         val offer = NostrConnect.parseOffer(uri) ?: return Output.error("bad_args", "not a valid nostrconnect:// uri")
+        if (offer.relays.isEmpty()) return Output.error("bad_args", "nostrconnect uri carries no relay")
         val accountError = checkHostable(dataDir)
         if (accountError != null) return accountError
 
-        Context.open(dataDir).use { ctx ->
+        return closingOnInterrupt { Context.open(dataDir).use { ctx ->
             if (!ctx.identity.hasPrivateKey) {
-                return Output.error("read_only", "bunker host needs a local private key (this account is read-only)")
+                return@closingOnInterrupt Output.error("read_only", "bunker host needs a local private key (this account is read-only)")
             }
             ctx.prepare()
-            if (offer.relays.isEmpty()) return Output.error("bad_args", "nostrconnect uri carries no relay")
-            return if (devSelf) connectSelf(ctx, args, offer, timeoutMs) else connectAccount(ctx, args, uri, offer, timeoutMs)
-        }
+            if (devSelf) connectSelf(ctx, args, offer, timeoutMs) else connectAccount(ctx, args, uri, offer, timeoutMs)
+        } }
     }
 
     /** The app's pairing: [Nip46SignerState.connectViaNostrConnect], which acks from the transport key. */
@@ -301,6 +303,8 @@ object BunkerCommand {
         // Set before the listener starts, and never cleared: see Nip46SignerState.runGate.
         if (gate.gated) state.runGate = Nip46RunGate { client, request -> gate.allows("${client.take(8)}…", request) }
         try {
+            saveKeys(ctx, state)?.let { return it }
+            state.startForRun()
             when (val result = state.connectViaNostrConnect(uri)) {
                 is Nip46SignerState.ConnectResult.Connected -> {}
 
@@ -370,6 +374,25 @@ object BunkerCommand {
         logPolicy(args)
         serve(ctx, offer.relays, authorizer, timeoutMs)
         return 0
+    }
+
+    /**
+     * Saves the account's bunker secret and transport key, minted if it has none. An error code when
+     * they can't be kept: the address would be good for this run only, and its owner would not know.
+     */
+    private suspend fun saveKeys(
+        ctx: Context,
+        state: Nip46SignerState,
+    ): Int? {
+        state.ensureKeys()
+        return try {
+            ctx.graph.platform.saveAccountSettings(state.settings)
+            null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Output.error("runtime", "could not save the bunker's secret and transport key: ${e.message}")
+        }
     }
 
     /** Waits for the timeout, or forever (until interrupted) without one. */

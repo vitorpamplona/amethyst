@@ -82,7 +82,7 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `keys-signers/key-tools` | Fix key validate and add key expand, --logn, compressed keys, key export and batch input | partial | M | quartz, cli |
 | `keys-signers/gift-input-and-verify` | Gift wrap any unsigned event as yourself; unwrap fails on a forged seal; encrypt keeps spaces | partial | M | quartz, cli |
 | `bunker/relays-exclusive` | `amy bunker RELAY...` listens on and advertises exactly the relays you give it ✅ | bug | S | commons, cli |
-| `bunker/state-saved-before-uri` | The bunker address and secret survive a Ctrl-C right after they are printed | bug | S | cli |
+| `bunker/state-saved-before-uri` | The bunker address and secret survive a Ctrl-C right after they are printed ✅ | bug | S | cli |
 | `bunker/relay-readiness` | `amy bunker` reports each relay's connection and fails when none can be reached | partial | S | cli |
 | `bunker/offer-race` | `amy login --nostrconnect` no longer misses a signer that answers immediately | bug | S | commons, cli |
 | `bunker/control-socket` | `amy bunker connect URI` hands the offer to the bunker already running and returns at once | partial | M | cli |

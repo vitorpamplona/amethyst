@@ -40,6 +40,7 @@ import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** A run's gate ([Nip46SignerState.runGate]) and its end, for a client the ledger fully trusts. */
@@ -56,7 +57,7 @@ class Nip46SignerRunGateTest {
                 net.ledger.updateLastUsed(coordinate)
                 net.ledger.setPolicy(coordinate, AppSignerPolicy.FULL_TRUST)
                 val state = net.signerState(setOf(inboxRelay))
-                state.setEnabled(true)
+                state.startForRun()
                 withTimeout(10_000) { state.subscribedOn.first { it.isNotEmpty() } }
                 val app = NostrSignerRemote.fromBunkerUri(state.bunkerUri(), NostrSignerInternal(key), net.client)
                 app.openSubscription()
@@ -85,6 +86,8 @@ class Nip46SignerRunGateTest {
             assertFailsWith<SignerExceptions.ManuallyUnauthorizedException> { sign(app) }
             state.stopAnswering()
             assertTrue(state.runGate === Nip46RunGate.DENY_ALL, "never back to what the ledger remembers")
+            withTimeout(10_000) { state.subscribedOn.first { it.isEmpty() } }
+            assertFalse(state.settings.nip46SignerEnabled.value, "a run is never saved as on")
         }
 
     /** The operator says yes to a prompt left open after the run ended. */
