@@ -49,6 +49,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -129,8 +130,8 @@ import kotlinx.coroutines.withContext
  * preview come from [OnchainWithdrawPlanner], which runs the send path's own coin selection on
  * the wallet's cached UTXOs, so "Max" and the fee shown are what the transaction will carry.
  *
- * The wallet card has one Send: [OnchainZapSendDialog] swaps to this form ([OnchainAddressSendForm]), in its own modal, when its recipient
- * field gets an address. [initialDestination] and [initialAmountSats] carry what was typed there;
+ * The wallet card has one Send: [OnchainZapSendDialog] shows this dialog's form,
+ * [OnchainAddressSendForm], inside its own modal when its recipient field gets an address. [initialDestination] and [initialAmountSats] carry what was typed there;
  * an amount in a `bitcoin:` link wins over [initialAmountSats]. [initialSendMax] keeps a Max the
  * user had picked. [initialFees] are estimates the caller already fetched, so the form doesn't
  * wait for them again.
@@ -148,6 +149,7 @@ fun OnchainAddressSendDialog(
     var sending by remember { mutableStateOf(false) }
     AdaptiveModal(
         onDismissRequest = { if (!sending) onDismiss() },
+        dismissible = !sending,
     ) {
         OnchainAddressSendForm(
             accountViewModel = accountViewModel,
@@ -166,6 +168,9 @@ fun OnchainAddressSendDialog(
  * can swap to it inside its own sheet when the recipient turns out to be an address: closing one
  * modal and opening another made the sheet slide out and back in, a blink. [onSendingChange]
  * tells the modal when a send is under way, so it won't dismiss mid-send.
+ *
+ * [onAddressCleared], when given, is called instead of emptying the field when the user clears
+ * the address, with the amount typed (or Max), so the host can go back to picking a Nostr user.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -177,6 +182,7 @@ internal fun OnchainAddressSendForm(
     initialAmountSats: Long? = null,
     initialSendMax: Boolean = false,
     initialFees: FeeEstimates? = null,
+    onAddressCleared: ((amount: String, sendMax: Boolean) -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
     val wallet = accountViewModel.account.onchainWalletState
@@ -217,10 +223,14 @@ internal fun OnchainAddressSendForm(
     // on the edit itself, not in an effect keyed on the request, which would fire again after a
     // configuration change and overwrite an amount the user had changed since.
     val onDestinationChange: (String) -> Unit = { input ->
-        addressInput = input
-        OnchainWithdrawPlanner.parseDestination(input)?.amountSats?.let { requested ->
-            amountInput = requested.toString()
-            sendMax = false
+        if (input.isBlank() && onAddressCleared != null) {
+            onAddressCleared(if (sendMax) "" else amountInput, sendMax)
+        } else {
+            addressInput = input
+            OnchainWithdrawPlanner.parseDestination(input)?.amountSats?.let { requested ->
+                amountInput = requested.toString()
+                sendMax = false
+            }
         }
     }
 
@@ -371,18 +381,22 @@ internal fun OnchainAddressSendForm(
                             val rate = feeRate ?: return@Button
                             setSending(true)
                             scope.launch {
-                                val zaps = accountViewModel.account.zaps
-                                result =
-                                    when (val payTo = toSend.destination) {
-                                        is WithdrawDestination.Address -> {
-                                            zaps.sendOnchainToAddress(payTo.address.address, toSend.amountSats, rate, maxFeeSats = toSend.feeSats)
-                                        }
+                                // Released however the send ends, or the modal would never close.
+                                try {
+                                    val zaps = accountViewModel.account.zaps
+                                    result =
+                                        when (val payTo = toSend.destination) {
+                                            is WithdrawDestination.Address -> {
+                                                zaps.sendOnchainToAddress(payTo.address.address, toSend.amountSats, rate, maxFeeSats = toSend.feeSats)
+                                            }
 
-                                        is WithdrawDestination.SilentPayment -> {
-                                            zaps.sendOnchainToSilentPayment(payTo.address, toSend.amountSats, rate, maxFeeSats = toSend.feeSats)
+                                            is WithdrawDestination.SilentPayment -> {
+                                                zaps.sendOnchainToSilentPayment(payTo.address, toSend.amountSats, rate, maxFeeSats = toSend.feeSats)
+                                            }
                                         }
-                                    }
-                                setSending(false)
+                                } finally {
+                                    setSending(false)
+                                }
                             }
                         },
                         enabled = ready != null,
@@ -694,14 +708,16 @@ internal fun <K, V> rememberPaymentPreview(
 /**
  * The chain backend's fee estimates, fetched once with a bounded retry: the backend is wired up
  * asynchronously at boot and the explorer can be flaky, and without a rate nothing can be sent.
- * [initial], when given, is used as is and nothing is fetched.
+ * [initial], when given, is used as is and nothing is fetched. It is read live: a caller still
+ * fetching hands its estimates over when they arrive, and this stops fetching its own.
  */
 @Composable
 internal fun rememberOnchainFeeEstimates(initial: FeeEstimates? = null): FeeEstimates? {
-    var fees by remember { mutableStateOf(initial) }
+    val given by rememberUpdatedState(initial)
+    var fees by remember { mutableStateOf<FeeEstimates?>(null) }
     LaunchedEffect(Unit) {
         repeat(4) { attempt ->
-            if (fees != null) return@LaunchedEffect
+            if (given != null || fees != null) return@LaunchedEffect
             val backend = LocalCache.onchainBackend
             if (backend != null) {
                 val newFees = runCatchingCancellable { withContext(Dispatchers.IO) { backend.feeEstimates() } }.getOrNull()
@@ -713,5 +729,5 @@ internal fun rememberOnchainFeeEstimates(initial: FeeEstimates? = null): FeeEsti
             if (attempt < 3) delay(1_000L * (attempt + 1))
         }
     }
-    return fees
+    return given ?: fees
 }
