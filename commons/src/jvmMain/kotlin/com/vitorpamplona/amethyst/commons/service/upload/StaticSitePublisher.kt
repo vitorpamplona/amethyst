@@ -65,31 +65,8 @@ class StaticSitePublisher(
         signer: NostrSigner,
     ): Result {
         val root = source.canonicalFile
-        val files =
-            when {
-                root.isFile -> {
-                    listOf(root)
-                }
-
-                root.isDirectory -> {
-                    root
-                        .walkTopDown()
-                        // Never follow a link out of the published tree: a symlink
-                        // to ~ would publish the home directory to a Blossom server.
-                        .onEnter { !Files.isSymbolicLink(it.toPath()) }
-                        .filter { it.isFile && !Files.isSymbolicLink(it.toPath()) && it.canonicalFile.startsWith(root) }
-                        .sortedBy { it.invariantPath() }
-                        .toList()
-                }
-
-                else -> {
-                    throw IllegalArgumentException("No such file or directory: ${root.path}")
-                }
-            }
-        require(files.isNotEmpty()) { "No files to upload under ${root.path}" }
-
         val uploaded =
-            files.map { file ->
+            filesUnder(root).map { file ->
                 val webPath = webPath(root, file)
                 val bytes = file.readBytes()
                 val hash = sha256(bytes).toHexKey()
@@ -104,6 +81,38 @@ class StaticSitePublisher(
     }
 
     companion object {
+        /** What [uploadTree] would send, hashed and not uploaded. */
+        fun hashTree(source: File): List<UploadedFile> {
+            val root = source.canonicalFile
+            return filesUnder(root).map { UploadedFile(webPath(root, it), sha256(it.readBytes()).toHexKey(), it.length(), null) }
+        }
+
+        private fun filesUnder(root: File): List<File> {
+            val files =
+                when {
+                    root.isFile -> {
+                        listOf(root)
+                    }
+
+                    root.isDirectory -> {
+                        root
+                            .walkTopDown()
+                            // Never follow a link out of the published tree: a symlink
+                            // to ~ would publish the home directory to a Blossom server.
+                            .onEnter { !Files.isSymbolicLink(it.toPath()) }
+                            .filter { it.isFile && !Files.isSymbolicLink(it.toPath()) && it.canonicalFile.startsWith(root) }
+                            .sortedBy { it.invariantPath() }
+                            .toList()
+                    }
+
+                    else -> {
+                        throw IllegalArgumentException("No such file or directory: ${root.path}")
+                    }
+                }
+            require(files.isNotEmpty()) { "No files to upload under ${root.path}" }
+            return files
+        }
+
         /** The absolute web path a [file] is served under, relative to the published [root]. */
         fun webPath(
             root: File,

@@ -25,16 +25,19 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.service.upload.StaticSitePublisher
+import com.vitorpamplona.amethyst.commons.service.upload.blossom.BlossomUploadMirror
 import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
+import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
 import com.vitorpamplona.quartz.nip5aStaticWebsites.SiteAggregateHash
 import com.vitorpamplona.quartz.nip5aStaticWebsites.tags.PathTag
 import com.vitorpamplona.quartz.nip5dNapplets.NappletManifest
 import com.vitorpamplona.quartz.nip5dNapplets.tags.IconTag
 import com.vitorpamplona.quartz.nip5dNapplets.tags.ServerOrigin
 import com.vitorpamplona.quartz.nip5dNapplets.tags.SourceTag
+import com.vitorpamplona.quartz.nipB7Blossom.BlossomServerUrl
 import com.vitorpamplona.quartz.utils.EventFactory
+import kotlinx.coroutines.CancellationException
 import java.io.File
 
 /**
@@ -47,6 +50,9 @@ import java.io.File
 object StaticSitePublish {
     /** A bare NAP domain name (`relay`, `theme`), as NIP-5D's R and O tags carry it. */
     private val NAP_DOMAIN = Regex("[a-z][a-z0-9-]*")
+
+    /** NIP-5A's rule for a named site's `d`, which becomes part of a host name. */
+    private val SITE_NAME = Regex("[a-z0-9-]{0,12}[a-z0-9]")
 
     /** Pieces resolved from the CLI args, handed to the kind-specific event builder. */
     class Manifest(
@@ -76,8 +82,7 @@ object StaticSitePublish {
         val source = File(dirArg)
         if (!source.exists()) return Output.error("bad_args", "no such file or directory: $dirArg")
 
-        val servers = StaticSiteFetch.commaList(args.flag("server"))
-        if (servers.isEmpty()) return Output.error("bad_args", "publish requires --server <blossom-url> (comma-separated for mirrors)")
+        val named = StaticSiteFetch.commaList(args.flag("server"))
 
         val identifierAlias = args.flag("identifier")
         val identifier = args.flag("d") ?: identifierAlias
@@ -90,8 +95,13 @@ object StaticSitePublish {
         val iconMime = if (napplet) args.flag("icon-mime") else null
         val archetypes = if (napplet) StaticSiteFetch.commaList(args.flag("archetypes")) else emptyList()
         val intents = if (napplet) StaticSiteFetch.commaList(args.flag("intents")).map { it.split(' ').filter(String::isNotBlank) } else emptyList()
-        val extraRelays = StaticSiteFetch.commaList(args.flag("relay"))
+        val extraRelays = StaticSiteManifests.relayFlag(args)
+        val dryRun = args.bool("dry-run")
         args.rejectUnknown()
+        args.rejectExtraPositionals(1)
+        if (!napplet && identifier != null && !SITE_NAME.matches(identifier)) {
+            return Output.error("bad_args", "--d '$identifier' is not a valid site name: NIP-5A takes 1 to 13 of a-z, 0-9 and -, not ending in -")
+        }
 
         if (napplet) {
             val files = if (source.isDirectory) source.walkTopDown().filter { it.isFile }.toList() else listOf(source)
@@ -112,12 +122,12 @@ object StaticSitePublish {
                 return Output.error("bad_args", "--requires/--optional take bare lowercase NAP domains (relay, theme), not '$it'")
             }
             if (identifier != null && identifier.isBlank()) return Output.error("bad_args", "--d needs a non-empty identifier; omit it for a root napplet")
-            servers.firstOrNull { !ServerOrigin.isValid(it) }?.let {
+            named.firstOrNull { !ServerOrigin.isValid(it) }?.let {
                 return Output.error("bad_args", "--server takes Blossom origins (https://host[:port]), not '$it'")
             }
             // Dry-build the manifest with a placeholder artifact and refuse what quartz would call
             // invalid, before uploading anything: amy must never publish a napplet it then rejects.
-            val draft = buildEvent(Manifest(identifier, listOf(PathTag(NappletManifest.INDEX_PATH, "00".repeat(32))), servers, requires, title, description, sourceUrl, icon, optional, iconMime, archetypes, intents))
+            val draft = buildEvent(Manifest(identifier, listOf(PathTag(NappletManifest.INDEX_PATH, "00".repeat(32))), named, requires, title, description, sourceUrl, icon, optional, iconMime, archetypes, intents))
             val draftEvent = EventFactory.create<Event>("00".repeat(32), "00".repeat(32), draft.createdAt, draft.kind, draft.tags, draft.content, "")
             if ((draftEvent as? NappletManifest)?.isValid() != true) return Output.error("bad_args", "these flags do not make a valid NIP-5D manifest")
         }
@@ -125,11 +135,41 @@ object StaticSitePublish {
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
 
+            // Without --server the account's own list, whose entries end in a slash that is no origin's.
+            val servers = named.ifEmpty { ctx.accountBlossomServers().map { it.removeSuffix("/") }.filter { !napplet || ServerOrigin.isValid(it) } }
+            if (servers.isEmpty()) return Output.error("no_servers", "no --server given and no Blossom server in your kind:10063 list (see `amy blossom servers add`)")
+
+            if (dryRun) {
+                val files = StaticSitePublisher.hashTree(source)
+                Output.emit(
+                    mapOf(
+                        "dry_run" to true,
+                        "d" to identifier,
+                        "title" to title,
+                        "servers" to servers,
+                        (if (napplet) "artifact_sha256" else "aggregate_sha256") to (if (napplet) files.single().sha256 else SiteAggregateHash.compute(files.map { PathTag(it.path, it.sha256) })),
+                        "files" to files.map { mapOf("path" to it.path, "sha256" to it.sha256, "size_bytes" to it.size) },
+                    ),
+                )
+                return 0
+            }
+
             val result =
                 try {
                     StaticSitePublisher(ctx.blossom).uploadTree(source, servers.first(), ctx.signer)
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     return Output.error("upload_failed", e.message ?: "upload failed")
+                }
+            // The manifest names every server, so each must hold the files: the rest copy them from the first.
+            val mirrors = servers.drop(1)
+            val failed =
+                result.uploaded.distinctBy { it.sha256 }.flatMap { file ->
+                    BlossomUploadMirror
+                        .mirror(file.url ?: BlossomServerUrl.blob(servers.first(), file.sha256), file.sha256, file.size, null, mirrors, ctx.signer) { ctx.blossom }
+                        .filter { it.error != null }
+                        .map { mapOf("server" to it.server, "path" to file.path, "error" to it.error) }
                 }
 
             val manifest = Manifest(identifier, result.pathTags, servers, requires, title, description, sourceUrl, icon, optional, iconMime, archetypes, intents)
@@ -137,8 +177,6 @@ object StaticSitePublish {
 
             val relays =
                 extraRelays
-                    .mapNotNull { RelayUrlNormalizer.normalizeOrNull(it) }
-                    .toSet()
                     .ifEmpty { ctx.outboxRelays() }
                     .ifEmpty { ctx.bootstrapRelays() }
 
@@ -153,6 +191,8 @@ object StaticSitePublish {
                     "title" to title,
                     "icon" to icon,
                     "servers" to servers,
+                    "mirror_failed" to failed,
+                    "naddr" to NAddress.createOrNull(signed.kind, signed.pubKey, identifier.orEmpty(), relays.take(2)),
                     "requires" to requires,
                     (if (napplet) "artifact_sha256" else "aggregate_sha256") to (if (napplet) result.pathTags.single().hash else SiteAggregateHash.compute(result.pathTags)),
                     "files" to

@@ -93,6 +93,12 @@ internal object StaticSiteServe {
             val fetch: suspend (String) -> ByteArray? = { url -> blossom.download(url) }
 
             var resolution = runBlocking { StaticSiteResolver.resolve(requestPath, paths, servers, fetch) }
+            var status = 200
+            // NIP-5A: an unknown path is answered with the site's own /404.html when it ships one.
+            if (resolution is StaticSiteResolution.PathNotInManifest && paths.any { it.path == NOT_FOUND_PAGE }) {
+                resolution = runBlocking { StaticSiteResolver.resolve(NOT_FOUND_PAGE, paths, servers, fetch) }
+                status = 404
+            }
             // SPA fallback: an unknown route falls back to the verified index.html (browsers send Accept: text/html).
             if (resolution !is StaticSiteResolution.Resolved && requestPath != "/" && acceptsHtml(exchange)) {
                 resolution = runBlocking { StaticSiteResolver.resolve("/", paths, servers, fetch) }
@@ -100,7 +106,7 @@ internal object StaticSiteServe {
 
             if (resolution is StaticSiteResolution.Resolved) {
                 exchange.responseHeaders.set("Content-Type", resolution.contentType)
-                exchange.sendResponseHeaders(200, resolution.bytes.size.toLong())
+                exchange.sendResponseHeaders(status, resolution.bytes.size.toLong())
                 exchange.responseBody.use { it.write(resolution.bytes) }
             } else {
                 val body = "Not found: $requestPath".encodeToByteArray()
@@ -110,6 +116,8 @@ internal object StaticSiteServe {
             }
         }
     }
+
+    private const val NOT_FOUND_PAGE = "/404.html"
 
     private fun acceptsHtml(exchange: HttpExchange): Boolean = exchange.requestHeaders.getFirst("Accept")?.contains("text/html", ignoreCase = true) == true
 }

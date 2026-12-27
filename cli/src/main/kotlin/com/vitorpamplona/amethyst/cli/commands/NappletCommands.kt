@@ -24,10 +24,8 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.relayClient.napplets.NAPPLET_PAGE_LIMIT
 import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip5dNapplets.NappletManifest
 import com.vitorpamplona.quartz.nip5dNapplets.named.NamedNappletEvent
 import com.vitorpamplona.quartz.nip5dNapplets.root.RootNappletEvent
@@ -35,29 +33,38 @@ import com.vitorpamplona.quartz.nip5dNapplets.snapshot.NappletSnapshotEvent
 import com.vitorpamplona.quartz.nip5dNapplets.tags.NappletIcon
 import com.vitorpamplona.quartz.nip5dNapplets.tags.NappletIntent
 
-/** Current NIP-5D manifest publication and signature/hash-verified artifact retrieval. */
+/** NIP-5D manifest publication and signature/hash-verified artifact retrieval. */
 object NappletCommands {
+    private val KINDS = StaticSiteManifests.Kinds(RootNappletEvent.KIND, NamedNappletEvent.KIND, NappletSnapshotEvent.KIND)
+
     val USAGE: String =
         """
-        |Napplets (NIP-5D kind:5129/15129/35129):
+        |Napplets (NIP-5D kind:5129/15129/35129). AUTHOR is a user, or the naddr1/nevent1 of one napplet:
         |  napplet fetch AUTHOR [--d ID] [--path P]    like `nsite fetch`, plus NIP-5D verification:
         |        [--server URL[,URL]] [--relay URL[,URL]]  verify the single `x` artifact hash and
         |        [--out FILE] [--timeout SECS]          report required R and optional O domains
         |        [--max-inline-bytes N]                 (--d selects a kind:35129 named napplet, else
         |  napplet fetch --snapshot EVENT-ID            the kind:15129 root; --snapshot pins a kind:5129
         |        [--path P] …                            immutable snapshot; --identifier aliases --d)
-        |  napplet publish DIR --server URL[,URL]      upload one self-contained index.html to Blossom and
-        |        [--requires identity,relay,…]           broadcast its NIP-5D manifest (kind:15129
-        |        [--d ID] [--relay URL[,URL]]            root, or 35129 named with --d); adds the x
-        |        [--title T] [--description D]           artifact hash and the R/O capability
-        |        [--source URL] [--icon HASH --icon-mime MIME]             tags the shell gates on
-        |        [--optional theme,…] [--archetypes feed,…]
-        |        [--intents "napplet:feed/edit filters relays"]
+        |  napplet show AUTHOR [--d ID]                 the manifest: artifact hash, icon, source, the
+        |        [--snapshot EVENT-ID] [--relay …]       domains, archetypes and intents it declares
+        |  napplet publish DIR [--server URL[,URL]]    upload one self-contained index.html to Blossom
+        |        [--requires identity,relay,…]           (default: your kind:10063 servers) and
+        |        [--d ID] [--relay URL[,URL]]            broadcast its NIP-5D manifest (kind:15129
+        |        [--title T] --description D             root, or 35129 named with --d); adds the x
+        |        [--source URL] [--icon HASH --icon-mime MIME]             artifact hash and the R/O
+        |        [--optional theme,…] [--archetypes feed,…]              capability tags the shell gates on
+        |        [--intents "napplet:feed/edit filters relays"] [--dry-run]
+        |  napplet unpublish [--d ID] [--delete-blobs] delete your napplet's manifest, and with
+        |        --yes [--relay …]                       --delete-blobs its file unless another uses it
+        |  napplet snapshot [--d ID] [--relay …]       pin your napplet's current version (kind:5129)
         |  napplet serve AUTHOR [--d ID] [--port N]    fetch + artifact-verify the manifest and serve
-        |        [--server URL[,URL]] [--relay URL[,URL]]  its static content over local HTTP (the
-        |        [--timeout SECS]                        window.napplet.* runtime needs the app host)
-        |  napplet list AUTHOR [--relay URL[,URL]]     enumerate an author's napplets: the root and
-        |        [--timeout SECS]                        every named one, latest per identifier
+        |        [--snapshot EVENT-ID] [--server …]      its static content over local HTTP (the
+        |        [--relay …] [--timeout SECS]            window.napplet.* runtime needs the app host)
+        |  napplet list [AUTHOR] [--relay URL[,URL]]   enumerate an author's napplets (default: yours):
+        |        [--timeout SECS]                        the root and every named one, latest per identifier
+        |  napplet browse [--follows|--global]         napplets of the people you follow, or everyone's
+        |        [--limit N] [--relay URL[,URL]]
         """.trimMargin()
 
     suspend fun dispatch(
@@ -67,71 +74,86 @@ object NappletCommands {
         route(
             "napplet",
             tail,
-            "napplet <fetch|publish|serve|list> …",
+            "napplet <fetch|show|publish|unpublish|snapshot|serve|list|browse> …",
             help = USAGE,
             routes =
                 mapOf(
                     "fetch" to { rest -> fetch(dataDir, rest) },
+                    "show" to { rest -> show(dataDir, rest) },
                     "publish" to { rest -> publish(dataDir, rest) },
+                    "unpublish" to { rest -> StaticSiteActions.unpublish(dataDir, rest, "napplet", KINDS, { event -> listOfNotNull((event as? NappletManifest)?.artifact()) }, { (it as? NappletManifest)?.servers().orEmpty() }) },
+                    "snapshot" to { rest -> snapshot(dataDir, rest) },
                     "serve" to { rest -> serve(dataDir, rest) },
                     "list" to { rest -> list(dataDir, rest) },
+                    "browse" to { rest -> StaticSiteActions.browse(dataDir, rest, KINDS, NAPPLET_PAGE_LIMIT, "napplets", ::describe) },
                 ),
         )
 
-    /**
-     * `amy napplet list <author> [--relay R] [--timeout S]` — enumerate an author's published
-     * napplets: the root (kind 15129) and every named one (kind 35129), latest per identifier.
-     */
+    /** `amy napplet list [AUTHOR]`: the root (kind 15129) and every named napplet (kind 35129), latest per identifier. */
     private suspend fun list(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val author = args.positionalOrNull(0) ?: return Output.error("bad_args", "napplet list <author> [--relay R] [--timeout S]")
-        val extraRelays = StaticSiteFetch.commaList(args.flag("relay"))
-        val timeoutSecs = args.longFlag("timeout", 8L)
+        val author = args.positionalOrNull(0)
+        val options = StaticSiteManifests.Options(args)
         args.rejectUnknown()
+        args.rejectExtraPositionals(1)
 
-        Context.openOrAnonymous(dataDir).use { ctx ->
+        val open = if (author == null) Context.open(dataDir) else Context.openOrAnonymous(dataDir)
+        open.use { ctx ->
             ctx.prepare()
-            val authorHex = ctx.requireUserHex(author)
-            val relays =
-                extraRelays
-                    .mapNotNull { RelayUrlNormalizer.normalizeOrNull(it) }
-                    .toSet()
-                    .ifEmpty { ctx.bootstrapRelays() }
-            val filter = Filter(kinds = listOf(RootNappletEvent.KIND, NamedNappletEvent.KIND), authors = listOf(authorHex))
-            val items =
-                ctx
-                    .drain(relays.associateWith { listOf(filter) }, timeoutSecs * 1000)
-                    .map { (_, ev) -> ev }
-                    .filter { it.pubKey == authorHex && it is NappletManifest }
-                    .groupBy { it.kind to (it as? NamedNappletEvent)?.identifier() }
-                    .mapNotNull { (_, dupes) -> dupes.maxByOrNull { it.createdAt } }
-                    .sortedByDescending { it.createdAt }
-                    .mapNotNull { ev ->
-                        val m = (ev as? NappletManifest)?.takeIf { it.isValid() } ?: return@mapNotNull null
-                        mapOf(
-                            "kind" to ev.kind,
-                            "d" to (ev as? NamedNappletEvent)?.identifier(),
-                            "title" to m.title(),
-                            "description" to m.description(),
-                            "paths" to 1,
-                            "servers" to m.servers(),
-                            "requires" to m.required(),
-                            "optional" to m.optional(),
-                            "artifact_sha256" to m.artifact(),
-                            "event_id" to ev.id,
-                            "created_at" to ev.createdAt,
-                        )
-                    }
+            val authorHex = author?.let { ctx.requireUserHex(it) } ?: ctx.identity.pubKeyHex
+            val items = StaticSiteManifests.all(ctx, authorHex, KINDS, options).mapNotNull { describe(ctx, it) }
             Output.emit(mapOf("pubkey" to authorHex, "count" to items.size, "napplets" to items))
             return 0
         }
     }
 
+    /** One manifest's fields, or null for one that breaks NIP-5D's MUSTs. */
+    private suspend fun describe(
+        ctx: Context,
+        event: Event,
+    ): Map<String, Any?>? {
+        val m = (event as? NappletManifest)?.takeIf { it.isValid() } ?: return null
+        return mapOf(
+            "kind" to event.kind,
+            "d" to identifier(event),
+            "title" to m.title(),
+            "description" to m.description(),
+            "paths" to 1,
+            "servers" to m.servers(),
+            "requires" to m.required(),
+            "optional" to m.optional(),
+            "archetypes" to m.archetypes(),
+            "intents" to m.intents().map { mapOf("intent" to it.intent, "params" to it.params) },
+            "icon" to m.icon()?.let { mapOf("sha256" to it.hash, "type" to it.mimeType) },
+            "source" to m.source(),
+            "artifact_sha256" to m.artifact(),
+            "event_id" to event.id,
+            "naddr" to StaticSiteManifests.naddr(ctx, event, KINDS),
+            "created_at" to event.createdAt,
+        )
+    }
+
+    private fun identifier(event: Event): String? =
+        when (event) {
+            is NamedNappletEvent -> event.identifier()
+            is NappletSnapshotEvent -> event.parent()?.dTag?.ifEmpty { null }
+            else -> null
+        }
+
+    private suspend fun show(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int =
+        withNapplet(dataDir, rest, "napplet show AUTHOR [--d ID] | --snapshot EVENT-ID") { ctx, event, _, _ ->
+            Output.emit(mapOf("pubkey" to event.pubKey) + describe(ctx, event).orEmpty())
+            0
+        }
+
     /**
-     * `amy napplet serve <author> [--d ID] [--port N]` — fetch + artifact-verify the manifest and
+     * `amy napplet serve AUTHOR [--d ID] [--port N]`: fetch + artifact-verify the manifest and
      * serve its static content over a local HTTP server. NOTE: the napplet's window.napplet.* runtime
      * needs the Amethyst host; this serves the files only, for inspecting that they load/route.
      */
@@ -139,37 +161,15 @@ object NappletCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest)
-        val author = args.positionalOrNull(0) ?: return Output.error("bad_args", "napplet serve <author> [--d ID] [--port N] [--server S] [--relay R]")
-        val identifierAlias = args.flag("identifier")
-        val identifier = args.flag("d") ?: identifierAlias
-        val port = args.intFlag("port", 8080)
-        val extraServers = StaticSiteFetch.commaList(args.flag("server"))
-        val extraRelays = StaticSiteFetch.commaList(args.flag("relay"))
-        val timeoutSecs = args.longFlag("timeout", 8L)
-        args.rejectUnknown()
-
-        Context.openOrAnonymous(dataDir).use { ctx ->
-            ctx.prepare()
-            val authorHex = ctx.requireUserHex(author)
-            val relays =
-                extraRelays
-                    .mapNotNull { RelayUrlNormalizer.normalizeOrNull(it) }
-                    .toSet()
-                    .ifEmpty { ctx.bootstrapRelays() }
-            val event =
-                fetchByAuthor(ctx, authorHex, identifier, relays, timeoutSecs * 1000)
-                    ?: return Output.error("not_found", "no napplet manifest found", mapOf("pubkey" to authorHex, "d" to identifier))
-            val manifest =
-                (event as? NappletManifest)?.takeIf { it.isValid() }
-                    ?: return Output.error("invalid_manifest", "Invalid current NIP-5D manifest")
-            return StaticSiteServe.serve(listOfNotNull(manifest.artifactFile()), (manifest.servers() + extraServers).distinct(), port, ctx.blossom)
+        var port = 0
+        return withNapplet(dataDir, rest, "napplet serve AUTHOR [--d ID] [--port N] [--server S] [--relay R]", { port = it.intFlag("port", 8080) }) { ctx, event, manifest, options ->
+            StaticSiteServe.serve(listOfNotNull(manifest.artifactFile()), StaticSiteManifests.servers(ctx, event.pubKey, manifest.servers(), options), port, ctx.blossom)
         }
     }
 
     /**
-     * `amy napplet publish <dir> --server <blossom> [--requires identity,relay,…] [--d ID] [--relay …]`
-     * — upload one self-contained index.html to Blossom and broadcast its NIP-5D manifest (kind 15129 root, or
+     * `amy napplet publish DIR [--server …] [--requires identity,relay,…] [--d ID] [--relay …]`:
+     * upload one self-contained index.html to Blossom and broadcast its NIP-5D manifest (kind 15129 root, or
      * 35129 named with `--d`). The builder adds the `x` artifact hash and the R/O capability
      * tags the shell gates on.
      */
@@ -180,7 +180,7 @@ object NappletCommands {
         StaticSitePublish.run(
             dataDir,
             rest,
-            "napplet publish <dir> --server <blossom-url> [--requires identity,relay,…] [--d ID] [--relay R] [--title T] [--description D] [--icon HASH --icon-mime MIME]",
+            "napplet publish DIR --description D [--server URL[,URL]] [--requires identity,relay,…] [--d ID] [--relay R] [--title T] [--icon HASH --icon-mime MIME] [--dry-run]",
             napplet = true,
         ) { m ->
             // StaticSitePublish.run has already checked the single index.html, description, icon and source.
@@ -195,66 +195,49 @@ object NappletCommands {
             }
         }
 
+    private suspend fun snapshot(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int =
+        StaticSiteActions.snapshot(dataDir, rest, KINDS) { event ->
+            val m = (event as? NappletManifest)?.takeIf { it.isValid() } ?: return@snapshot null
+            val address = (event as? NamedNappletEvent)?.address() ?: (event as? RootNappletEvent)?.address()
+            NappletSnapshotEvent.build(
+                artifactHash = requireNotNull(m.artifact()),
+                description = m.description(),
+                servers = m.servers(),
+                required = m.required(),
+                optional = m.optional(),
+                archetypes = m.archetypes(),
+                intents = m.intents(),
+                icon = m.icon(),
+                title = m.title(),
+                source = m.source(),
+                parent = address,
+            )
+        }
+
     private suspend fun fetch(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest)
-        val snapshotId = args.flag("snapshot")
-        val author = args.positionalOrNull(0)
-        if (snapshotId == null && author == null) {
-            return Output.error("bad_args", "napplet fetch <author> [--d ID] | --snapshot <event-id> [--path P]")
-        }
-        val identifierAlias = args.flag("identifier")
-        val identifier = args.flag("d") ?: identifierAlias
-        val requestPath = args.flag("path", "/")!!
-        val outFile = args.flag("out")
-        val timeoutSecs = args.longFlag("timeout", 8L)
-        val maxInlineBytes = args.longFlag("max-inline-bytes", 65_536L)
-        val extraServers = StaticSiteFetch.commaList(args.flag("server"))
-        val extraRelays = StaticSiteFetch.commaList(args.flag("relay"))
-        args.rejectUnknown()
-
-        Context.openOrAnonymous(dataDir).use { ctx ->
-            ctx.prepare()
-            val relays =
-                extraRelays
-                    .mapNotNull { RelayUrlNormalizer.normalizeOrNull(it) }
-                    .toSet()
-                    .ifEmpty { ctx.bootstrapRelays() }
-
-            val event =
-                if (snapshotId != null) {
-                    fetchSnapshot(ctx, snapshotId, relays, timeoutSecs * 1000)
-                } else {
-                    val authorHex = ctx.requireUserHex(author!!)
-                    fetchByAuthor(ctx, authorHex, identifier, relays, timeoutSecs * 1000)
-                }
-
-            if (event == null) {
-                return Output.error(
-                    "not_found",
-                    "no napplet manifest found",
-                    mapOf(
-                        "kind" to expectedKind(snapshotId, identifier),
-                        "snapshot" to snapshotId,
-                        "d" to identifier,
-                    ),
-                )
-            }
-
-            val manifest =
-                (event as? NappletManifest)?.takeIf { it.isValid() }
-                    ?: return Output.error("invalid_manifest", "Invalid current NIP-5D manifest")
-            return StaticSiteFetch.resolveAndEmit(
+        var requestPath = "/"
+        var outFile: String? = null
+        var maxInlineBytes = 0L
+        return withNapplet(dataDir, rest, "napplet fetch AUTHOR [--d ID] | --snapshot EVENT-ID [--path P]", {
+            requestPath = it.flag("path", "/")!!
+            outFile = it.flag("out")
+            maxInlineBytes = it.longFlag("max-inline-bytes", 65_536L)
+        }) { ctx, event, manifest, options ->
+            StaticSiteFetch.resolveAndEmit(
                 requestPath = requestPath,
                 paths = listOfNotNull(manifest.artifactFile()),
-                servers = (manifest.servers() + extraServers).distinct(),
+                servers = StaticSiteManifests.servers(ctx, event.pubKey, manifest.servers(), options),
                 manifestFields =
                     mapOf(
                         "kind" to event.kind,
                         "manifest_event_id" to event.id,
-                        "d" to identifier,
+                        "d" to identifier(event),
                         "requires" to manifest.required(),
                         "optional" to manifest.optional(),
                         "artifact_sha256" to manifest.artifact(),
@@ -266,69 +249,34 @@ object NappletCommands {
         }
     }
 
-    private fun expectedKind(
-        snapshotId: String?,
-        identifier: String?,
-    ): Int =
-        when {
-            snapshotId != null -> NappletSnapshotEvent.KIND
-            identifier != null -> NamedNappletEvent.KIND
-            else -> RootNappletEvent.KIND
+    /** Reads the flags ([own] takes the verb's), finds the one valid napplet they name and runs [block] on it. */
+    private suspend fun withNapplet(
+        dataDir: DataDir,
+        rest: Array<String>,
+        usage: String,
+        own: (Args) -> Unit = {},
+        block: suspend (Context, Event, NappletManifest, StaticSiteManifests.Options) -> Int,
+    ): Int {
+        val args = Args(rest)
+        val target = StaticSiteManifests.target(args, KINDS, usage)
+        val options = StaticSiteManifests.Options(args)
+        own(args)
+        args.rejectUnknown()
+        args.rejectExtraPositionals(1)
+
+        Context.openOrAnonymous(dataDir).use { ctx ->
+            ctx.prepare()
+            val event =
+                StaticSiteManifests.find(ctx, target, KINDS, options)
+                    ?: return Output.error(
+                        "not_found",
+                        "no napplet manifest found",
+                        mapOf("pubkey" to target.author?.let { ctx.requireUserHex(it) }, "snapshot" to target.eventId, "d" to target.identifier),
+                    )
+            val manifest =
+                (event as? NappletManifest)?.takeIf { it.isValid() }
+                    ?: return Output.error("invalid_manifest", "Invalid current NIP-5D manifest")
+            return block(ctx, event, manifest, options)
         }
-
-    /**
-     * Fetch the latest napplet manifest for [authorHex]: a [NamedNappletEvent] (kind
-     * 35129) addressed by [identifier] when `--d` is given, otherwise the author's
-     * root [RootNappletEvent] (kind 15129).
-     */
-    private suspend fun fetchByAuthor(
-        ctx: Context,
-        authorHex: String,
-        identifier: String?,
-        relays: Set<NormalizedRelayUrl>,
-        timeoutMs: Long,
-    ): Event? {
-        if (relays.isEmpty()) return null
-        val filter =
-            if (identifier != null) {
-                Filter(
-                    kinds = listOf(NamedNappletEvent.KIND),
-                    authors = listOf(authorHex),
-                    tags = mapOf("d" to listOf(identifier)),
-                    limit = 1,
-                )
-            } else {
-                Filter(kinds = listOf(RootNappletEvent.KIND), authors = listOf(authorHex), limit = 1)
-            }
-        return ctx
-            .drain(relays.associateWith { listOf(filter) }, timeoutMs)
-            .map { (_, ev) -> ev }
-            .filter { it.pubKey == authorHex && matchesIdentifier(it, identifier) }
-            .maxByOrNull { it.createdAt }
     }
-
-    /** Fetch a specific immutable snapshot ([NappletSnapshotEvent] / kind 5129) by event id. */
-    private suspend fun fetchSnapshot(
-        ctx: Context,
-        eventId: String,
-        relays: Set<NormalizedRelayUrl>,
-        timeoutMs: Long,
-    ): Event? {
-        if (relays.isEmpty()) return null
-        val filter = Filter(ids = listOf(eventId), kinds = listOf(NappletSnapshotEvent.KIND), limit = 1)
-        return ctx
-            .drain(relays.associateWith { listOf(filter) }, timeoutMs)
-            .map { (_, ev) -> ev }
-            .firstOrNull { it is NappletSnapshotEvent && it.id == eventId }
-    }
-
-    private fun matchesIdentifier(
-        event: Event,
-        identifier: String?,
-    ): Boolean =
-        when (event) {
-            is NamedNappletEvent -> event.identifier() == identifier
-            is RootNappletEvent -> identifier == null
-            else -> false
-        }
 }
