@@ -949,6 +949,8 @@
     <string name="wallet_receive">รับ</string>
     <string name="wallet_transactions">รายการธุรกรรม</string>
     <string name="wallet_paste_invoice">วางใบแจ้งหนี้ BOLT-11</string>
+    <string name="wallet_send_no_amount">ใบแจ้งหนี้นี้ไม่มีจำนวนเงิน ป้อนจำนวนที่ต้องการจ่าย</string>
+    <string name="wallet_send_unreadable">ไม่สามารถอ่านข้อความนี้เป็นใบแจ้งหนี้หรือที่อยู่ Lightning ได้ ตรวจสอบว่าคัดลอกมาครบแล้ว</string>
     <string name="wallet_pay">จ่าย</string>
     <string name="wallet_payment_success">ชำระเงินสำเร็จ</string>
     <string name="wallet_payment_sending">กำลังส่งการชำระเงิน…</string>
@@ -4970,8 +4972,6 @@
     <string name="napplet_connected_app_empty">ยังไม่มีแอปเชื่อมต่อ\n\nเมื่อเว็บแอปเชื่อมต่อกับคีย์ Nostr ของคุณ แอปนั้นจะแสดงที่นี่</string>
     <string name="relay_auth_global_policy">เมื่อรีเลย์ถามว่าคุณเป็นใคร</string>
     <string name="relay_auth_auto_login_when">เข้าสู่ระบบโดยไม่ต้องถามเมื่อ\u2026</string>
-    <string name="relay_auth_login_as">เข้าสู่ระบบเป็น %1$s หรือไม่?</string>
-    <string name="relay_auth_relay_asks">ถามว่าคุณเป็นใคร</string>
     <string name="relay_auth_why_send_dm">รีเลย์จะไม่รับข้อความของคุณถึง %1$s หากคุณไม่เข้าสู่ระบบ</string>
     <string name="relay_auth_why_notify_inbox">%1$s จะไม่ทราบเรื่องการตอบกลับของคุณ หากคุณไม่เข้าสู่ระบบ</string>
     <string name="relay_auth_why_read_outbox">รีเลย์จะไม่ให้โพสต์จาก %1$s หากคุณไม่เข้าสู่ระบบ</string>
@@ -4983,8 +4983,6 @@
     <string name="relay_auth_why_my_own_relay">นี่คือหนึ่งในรีเลย์ของคุณเอง และขอให้ทุกคนเข้าสู่ระบบ</string>
     <string name="relay_auth_why_other">รีเลย์นี้ขอให้ทุกคนเข้าสู่ระบบ Amethyst บอกไม่ได้ว่ารีเลย์กันข้อมูลใดไว้</string>
     <string name="relay_auth_someone_unloaded">คนที่คุณยังไม่ได้โหลดข้อมูล</string>
-    <string name="relay_auth_remember_relay">จดจำสำหรับรีเลย์นี้</string>
-    <string name="relay_auth_log_in">เข้าสู่ระบบ</string>
     <string name="relay_auth_not_now">ไว้ทีหลัง</string>
     <string name="relay_auth_exceptions">ข้อยกเว้น</string>
     <string name="relay_auth_no_exceptions">ยังไม่มีข้อยกเว้น รีเลย์ทุกตัวใช้กฎข้างต้น</string>
@@ -6847,6 +6845,7 @@
     <string name="desktop_notifications_denied">ระบบบล็อกการแจ้งเตือนจาก Amethyst อนุญาตได้ในการตั้งค่าระบบของคุณ</string>
     <string name="desktop_notifications_preview">แสดงเนื้อหาข้อความ</string>
     <string name="desktop_notifications_preview_description">แสดงสิ่งที่พูดในการแจ้งเตือน ไม่ใช่แค่ว่าใครพูด</string>
+    <string name="ios_notifications_description">แสดงการกล่าวถึง การตอบกลับ zap และข้อความขณะที่ Amethyst ทำงานอยู่เบื้องหลัง iOS จะหยุดแอปชั่วคราวไม่นานหลังจากคุณออกจากแอป เว้นแต่กำลังเล่นห้องเสียง การโทร หรือวิดีโอ</string>
     <string name="desktop_notification_someone">มีคน</string>
     <string name="desktop_notification_open">เปิด</string>
     <string name="desktop_notification_zap">⚡ %1$s ส่ง zap ให้คุณ</string>
@@ -7328,6 +7327,7 @@
     <string name="pow_time_left">เหลือ ≈ %1$s</string>
     <string name="pow_time_left_soon">อีกครู่เดียว</string>
     <string name="private_note_cited_publicly">ไม่ได้โพสต์: โพสต์นี้อ้างอิงโน้ตส่วนตัว และการโพสต์ต่อสาธารณะจะเปิดเผยโน้ตนั้น</string>
+    <string name="secret_key_in_text">ข้อความนี้มีคีย์ลับ (nsec) ใครก็ตามที่เห็นคีย์นี้สามารถยึดบัญชีได้ โปรดลบออกเพื่อดำเนินการต่อ</string>
     <string name="private_note_cannot_send_privately">ไม่ได้ส่ง: โน้ตชนิดนี้ส่งแบบส่วนตัวไม่ได้</string>
     <string name="private_rumor_info_description">โน้ตนี้ส่งแบบส่วนตัวและไม่มีลายเซ็น มีเพียงผู้ร่วมสนทนาที่ถูกแท็กเท่านั้นที่เห็นได้ และไม่มีใครพิสูจน์ให้คนนอกเห็นได้ว่าใครเป็นผู้เขียน</string>
     <string name="private_rumor_info_title">โน้ตส่วนตัว</string>
@@ -7339,13 +7339,6 @@
     <string name="reaction_choices_remove">ลบปฏิกิริยา</string>
     <string name="reaction_choices_add">เพิ่มปฏิกิริยา</string>
     <string name="reaction_choices_manage_packs">แพ็กอีโมจิ</string>
-    <plurals name="relay_auth_also_holding_back">
-        <item quantity="other">รีเลย์ยังกันอีก %1$d อย่างไว้ด้วย</item>
-    </plurals>
-    <string name="relay_auth_always_allow_everywhere">เสมอ ทุกรีเลย์</string>
-    <string name="relay_auth_always_everywhere_body">Amethyst จะเข้าสู่ระบบเป็น %1$s กับทุกรีเลย์ที่ขอ และจะไม่ถามอีก รีเลย์ที่คุณบล็อกและที่ตั้งไว้ว่าไม่เข้าสู่ระบบจะยังเป็นเช่นเดิม คุณเปลี่ยนได้ที่หัวข้อการเข้าสู่ระบบรีเลย์</string>
-    <string name="relay_auth_always_everywhere_title">เข้าสู่ระบบทุกรีเลย์หรือไม่?</string>
-    <string name="relay_auth_always_log_in">เข้าสู่ระบบเสมอ</string>
     <string name="relay_auth_auto_message_follows">\u2026ฉันส่งข้อความถึงคนที่ฉันติดตาม</string>
     <string name="relay_auth_auto_message_strangers">\u2026ฉันส่งข้อความถึงคนอื่น</string>
     <string name="relay_auth_auto_my_relays_and_venues">\u2026เป็นรีเลย์ของฉัน หรือห้องที่ฉันเข้าร่วมหรือติดตาม</string>
@@ -7355,10 +7348,6 @@
     <plurals name="relay_auth_name_and_n_others">
         <item quantity="other">%1$s และอีก %2$d คน</item>
     </plurals>
-    <string name="relay_auth_never">ไม่เลย</string>
-    <string name="relay_auth_never_allow_everywhere">ไม่เลย ทุกรีเลย์</string>
-    <string name="relay_auth_never_everywhere_body">Amethyst จะไม่บอกรีเลย์ว่าคุณคือ %1$s และจะไม่ถามอีก รีเลย์บางตัวจะปฏิเสธการให้บริการ: ข้อความ การตอบกลับ และการแจ้งเตือนอาจส่งไม่ถึง รีเลย์ที่คุณตั้งให้เข้าสู่ระบบเสมอจะยังเป็นเช่นเดิม คุณเปลี่ยนได้ที่หัวข้อการเข้าสู่ระบบรีเลย์</string>
-    <string name="relay_auth_never_everywhere_title">ไม่เข้าสู่ระบบรีเลย์ใดเลยหรือไม่?</string>
     <string name="relay_auth_policy_always">เข้าสู่ระบบเสมอ</string>
     <string name="relay_auth_policy_always_desc">ทุกรีเลย์ที่ขอ</string>
     <string name="relay_auth_policy_custom">ตัดสินใจแยกแต่ละรีเลย์</string>
@@ -12345,4 +12334,8 @@
         <item quantity="other">%1$d วัน</item>
     </plurals>
     <string name="group_poll_invalid">ตรวจคำถามและตัวเลือก: ต้องมี 2 ถึง 10 ตัวเลือก และห้ามเว้นว่าง</string>
+    <string name="relay_auth_prompt_title">%1$s ต้องการทราบว่าคุณเป็นใคร</string>
+    <string name="relay_auth_prompt_always">เข้าสู่ระบบทุกรีเลย์</string>
+    <string name="relay_auth_prompt_only_this">เฉพาะรีเลย์นี้</string>
+    <string name="relay_auth_prompt_all_accounts">ทุกบัญชี</string>
 </resources>

@@ -62,6 +62,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.MayBeWithdrawal
 import com.vitorpamplona.amethyst.commons.ui.components.NowhereLinkCard
 import com.vitorpamplona.amethyst.commons.ui.components.RelayGroupCard
 import com.vitorpamplona.amethyst.commons.ui.components.TagLink
+import com.vitorpamplona.amethyst.commons.ui.components.isRemoteMediaHeld
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.creators.invoice.ClinkOfferPreview
 import com.vitorpamplona.amethyst.commons.ui.note.creators.invoice.CompactInvoiceLabel
@@ -129,13 +130,14 @@ open class DefaultRichTextSegmentRenderer(
         Text(segment.latex)
     }
 
+    // A quoted note may be the stranger's own, with media of its own: a link while media is held.
     @Composable
     override fun NostrEntity(
         bech: String,
         canPreview: Boolean,
         quotesLeft: Int,
         modifier: Modifier,
-    ) = BechLink(bech, canPreview, quotesLeft, backgroundColor, accountViewModel, nav)
+    ) = BechLink(bech, canPreview && !isRemoteMediaHeld(), quotesLeft, backgroundColor, accountViewModel, nav)
 
     @Composable
     override fun QuotedEvent(
@@ -146,7 +148,7 @@ open class DefaultRichTextSegmentRenderer(
         modifier: Modifier,
     ) {
         val segment = remember(eventHex, addedChars) { HashIndexEventSegment(eventHex, eventHex, addedChars) }
-        TagLink(segment, canPreview, quotesLeft, backgroundColor, accountViewModel, nav)
+        TagLink(segment, canPreview && !isRemoteMediaHeld(), quotesLeft, backgroundColor, accountViewModel, nav)
     }
 
     @Composable
@@ -212,13 +214,15 @@ open class DefaultRichTextSegmentRenderer(
         segment: Segment,
         modifier: Modifier,
     ) {
+        // The group and community cards ask their relay for a name and draw its picture.
+        val drawsCard = canPreview && !isRemoteMediaHeld()
         when (segment) {
             is RelayUrlSegment -> {
                 ClickableRelayUrl(segment.segmentText, nav)
             }
 
             is RelayGroupLinkSegment -> {
-                if (canPreview) {
+                if (drawsCard) {
                     RelayGroupCard(segment.segmentText, accountViewModel, nav)
                 } else {
                     ClickableRelayGroupLink(segment.segmentText, nav)
@@ -226,7 +230,7 @@ open class DefaultRichTextSegmentRenderer(
             }
 
             is ConcordInviteLinkSegment -> {
-                if (canPreview) {
+                if (drawsCard) {
                     ConcordInviteCard(segment.segmentText, accountViewModel, nav)
                 } else {
                     ClickableConcordInviteLink(segment.segmentText, nav)

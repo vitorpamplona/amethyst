@@ -978,6 +978,8 @@
     <string name="wallet_receive">Получить</string>
     <string name="wallet_transactions">Транзакции</string>
     <string name="wallet_paste_invoice">Вставьте BOLT-11 счёт</string>
+    <string name="wallet_send_no_amount">В этом счёте не указана сумма. Введите, сколько заплатить.</string>
+    <string name="wallet_send_unreadable">Не удаётся прочитать это как Lightning-счёт или адрес. Проверьте, что текст скопирован полностью.</string>
     <string name="wallet_pay">Оплатить</string>
     <string name="wallet_payment_success">Платёж выполнен</string>
     <string name="wallet_payment_sending">Отправка платежа…</string>
@@ -3834,8 +3836,6 @@
     <string name="napplet_connected_app_empty">Пока не подключено ни одного приложения.\n\nКогда веб-приложение подключится к вашему ключу Nostr, оно появится здесь.</string>
     <string name="relay_auth_global_policy">Когда relay спрашивает, кто вы</string>
     <string name="relay_auth_auto_login_when">Входить без вопросов, когда…</string>
-    <string name="relay_auth_login_as">Войти как %1$s?</string>
-    <string name="relay_auth_relay_asks">спрашивает, кто вы</string>
     <string name="relay_auth_why_send_dm">Он не примет ваше сообщение для %1$s, пока вы не войдёте.</string>
     <string name="relay_auth_why_notify_inbox">%1$s не узнает о вашем ответе, пока вы не войдёте.</string>
     <string name="relay_auth_why_read_outbox">Он не отдаст посты %1$s, пока вы не войдёте.</string>
@@ -3847,8 +3847,6 @@
     <string name="relay_auth_why_my_own_relay">Это один из ваших relay, и он просит войти всех.</string>
     <string name="relay_auth_why_other">Он просит войти всех. Amethyst не может сказать, что он скрывает.</string>
     <string name="relay_auth_someone_unloaded">кто-то, кто ещё не загружен</string>
-    <string name="relay_auth_remember_relay">Запомнить для этого relay</string>
-    <string name="relay_auth_log_in">Войти</string>
     <string name="relay_auth_not_now">Не сейчас</string>
     <string name="relay_auth_exceptions">Исключения</string>
     <string name="relay_auth_no_exceptions">Исключений пока нет. Все relay следуют правилам выше.</string>
@@ -5697,6 +5695,7 @@
     <string name="desktop_notifications_denied">Система заблокировала уведомления от Amethyst. Разрешите их в системных настройках.</string>
     <string name="desktop_notifications_preview">Показывать текст сообщения</string>
     <string name="desktop_notifications_preview_description">Включать в уведомление то, что было сказано, а не только кто это сказал.</string>
+    <string name="ios_notifications_description">Показывать упоминания, ответы, запы и сообщения, пока Amethyst работает в фоне. iOS приостанавливает приложение вскоре после выхода из него, если в нём не идёт комната, звонок или видео.</string>
     <string name="desktop_notification_someone">Кто-то</string>
     <string name="desktop_notification_open">Открыть</string>
     <string name="desktop_notification_zap">⚡ %1$s отправил(а) вам зап</string>
@@ -6297,16 +6296,6 @@
     <string name="reaction_choices_remove">Удалить реакцию</string>
     <string name="reaction_choices_add">Добавить реакции</string>
     <string name="reaction_choices_manage_packs">Наборы эмодзи</string>
-    <plurals name="relay_auth_also_holding_back">
-        <item quantity="one">Он также скрывает ещё %1$d вещь.</item>
-        <item quantity="few">Он также скрывает ещё %1$d вещи.</item>
-        <item quantity="many">Он также скрывает ещё %1$d вещей.</item>
-        <item quantity="other">Он также скрывает ещё %1$d вещи.</item>
-    </plurals>
-    <string name="relay_auth_always_allow_everywhere">Всегда, на всех relay</string>
-    <string name="relay_auth_always_everywhere_body">Amethyst будет входить как %1$s на каждый relay, который спросит, и перестанет спрашивать вас. Заблокированные relay и те, где вход запрещён, останутся как есть. Изменить это можно в разделе «Вход на relay».</string>
-    <string name="relay_auth_always_everywhere_title">Входить на все relay?</string>
-    <string name="relay_auth_always_log_in">Всегда входить</string>
     <string name="relay_auth_auto_message_follows">…я пишу тому, на кого подписан(а)</string>
     <string name="relay_auth_auto_message_strangers">…я пишу кому-то ещё</string>
     <string name="relay_auth_auto_my_relays_and_venues">…это мой relay или комната, где я состою или на которую подписан(а)</string>
@@ -6319,10 +6308,6 @@
         <item quantity="many">%1$s и ещё %2$d</item>
         <item quantity="other">%1$s и ещё %2$d</item>
     </plurals>
-    <string name="relay_auth_never">Никогда</string>
-    <string name="relay_auth_never_allow_everywhere">Никогда, на всех relay</string>
-    <string name="relay_auth_never_everywhere_body">Amethyst перестанет сообщать relay, что вы — %1$s, и перестанет спрашивать. Некоторые relay откажутся вас обслуживать: сообщения, ответы и уведомления могут не проходить. Relay, где вход разрешён всегда, останутся как есть. Изменить это можно в разделе «Вход на relay».</string>
-    <string name="relay_auth_never_everywhere_title">Никогда не входить ни на один relay?</string>
     <string name="relay_auth_policy_always">Всегда входить</string>
     <string name="relay_auth_policy_always_desc">На каждый relay, который спросит.</string>
     <string name="relay_auth_policy_custom">Решать для каждого relay</string>
@@ -12876,6 +12861,7 @@
     <string name="local_signer_log_out">Выйти</string>
     <string name="poll_results_loaded_line">%1$s %2$s</string>
     <string name="private_note_cited_publicly">Не опубликовано: здесь есть ссылка на приватную заметку, и публичный пост раскрыл бы её.</string>
+    <string name="secret_key_in_text">Здесь есть секретный ключ (nsec). Любой, кто его увидит, сможет завладеть аккаунтом. Удалите его, чтобы продолжить.</string>
     <string name="private_note_cannot_send_privately">Не отправлено: записи этого типа нельзя отправить приватно.</string>
     <string name="relay_group_create_refused">Relay не создал группу</string>
     <string name="relay_group_create_unconfirmed_title">Relay ещё не подтвердил создание</string>
@@ -13929,4 +13915,8 @@
         <item quantity="many">%1$d в сети</item>
         <item quantity="other">%1$d в сети</item>
     </plurals>
+    <string name="relay_auth_prompt_title">%1$s хочет знать, кто вы</string>
+    <string name="relay_auth_prompt_always">Войти на все relay</string>
+    <string name="relay_auth_prompt_only_this">Только этот relay</string>
+    <string name="relay_auth_prompt_all_accounts">Все аккаунты</string>
 </resources>

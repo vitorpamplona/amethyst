@@ -33,8 +33,6 @@ import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeService
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
-import com.vitorpamplona.amethyst.commons.model.marmot.isReadMarmotMessage
-import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
 import com.vitorpamplona.amethyst.commons.moderation.notifications.AwtTrayNotifier
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotifKind
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationDispatcher
@@ -45,10 +43,9 @@ import com.vitorpamplona.amethyst.commons.moderation.notifications.PermissionSta
 import com.vitorpamplona.amethyst.commons.moderation.notifications.PreferencesNotificationSettings
 import com.vitorpamplona.amethyst.commons.moderation.notifications.SendResult
 import com.vitorpamplona.amethyst.commons.moderation.notifications.nowEpochSeconds
-import com.vitorpamplona.amethyst.commons.notifications.NotificationMessage
-import com.vitorpamplona.amethyst.commons.notifications.composers.MentionNotificationComposer
-import com.vitorpamplona.amethyst.commons.notifications.composers.StandardNotificationComposer
-import com.vitorpamplona.amethyst.commons.notifications.dal.NotificationFeedFilter
+import com.vitorpamplona.amethyst.commons.notifications.SystemNotificationAutoDispatcher
+import com.vitorpamplona.amethyst.commons.notifications.SystemNotificationRules
+import com.vitorpamplona.amethyst.commons.notifications.composers.SystemNotificationText
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.claude_code_notify_asks
 import com.vitorpamplona.amethyst.commons.resources.claude_code_notify_finished
@@ -63,9 +60,6 @@ import com.vitorpamplona.amethyst.commons.resources.desktop_notifications_previe
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsRow
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.desktop.ui.notifications.DesktopNotificationAutoDispatcher
-import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CoroutineScope
@@ -84,6 +78,8 @@ import kotlinx.coroutines.withContext
  */
 class DesktopNotifications(
     private val scope: CoroutineScope,
+    /** True while the privacy lock covers messages: a group message's text stays out of its toast. */
+    private val messagesLocked: () -> Boolean = { false },
 ) {
     val settings: NotificationSettings = PreferencesNotificationSettings()
 
@@ -124,14 +120,14 @@ class DesktopNotifications(
                 if (!on) return@collectLatest
                 val notifier = withContext(Dispatchers.IO) { dispatcher }
                 coroutineScope {
-                    DesktopNotificationAutoDispatcher(
+                    SystemNotificationAutoDispatcher(
                         dispatcher = notifier,
                         settings = settings,
                         myPubKeyHex = account.signer.pubKey,
                         eventStream = cache.getEventStream(),
                         authorOf = { id -> cache.getNoteIfExists(id)?.event?.pubKey },
                         displayNameOf = { pubKey -> cache.getUserIfExists(pubKey)?.toBestDisplayName() },
-                        compose = { event -> composeNotification(account, event) },
+                        compose = { event -> SystemNotificationText.compose(account, event, messagesLocked()) },
                         isAcceptable = notifiesAbout(account),
                         isWindowFocused = holdBack,
                         sessionStartSec = sessionStartSec,
@@ -168,42 +164,13 @@ class DesktopNotifications(
             }
         }
 
-    /** A new top-level note that tags the user is a mention; every other kind goes to its shared composer. */
-    private suspend fun composeNotification(
-        account: Account,
-        event: Event,
-    ): NotificationMessage? {
-        val draft =
-            if (event is TextNoteEvent) {
-                MentionNotificationComposer.compose(account, event)
-            } else {
-                StandardNotificationComposer.compose(account, event)
-            }
-        return draft?.render()
-    }
-
     companion object {
         private const val BUNDLE_ID = "com.vitorpamplona.amethyst.desktop"
         private const val APP_LABEL = "Amethyst"
         private const val CLAUDE_CODE_THREAD = "claude-code"
         private const val TAG = "DesktopNotifications"
 
-        /**
-         * Whether a note may raise a toast for [account]: the Notifications tab would list it under
-         * the top-nav filter picked right now (Curated, All Follows, a list...), or with split
-         * notifications under the Everyone tab (which holds the Following tab's people too, with
-         * its own Web of Trust switch), and its author is not muted, blocked or reported.
-         */
-        internal fun notifiesAbout(account: Account): (Note) -> Boolean {
-            val singleFeed = NotificationFeedFilter(account)
-            val everyoneTab = NotificationFeedFilter(account, TopFilter.Global)
-            // A Marmot message its chat already read (history a linked device delivered is read on
-            // import) stays in Notifications but raises no toast.
-            return { note ->
-                val feedFilter = if (account.settings.splitNotificationsEnabled.value) everyoneTab else singleFeed
-                account.isAcceptable(note) && !account.isReadMarmotMessage(note) && feedFilter.acceptableEvent(note, feedFilter.buildFilterParams(account))
-            }
-        }
+        internal fun notifiesAbout(account: Account): (Note) -> Boolean = SystemNotificationRules.notifiesAbout(account)
     }
 }
 

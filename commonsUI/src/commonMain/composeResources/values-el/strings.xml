@@ -954,6 +954,8 @@
     <string name="wallet_receive">Λήψη</string>
     <string name="wallet_transactions">Συναλλαγές</string>
     <string name="wallet_paste_invoice">Επικόλληση τιμολογίου BOLT-11</string>
+    <string name="wallet_send_no_amount">Αυτό το τιμολόγιο δεν έχει ποσό. Εισαγάγετε πόσο θέλετε να πληρώσετε.</string>
+    <string name="wallet_send_unreadable">Αυτό δεν διαβάζεται ως τιμολόγιο ή διεύθυνση Lightning. Ελέγξτε ότι το αντιγράψατε ολόκληρο.</string>
     <string name="wallet_pay">Πληρωμή</string>
     <string name="wallet_payment_success">Η πληρωμή ολοκληρώθηκε</string>
     <string name="wallet_payment_sending">Αποστολή πληρωμής…</string>
@@ -5019,8 +5021,6 @@
     <string name="napplet_connected_app_empty">Δεν έχει συνδεθεί ακόμη καμία εφαρμογή.\n\nΌταν μια εφαρμογή ιστού συνδεθεί με το κλειδί σας Nostr, θα εμφανιστεί εδώ.</string>
     <string name="relay_auth_global_policy">Όταν ένα relay ρωτά ποιος είστε</string>
     <string name="relay_auth_auto_login_when">Σύνδεση χωρίς ερώτηση όταν…</string>
-    <string name="relay_auth_login_as">Σύνδεση ως %1$s;</string>
-    <string name="relay_auth_relay_asks">ρωτά ποιος είστε</string>
     <string name="relay_auth_why_send_dm">Δεν θα δεχτεί το μήνυμά σας προς %1$s αν δεν συνδεθείτε.</string>
     <string name="relay_auth_why_notify_inbox">Η απάντησή σας δεν θα φτάσει σε %1$s αν δεν συνδεθείτε.</string>
     <string name="relay_auth_why_read_outbox">Δεν θα σας δώσει τις δημοσιεύσεις από %1$s αν δεν συνδεθείτε.</string>
@@ -5032,8 +5032,6 @@
     <string name="relay_auth_why_my_own_relay">Αυτό είναι ένα από τα δικά σας relay και ζητά από όλους να συνδεθούν.</string>
     <string name="relay_auth_why_other">Ζητά από όλους να συνδεθούν. Το Amethyst δεν μπορεί να καταλάβει τι κρατά πίσω.</string>
     <string name="relay_auth_someone_unloaded">κάποιον που δεν έχετε φορτώσει ακόμη</string>
-    <string name="relay_auth_remember_relay">Απομνημόνευση για αυτό το relay</string>
-    <string name="relay_auth_log_in">Σύνδεση</string>
     <string name="relay_auth_not_now">Όχι τώρα</string>
     <string name="relay_auth_exceptions">Εξαιρέσεις</string>
     <string name="relay_auth_no_exceptions">Δεν υπάρχουν ακόμη εξαιρέσεις. Κάθε relay ακολουθεί τους παραπάνω κανόνες.</string>
@@ -7062,6 +7060,7 @@
     <string name="desktop_notifications_denied">Το σύστημα απέκλεισε τις ειδοποιήσεις από το Amethyst. Επιτρέψτε τις στις ρυθμίσεις του συστήματός σας.</string>
     <string name="desktop_notifications_preview">Εμφάνιση κειμένου μηνύματος</string>
     <string name="desktop_notifications_preview_description">Η ειδοποίηση περιλαμβάνει και τι ειπώθηκε, όχι μόνο ποιος το είπε.</string>
+    <string name="ios_notifications_description">Εμφάνιση αναφορών, απαντήσεων, zap και μηνυμάτων όσο το Amethyst εκτελείται στο παρασκήνιο. Το iOS θέτει την εφαρμογή σε παύση λίγο αφού βγείτε από αυτήν, εκτός αν παίζει ένα δωμάτιο, μια κλήση ή ένα βίντεο.</string>
     <string name="desktop_notification_someone">Κάποιος</string>
     <string name="desktop_notification_open">Άνοιγμα</string>
     <string name="desktop_notification_zap">⚡ Ο χρήστης %1$s σας έστειλε zap</string>
@@ -7598,6 +7597,7 @@
     <string name="pow_time_left">απομένουν ≈ %1$s</string>
     <string name="pow_time_left_soon">από στιγμή σε στιγμή</string>
     <string name="private_note_cited_publicly">Δεν δημοσιεύτηκε: παραπέμπει σε ιδιωτική δημοσίευση και η δημόσια ανάρτηση θα την αποκάλυπτε.</string>
+    <string name="secret_key_in_text">Το κείμενο περιέχει ένα μυστικό κλειδί (nsec). Όποιος το δει μπορεί να πάρει τον έλεγχο του λογαριασμού. Αφαιρέστε το για να συνεχίσετε.</string>
     <string name="private_note_cannot_send_privately">Δεν στάλθηκε: αυτό το είδος δημοσίευσης δεν μπορεί να σταλεί ιδιωτικά.</string>
     <string name="private_rumor_info_description">Αυτή η δημοσίευση παραδόθηκε ιδιωτικά και δεν είναι υπογεγραμμένη. Μπορούν να τη δουν μόνο οι συμμετέχοντες που αναφέρονται, και κανείς δεν μπορεί να αποδείξει σε τρίτους ποιος την έγραψε.</string>
     <string name="private_rumor_info_title">Ιδιωτική δημοσίευση</string>
@@ -7610,14 +7610,6 @@
     <string name="reaction_choices_remove">Αφαίρεση αντίδρασης</string>
     <string name="reaction_choices_add">Προσθήκη αντιδράσεων</string>
     <string name="reaction_choices_manage_packs">Πακέτα emoji</string>
-    <plurals name="relay_auth_also_holding_back">
-        <item quantity="one">Κρατά πίσω και %1$d άλλο πράγμα.</item>
-        <item quantity="other">Κρατά πίσω και %1$d άλλα πράγματα.</item>
-    </plurals>
-    <string name="relay_auth_always_allow_everywhere">Πάντα, σε όλα τα relay</string>
-    <string name="relay_auth_always_everywhere_body">Το Amethyst θα συνδέεται ως %1$s σε κάθε relay που το ζητά και θα σταματήσει να ρωτά. Τα relay που αποκλείσατε, και όσα ορίσατε να μη γίνεται ποτέ σύνδεση, μένουν όπως είναι. Μπορείτε να το αλλάξετε στη «Σύνδεση σε relay».</string>
-    <string name="relay_auth_always_everywhere_title">Σύνδεση σε κάθε relay;</string>
-    <string name="relay_auth_always_log_in">Να γίνεται πάντα σύνδεση</string>
     <string name="relay_auth_auto_message_follows">…στέλνω μήνυμα σε κάποιον που ακολουθώ</string>
     <string name="relay_auth_auto_message_strangers">…στέλνω μήνυμα σε οποιονδήποτε άλλον</string>
     <string name="relay_auth_auto_my_relays_and_venues">…είναι δικό μου relay ή δωμάτιο στο οποίο μπήκα ή ακολουθώ</string>
@@ -7628,10 +7620,6 @@
         <item quantity="one">%1$s και %2$d ακόμη</item>
         <item quantity="other">%1$s και %2$d ακόμη</item>
     </plurals>
-    <string name="relay_auth_never">Ποτέ</string>
-    <string name="relay_auth_never_allow_everywhere">Ποτέ, σε κανένα relay</string>
-    <string name="relay_auth_never_everywhere_body">Το Amethyst θα σταματήσει να λέει στα relay ότι είστε %1$s και θα σταματήσει να ρωτά. Ορισμένα relay θα αρνούνται να σας εξυπηρετήσουν: μηνύματα, απαντήσεις και ειδοποιήσεις ίσως να μη φτάνουν. Τα relay που ορίσατε να γίνεται πάντα σύνδεση μένουν όπως είναι. Μπορείτε να το αλλάξετε στη «Σύνδεση σε relay».</string>
-    <string name="relay_auth_never_everywhere_title">Να μη γίνεται ποτέ σύνδεση σε κανένα relay;</string>
     <string name="relay_auth_policy_always">Να γίνεται πάντα σύνδεση</string>
     <string name="relay_auth_policy_always_desc">Κάθε relay που το ζητά.</string>
     <string name="relay_auth_policy_custom">Απόφαση ανά relay</string>
@@ -12873,4 +12861,8 @@
         <item quantity="other">%1$d ημέρες</item>
     </plurals>
     <string name="group_poll_invalid">Ελέγξτε την ερώτηση και τις επιλογές: 2 έως 10 επιλογές, χωρίς κενό κείμενο.</string>
+    <string name="relay_auth_prompt_title">Το %1$s θέλει να μάθει ποιος είστε</string>
+    <string name="relay_auth_prompt_always">Σύνδεση σε όλα τα relays</string>
+    <string name="relay_auth_prompt_only_this">Μόνο αυτό το relay</string>
+    <string name="relay_auth_prompt_all_accounts">Όλοι οι λογαριασμοί</string>
 </resources>

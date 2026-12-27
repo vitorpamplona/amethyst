@@ -1313,6 +1313,8 @@
     <string name="wallet_transactions">交易</string>
     <string name="wallet_sats">聪</string>
     <string name="wallet_paste_invoice">粘贴 BOLT-11 发票</string>
+    <string name="wallet_send_no_amount">此发票没有金额。请输入要支付的金额。</string>
+    <string name="wallet_send_unreadable">无法将其识别为闪电发票或闪电地址。请检查是否已完整复制。</string>
     <string name="wallet_pay">付款</string>
     <string name="wallet_payment_success">支付成功</string>
     <string name="wallet_payment_sending">正在发送付款…</string>
@@ -4369,8 +4371,6 @@
     <string name="nip46_signer_act_ping">Ping</string>
     <string name="nip46_signer_act_other">%1$s</string>
     <string name="relay_auth_auto_login_when">在以下情况下无需询问即登录…</string>
-    <string name="relay_auth_login_as">以 %1$s 身份登录？</string>
-    <string name="relay_auth_relay_asks">询问您的身份</string>
     <string name="relay_auth_why_send_dm">除非您登录，否则它不会接受您发给 %1$s 的消息。</string>
     <string name="relay_auth_why_notify_inbox">除非您登录，否则 %1$s 不会收到您回复的通知。</string>
     <string name="relay_auth_why_read_outbox">除非您登录，否则它不会提供来自 %1$s 的帖子。</string>
@@ -4382,8 +4382,6 @@
     <string name="relay_auth_why_my_own_relay">这是您自己的中继之一，它要求所有人登录。</string>
     <string name="relay_auth_why_other">它要求所有人登录。Amethyst 无法得知它保留了什么内容。</string>
     <string name="relay_auth_someone_unloaded">某位尚未加载的用户</string>
-    <string name="relay_auth_remember_relay">为此中继记住选择</string>
-    <string name="relay_auth_log_in">登录</string>
     <string name="relay_auth_not_now">暂不</string>
     <string name="relay_auth_exceptions">例外</string>
     <string name="relay_auth_no_exceptions">尚无例外。所有中继都遵循上述规则。</string>
@@ -5666,6 +5664,7 @@
     <string name="desktop_notifications_denied">系统阻止了 Amethyst 的通知。请在系统设置中允许。</string>
     <string name="desktop_notifications_preview">显示消息文本</string>
     <string name="desktop_notifications_preview_description">在通知中包含说了什么，而不仅是谁说的。</string>
+    <string name="ios_notifications_description">当 Amethyst 在后台运行时，显示提及、回复、打闪和消息。除非正在播放音频房间、通话或视频，否则 iOS 会在您离开应用后不久将其暂停。</string>
     <string name="desktop_notification_someone">某人</string>
     <string name="desktop_notification_open">打开</string>
     <string name="desktop_notification_zap">⚡ %1$s 向您打闪</string>
@@ -5919,13 +5918,6 @@
     <string name="reaction_choices_remove">移除回应</string>
     <string name="reaction_choices_add">添加回应</string>
     <string name="reaction_choices_manage_packs">表情包</string>
-    <plurals name="relay_auth_also_holding_back">
-        <item quantity="other">它还保留了其他 %1$d 项内容。</item>
-    </plurals>
-    <string name="relay_auth_always_allow_everywhere">始终，所有中继</string>
-    <string name="relay_auth_always_everywhere_body">Amethyst 将以 %1$s 身份登录每个提出要求的中继，并不再询问。您屏蔽的中继以及设为从不登录的中继保持不变。您可以在“中继登录”中更改此设置。</string>
-    <string name="relay_auth_always_everywhere_title">登录所有中继？</string>
-    <string name="relay_auth_always_log_in">始终登录</string>
     <string name="relay_auth_auto_message_follows">…我在给关注的人发消息</string>
     <string name="relay_auth_auto_message_strangers">…我在给其他任何人发消息</string>
     <string name="relay_auth_auto_my_relays_and_venues">…这是我的中继，或我加入或关注的房间</string>
@@ -5935,10 +5927,6 @@
     <plurals name="relay_auth_name_and_n_others">
         <item quantity="other">%1$s 和其他 %2$d 个</item>
     </plurals>
-    <string name="relay_auth_never">从不</string>
-    <string name="relay_auth_never_allow_everywhere">从不，所有中继</string>
-    <string name="relay_auth_never_everywhere_body">Amethyst 将不再告诉中继您是 %1$s，也不再询问。有些中继将拒绝为您提供服务：消息、回复和通知可能无法送达。设为始终登录的中继保持不变。您可以在“中继登录”中更改此设置。</string>
-    <string name="relay_auth_never_everywhere_title">从不登录任何中继？</string>
     <string name="relay_auth_purpose_my_inbox">您的收件箱</string>
     <string name="relay_auth_purpose_my_own_relay">您自己的中继</string>
     <string name="relay_auth_purpose_notify_inbox">您的回复</string>
@@ -11425,6 +11413,7 @@
     <string name="local_signer_unnamed_program">未命名应用</string>
     <string name="local_signer_log_out">退出登录</string>
     <string name="private_note_cited_publicly">未发布：它引用了一条私密笔记，公开发布会暴露该笔记。</string>
+    <string name="secret_key_in_text">内容中包含私钥 (nsec)。任何看到它的人都可以接管该帐户。请将其删除后再继续。</string>
     <string name="private_note_cannot_send_privately">未发送：这类笔记无法私密发送。</string>
     <string name="relay_group_create_refused">中继未创建它</string>
     <string name="relay_group_create_unconfirmed_title">中继尚未确认</string>
@@ -12382,4 +12371,8 @@
     <plurals name="cordn_online_count">
         <item quantity="other">%1$d 人在线</item>
     </plurals>
+    <string name="relay_auth_prompt_title">%1$s 想知道您是谁</string>
+    <string name="relay_auth_prompt_always">登录所有中继</string>
+    <string name="relay_auth_prompt_only_this">仅此中继</string>
+    <string name="relay_auth_prompt_all_accounts">所有账户</string>
 </resources>

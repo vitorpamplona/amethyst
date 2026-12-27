@@ -62,6 +62,7 @@ import com.vitorpamplona.amethyst.commons.search.calendar.SearchDate
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.calendars.create.CalendarDateTimePickerButton
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.cordn.spec02Envelopes.CordnCalendar
 import kotlinx.coroutines.launch
 
@@ -76,6 +77,7 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun CordnCalendarEventDialog(
+    accountViewModel: AccountViewModel,
     onCreate: suspend (CordnCalendar.Outbound) -> Boolean,
     onDismiss: () -> Unit,
 ) {
@@ -155,6 +157,7 @@ fun CordnCalendarEventDialog(
             TextButton(
                 enabled = ready && !sending,
                 onClick = {
+                    if (accountViewModel.refusesSecretKey(title, location, description)) return@TextButton
                     val outbound = buildCordnCalendarEvent(title, allDay, start, end, location, description)
                     if (outbound == null) {
                         refused = true

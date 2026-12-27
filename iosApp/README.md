@@ -146,12 +146,33 @@ role-based Ktor clients. iOS has no screen tools (`what_is_on_screen`, screensho
 assistant asks which note or person the user means, and the Observer's tools report it unavailable,
 as the front page doesn't print here.
 
+## Notifications
+
+There is no push yet, so iOS notifies only while the app's process runs: in the seconds between
+leaving the app and iOS suspending it, and for as long as a room, call or video keeps it awake in the
+background (the `audio` mode). Off by default; the switch in Settings > Notifications turns them on
+and asks for the permission.
+
+| Where | What |
+|---|---|
+| commonsUI `notifications/SystemNotificationAutoDispatcher` | What notifies and its text, the desktop's too: new events only (none from before the launch, none older than 30 s), nothing the account on screen shows already |
+| commons `notifications/SystemNotificationRules`, `NotificationClickRules` | The Notifications tab's filter (mutes, Web of Trust, "Show Messages"), message requests, and what a tap opens |
+| `src/iosMain/…/ios/notifications/IosSocialNotifications` | One dispatcher per loaded account, and the relay pool held connected in the background while notifications are on |
+| `…/IosNotificationDispatcher`, `IosNotificationDeliverySettings` | `UNUserNotificationCenter`, and the settings section |
+| `…/IosNotificationClicks` | The center's one delegate, for these and the calendar reminders. A notification's `userInfo` says what a tap opens and for which account |
+
+A direct message or a private note says only "New encrypted message", never who or what, whatever the
+privacy lock and the preview switch say. Not covered: accounts other than the one on screen (their
+events are not subscribed), group messages, badges, inline reply, and clearing a notification once its
+note is read.
+
 ## What is not wired yet
 
 Each of these stays off on iOS, and names the plan step that fills it:
 
-- **Notifications** (B6): no APNs registration, Notification Service Extension or background
-  catch-up. Needs the push server's APNs work, outside this repo.
+- **Push notifications** (B6): no APNs registration, Notification Service Extension or background
+  catch-up, so nothing arrives once iOS suspends the app (see "Notifications" above for what does).
+  Needs the push server's APNs work, outside this repo.
 - **Links and sharing** (B7): the `nostr:` URL scheme, a share extension, and the share sheet
   (`ImageSharer`/`FileSharer`; sharing text copies it).
 - **Calls without the app running**: there is no PushKit (no VoIP push server yet), so a call

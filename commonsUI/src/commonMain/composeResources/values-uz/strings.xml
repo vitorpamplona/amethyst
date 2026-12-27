@@ -960,6 +960,8 @@
     <string name="wallet_receive">Qabul qilish</string>
     <string name="wallet_transactions">Tranzaksiyalar</string>
     <string name="wallet_paste_invoice">BOLT-11 hisob-fakturani joylashtiring</string>
+    <string name="wallet_send_no_amount">Bu hisob-fakturada miqdor yo'q. Qancha to'lashni kiriting.</string>
+    <string name="wallet_send_unreadable">Buni Lightning hisob-fakturasi yoki manzili sifatida o'qib bo'lmadi. Hammasini nusxalaganingizni tekshiring.</string>
     <string name="wallet_pay">To'lash</string>
     <string name="wallet_payment_success">To'lov muvaffaqiyatli amalga oshirildi</string>
     <string name="wallet_payment_sending">To'lov yuborilmoqda…</string>
@@ -5063,8 +5065,6 @@
     <string name="napplet_connected_app_empty">Hali hech qanday ilova ulanmagan.\n\nVeb-ilova Nostr kalitingizga ulanganda, u shu yerda ko'rinadi.</string>
     <string name="relay_auth_global_policy">Relay kimligingizni so'raganda</string>
     <string name="relay_auth_auto_login_when">So'ramasdan kirish, agar…</string>
-    <string name="relay_auth_login_as">%1$s sifatida kirilsinmi?</string>
-    <string name="relay_auth_relay_asks">kimligingizni so'ramoqda</string>
     <string name="relay_auth_why_send_dm">Kirmasangiz, u %1$s uchun xabaringizni qabul qilmaydi.</string>
     <string name="relay_auth_why_notify_inbox">Kirmasangiz, %1$s javobingizdan xabar topmaydi.</string>
     <string name="relay_auth_why_read_outbox">Kirmasangiz, u %1$s postlarini bermaydi.</string>
@@ -5076,8 +5076,6 @@
     <string name="relay_auth_why_my_own_relay">Bu o'z relaylaringizdan biri va u hammadan kirishni so'raydi.</string>
     <string name="relay_auth_why_other">U hammadan kirishni so'raydi. Amethyst u nimani berkitayotganini ayta olmaydi.</string>
     <string name="relay_auth_someone_unloaded">hali yuklanmagan kishi</string>
-    <string name="relay_auth_remember_relay">Bu relay uchun eslab qolish</string>
-    <string name="relay_auth_log_in">Kirish</string>
     <string name="relay_auth_not_now">Hozir emas</string>
     <string name="relay_auth_exceptions">Istisnolar</string>
     <string name="relay_auth_no_exceptions">Hali istisnolar yo'q. Barcha relaylar yuqoridagi qoidalarga amal qiladi.</string>
@@ -7071,6 +7069,7 @@
     <string name="desktop_notifications_denied">Tizim Amethyst bildirishnomalarini blokladi. Ularga tizim sozlamalarida ruxsat bering.</string>
     <string name="desktop_notifications_preview">Xabar matnini ko'rsatish</string>
     <string name="desktop_notifications_preview_description">Bildirishnomada faqat kim yozganini emas, nima yozganini ham ko'rsatish.</string>
+    <string name="ios_notifications_description">Amethyst fonda ishlayotganda eslatishlar, javoblar, zaplar va xabarlarni ko'rsatish. Xona, qo'ng'iroq yoki video ijro etilmayotgan bo'lsa, iOS siz ilovadan chiqqaningizdan so'ng tez orada uni to'xtatib turadi.</string>
     <string name="desktop_notification_someone">Kimdir</string>
     <string name="desktop_notification_open">Ochish</string>
     <string name="desktop_notification_zap">⚡ %1$s sizga zap yubordi</string>
@@ -7605,6 +7604,7 @@
     <string name="pow_time_left">≈ %1$s qoldi</string>
     <string name="pow_time_left_soon">hozir tugaydi</string>
     <string name="private_note_cited_publicly">Joylanmadi: unda shaxsiy postga havola bor va uni ommaviy joylash o'sha postni oshkor qiladi.</string>
+    <string name="secret_key_in_text">Bu matnda maxfiy kalit (nsec) bor. Uni ko'rgan har kim hisobni egallab olishi mumkin. Davom etish uchun uni olib tashlang.</string>
     <string name="private_note_cannot_send_privately">Yuborilmadi: bu turdagi postni shaxsiy yuborib bo'lmaydi.</string>
     <string name="private_rumor_info_description">Bu post shaxsiy yetkazilgan va imzolanmagan. Uni faqat belgilangan ishtirokchilar ko'radi va uni kim yozganini hech kim begonalarga isbotlay olmaydi.</string>
     <string name="private_rumor_info_title">Shaxsiy post</string>
@@ -7616,14 +7616,6 @@
     <string name="reaction_choices_remove">Reaksiyani olib tashlash</string>
     <string name="reaction_choices_add">Reaksiya qo'shish</string>
     <string name="reaction_choices_manage_packs">Emoji to'plamlari</string>
-    <plurals name="relay_auth_also_holding_back">
-        <item quantity="one">U yana %1$d ta narsani berkitmoqda.</item>
-        <item quantity="other">U yana %1$d ta narsani berkitmoqda.</item>
-    </plurals>
-    <string name="relay_auth_always_allow_everywhere">Doim, barcha relaylar</string>
-    <string name="relay_auth_always_everywhere_body">Amethyst so'ragan har bir relayga %1$s sifatida kiradi va boshqa so'ramaydi. Siz bloklagan va hech qachon kirmaslikni tanlagan relaylar o'zgarmaydi. Buni Relayga kirish bo'limida o'zgartirishingiz mumkin.</string>
-    <string name="relay_auth_always_everywhere_title">Har bir relayga kirilsinmi?</string>
-    <string name="relay_auth_always_log_in">Doim kirish</string>
     <string name="relay_auth_auto_message_follows">…kuzatadigan odamimga yozayotgan bo'lsam</string>
     <string name="relay_auth_auto_message_strangers">…boshqa birovga yozayotgan bo'lsam</string>
     <string name="relay_auth_auto_my_relays_and_venues">…bu mening relayim yoki men qo'shilgan yoxud kuzatadigan xona bo'lsa</string>
@@ -7634,10 +7626,6 @@
         <item quantity="one">%1$s va yana %2$d kishi</item>
         <item quantity="other">%1$s va yana %2$d kishi</item>
     </plurals>
-    <string name="relay_auth_never">Hech qachon</string>
-    <string name="relay_auth_never_allow_everywhere">Hech qachon, barcha relaylar</string>
-    <string name="relay_auth_never_everywhere_body">Amethyst relaylarga sizning %1$s ekaningizni aytmaydi va boshqa so'ramaydi. Ba'zi relaylar sizga xizmat ko'rsatishdan bosh tortadi: xabarlar, javoblar va bildirishnomalar yetib bormasligi mumkin. Doim kirishni tanlagan relaylaringiz o'zgarmaydi. Buni Relayga kirish bo'limida o'zgartirishingiz mumkin.</string>
-    <string name="relay_auth_never_everywhere_title">Hech qaysi relayga kirilmasinmi?</string>
     <string name="relay_auth_policy_always">Doim kirilsin</string>
     <string name="relay_auth_policy_always_desc">So'ragan har bir relayga.</string>
     <string name="relay_auth_policy_custom">Har bir relay uchun alohida</string>
@@ -12873,4 +12861,8 @@
         <item quantity="other">%1$d kun</item>
     </plurals>
     <string name="group_poll_invalid">Savol va variantlarni tekshiring: 2 dan 10 gacha variant, bo'sh matnsiz.</string>
+    <string name="relay_auth_prompt_title">%1$s kimligingizni bilmoqchi</string>
+    <string name="relay_auth_prompt_always">Barcha relaylarga kirish</string>
+    <string name="relay_auth_prompt_only_this">Faqat shu relay</string>
+    <string name="relay_auth_prompt_all_accounts">Barcha hisoblar</string>
 </resources>

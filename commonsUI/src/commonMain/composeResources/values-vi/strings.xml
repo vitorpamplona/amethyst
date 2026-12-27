@@ -947,6 +947,8 @@
     <string name="wallet_receive">Nhận</string>
     <string name="wallet_transactions">Giao dịch</string>
     <string name="wallet_paste_invoice">Dán hóa đơn BOLT-11</string>
+    <string name="wallet_send_no_amount">Hóa đơn này không có số tiền. Nhập số tiền cần thanh toán.</string>
+    <string name="wallet_send_unreadable">Không thể đọc nội dung này dưới dạng hóa đơn hoặc địa chỉ Lightning. Hãy kiểm tra xem bạn đã sao chép đầy đủ chưa.</string>
     <string name="wallet_pay">Thanh toán</string>
     <string name="wallet_payment_success">Thanh toán thành công</string>
     <string name="wallet_payment_sending">Đang gửi thanh toán…</string>
@@ -4972,8 +4974,6 @@
     <string name="napplet_connected_app_empty">Chưa có ứng dụng nào kết nối.\n\nKhi một ứng dụng web kết nối với khóa Nostr của bạn, nó sẽ xuất hiện ở đây.</string>
     <string name="relay_auth_global_policy">Khi một relay hỏi bạn là ai</string>
     <string name="relay_auth_auto_login_when">Đăng nhập không cần hỏi khi…</string>
-    <string name="relay_auth_login_as">Đăng nhập với tư cách %1$s?</string>
-    <string name="relay_auth_relay_asks">hỏi bạn là ai</string>
     <string name="relay_auth_why_send_dm">Relay sẽ không nhận tin nhắn của bạn cho %1$s nếu bạn không đăng nhập.</string>
     <string name="relay_auth_why_notify_inbox">%1$s sẽ không biết về trả lời của bạn nếu bạn không đăng nhập.</string>
     <string name="relay_auth_why_read_outbox">Relay sẽ không cung cấp bài đăng từ %1$s nếu bạn không đăng nhập.</string>
@@ -4985,8 +4985,6 @@
     <string name="relay_auth_why_my_own_relay">Đây là một trong các relay của chính bạn, và nó yêu cầu mọi người đăng nhập.</string>
     <string name="relay_auth_why_other">Relay yêu cầu mọi người đăng nhập. Amethyst không biết nó đang giữ lại điều gì.</string>
     <string name="relay_auth_someone_unloaded">người bạn chưa tải</string>
-    <string name="relay_auth_remember_relay">Ghi nhớ cho relay này</string>
-    <string name="relay_auth_log_in">Đăng nhập</string>
     <string name="relay_auth_not_now">Để sau</string>
     <string name="relay_auth_exceptions">Ngoại lệ</string>
     <string name="relay_auth_no_exceptions">Chưa có ngoại lệ. Mọi relay đều theo các quy tắc ở trên.</string>
@@ -6987,6 +6985,7 @@
     <string name="desktop_notifications_denied">Hệ thống đã chặn thông báo từ Amethyst. Hãy cho phép trong cài đặt hệ thống.</string>
     <string name="desktop_notifications_preview">Hiện nội dung tin nhắn</string>
     <string name="desktop_notifications_preview_description">Đưa cả nội dung vào thông báo, không chỉ người gửi.</string>
+    <string name="ios_notifications_description">Hiện lượt nhắc đến, trả lời, zap và tin nhắn khi Amethyst chạy trong nền. iOS tạm dừng ứng dụng ngay sau khi bạn rời khỏi, trừ khi ứng dụng đang phát một phòng, cuộc gọi hoặc video.</string>
     <string name="desktop_notification_someone">Ai đó</string>
     <string name="desktop_notification_open">Mở</string>
     <string name="desktop_notification_zap">⚡ %1$s đã zap bạn</string>
@@ -7522,6 +7521,7 @@
     <string name="pow_time_left">còn ≈ %1$s</string>
     <string name="pow_time_left_soon">sắp xong</string>
     <string name="private_note_cited_publicly">Chưa đăng: bài trích dẫn một ghi chú riêng tư, và đăng công khai sẽ làm lộ ghi chú đó.</string>
+    <string name="secret_key_in_text">Nội dung này chứa khóa riêng tư (nsec). Bất kỳ ai nhìn thấy khóa đều có thể chiếm quyền tài khoản. Hãy xóa khóa để tiếp tục.</string>
     <string name="private_note_cannot_send_privately">Chưa gửi: loại ghi chú này không thể gửi riêng tư.</string>
     <string name="private_rumor_info_description">Ghi chú này được gửi riêng tư và không có chữ ký. Chỉ những người được gắn thẻ mới thấy, và không ai có thể chứng minh với người ngoài ai đã viết nó.</string>
     <string name="private_rumor_info_title">Ghi chú riêng tư</string>
@@ -7533,14 +7533,6 @@
     <string name="reaction_choices_remove">Xóa phản ứng</string>
     <string name="reaction_choices_add">Thêm phản ứng</string>
     <string name="reaction_choices_manage_packs">Gói emoji</string>
-    <plurals name="relay_auth_also_holding_back">
-        <item quantity="one">Relay cũng đang giữ lại %1$d thứ khác.</item>
-        <item quantity="other">Relay cũng đang giữ lại %1$d thứ khác.</item>
-    </plurals>
-    <string name="relay_auth_always_allow_everywhere">Luôn luôn, mọi relay</string>
-    <string name="relay_auth_always_everywhere_body">Amethyst sẽ đăng nhập với tư cách %1$s vào mọi relay yêu cầu, và ngừng hỏi. Các relay bạn đã chặn, và relay bạn đặt không bao giờ đăng nhập, vẫn giữ nguyên. Bạn có thể thay đổi tại mục Đăng nhập relay.</string>
-    <string name="relay_auth_always_everywhere_title">Đăng nhập vào mọi relay?</string>
-    <string name="relay_auth_always_log_in">Luôn đăng nhập</string>
     <string name="relay_auth_auto_message_follows">…tôi nhắn tin cho người tôi theo dõi</string>
     <string name="relay_auth_auto_message_strangers">…tôi nhắn tin cho bất kỳ ai khác</string>
     <string name="relay_auth_auto_my_relays_and_venues">…đó là relay của tôi, hoặc phòng tôi đã tham gia hay theo dõi</string>
@@ -7551,10 +7543,6 @@
         <item quantity="one">%1$s và %2$d người khác</item>
         <item quantity="other">%1$s và %2$d người khác</item>
     </plurals>
-    <string name="relay_auth_never">Không bao giờ</string>
-    <string name="relay_auth_never_allow_everywhere">Không bao giờ, mọi relay</string>
-    <string name="relay_auth_never_everywhere_body">Amethyst sẽ ngừng cho relay biết bạn là %1$s, và ngừng hỏi. Một số relay sẽ từ chối phục vụ bạn: tin nhắn, trả lời và thông báo có thể không đến nơi. Relay bạn đặt luôn đăng nhập vẫn giữ nguyên. Bạn có thể thay đổi tại mục Đăng nhập relay.</string>
-    <string name="relay_auth_never_everywhere_title">Không bao giờ đăng nhập vào relay nào?</string>
     <string name="relay_auth_policy_always">Luôn đăng nhập</string>
     <string name="relay_auth_policy_always_desc">Mọi relay yêu cầu.</string>
     <string name="relay_auth_policy_custom">Quyết định theo từng relay</string>
@@ -12793,4 +12781,8 @@
         <item quantity="other">%1$d ngày</item>
     </plurals>
     <string name="group_poll_invalid">Hãy kiểm tra câu hỏi và các lựa chọn: từ 2 đến 10 lựa chọn, không để trống.</string>
+    <string name="relay_auth_prompt_title">%1$s muốn biết bạn là ai</string>
+    <string name="relay_auth_prompt_always">Đăng nhập vào mọi relay</string>
+    <string name="relay_auth_prompt_only_this">Chỉ relay này</string>
+    <string name="relay_auth_prompt_all_accounts">Mọi tài khoản</string>
 </resources>

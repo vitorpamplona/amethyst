@@ -54,10 +54,12 @@ import com.vitorpamplona.amethyst.commons.notices.UploadNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeResolver
 import com.vitorpamplona.amethyst.commons.notices.V4VNotice
+import com.vitorpamplona.amethyst.commons.notices.VanishRequestNotSent
 import com.vitorpamplona.amethyst.commons.notices.ZapNotice
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.action_failed_description
 import com.vitorpamplona.amethyst.commons.resources.action_failed_title
+import com.vitorpamplona.amethyst.commons.resources.backup_keys_secret_label
 import com.vitorpamplona.amethyst.commons.resources.bolt12_offers
 import com.vitorpamplona.amethyst.commons.resources.bolt12_payment_failed
 import com.vitorpamplona.amethyst.commons.resources.bolt12_payment_sent
@@ -181,9 +183,11 @@ import com.vitorpamplona.amethyst.commons.resources.relay_group_host_unknown_des
 import com.vitorpamplona.amethyst.commons.resources.relay_group_host_unknown_title
 import com.vitorpamplona.amethyst.commons.resources.relay_group_pin_refused_title
 import com.vitorpamplona.amethyst.commons.resources.relay_group_unpin_refused_title
+import com.vitorpamplona.amethyst.commons.resources.request_to_vanish
 import com.vitorpamplona.amethyst.commons.resources.reset_marmot_failure
 import com.vitorpamplona.amethyst.commons.resources.reset_marmot_state
 import com.vitorpamplona.amethyst.commons.resources.reset_marmot_success
+import com.vitorpamplona.amethyst.commons.resources.secret_key_in_text
 import com.vitorpamplona.amethyst.commons.resources.signer_illegal_state_exception_description
 import com.vitorpamplona.amethyst.commons.resources.signer_not_found_exception
 import com.vitorpamplona.amethyst.commons.resources.signer_not_found_exception_description
@@ -297,6 +301,13 @@ fun NwcFailure.txt(): NoticeTxt =
         }
     }
 
+private fun PostNotSent.Reason.text(): StringResource =
+    when (this) {
+        PostNotSent.Reason.SignerTimedOut -> Res.string.post_not_sent_signer_timed_out
+        PostNotSent.Reason.SignerRefused -> Res.string.post_not_sent_signer_refused
+        PostNotSent.Reason.SignerFailed -> Res.string.post_not_sent_signer_failed
+    }
+
 /** The one place a [UserNotice] becomes words. Exhaustive: a new notice must be given its text here. */
 fun UserNotice.text(): NoticeText =
     when (this) {
@@ -321,17 +332,11 @@ fun UserNotice.text(): NoticeText =
         }
 
         is PostNotSent -> {
-            NoticeText(
-                Res.string.post_not_sent_title,
-                str(
-                    when (reason) {
-                        PostNotSent.Reason.SignerTimedOut -> Res.string.post_not_sent_signer_timed_out
-                        PostNotSent.Reason.SignerRefused -> Res.string.post_not_sent_signer_refused
-                        PostNotSent.Reason.SignerFailed -> Res.string.post_not_sent_signer_failed
-                    },
-                ),
-                cause,
-            )
+            NoticeText(Res.string.post_not_sent_title, str(reason.text()), cause)
+        }
+
+        is VanishRequestNotSent -> {
+            NoticeText(Res.string.request_to_vanish, str(reason.text()), cause)
         }
 
         EmojiListNotice.NotLoaded -> {
@@ -356,6 +361,10 @@ fun UserNotice.text(): NoticeText =
 
         NoteActionNotice.CitesPrivateNote -> {
             text(Res.string.private_rumor_info_title, Res.string.private_note_cited_publicly)
+        }
+
+        NoteActionNotice.ContainsSecretKey -> {
+            text(Res.string.backup_keys_secret_label, Res.string.secret_key_in_text)
         }
 
         PollNotice.WithdrawRefused -> {

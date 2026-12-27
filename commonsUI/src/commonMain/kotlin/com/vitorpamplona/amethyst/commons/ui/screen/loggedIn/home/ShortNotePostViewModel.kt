@@ -60,6 +60,7 @@ import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiPackState.EmojiMedia
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiSuggestionState
 import com.vitorpamplona.amethyst.commons.model.nipCDSlashCommands.SlashCommandTarget
+import com.vitorpamplona.amethyst.commons.model.refuseSecretKey
 import com.vitorpamplona.amethyst.commons.notices.NoteActionNotice
 import com.vitorpamplona.amethyst.commons.notices.PostNotSent
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
@@ -1271,6 +1272,8 @@ open class ShortNotePostViewModel :
         }
 
         val built = createTemplate() ?: return false
+        // Before it is saved as a draft or queued for mining.
+        account.signer.refuseSecretKey(built)
         val template = if (wantsPrivateNote) onlyToAudience(built) else built
 
         // captured before cancel() resets the composer

@@ -958,6 +958,8 @@
     <string name="wallet_receive">受取</string>
     <string name="wallet_transactions">取引</string>
     <string name="wallet_paste_invoice">BOLT-11インボイスを貼り付け</string>
+    <string name="wallet_send_no_amount">このインボイスには金額がありません。支払う金額を入力してください。</string>
+    <string name="wallet_send_unreadable">Lightningインボイスまたはアドレスとして読み取れません。全体をコピーしたか確認してください。</string>
     <string name="wallet_pay">支払う</string>
     <string name="wallet_payment_success">支払い成功</string>
     <string name="wallet_payment_sending">支払い中…</string>
@@ -3602,8 +3604,6 @@
     <string name="napplet_connected_app_empty">まだ接続したアプリはありません。\n\nウェブアプリがあなたの Nostr 鍵に接続すると、ここに表示されます。</string>
     <string name="relay_auth_global_policy">relay があなたの身元を求めたとき</string>
     <string name="relay_auth_auto_login_when">次の場合は確認せずにログイン…</string>
-    <string name="relay_auth_login_as">%1$s としてログインしますか？</string>
-    <string name="relay_auth_relay_asks">があなたの身元を求めています</string>
     <string name="relay_auth_why_send_dm">ログインしないと、%1$s 宛てのメッセージを受け付けません。</string>
     <string name="relay_auth_why_notify_inbox">ログインしないと、%1$s にあなたの返信が届きません。</string>
     <string name="relay_auth_why_read_outbox">ログインしないと、%1$s の投稿を提供しません。</string>
@@ -3615,8 +3615,6 @@
     <string name="relay_auth_why_my_own_relay">これはあなた自身の relay の 1 つで、全員にログインを求めています。</string>
     <string name="relay_auth_why_other">全員にログインを求めています。何が制限されているかは Amethyst にはわかりません。</string>
     <string name="relay_auth_someone_unloaded">まだ読み込まれていないユーザー</string>
-    <string name="relay_auth_remember_relay">この relay について記憶する</string>
-    <string name="relay_auth_log_in">ログイン</string>
     <string name="relay_auth_not_now">後で</string>
     <string name="relay_auth_exceptions">例外</string>
     <string name="relay_auth_no_exceptions">例外はまだありません。すべての relay は上記のルールに従います。</string>
@@ -5319,6 +5317,7 @@
     <string name="desktop_notifications_denied">システムが Amethyst の通知をブロックしました。システム設定で許可してください。</string>
     <string name="desktop_notifications_preview">メッセージ本文を表示</string>
     <string name="desktop_notifications_preview_description">送信者だけでなく、内容も通知に含めます。</string>
+    <string name="ios_notifications_description">Amethyst がバックグラウンドで動作している間、メンション、返信、zap、メッセージを表示します。ルーム、通話、動画を再生中でない限り、iOS はアプリを離れるとまもなく一時停止します。</string>
     <string name="desktop_notification_someone">誰か</string>
     <string name="desktop_notification_open">開く</string>
     <string name="desktop_notification_zap">⚡ %1$s があなたに zap しました</string>
@@ -5784,13 +5783,6 @@
     <string name="reaction_choices_remove">リアクションを削除</string>
     <string name="reaction_choices_add">リアクションを追加</string>
     <string name="reaction_choices_manage_packs">絵文字パック</string>
-    <plurals name="relay_auth_also_holding_back">
-        <item quantity="other">他にも %1$d 件を制限しています。</item>
-    </plurals>
-    <string name="relay_auth_always_allow_everywhere">常に、すべての relay</string>
-    <string name="relay_auth_always_everywhere_body">Amethyst は求めてきたすべての relay に %1$s としてログインし、確認しなくなります。ブロックした relay と「ログインしない」に設定した relay はそのままです。これは「Relay ログイン」で変更できます。</string>
-    <string name="relay_auth_always_everywhere_title">すべての relay にログインしますか？</string>
-    <string name="relay_auth_always_log_in">常にログイン</string>
     <string name="relay_auth_auto_message_follows">…フォロー中の人にメッセージを送るとき</string>
     <string name="relay_auth_auto_message_strangers">…それ以外の人にメッセージを送るとき</string>
     <string name="relay_auth_auto_my_relays_and_venues">…自分の relay、または参加・フォロー中のルームのとき</string>
@@ -5800,10 +5792,6 @@
     <plurals name="relay_auth_name_and_n_others">
         <item quantity="other">%1$s 他 %2$d 件</item>
     </plurals>
-    <string name="relay_auth_never">しない</string>
-    <string name="relay_auth_never_allow_everywhere">しない、すべての relay</string>
-    <string name="relay_auth_never_everywhere_body">Amethyst は relay にあなたが %1$s であることを伝えなくなり、確認もしなくなります。一部の relay はあなたへの提供を拒否するため、メッセージ、返信、通知が届かない場合があります。「常にログイン」に設定した relay はそのままです。これは「Relay ログイン」で変更できます。</string>
-    <string name="relay_auth_never_everywhere_title">どの relay にもログインしませんか？</string>
     <string name="relay_auth_policy_always">常にログイン</string>
     <string name="relay_auth_policy_always_desc">求めてきたすべての relay。</string>
     <string name="relay_auth_policy_custom">relay ごとに決める</string>
@@ -11388,6 +11376,7 @@
     <string name="local_signer_unnamed_program">名前のないアプリ</string>
     <string name="local_signer_log_out">ログアウト</string>
     <string name="private_note_cited_publicly">投稿しませんでした: プライベートノートを引用しているため、公開で投稿するとそのノートが知られてしまいます。</string>
+    <string name="secret_key_in_text">秘密鍵 (nsec) が含まれています。これを見た人は誰でもアカウントを乗っ取ることができます。続けるには削除してください。</string>
     <string name="private_note_cannot_send_privately">送信しませんでした: この種類のノートはプライベートで送信できません。</string>
     <string name="relay_group_create_refused">relay がグループを作成しませんでした</string>
     <string name="relay_group_create_unconfirmed_title">relay はまだ確認していません</string>
@@ -12345,4 +12334,8 @@
     <plurals name="cordn_online_count">
         <item quantity="other">%1$d人がオンライン</item>
     </plurals>
+    <string name="relay_auth_prompt_title">%1$s があなたの身元を求めています</string>
+    <string name="relay_auth_prompt_always">すべての relay にログイン</string>
+    <string name="relay_auth_prompt_only_this">この relay のみ</string>
+    <string name="relay_auth_prompt_all_accounts">すべてのアカウント</string>
 </resources>

@@ -1024,6 +1024,8 @@
     <string name="wallet_send">Envoyer</string>
     <string name="wallet_receive">Recevoir</string>
     <string name="wallet_paste_invoice">Coller une facture BOLT-11</string>
+    <string name="wallet_send_no_amount">Cette facture n'indique pas de montant. Saisissez combien payer.</string>
+    <string name="wallet_send_unreadable">Ce texte n'est pas une facture ou une adresse Lightning lisible. Vérifiez que vous l'avez copié en entier.</string>
     <string name="wallet_pay">Payer</string>
     <string name="wallet_payment_success">Paiement réussi</string>
     <string name="wallet_payment_sending">Envoi du paiement…</string>
@@ -3861,8 +3863,6 @@
     <string name="napplet_connected_app_empty">Aucune application ne s'est encore connectée.\n\nQuand une application web se connecte à votre clé Nostr, elle apparaît ici.</string>
     <string name="relay_auth_global_policy">Quand un relais demande qui vous êtes</string>
     <string name="relay_auth_auto_login_when">Se connecter sans demander quand…</string>
-    <string name="relay_auth_login_as">Se connecter en tant que %1$s ?</string>
-    <string name="relay_auth_relay_asks">demande qui vous êtes</string>
     <string name="relay_auth_why_send_dm">Il n'acceptera pas votre message pour %1$s sans connexion.</string>
     <string name="relay_auth_why_notify_inbox">%1$s ne sera pas informé de votre réponse sans connexion.</string>
     <string name="relay_auth_why_read_outbox">Il ne fournira pas les publications de %1$s sans connexion.</string>
@@ -3874,8 +3874,6 @@
     <string name="relay_auth_why_my_own_relay">C'est l'un de vos propres relais, et il demande à tout le monde de se connecter.</string>
     <string name="relay_auth_why_other">Il demande à tout le monde de se connecter. Amethyst ne peut pas savoir ce qu'il retient.</string>
     <string name="relay_auth_someone_unloaded">quelqu'un que vous n'avez pas encore chargé</string>
-    <string name="relay_auth_remember_relay">Mémoriser pour ce relais</string>
-    <string name="relay_auth_log_in">Se connecter</string>
     <string name="relay_auth_not_now">Pas maintenant</string>
     <string name="relay_auth_exceptions">Exceptions</string>
     <string name="relay_auth_no_exceptions">Aucune exception pour l'instant. Tous les relais suivent les règles ci-dessus.</string>
@@ -5486,6 +5484,7 @@
     <string name="desktop_notifications_denied">Le système a bloqué les notifications d'Amethyst. Autorisez-les dans les paramètres de votre système.</string>
     <string name="desktop_notifications_preview">Afficher le texte des messages</string>
     <string name="desktop_notifications_preview_description">Inclure ce qui a été dit dans la notification, pas seulement qui l'a dit.</string>
+    <string name="ios_notifications_description">Afficher les mentions, réponses, zaps et messages quand Amethyst tourne en arrière-plan. iOS met l’application en pause peu après que vous la quittez, sauf si elle lit un salon, un appel ou une vidéo.</string>
     <string name="desktop_notification_someone">Quelqu'un</string>
     <string name="desktop_notification_open">Ouvrir</string>
     <string name="desktop_notification_zap">⚡ %1$s vous a zappé</string>
@@ -5956,14 +5955,6 @@
     <string name="reaction_choices_remove">Retirer la réaction</string>
     <string name="reaction_choices_add">Ajouter des réactions</string>
     <string name="reaction_choices_manage_packs">Packs d'emojis</string>
-    <plurals name="relay_auth_also_holding_back">
-        <item quantity="one">Il retient aussi %1$d autre chose.</item>
-        <item quantity="other">Il retient aussi %1$d autres choses.</item>
-    </plurals>
-    <string name="relay_auth_always_allow_everywhere">Toujours, tous les relais</string>
-    <string name="relay_auth_always_everywhere_body">Amethyst se connectera en tant que %1$s à chaque relais qui le demande, sans plus vous demander. Les relais que vous avez bloqués, et ceux réglés sur « jamais », restent inchangés. Vous pouvez modifier cela dans Connexion aux relais.</string>
-    <string name="relay_auth_always_everywhere_title">Se connecter à tous les relais ?</string>
-    <string name="relay_auth_always_log_in">Toujours se connecter</string>
     <string name="relay_auth_auto_message_follows">…j'écris à quelqu'un que je suis</string>
     <string name="relay_auth_auto_message_strangers">…j'écris à quelqu'un d'autre</string>
     <string name="relay_auth_auto_my_relays_and_venues">…c'est mon relais, ou un salon que j'ai rejoint ou que je suis</string>
@@ -5974,10 +5965,6 @@
         <item quantity="one">%1$s et %2$d autre</item>
         <item quantity="other">%1$s et %2$d autres</item>
     </plurals>
-    <string name="relay_auth_never">Jamais</string>
-    <string name="relay_auth_never_allow_everywhere">Jamais, tous les relais</string>
-    <string name="relay_auth_never_everywhere_body">Amethyst cessera d'indiquer aux relais que vous êtes %1$s, et de vous demander. Certains relais refuseront de vous servir : messages, réponses et notifications risquent de ne pas passer. Les relais réglés sur « toujours » restent inchangés. Vous pouvez modifier cela dans Connexion aux relais.</string>
-    <string name="relay_auth_never_everywhere_title">Ne jamais se connecter à aucun relais ?</string>
     <string name="relay_auth_policy_always">Toujours se connecter</string>
     <string name="relay_auth_policy_always_desc">À chaque relais qui le demande.</string>
     <string name="relay_auth_policy_custom">Décider par relais</string>
@@ -11895,6 +11882,7 @@
     <string name="local_signer_log_out">Se déconnecter</string>
     <string name="poll_results_loaded_line">%1$s %2$s</string>
     <string name="private_note_cited_publicly">Non publié : le texte cite une note privée, et le publier publiquement révélerait cette note.</string>
+    <string name="secret_key_in_text">Ce texte contient une clé secrète (nsec). Toute personne qui la voit peut prendre le contrôle du compte. Supprimez-la pour continuer.</string>
     <string name="private_note_cannot_send_privately">Non envoyé : ce type de note ne peut pas être envoyé en privé.</string>
     <string name="relay_group_create_refused">Le relais ne l'a pas créé</string>
     <string name="relay_group_create_unconfirmed_title">Le relais ne l'a pas encore confirmé</string>
@@ -12884,4 +12872,8 @@
         <item quantity="one">%1$d en ligne</item>
         <item quantity="other">%1$d en ligne</item>
     </plurals>
+    <string name="relay_auth_prompt_title">%1$s veut savoir qui vous êtes</string>
+    <string name="relay_auth_prompt_always">Se connecter à tous les relais</string>
+    <string name="relay_auth_prompt_only_this">Seulement ce relais</string>
+    <string name="relay_auth_prompt_all_accounts">Tous les comptes</string>
 </resources>

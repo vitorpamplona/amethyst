@@ -29,6 +29,7 @@ import com.vitorpamplona.amethyst.commons.keystorage.ScriptedPrompts
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.preferences.AppPreferenceStores
 import com.vitorpamplona.amethyst.commons.model.preferences.SecretEncryption
+import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthPolicy
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip19Bech32.toNpub
@@ -124,6 +125,37 @@ class StoreAccountSessionStoreTest {
 
             assertEquals(npub, store.currentAccount())
             assertEquals(listOf(AccountInfo(npub, hasPrivKey = true)), store.allSavedAccounts())
+        }
+
+    /** The relay login prompt's "All accounts" reaches logins that are not loaded, and those that are. */
+    @Test
+    fun stoppingTheRelayPromptsSurvivesARestartAndSparesNever() =
+        runTest {
+            val store = newStore()
+
+            suspend fun policyAfterStopping(
+                policy: RelayAuthPolicy,
+                loadedMeanwhile: Boolean,
+            ): RelayAuthPolicy {
+                val settings = AccountSettings(keyPair = KeyPair(), defaultRelayAuthPolicy = MutableStateFlow(policy))
+                val npub = settings.keyPair.pubKey.toNpub()
+                store.setDefaultAccount(settings)
+                if (!loadedMeanwhile) store.forgetLoadedSettings()
+
+                store.stopAskingRelayAuth(npub)
+
+                if (loadedMeanwhile) {
+                    // Its next save must not bring the old answer back.
+                    store.saveAccountSettings(settings)
+                    store.forgetLoadedSettings()
+                }
+                return assertNotNull(store.loadAccountConfigFromEncryptedStorage(npub)).defaultRelayAuthPolicy.value
+            }
+
+            listOf(true, false).forEach { loaded ->
+                assertEquals(RelayAuthPolicy.ALWAYS, policyAfterStopping(RelayAuthPolicy.CUSTOM, loaded))
+                assertEquals(RelayAuthPolicy.NEVER, policyAfterStopping(RelayAuthPolicy.NEVER, loaded))
+            }
         }
 
     @Test

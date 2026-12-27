@@ -1106,8 +1106,6 @@
     <string name="napplet_connected_app_empty">Nie ma jeszcze żadnych połączonych aplikacji.\n\nGdy aplikacja internetowa połączy się z Twoim kluczem Nostr, pojawi się tutaj.</string>
     <string name="relay_auth_global_policy">Polityka globalna</string>
     <string name="relay_auth_auto_login_when">Zaloguj się bez pytania, kiedy\u2026</string>
-    <string name="relay_auth_login_as">Zaloguj się jako %1$s?</string>
-    <string name="relay_auth_relay_asks">pyta kim jesteś</string>
     <string name="relay_auth_why_send_dm">Nie zaakceptuje Twojej wiadomości dla %1$s , chyba że się zalogujesz.</string>
     <string name="relay_auth_why_notify_inbox">%1$s nie otrzyma Twojej odpowiedzi, dopóki się nie zalogujesz.</string>
     <string name="relay_auth_why_read_outbox">Nie będzie obsługiwać postów z %1$s dopóki się nie zalogujesz.</string>
@@ -1119,8 +1117,6 @@
     <string name="relay_auth_why_my_own_relay">To jest jeden z twoich własnych transmiterów i prosi wszystkich o zalogowanie.</string>
     <string name="relay_auth_why_other">Prosi wszystkich o zalogowanie się. Amethyst nie potrafi stwierdzić, co go powstrzymuje.</string>
     <string name="relay_auth_someone_unloaded">ktoś, kto  jeszcze się nie załadował</string>
-    <string name="relay_auth_remember_relay">Zapamiętaj ten transmiter</string>
-    <string name="relay_auth_log_in">Zaloguj się</string>
     <string name="relay_auth_not_now">Nie teraz</string>
     <string name="relay_auth_exceptions">Wyjątki</string>
     <string name="relay_auth_no_exceptions">Brak wyjątków. Każdy transmiter przestrzega powyższych zasad.</string>
@@ -2066,6 +2062,8 @@
     <string name="wallet_transactions">Transakcje</string>
     <string name="wallet_sats">satosze</string>
     <string name="wallet_paste_invoice">Wstaw fakturę BOLT-11</string>
+    <string name="wallet_send_no_amount">Ta faktura nie zawiera kwoty. Wpisz, ile chcesz zapłacić.</string>
+    <string name="wallet_send_unreadable">Nie można tego odczytać jako faktury ani adresu Lightning. Sprawdź, czy skopiowano całość.</string>
     <string name="wallet_pay">Zapłać</string>
     <string name="wallet_payment_success">Płatność udana</string>
     <string name="wallet_payment_sending">Wysyłanie zapłaty…</string>
@@ -4694,6 +4692,7 @@
     <string name="desktop_notifications_denied">System zablokował powiadomienia od Amethyst. Zezwól na nie w ustawieniach systemu.</string>
     <string name="desktop_notifications_preview">Pokaż tekst wiadomości</string>
     <string name="desktop_notifications_preview_description">W powiadomieniu należy podać treść wypowiedzi, a nie tylko to, kto ją wygłosił.</string>
+    <string name="ios_notifications_description">Wyświetlaj wzmianki, odpowiedzi, zapy i wiadomości, gdy aplikacja Amethyst działa w tle. iOS wstrzymuje aplikację wkrótce po jej opuszczeniu, chyba że odtwarza ona pokój, połączenie lub wideo.</string>
     <string name="desktop_notification_someone">Ktoś</string>
     <string name="desktop_notification_zap">⚡ %1$s wysłał Ci zap</string>
     <string name="desktop_notification_zap_amount">⚡Przyszedł zap od %1$s na %2$s satsoszy</string>
@@ -5600,16 +5599,6 @@
     <string name="read_from_relay_description">Ilość w bajtach, która została otrzymana z tego transmitera, w tym filtry i wydarzenia</string>
     <string name="read_only_user">Tylko do odczytu</string>
     <string name="record_a_message_description">Kliknij i przytrzymaj aby nagrać wiadomość</string>
-    <plurals name="relay_auth_also_holding_back">
-        <item quantity="one">Trzyma również %1$d inną rzecz.</item>
-        <item quantity="few">Trzyma również %1$d innych rzeczy.</item>
-        <item quantity="many">Trzyma także %1$d innych rzeczy.</item>
-        <item quantity="other">Trzyma również %1$d inne rzeczy.</item>
-    </plurals>
-    <string name="relay_auth_always_allow_everywhere">Zawsze, na wszystkie transmitery</string>
-    <string name="relay_auth_always_everywhere_body">Amethyst będzie logować się jako %1$s na każdy transmiter, który o to poprosi, i przestanie wysyłać takie zapytania. Transmitery, które zablokowałeś, oraz te, dla których ustawiłeś opcję „nigdy nie loguj się”, pozostaną bez zmian. Możesz to zmienić w sekcji „Logowanie do transmiterów”.</string>
-    <string name="relay_auth_always_everywhere_title">Zalogować się do każdego transmitera?</string>
-    <string name="relay_auth_always_log_in">Zawsze się loguj</string>
     <string name="relay_auth_auto_message_follows">\u2026wysyłam wiadomość do osoby, którą obserwuję</string>
     <string name="relay_auth_auto_message_strangers">\u2026piszę do wszystkich pozostałych</string>
     <string name="relay_auth_auto_my_relays_and_venues">\u2026to mój transmiter lub pokój, do którego dołączyłem lub który obserwuję</string>
@@ -5622,10 +5611,6 @@
         <item quantity="many">%1$s i %2$d innych</item>
         <item quantity="other">%1$s i %2$d inne</item>
     </plurals>
-    <string name="relay_auth_never">Nigdy</string>
-    <string name="relay_auth_never_allow_everywhere">Nigdy nie loguj się do żadnych transmiterów</string>
-    <string name="relay_auth_never_everywhere_body">Amethyst przestanie informować transmitery, że jesteś %1$s, i przestanie o to pytać. Niektóre transmitery odmówią obsługi: wiadomości, odpowiedzi i powiadomienia mogą nie zostać dostarczone. Transmitery, dla których ustawiono opcję „Zawsze loguj się”, pozostaną w tym trybie. Możesz to zmienić w sekcji „Logowanie do transmiterów”.</string>
-    <string name="relay_auth_never_everywhere_title">Nigdy nie logować się do żadnego transmitera?</string>
     <string name="relay_auth_policy_always">Zawsze uwierzytelniaj</string>
     <string name="relay_auth_policy_always_desc">Poświadcz autoryzację dla każdego transmitera, który o to poprosi</string>
     <string name="relay_auth_policy_custom">Niestandardowa</string>
@@ -12876,6 +12861,7 @@
     <string name="local_signer_log_out">Wyloguj</string>
     <string name="poll_results_loaded_line">%1$s %2$s</string>
     <string name="private_note_cited_publicly">Nie opublikowano: wpis cytuje prywatny wpis, a publikacja by go ujawniła.</string>
+    <string name="secret_key_in_text">Tekst zawiera tajny klucz (nsec). Każdy, kto go zobaczy, może przejąć konto. Usuń go, aby kontynuować.</string>
     <string name="private_note_cannot_send_privately">Nie wysłano: wpisu tego rodzaju nie można wysłać prywatnie.</string>
     <string name="relay_group_create_refused">Transmiter nie utworzył grupy</string>
     <string name="relay_group_create_unconfirmed_title">Transmiter jeszcze tego nie potwierdził</string>
@@ -13929,4 +13915,8 @@
         <item quantity="many">%1$d online</item>
         <item quantity="other">%1$d online</item>
     </plurals>
+    <string name="relay_auth_prompt_title">%1$s chce wiedzieć, kim jesteś</string>
+    <string name="relay_auth_prompt_always">Zaloguj się do wszystkich transmiterów</string>
+    <string name="relay_auth_prompt_only_this">Tylko ten transmiter</string>
+    <string name="relay_auth_prompt_all_accounts">Wszystkie konta</string>
 </resources>

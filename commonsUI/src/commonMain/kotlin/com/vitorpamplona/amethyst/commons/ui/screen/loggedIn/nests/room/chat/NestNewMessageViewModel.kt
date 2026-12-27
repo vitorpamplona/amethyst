@@ -43,6 +43,7 @@ import com.vitorpamplona.amethyst.commons.model.location.DeviceLocation
 import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiPackState
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiSuggestionState
+import com.vitorpamplona.amethyst.commons.model.refuseSecretKey
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.failed_to_upload_media_no_details
 import com.vitorpamplona.amethyst.commons.richtext.UrlParser
@@ -315,6 +316,8 @@ open class NestNewMessageViewModel :
 
     suspend fun sendPostSync() {
         val template = createTemplate() ?: return
+        // Before the composer is cleared, so a refused text stays in it.
+        account.signer.refuseSecretKey(template)
 
         val draftToDelete = draftNote
         onUiThread { cancel() }

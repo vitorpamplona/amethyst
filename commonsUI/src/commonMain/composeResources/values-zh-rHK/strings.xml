@@ -940,6 +940,8 @@
     <string name="wallet_receive">接收</string>
     <string name="wallet_transactions">交易記錄</string>
     <string name="wallet_paste_invoice">貼上 BOLT-11 發票</string>
+    <string name="wallet_send_no_amount">此發票沒有金額。請輸入要支付的金額。</string>
+    <string name="wallet_send_unreadable">無法將其讀取為閃電網絡發票或地址。請檢查是否已完整複製。</string>
     <string name="wallet_pay">付款</string>
     <string name="wallet_payment_success">付款成功</string>
     <string name="wallet_payment_sending">傳送付款中…</string>
@@ -4870,8 +4872,6 @@
     <string name="napplet_connected_app_empty">尚無已連接的應用程式。\n\n當網頁應用程式連接到你的 Nostr 金鑰時，便會顯示在這裡。</string>
     <string name="relay_auth_global_policy">當中繼詢問你的身分時</string>
     <string name="relay_auth_auto_login_when">在以下情況自動登入而不詢問…</string>
-    <string name="relay_auth_login_as">要以 %1$s 身分登入嗎？</string>
-    <string name="relay_auth_relay_asks">詢問你的身分</string>
     <string name="relay_auth_why_send_dm">除非你登入，否則它不會接受你發給 %1$s 的訊息。</string>
     <string name="relay_auth_why_notify_inbox">除非你登入，否則 %1$s 不會收到你回覆的通知。</string>
     <string name="relay_auth_why_read_outbox">除非你登入，否則它不會提供來自 %1$s 的帖子。</string>
@@ -4883,8 +4883,6 @@
     <string name="relay_auth_why_my_own_relay">這是你自己的中繼之一，它要求所有人登入。</string>
     <string name="relay_auth_why_other">它要求所有人登入。Amethyst 無法得知它隱瞞了什麼內容。</string>
     <string name="relay_auth_someone_unloaded">某位尚未載入的用戶</string>
-    <string name="relay_auth_remember_relay">為此中繼記住選擇</string>
-    <string name="relay_auth_log_in">登入</string>
     <string name="relay_auth_not_now">暫不</string>
     <string name="relay_auth_exceptions">例外</string>
     <string name="relay_auth_no_exceptions">尚無例外。所有中繼都遵循上述規則。</string>
@@ -6797,6 +6795,7 @@
     <string name="desktop_notifications_denied">系統封鎖了 Amethyst 的通知。請在系統設定中允許。</string>
     <string name="desktop_notifications_preview">顯示訊息文字</string>
     <string name="desktop_notifications_preview_description">在通知中包含訊息內容，而不只是由誰傳送。</string>
+    <string name="ios_notifications_description">當 Amethyst 在背景執行時，顯示提及、回覆、zap 和訊息。除非正在播放語音房間、通話或影片，否則 iOS 會在您離開應用程式後不久將其暫停。</string>
     <string name="desktop_notification_someone">某人</string>
     <string name="desktop_notification_open">打開</string>
     <string name="desktop_notification_zap">⚡ %1$s 向你 zap</string>
@@ -7285,6 +7284,7 @@
     <string name="pow_time_left">剩餘約 %1$s</string>
     <string name="pow_time_left_soon">即將完成</string>
     <string name="private_note_cited_publicly">未發佈：它引用了一則私密帖子，公開發佈會洩露該帖子。</string>
+    <string name="secret_key_in_text">內容包含私鑰 (nsec)。任何看到它的人都可以接管該帳戶。請移除後再繼續。</string>
     <string name="private_note_cannot_send_privately">未傳送：這類帖子無法以私密方式傳送。</string>
     <string name="private_rumor_info_description">此帖子以私密方式傳送，並沒有簽名。只有被標記的參與者可以看到它，沒有人能向外人證明是誰撰寫的。</string>
     <string name="private_rumor_info_title">私密帖子</string>
@@ -7296,13 +7296,6 @@
     <string name="reaction_choices_remove">移除反應</string>
     <string name="reaction_choices_add">新增反應</string>
     <string name="reaction_choices_manage_packs">Emoji 包</string>
-    <plurals name="relay_auth_also_holding_back">
-        <item quantity="other">它還隱瞞了其他 %1$d 項內容。</item>
-    </plurals>
-    <string name="relay_auth_always_allow_everywhere">一律登入，所有中繼</string>
-    <string name="relay_auth_always_everywhere_body">Amethyst 會以 %1$s 的身分登入每個提出要求的中繼，並不再詢問。你封鎖的中繼，以及設為從不登入的中繼會保持不變。你可以在「中繼登入」中更改此設定。</string>
-    <string name="relay_auth_always_everywhere_title">要登入所有中繼嗎？</string>
-    <string name="relay_auth_always_log_in">一律登入</string>
     <string name="relay_auth_auto_message_follows">…我傳訊息給追蹤的人</string>
     <string name="relay_auth_auto_message_strangers">…我傳訊息給其他任何人</string>
     <string name="relay_auth_auto_my_relays_and_venues">…這是我的中繼，或我已加入或追蹤的聊天室</string>
@@ -7312,10 +7305,6 @@
     <plurals name="relay_auth_name_and_n_others">
         <item quantity="other">%1$s 和其他 %2$d 個</item>
     </plurals>
-    <string name="relay_auth_never">從不</string>
-    <string name="relay_auth_never_allow_everywhere">從不登入，所有中繼</string>
-    <string name="relay_auth_never_everywhere_body">Amethyst 將不再告訴中繼你是 %1$s，也不再詢問。部分中繼會拒絕為你提供服務：訊息、回覆和通知可能無法送達。設為一律登入的中繼會保持不變。你可以在「中繼登入」中更改此設定。</string>
-    <string name="relay_auth_never_everywhere_title">從不登入任何中繼？</string>
     <string name="relay_auth_policy_always">一律登入</string>
     <string name="relay_auth_policy_always_desc">每個提出要求的中繼。</string>
     <string name="relay_auth_policy_custom">逐個中繼決定</string>
@@ -12306,4 +12295,8 @@
         <item quantity="other">%1$d 天</item>
     </plurals>
     <string name="group_poll_invalid">請檢查問題和選項：需有 2 至 10 個選項，且文字不可留空。</string>
+    <string name="relay_auth_prompt_title">%1$s 想知道您是誰</string>
+    <string name="relay_auth_prompt_always">登入所有中繼</string>
+    <string name="relay_auth_prompt_only_this">僅此中繼</string>
+    <string name="relay_auth_prompt_all_accounts">所有帳戶</string>
 </resources>

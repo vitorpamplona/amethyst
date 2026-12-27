@@ -101,7 +101,7 @@ class IosAccountViewModelHost(
         value: Boolean,
     ) = modules.sessionStore.setHasBackedUpKeys(value, npub)
 
-    // Notifications come with B6.
+    // Not wired: a local notification stays in Notification Center until the user clears it.
     override fun dismissNotificationFor(eventId: HexKey) = Unit
 
     override fun openLightningWallet(invoice: String): Boolean {

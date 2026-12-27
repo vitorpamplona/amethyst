@@ -997,6 +997,8 @@
     <string name="wallet_receive">استقبال</string>
     <string name="wallet_transactions">المعاملات</string>
     <string name="wallet_paste_invoice">لصق فاتورة BOLT-11</string>
+    <string name="wallet_send_no_amount">لا تتضمن هذه الفاتورة مبلغًا. أدخل المبلغ الذي تريد دفعه.</string>
+    <string name="wallet_send_unreadable">تعذرت قراءة هذا النص كفاتورة أو عنوان Lightning. تأكد من أنك نسخته كاملًا.</string>
     <string name="wallet_pay">دفع</string>
     <string name="wallet_payment_success">تمت الدفعة بنجاح</string>
     <string name="wallet_payment_sending">جارٍ إرسال الدفعة…</string>
@@ -5742,8 +5744,6 @@
     <string name="napplet_connected_app_empty">لم يتصل أي تطبيق بعد.\n\nعندما يتصل تطبيق ويب بمفتاح Nostr الخاص بك، سيظهر هنا.</string>
     <string name="relay_auth_global_policy">عندما يسألك مرحّل من أنت</string>
     <string name="relay_auth_auto_login_when">تسجيل الدخول دون سؤال عندما…</string>
-    <string name="relay_auth_login_as">تسجيل الدخول باسم %1$s؟</string>
-    <string name="relay_auth_relay_asks">يسأل من أنت</string>
     <string name="relay_auth_why_send_dm">لن يقبل رسالتك إلى %1$s ما لم تسجّل الدخول.</string>
     <string name="relay_auth_why_notify_inbox">لن يصل ردك إلى %1$s ما لم تسجّل الدخول.</string>
     <string name="relay_auth_why_read_outbox">لن يقدّم منشورات %1$s ما لم تسجّل الدخول.</string>
@@ -5755,8 +5755,6 @@
     <string name="relay_auth_why_my_own_relay">هذا أحد مرحّلاتك، وهو يطلب من الجميع تسجيل الدخول.</string>
     <string name="relay_auth_why_other">يطلب من الجميع تسجيل الدخول. لا يستطيع Amethyst معرفة ما الذي يحجبه.</string>
     <string name="relay_auth_someone_unloaded">شخص لم تحمّله بعد</string>
-    <string name="relay_auth_remember_relay">التذكّر لهذا المرحّل</string>
-    <string name="relay_auth_log_in">تسجيل الدخول</string>
     <string name="relay_auth_not_now">ليس الآن</string>
     <string name="relay_auth_exceptions">الاستثناءات</string>
     <string name="relay_auth_no_exceptions">لا توجد استثناءات بعد. كل المرحّلات تتبع القواعد أعلاه.</string>
@@ -8003,6 +8001,7 @@
     <string name="desktop_notifications_denied">حظر النظام إشعارات Amethyst. اسمح بها في إعدادات نظامك.</string>
     <string name="desktop_notifications_preview">إظهار نص الرسالة</string>
     <string name="desktop_notifications_preview_description">تضمين ما قيل في الإشعار، وليس فقط من قاله.</string>
+    <string name="ios_notifications_description">عرض الإشارات والردود والـ zaps والرسائل أثناء عمل Amethyst في الخلفية. يوقف iOS التطبيق مؤقتًا بعد مغادرته بقليل، إلا إذا كان يشغّل غرفة صوتية أو مكالمة أو فيديو.</string>
     <string name="desktop_notification_someone">شخص ما</string>
     <string name="desktop_notification_open">فتح</string>
     <string name="desktop_notification_zap">⚡ أرسل إليك %1$s zap</string>
@@ -8733,6 +8732,7 @@
     <string name="pow_time_left">بقي ≈ %1$s</string>
     <string name="pow_time_left_soon">في أي لحظة الآن</string>
     <string name="private_note_cited_publicly">لم يُنشر: يستشهد بمنشور خاص، ونشره علنًا سيكشف ذلك المنشور.</string>
+    <string name="secret_key_in_text">يحتوي هذا على مفتاح سري (nsec). يمكن لأي شخص يراه الاستيلاء على الحساب. أزله للمتابعة.</string>
     <string name="private_note_cannot_send_privately">لم يُرسل: لا يمكن إرسال هذا النوع من المنشورات بشكل خاص.</string>
     <string name="private_rumor_info_description">سُلّم هذا المنشور بشكل خاص وهو غير موقّع. لا يراه إلا المشاركون المشار إليهم، ولا يستطيع أحد أن يثبت لغيرهم من كتبه.</string>
     <string name="private_rumor_info_title">منشور خاص</string>
@@ -8745,18 +8745,6 @@
     <string name="reaction_choices_remove">إزالة التفاعل</string>
     <string name="reaction_choices_add">إضافة تفاعلات</string>
     <string name="reaction_choices_manage_packs">حزم الرموز التعبيرية</string>
-    <plurals name="relay_auth_also_holding_back">
-        <item quantity="zero">لا يحجب أي شيء آخر.</item>
-        <item quantity="one">كما يحجب شيئًا آخر.</item>
-        <item quantity="two">كما يحجب شيئين آخرين.</item>
-        <item quantity="few">كما يحجب %1$d أشياء أخرى.</item>
-        <item quantity="many">كما يحجب %1$d شيئًا آخر.</item>
-        <item quantity="other">كما يحجب %1$d شيء آخر.</item>
-    </plurals>
-    <string name="relay_auth_always_allow_everywhere">دائمًا، لكل المرحّلات</string>
-    <string name="relay_auth_always_everywhere_body">سيسجّل Amethyst الدخول باسم %1$s إلى كل مرحّل يطلب ذلك، ويتوقف عن السؤال. تبقى المرحّلات التي حظرتها والتي ضبطتها على عدم تسجيل الدخول أبدًا كما هي. يمكنك تغيير هذا من «تسجيل الدخول إلى المرحّلات».</string>
-    <string name="relay_auth_always_everywhere_title">تسجيل الدخول إلى كل المرحّلات؟</string>
-    <string name="relay_auth_always_log_in">تسجيل الدخول دائمًا</string>
     <string name="relay_auth_auto_message_follows">…أراسل شخصًا أتابعه</string>
     <string name="relay_auth_auto_message_strangers">…أراسل أي شخص آخر</string>
     <string name="relay_auth_auto_my_relays_and_venues">…يكون مرحّلي، أو غرفة انضممت إليها أو أتابعها</string>
@@ -8771,10 +8759,6 @@
         <item quantity="many">%1$s و%2$d آخرون</item>
         <item quantity="other">%1$s و%2$d آخرون</item>
     </plurals>
-    <string name="relay_auth_never">أبدًا</string>
-    <string name="relay_auth_never_allow_everywhere">أبدًا، لكل المرحّلات</string>
-    <string name="relay_auth_never_everywhere_body">سيتوقف Amethyst عن إخبار المرحّلات بأنك %1$s، ويتوقف عن السؤال. سترفض بعض المرحّلات خدمتك: قد لا تصل الرسائل والردود والإشعارات. تبقى المرحّلات التي ضبطتها على تسجيل الدخول دائمًا كما هي. يمكنك تغيير هذا من «تسجيل الدخول إلى المرحّلات».</string>
-    <string name="relay_auth_never_everywhere_title">عدم تسجيل الدخول إلى أي مرحّل أبدًا؟</string>
     <string name="relay_auth_policy_always">تسجيل الدخول دائمًا</string>
     <string name="relay_auth_policy_always_desc">كل مرحّل يطلب ذلك.</string>
     <string name="relay_auth_policy_custom">القرار لكل مرحّل</string>
@@ -14985,4 +14969,8 @@
         <item quantity="other">%1$d يوم</item>
     </plurals>
     <string name="group_poll_invalid">تحقق من السؤال والخيارات: من 2 إلى 10 خيارات، دون نص فارغ.</string>
+    <string name="relay_auth_prompt_title">%1$s يريد معرفة من أنت</string>
+    <string name="relay_auth_prompt_always">تسجيل الدخول إلى كل المرحّلات</string>
+    <string name="relay_auth_prompt_only_this">هذا المرحّل فقط</string>
+    <string name="relay_auth_prompt_all_accounts">كل الحسابات</string>
 </resources>

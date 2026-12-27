@@ -1075,8 +1075,6 @@
     <string name="napplet_connected_app_empty">Er zijn nog geen apps verbonden.\n\nWanneer een web-app verbinding maakt met je Nostr-sleutel, verschijnt deze hier.</string>
     <string name="relay_auth_global_policy">Globaal beleid</string>
     <string name="relay_auth_auto_login_when">Aanmelden zonder te vragen wanneer\u2026</string>
-    <string name="relay_auth_login_as">Aanmelden als %1$s?</string>
-    <string name="relay_auth_relay_asks">vraagt wie je bent</string>
     <string name="relay_auth_why_send_dm">Deze relay accepteert je bericht voor %1$s niet tenzij je je aanmeldt.</string>
     <string name="relay_auth_why_notify_inbox">%1$s hoort niets over je antwoord tenzij je je aanmeldt.</string>
     <string name="relay_auth_why_read_outbox">Deze relay levert geen posts van %1$s tenzij je je aanmeldt.</string>
@@ -1088,8 +1086,6 @@
     <string name="relay_auth_why_my_own_relay">Dit is een van je eigen relays, en hij vraagt iedereen om zich aan te melden.</string>
     <string name="relay_auth_why_other">Deze relay vraagt iedereen om zich aan te melden. Amethyst kan niet zien wat hij achterhoudt.</string>
     <string name="relay_auth_someone_unloaded">iemand die je nog niet geladen hebt</string>
-    <string name="relay_auth_remember_relay">Onthouden voor deze relay</string>
-    <string name="relay_auth_log_in">Aanmelden</string>
     <string name="relay_auth_not_now">Niet nu</string>
     <string name="relay_auth_exceptions">Uitzonderingen</string>
     <string name="relay_auth_no_exceptions">Nog geen uitzonderingen. Elke relay volgt de regels hierboven.</string>
@@ -2023,6 +2019,8 @@
     <string name="wallet_transactions">Transacties</string>
     <string name="wallet_sats">sats</string>
     <string name="wallet_paste_invoice">Plak een BOLT-11-invoice</string>
+    <string name="wallet_send_no_amount">Deze invoice heeft geen bedrag. Voer in hoeveel je wilt betalen.</string>
+    <string name="wallet_send_unreadable">Dit is niet te lezen als Lightning-invoice of -adres. Controleer of je alles hebt gekopieerd.</string>
     <string name="wallet_pay">Betalen</string>
     <string name="wallet_payment_success">Betaling geslaagd</string>
     <string name="wallet_payment_sending">Betaling wordt verzonden…</string>
@@ -4543,6 +4541,7 @@
     <string name="desktop_notifications_denied">Het systeem blokkeert meldingen van Amethyst. Sta ze toe in je systeeminstellingen.</string>
     <string name="desktop_notifications_preview">Berichttekst tonen</string>
     <string name="desktop_notifications_preview_description">Toon in de melding wat er gezegd is, niet alleen wie het zei.</string>
+    <string name="ios_notifications_description">Toon vermeldingen, antwoorden, zaps en berichten terwijl Amethyst op de achtergrond draait. iOS pauzeert de app kort nadat je die verlaat, tenzij er een ruimte, gesprek of video wordt afgespeeld.</string>
     <string name="desktop_notification_someone">Iemand</string>
     <string name="desktop_notification_zap">⚡ %1$s heeft je gezapt</string>
     <string name="desktop_notification_zap_amount">⚡ %1$s heeft je %2$s sats gezapt</string>
@@ -5341,14 +5340,6 @@
     <string name="read_from_relay_description">Aantal bytes ontvangen van deze relay (filters + events)</string>
     <string name="read_only_user">Alleen-lezen gebruiker</string>
     <string name="record_a_message_description">Druk en houd vast om een spraakbericht op te nemen</string>
-    <plurals name="relay_auth_also_holding_back">
-        <item quantity="one">Hij houdt ook nog %1$d ander ding achter.</item>
-        <item quantity="other">Hij houdt ook nog %1$d andere dingen achter.</item>
-    </plurals>
-    <string name="relay_auth_always_allow_everywhere">Altijd, alle relays</string>
-    <string name="relay_auth_always_everywhere_body">Amethyst meldt zich als %1$s aan bij elke relay die erom vraagt en vraagt het je niet meer. Relays die je hebt geblokkeerd, en relays waarbij je je nooit wilt aanmelden, blijven zo. Je kunt dit wijzigen onder Relay-authenticatie.</string>
-    <string name="relay_auth_always_everywhere_title">Aanmelden bij elke relay?</string>
-    <string name="relay_auth_always_log_in">Altijd aanmelden</string>
     <string name="relay_auth_auto_message_follows">\u2026ik iemand bericht die ik volg</string>
     <string name="relay_auth_auto_message_strangers">\u2026ik iemand anders bericht</string>
     <string name="relay_auth_auto_my_relays_and_venues">\u2026het mijn relay is, of een ruimte waar ik lid van ben of die ik volg</string>
@@ -5359,10 +5350,6 @@
         <item quantity="one">%1$s en %2$d andere</item>
         <item quantity="other">%1$s en %2$d anderen</item>
     </plurals>
-    <string name="relay_auth_never">Nooit</string>
-    <string name="relay_auth_never_allow_everywhere">Nooit, alle relays</string>
-    <string name="relay_auth_never_everywhere_body">Amethyst vertelt relays niet meer dat je %1$s bent en vraagt het je niet meer. Sommige relays zullen je dan weigeren: berichten, antwoorden en meldingen komen mogelijk niet aan. Relays waarbij je je altijd wilt aanmelden, blijven zo. Je kunt dit wijzigen onder Relay-authenticatie.</string>
-    <string name="relay_auth_never_everywhere_title">Nooit aanmelden bij een relay?</string>
     <string name="relay_auth_policy_always">Altijd authenticeren</string>
     <string name="relay_auth_policy_always_desc">Auth-challenges ondertekenen voor elke relay die erom vraagt</string>
     <string name="relay_auth_policy_custom">Aangepast</string>
@@ -11884,6 +11871,7 @@
     <string name="local_signer_log_out">Uitloggen</string>
     <string name="poll_results_loaded_line">%1$s %2$s</string>
     <string name="private_note_cited_publicly">Niet geplaatst: het citeert een privé-note, en openbaar plaatsen zou die note onthullen.</string>
+    <string name="secret_key_in_text">Dit bevat een geheime sleutel (nsec). Iedereen die hem ziet, kan het account overnemen. Verwijder hem om door te gaan.</string>
     <string name="private_note_cannot_send_privately">Niet verzonden: dit soort note kan niet privé worden verzonden.</string>
     <string name="relay_group_create_refused">De relay heeft dit niet aangemaakt</string>
     <string name="relay_group_create_unconfirmed_title">De relay heeft het nog niet bevestigd</string>
@@ -12873,4 +12861,8 @@
         <item quantity="one">%1$d online</item>
         <item quantity="other">%1$d online</item>
     </plurals>
+    <string name="relay_auth_prompt_title">%1$s wil weten wie je bent</string>
+    <string name="relay_auth_prompt_always">Aanmelden bij alle relays</string>
+    <string name="relay_auth_prompt_only_this">Alleen deze relay</string>
+    <string name="relay_auth_prompt_all_accounts">Alle accounts</string>
 </resources>

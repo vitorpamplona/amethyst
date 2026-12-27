@@ -18,7 +18,7 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package com.vitorpamplona.amethyst.desktop.ui.notifications
+package com.vitorpamplona.amethyst.commons.notifications
 
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.ICacheEventStream
@@ -29,10 +29,10 @@ import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationS
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationSpec
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationTarget
 import com.vitorpamplona.amethyst.commons.moderation.notifications.PermissionState
-import com.vitorpamplona.amethyst.commons.moderation.notifications.nowEpochSeconds
 import com.vitorpamplona.amethyst.commons.moderation.notifications.sanitizeForToast
-import com.vitorpamplona.amethyst.commons.notifications.NotificationMessage
+import com.vitorpamplona.amethyst.commons.notifications.dal.NotificationFeedFilter
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.app_notification_new_message
 import com.vitorpamplona.amethyst.commons.resources.calendar_reminder_default_title
 import com.vitorpamplona.amethyst.commons.resources.claude_code_notify_finished
 import com.vitorpamplona.amethyst.commons.resources.desktop_notification_dm
@@ -48,6 +48,7 @@ import com.vitorpamplona.amethyst.commons.resources.front_page_ready_title
 import com.vitorpamplona.amethyst.commons.resources.notification_for_account
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.crypto.verify
 import com.vitorpamplona.quartz.nip04Dm.messages.EncryptedDmEvent
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip17Dm.files.ChatMessageEncryptedFileHeaderEvent
@@ -62,6 +63,8 @@ import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip61Nutzaps.nutzap.NutzapEvent
 import com.vitorpamplona.quartz.nipBCOnchainZaps.zap.OnchainZapEvent
 import com.vitorpamplona.quartz.utils.Log
+import com.vitorpamplona.quartz.utils.TimeUtils
+import com.vitorpamplona.quartz.utils.toLongValue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -69,23 +72,22 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
-/**
- * Subscribes to [DesktopLocalCache]'s new-event stream and fires OS toasts
- * through [NotificationDispatcher] for events that pass the shared
- * `tagsAnEventForUser` semantic gate + a lightweight suppression pipeline
- * (master toggle, per-kind toggle, DND, window focus, cold-boot,
- * per-event 30-second dedupe) + [isAcceptable], which holds the
- * Notifications tab's top-nav filter.
- *
- * Runs one collector for the app's lifetime, scoped to [scope]. Cancel
- * the scope to stop.
- */
 private const val TAG = "AutoDispatch"
 
 /** How long a notification waits for its shared text before it goes out with the generic line. */
 private const val COMPOSE_TIMEOUT_MS = 5_000L
 
-class DesktopNotificationAutoDispatcher(
+/**
+ * Subscribes to the cache's new-event stream and posts system notifications
+ * through [NotificationDispatcher] for events that pass the shared
+ * `tagsAnEventForUser` semantic gate + a lightweight suppression pipeline
+ * (master toggle, per-kind toggle, DND, window focus, cold-boot,
+ * per-event 30-second dedupe) + [isAcceptable], which holds the
+ * Notifications tab's top-nav filter. The desktop and iOS both run it, one per account.
+ *
+ * Runs one collector until [scope] is cancelled.
+ */
+class SystemNotificationAutoDispatcher(
     private val dispatcher: NotificationDispatcher,
     private val settings: NotificationSettings,
     private val myPubKeyHex: String,
@@ -97,8 +99,7 @@ class DesktopNotificationAutoDispatcher(
     private val displayNameOf: (pubKey: String) -> String?,
     /**
      * The title and body Android would show for [Event], from the shared composers, or null for
-     * a kind they don't cover. Used only when the user allows content previews. The legacy app
-     * passes none and keeps the generic lines.
+     * a kind they don't cover. Used only when the user allows content previews.
      */
     private val compose: suspend (Event) -> NotificationMessage? = { null },
     /**
@@ -112,6 +113,13 @@ class DesktopNotificationAutoDispatcher(
     private val scope: CoroutineScope,
     /** The account's name when more than one account is notified (see NotificationAccountLabel), else null. */
     private val accountLabel: () -> String? = { null },
+    /** What a click opens. */
+    private val targetOf: (Note) -> NotificationTarget = { NotificationTarget.Note(it.idHex) },
+    /**
+     * True for a note that must be announced only as "new encrypted message", whatever its kind and
+     * the preview setting: no text and no name.
+     */
+    private val isPrivate: (Note) -> Boolean = { false },
 ) {
     private val recentFires = HashMap<String, Long>()
 
@@ -138,12 +146,16 @@ class DesktopNotificationAutoDispatcher(
         val event = note.event ?: return
         val eid = event.id
         // Fast-path rejections — cheapest first.
-        if (event.kind !in NotificationKinds.SUBSCRIPTION_KINDS) {
+        val isRelayGroupChat = NotificationFeedFilter.isRelayGroupChatKind(event)
+        if (event.kind !in NotificationKinds.SUBSCRIPTION_KINDS && !isRelayGroupChat) {
             // Skip logging: most events aren't notification kinds and would spam.
             return
         }
 
-        val kind = notifKindFor(event)
+        // Asked first for a group message: most of a busy group's chat is for nobody in particular.
+        if (isRelayGroupChat && !NotificationFeedFilter.isRelayGroupMessageForMe(note, myPubKeyHex)) return
+
+        val kind = if (isRelayGroupChat) relayGroupKindFor(note) else notifKindFor(event)
         if (kind == null) {
             logSkip(eid, "kind=${event.kind}") { "unmapped-kind" }
             return
@@ -158,7 +170,7 @@ class DesktopNotificationAutoDispatcher(
             return
         }
 
-        val now = nowEpochSeconds()
+        val now = TimeUtils.now()
         if (settings.dnd.value.isActive(now)) {
             logSkip(eid, kind.name) { "dnd-active" }
             return
@@ -184,17 +196,25 @@ class DesktopNotificationAutoDispatcher(
         }
 
         val accepts =
-            NotificationKinds.tagsAnEventForUser(
-                event = event,
-                myPubKeyHex = myPubKeyHex,
-                isTargetAuthoredByMe = { targetId -> authorOf(targetId) == myPubKeyHex },
-            )
+            isRelayGroupChat ||
+                NotificationKinds.tagsAnEventForUser(
+                    event = event,
+                    myPubKeyHex = myPubKeyHex,
+                    isTargetAuthoredByMe = { targetId -> authorOf(targetId) == myPubKeyHex },
+                )
         if (!accepts) {
             logSkip(eid, kind.name) { "not-tagged-for-user (author=${event.pubKey.take(8)})" }
             return
         }
         if (!isAcceptable(note)) {
             logSkip(eid, kind.name) { "not-acceptable (author=${event.pubKey.take(8)})" }
+            return
+        }
+
+        // A private group's decrypted kind 9 is an unsigned rumor; one naming a relay group must not
+        // pass for that group's message. Last, because it hashes and verifies.
+        if (isRelayGroupChat && !event.verify()) {
+            logSkip(eid, kind.name) { "unsigned" }
             return
         }
 
@@ -209,7 +229,7 @@ class DesktopNotificationAutoDispatcher(
 
         scope.launch {
             try {
-                val spec = buildSpec(event, kind)
+                val spec = buildSpec(note, event, kind)
                 val result = dispatcher.send(spec)
                 Log.d(TAG) { "FIRED kind=$kind id=${eid.take(8)} result=$result" }
             } catch (e: CancellationException) {
@@ -232,6 +252,13 @@ class DesktopNotificationAutoDispatcher(
         } catch (e: Exception) {
             Log.w(TAG, "Could not compose a notification for ${event.id.take(8)}", e)
             null
+        }
+
+    private fun relayGroupKindFor(note: Note): NotifKind =
+        when (NotificationFeedFilter.relayGroupMessageTopic(note, myPubKeyHex)) {
+            NotificationTopic.DIRECT_MESSAGE -> NotifKind.DM
+            NotificationTopic.REPLY -> NotifKind.REPLY
+            else -> NotifKind.MENTION
         }
 
     private fun notifKindFor(event: Event): NotifKind? =
@@ -258,9 +285,12 @@ class DesktopNotificationAutoDispatcher(
         }
 
     private suspend fun buildSpec(
+        note: Note,
         event: Event,
-        kind: NotifKind,
+        eventKind: NotifKind,
     ): NotificationSpec {
+        // A private note reads like a DM: the generic line, never its text.
+        val kind = if (isPrivate(note)) NotifKind.DM else eventKind
         val effectivePubKey =
             when (event) {
                 is ZapReceiptEvent -> event.zapRequest?.pubKey ?: event.pubKey
@@ -269,9 +299,11 @@ class DesktopNotificationAutoDispatcher(
         val displayName = displayNameOf(effectivePubKey) ?: loadStringRes(Res.string.desktop_notification_someone)
 
         // With previews on, show what Android shows; DMs and replies keep the generic line
-        // (the DM pipeline isn't decrypted here and the reply composer is Android's).
+        // (the DM pipeline isn't decrypted here and the reply composer is Android's). Relay-group
+        // messages of every kind are plain text with a shared composer.
+        val isRelayGroupChat = NotificationFeedFilter.isRelayGroupChatKind(event)
         val composed =
-            if (settings.previewInToast.value && kind != NotifKind.DM && kind != NotifKind.REPLY) {
+            if (settings.previewInToast.value && (isRelayGroupChat || (kind != NotifKind.DM && kind != NotifKind.REPLY))) {
                 composeOrNull(event)
             } else {
                 null
@@ -280,7 +312,7 @@ class DesktopNotificationAutoDispatcher(
         val title =
             composed?.let { sanitizeForToast(it.title, maxLen = 120) } ?: when (kind) {
                 NotifKind.ZAP -> {
-                    val sats = (event as? ZapReceiptEvent)?.amount?.let { (it.toLong() / 1000).toString() }
+                    val sats = (event as? ZapReceiptEvent)?.amount?.let { (it.toLongValue() / 1000).toString() }
                     if (sats != null) {
                         loadStringRes(Res.string.desktop_notification_zap_amount, displayName, sats)
                     } else {
@@ -289,7 +321,8 @@ class DesktopNotificationAutoDispatcher(
                 }
 
                 NotifKind.DM -> {
-                    loadStringRes(Res.string.desktop_notification_dm)
+                    // A Buzz DM is not encrypted.
+                    loadStringRes(if (isRelayGroupChat) Res.string.app_notification_new_message else Res.string.desktop_notification_dm)
                 }
 
                 NotifKind.REPLY -> {
@@ -312,12 +345,12 @@ class DesktopNotificationAutoDispatcher(
                     loadStringRes(Res.string.desktop_notification_follow, displayName)
                 }
 
-                // Posted by DesktopCalendarReminders, never classified from an event here.
+                // Posted by the calendar reminders, never classified from an event here.
                 NotifKind.CALENDAR -> {
                     loadStringRes(Res.string.calendar_reminder_default_title)
                 }
 
-                // Posted by DesktopNotifications.watchClaudeCode, never classified from an event.
+                // Posted by the desktop's DesktopNotifications.watchClaudeCode, never classified from an event.
                 NotifKind.AGENT -> {
                     loadStringRes(Res.string.claude_code_notify_finished, "Claude")
                 }
@@ -332,9 +365,13 @@ class DesktopNotificationAutoDispatcher(
         // isn't wired yet.
         val body =
             when {
-                kind == NotifKind.DM -> ""
                 !settings.previewInToast.value -> ""
+
                 composed != null -> sanitizeForToast(composed.body, maxLen = 120)
+
+                // The composer is what honors the privacy lock, so without it a group message shows no text.
+                kind == NotifKind.DM || isRelayGroupChat -> ""
+
                 else -> sanitizeForToast(event.content, maxLen = 120)
             }
 
@@ -343,7 +380,7 @@ class DesktopNotificationAutoDispatcher(
             body = body,
             kind = kind,
             threadId = event.id,
-            target = NotificationTarget.Note(event.id),
+            target = targetOf(note),
             account = myPubKeyHex,
         )
     }

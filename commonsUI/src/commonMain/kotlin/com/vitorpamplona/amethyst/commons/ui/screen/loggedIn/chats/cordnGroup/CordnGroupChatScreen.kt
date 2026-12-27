@@ -171,7 +171,7 @@ import com.vitorpamplona.mls.group.MlsGroup
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip94FileMetadata.tags.DimensionTag
 import com.vitorpamplona.quartz.utils.Log
-import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -435,6 +435,7 @@ private fun CordnGroupChat(
 
     if (showEventDialog) {
         CordnCalendarEventDialog(
+            accountViewModel = accountViewModel,
             onCreate = { event -> queue(event.kind, event.content, event.tags) },
             onDismiss = { showEventDialog = false },
         )
@@ -838,8 +839,8 @@ private fun CordnGroupChat(
                 // uploaded and announced to the room in one irreversible action, so it
                 // gets the same confirm-first treatment as anything else that cannot be
                 // taken back.
-                onAttach = { uri, mimeType ->
-                    uploadState.load(persistentListOf(SelectedMedia(uri, mimeType ?: uploader.mimeType(uri))))
+                onAttach = { picked ->
+                    uploadState.load(picked.map { SelectedMedia(it.uri, it.mimeType ?: uploader.mimeType(it.uri)) }.toImmutableList())
                 },
                 // Recording no longer sends. It goes to the preview above the field,
                 // where it can be played back, re-recorded or dropped first.
@@ -862,6 +863,9 @@ private fun CordnGroupChat(
                 // settles a frame later, and a send must use what is on screen now.
                 onSend = { typed ->
                     val text = typed.trim()
+                    // cordn encrypts what it sends in its own library, past every shared check. Asked
+                    // before anything is cleared, so the text and the recording stay.
+                    if (accountViewModel.refusesSecretKey(text)) return@CordnComposer
                     liveLeases()?.stopTyping(room.gid)
 
                     val voice = pendingVoice

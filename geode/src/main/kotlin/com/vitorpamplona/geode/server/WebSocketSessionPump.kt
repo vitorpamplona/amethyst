@@ -20,9 +20,13 @@
  */
 package com.vitorpamplona.geode.server
 
+import com.vitorpamplona.quartz.nip01Core.relay.commands.toClient.EventMessage
+import com.vitorpamplona.quartz.nip01Core.relay.commands.toClient.Message
+import com.vitorpamplona.quartz.nip01Core.relay.server.FanoutExecutor
 import com.vitorpamplona.quartz.nip01Core.relay.server.NostrServer
 import com.vitorpamplona.quartz.nip01Core.relay.server.RelaySession
 import com.vitorpamplona.quartz.nip01Core.relay.server.SessionSink
+import com.vitorpamplona.quartz.utils.Log
 import io.ktor.server.websocket.DefaultWebSocketServerSession
 import io.ktor.websocket.Frame
 import io.ktor.websocket.FrameTooBigException
@@ -33,55 +37,44 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ClosedSendChannelException
 import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.launch
-import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.atomic.AtomicLong
 
 /**
- * Per-WebSocket pump that owns the bounded outbound queue and the
- * writer coroutine. Pulled out of `KtorRelay` so that file
- * stays focused on Ktor wiring; the slow-client / backpressure
- * policy now lives next to the data structures it manages.
+ * One websocket: reads its commands into a [RelaySession] and writes the session's frames out,
+ * through a queue the frames wait in while the client reads.
  *
- * Lifecycle:
- *   1. `connect(server, registerSession)` opens a [RelaySession],
- *      registers it with the supplied callback, and starts the
- *      writer coroutine that drains [outQueue] into [outgoing].
- *   2. `pump()` reads inbound frames until the socket closes.
- *   3. `finally`-style teardown closes the queue, cancels the
- *      writer, unregisters the session, and closes it.
+ * That queue is the only place a client's unread frames pile up, so Ktor's own channels must be
+ * bounded ([MAX_KTOR_FRAMES]): unbounded, they took everything, the queue here never filled, and a
+ * client that stopped reading grew until the relay ran out of memory.
  *
- * Slow-client policy: once the outbound backlog reaches
- * [MAX_OUTGOING_BUFFER] frames, the connection is dropped rather
- * than silently losing EVENT/EOSE — silent drop would corrupt
- * NIP-01.
+ * A client is dropped, never sent a stream with gaps, when
+ *  - it takes no frame at all for [SLOW_CLIENT_DEADLINE_MS];
+ *  - a stored answer waits for it, and it reads less than [MIN_READ] in a third of that time: the
+ *    answer holds a reader that every other client needs;
+ *  - [MAX_BACKLOG] is unread.
  *
- * Memory model: the outbound queue is `Channel.UNLIMITED`, which in
- * kotlinx.coroutines allocates segments lazily — an idle connection
- * pays only a small head-segment cost. The cap is enforced via
- * [outstanding] rather than the channel's own capacity so we don't
- * reserve a fixed-size buffer up-front for every connection. At
- * 5 000+ idle connections this matters: an 8 192-slot fixed buffer
- * per connection would otherwise dominate JVM heap usage even
- * though the vast majority of connections never fan out.
+ * Only the thread reading a stored answer waits for its client ([pace]): it holds one of the store's
+ * readers, and nothing else. The threads that write events and deliver live ones never do, as each
+ * serves every client.
  */
 internal class WebSocketSessionPump(
     private val ws: DefaultWebSocketServerSession,
+    /** The thread this connection's live events are delivered on. */
+    private val liveExecutor: FanoutExecutor? = null,
+    private val slowClientDeadlineMs: Long = SLOW_CLIENT_DEADLINE_MS,
 ) {
-    /**
-     * Unbounded channel — bounded by [outstanding] above, not by the
-     * channel's own capacity. See class kdoc for memory rationale.
-     */
+    /** Unlimited, as it then allocates only what it holds; [backlog] is the bound. */
     private val outQueue = Channel<String>(capacity = Channel.UNLIMITED)
 
-    /**
-     * Number of frames queued but not yet written to the socket.
-     * Producer increments before [Channel.trySend]; writer decrements
-     * after the frame is handed to Ktor. When this would cross
-     * [MAX_OUTGOING_BUFFER] we treat the client as slow and close
-     * the queue.
-     */
-    private val outstanding = AtomicInteger(0)
+    /** What the frames in [outQueue] weigh ([weight]). */
+    private val backlog = AtomicLong(0)
 
-    @Volatile private var droppedForBackpressure = false
+    /** What was written to the socket so far, in the same measure. */
+    @Volatile private var written = 0L
+
+    /** Set once this client gets nothing more; whoever waits in [pace] then goes. */
+    @Volatile private var gone = false
 
     suspend fun pump(
         server: NostrServer,
@@ -90,61 +83,12 @@ internal class WebSocketSessionPump(
         /** Who this socket counts against for per-client limits; see [ClientAddresses]. */
         clientAddress: String? = null,
     ) {
-        val writerJob =
-            ws.launch {
-                try {
-                    for (json in outQueue) {
-                        ws.outgoing.send(Frame.Text(json))
-                        outstanding.decrementAndGet()
-                    }
-                } catch (_: ClosedSendChannelException) {
-                    // socket closed — outer handler runs normal teardown.
-                }
-            }
-        val session =
-            server.connect(
-                SessionSink.of { json ->
-                    // Backpressure, not instant drop. A full backlog usually
-                    // means a REQ replay is producing faster than the socket
-                    // writer ships — normal for bulk downloads to a HEALTHY
-                    // client — so pace the producer (this blocks the replay
-                    // coroutine's thread; the live-fanout path already
-                    // documents that a slow sub blocks the ingest writer).
-                    // Only a client that stays behind for the whole deadline
-                    // is genuinely slow; then close FOR REAL. The previous
-                    // code dropped at the cap immediately — killing healthy
-                    // bulk clients the moment the O(n²)-replay throttle was
-                    // fixed — and only closed outQueue, leaving the socket
-                    // half-dead (no EOSE, no close frame; the client hung).
-                    var waitedMs = 0L
-                    while (outstanding.get() >= MAX_OUTGOING_BUFFER && !droppedForBackpressure) {
-                        if (waitedMs >= SLOW_CLIENT_DEADLINE_MS) {
-                            droppedForBackpressure = true
-                            outQueue.close()
-                            // Actually terminate the connection so the client
-                            // sees the failure instead of waiting forever.
-                            ws.cancel()
-                            return@of
-                        }
-                        Thread.sleep(BACKPRESSURE_POLL_MS)
-                        waitedMs += BACKPRESSURE_POLL_MS
-                    }
-                    if (droppedForBackpressure) return@of
-
-                    outstanding.incrementAndGet()
-                    val res = outQueue.trySend(json)
-                    if (!res.isSuccess) {
-                        // Channel was closed concurrently (e.g. teardown).
-                        // Roll back the counter; nothing more to do.
-                        outstanding.decrementAndGet()
-                    }
-                },
-                clientAddress,
-            )
+        val writerJob = ws.launch { write() }
+        val session = server.connect(Sink(), clientAddress)
         registerSession(session)
         try {
             ws.incoming.consumeEach { frame ->
-                if (droppedForBackpressure) return@consumeEach
+                if (gone) return@consumeEach
                 if (frame is Frame.Text) {
                     session.receive(frame.readText())
                 }
@@ -156,6 +100,7 @@ internal class WebSocketSessionPump(
         } catch (_: ProtocolViolationException) {
             // Same, with the 1002 close.
         } finally {
+            gone = true
             outQueue.close()
             writerJob.cancel()
             unregisterSession(session)
@@ -163,32 +108,104 @@ internal class WebSocketSessionPump(
         }
     }
 
+    private suspend fun write() {
+        try {
+            for (json in outQueue) {
+                val frame = Frame.Text(json)
+                if (!ws.outgoing.trySend(frame).isSuccess) {
+                    val sent =
+                        withTimeoutOrNull(slowClientDeadlineMs) {
+                            ws.outgoing.send(frame)
+                            true
+                        }
+                    if (sent == null) {
+                        drop("took no frame in $slowClientDeadlineMs ms")
+                        return
+                    }
+                }
+                val weight = weight(json)
+                written += weight
+                backlog.addAndGet(-weight)
+            }
+        } catch (_: ClosedSendChannelException) {
+            // The socket closed: [pump] ends with it.
+        } finally {
+            // However this ends, nobody reads the queue again: a stored answer waiting for room
+            // held its thread and its reader for the whole deadline after the client had left.
+            gone = true
+        }
+    }
+
+    private inner class Sink : SessionSink {
+        override val liveExecutor: FanoutExecutor? = this@WebSocketSessionPump.liveExecutor
+
+        // NegMsgMessage overrides toJson with a direct-build wire path.
+        override fun message(message: Message) = offer(message.toJson(), isEvent = message is EventMessage)
+
+        override fun raw(json: String) = offer(json, isEvent = true)
+    }
+
+    private fun offer(
+        json: String,
+        isEvent: Boolean,
+    ) {
+        if (isEvent && !FanoutThreads.isCurrent()) pace()
+        if (gone) return
+        val weight = weight(json)
+        val queued = backlog.addAndGet(weight)
+        // One frame may be larger than the whole allowance, if it is alone.
+        if (queued > MAX_BACKLOG && queued > weight) return drop("left $queued unread")
+        // Fails only once the queue is closed, and then nobody counts the backlog.
+        val _ = outQueue.trySend(json)
+    }
+
+    /** Waits, on the thread of a stored answer, for the client to read what it was sent. */
+    private fun pace() {
+        if (backlog.get() < PACED_BACKLOG) return
+        val window = slowClientDeadlineMs / 3
+        var windowStart = System.nanoTime()
+        var writtenThen = written
+        while (backlog.get() >= PACED_BACKLOG && !gone) {
+            Thread.sleep(PACE_POLL_MS)
+            if ((System.nanoTime() - windowStart) / 1_000_000 < window) continue
+            if (written - writtenThen < MIN_READ) return drop("read too slowly")
+            windowStart = System.nanoTime()
+            writtenThen = written
+        }
+    }
+
+    /** Ends the connection, so the client sees the failure instead of waiting for what won't come. */
+    private fun drop(why: String) {
+        if (gone) return
+        gone = true
+        Log.w("WebSocketSessionPump") { "dropping a slow client: it $why" }
+        outQueue.close()
+        ws.cancel()
+    }
+
     companion object {
-        /**
-         * Per-session outbound backlog cap. When a slow client falls
-         * this many frames behind, we close their connection rather
-         * than silently dropping further frames (which would corrupt
-         * NIP-01 by missing EVENT/EOSE messages).
-         *
-         * Sized to hold fan-out for a connection holding several
-         * thousand subscriptions when one event matches all of them
-         * — the realistic upper bound for a relay client. At ~250 B
-         * per frame this caps per-session worst-case memory at
-         * ~2 MiB before we drop the connection. Idle connections
-         * pay only the small head-segment cost of an unlimited
-         * channel (≈ a few hundred bytes), not the full cap.
-         */
-        const val MAX_OUTGOING_BUFFER: Int = 8192
+        /** Frames each of Ktor's own channels holds; more of them would hide a slow client from the pump. */
+        const val MAX_KTOR_FRAMES: Int = 32
+
+        /** The backlog, in characters, at which a stored answer waits for its client. */
+        const val PACED_BACKLOG: Long = 4L * 1024 * 1024
 
         /**
-         * How long a producer will wait for the writer to drain a full
-         * backlog before the client is declared slow and disconnected.
-         * A healthy client on any sane link drains 8192 frames orders of
-         * magnitude faster than this.
+         * The backlog at which a client is dropped. Room for some 30,000 live events on top of a
+         * stored answer.
          */
+        const val MAX_BACKLOG: Long = 16L * 1024 * 1024
+
         const val SLOW_CLIENT_DEADLINE_MS: Long = 30_000
 
-        /** Poll interval while pacing a producer against a full backlog. */
-        const val BACKPRESSURE_POLL_MS: Long = 5
+        /** In 10 s, ~10 KB/s: below a poor phone connection, above a client that only means to hold a reader. */
+        const val MIN_READ: Long = 96L * 1024
+
+        private const val PACE_POLL_MS: Long = 5
+
+        /** What a queued string takes besides its characters, so a flood of small frames counts too. */
+        private const val FRAME_OVERHEAD = 64
+
+        private fun weight(json: String): Long = json.length.toLong() + FRAME_OVERHEAD
     }
 }

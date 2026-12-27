@@ -98,8 +98,8 @@ geode --version
 Key sections: `[info]` (NIP-11 doc), `[network]` (bind + thread pools),
 `[database]` (SQLite path/tuning), `[options]` (AUTH / verify / search),
 `[authorization]` (allow/deny lists), `[[mirror]]` (upstream mirroring),
-`[http]` (NIP-FE limits), `[rate_limits]` (per-client EVENT and REQ rates),
-`[limits]` (message size, open subscriptions, page size),
+`[http]` (NIP-FE limits), `[rate_limits]` (per-client EVENT and REQ rates), `[limits]` (events per filter,
+filters, open REQs and message size per connection),
 `[admin]` (NIP-86 management), `[identity]` (the
 relay's own key, NIP-11 `self`) and `[membership]` (NIP-43). See the example
 file for every knob.
@@ -149,15 +149,18 @@ waits it out is let through. Over HTTP the same refusal is a `429` with
 `amy`) honors it: it holds that relay's REQs or EVENTs until the back-off passes,
 reconnects included, then sends them one per back-off.
 
-### Request limits
+### Slow clients
 
-`[limits]` caps what one connection may ask for, on websockets and HTTP alike,
-and the NIP-11 document advertises the same numbers as its `limitation`. They are
-on by default: 200 open subscriptions, 200 filters per REQ, 512 Ki characters per
-message and 5,000 stored events per filter. A filter that asks for more, or names
-no `limit`, gets the newest 5,000 and the client pages on with `until`. NIP-77
-syncs and the relay's own `[[mirror]]` sessions are not cut to a page. Set a limit
-to 0 to turn it off.
+A client that takes nothing for 30 seconds, or leaves 16 MB unread, is
+disconnected. One that stalls during a large stored answer goes after 10
+seconds, since the answer holds one of `[database].readers`. Live events are
+delivered on threads of their own, so a slow client never holds up the writes.
+
+### Power cuts
+
+`[database].synchronous` is `OFF` by default: the fastest, and safe when the
+relay itself crashes or is killed, but a power cut can leave a database that
+doesn't open. Set it to `NORMAL` when the events can't be fetched again.
 
 ## Membership (NIP-43)
 

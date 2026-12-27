@@ -20,11 +20,31 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.components
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ProvidedValue
 import androidx.compose.ui.Modifier
-import com.vitorpamplona.amethyst.commons.service.uploads.MediaUri
+import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
+import kotlinx.collections.immutable.ImmutableList
 
 /**
- * Accepts images pasted or dragged into the field (keyboard GIFs, stickers, clipboard images),
- * reporting each one's address and MIME type. Android only for now; elsewhere it adds nothing.
+ * Accepts the media the platform hands to a field as content, all of one paste or drop in one call.
+ * Android: anything pasted, dropped or sent by the keyboard (GIFs, stickers). Desktop: files and
+ * images dropped on the field. iOS: nothing yet. Desktop and iOS take a paste through
+ * [mediaPasteProviders], which the same field must provide too.
  */
-expect fun Modifier.imageContentReceiver(onImage: (MediaUri, String?) -> Unit): Modifier
+expect fun Modifier.imageContentReceiver(onMedia: (ImmutableList<SelectedMedia>) -> Unit): Modifier
+
+/**
+ * What to provide around a text field so that a paste into it (key, menu or accessibility action)
+ * hands an image on the clipboard to [onMedia] instead of doing nothing. Text pastes as always.
+ *
+ * Compose implements `Modifier.contentReceiver` on Android only (CMP-1263; elsewhere it throws), but
+ * every paste of a text field goes through its LocalClipboard, so desktop and iOS swap that one. Empty
+ * on Android, and when [onMedia] is null; keep that constant for a field. [editable] is whether the
+ * field takes a paste now.
+ */
+@Composable
+expect fun mediaPasteProviders(
+    editable: Boolean,
+    onMedia: ((ImmutableList<SelectedMedia>) -> Unit)?,
+): Array<out ProvidedValue<*>>

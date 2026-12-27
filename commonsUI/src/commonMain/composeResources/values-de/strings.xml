@@ -1072,8 +1072,6 @@
     <string name="napplet_connected_app_empty">Bisher haben sich keine Apps verbunden.\n\nWenn sich eine Web-App mit deinem Nostr-Schlüssel verbindet, erscheint sie hier.</string>
     <string name="relay_auth_global_policy">Wann authentifiziert wird</string>
     <string name="relay_auth_auto_login_when">Ohne Nachfrage anmelden, wenn…</string>
-    <string name="relay_auth_login_as">Als %1$s anmelden?</string>
-    <string name="relay_auth_relay_asks">fragt, wer du bist</string>
     <string name="relay_auth_why_send_dm">Es nimmt deine Nachricht an %1$s nicht an, solange du dich nicht anmeldest.</string>
     <string name="relay_auth_why_notify_inbox">%1$s erfährt nichts von deiner Antwort, solange du dich nicht anmeldest.</string>
     <string name="relay_auth_why_read_outbox">Es liefert keine Beiträge von %1$s, solange du dich nicht anmeldest.</string>
@@ -1085,8 +1083,6 @@
     <string name="relay_auth_why_my_own_relay">Das ist eines deiner eigenen Relays, und es fordert alle zur Anmeldung auf.</string>
     <string name="relay_auth_why_other">Es fordert alle zur Anmeldung auf. Amethyst kann nicht erkennen, was es zurückhält.</string>
     <string name="relay_auth_someone_unloaded">jemand, den du noch nicht geladen hast</string>
-    <string name="relay_auth_remember_relay">Für dieses Relay merken</string>
-    <string name="relay_auth_log_in">Anmelden</string>
     <string name="relay_auth_not_now">Jetzt nicht</string>
     <string name="relay_auth_exceptions">Ausnahmen</string>
     <string name="relay_auth_no_exceptions">Noch keine Ausnahmen. Jedes Relay folgt den Regeln oben.</string>
@@ -2020,6 +2016,8 @@
     <string name="wallet_transactions">Transaktionen</string>
     <string name="wallet_sats">Sats</string>
     <string name="wallet_paste_invoice">BOLT-11-Rechnung einfügen</string>
+    <string name="wallet_send_no_amount">Diese Rechnung enthält keinen Betrag. Gib ein, wie viel du zahlen möchtest.</string>
+    <string name="wallet_send_unreadable">Das lässt sich nicht als Lightning-Rechnung oder -Adresse lesen. Prüfe, ob du alles kopiert hast.</string>
     <string name="wallet_pay">Bezahlen</string>
     <string name="wallet_payment_success">Zahlung erfolgreich</string>
     <string name="wallet_payment_sending">Zahlung wird gesendet…</string>
@@ -4514,6 +4512,7 @@
     <string name="desktop_notifications_denied">Das System hat Benachrichtigungen von Amethyst blockiert. Erlaube sie in deinen Systemeinstellungen.</string>
     <string name="desktop_notifications_preview">Nachrichtentext anzeigen</string>
     <string name="desktop_notifications_preview_description">Zeigt in der Benachrichtigung, was gesagt wurde, nicht nur, wer es gesagt hat.</string>
+    <string name="ios_notifications_description">Erwähnungen, Antworten, Zaps und Nachrichten anzeigen, während Amethyst im Hintergrund läuft. iOS hält die App kurz nach dem Verlassen an, außer es läuft ein Raum, ein Anruf oder ein Video.</string>
     <string name="desktop_notification_someone">Jemand</string>
     <string name="desktop_notification_zap">⚡ %1$s hat dich gezappt</string>
     <string name="desktop_notification_zap_amount">⚡ %1$s hat dir %2$s Sats gezappt</string>
@@ -5312,14 +5311,6 @@
     <string name="read_from_relay_description">Die Menge in Bytes, die von diesem Relay empfangen wurde, einschließlich Filter und Ereignisse</string>
     <string name="read_only_user">Nur-Lese-Benutzer</string>
     <string name="record_a_message_description">Zum Aufnehmen einer Nachricht gedrückt halten</string>
-    <plurals name="relay_auth_also_holding_back">
-        <item quantity="one">Es hält außerdem %1$d weitere Sache zurück.</item>
-        <item quantity="other">Es hält außerdem %1$d weitere Dinge zurück.</item>
-    </plurals>
-    <string name="relay_auth_always_allow_everywhere">Immer, alle Relays</string>
-    <string name="relay_auth_always_everywhere_body">Amethyst meldet sich als %1$s bei jedem Relay an, das danach fragt, und fragt dich nicht mehr. Relays, die du blockiert hast, und solche, bei denen du dich nie anmelden willst, bleiben so. Du kannst das unter Relay-Authentifizierung ändern.</string>
-    <string name="relay_auth_always_everywhere_title">Bei jedem Relay anmelden?</string>
-    <string name="relay_auth_always_log_in">Immer anmelden</string>
     <string name="relay_auth_auto_message_follows">…ich jemandem schreibe, dem ich folge</string>
     <string name="relay_auth_auto_message_strangers">…ich jemand anderem schreibe</string>
     <string name="relay_auth_auto_my_relays_and_venues">…es ist mein Relay oder ein Raum, dem ich beigetreten bin oder dem ich folge</string>
@@ -5330,10 +5321,6 @@
         <item quantity="one">%1$s und %2$d weitere Person</item>
         <item quantity="other">%1$s und %2$d weitere Personen</item>
     </plurals>
-    <string name="relay_auth_never">Nie</string>
-    <string name="relay_auth_never_allow_everywhere">Nie, alle Relays</string>
-    <string name="relay_auth_never_everywhere_body">Amethyst teilt Relays nicht mehr mit, dass du %1$s bist, und fragt dich nicht mehr. Manche Relays werden dich dann nicht bedienen: Nachrichten, Antworten und Benachrichtigungen kommen womöglich nicht durch. Relays, bei denen du dich immer anmelden willst, bleiben so. Du kannst das unter Relay-Authentifizierung ändern.</string>
-    <string name="relay_auth_never_everywhere_title">Bei keinem Relay anmelden?</string>
     <string name="relay_auth_policy_always">Immer authentifizieren</string>
     <string name="relay_auth_policy_always_desc">Auth-Challenges für jedes Relay signieren, das sie anfordert</string>
     <string name="relay_auth_policy_custom">Benutzerdefiniert</string>
@@ -10458,6 +10445,7 @@
     <string name="kind_community_post_approval">Freigabe eines Community-Beitrags</string>
     <string name="poll_results_loaded_line">%1$s %2$s</string>
     <string name="private_note_cited_publicly">Nicht gepostet: Sie zitiert eine private Notiz, und ein öffentlicher Beitrag würde diese Notiz offenlegen.</string>
+    <string name="secret_key_in_text">Dieser Text enthält einen geheimen Schlüssel (nsec). Wer ihn sieht, kann das Konto übernehmen. Entferne ihn, um fortzufahren.</string>
     <string name="private_note_cannot_send_privately">Nicht gesendet: Diese Art von Notiz kann nicht privat gesendet werden.</string>
     <string name="relay_group_create_refused">Das Relay hat sie nicht erstellt</string>
     <string name="relay_group_create_unconfirmed_title">Das Relay hat sie noch nicht bestätigt</string>
@@ -12912,4 +12900,8 @@
         <item quantity="one">%1$d online</item>
         <item quantity="other">%1$d online</item>
     </plurals>
+    <string name="relay_auth_prompt_title">%1$s möchte wissen, wer du bist</string>
+    <string name="relay_auth_prompt_always">Bei allen Relays anmelden</string>
+    <string name="relay_auth_prompt_only_this">Nur dieses Relay</string>
+    <string name="relay_auth_prompt_all_accounts">Alle Konten</string>
 </resources>

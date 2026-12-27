@@ -1075,8 +1075,6 @@
     <string name="napplet_connected_app_empty">Még egyetlen alkalmazás sem kapcsolódott.\n\nAmikor egy webalkalmazás kapcsolódik az Ön Nostr-kulcsához, az itt fog megjelenni.</string>
     <string name="relay_auth_global_policy">Hitelesítéskor</string>
     <string name="relay_auth_auto_login_when">Jelentkezzen be kérdés nélkül, ha\u2026</string>
-    <string name="relay_auth_login_as">Bejelentkezik mint %1$s?</string>
-    <string name="relay_auth_relay_asks">megkérdezi, hogy Ön kicsoda</string>
     <string name="relay_auth_why_send_dm">Nem fogadja el az Ön üzenetét %1$s számára, hacsak nem jelentkezik be.</string>
     <string name="relay_auth_why_notify_inbox">%1$s nem fog értesülni a válaszáról, hacsak nem jelentkezik be.</string>
     <string name="relay_auth_why_read_outbox">Nem fogja kiszolgálni %1$s bejegyzéseit, hacsak nem jelentkezik be.</string>
@@ -1088,8 +1086,6 @@
     <string name="relay_auth_why_my_own_relay">Ez az egyik saját átjátszója, és mindenkitől bejelentkezést kér.</string>
     <string name="relay_auth_why_other">Mindenkitől bejelentkezést kér. Az Amethyst nem tudja megmondani, hogy mit tart vissza.</string>
     <string name="relay_auth_someone_unloaded">valaki, akit még nem töltött be</string>
-    <string name="relay_auth_remember_relay">Emlékezzen erre ennél az átjátszónál</string>
-    <string name="relay_auth_log_in">Bejelentkezés</string>
     <string name="relay_auth_not_now">Most nem</string>
     <string name="relay_auth_exceptions">Kivételek</string>
     <string name="relay_auth_no_exceptions">Még nincsenek kivételek. Minden átjátszó a fenti szabályokat követi.</string>
@@ -2023,6 +2019,8 @@
     <string name="wallet_transactions">Tranzakciók</string>
     <string name="wallet_sats">satoshik</string>
     <string name="wallet_paste_invoice">Egy BOLT-11 számla beillesztése</string>
+    <string name="wallet_send_no_amount">Ezen a számlán nincs összeg. Add meg, mennyit szeretnél fizetni.</string>
+    <string name="wallet_send_unreadable">Ez nem olvasható Lightning-számlaként vagy -címként. Ellenőrizd, hogy a teljes szöveget kimásoltad-e.</string>
     <string name="wallet_pay">Fizetés</string>
     <string name="wallet_payment_success">Sikeres fizetés</string>
     <string name="wallet_payment_sending">Fizetés küldése…</string>
@@ -4543,6 +4541,7 @@
     <string name="desktop_notifications_denied">A rendszer blokkolta az Amethyst értesítéseit. Engedélyezze őket a rendszerbeállításokban.</string>
     <string name="desktop_notifications_preview">Üzenet szövegének megjelenítése</string>
     <string name="desktop_notifications_preview_description">Az értesítés tartalmazza az üzenet szövegét és feladójának nevét</string>
+    <string name="ios_notifications_description">Az említések, válaszok, zap-ek és üzenetek megjelenítése, amíg az Amethyst a háttérben fut. Az iOS nem sokkal a kilépés után szünetelteti az alkalmazást, kivéve, ha szoba, hívás vagy videó szól benne.</string>
     <string name="desktop_notification_someone">Valaki</string>
     <string name="desktop_notification_zap">⚡ %1$s satoshit küldött Önnek zapként</string>
     <string name="desktop_notification_zap_amount">⚡ %1$s %2$s satoshit küldött Önnek zapként</string>
@@ -5341,14 +5340,6 @@
     <string name="read_from_relay_description">Az átjátszótól kapott bájt-mennyiség, beleértve a szűrőket és eseményeket is</string>
     <string name="read_only_user">Csak olvasható felhasználó</string>
     <string name="record_a_message_description">Hangüzenet rögzítéséhez kattintson és tartsa lenyomva a gombot</string>
-    <plurals name="relay_auth_also_holding_back">
-        <item quantity="one">Visszatart továbbá %1$d másik dolgot is.</item>
-        <item quantity="other">Visszatart továbbá %1$d másik dolgot is.</item>
-    </plurals>
-    <string name="relay_auth_always_allow_everywhere">Mindig, összes átjátszó</string>
-    <string name="relay_auth_always_everywhere_body">Az Amethyst %1$s felhasználóként jelentkezik be minden olyan átjátszóra, amely ezt kéri, és a jövőben nem fogja többször megkérdezni. A letiltott átjátszók, valamint azok, amelyeknél beállította, hogy soha ne jelentkezzen be, változatlanok maradnak. Ezt az „Átjátszó bejelentkezés” menüpontban módosíthatja.</string>
-    <string name="relay_auth_always_everywhere_title">Bejelentkezik az összes átjátszóba?</string>
-    <string name="relay_auth_always_log_in">Mindig jelentkezzen be</string>
     <string name="relay_auth_auto_message_follows">\u2026olyan valakinek írok, akit követek</string>
     <string name="relay_auth_auto_message_strangers">\u2026bárki másnak írok</string>
     <string name="relay_auth_auto_my_relays_and_venues">\u2026ez a saját átjátszóm vagy egy szoba, amihez csatlakoztam vagy követek</string>
@@ -5359,10 +5350,6 @@
         <item quantity="one">%1$s és %2$d további</item>
         <item quantity="other">%1$s és %2$d további</item>
     </plurals>
-    <string name="relay_auth_never">Soha</string>
-    <string name="relay_auth_never_allow_everywhere">Soha, összes átjátszó</string>
-    <string name="relay_auth_never_everywhere_body">Az Amethyst többé nem közli az átjátszókkal, hogy Ön %1$s, és a jövőben nem fogja megkérdezni többé. Bizonyos átjátszók meg fogják tagadni a kiszolgálást: előfordulhat, hogy az üzenetek, válaszok és értesítések nem mennek át. Azok az átjátszók, amelyeknél beállította, hogy mindig jelentkezzen be, változatlanok maradnak. Ezt az „Átjátszó bejelentkezés” menüpontban módosíthatja.</string>
-    <string name="relay_auth_never_everywhere_title">Soha nem jelentkezik be egyetlen átjátszóba sem?</string>
     <string name="relay_auth_policy_always">Hitelesítés kérése mindig</string>
     <string name="relay_auth_policy_always_desc">Minden olyan átjátszó esetében alá kell írni az azonosítási kihívásokat, amely ezt kéri</string>
     <string name="relay_auth_policy_custom">Egyéni</string>
@@ -11884,6 +11871,7 @@
     <string name="local_signer_log_out">Kijelentkezés</string>
     <string name="poll_results_loaded_line">%1$s %2$s</string>
     <string name="private_note_cited_publicly">Nem lett közzétéve: egy privát bejegyzésre hivatkozik, és a nyilvános közzététel felfedné azt a bejegyzést.</string>
+    <string name="secret_key_in_text">Ez a szöveg titkos kulcsot (nsec) tartalmaz. Aki látja, átveheti az irányítást a fiók felett. A folytatáshoz távolítsa el.</string>
     <string name="private_note_cannot_send_privately">Nem lett elküldve: az ilyen típusú bejegyzés nem küldhető privátként.</string>
     <string name="relay_group_create_refused">Az átjátszó nem hozta létre</string>
     <string name="relay_group_create_unconfirmed_title">Az átjátszó még nem erősítette meg</string>
@@ -12873,4 +12861,8 @@
         <item quantity="one">%1$d elérhető</item>
         <item quantity="other">%1$d elérhető</item>
     </plurals>
+    <string name="relay_auth_prompt_title">%1$s tudni szeretné, hogy Ön kicsoda</string>
+    <string name="relay_auth_prompt_always">Bejelentkezés az összes átjátszóra</string>
+    <string name="relay_auth_prompt_only_this">Csak ez az átjátszó</string>
+    <string name="relay_auth_prompt_all_accounts">Összes fiók</string>
 </resources>

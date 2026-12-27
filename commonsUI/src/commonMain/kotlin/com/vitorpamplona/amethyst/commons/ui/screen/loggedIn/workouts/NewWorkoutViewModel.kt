@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
+import com.vitorpamplona.amethyst.commons.model.refuseSecretKey
 import com.vitorpamplona.amethyst.commons.ui.text.onUiThread
 import com.vitorpamplona.amethyst.commons.util.phonePrefersMiles
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -155,6 +156,8 @@ class NewWorkoutViewModel : ViewModel() {
 
     suspend fun sendPostSync() {
         val template = createTemplate() ?: return
+        // Before the composer is cleared, so a refused text stays in it.
+        account.signer.refuseSecretKey(template)
         onUiThread { cancel() }
         account.signAndComputeBroadcast(template)
     }

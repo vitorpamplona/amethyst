@@ -23,10 +23,8 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wotNudge
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -59,7 +57,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -145,6 +145,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.util.showCount
+import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -640,7 +641,9 @@ internal fun ProviderPicture(
 /**
  * You in the middle, your follows orbiting on the inner ring, the people they trust drifting the
  * other way on the outer one, and a pulse spreading out from you. The animations are read in the
- * draw and layer phases, so they redraw the rings without recomposing the card.
+ * draw and layer phases, so they redraw the rings without recomposing the card, and they tick
+ * [RINGS_FPS] times a second, not at the display's rate: on desktop every frame repaints the whole
+ * window, and a card that redrew at 60 or 120 Hz kept the app at half a core while it showed.
  */
 @Composable
 internal fun CircleRings(
@@ -658,9 +661,9 @@ internal fun CircleRings(
     val selfSize = ringsSize * 0.265f
     val faceSize = ringsSize * 0.176f
 
-    val transition = rememberInfiniteTransition("circleRings")
-    val spin = transition.animateFloat(0f, 360f, infiniteRepeatable(tween(90_000, easing = LinearEasing)), "spin")
-    val pulse = transition.animateFloat(0f, 1f, infiniteRepeatable(tween(2_800, easing = FastOutSlowInEasing)), "pulse")
+    val clock = rememberRingsClock()
+    val spin = { (clock.value % SPIN_MS) * 360f / SPIN_MS }
+    val pulse = { FastOutSlowInEasing.transform((clock.value % PULSE_MS).toFloat() / PULSE_MS) }
 
     Box(modifier, contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
@@ -670,7 +673,7 @@ internal fun CircleRings(
             val selfR = selfSize.toPx() / 2
 
             // The pulse: from you to the edge of the circle.
-            val p = pulse.value
+            val p = pulse()
             drawCircle(inner.copy(alpha = 0.10f * (1 - p)), selfR + (outerR - selfR) * p, c)
             drawCircle(inner.copy(alpha = 0.45f * (1 - p)), selfR + (outerR - selfR) * p, c, style = Stroke(1.5.dp.toPx()))
 
@@ -678,7 +681,7 @@ internal fun CircleRings(
             drawCircle(inner.copy(alpha = 0.5f), innerR, c, style = Stroke(1.5.dp.toPx()))
 
             // The people they trust: many, small, anonymous, drifting the other way.
-            rotate(-spin.value, c) {
+            rotate(-spin(), c) {
                 repeat(OUTER_DOTS) { i ->
                     val a = 2 * PI * i / OUTER_DOTS + 0.17
                     val big = i % 3 == 0
@@ -692,13 +695,13 @@ internal fun CircleRings(
         }
         // Your follows, orbiting on the inner ring and staying upright.
         val r = ringsSize * INNER_RING
-        Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = spin.value * 2 }, contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = spin() * 2 }, contentAlignment = Alignment.Center) {
             faces.forEachIndexed { i, face ->
                 val a = 2 * PI * i / faces.size - PI / 2
                 Box(
                     Modifier
                         .offset(x = r * cos(a).toFloat(), y = r * sin(a).toFloat())
-                        .graphicsLayer { rotationZ = -spin.value * 2 }
+                        .graphicsLayer { rotationZ = -spin() * 2 }
                         .size(faceSize)
                         .clip(CircleShape)
                         .border(1.5.dp, ringBorder, CircleShape),
@@ -713,6 +716,31 @@ internal fun CircleRings(
 
 private const val INNER_RING = 0.29f
 private const val OUTER_DOTS = 24
+
+/** A full turn of the outer ring; the inner one turns twice as fast. */
+private const val SPIN_MS = 90_000L
+private const val PULSE_MS = 2_800L
+
+/** Enough for a slow spin and a soft pulse to read as motion. */
+private const val RINGS_FPS = 20
+
+/**
+ * The rings' time in milliseconds, advanced [RINGS_FPS] times a second. Between ticks nothing asks
+ * for a frame, so the window stays idle. It runs as an infinite animation, so tests that wait for
+ * idle don't wait on it, and it stops with the frame clock while the screen is hidden.
+ */
+@Composable
+private fun rememberRingsClock(): State<Long> {
+    val millis = remember { mutableLongStateOf(0L) }
+    LaunchedEffect(Unit) {
+        val start = withInfiniteAnimationFrameMillis { it }
+        while (true) {
+            millis.longValue = withInfiniteAnimationFrameMillis { it } - start
+            delay(1_000L / RINGS_FPS)
+        }
+    }
+    return millis
+}
 
 /** Shown in place of a variant once the provider is set: the payoff, and where the settings are. */
 @Composable

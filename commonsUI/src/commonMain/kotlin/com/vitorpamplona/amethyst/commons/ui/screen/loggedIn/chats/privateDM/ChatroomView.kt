@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -68,7 +69,9 @@ import com.vitorpamplona.amethyst.commons.ui.feeds.WatchLifecycleAndUpdateModel
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.LoadAddressableNote
 import com.vitorpamplona.amethyst.commons.ui.note.elements.ObserveRelayListForDMsAndDisplayIfNotFound
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.LocalChatIsMessageRequest
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.RefreshingChatroomFeedView
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.observeIsMessageRequest
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.privateDM.datasource.ChatroomFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.privateDM.header.DmReportWarningCard
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.privateDM.send.ChatNewMessageViewModel
@@ -324,40 +327,42 @@ fun ChatroomViewUI(
                     .padding(vertical = 0.dp)
                     .weight(1f, true),
         ) {
-            RefreshingChatroomFeedView(
-                feedContentState = feedViewModel.feedState,
-                accountViewModel = accountViewModel,
-                nav = nav,
-                routeForLastRead = privateChatLastReadRoute(room),
-                avoidDraft = newPostModel.draftTag,
-                onWantsToReply = newPostModel::reply,
-                onWantsToEditDraft = newPostModel::editFromDraft,
-                // One status card per protocol at the oldest end. NIP-17's says where loading stopped and
-                // offers Continue / Keep looking; NIP-04's shows what it's reaching for while it pages and
-                // crossfades to "All caught up" when it runs dry.
-                olderBoundary = {
-                    Column {
-                        gateCard()
-                        DmHistoryLoadingCard(nip04Name, "NIP-04", loadingNip04, nip04Status.exhausted, nip04Status.relayCount, nip04Status.stalledCount, nip04Status.reachedBack, nip04Status.relayProgress, ::formatHistoryReachDate)
-                    }
-                },
-                // Each relay's window-limit marker, placed at its reached cursor (pure UI). Hidden once
-                // both protocols are exhausted.
-                markersInGap =
-                    if (limits.isEmpty()) {
-                        null
-                    } else {
-                        { newer, older -> RelayReachMarkers(limits, newer, older) { syncDetail = it } }
+            CompositionLocalProvider(LocalChatIsMessageRequest provides observeIsMessageRequest(room, accountViewModel)) {
+                RefreshingChatroomFeedView(
+                    feedContentState = feedViewModel.feedState,
+                    accountViewModel = accountViewModel,
+                    nav = nav,
+                    routeForLastRead = privateChatLastReadRoute(room),
+                    avoidDraft = newPostModel.draftTag,
+                    onWantsToReply = newPostModel::reply,
+                    onWantsToEditDraft = newPostModel::editFromDraft,
+                    // One status card per protocol at the oldest end. NIP-17's says where loading stopped and
+                    // offers Continue / Keep looking; NIP-04's shows what it's reaching for while it pages and
+                    // crossfades to "All caught up" when it runs dry.
+                    olderBoundary = {
+                        Column {
+                            gateCard()
+                            DmHistoryLoadingCard(nip04Name, "NIP-04", loadingNip04, nip04Status.exhausted, nip04Status.relayCount, nip04Status.stalledCount, nip04Status.reachedBack, nip04Status.relayProgress, ::formatHistoryReachDate)
+                        }
                     },
-                // Hoisted above the list, off viewport visibility so feed reorders don't re-page: NIP-04
-                // relays pull their next page while their marker is on screen (RelayReachSentinels); NIP-17
-                // markers only tell the gate whether the reader is looking at them.
-                sentinels = { items, listState ->
-                    val createdAtAt = { index: Int -> items.getOrNull(index)?.event?.createdAt }
-                    RelayReachSentinels(nip04Limits, listState, createdAtAt)
-                    RelayReachVisibility(nip17Limits, listState, createdAtAt) { nip17MarkersInView = it }
-                },
-            )
+                    // Each relay's window-limit marker, placed at its reached cursor (pure UI). Hidden once
+                    // both protocols are exhausted.
+                    markersInGap =
+                        if (limits.isEmpty()) {
+                            null
+                        } else {
+                            { newer, older -> RelayReachMarkers(limits, newer, older) { syncDetail = it } }
+                        },
+                    // Hoisted above the list, off viewport visibility so feed reorders don't re-page: NIP-04
+                    // relays pull their next page while their marker is on screen (RelayReachSentinels); NIP-17
+                    // markers only tell the gate whether the reader is looking at them.
+                    sentinels = { items, listState ->
+                        val createdAtAt = { index: Int -> items.getOrNull(index)?.event?.createdAt }
+                        RelayReachSentinels(nip04Limits, listState, createdAtAt)
+                        RelayReachVisibility(nip17Limits, listState, createdAtAt) { nip17MarkersInView = it }
+                    },
+                )
+            }
         }
 
         Spacer(modifier = DoubleVertSpacer)

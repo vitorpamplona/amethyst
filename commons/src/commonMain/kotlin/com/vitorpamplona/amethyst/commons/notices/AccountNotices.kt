@@ -76,6 +76,16 @@ data class PostNotSent(
     }
 }
 
+/** A NIP-62 request to vanish the signer did not sign, so no relay got it; [cause] is shown as details. */
+data class VanishRequestNotSent(
+    val reason: PostNotSent.Reason,
+    val cause: Throwable,
+) : UserNotice {
+    companion object {
+        fun of(e: SignerExceptions) = VanishRequestNotSent(PostNotSent.of(e).reason, e)
+    }
+}
+
 /**
  * An action failed on data it could not use (a malformed event, list or reply from another app
  * or relay), not on the signer; [cause] is shown as details.
@@ -113,6 +123,12 @@ sealed interface NoteActionNotice : UserNotice {
 
     /** A public event that cites a private note (an unsigned rumor) was refused: it would reveal it. */
     data object CitesPrivateNote : NoteActionNotice
+
+    /**
+     * What the user wrote holds a private key (an nsec, or this account's own key in hex), so it was
+     * neither signed nor sent. It never carries the key or the text.
+     */
+    data object ContainsSecretKey : NoteActionNotice
 
     /** The composer was asked to send privately something that can't be gift-wrapped. */
     data object CannotSendPrivately : NoteActionNotice

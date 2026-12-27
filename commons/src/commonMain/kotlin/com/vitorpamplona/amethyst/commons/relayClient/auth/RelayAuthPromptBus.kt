@@ -45,8 +45,8 @@ enum class UserAuthChoice {
     /**
      * Authenticate now and switch the asking account's top-level policy to
      * [RelayAuthPolicy.ALWAYS], so every relay that
-     * asks is answered without a prompt. The account-wide counterpart of [ALWAYS_ALLOW]; the dialog
-     * confirms it before sending it, because it is a global setting.
+     * asks is answered without a prompt. The account-wide counterpart of [ALWAYS_ALLOW], and the
+     * dialog's main button.
      */
     ALWAYS_ALLOW_EVERYWHERE,
 
@@ -56,7 +56,7 @@ enum class UserAuthChoice {
     /**
      * Do not authenticate, and switch the asking account's top-level policy to
      * [RelayAuthPolicy.NEVER], so no relay is ever
-     * answered again. The account-wide counterpart of [BLOCK], confirmed the same way — and, like
+     * answered again. The account-wide counterpart of [BLOCK] — and, like
      * every route through [com.vitorpamplona.amethyst.commons.model.Account.changeDefaultRelayAuthPolicy],
      * it drops this run's session grants, which would otherwise outrank the policy it just set.
      */

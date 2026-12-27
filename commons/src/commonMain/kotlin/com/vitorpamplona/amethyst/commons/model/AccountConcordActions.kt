@@ -1480,6 +1480,7 @@ class AccountConcordActions(
         imetas: List<IMetaTag> = emptyList(),
         title: String? = null,
     ): Boolean {
+        account.signer.refuseSecretKey(text, title.orEmpty())
         if (!account.isWriteable()) return false
         val session = account.concordSessions.sessionFor(communityId) ?: return false
         // A running Timeout (CORD-04 §8) takes composition, edits and reactions away.
@@ -1557,6 +1558,7 @@ class AccountConcordActions(
         imetas: List<IMetaTag>,
         title: String? = null,
     ): Boolean {
+        account.signer.refuseSecretKey(text, title.orEmpty())
         if (imetas.isEmpty()) return sendConcordChannelMessage(communityId, channelIdHex, text, title = title)
         if (!account.isWriteable()) return false
         val session = account.concordSessions.sessionFor(communityId) ?: return false
@@ -1649,6 +1651,7 @@ class AccountConcordActions(
         note: Note,
         newText: String,
     ): Boolean {
+        account.signer.refuseSecretKey(newText)
         if (!account.isWriteable()) return false
         val channel = note.inGatherers?.firstNotNullOfOrNull { it as? ConcordChannel } ?: return false
         val target = note.event ?: return false

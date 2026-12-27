@@ -944,6 +944,8 @@
     <string name="wallet_receive">Ricevi</string>
     <string name="wallet_transactions">Transazioni</string>
     <string name="wallet_paste_invoice">Incolla una fattura BOLT-11</string>
+    <string name="wallet_send_no_amount">Questa fattura non ha un importo. Inserisci quanto pagare.</string>
+    <string name="wallet_send_unreadable">Questo testo non è leggibile come fattura o indirizzo Lightning. Controlla di averlo copiato per intero.</string>
     <string name="wallet_pay">Paga</string>
     <string name="wallet_payment_success">Pagamento riuscito</string>
     <string name="wallet_payment_sending">Invio pagamento…</string>
@@ -5045,8 +5047,6 @@
     <string name="napplet_connected_app_empty">Nessuna app si è ancora collegata.\n\nQuando un'app web si collega alla tua chiave Nostr, apparirà qui.</string>
     <string name="relay_auth_global_policy">Quando un relay chiede chi sei</string>
     <string name="relay_auth_auto_login_when">Accedi senza chiedere quando…</string>
-    <string name="relay_auth_login_as">Accedere come %1$s?</string>
-    <string name="relay_auth_relay_asks">chiede chi sei</string>
     <string name="relay_auth_why_send_dm">Non accetterà il tuo messaggio per %1$s se non accedi.</string>
     <string name="relay_auth_why_notify_inbox">%1$s non saprà della tua risposta se non accedi.</string>
     <string name="relay_auth_why_read_outbox">Non fornirà i post di %1$s se non accedi.</string>
@@ -5058,8 +5058,6 @@
     <string name="relay_auth_why_my_own_relay">Questo è uno dei tuoi relay e chiede a tutti di accedere.</string>
     <string name="relay_auth_why_other">Chiede a tutti di accedere. Amethyst non può sapere cosa non sta mostrando.</string>
     <string name="relay_auth_someone_unloaded">qualcuno non ancora caricato</string>
-    <string name="relay_auth_remember_relay">Ricorda per questo relay</string>
-    <string name="relay_auth_log_in">Accedi</string>
     <string name="relay_auth_not_now">Non ora</string>
     <string name="relay_auth_exceptions">Eccezioni</string>
     <string name="relay_auth_no_exceptions">Ancora nessuna eccezione. Ogni relay segue le regole qui sopra.</string>
@@ -7073,6 +7071,7 @@
     <string name="desktop_notifications_denied">Il sistema ha bloccato le notifiche di Amethyst. Consentile nelle impostazioni di sistema.</string>
     <string name="desktop_notifications_preview">Mostra il testo dei messaggi</string>
     <string name="desktop_notifications_preview_description">Includi nella notifica anche ciò che è stato detto, non solo chi l'ha detto.</string>
+    <string name="ios_notifications_description">Mostra menzioni, risposte, zap e messaggi mentre Amethyst è in esecuzione in background. iOS mette in pausa l'app poco dopo che la lasci, a meno che non stia riproducendo una stanza, una chiamata o un video.</string>
     <string name="desktop_notification_someone">Qualcuno</string>
     <string name="desktop_notification_open">Apri</string>
     <string name="desktop_notification_zap">⚡ %1$s ti ha inviato uno zap</string>
@@ -7612,6 +7611,7 @@
     <string name="pow_time_left">≈ %1$s rimanenti</string>
     <string name="pow_time_left_soon">a momenti</string>
     <string name="private_note_cited_publicly">Non pubblicato: cita una nota privata, e pubblicarlo la rivelerebbe.</string>
+    <string name="secret_key_in_text">Questo testo contiene una chiave segreta (nsec). Chiunque la veda può prendere il controllo dell'account. Rimuovila per continuare.</string>
     <string name="private_note_cannot_send_privately">Non inviata: questo tipo di nota non può essere inviato in privato.</string>
     <string name="private_rumor_info_description">Questa nota è stata consegnata in privato e non è firmata. Solo i partecipanti taggati possono vederla, e nessuno può dimostrare ad altri chi l'ha scritta.</string>
     <string name="private_rumor_info_title">Nota privata</string>
@@ -7623,14 +7623,6 @@
     <string name="reaction_choices_remove">Rimuovi reazione</string>
     <string name="reaction_choices_add">Aggiungi reazioni</string>
     <string name="reaction_choices_manage_packs">Pacchetti di emoji</string>
-    <plurals name="relay_auth_also_holding_back">
-        <item quantity="one">Sta trattenendo anche %1$d altra cosa.</item>
-        <item quantity="other">Sta trattenendo anche altre %1$d cose.</item>
-    </plurals>
-    <string name="relay_auth_always_allow_everywhere">Sempre, su tutti i relay</string>
-    <string name="relay_auth_always_everywhere_body">Amethyst accederà come %1$s a ogni relay che lo chiede e smetterà di domandare. I relay che hai bloccato e quelli impostati per non accedere mai restano così. Puoi cambiarlo in Accesso ai relay.</string>
-    <string name="relay_auth_always_everywhere_title">Accedere a tutti i relay?</string>
-    <string name="relay_auth_always_log_in">Accedi sempre</string>
     <string name="relay_auth_auto_message_follows">…scrivo a qualcuno che seguo</string>
     <string name="relay_auth_auto_message_strangers">…scrivo a chiunque altro</string>
     <string name="relay_auth_auto_my_relays_and_venues">…è un mio relay o una stanza a cui partecipo o che seguo</string>
@@ -7641,10 +7633,6 @@
         <item quantity="one">%1$s e %2$d altra persona</item>
         <item quantity="other">%1$s e altre %2$d persone</item>
     </plurals>
-    <string name="relay_auth_never">Mai</string>
-    <string name="relay_auth_never_allow_everywhere">Mai, su nessun relay</string>
-    <string name="relay_auth_never_everywhere_body">Amethyst smetterà di dire ai relay che sei %1$s e smetterà di domandare. Alcuni relay si rifiuteranno di servirti: messaggi, risposte e notifiche potrebbero non arrivare. I relay impostati per accedere sempre restano così. Puoi cambiarlo in Accesso ai relay.</string>
-    <string name="relay_auth_never_everywhere_title">Non accedere mai a nessun relay?</string>
     <string name="relay_auth_policy_always">Accedi sempre</string>
     <string name="relay_auth_policy_always_desc">Ogni relay che lo chiede.</string>
     <string name="relay_auth_policy_custom">Decidi per ogni relay</string>
@@ -12884,4 +12872,8 @@
         <item quantity="other">%1$d giorni</item>
     </plurals>
     <string name="group_poll_invalid">Controlla la domanda e le opzioni: da 2 a 10 opzioni, nessun testo vuoto.</string>
+    <string name="relay_auth_prompt_title">%1$s vuole sapere chi sei</string>
+    <string name="relay_auth_prompt_always">Accedi a tutti i relay</string>
+    <string name="relay_auth_prompt_only_this">Solo questo relay</string>
+    <string name="relay_auth_prompt_all_accounts">Tutti gli account</string>
 </resources>

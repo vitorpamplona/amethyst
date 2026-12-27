@@ -74,6 +74,42 @@ class StaticConfigTest {
     }
 
     @Test
+    fun synchronousIsOffUnlessConfigured() {
+        fun pragmas(toml: String) =
+            StaticConfig
+                .fromToml(toml)
+                .also { it.validate() }
+                .database
+                .pragmas()
+        assertEquals(listOf("PRAGMA synchronous = OFF;"), pragmas(""))
+        assertEquals(listOf("PRAGMA synchronous = NORMAL;"), pragmas("[database]\nsynchronous = \"normal\""))
+        assertFailsWith<IllegalArgumentException> { pragmas("[database]\nsynchronous = \"ON\"") }
+    }
+
+    @Test
+    fun limitsAreOnByDefaultAndZeroTurnsThemOff() {
+        fun limits(toml: String) =
+            StaticConfig
+                .fromToml(toml)
+                .also { it.validate() }
+                .limits
+                .toRelayLimits()
+        assertEquals(listOf<Int?>(5_000, 500, 200, 1_000), limits("").run { listOf(maxLimit, defaultLimit, maxFilters, maxSubscriptions) })
+        assertEquals(
+            listOf<Int?>(null, null, null, null),
+            limits("[limits]\nmax_limit = 0\ndefault_limit = 0\nmax_filters = 0\nmax_subscriptions = 0").run { listOf(maxLimit, defaultLimit, maxFilters, maxSubscriptions) },
+        )
+        // A filter that names no limit never gets more than one that does.
+        assertEquals(100, limits("[limits]\nmax_limit = 100").defaultLimit)
+        assertEquals(100, limits("[limits]\nmax_limit = 100\ndefault_limit = 0").defaultLimit)
+        assertEquals(5_000, limits("[limits]\ndefault_limit = 0").defaultLimit)
+        assertEquals(listOf<Int?>(512 * 1024, 256, null, null), limits("").run { listOf(maxMessageLength, maxSubidLength, maxEventTags, maxContentLength) })
+        for (key in listOf("max_limit", "max_message_length", "max_subid_length", "max_event_tags", "max_content_length")) {
+            assertFailsWith<IllegalArgumentException>(key) { limits("[limits]\n$key = -1") }
+        }
+    }
+
+    @Test
     fun backendDefaultsToSqliteAndParses() {
         // Unset → SQLite, so existing configs keep the current backend.
         assertEquals("sqlite", StaticConfig.fromToml("").database.backend)
@@ -340,35 +376,6 @@ class StaticConfigTest {
             assertFailsWith<IllegalArgumentException>(key) {
                 StaticConfig.fromToml("[rate_limits]\n$key = -1").validate()
             }
-        }
-    }
-
-    @Test
-    fun limitsAreOnByDefault() {
-        val limits = StaticConfig.fromToml("").limits.toRelayLimits()
-        assertEquals(200, limits.maxSubscriptions)
-        assertEquals(5_000, limits.maxLimit)
-        assertEquals(5_000, limits.defaultLimit, "a filter with no limit gets a page, not the whole store")
-        assertNull(limits.maxEventTags)
-    }
-
-    @Test
-    fun aZeroTurnsALimitOff() {
-        val limits =
-            StaticConfig
-                .fromToml("[limits]\nmax_limit = 0\nmax_subscriptions = 0")
-                .also { it.validate() }
-                .limits
-                .toRelayLimits()
-        assertNull(limits.maxLimit)
-        assertNull(limits.defaultLimit)
-        assertNull(limits.maxSubscriptions)
-    }
-
-    @Test
-    fun badLimitsFailValidation() {
-        listOf("max_message_length = -1", "max_subscriptions = -1", "max_limit = 10\ndefault_limit = 11").forEach { lines ->
-            assertFailsWith<IllegalArgumentException>(lines) { StaticConfig.fromToml("[limits]\n$lines").validate() }
         }
     }
 }

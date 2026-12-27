@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.chats.privateDM.send
 
+import com.vitorpamplona.amethyst.commons.model.refuseSecretKey
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
@@ -116,6 +117,8 @@ class Nip17DmSender(
     ): NIP17Factory.Result? {
         if (!port.nip17Enabled()) return null
         val signer = port.signer
+        // The seals encrypt it, so signing them would not notice a private key in the text.
+        signer.refuseSecretKey(template)
         // The message shown is the rumor that is wrapped: recipients open it under the same id, and
         // no signer call is spent on it (a rumor travels unsigned).
         val rumor = RumorAssembler.assembleRumor(signer, template)
@@ -147,6 +150,7 @@ class Nip17DmSender(
     private suspend fun sendHeldFile(template: EventTemplate<ChatMessageEncryptedFileHeaderEvent>): NIP17Factory.Result? {
         if (!port.nip17Enabled()) return null
         val signer = port.signer
+        signer.refuseSecretKey(template)
         val difficulty = port.wrapPowDifficulty()
         val result =
             if (difficulty != null) {

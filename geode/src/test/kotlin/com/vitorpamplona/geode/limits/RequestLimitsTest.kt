@@ -183,7 +183,7 @@ class RequestLimitsTest {
         assertEquals(300, limitation.max_limit)
         assertEquals(300, limitation.default_limit)
         assertEquals(40, limitation.max_event_tags)
-        assertEquals(200, limitation.max_subscriptions)
+        assertEquals(1_000, limitation.max_subscriptions)
         assertNull(limitation.max_filters, "off, so not stated")
         assertNull(limitation.auth_required, "not one of [limits], so nothing is claimed about it")
     }
@@ -199,6 +199,7 @@ class RequestLimitsTest {
             ).closing()
         val limitation = assertNotNull(engine.info.document.limitation)
         assertEquals(5_000, limitation.max_limit)
+        assertEquals(500, limitation.default_limit)
         assertNull(limitation.max_filters)
         assertEquals(true, limitation.payment_required)
     }
