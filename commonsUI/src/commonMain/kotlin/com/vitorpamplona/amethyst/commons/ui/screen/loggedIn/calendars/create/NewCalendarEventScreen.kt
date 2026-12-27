@@ -69,6 +69,7 @@ import com.vitorpamplona.amethyst.commons.resources.calendar_event_pick_image
 import com.vitorpamplona.amethyst.commons.resources.calendar_event_start
 import com.vitorpamplona.amethyst.commons.resources.calendar_event_summary
 import com.vitorpamplona.amethyst.commons.resources.calendar_event_title
+import com.vitorpamplona.amethyst.commons.resources.calendar_time_zone
 import com.vitorpamplona.amethyst.commons.resources.edit_calendar_event
 import com.vitorpamplona.amethyst.commons.resources.feed_group_hashtags
 import com.vitorpamplona.amethyst.commons.resources.new_calendar_event
@@ -220,19 +221,32 @@ private fun WhenSection(vm: NewCalendarEventViewModel) {
             )
         }
 
-        LabeledField(Res.string.calendar_event_start) {
+        val zones by vm.zones
+        val startZone = zones.startClock.zoneId?.takeIf { !isAllDay }
+        val endZone = zones.endClock.zoneId?.takeIf { !isAllDay }
+
+        LabeledField(
+            label = Res.string.calendar_event_start,
+            helper = startZone?.let { stringRes(Res.string.calendar_time_zone, it) },
+        ) {
             CalendarDateTimePickerButton(
                 unixSeconds = vm.startSeconds.value,
                 placeholder = stringRes(Res.string.calendar_event_pick_date),
                 includeTime = !isAllDay,
                 onChange = { vm.startSeconds.value = it },
+                clock = zones.startClock,
             )
         }
 
         val endBeforeStart = !vm.isEndAfterStart()
         LabeledField(
             label = Res.string.calendar_event_end,
-            helper = if (endBeforeStart) stringRes(Res.string.calendar_event_end_before_start) else null,
+            helper =
+                if (endBeforeStart) {
+                    stringRes(Res.string.calendar_event_end_before_start)
+                } else {
+                    endZone?.let { stringRes(Res.string.calendar_time_zone, it) }
+                },
             isError = endBeforeStart,
         ) {
             CalendarDateTimePickerButton(
@@ -240,6 +254,7 @@ private fun WhenSection(vm: NewCalendarEventViewModel) {
                 placeholder = stringRes(Res.string.calendar_event_pick_date),
                 includeTime = !isAllDay,
                 onChange = { vm.endSeconds.value = it },
+                clock = zones.endClock,
             )
         }
     }

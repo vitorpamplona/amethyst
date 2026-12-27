@@ -65,6 +65,9 @@ class NewCalendarEventViewModel : ViewModel() {
      */
     private val edited = EditedEvent({ it.takeIf { it is CalendarTimeSlotEvent || it is CalendarDateSlotEvent } })
 
+    /** Which clock each time of the form is on: the device's, or an edited event's own. */
+    val zones = mutableStateOf(AppointmentZones())
+
     val isEditing: Boolean
         get() = edited.isEditing
 
@@ -91,6 +94,7 @@ class NewCalendarEventViewModel : ViewModel() {
         when (existing) {
             is CalendarTimeSlotEvent -> {
                 isAllDay.value = false
+                zones.value = AppointmentZones(CalendarTemplates.scheduleOf(existing) as? CalendarTemplates.Schedule.Timed)
                 title.value = existing.title().orEmpty()
                 summary.value = existing.summary().orEmpty().ifBlank { existing.content }
                 location.value = existing.location().orEmpty()
@@ -201,7 +205,7 @@ class NewCalendarEventViewModel : ViewModel() {
                         if (isAllDay.value) {
                             CalendarTemplates.Schedule.AllDay(toIsoDate(startSeconds.value), end?.let { toIsoDate(it) })
                         } else {
-                            CalendarTemplates.Schedule.Timed(startSeconds.value, end, LocalClock.zoneId())
+                            zones.value.schedule(startSeconds.value, end)
                         },
                     original = original,
                 ),
