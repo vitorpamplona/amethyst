@@ -29,6 +29,7 @@ import com.vitorpamplona.amethyst.commons.notices.NoteActionNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.taggedAs
+import com.vitorpamplona.amethyst.commons.relays.dialableFromOthers
 import com.vitorpamplona.amethyst.commons.util.ShareSite
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageRelayListEvent
 import com.vitorpamplona.quartz.nip01Core.core.Address
@@ -202,9 +203,14 @@ class EventBroadcaster(
         account.client.publish(event, account.followPlusAllMineWithIndex.flow.value + account.client.availableRelaysFlow().value + extraRelays)
     }
 
-    fun sendLiterallyEverywhere(event: Event) {
+    fun sendLiterallyEverywhere(
+        event: Event,
+        /** Relays somebody else asked for this event on; their local ones are left out unless they are ours too. */
+        alsoTo: List<NormalizedRelayUrl> = emptyList(),
+    ) {
         account.cache.justConsumeMyOwnEvent(event)
-        account.client.publish(event, planner.computeEverywhereRelays())
+        val everywhere = planner.computeEverywhereRelays()
+        account.client.publish(event, everywhere + alsoTo.dialableFromOthers(everywhere))
     }
 
     /**

@@ -115,7 +115,7 @@ class CashuMintDirectoryState(
      *   3. Mint URL (ascending — stable tiebreaker)
      */
     val entries: StateFlow<List<CashuMintDirectoryEntry>> =
-        combine(_entries, followsFlow) { all, follows -> rank(all, follows) }
+        combine(_entries, followsFlow) { all, _ -> all.sortedWith(CashuMintDirectory.ranking) }
             .flowOn(Dispatchers.Default)
             .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
@@ -231,84 +231,11 @@ class CashuMintDirectoryState(
     // Indexing
     // ============================================================
     private fun rebuildEntries() {
-        // 1. Group announcements by mint URL — most recent wins for display.
-        // One copy for both passes, so byUrl and urlByDTag describe the same set of announcements.
-        val announced = announcements.snapshot().values
-        val byUrl: MutableMap<String, CashuMintEvent> = HashMap()
-        announced.forEach { e ->
-            val url = e.mintUrl() ?: return@forEach
-            val existing = byUrl[url]
-            if (existing == null || e.createdAt > existing.createdAt) byUrl[url] = e
-        }
-
-        // 2. Build a per-URL set of announcement event ids so a recommendation
-        //    aTag → that mint's bucket. We use the d-tag (mint pubkey) per
-        //    NIP-87 to match recommendations to announcements — but many
-        //    clients also store the mint URL in the `u` tag of the
-        //    recommendation, so we accept both.
-        val urlByDTag: MutableMap<String, String> = HashMap()
-        announced.forEach { e ->
-            val d = e.dTag()
-            val url = e.mintUrl()
-            // dTag() is "" when the tag is missing: such announcements can't be matched by d-tag.
-            if (d.isNotEmpty() && url != null) urlByDTag[d] = url
-        }
-
-        // 3. Count recommendations per URL, deduplicating by (recommender, mint URL).
-        val perUrlAll: MutableMap<String, MutableSet<HexKey>> = HashMap()
-        val perUrlFollows: MutableMap<String, MutableSet<HexKey>> = HashMap()
-        val followSet = currentFollowSnapshot()
-
-        recommendations.asMap().values.forEach { rec ->
-            // Mints recommended via `u` tag(s) — directly carry the URL.
-            val urlsFromU = rec.mintUrls()
-            // Mints recommended via `a` tag(s) — look up the URL by mint d-tag.
-            val urlsFromA =
-                rec
-                    .mintEventAddresses()
-                    .mapNotNull { aTag ->
-                        // a-tag is "kind:pubkey:dTag" — we want the dTag.
-                        aTag.split(":").getOrNull(2)?.let(urlByDTag::get)
-                    }
-            (urlsFromU + urlsFromA).distinct().forEach { url ->
-                perUrlAll.getOrPut(url) { mutableSetOf() }.add(rec.pubKey)
-                if (rec.pubKey in followSet) {
-                    perUrlFollows.getOrPut(url) { mutableSetOf() }.add(rec.pubKey)
-                }
-            }
-        }
-
-        // 4. Build the final entries list — every URL with either an
-        //    announcement or a recommendation gets surfaced.
-        val allUrls = byUrl.keys + perUrlAll.keys
         _entries.value =
-            allUrls.map { url ->
-                val followsRecs = perUrlFollows[url].orEmpty()
-                CashuMintDirectoryEntry(
-                    url = url,
-                    announcement = byUrl[url],
-                    recommendationCount = perUrlAll[url]?.size ?: 0,
-                    followsRecommendationCount = followsRecs.size,
-                    // Cap the per-row pubkey list — the row only renders
-                    // a small avatar gallery; the full count is preserved
-                    // in followsRecommendationCount for the "+N more" suffix.
-                    followsRecommenderPubkeys =
-                        followsRecs.take(CashuMintDirectoryEntry.MAX_FOLLOWS_RECOMMENDER_AVATARS).toList(),
-                )
-            }
+            CashuMintDirectory.entries(announcements.snapshot().values, recommendations.asMap().values, currentFollowSnapshot())
     }
 
     private fun currentFollowSnapshot(): Set<HexKey> = followsFlow.value
-
-    private fun rank(
-        all: List<CashuMintDirectoryEntry>,
-        @Suppress("UNUSED_PARAMETER") follows: Set<HexKey>,
-    ): List<CashuMintDirectoryEntry> =
-        all.sortedWith(
-            compareByDescending<CashuMintDirectoryEntry> { it.followsRecommendationCount }
-                .thenByDescending { it.recommendationCount }
-                .thenBy { it.url },
-        )
 
     // ============================================================
     // Convenience accessors
@@ -332,18 +259,7 @@ class CashuMintDirectoryState(
         query: String,
         limit: Int = 6,
     ): List<CashuMintDirectoryEntry> {
-        val needle = query.trim().lowercase()
-        val all = entries.value
-        val filtered =
-            if (needle.isEmpty()) {
-                all
-            } else {
-                all.filter {
-                    it.url.lowercase().contains(needle) ||
-                        (it.announcement?.content ?: "").lowercase().contains(needle) ||
-                        (it.announcement?.dTag() ?: "").lowercase().contains(needle)
-                }
-            }
+        val filtered = entries.value.filter { CashuMintDirectory.matches(it, query) }
         return filtered.take(limit)
     }
 }

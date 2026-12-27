@@ -157,6 +157,12 @@ class CashuWalletOps(
      * holds nothing. The host makes repeats cheap; the default records nothing.
      */
     private val rememberMint: suspend (mintUrl: String) -> Unit = {},
+    /**
+     * Publishes an event where [publish] does and also to the relays the recipient of a nutzap
+     * reads them from, which may be none of ours (NIP-61). The host leaves out the ones that name
+     * a machine on the recipient's own network.
+     */
+    private val publishAlsoTo: suspend (Event, List<NormalizedRelayUrl>) -> Unit = { event, _ -> publish(event) },
 ) {
     private val opsCache = ConcurrentMap<String, CashuMintOperations>()
 
@@ -183,15 +189,40 @@ class CashuWalletOps(
         p2pkPrivkeyHex: String?,
         nutzapRelays: List<NormalizedRelayUrl> = emptyList(),
     ): CreatedWallet {
-        require(mints.isNotEmpty()) { "Wallet must have at least one mint" }
-
         val priv = (p2pkPrivkeyHex?.takeIf { it.isNotBlank() } ?: Bdhke.randomScalar().toHexKey())
-        val pubKeyHex = Secp256k1InstanceKotlin.compressedPubKeyFor(priv.hexToByteArray()).toHexKey()
+        val walletEvent = publishWallet(mints, priv)
+        val nutzapInfoEvent = publishNutzapInfo(mints, priv, nutzapRelays)
 
-        val walletTemplate = CashuWalletEvent.build(mints, priv, signer)
-        val walletEvent = signer.sign(walletTemplate)
+        return CreatedWallet(
+            walletEvent = walletEvent,
+            nutzapInfo = nutzapInfoEvent,
+            p2pkPrivkeyHex = priv,
+            p2pkPubkeyHex = Secp256k1InstanceKotlin.compressedPubKeyFor(priv.hexToByteArray()).toHexKey(),
+        )
+    }
+
+    /**
+     * Publishes only the kind:17375: the wallet's [mints] and its key. For a wallet that does
+     * not take nutzaps, which a new kind:10019 would start advertising again.
+     */
+    suspend fun publishWallet(
+        mints: List<String>,
+        p2pkPrivkeyHex: String,
+    ): CashuWalletEvent {
+        require(mints.isNotEmpty()) { "Wallet must have at least one mint" }
+        // Checked before anything is published: a wallet whose key is unusable can't be spent from.
+        val _ = Secp256k1InstanceKotlin.compressedPubKeyFor(p2pkPrivkeyHex.hexToByteArray())
+        val walletEvent = signer.sign(CashuWalletEvent.build(mints, p2pkPrivkeyHex, signer))
         publish(walletEvent)
+        return walletEvent
+    }
 
+    /** Publishes only the kind:10019: nutzaps are accepted at [mints], locked to the wallet's key, sent to [nutzapRelays]. */
+    suspend fun publishNutzapInfo(
+        mints: List<String>,
+        p2pkPrivkeyHex: String,
+        nutzapRelays: List<NormalizedRelayUrl>,
+    ): NutzapInfoEvent {
         // Populate `relay` tags so senders know where to publish nutzaps.
         // Per NIP-61 these are the relays where the recipient reads incoming
         // token events, so callers pass our inbox-side relays here (NIP-65
@@ -201,17 +232,11 @@ class CashuWalletOps(
             NutzapInfoEvent.build(
                 mints = mints.map { NutzapMintTag(it, listOf("sat")) },
                 relays = nutzapRelays,
-                p2pkPubkey = pubKeyHex,
+                p2pkPubkey = Secp256k1InstanceKotlin.compressedPubKeyFor(p2pkPrivkeyHex.hexToByteArray()).toHexKey(),
             )
         val nutzapInfoEvent = signer.sign(nutzapInfoTemplate)
         publish(nutzapInfoEvent)
-
-        return CreatedWallet(
-            walletEvent = walletEvent,
-            nutzapInfo = nutzapInfoEvent,
-            p2pkPrivkeyHex = priv,
-            p2pkPubkeyHex = pubKeyHex,
-        )
+        return nutzapInfoEvent
     }
 
     /**
@@ -296,6 +321,12 @@ class CashuWalletOps(
             invoice = response.request,
         )
     }
+
+    /** An invoice of [amountSats] from [mintUrl] that nobody will pay: what quoting a move between mints needs. Publishes nothing. */
+    suspend fun quoteOnlyInvoice(
+        mintUrl: String,
+        amountSats: Long,
+    ): String = ops(mintUrl).requestMintQuote(amountSats).request
 
     /** Poll the mint to check whether a quote has been paid. */
     suspend fun checkMintQuote(
@@ -1056,6 +1087,8 @@ class CashuWalletOps(
         message: String,
         available: List<TokenEntry>,
         onProgress: ((Float) -> Unit)? = null,
+        /** The relays of the recipient's kind:10019, where NIP-61 has senders publish. */
+        recipientRelays: List<NormalizedRelayUrl> = emptyList(),
     ): NutzapSent {
         if (amountSats <= 0) throw IllegalArgumentException("Amount must be positive")
         seedWarmer()
@@ -1103,7 +1136,7 @@ class CashuWalletOps(
         var deleteEvent: DeletionRequestEvent? = null
         try {
             val nutzapEvent = signer.sign(nutzapTemplate)
-            publish(nutzapEvent)
+            publishAlsoTo(nutzapEvent, recipientRelays)
             nutzapOut = true
             // kind:9321 is out — recipient's auto-redeem can fire from here.
             onProgress?.invoke(0.80f)
@@ -1689,10 +1722,11 @@ class CashuWalletOps(
      * remove it. MintRecommendationEvent is an AddressableEvent, so
      * DeletionRequestEvent.build writes that `a` tag itself.
      */
-    suspend fun deleteRecommendation(event: MintRecommendationEvent) {
+    suspend fun deleteRecommendation(event: MintRecommendationEvent): DeletionRequestEvent {
         val template = DeletionRequestEvent.build(listOf(event))
         val delEvent = signer.sign(template)
         publish(delEvent)
+        return delEvent
     }
 
     /**
@@ -2328,6 +2362,20 @@ private fun MintHttpException.isCdkMintOutputRefusal(): Boolean = code == 20006 
  */
 private fun MintHttpException.isRestoreUnavailable(): Boolean = httpStatus == 404 || httpStatus == 405 || httpStatus == 501 || code == 10000
 
+/**
+ * True when the mint reports the mint quote no longer exists: its bolt11 expired unpaid, or an
+ * earlier session issued the proofs and the kind:5 of the kind:7374 didn't land. Either way the
+ * kind:7374 should go instead of staying in the pending list.
+ */
+fun Throwable.isMintQuoteGone(): Boolean {
+    if (this !is MintHttpException) return false
+    if (httpStatus == 404) return true
+    // Most cashu mints return 400 with `detail: "quote not found"`: match by substring to cover
+    // phrasing variants ("quote not found", "Quote does not exist", etc.).
+    val text = detail?.lowercase() ?: return false
+    return "quote" in text && ("not found" in text || "does not exist" in text || "unknown" in text)
+}
+
 /** A nutzap that passed [CashuWalletOps.prepareNutzap]: its mint and its parsed, P2PK-locked proofs. */
 class PreparedNutzap(
     val nutzap: NutzapEvent,
@@ -2487,7 +2535,7 @@ class MeltUnconfirmedException(
  * A PENDING melt, a 5xx (a proxy timing out on a mint that is still paying) and anything that
  * is not an answer from the mint (a timeout, a dropped connection) are not.
  */
-private fun Throwable.isMeltDeclined(): Boolean =
+internal fun Throwable.isMeltDeclined(): Boolean =
     when (this) {
         // A 4xx is a refusal, except for the answers that say a payment is under way or done
         // (11002 proofs pending, 11004 outputs pending, 20005 quote pending, 20006 invoice
