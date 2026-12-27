@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.Input
 import com.vitorpamplona.amethyst.cli.JsonSplitter
 import com.vitorpamplona.amethyst.cli.Stdin
+import com.vitorpamplona.amethyst.commons.relays.eventsync.ByteBoundedQueue
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.crypto.verify
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.EventWithJson
@@ -32,9 +33,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.produceIn
+import kotlinx.coroutines.launch
 import java.io.File
 import java.io.InputStream
 import java.util.concurrent.atomic.AtomicLong
@@ -66,22 +66,31 @@ internal class PublishSource(
         if (file != null && (!file.exists() || file.isDirectory)) throw BadArgs("no such file: $path")
     }
 
+    /** Whether what was read is gone: a pipe can't be read again by a second run, as a file can. */
+    val live = file == null || !file.isFile
+
     private fun open(): InputStream = file!!.inputStream().let { if (path.endsWith(".gz")) GZIPInputStream(it, 1 shl 16) else it }
 
     /** The events in order, with [together] called on each group that arrived at once before its first is passed on. */
     fun events(together: suspend (List<EventWithJson>) -> Unit = {}): Flow<EventWithJson> =
         flow {
-            val texts = if (file == null) Stdin.lines(LINES_AHEAD) else Stdin.linesOf(LINES_AHEAD, ::open)
+            val texts = if (file == null) Stdin.lines() else Stdin.linesOf(source = ::open)
             var toSkip = skip
             var left = take
             if (left <= 0) return@flow
             coroutineScope {
-                val ready = values(texts).buffer(PARSE_CHUNK).produceIn(this)
+                val ready = ByteBoundedQueue<String>(PARSE_CHUNK, READ_AHEAD_BYTES) { it.length.toLong() }
+                val reading =
+                    launch {
+                        values(texts).collect(ready::send)
+                        ready.close()
+                    }
                 try {
                     while (left > 0) {
                         // Waits for one, then takes whatever else is there: no line is held back for the next.
-                        val chunk = mutableListOf(ready.receiveCatching().also { it.exceptionOrNull()?.let { e -> throw e } }.getOrNull() ?: break)
-                        while (chunk.size < PARSE_CHUNK) chunk.add(ready.tryReceive().getOrNull() ?: break)
+                        val chunk = mutableListOf(ready.receiveOrNull() ?: break)
+                        var size = chunk[0].length.toLong()
+                        while (chunk.size < PARSE_CHUNK && size < PARSE_BYTES) chunk.add(ready.tryReceive()?.also { size += it.length } ?: break)
                         val skipped = minOf(toSkip, chunk.size.toLong()).toInt()
                         toSkip -= skipped
                         val slice = chunk.subList(skipped, chunk.size).let { if (it.size > left) it.subList(0, left.toInt()) else it }
@@ -91,7 +100,7 @@ internal class PublishSource(
                         for (event in events) emit(event)
                     }
                 } finally {
-                    ready.cancel()
+                    reading.cancel()
                 }
             }
         }
@@ -154,6 +163,11 @@ internal class PublishSource(
     private companion object {
         /** Lines parsed and verified per parallel step. */
         const val PARSE_CHUNK = 2_048
-        const val LINES_AHEAD = 4_096
+
+        /** The same limit for large events: parsed, one takes several times its size. */
+        const val PARSE_BYTES = 8L * 1024 * 1024
+
+        /** Text read and not yet parsed. */
+        const val READ_AHEAD_BYTES = 16L * 1024 * 1024
     }
 }

@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.SeenIds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
@@ -43,9 +44,15 @@ class EventSink private constructor(
     /** The file, or null for stdout. */
     val path: String?,
     private val write: (Event) -> Unit,
-    private val end: () -> Unit,
+    /** Whether an interrupted run still has to end what it wrote: a file, which is cut off otherwise. */
+    endOnInterrupt: Boolean = false,
+    private val end: () -> Unit = {},
 ) : Closeable {
     private val seen = SeenIds()
+    private var closed = false
+
+    // Ctrl-C or a kill: a .gz without its last block is not a .gz, and the end of the buffer is lost.
+    private val onShutdown = if (endOnInterrupt) Thread(::endInterrupted).also { Runtime.getRuntime().addShutdownHook(it) } else null
 
     /** Set when the file could not be written: the walk is over, and this is why. */
     @Volatile
@@ -72,7 +79,7 @@ class EventSink private constructor(
             relay: NormalizedRelayUrl,
             event: Event,
         ) = synchronized(this@EventSink) {
-            if (done.isCompleted || (perRelay != null && (byRelay[relay] ?: 0) >= perRelay) || !seen.add(event.id)) return@synchronized
+            if (closed || done.isCompleted || (perRelay != null && (byRelay[relay] ?: 0) >= perRelay) || !seen.add(event.id)) return@synchronized
             try {
                 write(event)
             } catch (e: IOException) {
@@ -103,7 +110,28 @@ class EventSink private constructor(
         perRelay: Int?,
     ) = Round(limit, perRelay)
 
-    override fun close() = end()
+    override fun close() {
+        try {
+            onShutdown?.let { val _ = Runtime.getRuntime().removeShutdownHook(it) }
+        } catch (e: IllegalStateException) {
+            // Shutting down already: the hook has closed the file or is about to.
+        }
+        endOnce()
+    }
+
+    private fun endInterrupted() =
+        try {
+            endOnce()
+        } catch (e: IOException) {
+            Log.w("EventSink", "could not finish $path", e)
+        }
+
+    private fun endOnce() =
+        synchronized(this) {
+            if (closed) return@synchronized
+            closed = true
+            end()
+        }
 
     companion object {
         private val STDOUT = setOf("-", "/dev/stdout", "/dev/fd/1", "/proc/self/fd/1")
@@ -115,9 +143,9 @@ class EventSink private constructor(
         fun isStdout(out: String): Boolean = out in STDOUT
 
         /** Keeps them in [list], for a result that is one JSON object. */
-        fun into(list: MutableList<Event>) = EventSink(null, { list.add(it) }) {}
+        fun into(list: MutableList<Event>) = EventSink(null, { list.add(it) })
 
-        fun stdout() = EventSink(null, Output::streamed) {}
+        fun stdout() = EventSink(null, Output::streamed)
 
         fun file(path: String): EventSink {
             val file = File(path)
@@ -130,11 +158,12 @@ class EventSink private constructor(
             val writer = (if (file.name.endsWith(".gz")) GZIPOutputStream(raw, 1 shl 16) else raw).bufferedWriter()
             // Somebody is reading a fifo as it fills.
             val live = !file.isFile
+            // Not ended on an interrupt then: closing a fifo with nobody reading would keep the process from exiting.
             return EventSink(path, { event ->
                 writer.write(event.toJson())
                 writer.write('\n'.code)
                 if (live) writer.flush()
-            }, writer::close)
+            }, endOnInterrupt = !live, end = writer::close)
         }
     }
 }

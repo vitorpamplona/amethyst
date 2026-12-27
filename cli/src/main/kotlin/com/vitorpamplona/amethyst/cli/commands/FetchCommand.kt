@@ -29,6 +29,7 @@ import com.vitorpamplona.amethyst.cli.PreAuth
 import com.vitorpamplona.amethyst.cli.UnverifiedEvents
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.UserInput
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.FetchAllResult
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PageRetryBackoff
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PagedFetchResult
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
@@ -111,12 +112,15 @@ object FetchCommand {
         |                                                walk that still stops partway prints
         |                                                what arrived and exits 1 `incomplete`.
         |                                                --paginate --limit 0 streams events in
-        |                                                arrival order (not newest-first);
+        |                                                arrival order (not newest-first) and stores
+        |                                                none;
         |                                                A --search with words gets one page per
         |                                                relay (hits are ranked; listed in
         |                                                unpaged_relays, `amy sync` gets them all);
         |                                                key:value tokens alone (include:spam) page,
         |                                                except trust-ranked observer:<pubkey>.
+        |                                               A plain fetch whose relay stops after some
+        |                                                events exits 1 `incomplete` too.
         |        [--limit-per-relay N]                 the newest N of each relay, instead of
         |                                                --limit's N in all.
         |        [--filter JSON|-]                      a NIP-01 filter, or several (one after the
@@ -258,7 +262,7 @@ object FetchCommand {
     /** One filter's query of its relays, and what each of them answered. */
     private class Walk(
         val ctx: Context,
-        filter: Filter,
+        private val filter: Filter,
         val relays: Set<NormalizedRelayUrl>,
         /** What every result starts with: the relays asked, and what came of logging in to them. */
         private val asked: Map<String, Any?>,
@@ -280,7 +284,7 @@ object FetchCommand {
 
         suspend fun into(round: EventSink.Round) {
             if (!paginate) {
-                relayErrors.putAll(relayErrorsOf(ctx.drainResult(byRelay, timeoutMs, unverified = unverified, onEvent = round::offer)))
+                ended(ctx.drainResult(byRelay, timeoutMs, unverified = unverified, onEvent = round::offer))
                 return
             }
             val _ =
@@ -295,6 +299,12 @@ object FetchCommand {
                     unverified = unverified,
                     onEvent = round::offer,
                 )
+        }
+
+        /** Notes the relays a single-`REQ` fetch did not get an answer from, or only part of one. */
+        fun ended(result: FetchAllResult) {
+            relayErrors += relayErrorsOf(result)
+            incomplete += incompleteOf(result, filter)
         }
 
         fun head(count: Int) = asked + mapOf("count" to count)
@@ -322,7 +332,7 @@ object FetchCommand {
                 )
             } else {
                 val result = walk.ctx.drainResult(walk.byRelay, walk.timeoutMs, unverified = walk.unverified)
-                walk.relayErrors.putAll(relayErrorsOf(result))
+                walk.ended(result)
                 result.events
             }
         val kept =
@@ -488,7 +498,7 @@ object FetchCommand {
         val count =
             try {
                 Output.whileOpen {
-                    walk.ctx.streamAllPages(walk.byRelay, walk.timeoutMs, onRelayResult = walk.onEnd, resumeBackoff = PageRetryBackoff.RESUME, onRelayResume = walk.resumes::heard, unverified = walk.unverified) { _, event ->
+                    walk.ctx.streamAllPages(walk.byRelay, walk.timeoutMs, onRelayResult = walk.onEnd, cache = false, resumeBackoff = PageRetryBackoff.RESUME, onRelayResume = walk.resumes::heard, unverified = walk.unverified) { _, event ->
                         stream.item({ event.toJson() }, { eventAsMap(event) })
                     }
                 } ?: return Output.EXIT_CLOSED

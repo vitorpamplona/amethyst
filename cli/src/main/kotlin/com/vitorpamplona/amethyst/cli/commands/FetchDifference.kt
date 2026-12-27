@@ -24,13 +24,14 @@ import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.Input
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.UnaskedEvents
 import com.vitorpamplona.amethyst.cli.collectJson
+import com.vitorpamplona.amethyst.commons.relays.eventsync.MissingEvents
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.verify
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.NegentropySyncException
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.negentropyReconcile
-import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.negentropySync
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.store.IdAndTime
@@ -66,23 +67,17 @@ internal class FetchDifference(
         round: EventSink.Round,
     ): Errors {
         val local = knownIn(filter)
-        val delivered = ConcurrentHashMap.newKeySet<HexKey>()
-        return round.untilFull {
-            eachRelay { relay, heard ->
-                ctx.client.negentropySync(
-                    relay = relay,
-                    filter = filter,
-                    idleTimeoutMs = timeoutMs,
-                    localEntries = local,
-                    wantId = { it !in delivered },
-                ) { event ->
-                    if (event.verify() && delivered.add(event.id)) {
-                        heard()
-                        round.offer(relay, event)
-                    }
-                }
-            }
-        } ?: Errors()
+        val dialable = ctx.dialable(relays)
+        val unasked = UnaskedEvents(listOf(filter))
+        return round
+            .untilFull {
+                val outcomes = MissingEvents(ctx.client, timeoutMs, RELAYS_AT_ONCE).download(dialable, filter, local, { relay, event -> unasked.asked(relay, event) && event.verify() }, onEvent = round::offer)
+                val failed = outcomes.mapNotNull { (relay, outcome) -> outcome.failure?.let { relay to outcome } }
+                Errors(
+                    notDialed(dialable) + failed.associate { (relay, outcome) -> relay to errorOf(outcome.failure!!) },
+                    failed.filter { it.second.delivered > 0 }.associate { (relay, outcome) -> relay to outcome.delivered },
+                )
+            }.also { unasked.warn() } ?: Errors()
     }
 
     /** Hands [onId] each id matching [filter] that [known] lacks, once. */
@@ -112,7 +107,7 @@ internal class FetchDifference(
         val failed = ConcurrentHashMap<NormalizedRelayUrl, RelayError>()
         val incomplete = ConcurrentHashMap<NormalizedRelayUrl, Int>()
         val dialable = ctx.dialable(relays)
-        (relays - dialable).forEach { failed[it] = RelayError(UNREACHABLE, "not dialed: blocked, or outside AMY_LOCAL_ONLY") }
+        failed += notDialed(dialable)
         val slots = Semaphore(RELAYS_AT_ONCE)
         coroutineScope {
             val _ =
@@ -133,6 +128,8 @@ internal class FetchDifference(
         }
         return Errors(failed, incomplete)
     }
+
+    private fun notDialed(dialable: Set<NormalizedRelayUrl>) = (relays - dialable).associateWith { RelayError(UNREACHABLE, "not dialed: blocked, or outside AMY_LOCAL_ONLY") }
 
     private fun errorOf(e: NegentropySyncException): RelayError =
         when (e.failure) {

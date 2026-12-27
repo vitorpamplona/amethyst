@@ -37,10 +37,31 @@ internal class SilentRelay : HandWrittenRelay({ emptyList() })
 /** Answers a REQ with [answers], given its subscription id, checking nothing: for what no honest relay sends. */
 internal class ScriptedRelay(
     answers: (subId: String) -> List<String>,
-) : HandWrittenRelay(answers)
+) : HandWrittenRelay({ frame -> SUB_ID.find(frame)?.let { answers(it.groupValues[1]) }.orEmpty() }) {
+    private companion object {
+        val SUB_ID = Regex("^\\[\\s*\"REQ\"\\s*,\\s*\"([^\"]+)\"")
+    }
+}
+
+/** Answers an EVENT `OK true` when [takes] its id, and is silent otherwise. */
+internal class TakingRelay(
+    takes: (id: String) -> Boolean,
+) : HandWrittenRelay({ frame ->
+        EVENT_ID
+            .find(frame)
+            ?.groupValues
+            ?.get(1)
+            ?.takeIf(takes)
+            ?.let { listOf("[\"OK\",\"$it\",true,\"\"]") }
+            .orEmpty()
+    }) {
+    private companion object {
+        val EVENT_ID = Regex("^\\[\\s*\"EVENT\".*?\"id\"\\s*:\\s*\"([0-9a-f]{64})\"")
+    }
+}
 
 internal abstract class HandWrittenRelay(
-    private val answers: (subId: String) -> List<String>,
+    private val answers: (frame: String) -> List<String>,
 ) : AutoCloseable {
     private val server = ServerSocket(0, 50, InetAddress.getLoopbackAddress())
     private val sockets = Collections.synchronizedList(mutableListOf<Socket>())
@@ -68,7 +89,7 @@ internal abstract class HandWrittenRelay(
                 val accept = Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-1").digest("${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11".toByteArray()))
                 socket.getOutputStream().write("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: $accept\r\n\r\n".toByteArray())
                 socket.getOutputStream().flush()
-                while (true) readFrame(raw)?.let { SUB_ID.find(it) }?.let { req -> answers(req.groupValues[1]).forEach { writeFrame(socket.getOutputStream(), it) } }
+                while (true) readFrame(raw)?.let { frame -> answers(frame).forEach { writeFrame(socket.getOutputStream(), it) } }
             }
     }
 
@@ -116,9 +137,5 @@ internal abstract class HandWrittenRelay(
         }
         frame.write(bytes)
         frame.flush()
-    }
-
-    private companion object {
-        val SUB_ID = Regex("^\\[\\s*\"REQ\"\\s*,\\s*\"([^\"]+)\"")
     }
 }
