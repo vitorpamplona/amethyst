@@ -56,6 +56,7 @@ import kotlinx.coroutines.sync.withLock
  * device gets independent grants.
  *
  * Authorization mirrors the napplet path:
+ *  - a client that is not paired ([isPaired]) is refused every operation, without a prompt.
  *  - each signing/encryption/decryption request maps to a [NostrSignerOp]
  *    ([sign:kind][NostrSignerOp.SignKind] / [encrypt][NostrSignerOp.Encrypt] /
  *    [decrypt][NostrSignerOp.Decrypt]). `ALLOW` proceeds, `DENY` is refused, and
@@ -219,6 +220,10 @@ class Nip46PermissionAuthorizer(
         clientPubKey: HexKey,
         request: BunkerRequest,
     ): Boolean {
+        // The core only checks pairing for the identity reads. Whoever never paired, or was forgotten,
+        // is refused before any gate, ledger decision or prompt can answer for them.
+        if (!isPaired(clientPubKey)) return false
+
         // Requests the core routes here always map to an op; if a future method
         // is added that does not, default to allow (the core only gates
         // sign/encrypt/decrypt, so this branch is a safety net).
@@ -273,6 +278,8 @@ class Nip46PermissionAuthorizer(
         request: BunkerRequest,
     ): Boolean {
         val grant = opConsent?.invoke(coordinate, clientPubKey, op, request) ?: return false
+        // Forgotten while the question was open: recording the answer could pair it again.
+        if (!isPaired(clientPubKey)) return false
         ledger.record(coordinate, grant)
         if (grant is SignerOpGrant.AllowForSession) {
             // Use the GRANT's op, not the requested one: the dialog may have returned a narrower op

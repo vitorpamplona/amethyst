@@ -97,24 +97,23 @@ object BunkerCommand {
     private const val LISTENER_READY_TIMEOUT_MS = 10_000L
 
     /**
-     * A bunker authorizer: validate the connect [secret], then let [gate] decide each op.
+     * A bunker authorizer: validate the connect [secret], then let [gate] decide each op of the
+     * clients that presented it. [offeredBy] is the app whose `nostrconnect://` offer is being
+     * answered: the ack pairs it, and it may never send a `connect` of its own.
      */
     private class CliAuthorizer(
         val secret: String,
         val gate: SignerGate,
+        offeredBy: HexKey? = null,
     ) : Nip46RequestAuthorizer {
         /**
          * Clients that presented the right secret in this process's lifetime. The CLI bunker keeps no
          * state on disk, so pairing is in-memory: a client must `connect` once per `amy bunker` run
-         * before it can read the hosted identity.
+         * before it can read the hosted identity or have anything signed, gated or not.
          */
-        private val paired = ConcurrentHashMap.newKeySet<HexKey>()
+        private val paired = ConcurrentHashMap.newKeySet<HexKey>().apply { offeredBy?.let(::add) }
 
-        /**
-         * Ungated (the headless default hosting the operator's own key) everything is open, matching
-         * [authorize]. Gated, the identity reads require a `connect` first.
-         */
-        override suspend fun isPaired(clientPubKey: HexKey): Boolean = !gate.gated || clientPubKey in paired
+        override suspend fun isPaired(clientPubKey: HexKey): Boolean = clientPubKey in paired
 
         override suspend fun onConnect(
             clientPubKey: HexKey,
@@ -130,7 +129,7 @@ object BunkerCommand {
         override suspend fun authorize(
             clientPubKey: HexKey,
             request: BunkerRequest,
-        ): Boolean = gate.allows("${clientPubKey.take(8)}…", request)
+        ): Boolean = isPaired(clientPubKey) && gate.allows("${clientPubKey.take(8)}…", request)
     }
 
     val USAGE: String =
@@ -591,7 +590,7 @@ object BunkerCommand {
             // --perms/--interactive gate (below), not on the client's self-declared `perms`.
             offer.perms?.let { System.err.println("[bunker] client requested perms: $it") }
 
-            val authorizer = buildAuthorizer(args, offer.secret)
+            val authorizer = buildAuthorizer(args, offer.secret, offeredBy = offer.clientPubkey)
             logPolicy(args)
             serve(ctx, offer.relays, authorizer, timeoutMs)
             return 0
@@ -615,7 +614,8 @@ object BunkerCommand {
     private fun buildAuthorizer(
         args: Args,
         secret: String,
-    ): CliAuthorizer = CliAuthorizer(secret, SignerGate.fromArgs(args, "bunker"))
+        offeredBy: HexKey? = null,
+    ): CliAuthorizer = CliAuthorizer(secret, SignerGate.fromArgs(args, "bunker"), offeredBy)
 
     /** Tell the operator which gate is active, so an unexpectedly-restrictive run is obvious. */
     private fun logPolicy(args: Args) = SignerGate.fromArgs(args, "bunker").logPolicy(SignerGate.permsOf(args))
