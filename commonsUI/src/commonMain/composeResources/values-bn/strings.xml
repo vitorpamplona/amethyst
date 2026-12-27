@@ -953,7 +953,7 @@
     <string name="media_compression_quality_medium">মাঝারি</string>
     <string name="media_compression_quality_high">উচ্চ</string>
     <string name="media_compression_quality_uncompressed">আনকম্প্রেসড</string>
-    <string name="metadata_strip_failed_body">এই ফাইল ফরম্যাটটি মেটাডেটা স্ট্রিপিং সমর্থন করে না। লোকেশন এবং ডিভাইস তথ্যের মতো ব্যক্তিগত তথ্য অন্তর্ভুক্ত থাকতে পারে। যেভাবেই হোক আপলোড করবেন?</string>
+    <string name="metadata_strip_failed_body">লোকেশন এবং ডিভাইস তথ্যের মতো ব্যক্তিগত তথ্য অন্তর্ভুক্ত থাকতে পারে। যেভাবেই হোক আপলোড করবেন?</string>
     <string name="metadata_strip_failed_upload">যেভাবেই হোক আপলোড করুন</string>
     <string name="edit_draft">খসড়া সম্পাদনা করুন</string>
     <string name="login_with_qr_code">QR কোড দিয়ে লগইন করুন</string>

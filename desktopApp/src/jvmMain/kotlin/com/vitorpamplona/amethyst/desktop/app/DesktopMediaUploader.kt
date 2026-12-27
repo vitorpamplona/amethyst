@@ -523,7 +523,7 @@ class DesktopMediaUploader(
     override fun fileSize(uri: MediaUri): Long? = fileOf(uri).takeIf { it.isFile }?.length()
 
     // A video or a sound file is remuxed without its tags when ffmpeg is at hand; otherwise the
-    // JVM pipeline's EXIF strip: JPEGs lose their tags, other formats come back as they were.
+    // JVM pipeline's strip: the pictures it knows lose their metadata, other files come back as they were.
     override suspend fun stripMetadata(
         uri: MediaUri,
         mimeType: String?,

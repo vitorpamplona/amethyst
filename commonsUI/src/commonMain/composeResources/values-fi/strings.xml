@@ -949,7 +949,7 @@
     <string name="media_compression_quality_medium">Keski</string>
     <string name="media_compression_quality_high">Korkea</string>
     <string name="media_compression_quality_uncompressed">Pakkaamaton</string>
-    <string name="metadata_strip_failed_body">Tämä tiedostomuoto ei tue metatietojen poistamista. Yksityisiä tietoja, kuten sijaintitieto ja laitetieto, saattaa sisältyä tiedostoon. Ladataanko silti?</string>
+    <string name="metadata_strip_failed_body">Yksityisiä tietoja, kuten sijaintitieto ja laitetieto, saattaa sisältyä tiedostoon. Ladataanko silti?</string>
     <string name="metadata_strip_failed_upload">Lataa silti</string>
     <string name="edit_draft">Muokkaa luonnosta</string>
     <string name="login_with_qr_code">Kirjaudu QR-koodilla</string>

@@ -2014,7 +2014,7 @@
     <string name="video_compression_hdr_message">A tömörített HDR-videó fakónak tűnik. Válassza a tömörítetlent az eredeti színek megtartásához.</string>
     <string name="video_compression_not_smaller_title">Eredeti videó megtartva</string>
     <string name="video_compression_not_smaller_message">Nem csökkentette a videó méretét a tömörítés, ezért az eredeti töltődik fel a metaadatok eltávolításával. A méretéhez képest már így is kompakt.</string>
-    <string name="metadata_strip_failed_body">Ez a fájlformátum nem támogatja a metaadatok eltávolítását. Lehet, hogy a fájl tartalmaz személyes adatokat, például hely- és eszközadatokat. Mindenképp fel akarja tölteni?</string>
+    <string name="metadata_strip_failed_body">Lehet, hogy a fájl tartalmaz személyes adatokat, például hely- és eszközadatokat. Mindenképp fel akarja tölteni?</string>
     <string name="metadata_strip_failed_upload">Feltöltés mindenképp</string>
     <string name="edit_draft">Piszkozat szerkesztése</string>
     <string name="login_with_qr_code">Bejelentkezés QR-kóddal</string>

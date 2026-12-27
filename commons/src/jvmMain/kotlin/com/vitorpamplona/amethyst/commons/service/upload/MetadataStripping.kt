@@ -47,7 +47,7 @@ class CleanedMedia(
 /** Removes a media file's metadata with the apps' strippers, for a caller that has no one to ask when it fails. */
 object MetadataStripping {
     /**
-     * Runs [block] on [file] without its metadata: a JPEG's ([MediaCompressor.stripJpeg]), a
+     * Runs [block] on [file] without its metadata: a picture's ([MediaCompressor.stripImage]), a
      * video's or audio's container tags (through ffmpeg). Throws [StrippingFailedException], and
      * runs nothing, when one of those can't be cleaned. Other formats, and any file with
      * [keepMetadata], go as they are; [CleanedMedia.outcome] says which it was.
@@ -72,20 +72,20 @@ object MetadataStripping {
         mimeType: String,
         video: VideoCompressor,
     ): CleanedMedia =
-        when (val jpeg = withContext(Dispatchers.IO) { MediaCompressor.stripJpeg(file) }) {
-            is JpegStrip.Stripped -> {
-                CleanedMedia(jpeg.file, imageType(mimeType), MetadataOutcome.STRIPPED)
+        when (val image = withContext(Dispatchers.IO) { MediaCompressor.stripImage(file) }) {
+            is ImageFileStrip.Stripped -> {
+                CleanedMedia(image.file, imageType(file, mimeType), MetadataOutcome.STRIPPED)
             }
 
-            is JpegStrip.Clean -> {
-                CleanedMedia(file, imageType(mimeType), MetadataOutcome.NONE_FOUND)
+            is ImageFileStrip.Clean -> {
+                CleanedMedia(file, imageType(file, mimeType), MetadataOutcome.NONE_FOUND)
             }
 
-            is JpegStrip.Failed -> {
-                throw StrippingFailedException("could not remove the metadata of ${file.name} (${jpeg.cause.message})")
+            is ImageFileStrip.Failed -> {
+                throw StrippingFailedException("could not remove the metadata of ${file.name} (${image.cause.message})")
             }
 
-            is JpegStrip.NotAJpeg -> {
+            is ImageFileStrip.NotSupported -> {
                 when {
                     // Remuxed into an MP4, whatever it came in.
                     mimeType.startsWith("video/") -> CleanedMedia(video.strip(file) ?: failed(file, video), "video/mp4", MetadataOutcome.STRIPPED, video.hasSubtitles(file))
@@ -100,8 +100,11 @@ object MetadataStripping {
             }
         }
 
-    /** The type of a file whose bytes are a JPEG, whatever its name says; one the caller chose is kept. */
-    private fun imageType(mimeType: String) = if (mimeType.startsWith("image/")) mimeType else ImageFormat.Jpeg.mimeType
+    /** The type of a file whose bytes are a picture, whatever its name says; one the caller chose is kept. */
+    private fun imageType(
+        file: File,
+        mimeType: String,
+    ) = if (mimeType.startsWith("image/")) mimeType else ImageFormatSniffer.sniff(file).mimeType
 
     private fun failed(
         file: File,

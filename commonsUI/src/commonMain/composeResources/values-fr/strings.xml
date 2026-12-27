@@ -1017,7 +1017,7 @@
     <string name="media_compression_quality_medium">Moyenne</string>
     <string name="media_compression_quality_high">Haute</string>
     <string name="media_compression_quality_uncompressed">Non compressé</string>
-    <string name="metadata_strip_failed_body">Ce format de fichier ne prend pas en charge la suppression des métadonnées. Des informations privées telles que la localisation et les informations de l'appareil peuvent être incluses. Téléverser quand même ?</string>
+    <string name="metadata_strip_failed_body">Des informations privées telles que la localisation et les informations de l'appareil peuvent être incluses. Téléverser quand même ?</string>
     <string name="metadata_strip_failed_upload">Téléverser quand même</string>
     <string name="edit_draft">Modifier le brouillon</string>
     <string name="login_with_qr_code">Se connecter avec un QR Code</string>

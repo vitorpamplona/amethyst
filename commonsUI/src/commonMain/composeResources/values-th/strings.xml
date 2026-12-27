@@ -941,7 +941,7 @@
     <string name="media_compression_quality_medium">กลาง</string>
     <string name="media_compression_quality_high">สูง</string>
     <string name="media_compression_quality_uncompressed">ไม่บีบอัด</string>
-    <string name="metadata_strip_failed_body">รูปแบบไฟล์นี้ไม่รองรับการลบข้อมูลเมตา ข้อมูลส่วนตัวเช่นตำแหน่งและข้อมูลอุปกรณ์อาจถูกรวมอยู่ด้วย ต้องการอัปโหลดต่อไปหรือไม่?</string>
+    <string name="metadata_strip_failed_body">ข้อมูลส่วนตัวเช่นตำแหน่งและข้อมูลอุปกรณ์อาจถูกรวมอยู่ด้วย ต้องการอัปโหลดต่อไปหรือไม่?</string>
     <string name="metadata_strip_failed_upload">อัปโหลดต่อไป</string>
     <string name="edit_draft">แก้ไขฉบับร่าง</string>
     <string name="login_with_qr_code">เข้าสู่ระบบด้วย qr code</string>

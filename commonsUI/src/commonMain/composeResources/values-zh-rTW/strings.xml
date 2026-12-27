@@ -951,7 +951,7 @@
     <string name="media_compression_quality_medium">中</string>
     <string name="media_compression_quality_high">高</string>
     <string name="media_compression_quality_uncompressed">未壓縮</string>
-    <string name="metadata_strip_failed_body">此檔案格式不支援移除中繼資料。位置和裝置資訊等私人資訊可能會包含在內。仍要上傳嗎？</string>
+    <string name="metadata_strip_failed_body">位置和裝置資訊等私人資訊可能會包含在內。仍要上傳嗎？</string>
     <string name="metadata_strip_failed_upload">仍要上傳</string>
     <string name="edit_draft">編輯草稿</string>
     <string name="login_with_qr_code">使用二維碼登錄</string>

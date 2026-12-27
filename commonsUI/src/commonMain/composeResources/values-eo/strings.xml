@@ -961,7 +961,7 @@
     <string name="media_compression_quality_medium">Meza</string>
     <string name="media_compression_quality_high">Alta</string>
     <string name="media_compression_quality_uncompressed">Senkomprimita</string>
-    <string name="metadata_strip_failed_body">Ĉi tiu dosierformato ne subtenas metadaten-forigon. Privataj informoj kiel loko kaj aparatinformoj eble estos inkluzivitaj. Alŝuti tamen?</string>
+    <string name="metadata_strip_failed_body">Privataj informoj kiel loko kaj aparatinformoj eble estos inkluzivitaj. Alŝuti tamen?</string>
     <string name="metadata_strip_failed_upload">Alŝuti tamen</string>
     <string name="edit_draft">Redakti malneton</string>
     <string name="login_with_qr_code">Ensaluti per QR-kodo</string>

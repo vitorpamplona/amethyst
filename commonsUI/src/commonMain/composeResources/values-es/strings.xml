@@ -945,7 +945,7 @@
     <string name="media_compression_quality_medium">Media</string>
     <string name="media_compression_quality_high">Alta</string>
     <string name="media_compression_quality_uncompressed">Sin comprimir</string>
-    <string name="metadata_strip_failed_body">Este formato de archivo no admite la eliminación de metadatos. Puede que se incluya información privada como la ubicación y los datos del dispositivo. ¿Subir de todas formas?</string>
+    <string name="metadata_strip_failed_body">Puede que se incluya información privada como la ubicación y los datos del dispositivo. ¿Subir de todas formas?</string>
     <string name="metadata_strip_failed_upload">Subir de todas formas</string>
     <string name="edit_draft">Editar borrador</string>
     <string name="login_with_qr_code">Iniciar sesión con código QR</string>

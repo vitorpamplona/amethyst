@@ -2011,7 +2011,7 @@
     <string name="video_compression_hdr_message">Komprimiertes HDR-Video wirkt flau. Wähle „Ohne Kompression“, um die Originalfarben zu behalten.</string>
     <string name="video_compression_not_smaller_title">Originalvideo beibehalten</string>
     <string name="video_compression_not_smaller_message">Die Komprimierung hat das Video nicht verkleinert, daher wird das Original ohne Metadaten hochgeladen. Es ist für seine Größe bereits kompakt.</string>
-    <string name="metadata_strip_failed_body">Dieses Dateiformat unterstützt das Entfernen von Metadaten nicht. Private Informationen wie Standort und Geräteinformationen können enthalten sein. Trotzdem hochladen?</string>
+    <string name="metadata_strip_failed_body">Private Informationen wie Standort und Geräteinformationen können enthalten sein. Trotzdem hochladen?</string>
     <string name="metadata_strip_failed_upload">Trotzdem hochladen</string>
     <string name="edit_draft">Entwurf bearbeiten</string>
     <string name="login_with_qr_code">Einloggen mit QR-Code</string>

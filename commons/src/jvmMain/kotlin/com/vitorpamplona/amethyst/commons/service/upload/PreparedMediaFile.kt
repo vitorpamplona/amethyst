@@ -33,8 +33,8 @@ import java.io.File
 
 /**
  * Runs [block] with the bytes a JVM upload sends: [file] re-encoded at [quality], or, when passed
- * through (no [quality], or an animated image the re-encoder keeps), stripped of a JPEG's metadata
- * if [stripExif]. When that strip fails, [onStrippingFailed] says whether the original may go; a
+ * through (no [quality], or an animated image the re-encoder keeps), stripped of its metadata
+ * ([MediaCompressor.stripImage]) if [stripExif]. When that strip fails, [onStrippingFailed] says whether the original may go; a
  * `false` throws [StrippingFailedException]. [preCompressed] is a re-encode the caller already ran; it is used as is and, like
  * every temp made here, deleted afterwards, even on cancellation. [block] also gets the metadata of
  * the bytes it is handed.
@@ -65,12 +65,12 @@ suspend fun <T> withPreparedMediaFile(
         // A re-encode already wiped EXIF; only an original still carries it.
         val finalFile =
             if (stripExif && reencode is ReencodeResult.PassThrough) {
-                when (val stripped = MediaCompressor.stripJpeg(afterReencode)) {
-                    is JpegStrip.Stripped -> {
+                when (val stripped = MediaCompressor.stripImage(afterReencode)) {
+                    is ImageFileStrip.Stripped -> {
                         stripped.file.also { strippedTemp = it }
                     }
 
-                    is JpegStrip.Failed -> {
+                    is ImageFileStrip.Failed -> {
                         Log.w("PreparedMediaFile", "Metadata strip failed for ${file.name}", stripped.cause)
                         if (!onStrippingFailed()) throw StrippingFailedException("could not remove the metadata of ${file.name}")
                         afterReencode

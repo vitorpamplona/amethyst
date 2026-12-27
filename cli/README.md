@@ -626,14 +626,15 @@ NIP-5D migration: legacy path-aggregate manifests must be bundled into one `inde
 | `amy blossom servers [list [USER] [--health]]` / `servers add\|set\|remove URL…` / `servers add --defaults` / `servers clear --yes` | The kind:10063 server list, in the order uploads try them. |
 
 **Every upload of a local file removes its metadata**: `blossom upload`, `media post`, `voice`, `--attach`,
-`profile edit --picture`, `dm send-file`, and the files sent to Marmot, cordn, Concord and Buzz chats. A JPEG
-keeps only the picture, its colour profile and its orientation: EXIF (GPS position, time, device), XMP, IPTC,
-comments and anything after the image, such as a motion photo's video, are dropped. A video or a recording is
+`profile edit --picture`, `dm send-file`, and the files sent to Marmot, cordn, Concord and Buzz chats. A JPEG,
+PNG, WebP, GIF, HEIC or AVIF keeps only the picture, its animation, its colour profile and its orientation, bit for
+bit: EXIF (GPS position, time, device), XMP, IPTC, text, comments and anything after the image, such as a motion
+photo's video, are dropped. A video or a recording is
 copied by ffmpeg into a new file without its tags, a video into an MP4: the picture, every audio track and the
 rotation go bit for bit, never re-encoded. Subtitles are left out, with a line on stderr, since cameras and drones
 write positions there. A video MP4 cannot hold (VP8) is refused. So the uploaded hash is not the file's.
 `metadata` in the output says what was done: `stripped`, `none_found`, `kept` (`--keep-metadata`), or `not_supported` for a format
-sent as it is (PNG, WebP, GIF, HEIC), with a warning on stderr. A JPEG, video or recording whose metadata cannot
+sent as it is (TIFF, BMP, SVG), with a warning on stderr. A picture, video or recording whose metadata cannot
 be removed, for one because ffmpeg is not installed, is not uploaded (`strip_failed`).
 
 ### Media posts, voice messages and gallery

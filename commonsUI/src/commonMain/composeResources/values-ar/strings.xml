@@ -989,7 +989,7 @@
     <string name="media_compression_quality_medium">متوسطة</string>
     <string name="media_compression_quality_high">عالية</string>
     <string name="media_compression_quality_uncompressed">غير مضغوط</string>
-    <string name="metadata_strip_failed_body">هذا التنسيق لا يدعم إزالة البيانات الوصفية. قد تتضمن معلومات خاصة مثل الموقع ومعلومات الجهاز. هل تريد الرفع على أي حال؟</string>
+    <string name="metadata_strip_failed_body">قد تتضمن معلومات خاصة مثل الموقع ومعلومات الجهاز. هل تريد الرفع على أي حال؟</string>
     <string name="metadata_strip_failed_upload">الرفع على أي حال</string>
     <string name="edit_draft">تعديل المسودة</string>
     <string name="login_with_qr_code">تسجيل الدخول بواسطة رمز الQR</string>

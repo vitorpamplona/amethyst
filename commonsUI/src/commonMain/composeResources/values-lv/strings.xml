@@ -965,7 +965,7 @@
     <string name="media_compression_quality_medium">Vidēja</string>
     <string name="media_compression_quality_high">Augsta</string>
     <string name="media_compression_quality_uncompressed">Nesaspiests</string>
-    <string name="metadata_strip_failed_body">Šis faila formāts neatbalsta metadatu noņemšanu. Privāta informācija, piemēram, atrašanās vieta un ierīces informācija, var tikt iekļauta. Tomēr augšupielādēt?</string>
+    <string name="metadata_strip_failed_body">Privāta informācija, piemēram, atrašanās vieta un ierīces informācija, var tikt iekļauta. Tomēr augšupielādēt?</string>
     <string name="metadata_strip_failed_upload">Tomēr augšupielādēt</string>
     <string name="edit_draft">Rediģēt melnrakstu</string>
     <string name="login_with_qr_code">Pieteikties ar QR kodu</string>

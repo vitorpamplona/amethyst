@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.service.upload
 
+import com.vitorpamplona.amethyst.commons.service.uploads.metadata.ImageMetadataStripper
+import com.vitorpamplona.amethyst.commons.service.uploads.metadata.ImageStrip
 import com.vitorpamplona.quartz.utils.Log
 import org.apache.commons.imaging.formats.jpeg.exif.ExifRewriter
 import org.apache.commons.imaging.formats.tiff.constants.TiffTagConstants
@@ -27,44 +29,67 @@ import org.apache.commons.imaging.formats.tiff.write.TiffOutputSet
 import java.io.ByteArrayOutputStream
 import java.io.File
 
-/** What became of a file handed to [MediaCompressor.stripJpeg]. */
-sealed interface JpegStrip {
+/** What became of a file handed to [MediaCompressor.stripImage]. */
+sealed interface ImageFileStrip {
     /** The caller owns [file], a temp under [AmethystTempDir]. */
     class Stripped(
         val file: File,
-    ) : JpegStrip
+    ) : ImageFileStrip
 
-    /** A JPEG with nothing to remove. */
-    data object Clean : JpegStrip
+    /** A picture with nothing to remove. */
+    data object Clean : ImageFileStrip
 
-    data object NotAJpeg : JpegStrip
+    /** Not a picture, or of a kind nothing here cleans (TIFF, BMP, SVG). */
+    data object NotSupported : ImageFileStrip
 
-    /** A JPEG that could not be cleaned: whatever it carries is still there. */
+    /** A picture that could not be cleaned: whatever it carries is still there. */
     class Failed(
         val cause: Exception,
-    ) : JpegStrip
+    ) : ImageFileStrip
 }
 
 object MediaCompressor {
     /**
-     * A copy of a JPEG without its metadata ([JpegSegments.withoutMetadata]): Exif, XMP, IPTC,
-     * comments and anything appended to the picture. The orientation is written back.
+     * A copy of a picture without its metadata, never decoded: a JPEG's by [JpegSegments.withoutMetadata]
+     * (Exif, XMP, IPTC, comments and anything appended to the picture), a PNG's, WebP's, GIF's,
+     * HEIC's or AVIF's by [ImageMetadataStripper]. The orientation is written back.
      *
      * Caller owns the returned file's cleanup: the temp file lands under [AmethystTempDir] and is
      * NOT registered with deleteOnExit (long-running desktop sessions leaked under the old
      * behavior, see `docs/temp-file-cleanup-analysis.md`).
      */
-    fun stripJpeg(file: File): JpegStrip {
+    fun stripImage(file: File): ImageFileStrip =
         // Sniff the bytes rather than trusting the name: a camera JPEG handed
         // over as an extension-less temp file must still lose its GPS tags.
-        if (ImageFormatSniffer.sniff(file) !is ImageFormat.Jpeg) return JpegStrip.NotAJpeg
+        if (ImageFormatSniffer.sniff(file) is ImageFormat.Jpeg) stripJpeg(file) else stripOther(file)
 
+    private fun stripOther(file: File): ImageFileStrip {
+        val header = if (file.isFile) file.inputStream().use { it.readNBytes(ImageMetadataStripper.HEADER_BYTES) } else ByteArray(0)
+        if (!ImageMetadataStripper.reads(header)) return ImageFileStrip.NotSupported
+        return try {
+            when (val result = ImageMetadataStripper.strip(file.readBytes())) {
+                is ImageStrip.Stripped -> ImageFileStrip.Stripped(temp(result.bytes, ".${file.extension.ifEmpty { "img" }}"))
+                is ImageStrip.Clean -> ImageFileStrip.Clean
+                is ImageStrip.NotSupported -> ImageFileStrip.NotSupported
+                is ImageStrip.Failed -> ImageFileStrip.Failed(IllegalArgumentException(result.reason))
+            }
+        } catch (e: Exception) {
+            ImageFileStrip.Failed(e)
+        }
+    }
+
+    private fun temp(
+        bytes: ByteArray,
+        suffix: String,
+    ): File = AmethystTempDir.createTempFile("amethyst_stripped_", suffix).apply { writeBytes(bytes) }
+
+    private fun stripJpeg(file: File): ImageFileStrip {
         return try {
             val bytes = file.readBytes()
             // Cut by hand: Commons Imaging refuses a file with more than one Exif block (an editor
             // re-saving a camera photo adds its own), and the camera's, with the GPS, stays.
             val clean = JpegSegments.withoutMetadata(bytes) ?: throw IllegalArgumentException("malformed JPEG")
-            if (clean.size == bytes.size) return JpegStrip.Clean
+            if (clean.size == bytes.size) return ImageFileStrip.Clean
             // The orientation tag is the one EXIF field viewers need: without it a phone photo,
             // stored sideways, displays on its side. It says nothing about the person.
             val orientation = ExifOrientation.read(bytes)
@@ -77,23 +102,21 @@ object MediaCompressor {
                     ByteArrayOutputStream().also { ExifRewriter().updateExifMetadataLossless(clean, it, onlyOrientation) }.toByteArray()
                 }
             // It held only the orientation, already as written here.
-            if (result.contentEquals(bytes)) return JpegStrip.Clean
-            val stripped = AmethystTempDir.createTempFile("amethyst_stripped_", ".jpg")
-            stripped.writeBytes(result)
-            JpegStrip.Stripped(stripped)
+            if (result.contentEquals(bytes)) return ImageFileStrip.Clean
+            ImageFileStrip.Stripped(temp(result, ".jpg"))
         } catch (e: Exception) {
-            JpegStrip.Failed(e)
+            ImageFileStrip.Failed(e)
         }
     }
 
-    /** [stripJpeg] for a caller that sends [file] as it is when there is nothing to remove or the strip fails. */
+    /** [stripImage] for a caller that sends [file] as it is when there is nothing to remove or the strip fails. */
     fun stripExif(file: File): File =
-        when (val result = stripJpeg(file)) {
-            is JpegStrip.Stripped -> {
+        when (val result = stripImage(file)) {
+            is ImageFileStrip.Stripped -> {
                 result.file
             }
 
-            is JpegStrip.Failed -> {
+            is ImageFileStrip.Failed -> {
                 // Never silent: the UI promises the original is stripped before upload.
                 Log.w("MediaCompressor", "Metadata strip failed for ${file.name}; the original is unstripped", result.cause)
                 file

@@ -148,7 +148,7 @@ class MetadataStrippingTest {
     fun aPlainPictureIsLeftByteForByte() {
         val plain = picture()
         assertContentEquals(plain, strip(plain))
-        assertEquals(JpegStrip.Clean, MediaCompressor.stripJpeg(temp(".jpg", plain)))
+        assertEquals(ImageFileStrip.Clean, MediaCompressor.stripImage(temp(".jpg", plain)))
     }
 
     @Test
@@ -173,12 +173,36 @@ class MetadataStrippingTest {
     @Test
     fun aFormatThatCannotBeCleanedSaysSo() =
         runBlocking<Unit> {
-            val heic = temp(".heic", "\u0000\u0000\u0000\u0018ftypheic".encodeToByteArray())
-            MetadataStripping.withStripped(heic) {
-                assertEquals("image/heic", it.mimeType)
+            val bitmap = temp(".bmp", "BM".encodeToByteArray() + ByteArray(20))
+            MetadataStripping.withStripped(bitmap) {
+                assertEquals("image/bmp", it.mimeType)
                 assertEquals(MetadataOutcome.NOT_SUPPORTED, it.outcome)
                 assertTrue(it.mayCarryMetadata)
             }
+        }
+
+    @Test
+    fun aPictureWithTextInItIsCleanedWhateverItsNameSays() =
+        runBlocking<Unit> {
+            val png = ByteArrayOutputStream().also { ImageIO.write(BufferedImage(8, 8, BufferedImage.TYPE_INT_RGB), "png", it) }.toByteArray()
+            val text = byteArrayOf(0, 0, 0, secret.length.toByte()) + "tEXt$secret".encodeToByteArray() + ByteArray(4)
+            // The signature and IHDR are 33 bytes.
+            val loaded = png.copyOfRange(0, 33) + text + png.copyOfRange(33, png.size)
+            for ((name, type) in listOf(".png" to "image/png", ".bin" to "image/png", ".heic" to "image/heic")) {
+                MetadataStripping.withStripped(temp(name, loaded)) {
+                    assertEquals(MetadataOutcome.STRIPPED, it.outcome)
+                    assertEquals(type, it.mimeType)
+                    assertContentEquals(png, it.file.readBytes())
+                }
+            }
+            MetadataStripping.withStripped(temp(".png", png)) { assertEquals(MetadataOutcome.NONE_FOUND, it.outcome) }
+        }
+
+    @Test
+    fun aDamagedPictureOfAKnownFormatIsNotSent() =
+        runBlocking<Unit> {
+            val heic = temp(".heic", "\u0000\u0000\u0000\u0018ftypheic".encodeToByteArray())
+            assertFailsWith<StrippingFailedException> { MetadataStripping.withStripped(heic) { error("sent") } }
         }
 
     @Test

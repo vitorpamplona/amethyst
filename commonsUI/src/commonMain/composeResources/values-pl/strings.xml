@@ -2057,7 +2057,7 @@
     <string name="video_compression_hdr_message">Skompresowane wideo HDR wygląda płasko. Wybierz opcję Nieskompresowane, aby zachować oryginalne kolory.</string>
     <string name="video_compression_not_smaller_title">Zachowano oryginalne wideo</string>
     <string name="video_compression_not_smaller_message">Kompresja nie zmniejszyła rozmiaru pliku wideo, dlatego zamieszczamy wersję oryginalną bez metadanych. Jak na swój rozmiar, plik jest już dość kompaktowy.</string>
-    <string name="metadata_strip_failed_body">Ten format pliku nie obsługuje usuwania metadanych. Plik może zawierać dane osobowe, takie jak informacje o lokalizacji i urządzeniu. Czy mimo to chcesz go przesłać?</string>
+    <string name="metadata_strip_failed_body">Plik może zawierać dane osobowe, takie jak informacje o lokalizacji i urządzeniu. Czy mimo to chcesz go przesłać?</string>
     <string name="metadata_strip_failed_upload">Prześlij mimo wszystko</string>
     <string name="edit_draft">Edytuj wersję roboczą</string>
     <string name="login_with_qr_code">Zaloguj się przy użyciu QR kodu</string>

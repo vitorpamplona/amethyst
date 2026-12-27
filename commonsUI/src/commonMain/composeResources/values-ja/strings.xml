@@ -950,7 +950,7 @@
     <string name="media_compression_quality_medium">中</string>
     <string name="media_compression_quality_high">高</string>
     <string name="media_compression_quality_uncompressed">非圧縮</string>
-    <string name="metadata_strip_failed_body">このファイル形式はメタデータの削除をサポートしていません。位置情報やデバイス情報などのプライベートな情報が含まれている可能性があります。それでもアップロードしますか？</string>
+    <string name="metadata_strip_failed_body">位置情報やデバイス情報などのプライベートな情報が含まれている可能性があります。それでもアップロードしますか？</string>
     <string name="metadata_strip_failed_upload">それでもアップロード</string>
     <string name="edit_draft">下書きを編集</string>
     <string name="login_with_qr_code">QRコードでログイン</string>

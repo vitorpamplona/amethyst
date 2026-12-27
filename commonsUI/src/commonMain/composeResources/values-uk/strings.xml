@@ -970,7 +970,7 @@
     <string name="media_compression_quality_medium">Середня</string>
     <string name="media_compression_quality_high">Висока</string>
     <string name="media_compression_quality_uncompressed">Без стиснення</string>
-    <string name="metadata_strip_failed_body">Цей формат файлу не підтримує видалення метаданих. Приватна інформація, така як місцезнаходження та дані пристрою, може бути включена. Все одно вивантажити?</string>
+    <string name="metadata_strip_failed_body">Приватна інформація, така як місцезнаходження та дані пристрою, може бути включена. Все одно вивантажити?</string>
     <string name="metadata_strip_failed_upload">Все одно вивантажити</string>
     <string name="edit_draft">Редагувати чернетку</string>
     <string name="login_with_qr_code">Увійти за допомогою QR-коду</string>

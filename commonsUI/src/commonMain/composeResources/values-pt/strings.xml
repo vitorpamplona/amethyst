@@ -2011,7 +2011,7 @@
     <string name="video_compression_hdr_message">Vídeo HDR comprimido fica sem vida. Escolha Sem compressão para manter as cores originais.</string>
     <string name="video_compression_not_smaller_title">Vídeo original mantido</string>
     <string name="video_compression_not_smaller_message">A compressão não deixou o vídeo menor, então o original é enviado sem os metadados. Ele já é compacto para o seu tamanho.</string>
-    <string name="metadata_strip_failed_body">Este formato de arquivo não suporta a remoção de metadados. Informações privadas como localização e dados do dispositivo podem estar incluídas. Enviar mesmo assim?</string>
+    <string name="metadata_strip_failed_body">Informações privadas como localização e dados do dispositivo podem estar incluídas. Enviar mesmo assim?</string>
     <string name="metadata_strip_failed_upload">Enviar mesmo assim</string>
     <string name="edit_draft">Editar rascunho</string>
     <string name="login_with_qr_code">Entrar com Código QR</string>

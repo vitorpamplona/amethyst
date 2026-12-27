@@ -946,7 +946,7 @@
     <string name="media_compression_quality_medium">Μέτρια</string>
     <string name="media_compression_quality_high">Υψηλή</string>
     <string name="media_compression_quality_uncompressed">Ασυμπίεστα</string>
-    <string name="metadata_strip_failed_body">Αυτή η μορφή αρχείου δεν υποστηρίζει αφαίρεση μεταδεδομένων. Ιδιωτικές πληροφορίες, όπως τοποθεσία και στοιχεία συσκευής, ενδέχεται να συμπεριλαμβάνονται. Ανέβασμα ούτως ή άλλως;</string>
+    <string name="metadata_strip_failed_body">Ιδιωτικές πληροφορίες, όπως τοποθεσία και στοιχεία συσκευής, ενδέχεται να συμπεριλαμβάνονται. Ανέβασμα ούτως ή άλλως;</string>
     <string name="metadata_strip_failed_upload">Ανέβασμα ούτως ή άλλως</string>
     <string name="edit_draft">Επεξεργασία πρόχειρου</string>
     <string name="login_with_qr_code">Σύνδεση με κωδικό QR</string>

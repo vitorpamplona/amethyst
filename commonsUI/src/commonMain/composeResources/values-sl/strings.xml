@@ -2066,7 +2066,7 @@
     <string name="video_compression_hdr_message">Stisnjen HDR video je videti bled. Izberi Nestisnjeno, da obdržiš izvirne barve.</string>
     <string name="video_compression_not_smaller_title">Obdržan izvirni video</string>
     <string name="video_compression_not_smaller_message">S stiskanjem video ni postal manjši, zato se naloži izvirnik brez metapodatkov. Že tako je za svojo velikost kompakten.</string>
-    <string name="metadata_strip_failed_body">Ta oblika zapisa ne podpira odstranjevanja metapodatkov. Datoteka lahko vsebuje zasebne podatke, kot sta lokacija in podatki o napravi. Želite vseeno naložiti?</string>
+    <string name="metadata_strip_failed_body">Datoteka lahko vsebuje zasebne podatke, kot sta lokacija in podatki o napravi. Želite vseeno naložiti?</string>
     <string name="metadata_strip_failed_upload">Vseeno naloži</string>
     <string name="edit_draft">Uredi osnutek</string>
     <string name="login_with_qr_code">Vpiši se z QR kodo</string>

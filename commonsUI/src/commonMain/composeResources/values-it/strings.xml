@@ -936,7 +936,7 @@
     <string name="media_compression_quality_medium">Media</string>
     <string name="media_compression_quality_high">Alta</string>
     <string name="media_compression_quality_uncompressed">Non compresso</string>
-    <string name="metadata_strip_failed_body">Questo formato di file non supporta la rimozione dei metadati. Informazioni private come posizione e dati del dispositivo potrebbero essere incluse. Caricare comunque?</string>
+    <string name="metadata_strip_failed_body">Informazioni private come posizione e dati del dispositivo potrebbero essere incluse. Caricare comunque?</string>
     <string name="metadata_strip_failed_upload">Carica comunque</string>
     <string name="edit_draft">Modifica bozza</string>
     <string name="login_with_qr_code">Accedi con codice QR</string>
