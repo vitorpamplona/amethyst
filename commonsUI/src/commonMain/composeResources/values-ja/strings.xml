@@ -958,6 +958,8 @@
     <string name="wallet_receive">受取</string>
     <string name="wallet_transactions">取引</string>
     <string name="wallet_paste_invoice">BOLT-11インボイスを貼り付け</string>
+    <string name="wallet_send_no_amount">このインボイスには金額がありません。支払う金額を入力してください。</string>
+    <string name="wallet_send_unreadable">Lightningインボイスまたはアドレスとして読み取れません。全体をコピーしたか確認してください。</string>
     <string name="wallet_pay">支払う</string>
     <string name="wallet_payment_success">支払い成功</string>
     <string name="wallet_payment_sending">支払い中…</string>

@@ -59,6 +59,7 @@ import com.vitorpamplona.amethyst.commons.resources.wallet_transactions_load_mor
 import com.vitorpamplona.amethyst.commons.resources.wallet_transactions_not_supported
 import com.vitorpamplona.amethyst.commons.service.ClinkDebitPayer
 import com.vitorpamplona.amethyst.commons.service.lnurl.LightningInvoiceResolver
+import com.vitorpamplona.amethyst.commons.service.lnurl.MAX_SEND_SATS
 import com.vitorpamplona.amethyst.commons.service.nwc.NwcResult
 import com.vitorpamplona.amethyst.commons.service.nwc.NwcWalletService
 import com.vitorpamplona.amethyst.commons.ui.loadPluralStringRes
@@ -150,9 +151,6 @@ private const val NWC_TIMEOUT_MS = 30_000L
 class WalletViewModel : ViewModel() {
     companion object {
         private const val TAG = "WalletViewModel"
-
-        /** All the bitcoin there will ever be; keeps a typed amount's msat conversion in range. */
-        const val MAX_SEND_SATS = 2_100_000_000_000_000L
     }
 
     // Error text is resolved here rather than in the screens because a single _error
@@ -907,13 +905,17 @@ class WalletViewModel : ViewModel() {
     /** The wallet a send pays from: the selected one, else the default, else the first. */
     private fun payingWalletId(): String? = NwcWalletService.pickWallet(_wallets.value, _selectedWalletId.value, payingNwcWalletId.value)?.id
 
-    fun sendPayment(bolt11: String) {
+    /** Pays [bolt11]. [amountSats] is only for an invoice that names no amount: what the user typed. */
+    fun sendPayment(
+        bolt11: String,
+        amountSats: Long? = null,
+    ) {
         val acc = account ?: return
         val walletId = payingWalletId() ?: return
         val walletUri = getWalletUri(walletId) ?: return
         viewModelScope.launch(Dispatchers.IO) {
             _sendState.value = SendState.Sending
-            payInvoice(acc, walletUri, bolt11, walletId)
+            payInvoice(acc, walletUri, bolt11, walletId, amountSats)
         }
     }
 
@@ -925,9 +927,10 @@ class WalletViewModel : ViewModel() {
         acc: Account,
         walletId: String?,
         bolt11: String,
+        amountSats: Long?,
     ) {
         if (walletId == null) return
-        val sats = runCatching { LnInvoiceUtil.getAmountInSats(bolt11).toLongValue() }.getOrNull() ?: return
+        val sats = amountSats ?: runCatching { LnInvoiceUtil.getAmountInSats(bolt11).toLongValue() }.getOrNull() ?: return
         if (sats <= 0) return
         acc.lastWalletBalances.spent(walletId, sats)
         val after = acc.lastWalletBalances.get(walletId) ?: return
@@ -940,14 +943,17 @@ class WalletViewModel : ViewModel() {
         walletUri: Nip47WalletConnect.Nip47URINorm,
         bolt11: String,
         walletId: String?,
+        amountSats: Long? = null,
     ) {
+        // NIP-47 takes the amount in msats, and only an invoice without one needs it.
+        val request = if (amountSats != null) PayInvoiceMethod.create(bolt11, amountSats * 1000L) else PayInvoiceMethod.create(bolt11)
         try {
-            acc.zaps.sendNwcRequestToWallet(walletUri, PayInvoiceMethod.create(bolt11)) { response ->
+            acc.zaps.sendNwcRequestToWallet(walletUri, request) { response ->
                 viewModelScope.launch {
                     when (val result = NwcWalletService.parsePayment(response)) {
                         is NwcResult.Ok -> {
                             _sendState.value = SendState.Success(result.value)
-                            spent(acc, walletId, bolt11)
+                            spent(acc, walletId, bolt11, amountSats)
                             fetchBalance()
                         }
 

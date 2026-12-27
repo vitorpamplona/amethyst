@@ -2066,6 +2066,8 @@
     <string name="wallet_transactions">Transakcje</string>
     <string name="wallet_sats">satosze</string>
     <string name="wallet_paste_invoice">Wstaw fakturę BOLT-11</string>
+    <string name="wallet_send_no_amount">Ta faktura nie zawiera kwoty. Wpisz, ile chcesz zapłacić.</string>
+    <string name="wallet_send_unreadable">Nie można tego odczytać jako faktury ani adresu Lightning. Sprawdź, czy skopiowano całość.</string>
     <string name="wallet_pay">Zapłać</string>
     <string name="wallet_payment_success">Płatność udana</string>
     <string name="wallet_payment_sending">Wysyłanie zapłaty…</string>

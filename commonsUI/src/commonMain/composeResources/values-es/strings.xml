@@ -953,6 +953,8 @@
     <string name="wallet_receive">Recibir</string>
     <string name="wallet_transactions">Transacciones</string>
     <string name="wallet_paste_invoice">Pegar una factura BOLT-11</string>
+    <string name="wallet_send_no_amount">Esta factura no tiene monto. Ingresa cuánto quieres pagar.</string>
+    <string name="wallet_send_unreadable">Esto no se puede leer como factura ni dirección Lightning. Comprueba que lo copiaste completo.</string>
     <string name="wallet_pay">Pagar</string>
     <string name="wallet_payment_success">Pago realizado correctamente</string>
     <string name="wallet_payment_sending">Enviando pago…</string>

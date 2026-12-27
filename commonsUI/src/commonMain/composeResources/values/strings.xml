@@ -2561,6 +2561,8 @@
     <string name="wallet_looking">Looking for your wallets…</string>
     <string name="wallet_sats">sats</string>
     <string name="wallet_paste_invoice">Paste a BOLT-11 invoice or Lightning address</string>
+    <string name="wallet_send_no_amount">This invoice has no amount. Enter how much to pay.</string>
+    <string name="wallet_send_unreadable">This is not a Lightning invoice or address that can be read. Check that you copied all of it.</string>
     <string name="wallet_pay">Pay</string>
     <string name="wallet_payment_success">Payment successful</string>
     <string name="wallet_payment_sending">Sending payment…</string>

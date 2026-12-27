@@ -2023,6 +2023,8 @@
     <string name="wallet_transactions">Tranzakciók</string>
     <string name="wallet_sats">satoshik</string>
     <string name="wallet_paste_invoice">Egy BOLT-11 számla beillesztése</string>
+    <string name="wallet_send_no_amount">Ezen a számlán nincs összeg. Add meg, mennyit szeretnél fizetni.</string>
+    <string name="wallet_send_unreadable">Ez nem olvasható Lightning-számlaként vagy -címként. Ellenőrizd, hogy a teljes szöveget kimásoltad-e.</string>
     <string name="wallet_pay">Fizetés</string>
     <string name="wallet_payment_success">Sikeres fizetés</string>
     <string name="wallet_payment_sending">Fizetés küldése…</string>

@@ -960,6 +960,8 @@
     <string name="wallet_receive">Qabul qilish</string>
     <string name="wallet_transactions">Tranzaksiyalar</string>
     <string name="wallet_paste_invoice">BOLT-11 hisob-fakturani joylashtiring</string>
+    <string name="wallet_send_no_amount">Bu hisob-fakturada miqdor yo'q. Qancha to'lashni kiriting.</string>
+    <string name="wallet_send_unreadable">Buni Lightning hisob-fakturasi yoki manzili sifatida o'qib bo'lmadi. Hammasini nusxalaganingizni tekshiring.</string>
     <string name="wallet_pay">To'lash</string>
     <string name="wallet_payment_success">To'lov muvaffaqiyatli amalga oshirildi</string>
     <string name="wallet_payment_sending">To'lov yuborilmoqda…</string>

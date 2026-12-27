@@ -2020,6 +2020,8 @@
     <string name="wallet_transactions">Transações</string>
     <string name="wallet_sats">sats</string>
     <string name="wallet_paste_invoice">Cole uma fatura BOLT-11</string>
+    <string name="wallet_send_no_amount">Esta fatura não tem valor. Digite quanto pagar.</string>
+    <string name="wallet_send_unreadable">Isto não pode ser lido como fatura ou endereço Lightning. Verifique se você copiou tudo.</string>
     <string name="wallet_pay">Pagar</string>
     <string name="wallet_payment_success">Pagamento bem-sucedido</string>
     <string name="wallet_payment_sending">Enviando pagamento…</string>

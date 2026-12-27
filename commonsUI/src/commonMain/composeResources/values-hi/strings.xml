@@ -2023,6 +2023,8 @@
     <string name="wallet_transactions">लेनदेन</string>
     <string name="wallet_sats">साट्स</string>
     <string name="wallet_paste_invoice">बोल्टग्यारह चालान चिपकाएँ</string>
+    <string name="wallet_send_no_amount">इस चालान में कोई राशि नहीं है। कितना भुगतान करना है, लिखें।</string>
+    <string name="wallet_send_unreadable">इसे Lightning चालान या पते के रूप में पढ़ा नहीं जा सका। देखें कि आपने इसे पूरा कॉपी किया है।</string>
     <string name="wallet_pay">भुगतान करें</string>
     <string name="wallet_payment_success">भुगतान सफल</string>
     <string name="wallet_payment_sending">भुगतान भेजा जा रहा है…</string>

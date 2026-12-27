@@ -962,6 +962,8 @@
     <string name="wallet_receive">Primi</string>
     <string name="wallet_transactions">Transakcije</string>
     <string name="wallet_paste_invoice">Nalepi BOLT-11 fakturu</string>
+    <string name="wallet_send_no_amount">Ova faktura nema iznos. Unesite koliko želite da platite.</string>
+    <string name="wallet_send_unreadable">Ovo se ne može pročitati kao Lightning faktura ili adresa. Proverite da li ste kopirali sve.</string>
     <string name="wallet_pay">Plati</string>
     <string name="wallet_payment_success">Uplata uspešna</string>
     <string name="wallet_payment_sending">Slanje uplate…</string>

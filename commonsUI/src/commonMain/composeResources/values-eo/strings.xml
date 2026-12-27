@@ -969,6 +969,8 @@
     <string name="wallet_receive">Ricevi</string>
     <string name="wallet_transactions">Transakcioj</string>
     <string name="wallet_paste_invoice">Alglui BOLT-11-fakturon</string>
+    <string name="wallet_send_no_amount">Ĉi tiu fakturo ne havas sumon. Enigu kiom pagi.</string>
+    <string name="wallet_send_unreadable">Ĉi tio ne legeblas kiel Lightning-fakturo aŭ -adreso. Kontrolu, ke vi kopiis ĝin tute.</string>
     <string name="wallet_pay">Pagi</string>
     <string name="wallet_payment_success">Pago sukcesa</string>
     <string name="wallet_payment_sending">Sendado de pago…</string>

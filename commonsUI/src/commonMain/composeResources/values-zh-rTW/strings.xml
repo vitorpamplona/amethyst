@@ -959,6 +959,8 @@
     <string name="wallet_receive">接收</string>
     <string name="wallet_transactions">交易記錄</string>
     <string name="wallet_paste_invoice">貼上 BOLT-11 發票</string>
+    <string name="wallet_send_no_amount">此發票沒有金額。請輸入要支付的金額。</string>
+    <string name="wallet_send_unreadable">無法將其讀取為閃電發票或地址。請檢查是否已完整複製。</string>
     <string name="wallet_pay">付款</string>
     <string name="wallet_payment_success">付款成功</string>
     <string name="wallet_payment_sending">傳送付款中…</string>

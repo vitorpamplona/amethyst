@@ -997,6 +997,8 @@
     <string name="wallet_receive">استقبال</string>
     <string name="wallet_transactions">المعاملات</string>
     <string name="wallet_paste_invoice">لصق فاتورة BOLT-11</string>
+    <string name="wallet_send_no_amount">لا تتضمن هذه الفاتورة مبلغًا. أدخل المبلغ الذي تريد دفعه.</string>
+    <string name="wallet_send_unreadable">تعذرت قراءة هذا النص كفاتورة أو عنوان Lightning. تأكد من أنك نسخته كاملًا.</string>
     <string name="wallet_pay">دفع</string>
     <string name="wallet_payment_success">تمت الدفعة بنجاح</string>
     <string name="wallet_payment_sending">جارٍ إرسال الدفعة…</string>

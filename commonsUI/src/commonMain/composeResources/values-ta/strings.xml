@@ -963,6 +963,8 @@
     <string name="wallet_receive">பெறவும்</string>
     <string name="wallet_transactions">பரிவர்த்தனைகள்</string>
     <string name="wallet_paste_invoice">BOLT-11 இன்வாயிசை ஒட்டவும்</string>
+    <string name="wallet_send_no_amount">இந்த விலைப்பட்டியலில் தொகை இல்லை. எவ்வளவு செலுத்த வேண்டும் என்பதை உள்ளிடவும்.</string>
+    <string name="wallet_send_unreadable">இதை லைட்நிங் விலைப்பட்டியலாகவோ முகவரியாகவோ படிக்க முடியவில்லை. முழுவதையும் நகலெடுத்தீர்களா எனச் சரிபார்க்கவும்.</string>
     <string name="wallet_pay">செலுத்தவும்</string>
     <string name="wallet_payment_success">கட்டணம் வெற்றிகரமாக செலுத்தப்பட்டது</string>
     <string name="wallet_payment_sending">கட்டணம் அனுப்பப்படுகிறது…</string>

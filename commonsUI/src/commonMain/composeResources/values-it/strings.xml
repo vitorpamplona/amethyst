@@ -944,6 +944,8 @@
     <string name="wallet_receive">Ricevi</string>
     <string name="wallet_transactions">Transazioni</string>
     <string name="wallet_paste_invoice">Incolla una fattura BOLT-11</string>
+    <string name="wallet_send_no_amount">Questa fattura non ha un importo. Inserisci quanto pagare.</string>
+    <string name="wallet_send_unreadable">Questo testo non è leggibile come fattura o indirizzo Lightning. Controlla di averlo copiato per intero.</string>
     <string name="wallet_pay">Paga</string>
     <string name="wallet_payment_success">Pagamento riuscito</string>
     <string name="wallet_payment_sending">Invio pagamento…</string>

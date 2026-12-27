@@ -2075,6 +2075,8 @@
     <string name="wallet_transactions">Transakcije</string>
     <string name="wallet_sats">sats</string>
     <string name="wallet_paste_invoice">prilepi BOLT-11 fakturo</string>
+    <string name="wallet_send_no_amount">Ta račun nima zneska. Vnesite, koliko želite plačati.</string>
+    <string name="wallet_send_unreadable">Tega ni mogoče prebrati kot račun ali naslov Lightning. Preverite, ali ste kopirali vse.</string>
     <string name="wallet_pay">Plačaj</string>
     <string name="wallet_payment_success">Plačilo uspešno</string>
     <string name="wallet_payment_sending">Pošiljam plačilo…</string>

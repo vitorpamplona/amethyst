@@ -951,6 +951,8 @@
     <string name="wallet_receive">받기</string>
     <string name="wallet_transactions">거래 내역</string>
     <string name="wallet_paste_invoice">BOLT-11 인보이스 붙여넣기</string>
+    <string name="wallet_send_no_amount">이 인보이스에는 금액이 없습니다. 결제할 금액을 입력하세요.</string>
+    <string name="wallet_send_unreadable">Lightning 인보이스나 주소로 읽을 수 없습니다. 전체를 복사했는지 확인하세요.</string>
     <string name="wallet_pay">결제</string>
     <string name="wallet_payment_success">결제 성공</string>
     <string name="wallet_payment_sending">결제 전송 중…</string>

@@ -978,6 +978,8 @@
     <string name="wallet_receive">Отримати</string>
     <string name="wallet_transactions">Транзакції</string>
     <string name="wallet_paste_invoice">Вставте BOLT-11 інвойс</string>
+    <string name="wallet_send_no_amount">У цьому рахунку немає суми. Введіть, скільки сплатити.</string>
+    <string name="wallet_send_unreadable">Це не вдається прочитати як Lightning-рахунок або адресу. Перевірте, чи скопійовано все.</string>
     <string name="wallet_pay">Сплатити</string>
     <string name="wallet_payment_success">Оплату виконано успішно</string>
     <string name="wallet_payment_sending">Надсилання платежу…</string>

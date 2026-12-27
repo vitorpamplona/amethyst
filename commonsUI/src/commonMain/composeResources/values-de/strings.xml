@@ -2020,6 +2020,8 @@
     <string name="wallet_transactions">Transaktionen</string>
     <string name="wallet_sats">Sats</string>
     <string name="wallet_paste_invoice">BOLT-11-Rechnung einfügen</string>
+    <string name="wallet_send_no_amount">Diese Rechnung enthält keinen Betrag. Gib ein, wie viel du zahlen möchtest.</string>
+    <string name="wallet_send_unreadable">Das lässt sich nicht als Lightning-Rechnung oder -Adresse lesen. Prüfe, ob du alles kopiert hast.</string>
     <string name="wallet_pay">Bezahlen</string>
     <string name="wallet_payment_success">Zahlung erfolgreich</string>
     <string name="wallet_payment_sending">Zahlung wird gesendet…</string>

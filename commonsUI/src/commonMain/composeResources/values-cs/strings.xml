@@ -2072,6 +2072,8 @@
     <string name="wallet_transactions">Transakce</string>
     <string name="wallet_sats">sats</string>
     <string name="wallet_paste_invoice">Vložte fakturu BOLT-11</string>
+    <string name="wallet_send_no_amount">Tato faktura neobsahuje částku. Zadejte, kolik chcete zaplatit.</string>
+    <string name="wallet_send_unreadable">Toto nelze přečíst jako Lightning fakturu ani adresu. Zkontrolujte, že jste ji zkopírovali celou.</string>
     <string name="wallet_pay">Zaplatit</string>
     <string name="wallet_payment_success">Platba úspěšná</string>
     <string name="wallet_payment_sending">Odesílání platby…</string>

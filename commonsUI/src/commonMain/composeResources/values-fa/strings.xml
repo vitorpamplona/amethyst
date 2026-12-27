@@ -970,6 +970,8 @@
     <string name="wallet_receive">دریافت</string>
     <string name="wallet_transactions">تراکنش‌ها</string>
     <string name="wallet_paste_invoice">یک فاکتور BOLT-11 بچسبانید</string>
+    <string name="wallet_send_no_amount">این صورتحساب مبلغی ندارد. مقدار پرداخت را وارد کنید.</string>
+    <string name="wallet_send_unreadable">این متن به‌عنوان صورتحساب یا آدرس لایتنینگ خوانده نمی‌شود. بررسی کنید که همهٔ آن را کپی کرده باشید.</string>
     <string name="wallet_pay">پرداخت</string>
     <string name="wallet_payment_success">پرداخت موفقیت‌آمیز بود</string>
     <string name="wallet_payment_sending">در حال ارسال پرداخت…</string>

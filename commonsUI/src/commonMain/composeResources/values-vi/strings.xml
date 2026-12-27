@@ -947,6 +947,8 @@
     <string name="wallet_receive">Nhận</string>
     <string name="wallet_transactions">Giao dịch</string>
     <string name="wallet_paste_invoice">Dán hóa đơn BOLT-11</string>
+    <string name="wallet_send_no_amount">Hóa đơn này không có số tiền. Nhập số tiền cần thanh toán.</string>
+    <string name="wallet_send_unreadable">Không thể đọc nội dung này dưới dạng hóa đơn hoặc địa chỉ Lightning. Hãy kiểm tra xem bạn đã sao chép đầy đủ chưa.</string>
     <string name="wallet_pay">Thanh toán</string>
     <string name="wallet_payment_success">Thanh toán thành công</string>
     <string name="wallet_payment_sending">Đang gửi thanh toán…</string>

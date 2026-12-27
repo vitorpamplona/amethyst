@@ -949,6 +949,8 @@
     <string name="wallet_receive">รับ</string>
     <string name="wallet_transactions">รายการธุรกรรม</string>
     <string name="wallet_paste_invoice">วางใบแจ้งหนี้ BOLT-11</string>
+    <string name="wallet_send_no_amount">ใบแจ้งหนี้นี้ไม่มีจำนวนเงิน ป้อนจำนวนที่ต้องการจ่าย</string>
+    <string name="wallet_send_unreadable">ไม่สามารถอ่านข้อความนี้เป็นใบแจ้งหนี้หรือที่อยู่ Lightning ได้ ตรวจสอบว่าคัดลอกมาครบแล้ว</string>
     <string name="wallet_pay">จ่าย</string>
     <string name="wallet_payment_success">ชำระเงินสำเร็จ</string>
     <string name="wallet_payment_sending">กำลังส่งการชำระเงิน…</string>

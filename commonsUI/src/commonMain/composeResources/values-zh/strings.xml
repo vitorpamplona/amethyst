@@ -1313,6 +1313,8 @@
     <string name="wallet_transactions">交易</string>
     <string name="wallet_sats">聪</string>
     <string name="wallet_paste_invoice">粘贴 BOLT-11 发票</string>
+    <string name="wallet_send_no_amount">此发票没有金额。请输入要支付的金额。</string>
+    <string name="wallet_send_unreadable">无法将其识别为闪电发票或闪电地址。请检查是否已完整复制。</string>
     <string name="wallet_pay">付款</string>
     <string name="wallet_payment_success">支付成功</string>
     <string name="wallet_payment_sending">正在发送付款…</string>

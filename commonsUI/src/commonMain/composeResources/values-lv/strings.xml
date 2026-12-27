@@ -973,6 +973,8 @@
     <string name="wallet_receive">Saņemt</string>
     <string name="wallet_transactions">Darījumi</string>
     <string name="wallet_paste_invoice">Ielīmēt BOLT-11 rēķinu</string>
+    <string name="wallet_send_no_amount">Šajā rēķinā nav summas. Ievadiet, cik maksāt.</string>
+    <string name="wallet_send_unreadable">To nevar nolasīt kā Lightning rēķinu vai adresi. Pārbaudiet, vai nokopējāt to pilnībā.</string>
     <string name="wallet_pay">Maksāt</string>
     <string name="wallet_payment_success">Maksājums veiksmīgs</string>
     <string name="wallet_payment_sending">Maksājums tiek sūtīts…</string>

@@ -961,6 +961,8 @@
     <string name="wallet_receive">গ্রহণ করুন</string>
     <string name="wallet_transactions">লেনদেন</string>
     <string name="wallet_paste_invoice">একটি BOLT-11 ইনভয়েস পেস্ট করুন</string>
+    <string name="wallet_send_no_amount">এই ইনভয়েসে কোনো পরিমাণ নেই। কত পরিশোধ করবেন তা লিখুন।</string>
+    <string name="wallet_send_unreadable">এটি পড়ার মতো কোনো Lightning ইনভয়েস বা ঠিকানা নয়। পুরোটা কপি করেছেন কি না দেখুন।</string>
     <string name="wallet_pay">পরিশোধ করুন</string>
     <string name="wallet_payment_success">পেমেন্ট সফল হয়েছে</string>
     <string name="wallet_payment_sending">পেমেন্ট পাঠানো হচ্ছে…</string>

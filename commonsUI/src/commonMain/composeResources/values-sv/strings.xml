@@ -2020,6 +2020,8 @@
     <string name="wallet_transactions">Transaktioner</string>
     <string name="wallet_sats">sats</string>
     <string name="wallet_paste_invoice">Klistra in en BOLT-11-faktura</string>
+    <string name="wallet_send_no_amount">Den här fakturan har inget belopp. Ange hur mycket du vill betala.</string>
+    <string name="wallet_send_unreadable">Det här går inte att läsa som en Lightning-faktura eller -adress. Kontrollera att du kopierade allt.</string>
     <string name="wallet_pay">Betala</string>
     <string name="wallet_payment_success">Betalning lyckades</string>
     <string name="wallet_payment_sending">Skickar betalning…</string>

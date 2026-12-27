@@ -942,6 +942,8 @@
     <string name="wallet_receive">Terima</string>
     <string name="wallet_transactions">Transaksi</string>
     <string name="wallet_paste_invoice">Tempel invoice BOLT-11</string>
+    <string name="wallet_send_no_amount">Invoice ini tidak memiliki jumlah. Masukkan berapa yang ingin dibayar.</string>
+    <string name="wallet_send_unreadable">Ini tidak dapat dibaca sebagai invoice atau alamat Lightning. Pastikan Anda menyalin semuanya.</string>
     <string name="wallet_pay">Bayar</string>
     <string name="wallet_payment_success">Pembayaran berhasil</string>
     <string name="wallet_payment_sending">Mengirim pembayaran…</string>

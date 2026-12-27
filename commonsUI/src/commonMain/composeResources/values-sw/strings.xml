@@ -956,6 +956,8 @@
     <string name="wallet_receive">Pokea</string>
     <string name="wallet_transactions">Miamala</string>
     <string name="wallet_paste_invoice">Bandika ankara ya BOLT-11</string>
+    <string name="wallet_send_no_amount">Ankara hii haina kiasi. Weka kiasi cha kulipa.</string>
+    <string name="wallet_send_unreadable">Hii haiwezi kusomwa kama ankara au anwani ya Lightning. Hakikisha umenakili yote.</string>
     <string name="wallet_pay">Lipa</string>
     <string name="wallet_payment_success">Malipo yamefanikiwa</string>
     <string name="wallet_payment_sending">Inatuma malipo…</string>

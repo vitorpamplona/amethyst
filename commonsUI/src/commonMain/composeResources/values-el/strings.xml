@@ -954,6 +954,8 @@
     <string name="wallet_receive">Λήψη</string>
     <string name="wallet_transactions">Συναλλαγές</string>
     <string name="wallet_paste_invoice">Επικόλληση τιμολογίου BOLT-11</string>
+    <string name="wallet_send_no_amount">Αυτό το τιμολόγιο δεν έχει ποσό. Εισαγάγετε πόσο θέλετε να πληρώσετε.</string>
+    <string name="wallet_send_unreadable">Αυτό δεν διαβάζεται ως τιμολόγιο ή διεύθυνση Lightning. Ελέγξτε ότι το αντιγράψατε ολόκληρο.</string>
     <string name="wallet_pay">Πληρωμή</string>
     <string name="wallet_payment_success">Η πληρωμή ολοκληρώθηκε</string>
     <string name="wallet_payment_sending">Αποστολή πληρωμής…</string>

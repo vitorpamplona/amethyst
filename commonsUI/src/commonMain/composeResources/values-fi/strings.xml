@@ -957,6 +957,8 @@
     <string name="wallet_receive">Vastaanota</string>
     <string name="wallet_transactions">Tapahtumat</string>
     <string name="wallet_paste_invoice">Liitä BOLT-11-lasku</string>
+    <string name="wallet_send_no_amount">Tässä laskussa ei ole summaa. Anna maksettava summa.</string>
+    <string name="wallet_send_unreadable">Tätä ei voi lukea Lightning-laskuna tai -osoitteena. Tarkista, että kopioit sen kokonaan.</string>
     <string name="wallet_pay">Maksa</string>
     <string name="wallet_payment_success">Maksu onnistui</string>
     <string name="wallet_payment_sending">Lähetetään maksua…</string>

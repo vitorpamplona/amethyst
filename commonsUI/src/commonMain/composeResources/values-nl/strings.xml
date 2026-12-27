@@ -2023,6 +2023,8 @@
     <string name="wallet_transactions">Transacties</string>
     <string name="wallet_sats">sats</string>
     <string name="wallet_paste_invoice">Plak een BOLT-11-invoice</string>
+    <string name="wallet_send_no_amount">Deze invoice heeft geen bedrag. Voer in hoeveel je wilt betalen.</string>
+    <string name="wallet_send_unreadable">Dit is niet te lezen als Lightning-invoice of -adres. Controleer of je alles hebt gekopieerd.</string>
     <string name="wallet_pay">Betalen</string>
     <string name="wallet_payment_success">Betaling geslaagd</string>
     <string name="wallet_payment_sending">Betaling wordt verzonden…</string>

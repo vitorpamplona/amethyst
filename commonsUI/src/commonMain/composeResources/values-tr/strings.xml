@@ -964,6 +964,8 @@
     <string name="wallet_receive">Al</string>
     <string name="wallet_transactions">İşlemler</string>
     <string name="wallet_paste_invoice">Bir BOLT-11 faturası yapıştırın</string>
+    <string name="wallet_send_no_amount">Bu faturada tutar yok. Ne kadar ödeyeceğinizi girin.</string>
+    <string name="wallet_send_unreadable">Bu, Lightning faturası veya adresi olarak okunamıyor. Tamamını kopyaladığınızı kontrol edin.</string>
     <string name="wallet_pay">Öde</string>
     <string name="wallet_payment_success">Ödeme başarılı</string>
     <string name="wallet_payment_sending">Ödeme gönderiliyor…</string>
