@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.commands.ActionSupport
 import com.vitorpamplona.amethyst.cli.commands.NoteSupport
+import com.vitorpamplona.amethyst.cli.commands.PrivateNotes
 import com.vitorpamplona.amethyst.cli.commands.RawEventSupport
 import com.vitorpamplona.amethyst.commons.actions.DeletionActions
 import com.vitorpamplona.amethyst.commons.lists.actions.ListDraft
@@ -105,13 +106,41 @@ internal object ListSupport {
         dTag: String? = null,
     ): List<Event> {
         val filter = Filter(kinds = kinds, authors = listOf(author), tags = dTag?.let { mapOf("d" to listOf(it)) })
-        val deletions = Filter(kinds = listOf(DeletionRequestEvent.KIND), authors = listOf(author))
-        val relays = ctx.readRelaysOf(author) + extra
-        val served = relays.isNotEmpty() && ctx.drainResult(relays.associateWith { listOf(filter, deletions) }, timeoutMs).anyRelayServed
+        val served = refresh(ctx, author, filter, ctx.readRelaysOf(author) + extra, timeoutMs)
         val events = stored(ctx, filter)
         if (events.isEmpty() && !served) throw noneServed()
         return events
     }
+
+    /**
+     * Brings [author]'s events of [filter] up to date from [relays], then their deletions, so one
+     * deleted elsewhere leaves the store. Only the deletions that name them are asked for: an author's
+     * whole list of them is long, and a relay that caps it could leave out the one that matters.
+     * True when a relay answered.
+     */
+    suspend fun refresh(
+        ctx: Context,
+        author: HexKey,
+        filter: Filter,
+        relays: Set<NormalizedRelayUrl>,
+        timeoutMs: Long,
+    ): Boolean {
+        if (relays.isEmpty()) return false
+        val result = ctx.drainResult(relays.associateWith { listOf(filter) }, timeoutMs)
+        val answered = result.doneReasons.filterValues { it == "eose" }.keys
+        val events = ctx.store.query<Event>(filter)
+        if (answered.isEmpty() || events.isEmpty()) return result.anyRelayServed
+
+        fun deleting(
+            tag: String,
+            values: List<String>,
+        ) = values.distinct().chunked(MAX_VALUES).map { Filter(kinds = listOf(DeletionRequestEvent.KIND), authors = listOf(author), tags = mapOf(tag to it)) }
+        val deletions = deleting("a", events.map { Address(it.kind, author, (it as? AddressableEvent)?.dTag().orEmpty()).toValue() }) + deleting("e", events.map { it.id })
+        ctx.drain(answered.associateWith { deletions }, timeoutMs)
+        return true
+    }
+
+    private const val MAX_VALUES = 500
 
     fun noneServed() = CliFailure("no_relay_served", "no relay answered and nothing is stored here")
 
@@ -146,7 +175,7 @@ internal object ListSupport {
 
     /**
      * The account's own newest event at [kind] and [dTag], for an edit. Its deletions are read
-     * first, so an edit does not bring back a list another device deleted.
+     * with it, so an edit does not bring back a list another device deleted.
      */
     suspend fun ownSet(
         ctx: Context,
@@ -157,8 +186,7 @@ internal object ListSupport {
     ): Event? {
         val address = Address(kind, ctx.identity.pubKeyHex, dTag)
         val deletions = Filter(kinds = listOf(DeletionRequestEvent.KIND), authors = listOf(address.pubKeyHex), tags = mapOf("a" to listOf(address.toValue())))
-        ctx.drain((ctx.outboxRelays() + RawEventSupport.relayFlag(args)).associateWith { listOf(deletions) }, timeoutMs)
-        return ActionSupport.newestOwn(ctx, args, Filter(kinds = listOf(kind), tags = mapOf("d" to listOf(dTag)), limit = 1), timeoutMs = timeoutMs)
+        return ActionSupport.newestOwn(ctx, Filter(kinds = listOf(kind), tags = mapOf("d" to listOf(dTag)), limit = 1), RawEventSupport.relayFlag(args), timeoutMs, alongside = listOf(deletions))
     }
 
     /** When the account last deleted [address], as the store knows it after [ownSet]. */
@@ -257,7 +285,11 @@ internal object ListSupport {
         args: Args,
         ref: String,
         timeoutMs: Long,
-    ): LocatedEvent? = EventLocator.locate(NoteSupport.access(ctx), eventRef(ctx, args, ref), refresh = false, timeoutMs = timeoutMs)
+    ): LocatedEvent? {
+        val named = eventRef(ctx, args, ref)
+        named.filter.ids?.forEach { PrivateNotes.refuseToAsk(ctx, it) }
+        return EventLocator.locate(NoteSupport.access(ctx), named, refresh = false, timeoutMs = timeoutMs)
+    }
 
     private suspend fun eventRef(
         ctx: Context,

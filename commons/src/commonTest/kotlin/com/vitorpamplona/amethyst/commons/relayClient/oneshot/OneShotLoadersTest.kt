@@ -28,6 +28,7 @@ import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip01Core.tags.people.pTag
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
@@ -226,5 +227,16 @@ class OneShotLoadersTest {
 
             val reactions = NotificationsLoader.load(access, alice.pubKey, inbox, outbox, limit = 10, types = setOf("reaction"), timeoutMs = 1)
             assertTrue(reactions.all { it.type == "reaction" } && reactions.size == 2, reactions.map { it.type }.toString())
+        }
+
+    @Test
+    fun aStoredGroupMessageIsNotSaidToBeOnItsAuthorsOutbox() =
+        runTest {
+            val access = FakeRelayAccess()
+            val message = alice.sign(EventTemplate<Event>(1, 9, arrayOf(arrayOf("h", "group")), "members only"))
+            access.storeAll(message, relayList(alice, aliceIn, aliceOut))
+
+            val located = assertNotNull(EventLocator.locate(access, EventRef.parse(message.id), refresh = false, timeoutMs = 1))
+            assertEquals(emptySet(), located.seenOn)
         }
 }

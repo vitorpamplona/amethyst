@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.scheduledposts
 
 import com.vitorpamplona.amethyst.commons.util.platformFileSystem
 import com.vitorpamplona.amethyst.commons.util.restrictFileToOwner
+import com.vitorpamplona.amethyst.commons.util.withCrossProcessLock
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,6 +32,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import okio.FileSystem
+import okio.IOException
 import okio.Path
 import okio.Path.Companion.toPath
 
@@ -60,6 +62,7 @@ class ScheduledPostStore(
 
     private val mutex = Mutex()
     private var loaded = false
+    private var unreadable = false
     private var posts: MutableList<ScheduledPost> = mutableListOf()
 
     private val _flow = MutableStateFlow<List<ScheduledPost>>(emptyList())
@@ -67,23 +70,44 @@ class ScheduledPostStore(
     /** Live snapshot of all stored posts. Updated on every mutation. */
     val flow: StateFlow<List<ScheduledPost>> = _flow.asStateFlow()
 
-    suspend fun add(post: ScheduledPost) =
+    /**
+     * Runs [block] on what is on disk right now, with every other writer of the file (another
+     * amy, the desktop's headless publisher) waiting: two processes that each changed the copy they
+     * had loaded would lose one of the changes.
+     */
+    private suspend fun <T> exclusively(block: () -> T): T =
         mutex.withLock {
-            ensureLoaded()
+            // Only a real path can be locked: an injected file system is this process's own.
+            if (fileSystem === platformFileSystem) {
+                withCrossProcessLock("$storageFile.lock".toPath()) { onDisk(block) }
+            } else {
+                onDisk(block)
+            }
+        }
+
+    private fun <T> onDisk(block: () -> T): T {
+        if (loaded) reloadFromDiskLocked() else ensureLoaded()
+        return block()
+    }
+
+    /** Parks [post]. Throws [IOException] when it could not be written: a post kept only in memory is lost with the app. */
+    suspend fun add(post: ScheduledPost) =
+        exclusively {
             posts.add(post)
-            persist()
+            if (!persist()) {
+                posts.remove(post)
+                _flow.value = posts.toList()
+                throw IOException("could not save the scheduled post to $storageFile")
+            }
         }
 
     /**
      * Cancel a scheduled post. Only PENDING or FAILED rows may be cancelled — a
      * PUBLISHING row is mid-send and must not be pulled out from under the drainer,
-     * so cancelling one is a no-op that returns false. Reloads first so the decision
-     * is made against the other process's committed writes.
+     * so cancelling one is a no-op that returns false, as is a cancellation that could not be saved.
      */
     suspend fun cancel(id: String): Boolean =
-        mutex.withLock {
-            ensureLoaded()
-            reloadFromDiskLocked()
+        exclusively {
             val now = nowSec()
             val updated =
                 mutate(id) {
@@ -93,19 +117,17 @@ class ScheduledPostStore(
                         it
                     }
                 }
-            if (updated) persist()
-            updated
+            // One that could not be written down is still going out.
+            updated && persist()
         }
 
     suspend fun list(): List<ScheduledPost> =
-        mutex.withLock {
-            ensureLoaded()
+        exclusively {
             posts.toList()
         }
 
     suspend fun listFor(accountPubkey: String): List<ScheduledPost> =
-        mutex.withLock {
-            ensureLoaded()
+        exclusively {
             posts.filter { it.accountPubkey == accountPubkey }
         }
 
@@ -118,9 +140,7 @@ class ScheduledPostStore(
      * run, which publishes on behalf of every account in a single pass.
      */
     suspend fun claimDuePosts(nowSec: Long): List<ScheduledPost> =
-        mutex.withLock {
-            ensureLoaded()
-            reloadFromDiskLocked()
+        exclusively {
             recoverStuckClaims(nowSec)
             claimLocked(nowSec) { true }
         }
@@ -135,9 +155,7 @@ class ScheduledPostStore(
         nowSec: Long,
         accountPubkey: String,
     ): List<ScheduledPost> =
-        mutex.withLock {
-            ensureLoaded()
-            reloadFromDiskLocked()
+        exclusively {
             recoverStuckClaims(nowSec)
             claimLocked(nowSec) { it.accountPubkey == accountPubkey }
         }
@@ -146,7 +164,6 @@ class ScheduledPostStore(
         nowSec: Long,
         predicate: (ScheduledPost) -> Boolean,
     ): List<ScheduledPost> {
-        ensureLoaded()
         val dueIds =
             posts
                 .filter { it.status == ScheduledPostStatus.PENDING && it.publishAtSec <= nowSec && predicate(it) }
@@ -172,9 +189,7 @@ class ScheduledPostStore(
      * re-claimed. Reloads first so the guard sees the other process's committed state.
      */
     suspend fun markSent(id: String): Boolean =
-        mutex.withLock {
-            ensureLoaded()
-            reloadFromDiskLocked()
+        exclusively {
             val now = nowSec()
             val updated =
                 mutate(id) {
@@ -196,9 +211,7 @@ class ScheduledPostStore(
         id: String,
         error: String?,
     ): Boolean =
-        mutex.withLock {
-            ensureLoaded()
-            reloadFromDiskLocked()
+        exclusively {
             val updated =
                 mutate(id) {
                     if (it.status == ScheduledPostStatus.PUBLISHING) {
@@ -226,9 +239,7 @@ class ScheduledPostStore(
         id: String,
         nowSec: Long = TimeUtils.now(),
     ): Boolean =
-        mutex.withLock {
-            ensureLoaded()
-            reloadFromDiskLocked()
+        exclusively {
             val updated =
                 mutate(id) {
                     if (it.status != ScheduledPostStatus.PUBLISHING) {
@@ -242,8 +253,7 @@ class ScheduledPostStore(
                         it
                     }
                 }
-            if (updated) persist()
-            updated
+            updated && persist()
         }
 
     /**
@@ -252,8 +262,7 @@ class ScheduledPostStore(
      * number of rows removed; persists once if any rows matched.
      */
     suspend fun removeForAccount(accountPubkey: String): Int =
-        mutex.withLock {
-            ensureLoaded()
+        exclusively {
             val before = posts.size
             val removed = posts.removeAll { it.accountPubkey == accountPubkey }
             val count = before - posts.size
@@ -267,9 +276,7 @@ class ScheduledPostStore(
      * marking the post failed permanently).
      */
     suspend fun releaseClaim(id: String) =
-        mutex.withLock {
-            ensureLoaded()
-            reloadFromDiskLocked()
+        exclusively {
             val changed =
                 mutate(id) {
                     if (it.status == ScheduledPostStatus.PUBLISHING) {
@@ -323,7 +330,6 @@ class ScheduledPostStore(
     }
 
     private fun recoverStuckClaims(now: Long): Boolean {
-        ensureLoaded()
         val changed = recoverStuckClaimsLocked(now)
         if (changed) persist()
         return changed
@@ -340,39 +346,48 @@ class ScheduledPostStore(
      * start of a cross-process-sensitive op only pulls in the *other* process's
      * committed changes — it can never lose one of our own writes.
      *
-     * Tolerant of a missing/corrupt file: on any parse failure the current in-memory
-     * [posts] is kept untouched. Must be called under [mutex], after [ensureLoaded].
+     * With a missing or unreadable file the current in-memory [posts] is kept untouched. Must be
+     * called under [mutex], after [ensureLoaded].
      */
     private fun reloadFromDiskLocked() {
-        val fromDisk =
-            try {
-                if (hasContent()) {
-                    json.decodeFromString<ScheduledPostFile>(readText()).posts.toMutableList()
-                } else {
-                    // File vanished — treat as no external state; keep current in-memory.
-                    return
-                }
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to reload scheduled posts from $storageFile", e)
-                return
-            }
-        posts = fromDisk
+        posts = readFromDisk() ?: return
         _flow.value = posts.toList()
+    }
+
+    /**
+     * The rows on disk; null when there is no file, or none that can be read. One that is not our
+     * JSON is moved aside, so the next write doesn't destroy posts that may still be recovered.
+     * One that can't be opened makes [persist] refuse ([unreadable]) until it can.
+     */
+    private fun readFromDisk(): MutableList<ScheduledPost>? {
+        unreadable = false
+        if (!hasContent()) return null
+        return try {
+            json.decodeFromString<ScheduledPostFile>(readText()).posts.toMutableList()
+        } catch (e: IllegalArgumentException) {
+            // SerializationException is one.
+            Log.e(TAG, "$storageFile is not a list of scheduled posts", e)
+            moveAside()
+            null
+        } catch (e: IOException) {
+            Log.e(TAG, "Could not read the scheduled posts in $storageFile", e)
+            unreadable = true
+            null
+        }
+    }
+
+    private fun moveAside() {
+        try {
+            fileSystem.atomicMove(storageFile, "$storageFile.corrupt-${nowSec()}".toPath())
+        } catch (e: IOException) {
+            Log.e(TAG, "Could not move the damaged $storageFile aside", e)
+            unreadable = true
+        }
     }
 
     private fun ensureLoaded() {
         if (loaded) return
-        posts =
-            try {
-                if (hasContent()) {
-                    json.decodeFromString<ScheduledPostFile>(readText()).posts.toMutableList()
-                } else {
-                    mutableListOf()
-                }
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to load scheduled posts from $storageFile", e)
-                mutableListOf()
-            }
+        posts = readFromDisk() ?: mutableListOf()
         loaded = true
         // Secure a pre-existing file up front (an older build may have left it at the
         // 0644 umask default) so it's owner-only even if nothing mutates the store
@@ -416,12 +431,12 @@ class ScheduledPostStore(
      * newer one if the OS schedules the second write to finish first. For a
      * file that's a few KB and a single-process owner with infrequent writes,
      * holding the mutex across the rename is the simpler and correct choice.
-     * Revisit if the store ever grows past a hundred rows or starts seeing
-     * concurrent multi-writer pressure.
+     * Revisit if the store ever grows past a hundred rows. Returns whether it was written.
      */
-    private fun persist() {
+    private fun persist(): Boolean {
         val snapshot = posts.toList()
         _flow.value = snapshot
+        if (unreadable) return false
         val tmp = "$storageFile.tmp".toPath()
         try {
             storageFile.parent?.let { fileSystem.createDirectories(it) }
@@ -435,6 +450,7 @@ class ScheduledPostStore(
             // Replaces an existing target, including on Windows, where a plain rename
             // onto an existing file fails.
             fileSystem.atomicMove(tmp, storageFile)
+            return true
         } catch (e: Exception) {
             Log.e(TAG, "Failed to persist scheduled posts to $storageFile", e)
             try {
@@ -442,6 +458,7 @@ class ScheduledPostStore(
             } catch (cleanupError: Exception) {
                 Log.w(TAG, "Failed to clean up temp file $tmp after persist exception", cleanupError)
             }
+            return false
         }
     }
 

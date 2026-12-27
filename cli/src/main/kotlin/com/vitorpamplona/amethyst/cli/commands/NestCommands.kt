@@ -269,7 +269,7 @@ object NestCommands {
                         if (seen.add(event.id) && event.verify()) Output.emit(happening(event))
                     }
                 }
-            call.ctx.client.subscribe(subId, filters, listener)
+            call.ctx.client.subscribe(subId, call.ctx.dialable(filters), listener)
             try {
                 if (timeoutMs != null) withTimeoutOrNull(timeoutMs) { awaitCancellation() } else awaitCancellation()
             } finally {
@@ -579,13 +579,18 @@ object NestCommands {
             ctx.prepare()
             val original = savedServers(ctx, args, ctx.identity.pubKeyHex)
             val current = original?.servers().orEmpty()
+
+            // Another client may have saved it with a trailing slash.
+            fun isIt(server: NestsServer) = server.relay.trimEnd('/') == relay
             val next =
                 if (auth != null) {
-                    current.filterNot { it.relay == relay } + NestsServer(relay, auth)
+                    // In its place: the first one is the default for new rooms.
+                    val server = NestsServer(relay, auth)
+                    if (current.any(::isIt)) current.map { if (isIt(it)) server else it }.distinct() else current + server
                 } else {
-                    current.filterNot { it.relay == relay }
+                    current.filterNot(::isIt)
                 }
-            if (next.toSet() == current.toSet()) return@use Output.error("no_change", if (add) "already saved" else "not one of your servers")
+            if (next == current) return@use Output.error("no_change", if (add) "already saved" else "not one of your servers")
             ActionSupport.sendLikeTheApp(ctx, NestTemplates.serverList(next, original), only) { mapOf("kind" to it.kind) + serverFields(next) }
         }
     }

@@ -25,7 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import com.vitorpamplona.amethyst.commons.geocaches.actions.GeocacheTemplates
 import com.vitorpamplona.amethyst.commons.model.Account
-import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.composer.EditedEvent
 import com.vitorpamplona.amethyst.commons.service.uploads.CompressorQuality
 import com.vitorpamplona.amethyst.commons.service.uploads.MediaUploader
 import com.vitorpamplona.amethyst.commons.service.uploads.MediaUri
@@ -84,10 +84,10 @@ class NewGeocacheViewModel : ViewModel() {
     val generatedPrivateKey = mutableStateOf<HexKey?>(null)
     private var generatedPublicKey: HexKey? = null
 
-    private var editAddress: Address? = null
+    private val edited = EditedEvent({ it as? GeocacheListingEvent })
 
     val isEditing: Boolean
-        get() = editAddress != null
+        get() = edited.isEditing
 
     fun init(account: Account) {
         if (!::account.isInitialized) this.account = account
@@ -109,11 +109,8 @@ class NewGeocacheViewModel : ViewModel() {
         pubKeyHex: String,
         dTag: String,
     ) {
-        if (editAddress != null) return
-        val address = Address(kind, pubKeyHex, dTag)
-        val existing = LocalCache.addressables.get(address)?.event as? GeocacheListingEvent ?: return
+        val existing = edited.open(Address(kind, pubKeyHex, dTag)) ?: return
 
-        editAddress = address
         name.value = existing.cacheName().orEmpty()
         description.value = existing.content
         geohash.value = existing.location().orEmpty()
@@ -202,13 +199,13 @@ class NewGeocacheViewModel : ViewModel() {
     }
 
     suspend fun publish(): Boolean {
-        if (!isValid()) return false
+        if (!isValid() || edited.isMissing) return false
 
         isPublishing.value = true
         try {
             // The newest version we hold: an edit keeps what the form doesn't show, such as the
             // archived mark, the locked-in first finder and the relays finders already log on.
-            val original = editAddress?.let { LocalCache.addressables.get(it)?.event as? GeocacheListingEvent }
+            val original = edited.newest()
             val template =
                 GeocacheTemplates.listing(
                     GeocacheTemplates.Listing(

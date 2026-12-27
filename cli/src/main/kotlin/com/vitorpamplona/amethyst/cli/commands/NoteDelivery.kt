@@ -29,6 +29,7 @@ import com.vitorpamplona.amethyst.commons.actions.notes.NotePostBuilder
 import com.vitorpamplona.amethyst.commons.actions.notes.NotePostOptions
 import com.vitorpamplona.amethyst.commons.actions.notes.PrivateNoteTemplates
 import com.vitorpamplona.amethyst.commons.actions.notes.signTemplate
+import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65RelaySet
 import com.vitorpamplona.amethyst.commons.drafts.actions.DraftTemplates
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.nip17Dms.PrivateWraps
@@ -176,7 +177,7 @@ class NoteDelivery private constructor(
         }
         return when (mode) {
             Mode.PUBLIC -> publish(ctx, notes, template, pow, extraRelays, fields, after)
-            Mode.ANONYMOUS -> publish(ctx, notes, template, pow, extraRelays, fields + mapOf("anonymous" to true, "pubkey" to anonymousSigner.pubKey), after)
+            Mode.ANONYMOUS -> publish(ctx, notes, NoteSupport.planner(ctx, notes, everywhere = false).anonymous(template, Context.fallbackRelays(DefaultNIP65RelaySet)), pow, extraRelays, fields + mapOf("anonymous" to true, "pubkey" to anonymousSigner.pubKey), after)
             Mode.PRIVATE -> wrap(ctx, notes, template, fields, after)
             Mode.SCHEDULED -> schedule(ctx, notes, template, pow, extraRelays, fields, after)
         }
@@ -274,7 +275,7 @@ class NoteDelivery private constructor(
         val relays = route(ctx, notes, mined.event) + extraRelays
         if (relays.isEmpty()) return RawEventSupport.noRelays()
         val post = ScheduledPostTemplates.post(mined.event, relays, emptyList(), at)
-        ScheduledCommands.store(ctx.dataDir).add(post)
+        ScheduledCommands.save(ctx.dataDir, post)
         Output.emit(describe(mined, fields) + mapOf("scheduled_id" to post.id, "publish_at" to at, "relays" to post.relayUrls, "published" to false) + after())
         return 0
     }
@@ -449,19 +450,7 @@ class NoteDelivery private constructor(
             ctx: Context,
             template: EventTemplate<out Event>,
         ) {
-            val ids =
-                template.tags
-                    .filter { it.size > 1 && it[0] in CITING && it[1].length == 64 }
-                    .map { it[1] }
-                    .distinct()
-            if (ids.isEmpty()) return
-            val stored = ctx.store.query<Event>(Filter(ids = ids))
-            val unknown = ids - stored.mapTo(HashSet()) { it.id }
-            if (stored.any { it.sig.isEmpty() } || (unknown.isNotEmpty() && PrivateNotes.all(ctx, 0, fetch = false).any { it.id in unknown })) {
-                throw CliFailure("private_note", "this would name a private note in public; --private keeps it among its people")
-            }
+            PrivateNotes.refuseCitations(ctx, template.tags, template.content)
         }
-
-        private val CITING = setOf("e", "E", "q")
     }
 }

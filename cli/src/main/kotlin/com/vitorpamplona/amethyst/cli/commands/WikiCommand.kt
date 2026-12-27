@@ -116,6 +116,7 @@ object WikiCommand {
                     image = if (image != null) image.ifBlank { null } else (fork ?: mine)?.image(),
                     emojis = LongformSupport.packEmojis(ctx, message),
                     forkOf = fork,
+                    previous = mine,
                 ) ?: return@use Output.error("bad_args", "a wiki article needs a title, a slug and a body")
             val address = Address(WikiArticleEvent.KIND, me, WikiRedirectEvent.normalizeSlug(slug))
             val extra = LongformSupport.naddr(ctx, address)

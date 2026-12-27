@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.model
 
 import androidx.collection.LruCache
+import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65RelaySet
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.filter
@@ -53,6 +54,7 @@ import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
 import com.vitorpamplona.quartz.nip19Bech32.entities.NEmbed
 import com.vitorpamplona.quartz.nip19Bech32.entities.NEvent
 import com.vitorpamplona.quartz.nip19Bech32.entities.NNote
+import com.vitorpamplona.quartz.nip29RelayGroups.isGroupScoped
 import com.vitorpamplona.quartz.nip59Giftwrap.seals.SealEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.EphemeralGiftWrapEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
@@ -387,13 +389,14 @@ class EventBroadcaster(
         return event
     }
 
+    /** Signs with [anonymousSigner] what [BroadcastRelayPlanner.anonymous] leaves of [template]. */
     suspend fun <T : Event> signAnonymouslyAndBroadcast(
         template: EventTemplate<T>,
         broadcast: List<Event> = emptyList(),
         anonymousSigner: NostrSigner = NostrSignerInternal(KeyPair()),
     ): T {
         refuseIfCitesPrivateNote(template.tags, template.content)
-        val event = anonymousSigner.sign(template)
+        val event = anonymousSigner.sign(planner.anonymous(template))
 
         account.cache.justConsumeMyOwnEvent(event)
         val note =
@@ -403,7 +406,9 @@ class EventBroadcaster(
                 account.cache.getOrCreateNote(event.id)
             }
 
-        val relayList = computeRelayListToBroadcast(note)
+        // No list of ours names a stranger's outbox: with nobody addressed and no broadcast list, the
+        // post goes where new accounts start. A group's stays with its host.
+        val relayList = computeRelayListToBroadcast(note).ifEmpty { if (event.isGroupScoped()) emptySet() else DefaultNIP65RelaySet }
 
         account.client.publish(event, relayList)
 

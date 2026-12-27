@@ -98,4 +98,15 @@ class CommunityTemplatesTest {
         assertEquals(listOf(Triple(1111, null, 5), Triple(30023, 900, null)), rules.kindRules().map { Triple(it.kind, it.maxBytes, it.maxPerAuthorPerDay) })
         assertEquals("cats", template.tags.first { it[0] == "d" }[1])
     }
+
+    @Test
+    fun newRulesKeepTheTagsTheyDoNotKnow() {
+        val first = CommunityTemplates.rules(owner, "cats", listOf(KindRuleTag(1111, 10, null)), maxEventSize = 5)
+        val previous = CommunityRulesEvent("1".repeat(64), owner, 1, first.tags + arrayOf(arrayOf("x-other", "1")), "", "")
+        val next = CommunityTemplates.rules(owner, "cats", listOf(KindRuleTag(1111, 20, null)), previous = previous)
+        assertEquals(listOf("20"), next.tags.filter { it[0] == "k" }.map { it[2] })
+        assertEquals(1, next.tags.count { it[0] == "x-other" })
+        assertEquals(1, next.tags.count { it[0] == "a" })
+        assertTrue(next.tags.none { it[0] == "max_event_size" })
+    }
 }

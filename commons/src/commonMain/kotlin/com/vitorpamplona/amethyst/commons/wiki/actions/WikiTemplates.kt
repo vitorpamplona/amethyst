@@ -42,7 +42,11 @@ import com.vitorpamplona.quartz.nip54Wiki.WikiRedirectEvent
  * naming the article it forks. Pure: the callers sign and send.
  */
 object WikiTemplates {
-    /** Null when the title, the normalized slug or the body is blank. */
+    /**
+     * Null when the title, the normalized slug or the body is blank. [previous] is the version this
+     * one replaces: whatever of its tags neither its text nor these fields made (the fork it came
+     * from, when it was first published, another client's own) is carried over.
+     */
     fun article(
         title: String,
         slug: String,
@@ -51,10 +55,31 @@ object WikiTemplates {
         image: String? = null,
         emojis: List<EmojiUrlTag> = emptyList(),
         forkOf: WikiArticleEvent? = null,
+        previous: WikiArticleEvent? = null,
     ): EventTemplate<WikiArticleEvent>? {
         val dTag = WikiRedirectEvent.normalizeSlug(slug)
         if (title.isBlank() || dTag.isEmpty() || body.isBlank()) return null
-        return WikiArticleEvent.build(
+        val template = build(title, dTag, body, summary, image, emojis, forkOf)
+        if (previous == null) return template
+        val fromOldText = build("", dTag, previous.content).tags.mapTo(HashSet()) { it.toList() }
+        val present = template.tags.mapTo(HashSet()) { it.toList() }
+        val kept =
+            previous.tags.filter { tag ->
+                tag.isNotEmpty() && tag[0] !in REWRITTEN && tag.toList() !in fromOldText && tag.toList() !in present && !(forkOf != null && tag.getOrNull(3) == "fork")
+            }
+        return EventTemplate(template.createdAt, template.kind, template.tags + kept, template.content)
+    }
+
+    private fun build(
+        title: String,
+        dTag: String,
+        body: String,
+        summary: String? = null,
+        image: String? = null,
+        emojis: List<EmojiUrlTag> = emptyList(),
+        forkOf: WikiArticleEvent? = null,
+    ): EventTemplate<WikiArticleEvent> =
+        WikiArticleEvent.build(
             description = body,
             title = title.trim(),
             summary = summary?.trim()?.ifBlank { null },
@@ -67,7 +92,9 @@ object WikiTemplates {
             emojis(emojis)
             forkOf?.let { forkOf(it) }
         }
-    }
+
+    /** What every version says anew; the signer adds the client. */
+    private val REWRITTEN = setOf("d", "title", "summary", "image", "emoji", "client")
 
     /** [fromSlug] points to [target]: a topic's other name leads to the article (kind 30819). */
     fun redirect(

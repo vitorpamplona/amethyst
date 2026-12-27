@@ -36,6 +36,7 @@ import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip29RelayGroups.GroupId
 import com.vitorpamplona.quartz.nip29RelayGroups.groupId
 import com.vitorpamplona.quartz.nip29RelayGroups.isGroupScoped
 
@@ -97,11 +98,13 @@ object NoteSupport {
         extraRelays: Set<NormalizedRelayUrl>,
     ): Int? {
         if (!target.isGroupScoped() || notes.cache.relayGroupHostsFor(target).isNotEmpty()) return null
-        if (extraRelays.isNotEmpty()) notes.add(target, extraRelays)
+        // One not signed yet (a draft) was seen on no relay, and answers itself.
+        if (extraRelays.isNotEmpty() && target.sig.isNotEmpty()) notes.add(target, extraRelays)
+        target.groupId()?.let { group -> extraRelays.forEach { notes.cache.getOrCreateRelayGroupChannel(GroupId(group, it)) } }
         if (notes.cache.relayGroupHostsFor(target).isNotEmpty()) return null
         return Output.error(
             "bad_args",
-            "event ${target.id} belongs to NIP-29 group '${target.groupId()}' and its host relay is unknown; pass --relay HOST",
+            "${if (target.sig.isEmpty()) "this draft" else "event ${target.id}"} belongs to NIP-29 group '${target.groupId()}' and its host relay is unknown; pass --relay HOST",
         )
     }
 

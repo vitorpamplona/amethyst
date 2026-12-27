@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.badges.actions
 
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.core.TagArray
 import com.vitorpamplona.quartz.nip58Badges.accepted.AcceptedBadgeSetEvent
 import com.vitorpamplona.quartz.nip58Badges.accepted.tags.AcceptedBadge
 import com.vitorpamplona.quartz.nip58Badges.award.BadgeAwardEvent
@@ -39,6 +40,15 @@ object ProfileBadges {
         profile: ProfileBadgesEvent?,
         legacy: AcceptedBadgeSetEvent?,
     ): List<AcceptedBadge> = profile?.acceptedBadges() ?: legacy?.takeIf { it.isLegacyProfileBadges() }?.acceptedBadges().orEmpty()
+
+    /** The tags an edit of [accepted] starts from: everything on the list in force but the 30008's `d` and the client that wrote it. */
+    fun acceptedTags(
+        profile: ProfileBadgesEvent?,
+        legacy: AcceptedBadgeSetEvent?,
+    ): TagArray =
+        (profile?.tags ?: legacy?.takeIf { it.isLegacyProfileBadges() }?.tags.orEmpty())
+            .filter { it.isNotEmpty() && it[0] != "client" && (profile != null || it[0] != "d") }
+            .toTypedArray()
 
     /** The awards [accepted] names, plus those listed without the badge they award. */
     fun acceptedAwardIds(

@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.CliFailure
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
@@ -32,6 +33,7 @@ import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPostStore
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.utils.TimeUtils
 import java.io.File
+import java.io.IOException
 
 /**
  * `amy notes scheduled <list|cancel|publish-now|run-due>`: the posts `--at` parked, kept and
@@ -67,6 +69,16 @@ object ScheduledCommands {
         )
 
     fun store(dataDir: DataDir) = ScheduledPostStore(File(dataDir.appDir, "scheduled_posts.json").path)
+
+    /** Parks [post], or fails: a schedule nobody will find is not one. */
+    suspend fun save(
+        dataDir: DataDir,
+        post: ScheduledPost,
+    ) = try {
+        store(dataDir).add(post)
+    } catch (e: IOException) {
+        throw CliFailure("not_saved", "${e.message}; nothing was scheduled")
+    }
 
     private suspend fun list(
         dataDir: DataDir,
@@ -120,7 +132,7 @@ object ScheduledCommands {
             return Output.error("no_change", "${it.id} was already sent; delete the note with `amy notes delete`")
         }
         val cancelled = rows.filter { store.cancel(it.id) }.map { it.id }
-        if (cancelled.isEmpty()) return Output.error("no_change", "nothing was cancelled: a post being sent right now can't be")
+        if (cancelled.isEmpty()) return Output.error("no_change", "nothing was cancelled: a post being sent right now can't be, and the list has to be writable")
         Output.emit(mapOf("cancelled" to cancelled, "count" to cancelled.size))
         return 0
     }

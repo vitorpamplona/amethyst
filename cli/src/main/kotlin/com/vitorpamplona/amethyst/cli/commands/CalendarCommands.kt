@@ -85,7 +85,7 @@ object CalendarCommands {
         |SCOPE is one of --mine, --following (the default), --global, --author USER, --hashtag T or
         |--geohash G, with [--limit N] [--timeout SECS].
         |WHEN is YYYY-MM-DD for an all-day event (the end day is not part of it), else unix seconds,
-        |2026-10-01T18:00 in --tz (default: this machine's zone), or 2026-10-01T18:00+02:00.
+        |2026-10-01T18:00 in --tz (default: this machine's zone; in an edit, the event's own), or 2026-10-01T18:00+02:00.
         |APPOINTMENT is an naddr1… or 31922|31923:<pubkey>:<d>; CALENDAR an naddr1…,
         |31924:<pubkey>:<d>, or the d tag of one of yours. --relay URL[,URL] overrides the relays.
         """.trimMargin()
@@ -588,8 +588,8 @@ object CalendarCommands {
     /** What `event create` and `event edit` can set; null is "not given", blank is "take it out". */
     private class EventFlags(
         val title: String?,
-        val start: When?,
-        val end: When?,
+        val startText: String?,
+        val endText: String?,
         val clearEnd: Boolean,
         val zone: ZoneId?,
         val summary: String?,
@@ -600,7 +600,7 @@ object CalendarCommands {
         val participants: List<String>?,
         val geohash: String?,
     ) {
-        fun isEmpty() = !clearEnd && listOf(title, start, end, zone, summary, content, locations, image, hashtags, participants, geohash).all { it == null }
+        fun isEmpty() = !clearEnd && listOf(title, startText, endText, zone, summary, content, locations, image, hashtags, participants, geohash).all { it == null }
 
         suspend fun applyTo(
             details: CalendarTemplates.Appointment,
@@ -618,6 +618,10 @@ object CalendarCommands {
 
         /** The dates given, over [current]'s; checked the way the app's form does. */
         fun schedule(current: CalendarTemplates.Schedule?): CalendarTemplates.Schedule {
+            // A bare local time is in the zone the event keeps, so an edit from elsewhere moves it by what was asked.
+            val timedNow = current as? CalendarTemplates.Schedule.Timed
+            val start = startText?.let { When.parse(it, "--start", zone ?: zoneOf(timedNow?.startTzId)) }
+            val end = endText?.let { When.parse(it, "--end", zone ?: zoneOf(timedNow?.endTzId ?: timedNow?.startTzId)) }
             val from = start ?: current?.let { When.startOf(it) } ?: throw IllegalArgumentException("--start is required")
             val to = if (clearEnd) null else end ?: current?.let { When.endOf(it) }
             if (current != null) {
@@ -649,10 +653,14 @@ object CalendarCommands {
                 val end = args.flag("end")
                 val geohash = args.flag("geohash")?.trim()?.lowercase()
                 require(geohash.isNullOrEmpty() || GeoHashTag.isGeohash(geohash)) { "--geohash must be a geohash" }
+                val start = args.flag("start")
+                // A bad one is refused before anything is opened.
+                start?.let { When.parse(it, "--start", zone) }
+                end?.takeIf { it.isNotBlank() }?.let { When.parse(it, "--end", zone) }
                 return EventFlags(
                     title = args.flag("title"),
-                    start = args.flag("start")?.let { When.parse(it, "--start", zone) },
-                    end = end?.takeIf { it.isNotBlank() }?.let { When.parse(it, "--end", zone) },
+                    startText = start,
+                    endText = end?.takeIf { it.isNotBlank() },
                     clearEnd = end != null && end.isBlank(),
                     zone = zone,
                     summary = args.flag("summary"),
@@ -664,6 +672,9 @@ object CalendarCommands {
                     geohash = geohash,
                 )
             }
+
+            /** Null (this machine's) without one, or when another client wrote one Java doesn't know. */
+            private fun zoneOf(id: String?): ZoneId? = id?.let { runCatching { ZoneId.of(it) }.getOrNull() }
 
             private fun words(
                 raw: String,
@@ -689,6 +700,7 @@ object CalendarCommands {
                 zone: ZoneId?,
             ): When {
                 val text = raw.trim()
+                require(!DAY_WITHOUT_DASHES.matches(text)) { "$flag: write the day $text as ${text.take(4)}-${text.substring(4, 6)}-${text.takeLast(2)}" }
                 text.toLongOrNull()?.let { return Moment(it) }
                 val local = zone ?: ZoneId.systemDefault()
                 return attempt { Day(LocalDate.parse(text)) }
@@ -697,6 +709,9 @@ object CalendarCommands {
                     ?: attempt { Moment(LocalDateTime.parse(text.replace(' ', 'T')).atZone(local).toEpochSecond()) }
                     ?: throw IllegalArgumentException("$flag expects YYYY-MM-DD, YYYY-MM-DDTHH:MM or unix seconds, got '$raw'")
             }
+
+            /** As unix seconds, eight digits are a day of 1970 to 1973. */
+            private val DAY_WITHOUT_DASHES = Regex("""\d{8}""")
 
             private fun attempt(read: () -> When): When? =
                 try {

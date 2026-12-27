@@ -25,7 +25,6 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.actions.Bolt12ZapActions
-import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventLocator
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventRef
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
@@ -80,7 +79,7 @@ object Bolt12SendCommands {
                             return Output.error("bad_args", e.message)
                         }
                     val zappedEvent =
-                        EventLocator.locate(NoteSupport.access(ctx), ref, refresh = false, timeoutMs = 8_000)?.event
+                        PrivateNotes.locatePublic(ctx, ref, refresh = false, timeoutMs = 8_000)?.event
                             ?: return Output.error("not_found", "event $target not found in the store or on relays")
                     val recipient = zappedEvent.pubKey
                     Bolt12ZapActions.buildEventIntent(signer, recipient, amountMsat, offer, zappedEvent, comment)

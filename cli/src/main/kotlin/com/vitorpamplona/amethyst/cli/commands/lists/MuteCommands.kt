@@ -27,6 +27,7 @@ import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.commands.ActionSupport
 import com.vitorpamplona.amethyst.cli.commands.GitSupport
+import com.vitorpamplona.amethyst.cli.commands.PrivateNotes
 import com.vitorpamplona.amethyst.cli.commands.RawEventSupport
 import com.vitorpamplona.amethyst.cli.commands.route
 import com.vitorpamplona.amethyst.commons.lists.actions.MuteListActions
@@ -155,18 +156,22 @@ object MuteCommands {
         require(refs.isNotEmpty()) { "name at least one ${kind.word.uppercase()}" }
         val local = refs.map { localTag(kind, it) }
         return ListSupport.editing(dataDir) { ctx ->
-            val entries = refs.zip(local).map { (ref, tag) -> tag ?: lookedUp(ctx, args, kind, ref, muting, timeoutMs) }.distinctBy { it[1] }
+            val entries =
+                refs
+                    .zip(local)
+                    .flatMap { (ref, tag) -> if (tag != null) listOf(tag) else lookedUp(ctx, args, kind, ref, muting, timeoutMs) }
+                    .distinctBy { it[1] }
             val current = ListSupport.ownList(ctx, args, MuteListEvent.KIND, timeoutMs) as? MuteListEvent
             // Read in full before any edit is signed: neither list may lose a private half it could not show.
-            ListSupport.draft(ctx, current)
+            val draft = ListSupport.draft(ctx, current)
             if (muting) {
-                val edit = MuteListActions.mute(current, entries, ctx.signer)
+                val edit = MuteListActions.mute(draft, entries, ctx.signer)
                 send(ctx, relays, kind, entries, edit.changed, current, edit.event, null, muting)
             } else {
                 val blockList = ListSupport.ownSet(ctx, args, FollowSetEvent.KIND, FollowSetEvent.BLOCK_LIST_D_TAG, timeoutMs) as? FollowSetEvent
-                ListSupport.draft(ctx, blockList)
-                val unblocked = MuteListActions.unblock(blockList, entries, ctx.signer)
-                val unmuted = MuteListActions.unmute(current, entries, ctx.signer)
+                val blocked = blockList?.let { ListSupport.draft(ctx, it) }
+                val unblocked = blocked?.let { MuteListActions.unblock(it, entries, ctx.signer) } ?: MuteListActions.Edit(null, emptyList())
+                val unmuted = if (current != null) MuteListActions.unmute(draft, entries, ctx.signer) else MuteListActions.Edit(null, emptyList())
                 send(ctx, relays, kind, entries, (unblocked.changed + unmuted.changed).distinctBy { it[1] }, current, unmuted.event, unblocked.event, muting)
             }
         }
@@ -203,16 +208,19 @@ object MuteCommands {
         ref: String,
         muting: Boolean,
         timeoutMs: Long,
-    ): Tag {
+    ): List<Tag> {
         if (kind == Kind.USER) {
             val user = ctx.requireUserHex(ref)
             require(!muting || user != ctx.identity.pubKeyHex) { "cannot mute yourself" }
-            return MuteListActions.user(user)
+            return listOf(MuteListActions.user(user))
         }
-        val event = ListSupport.locate(ctx, args, ref, timeoutMs)?.event
-        // The root it names is what is muted. One that is gone can still be taken off by its own id.
-        val root = event?.threadRootIdOrSelf() ?: GitSupport.resolveEventId(ref)?.takeIf { !muting }
-        return MuteListActions.thread(root ?: throw CliFailure("not_found", "event $ref: its thread is not known"))
+        // A private note's thread can be muted too (the entry is encrypted), but no relay is asked for it.
+        val event = GitSupport.resolveEventId(ref)?.let { PrivateNotes.held(ctx, it) } ?: ListSupport.locate(ctx, args, ref, timeoutMs)?.event
+        // The root it names is what is muted. To unmute, the id as typed counts too: another client may
+        // have listed a reply's own id, and one that is gone has no root to find.
+        val ids = listOfNotNull(event?.threadRootIdOrSelf(), GitSupport.resolveEventId(ref)?.takeIf { !muting }).distinct()
+        if (ids.isEmpty()) throw CliFailure("not_found", "event $ref: its thread is not known")
+        return ids.map(MuteListActions::thread)
     }
 
     /** A mute signed but not sent yet, so a caller can fail before it publishes anything of its own. */
@@ -238,8 +246,8 @@ object MuteCommands {
     ): PendingMute {
         require(user != ctx.identity.pubKeyHex) { "cannot mute yourself" }
         val current = ListSupport.ownList(ctx, args, MuteListEvent.KIND, timeoutMs) as? MuteListEvent
-        ListSupport.draft(ctx, current)
-        return PendingMute(ctx, user, MuteListActions.mute(current, listOf(MuteListActions.user(user)), ctx.signer).event)
+        val draft = ListSupport.draft(ctx, current)
+        return PendingMute(ctx, user, MuteListActions.mute(draft, listOf(MuteListActions.user(user)), ctx.signer).event)
     }
 
     private suspend fun send(

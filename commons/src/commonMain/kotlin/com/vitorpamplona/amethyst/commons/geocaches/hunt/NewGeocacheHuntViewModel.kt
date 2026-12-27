@@ -25,7 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import com.vitorpamplona.amethyst.commons.geocaches.actions.GeocacheHuntTemplates
 import com.vitorpamplona.amethyst.commons.model.Account
-import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.composer.EditedEvent
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nipCCGeocaching.curation.GeocacheCurationListEvent
 import com.vitorpamplona.quartz.nipCCGeocaching.curation.tags.ListTheme
@@ -51,10 +51,10 @@ class NewGeocacheHuntViewModel : ViewModel() {
     val mapStyle = mutableStateOf<MapStyle?>(null)
     val isPublishing = mutableStateOf(false)
 
-    private var editAddress: Address? = null
+    private val edited = EditedEvent({ it as? GeocacheCurationListEvent })
 
     val isEditing: Boolean
-        get() = editAddress != null
+        get() = edited.isEditing
 
     fun init(account: Account) {
         if (!::account.isInitialized) this.account = account
@@ -65,11 +65,8 @@ class NewGeocacheHuntViewModel : ViewModel() {
         pubKeyHex: String,
         dTag: String,
     ) {
-        if (editAddress != null) return
-        val address = Address(kind, pubKeyHex, dTag)
-        val existing = LocalCache.addressables.get(address)?.event as? GeocacheCurationListEvent ?: return
+        val existing = edited.open(Address(kind, pubKeyHex, dTag)) ?: return
 
-        editAddress = address
         title.value = existing.title().orEmpty()
         description.value = existing.description().orEmpty()
         bannerUrl.value = existing.image().orEmpty()
@@ -98,12 +95,12 @@ class NewGeocacheHuntViewModel : ViewModel() {
     fun isValid() = title.value.isNotBlank() && caches.isNotEmpty()
 
     suspend fun publish(): Boolean {
-        if (!isValid()) return false
+        if (!isValid() || edited.isMissing) return false
 
         isPublishing.value = true
         try {
             // The newest version we hold, so an edit keeps what the form doesn't show.
-            val original = editAddress?.let { LocalCache.addressables.get(it)?.event as? GeocacheCurationListEvent }
+            val original = edited.newest()
             val template =
                 GeocacheHuntTemplates.hunt(
                     GeocacheHuntTemplates.Hunt(

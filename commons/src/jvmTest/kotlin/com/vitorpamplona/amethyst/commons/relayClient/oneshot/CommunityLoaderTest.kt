@@ -121,4 +121,18 @@ class CommunityLoaderTest {
             val communities = ChannelDiscoveryLoader(access).communities(setOf(home), ChannelDiscoveryLoader.Scope.Everyone, null, 10)
             assertEquals(listOf(community.addressTag()), communities.map { it.idHex })
         }
+
+    @Test
+    fun channelEditsAreAskedOnlyForTheChannelsShown() =
+        runTest {
+            val channels: List<ChannelCreateEvent> = (1..3).map { member.sign(PublicChatTemplates.create(ChannelDataNorm("Room $it", "", "", listOf(home)))) }
+            access.publish(home, *channels.toTypedArray())
+            val shown = ChannelDiscoveryLoader(access).publicChats(setOf(home), ChannelDiscoveryLoader.Scope.Everyone, null, 1)
+            val asked =
+                access.requests
+                    .flatMap { it.values.flatten() }
+                    .mapNotNull { it.tags?.get("e") }
+                    .flatten()
+            assertEquals(shown.map { it.idHex }, asked)
+        }
 }

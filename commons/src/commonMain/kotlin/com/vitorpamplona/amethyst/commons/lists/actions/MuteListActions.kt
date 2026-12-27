@@ -64,8 +64,14 @@ object MuteListActions {
         current: MuteListEvent?,
         entries: List<Tag>,
         signer: NostrSigner,
+    ): Edit<MuteListEvent> = mute(ListDraft.of(current, signer), entries, signer)
+
+    /** [mute] on a list already read, which an external signer is then not asked to decrypt twice. */
+    suspend fun mute(
+        draft: ListDraft,
+        entries: List<Tag>,
+        signer: NostrSigner,
     ): Edit<MuteListEvent> {
-        val draft = ListDraft.of(current, signer)
         val changed = entries.filter { draft.add(it, ListSide.PRIVATE) }
         return Edit(if (changed.isEmpty()) null else draft.sign(MuteListEvent.KIND, signer), changed)
     }
@@ -75,9 +81,13 @@ object MuteListActions {
         current: MuteListEvent?,
         entries: List<Tag>,
         signer: NostrSigner,
+    ): Edit<MuteListEvent> = if (current == null) Edit(null, emptyList()) else unmute(ListDraft.of(current, signer), entries, signer)
+
+    suspend fun unmute(
+        draft: ListDraft,
+        entries: List<Tag>,
+        signer: NostrSigner,
     ): Edit<MuteListEvent> {
-        if (current == null) return Edit(null, emptyList())
-        val draft = ListDraft.of(current, signer)
         val changed = entries.filter { draft.remove(it) }
         return Edit(draft.sign(MuteListEvent.KIND, signer), changed)
     }
@@ -87,9 +97,13 @@ object MuteListActions {
         current: FollowSetEvent?,
         entries: List<Tag>,
         signer: NostrSigner,
+    ): Edit<FollowSetEvent> = if (current == null) Edit(null, emptyList()) else unblock(ListDraft.of(current, signer), entries, signer)
+
+    suspend fun unblock(
+        draft: ListDraft,
+        entries: List<Tag>,
+        signer: NostrSigner,
     ): Edit<FollowSetEvent> {
-        if (current == null) return Edit(null, emptyList())
-        val draft = ListDraft.of(current, signer)
         val changed = entries.filter { draft.remove(it) }
         return Edit(draft.sign(FollowSetEvent.KIND, signer), changed)
     }

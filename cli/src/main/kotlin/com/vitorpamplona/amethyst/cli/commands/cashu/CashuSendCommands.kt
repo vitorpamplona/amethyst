@@ -26,14 +26,13 @@ import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.commands.ActionSupport
 import com.vitorpamplona.amethyst.cli.commands.InvoiceInfo
-import com.vitorpamplona.amethyst.cli.commands.NoteSupport
 import com.vitorpamplona.amethyst.cli.commands.PayOutcome
+import com.vitorpamplona.amethyst.cli.commands.PrivateNotes
 import com.vitorpamplona.amethyst.cli.commands.RawEventSupport
 import com.vitorpamplona.amethyst.cli.commands.route
 import com.vitorpamplona.amethyst.commons.cashu.CashuSpender
 import com.vitorpamplona.amethyst.commons.cashu.ops.NutzapSendAbortedException
 import com.vitorpamplona.amethyst.commons.cashu.ops.TokenEntry
-import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventLocator
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventRef
 import com.vitorpamplona.amethyst.commons.relays.dialableWriteRelays
 import com.vitorpamplona.quartz.nip01Core.core.Address
@@ -280,7 +279,7 @@ object CashuSendCommands {
             // profile nutzap, and the money with it.
             val zapped =
                 zappedRef?.let { ref ->
-                    val event = EventLocator.locate(NoteSupport.access(ctx), ref, refresh = false, timeoutMs = 8_000)?.event ?: return Output.error("not_found", "the --zapped event could not be found; nothing was sent")
+                    val event = PrivateNotes.locatePublic(ctx, ref, refresh = false, timeoutMs = 8_000)?.event ?: return Output.error("not_found", "the --zapped event could not be found; nothing was sent")
                     ActionSupport.hinted(ctx, event)
                 }
             if (dryRun) return previewSwap(ctx, mint, sats, funding.bestSingleMintSats, mapOf("recipient_pubkey" to recipient, "zapped_event_id" to zapped?.event?.id, "recipient_relays" to info.relays().map { it.url }))

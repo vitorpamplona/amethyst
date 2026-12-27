@@ -364,13 +364,15 @@ class NotePostBuilder(
          * The zap splits a quote of a note by [quotedAuthor] starts with: 90% to the quoted
          * author, 10% to [me], each with their best relay hint. Null when quoting yourself or a
          * note whose author is unknown. The composer pre-fills its split editor with these; amy
-         * uses them unless `--zap-split` says otherwise.
+         * uses them unless `--zap-split` says otherwise. Without [me] (an anonymous post, which these
+         * shares would sign) all of it goes to the quoted author.
          */
         fun quoteZapSplits(
             quotedAuthor: User?,
-            me: User,
+            me: User?,
         ): List<ZapSplitSetup>? {
-            if (quotedAuthor == null || quotedAuthor.pubkeyHex == me.pubkeyHex) return null
+            if (quotedAuthor == null || quotedAuthor.pubkeyHex == me?.pubkeyHex) return null
+            if (me == null) return listOf(ZapSplitSetup(quotedAuthor.pubkeyHex, quotedAuthor.bestRelayHint(), 1.0))
             return listOf(
                 ZapSplitSetup(quotedAuthor.pubkeyHex, quotedAuthor.bestRelayHint(), QUOTED_AUTHOR_SHARE),
                 ZapSplitSetup(me.pubkeyHex, me.bestRelayHint(), QUOTER_SHARE),
@@ -380,12 +382,13 @@ class NotePostBuilder(
         /**
          * What the composer starts from when it opens as a fork of [forked] with [message] typed:
          * the original's author notified, its sensitive-content mark and zapraiser kept, and its
-         * zap splits, or without any 80% to its author and 20% to [me].
+         * zap splits, or without any 80% to its author and 20% to [me], all of it to its author
+         * without [me] (an anonymous fork).
          */
         fun forkOptions(
             forked: Note,
             message: String,
-            me: User,
+            me: User?,
         ): NotePostOptions {
             val event = forked.event
             val author = forked.author
@@ -394,7 +397,9 @@ class NotePostBuilder(
             val splits =
                 if (shares.isNotEmpty() && total > 0) {
                     shares.map { ZapSplitSetup(it.pubKeyHex, it.relay, it.weight / total) }
-                } else if (author != null && author.pubkeyHex != me.pubkeyHex) {
+                } else if (author != null && me == null) {
+                    listOf(ZapSplitSetup(author.pubkeyHex, author.bestRelayHint(), 1.0))
+                } else if (author != null && me != null && author.pubkeyHex != me.pubkeyHex) {
                     listOf(
                         ZapSplitSetup(author.pubkeyHex, author.bestRelayHint(), FORKED_AUTHOR_SHARE),
                         ZapSplitSetup(me.pubkeyHex, me.bestRelayHint(), FORKER_SHARE),
@@ -412,7 +417,8 @@ class NotePostBuilder(
             )
         }
 
-        private const val FORKED_AUTHOR_SHARE = 0.8
+        /** The original author's share of a fork's zaps ([forkOptions]). */
+        const val FORKED_AUTHOR_SHARE = 0.8
         private const val FORKER_SHARE = 0.2
 
         /** The quoted author's share of a quote's zaps ([quoteZapSplits]). */

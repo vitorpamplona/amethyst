@@ -26,7 +26,6 @@ import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.model.nip03Timestamp.OtsActions
 import com.vitorpamplona.amethyst.commons.model.nip03Timestamp.TorAwareOkHttpOtsResolverBuilder
-import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventLocator
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventRef
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -188,8 +187,7 @@ object OtsCommands {
         val ref = EventRef.parse(input)
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            val access = NoteSupport.access(ctx)
-            val located = EventLocator.locate(access, ref, refresh, timeoutMs) ?: return Output.error("not_found", "event not found: $input")
+            val located = PrivateNotes.locatePublic(ctx, ref, refresh, timeoutMs) ?: return Output.error("not_found", "event not found: $input")
             val event = located.event
             // A kind 1040 is checked itself; anything else by the attestations published about it.
             val attestation = event as? OtsEvent

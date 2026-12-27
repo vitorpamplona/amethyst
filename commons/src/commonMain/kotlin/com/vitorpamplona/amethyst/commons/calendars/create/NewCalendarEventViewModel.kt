@@ -24,7 +24,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import com.vitorpamplona.amethyst.commons.calendars.actions.CalendarTemplates
 import com.vitorpamplona.amethyst.commons.model.Account
-import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.composer.EditedEvent
 import com.vitorpamplona.amethyst.commons.model.nip52Calendar.parseIsoDateToUnixSeconds
 import com.vitorpamplona.amethyst.commons.search.calendar.LocalClock
 import com.vitorpamplona.amethyst.commons.search.calendar.SearchDate
@@ -58,15 +58,18 @@ class NewCalendarEventViewModel : ViewModel() {
     val participants = androidx.compose.runtime.mutableStateListOf<String>()
 
     /**
-     * When non-null, [publish] preserves this d-tag and kind so the broadcast replaces an
+     * In edit mode [publish] preserves the event's d-tag and kind so the broadcast replaces an
      * existing addressable appointment instead of minting a new one. The UI also locks the
      * all-day toggle in edit mode — switching kinds mid-edit would leave a stale event under
      * the original kind/d-tag combination.
      */
-    private var editAddress: Address? = null
+    private val edited = EditedEvent({ it.takeIf { it is CalendarTimeSlotEvent || it is CalendarDateSlotEvent } })
+
+    /** Which clock each time of the form is on: the device's, or an edited event's own. */
+    val zones = mutableStateOf(AppointmentZones())
 
     val isEditing: Boolean
-        get() = editAddress != null
+        get() = edited.isEditing
 
     fun init(account: Account) {
         if (::account.isInitialized) return
@@ -86,15 +89,12 @@ class NewCalendarEventViewModel : ViewModel() {
         dTag: String,
     ) {
         init(account)
-        if (editAddress != null) return // already loaded
-
-        val address = Address(kind, pubKeyHex, dTag)
-        val existing = LocalCache.addressables.get(address)?.event ?: return
-        editAddress = address
+        val existing = edited.open(Address(kind, pubKeyHex, dTag)) ?: return
 
         when (existing) {
             is CalendarTimeSlotEvent -> {
                 isAllDay.value = false
+                zones.value = AppointmentZones(CalendarTemplates.scheduleOf(existing) as? CalendarTemplates.Schedule.Timed)
                 title.value = existing.title().orEmpty()
                 summary.value = existing.summary().orEmpty().ifBlank { existing.content }
                 location.value = existing.location().orEmpty()
@@ -171,7 +171,7 @@ class NewCalendarEventViewModel : ViewModel() {
     }
 
     suspend fun publish(): Boolean {
-        if (!isValid() || !isEndAfterStart()) return false
+        if (!isValid() || !isEndAfterStart() || edited.isMissing) return false
         isPublishing.value = true
         try {
             val parsedHashtags =
@@ -180,7 +180,7 @@ class NewCalendarEventViewModel : ViewModel() {
                     .map { it.trim().trimStart('#') }
                     .filter { it.isNotBlank() }
             // The newest version we hold, so an edit keeps what the form doesn't show.
-            val original = editAddress?.let { LocalCache.addressables.get(it)?.event }
+            val original = edited.newest()
             val end = endSeconds.value.takeIf { it > 0L }
 
             account.signAndComputeBroadcast(
@@ -205,7 +205,7 @@ class NewCalendarEventViewModel : ViewModel() {
                         if (isAllDay.value) {
                             CalendarTemplates.Schedule.AllDay(toIsoDate(startSeconds.value), end?.let { toIsoDate(it) })
                         } else {
-                            CalendarTemplates.Schedule.Timed(startSeconds.value, end, LocalClock.zoneId())
+                            zones.value.schedule(startSeconds.value, end)
                         },
                     original = original,
                 ),

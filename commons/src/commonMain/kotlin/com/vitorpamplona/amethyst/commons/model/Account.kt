@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.commons.actions.DeletionActions
 import com.vitorpamplona.amethyst.commons.actions.EmojiPackActions
 import com.vitorpamplona.amethyst.commons.audio.VisualizerStyle
 import com.vitorpamplona.amethyst.commons.badges.actions.BadgeTemplates
+import com.vitorpamplona.amethyst.commons.badges.actions.ProfileBadges
 import com.vitorpamplona.amethyst.commons.chats.privateDM.send.Nip17DmSender
 import com.vitorpamplona.amethyst.commons.chats.privateDM.send.Nip17SendPort
 import com.vitorpamplona.amethyst.commons.chats.privateDM.send.privateDeletion
@@ -313,6 +314,7 @@ import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.AddressableEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.core.TagArray
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.crypto.verify
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
@@ -397,7 +399,6 @@ import com.vitorpamplona.quartz.nip57Zaps.splits.ZapSplitSetup
 import com.vitorpamplona.quartz.nip57Zaps.splits.zapSplits
 import com.vitorpamplona.quartz.nip57Zaps.zapraiser.zapraiser
 import com.vitorpamplona.quartz.nip58Badges.accepted.AcceptedBadgeSetEvent
-import com.vitorpamplona.quartz.nip58Badges.accepted.tags.AcceptedBadge
 import com.vitorpamplona.quartz.nip58Badges.award.BadgeAwardEvent
 import com.vitorpamplona.quartz.nip58Badges.definition.BadgeDefinitionEvent
 import com.vitorpamplona.quartz.nip58Badges.definition.tags.ThumbTag
@@ -2942,6 +2943,9 @@ class Account(
         broadcast: List<Event> = emptyList(),
     ): T = broadcaster.signAndComputeBroadcast(template, broadcast)
 
+    /** [template] as [signAnonymouslyAndBroadcast] will sign it: mine this one, or the work is lost. */
+    fun <T : Event> anonymousTemplate(template: EventTemplate<T>): EventTemplate<T> = broadcaster.planner.anonymous(template)
+
     suspend fun <T : Event> signAnonymouslyAndBroadcast(
         template: EventTemplate<T>,
         broadcast: List<Event> = emptyList(),
@@ -3285,6 +3289,7 @@ class Account(
     ): CommunityRulesEvent? {
         if (!isWriteable()) return null
 
+        val previous = cache.getAddressableNoteIfExists(Address(CommunityRulesEvent.KIND, signer.pubKey, communityDTag))?.event as? CommunityRulesEvent
         val template =
             CommunityTemplates.rules(
                 owner = signer.pubKey,
@@ -3294,6 +3299,8 @@ class Account(
                 wotGates = wotGates,
                 maxEventSize = maxEventSize,
                 minRulesCreatedAt = minRulesCreatedAt,
+                previous = previous,
+                createdAt = TimeUtils.nextCreatedAt(previous?.createdAt),
             )
         val signedEvent = signer.sign(template)
 
@@ -3302,15 +3309,11 @@ class Account(
         return signedEvent
     }
 
-    private fun loadCurrentAcceptedBadges(): List<AcceptedBadge> {
-        val newNote = cache.getAddressableNoteIfExists(ProfileBadgesEvent.createAddress(signer.pubKey))
-        val newEvent = newNote?.event as? ProfileBadgesEvent
-        if (newEvent != null) return newEvent.acceptedBadges()
-
-        val oldNote = cache.getAddressableNoteIfExists(AcceptedBadgeSetEvent.createAddress(signer.pubKey))
-        val oldEvent = oldNote?.event as? AcceptedBadgeSetEvent
-        return oldEvent?.acceptedBadges() ?: emptyList()
-    }
+    private fun loadCurrentAcceptedBadges(): TagArray =
+        ProfileBadges.acceptedTags(
+            cache.getAddressableNoteIfExists(ProfileBadgesEvent.createAddress(signer.pubKey))?.event as? ProfileBadgesEvent,
+            cache.getAddressableNoteIfExists(AcceptedBadgeSetEvent.createAddress(signer.pubKey))?.event as? AcceptedBadgeSetEvent,
+        )
 
     /**
      * Serializes read-modify-write of the accepted-badges replaceable event so two

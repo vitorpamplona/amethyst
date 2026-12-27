@@ -20,7 +20,9 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
+import com.vitorpamplona.amethyst.cli.CliFailure
 import com.vitorpamplona.amethyst.cli.Context
+import com.vitorpamplona.amethyst.cli.OpenedWraps
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventLocator
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventRef
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.LocatedEvent
@@ -30,12 +32,17 @@ import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip10Notes.content.findNostrUris
+import com.vitorpamplona.quartz.nip19Bech32.entities.NEmbed
+import com.vitorpamplona.quartz.nip19Bech32.entities.NEvent
+import com.vitorpamplona.quartz.nip19Bech32.entities.NNote
+import com.vitorpamplona.quartz.nip59Giftwrap.seals.SealEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 
 /**
  * The notes that reach this account gift-wrapped (`notes post --private`), and what was done to
- * them. The store keeps only the wraps, so every read opens them again; what they hold is only in
- * memory and its ids never go into a request to a relay.
+ * them. The store keeps only the wraps, and [OpenedWraps] what they hold; the ids of what they hold
+ * never go into a request to a relay.
  */
 object PrivateNotes {
     /** What the wraps to this account hold, newest first: those in the store, after asking our inbox for more when [fetch]. */
@@ -45,17 +52,13 @@ object PrivateNotes {
         fetch: Boolean = true,
     ): List<Event> {
         if (ctx.anonymous || !ctx.signer.isWriteable()) return emptyList()
-        val inbox = ctx.inboxRelays().ifEmpty { ctx.outboxRelays() }
-        val requests = DmCommands.giftWrapReqs(inbox, ctx.signer.pubKey, null)
-        if (fetch) requests.forEach { ctx.drain(it, timeoutMs) }
+        if (fetch) DmInbox.sync(ctx, DmInbox.relays(ctx), timeoutMs)
+        val wraps = DmInbox.storedWraps(ctx)
+        ctx.openedWraps.retain(wraps.mapTo(HashSet()) { it.id })
         val opened =
-            requests
-                .flatMap { it.values.flatten() }
-                .distinct()
-                .flatMap { ctx.store.query<Event>(it) }
-                .filterIsInstance<GiftWrapEvent>()
-                .distinctBy { it.id }
-                .mapNotNull { it.unwrapAndUnsealOrNull(ctx.signer) }
+            ctx.openedWraps
+                .open(wraps)
+                .values
                 .distinctBy { it.id }
         return access(NoteSupport.access(ctx), opened).withoutStoredDeletions(opened).sortedByDescending { it.createdAt }
     }
@@ -100,7 +103,84 @@ object PrivateNotes {
         val access: OneShotRelayAccess,
     )
 
-    /** The event [ref] names, public or gift-wrapped to this account. */
+    /**
+     * Fails with `private_note` when a public event with [tags] and [content] would name something
+     * only we and its people hold, as the app refuses (`EventBroadcaster.refuseIfCitesPrivateNote`):
+     * a note or message that came gift-wrapped, or the wrap itself. A link in the text counts, since
+     * not every event repeats it in a tag.
+     */
+    suspend fun refuseCitations(
+        ctx: Context,
+        tags: Array<Array<String>>,
+        content: String,
+    ) {
+        val tagged = tags.mapNotNull { tag -> tag.getOrNull(1)?.takeIf { tag[0] in CITING && it.length == 64 } }
+        val linked =
+            if (!content.contains("nostr:")) {
+                emptyList()
+            } else {
+                findNostrUris(content).mapNotNull {
+                    when (it) {
+                        is NNote -> it.hex
+                        is NEvent -> it.hex
+                        is NEmbed -> it.event.id
+                        else -> null
+                    }
+                }
+            }
+        if (holdsAny(ctx, (tagged + linked).toSet())) {
+            throw CliFailure("private_note", "this would name a private note in public; --private keeps it among its people")
+        }
+    }
+
+    /** Fails with `private_note` when [id] is a private note's: a verb about public events must not ask relays for it. */
+    suspend fun refuseToAsk(
+        ctx: Context,
+        id: HexKey,
+    ) {
+        if (holdsAny(ctx, setOf(id))) throw CliFailure("private_note", "$id is a private note")
+    }
+
+    /**
+     * [EventLocator.locate] for a verb about public events: a private note's id fails with
+     * `private_note` before any relay is asked for it.
+     */
+    suspend fun locatePublic(
+        ctx: Context,
+        ref: EventRef,
+        refresh: Boolean,
+        timeoutMs: Long,
+    ): LocatedEvent? {
+        ref.filter.ids?.forEach { refuseToAsk(ctx, it) }
+        return EventLocator.locate(NoteSupport.access(ctx), ref, refresh, timeoutMs)
+    }
+
+    /** The private note [id], from what is stored here; null when it is a public one or not known. */
+    suspend fun held(
+        ctx: Context,
+        id: HexKey,
+    ): Event? = if (holdsAny(ctx, setOf(id))) all(ctx, 0, fetch = false).firstOrNull { it.id == id } else null
+
+    /** Whether one of [ids] is known here only privately: a rumor, or a gift wrap or seal that delivered one. */
+    private suspend fun holdsAny(
+        ctx: Context,
+        ids: Set<HexKey>,
+    ): Boolean {
+        if (ids.isEmpty()) return false
+        val stored = ids.chunked(MAX_IDS).flatMap { ctx.store.query<Event>(Filter(ids = it)) }
+        if (stored.any { it.sig.isEmpty() || it is GiftWrapEvent || it is SealEvent }) return true
+        val unknown = ids - stored.mapTo(HashSet()) { it.id }
+        return unknown.isNotEmpty() && all(ctx, 0, fetch = false).any { it.id in unknown }
+    }
+
+    private val CITING = setOf("e", "E", "q")
+    private const val MAX_IDS = 500
+
+    /**
+     * The event [ref] names, public or gift-wrapped to this account. The wraps already here are
+     * looked through before any relay is asked, since a request for a private note's id tells who
+     * reads it.
+     */
     suspend fun locate(
         ctx: Context,
         ref: EventRef,
@@ -108,10 +188,16 @@ object PrivateNotes {
         timeoutMs: Long,
     ): Found? {
         val access = NoteSupport.access(ctx)
+        val byId = !ref.filter.ids.isNullOrEmpty()
+
+        suspend fun held(fetch: Boolean): Found? {
+            val held = all(ctx, timeoutMs, fetch)
+            val event = held.firstOrNull { ref.filter.match(it) } ?: return null
+            return Found(LocatedEvent(event, emptySet(), "private"), access(access, held))
+        }
+
+        if (byId && access.query(ref.filter).isEmpty()) held(fetch = false)?.let { return it }
         EventLocator.locate(access, ref, refresh, timeoutMs)?.let { return Found(it, access) }
-        if (ref.filter.ids.isNullOrEmpty()) return null
-        val held = all(ctx, timeoutMs)
-        val event = held.firstOrNull { ref.filter.match(it) } ?: return null
-        return Found(LocatedEvent(event, emptySet(), "private"), access(access, held))
+        return if (byId) held(fetch = true) else null
     }
 }

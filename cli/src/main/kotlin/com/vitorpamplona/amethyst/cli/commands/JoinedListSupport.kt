@@ -28,6 +28,7 @@ import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PublishResult
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Joining and leaving through one of the account's own lists (public chats, ephemeral rooms,
@@ -106,7 +107,14 @@ internal object JoinedListSupport {
             mapOf("joined" to outcome.listed) + (outcome.refusal()?.let { mapOf("join_note" to "no relay accepted the updated list ($it)") } ?: emptyMap())
         } catch (e: CliFailure) {
             mapOf("joined" to isListed(ctx.account()), "join_note" to e.message)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // The signer refused, timed out or could not read the private half: the main event is out, and must be reported.
+            mapOf("joined" to isListed(ctx.account()), "join_note" to "the list was not updated: ${reason(e)}")
         }
+
+    fun reason(e: Exception) = e.message ?: e::class.simpleName
 
     /**
      * The account's [lists] for reading: the newest versions on [relays] and the outbox applied, or

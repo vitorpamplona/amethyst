@@ -28,6 +28,7 @@ import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.calendars.actions.CalendarTemplates
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.composer.EditedEvent
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip52Calendar.appt.day.CalendarDateSlotEvent
 import com.vitorpamplona.quartz.nip52Calendar.appt.time.CalendarTimeSlotEvent
@@ -57,11 +58,8 @@ class NewCalendarCollectionViewModel : ViewModel() {
     val description = mutableStateOf("")
     val isPublishing = mutableStateOf(false)
 
-    /** Stable d-tag for the addressable: random for create, preserved when editing. */
-    private var dTag: String? = null
-
-    /** The full original event in edit mode; needed to publish a NIP-09 deletion. */
-    private var loadedEvent: CalendarCollectionEvent? = null
+    /** The original in edit mode: its d-tag is kept, and a NIP-09 deletion names it. */
+    private val edited = EditedEvent({ it as? CalendarCollectionEvent })
 
     val selectedAddresses = mutableStateListOf<Address>()
     val availableAppointments = mutableStateOf<List<OwnedAppointmentSummary>>(emptyList())
@@ -69,7 +67,7 @@ class NewCalendarCollectionViewModel : ViewModel() {
     private var liveScanJob: Job? = null
 
     val isEditing: Boolean
-        get() = dTag != null
+        get() = edited.isEditing
 
     fun init(
         account: Account,
@@ -77,13 +75,10 @@ class NewCalendarCollectionViewModel : ViewModel() {
     ) {
         if (::account.isInitialized) return // idempotent across recompositions
         this.account = account
-        dTag = editDTag
 
         editDTag?.let { existingDTag ->
             val existingAddress = Address(CalendarCollectionEvent.KIND, account.userProfile().pubkeyHex, existingDTag)
-            val existingNote = LocalCache.addressables.get(existingAddress)
-            (existingNote?.event as? CalendarCollectionEvent)?.let { existing ->
-                loadedEvent = existing
+            edited.open(existingAddress)?.let { existing ->
                 title.value = existing.title().orEmpty()
                 description.value = existing.content
                 selectedAddresses.addAll(existing.calendarEventAddresses())
@@ -121,7 +116,7 @@ class NewCalendarCollectionViewModel : ViewModel() {
      * dispatched so the caller can pop back.
      */
     suspend fun deleteLoaded(): Boolean {
-        val target = loadedEvent ?: return false
+        val target = edited.newest() ?: return false
         account.delete(target, emptySet())
         return true
     }
@@ -129,11 +124,11 @@ class NewCalendarCollectionViewModel : ViewModel() {
     fun isValid(): Boolean = title.value.isNotBlank()
 
     suspend fun publish(): Boolean {
-        if (!isValid()) return false
+        if (!isValid() || edited.isMissing) return false
         isPublishing.value = true
         try {
             // The newest version we hold, so an edit keeps what the form doesn't show.
-            val original = loadedEvent?.let { LocalCache.addressables.get(it.address())?.event as? CalendarCollectionEvent ?: it }
+            val original = edited.newest()
 
             account.signAndComputeBroadcast(CalendarTemplates.calendar(title.value, description.value, selectedAddresses.toList(), original))
             return true

@@ -86,18 +86,19 @@ object ActionSupport {
         timeoutMs: Long = OWN_READ_TIMEOUT_MS,
     ): Event? = newestOwn(ctx, filter, RawEventSupport.relayFlag(args) + extra, timeoutMs)
 
-    /** [newestOwn] for a verb whose `--relay` is not where it publishes: asks the outbox and [extra]. */
+    /** [newestOwn] for a verb whose `--relay` is not where it publishes: asks the outbox and [extra], and for [alongside] in the same request. */
     suspend fun newestOwn(
         ctx: Context,
         filter: Filter,
         extra: Set<NormalizedRelayUrl> = emptySet(),
         timeoutMs: Long = OWN_READ_TIMEOUT_MS,
+        alongside: List<Filter> = emptyList(),
     ): Event? {
         val mine = filter.copy(authors = listOf(ctx.identity.pubKeyHex))
         // Without our own relay list the outbox is a stock set that may never have seen this event.
         val knowsOutbox = ctx.relaysOf(ctx.identity.pubKeyHex) != null || ctx.refreshOwnRelayList()
         val relays = ctx.outboxRelays() + extra
-        val served = knowsOutbox && relays.isNotEmpty() && ctx.drainResult(relays.associateWith { listOf(mine) }, timeoutMs).anyRelayServed
+        val served = knowsOutbox && relays.isNotEmpty() && ctx.drainResult(relays.associateWith { listOf(mine) + alongside }, timeoutMs).anyRelayServed
         if (!served) {
             throw CliFailure("no_relays", "no relay answered when asked for your current version; nothing was changed")
         }
@@ -192,7 +193,8 @@ object ActionSupport {
 
     /**
      * Signs [template] and sends it where the app's broadcast planner sends it (the author's
-     * outbox, the inboxes of the people it tags, …) plus [extra], then emits [fields].
+     * outbox, the inboxes of the people it tags, …) plus [extra], then emits [fields]. One that would
+     * name a private note is refused, as by the app.
      */
     suspend fun broadcastLikeTheApp(
         ctx: Context,
@@ -201,6 +203,7 @@ object ActionSupport {
         fields: (Event) -> Map<String, Any?>,
         notes: OneShotNoteCache = OneShotNoteCache(NoteSupport.access(ctx)),
     ): Int {
+        PrivateNotes.refuseCitations(ctx, template.tags, template.content)
         val signed: Event = ctx.signer.sign(template)
         return sendLikeTheApp(ctx, signed, emptySet(), fields(signed), alsoTo = extra, notes = notes)
     }
@@ -266,6 +269,7 @@ object ActionSupport {
         relays: Set<NormalizedRelayUrl>,
         fields: (Event) -> Map<String, Any?>,
     ): Int {
+        PrivateNotes.refuseCitations(ctx, template.tags, template.content)
         val signed: Event = ctx.signer.sign(template)
         return sendSigned(ctx, signed, relays, fields)
     }

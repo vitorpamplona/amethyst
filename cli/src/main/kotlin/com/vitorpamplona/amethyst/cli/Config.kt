@@ -202,6 +202,9 @@ data class RunState(
      */
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val dmSince: MutableMap<String, Long> = mutableMapOf(),
+    /** The key each group relay last named as its own (NIP-11 `self`), to know its rosters once it is gone. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val groupRelayKeys: MutableMap<String, String> = mutableMapOf(),
 )
 
 /**

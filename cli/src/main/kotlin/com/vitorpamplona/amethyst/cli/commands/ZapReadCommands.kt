@@ -28,7 +28,6 @@ import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.lnurlTransport
 import com.vitorpamplona.amethyst.cli.onchainBackend
 import com.vitorpamplona.amethyst.cli.zapContext
-import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventLocator
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventRef
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.NotificationsLoader
 import com.vitorpamplona.amethyst.commons.service.lnurl.HttpLnurlEndpointResolver
@@ -117,7 +116,7 @@ internal object ZapReadCommands {
     ): Event {
         // A bad reference throws, which is a bad_args.
         val ref = EventRef.parse(input)
-        return EventLocator.locate(NoteSupport.access(ctx), ref, refresh = false, timeoutMs = timeoutMs)?.event
+        return PrivateNotes.locatePublic(ctx, ref, refresh = false, timeoutMs = timeoutMs)?.event
             ?: throw CliFailure("not_found", "event $input not found in the store or on relays")
     }
 

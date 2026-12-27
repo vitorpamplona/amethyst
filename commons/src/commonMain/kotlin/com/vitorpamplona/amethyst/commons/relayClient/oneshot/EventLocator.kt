@@ -30,6 +30,7 @@ import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
 import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
 import com.vitorpamplona.quartz.nip19Bech32.entities.NEvent
 import com.vitorpamplona.quartz.nip19Bech32.entities.NNote
+import com.vitorpamplona.quartz.nip29RelayGroups.isGroupScoped
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 
 /** A parsed `hex` / `note1` / `nevent1` / `naddr1` (optionally `nostr:`-prefixed) or `kind:pubkey:d` event reference. */
@@ -105,8 +106,8 @@ object EventLocator {
      * Store-first lookup of [ref], skipping the store when [refresh] is set. Returns the
      * newest match — an `naddr` names a replaceable slot — or null when nobody has it or a
      * deletion in the store covers it. [LocatedEvent.seenOn] is where it came from: on a store
-     * hit the reference's hints, or without any its author's write relays ([storedHints]), else
-     * the relays that served it.
+     * hit the reference's hints, or without any its author's write relays ([storedHints]; none for
+     * NIP-29 group content), else the relays that served it.
      */
     suspend fun locate(
         access: OneShotRelayAccess,
@@ -116,7 +117,9 @@ object EventLocator {
     ): LocatedEvent? {
         if (!refresh) {
             access.query(ref.filter).maxByOrNull { it.createdAt }?.let {
-                return LocatedEvent(it, ref.hints.ifEmpty { storedHints(access, it) }, "cache")
+                // A group's content is on its host relay only: its author's outbox is no place to
+                // look for it, nor to answer it, which would publish the group's talk.
+                return LocatedEvent(it, ref.hints.ifEmpty { if (it.isGroupScoped()) emptySet() else storedHints(access, it) }, "cache")
             }
         }
 

@@ -24,7 +24,6 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
-import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventLocator
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventRef
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -124,7 +123,7 @@ object PublishCommand {
             if (ctx.anonymous && named.isEmpty()) return Output.error("bad_args", "with no account there is no relay to pick: pass --relay URL")
             ctx.prepare()
             val access = NoteSupport.access(ctx)
-            val found = EventLocator.locate(access, ref, refresh = false, timeoutMs) ?: return Output.error("not_found", "event not found: ${ref.input}")
+            val found = PrivateNotes.locatePublic(ctx, ref, refresh = false, timeoutMs) ?: return Output.error("not_found", "event not found: ${ref.input}")
             val targets =
                 named.ifEmpty {
                     val notes = OneShotNoteCache(access, timeoutMs)
