@@ -299,7 +299,7 @@ class StillImageMediaUploader(
         mimeType: String,
     ): MediaCompressorResult {
         clean += path
-        return MediaCompressorResult(StringMediaUri(path.toString()), mimeType, files.size(path))
+        return MediaCompressorResult(mediaUriOfFile(path), mimeType, files.size(path))
     }
 
     override suspend fun compressIfNeeded(
@@ -446,7 +446,7 @@ class StillImageMediaUploader(
         val extension = extensionFromMimeType(mimeType) ?: "bin"
         val path = tempDir / "upload-${Random.nextLong().toULong().toString(16)}.$extension"
         fs.write(path) { write(bytes) }
-        return StringMediaUri(path.toString())
+        return mediaUriOfFile(path)
     }
 
     companion object {

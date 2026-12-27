@@ -66,6 +66,7 @@ import com.vitorpamplona.quartz.nip61Nutzaps.nutzap.NutzapEvent
 import com.vitorpamplona.quartz.nipBCOnchainZaps.zap.OnchainZapEvent
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
+import com.vitorpamplona.quartz.utils.toLongValue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -288,7 +289,7 @@ class NewEventNotifier(
         val title =
             composed?.let { sanitizeForToast(it.title, maxLen = 120) } ?: when (kind) {
                 NotifKind.ZAP -> {
-                    val sats = (event as? ZapReceiptEvent)?.amount?.let { (it.toLong() / 1000).toString() }
+                    val sats = (event as? ZapReceiptEvent)?.amount?.let { (it.toLongValue() / 1000).toString() }
                     if (sats != null) {
                         loadStringRes(Res.string.desktop_notification_zap_amount, displayName, sats)
                     } else {
