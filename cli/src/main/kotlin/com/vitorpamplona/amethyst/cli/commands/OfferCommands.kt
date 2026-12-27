@@ -56,7 +56,7 @@ import com.vitorpamplona.quartz.nip05DnsIdentifiers.Nip05Id
 object OfferCommands {
     private const val MAX_FOLLOW_HOPS = 3
 
-    /** How long a payment waits for an NWC wallet: the app's NIP-47 timeout. */
+    /** How long a payment waits for an NWC wallet unless `--timeout` says: the app's NIP-47 timeout. */
     private const val NWC_TIMEOUT_MS = 60_000L
     private const val ERR_NOT_A_NOFFER = "not a valid noffer pointer"
 
@@ -231,6 +231,7 @@ object OfferCommands {
         val maxAmountFlag = args.flag("max-amount")
         val maxAmount = maxAmountFlag?.toLongOrNull()?.takeIf { it > 0 }
         if (maxAmountFlag != null && maxAmount == null) return Output.error("bad_args", "--max-amount must be a positive number of sats")
+        val nwcTimeoutMs = args.timeoutMsOrNull() ?: NWC_TIMEOUT_MS
         val timeoutMs = args.timeoutMs(15)
         // Guard ms-era scripts: a value this large is almost certainly milliseconds.
         if (timeoutMs > 3_600_000) return Output.error("bad_args", "--timeout is seconds (max 3600); ${timeoutMs / 1000} looks like milliseconds")
@@ -304,7 +305,7 @@ object OfferCommands {
             }
 
             // 2. settle the invoice, once.
-            val nwc = (payer as? PaySource.Nwc)?.let { NwcWalletService(CliNwcTransport(ctx, maxOf(timeoutMs, NWC_TIMEOUT_MS))) }
+            val nwc = (payer as? PaySource.Nwc)?.let { NwcWalletService(CliNwcTransport(ctx, nwcTimeoutMs)) }
             val outcome = payer.pay(ctx, dataDir, bolt11, timeoutMs, nwc)
             val debitService = (payer as? PaySource.Debit)?.let { mapOf("debit_service" to it.pointer.pubKey) }.orEmpty()
             return when {
