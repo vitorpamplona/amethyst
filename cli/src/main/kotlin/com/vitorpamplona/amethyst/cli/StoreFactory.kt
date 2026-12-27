@@ -78,7 +78,7 @@ object StoreFactory {
         when (backend()) {
             StoreBackend.SQLITE -> {
                 // BundledSQLiteDriver won't create parent directories.
-                dataDir.eventsDbFile.parentFile?.mkdirs()
+                dataDir.eventsDbFile.parentFile?.let(SecureFileIO::secureMkdirs)
                 EventStore(dbName = dataDir.eventsDbFile.absolutePath, relay = null)
             }
 

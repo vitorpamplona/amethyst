@@ -52,7 +52,6 @@ class AmyLocalSettings(
         value: String,
     ) {
         props.setProperty(key, value)
-        if (!dataDir.appDir.exists() && !dataDir.appDir.mkdirs()) throw IllegalStateException("could not create ${dataDir.appDir}")
         val text = StringWriter().also { props.store(it, "amy settings") }.toString()
         SecureFileIO.writeTextAtomic(file, text)
     }
