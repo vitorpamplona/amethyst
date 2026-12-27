@@ -32,8 +32,8 @@ import com.vitorpamplona.geode.config.RuntimeConfig
 import com.vitorpamplona.geode.config.RuntimeConfigData
 import com.vitorpamplona.geode.config.StaticConfig
 import com.vitorpamplona.geode.extraPragmas
-import com.vitorpamplona.geode.server.PublicOnlyDns
 import com.vitorpamplona.geode.server.RelayHttpExtension
+import com.vitorpamplona.geode.server.publicOnly
 import com.vitorpamplona.geode.transfer.OwnerDmOrGrantedPolicy
 import com.vitorpamplona.geode.transfer.OwnerOnlyOrGrantedPolicy
 import com.vitorpamplona.geode.transfer.ReadGrants
@@ -204,7 +204,7 @@ class PersonalServer(
     val payments = OwnerPayments(owner)
 
     // Fetches URLs the owner's events name (their LNURL service, mints): public addresses only.
-    private val publicHttp = OkHttpClient.Builder().dns(PublicOnlyDns).build()
+    private val publicHttp = OkHttpClient.Builder().publicOnly().build()
 
     /** The inbox's write rule, one instance for every connection and for [admit]. */
     val inboxRule =

@@ -34,7 +34,7 @@ import com.vitorpamplona.geode.mirror.SyncCoverageFile
 import com.vitorpamplona.geode.personal.PersonalServer
 import com.vitorpamplona.geode.personal.httpBase
 import com.vitorpamplona.geode.server.ClientAddresses
-import com.vitorpamplona.geode.server.PublicOnlyDns
+import com.vitorpamplona.geode.server.publicOnly
 import com.vitorpamplona.geode.transfer.RelayTransfer
 import com.vitorpamplona.quartz.nip01Core.core.OptimizedJsonMapper
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
@@ -359,7 +359,7 @@ private fun serve(args: Array<String>) {
     val transfer =
         RelayTransfer(
             NostrSignerInternal(relayKey ?: KeyPair()),
-            OkHttpClient.Builder().dns(PublicOnlyDns).build(),
+            OkHttpClient.Builder().publicOnly().build(),
             CoroutineScope(Dispatchers.IO + SupervisorJob()),
         )
     val relay =

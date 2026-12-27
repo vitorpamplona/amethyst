@@ -21,6 +21,7 @@
 package com.vitorpamplona.geode.blossom
 
 import com.vitorpamplona.geode.server.PublicOnlyDns
+import com.vitorpamplona.geode.server.publicOnly
 import okhttp3.Dns
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -44,7 +45,7 @@ class BlobFetcher(
         OkHttpClient
             .Builder()
             .proxy(Proxy.NO_PROXY)
-            .dns(if (allowPrivate) Dns.SYSTEM else PublicOnlyDns)
+            .let { if (allowPrivate) it.dns(Dns.SYSTEM) else it.publicOnly() }
             .followRedirects(true)
             .followSslRedirects(true)
             .connectTimeout(15, TimeUnit.SECONDS)

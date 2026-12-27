@@ -21,6 +21,10 @@
 package com.vitorpamplona.geode.server
 
 import okhttp3.Dns
+import okhttp3.Interceptor
+import okhttp3.OkHttpClient
+import okhttp3.Response
+import java.io.IOException
 import java.net.Inet4Address
 import java.net.Inet6Address
 import java.net.InetAddress
@@ -30,8 +34,8 @@ import java.net.UnknownHostException
  * Resolves only to public addresses, so a fetch the relay makes for someone else (a Blossom
  * mirror, the owner's LNURL or mint) can't reach the machine's own services or its provider's
  * metadata endpoint: loopback, private, link-local, CGNAT, multicast and unique-local are
- * dropped. OkHttp dials only what [Dns] returns, redirects included, so the check covers the
- * address actually used.
+ * dropped. OkHttp skips [Dns] for an IP-address URL, so a client also needs [PublicOnlyGuard]:
+ * use [publicOnly], which sets both.
  */
 object PublicOnlyDns : Dns {
     override fun lookup(hostname: String): List<InetAddress> {
@@ -72,3 +76,27 @@ object PublicOnlyDns : Dns {
         }
     }
 }
+
+/**
+ * Refuses a request whose connection reached a non-public address. OkHttp asks [PublicOnlyDns]
+ * only for host names: a URL written as an IP address, or a redirect to one, is dialed without
+ * it. A network interceptor runs on every hop, redirects included, after the connection is made
+ * and before anything is sent, so this checks the address actually used.
+ */
+object PublicOnlyGuard : Interceptor {
+    override fun intercept(chain: Interceptor.Chain): Response {
+        val address =
+            chain
+                .connection()
+                ?.route()
+                ?.socketAddress
+                ?.address
+        if (address != null && !PublicOnlyDns.isPublic(address)) {
+            throw IOException("${chain.request().url.host} is not a public address")
+        }
+        return chain.proceed(chain.request())
+    }
+}
+
+/** Resolves and connects only to public addresses ([PublicOnlyDns], [PublicOnlyGuard]). */
+fun OkHttpClient.Builder.publicOnly(): OkHttpClient.Builder = dns(PublicOnlyDns).addNetworkInterceptor(PublicOnlyGuard)
