@@ -69,7 +69,8 @@ object ProfileCommands {
         |               [--about TEXT]
         |               [--picture URL|FILE]            a local FILE is uploaded to --server (default:
         |               [--banner URL|FILE]             your first Blossom server) and described
-        |               [--server URL]
+        |               [--server URL]                 without its camera metadata unless --keep-metadata
+        |               [--keep-metadata]
         |               [--website URL] [--nip05 ID]
         |               [--lud16 X] [--lud06 X]
         |               [--pronouns P]
@@ -276,6 +277,7 @@ object ProfileCommands {
         val picture = args.flag("picture")
         val banner = args.flag("banner")
         val server = args.flag("server")
+        val keepMetadata = args.bool("keep-metadata")
         val pictureMeta = args.flag("picture-meta")
         val bannerMeta = args.flag("banner-meta")
         var fields =
@@ -304,6 +306,7 @@ object ProfileCommands {
         val pictureFile = localImage("picture", picture, pictureMeta)
         val bannerFile = localImage("banner", banner, bannerMeta)
         if (server != null && pictureFile == null && bannerFile == null) return Output.error("bad_args", "--server goes with a local --picture or --banner FILE")
+        if (keepMetadata && pictureFile == null && bannerFile == null) return Output.error("bad_args", "--keep-metadata goes with a local --picture or --banner FILE")
 
         // A non-blank --clink-offer must be a real noffer; pass "" to clear the field.
         val clinkOffer = fields.clinkOffer
@@ -368,14 +371,16 @@ object ProfileCommands {
             }
 
             var metadata: MetadataEvent? = null
+            val uploads = mutableListOf<Map<String, Any?>>()
             if (!fields.isEmpty()) {
-                val images = ProfileImageUpload(ctx, server)
-                pictureFile?.let { file -> fields = images.upload(file).let { fields.copy(picture = it.url, pictureMeta = it) } }
-                bannerFile?.let { file -> fields = images.upload(file).let { fields.copy(banner = it.url, bannerMeta = it) } }
+                val images = ProfileImageUpload(ctx, server, keepMetadata)
+                pictureFile?.let { file -> fields = images.upload(file, "picture", uploads).let { fields.copy(picture = it.url, pictureMeta = it) } }
+                bannerFile?.let { file -> fields = images.upload(file, "banner", uploads).let { fields.copy(banner = it.url, bannerMeta = it) } }
                 metadata = ctx.signer.sign(ProfileActions.metadata(latestMetadata, fields))
             }
 
             val out = mutableMapOf<String, Any?>()
+            if (uploads.isNotEmpty()) out["uploads"] = uploads
             metadata?.let {
                 val ack = ctx.publish(it, targets)
                 RawEventSupport.publishGuard(ack, it.id)?.let { code -> return code }

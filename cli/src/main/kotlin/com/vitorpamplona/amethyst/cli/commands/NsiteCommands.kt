@@ -67,9 +67,13 @@ object NsiteCommands {
         |        [--title T] [--description D]           manifest (kind:15128 root, or 35128 named with
         |        [--source URL] [--icon URL]             --d: 1-13 of a-z, 0-9 and -, not ending in -);
         |        [--dry-run]                             includes the x aggregate hash so it is
-        |                                                self-verifying. --dry-run hashes and sends nothing
+        |                                                self-verifying. --dry-run hashes and sends nothing.
+        |        [--include-hidden]                      Dot-files (.env, .git; not .well-known) are left
+        |                                                out and listed in `skipped` unless --include-hidden
         |  nsite unpublish [--d ID] [--delete-blobs]   delete your site's manifest, and with
-        |        --yes [--relay …]                       --delete-blobs the files no other site of yours uses
+        |        --yes [--relay …]                       --delete-blobs the files no other site, napplet or snapshot
+        |                                                of yours uses, once a relay took the deletion;
+        |                                                refused when a relay did not answer
         |  nsite snapshot [--d ID] [--relay …]         pin your site's current version (kind:5128)
         |  nsite serve AUTHOR [--d ID] [--port N]      fetch the manifest and serve it over a local
         |        [--snapshot EVENT-ID] [--server …]      HTTP server (sha256-verified per request)
@@ -180,7 +184,7 @@ object NsiteCommands {
         StaticSitePublish.run(
             dataDir,
             rest,
-            "nsite publish DIR [--server URL[,URL]] [--d ID] [--relay R] [--title T] [--description D] [--source URL] [--icon URL] [--dry-run]",
+            "nsite publish DIR [--server URL[,URL]] [--d ID] [--relay R] [--title T] [--description D] [--source URL] [--icon URL] [--dry-run] [--include-hidden]",
         ) { m ->
             if (m.identifier != null) {
                 NamedSiteEvent.build(m.identifier, m.paths, m.servers, m.title, m.description, m.source, m.icon) {

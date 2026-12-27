@@ -81,6 +81,8 @@ object GitMergeCommand {
             val repo =
                 GitSupport.loadRepository(ctx, repoAddress, args, RELAY_IDLE_MS, listOf(threadFilter), target.relays)
                     ?: return@use Output.error("not_found", "no announcement for ${repoTag.toTag()}")
+            // The merge signs a state on top of the newest one: an older one would undo what others pushed since.
+            if (confirm) GitStateCommands.requireStates(repo)
             val membership = repo.membership
             val me = ctx.identity.pubKeyHex
             if (!membership.isMaintainer(me)) return@use Output.error("not_maintainer", "only a confirmed maintainer can merge")

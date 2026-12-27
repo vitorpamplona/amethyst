@@ -23,6 +23,8 @@ package com.vitorpamplona.amethyst.commons.music.actions
 import com.vitorpamplona.quartz.experimental.music.playlist.MusicPlaylistEvent
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
+import com.vitorpamplona.quartz.nip01Core.tags.aTag.ATag
+import com.vitorpamplona.quartz.utils.TimeUtils
 
 /**
  * Music playlists (kind 34139) as the app's playlist editor, its "Add to playlist" sheet and
@@ -91,14 +93,20 @@ object MusicPlaylistTemplates {
         track: Address,
     ): EventTemplate<MusicPlaylistEvent> = MusicPlaylistEvent.removeTrack(playlist, track)
 
-    /** [playlist] with each of [add] appended (once) and each of [remove] gone, as one new version. */
+    /**
+     * [playlist] with each of [add] appended (once) and each of [remove] gone, as one new version.
+     * Every other tag stays as it is, the relay hints of the tracks that stay among them.
+     */
     fun change(
         playlist: MusicPlaylistEvent,
         add: List<Address> = emptyList(),
         remove: List<Address> = emptyList(),
     ): EventTemplate<MusicPlaylistEvent> {
-        val draft = draftOf(playlist)
         val gone = remove.toSet()
-        return playlist(draft.copy(tracks = (draft.tracks + add).distinct().filterNot { it in gone }), playlist)
+        val held = playlist.trackAddresses().toSet()
+        val tags =
+            playlist.tags.filterNot { ATag.parseAddress(it) in gone } +
+                add.distinct().filter { it !in held && it !in gone }.map { arrayOf(ATag.TAG_NAME, it.toValue()) }
+        return EventTemplate(TimeUtils.nextCreatedAt(playlist.createdAt), MusicPlaylistEvent.KIND, tags.toTypedArray(), playlist.content)
     }
 }

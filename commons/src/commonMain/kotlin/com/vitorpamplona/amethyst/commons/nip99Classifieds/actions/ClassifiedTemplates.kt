@@ -171,13 +171,20 @@ object ClassifiedTemplates {
                 }
                 changes.pictures?.let { pictures ->
                     val dropped = listing.images().toSet()
+                    val described = listing.tags.imetas().associateBy { it.url }
                     remove(ImageTag.TAG_NAME)
                     val otherFiles = listing.tags.imetas().filterNot { it.url in dropped }
                     remove(IMetaTag.TAG_NAME)
                     pictures.forEach { image(it.url) }
-                    imetas(otherFiles + pictures.map { it.toIMeta() })
+                    imetas(otherFiles + pictures.map { it.keeping(described[it.url]) })
                 }
             }
         return EventTemplate(createdAt, ClassifiedsEvent.KIND, tags, text)
+    }
+
+    /** This picture's `imeta`, with what [before] says of the same file and this one doesn't. */
+    private fun ProductImageMeta.keeping(before: IMetaTag?): IMetaTag {
+        val now = toIMeta()
+        return if (before == null) now else IMetaTag(url, before.properties + now.properties)
     }
 }

@@ -171,6 +171,11 @@ object GitLocalCommands {
                     GitSupport.fetchEvent(ctx, it, args) as? GitPatchEvent ?: return@use Output.error("not_found", "no patch (kind 1617) found for ${it.input}")
                 }
             val from = if (base == null) tipOf(dir, null, target, null).mergeBase else LocalGitObjects.resolve(dir, base) ?: return@use Output.error("not_found", "$dir has no commit $base")
+            // Counted before they are read: a wrong BASE can mean the whole history.
+            val commits = SystemGit.git(dir, "rev-list", "--count", "$from..HEAD")?.trim()?.toIntOrNull() ?: 0
+            if (commits > GitPatchSend.MAX_PATCHES) {
+                return@use Output.error("too_big", "$commits commits are too many for patches (${GitPatchSend.MAX_PATCHES} at most): open a pull request with `amy git pr --local`")
+            }
             val patches =
                 LocalPatches.read(dir, from, numbered = if (original == null) true else null)
                     ?: return@use Output.error("not_a_series", "no commits after $from, or one is a merge or a first commit, which can't go as a patch: open a pull request with `amy git pr --local`")

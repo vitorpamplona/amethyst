@@ -25,6 +25,7 @@ import com.vitorpamplona.quartz.nip34Git.patch.tags.Committer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.UUID
 
 /** A checkout's commits as NIP-34 patches, made as ngit makes them ([LocalPatch]). */
 object LocalPatches {
@@ -110,23 +111,22 @@ object LocalPatches {
         }
     }
 
-    /** Each commit's PGP signature, read in one `cat-file --batch`. */
+    /**
+     * Each commit's PGP signature, read in one `cat-file --batch`. Every commit follows a line no
+     * commit can hold, rather than being cut by the size git gives: that counts bytes, and the
+     * output is text here.
+     */
     private fun signatures(
         dir: File,
         commits: List<String>,
         git: LocalGit,
     ): Map<String, String> {
-        val out = git.run(dir, listOf("git", "cat-file", "--batch"), input = commits.joinToString("\n", postfix = "\n"))
+        val mark = "commit-${UUID.randomUUID()} "
+        val out = git.run(dir, listOf("git", "cat-file", "--batch=$mark%(objectname)"), input = commits.joinToString("\n", postfix = "\n"))
         if (out.code != 0) return emptyMap()
         val result = HashMap<String, String>()
-        var rest = out.output
-        while (rest.isNotEmpty()) {
-            val header = rest.substringBefore('\n')
-            val parts = header.split(' ')
-            val size = parts.getOrNull(2)?.toIntOrNull() ?: break
-            val body = rest.substring(header.length + 1).take(size)
-            pgpSignature(body)?.let { result[parts[0]] = it }
-            rest = rest.substring((header.length + 1 + size).coerceAtMost(rest.length)).removePrefix("\n")
+        for (part in out.output.splitToSequence(mark).drop(1)) {
+            pgpSignature(part.substringAfter('\n'))?.let { result[part.substringBefore('\n')] = it }
         }
         return result
     }

@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.nip34Git.settings
 
+import com.vitorpamplona.amethyst.commons.nip34Git.repository.GitPublicUrls
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
@@ -96,7 +97,7 @@ object GitRepositorySettings {
 
     /**
      * [previous] with the form's fields replaced. [maintainers] are the others; the owner keeps
-     * the place in the tag they had.
+     * the place in the tag they had. A login in a clone or web URL is left out ([GitPublicUrls]).
      */
     fun edit(
         previous: GitRepositoryEvent,
@@ -111,8 +112,8 @@ object GitRepositorySettings {
     ) = GitRepositoryEvent.build(
         name = name.trim(),
         description = description.trim().ifBlank { null },
-        webUrls = splitEntries(webUrls),
-        cloneUrls = splitEntries(cloneUrls),
+        webUrls = splitEntries(webUrls).map(GitPublicUrls::withoutCredentials).distinct(),
+        cloneUrls = splitEntries(cloneUrls).map(GitPublicUrls::withoutCredentials).distinct(),
         relays = parseRelays(relays, ArrayList()),
         // The form lists the others; the owner stays first when the announcement listed them (ngit does).
         maintainers =

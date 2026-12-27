@@ -954,7 +954,7 @@
     <string name="media_compression_quality_medium">Srednji</string>
     <string name="media_compression_quality_high">Visok</string>
     <string name="media_compression_quality_uncompressed">Nekomprimovano</string>
-    <string name="metadata_strip_failed_body">Ovaj format datoteke ne podržava uklanjanje metapodataka. Privatne informacije kao što su lokacija i podaci o uređaju mogu biti uključeni. Otpremiti svejedno?</string>
+    <string name="metadata_strip_failed_body">Privatne informacije kao što su lokacija i podaci o uređaju mogu biti uključeni. Otpremiti svejedno?</string>
     <string name="metadata_strip_failed_upload">Otpremi svejedno</string>
     <string name="edit_draft">Uredi nacrt</string>
     <string name="login_with_qr_code">Prijava pomoću QR koda</string>

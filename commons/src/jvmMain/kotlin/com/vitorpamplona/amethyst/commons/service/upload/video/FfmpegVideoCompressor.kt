@@ -114,6 +114,8 @@ class FfmpegVideoCompressor(
         }
     }
 
+    override suspend fun hasSubtitles(source: File): Boolean = FfmpegProbe(locator.ffprobe).hasSubtitles(source)
+
     // Under the gate like [strip]: a remux, one ffmpeg at a time.
     override suspend fun stripAudio(source: File): File? {
         val ffmpeg = locator.ffmpeg ?: return null

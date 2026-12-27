@@ -41,6 +41,8 @@ import com.vitorpamplona.amethyst.commons.service.uploads.UploadError
 import com.vitorpamplona.amethyst.commons.service.uploads.UploadOrchestrator
 import com.vitorpamplona.amethyst.commons.service.uploads.UploadingState
 import com.vitorpamplona.amethyst.commons.service.uploads.extensionFromMimeType
+import com.vitorpamplona.amethyst.commons.service.uploads.metadata.ImageMetadataStripper
+import com.vitorpamplona.amethyst.commons.service.uploads.metadata.ImageStrip
 import com.vitorpamplona.amethyst.commons.service.uploads.uploadAccount
 import com.vitorpamplona.amethyst.commons.ui.uploads.uploadFailureText
 import com.vitorpamplona.crypto.SymmetricCipher
@@ -63,7 +65,8 @@ import kotlin.random.Random
  * iOS uploads: the shared [ServerUploader] (Blossom with fallback servers, `/media`, the
  * served-file check, mirrors, Buzz workspaces, NIP-96) on the app's Ktor client, as Android and
  * the desktop run it on OkHttp. Still pictures are re-encoded by [IosImageTranscoder], which applies the
- * quality slider and drops location and camera metadata. Videos and audio go up as they are: when
+ * quality slider and drops location and camera metadata; the pictures it can't write (GIF, WebP,
+ * AVIF) are cleaned by [ImageMetadataStripper]. Videos and audio go up as they are: when
  * the user asked for metadata to be stripped, [MediaUploader.upload]'s `onStrippingFailed` asks
  * first. Video compression comes with the rest of B5.
  */
@@ -114,8 +117,12 @@ class IosMediaUploader(
         stripMetadata: Boolean,
         onStrippingFailed: suspend () -> Boolean,
     ): Prepared? {
-        val bytes = withContext(Dispatchers.IO) { fs.read(pathOf(uri)) { readByteArray() } }
+        val original = withContext(Dispatchers.IO) { fs.read(pathOf(uri)) { readByteArray() } }
         val type = mimeType ?: mimeType(uri) ?: OCTET_STREAM
+        // A picture this can't write again (GIF, WebP, AVIF) is cleaned as it is.
+        val strip = if (stripMetadata && !IosImageTranscoder.reencodes(type)) withContext(Dispatchers.Default) { ImageMetadataStripper.strip(original) } else null
+        if (strip is ImageStrip.Failed && !onStrippingFailed()) return null
+        val bytes = (strip as? ImageStrip.Stripped)?.bytes ?: original
         if (IosImageTranscoder.reencodes(type) && (stripMetadata || quality != CompressorQuality.UNCOMPRESSED)) {
             val image =
                 withContext(Dispatchers.Default) {
@@ -246,7 +253,10 @@ class IosMediaUploader(
         uri: MediaUri,
         mimeType: String?,
     ): MediaUri {
-        if (!IosImageTranscoder.reencodes(mimeType)) return uri
+        if (!IosImageTranscoder.reencodes(mimeType)) {
+            val strip = withContext(Dispatchers.Default) { ImageMetadataStripper.strip(fs.read(pathOf(uri)) { readByteArray() }) }
+            return if (strip is ImageStrip.Stripped) writeTemp(strip.bytes, mimeType ?: mimeType(uri) ?: OCTET_STREAM) else uri
+        }
         val image =
             withContext(Dispatchers.Default) {
                 IosImageTranscoder.reencode(fs.read(pathOf(uri)) { readByteArray() }, mimeType, null, LOSSLESS_ENOUGH)

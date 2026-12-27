@@ -2014,7 +2014,7 @@
     <string name="video_compression_hdr_message">Gecomprimeerde HDR-video ziet er flets uit. Kies Ongecomprimeerd om de originele kleuren te behouden.</string>
     <string name="video_compression_not_smaller_title">Originele video behouden</string>
     <string name="video_compression_not_smaller_message">Comprimeren maakte de video niet kleiner, dus het origineel wordt geüpload zonder metadata. Hij is al compact voor zijn formaat.</string>
-    <string name="metadata_strip_failed_body">Dit bestandsformaat ondersteunt het verwijderen van metadata niet. Privé-informatie zoals locatie en apparaatgegevens kan worden meegestuurd. Toch uploaden?</string>
+    <string name="metadata_strip_failed_body">Privé-informatie zoals locatie en apparaatgegevens kan worden meegestuurd. Toch uploaden?</string>
     <string name="metadata_strip_failed_upload">Toch uploaden</string>
     <string name="edit_draft">Concept bewerken</string>
     <string name="login_with_qr_code">Inloggen met QR-code</string>

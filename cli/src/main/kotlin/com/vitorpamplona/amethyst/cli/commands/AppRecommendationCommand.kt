@@ -107,9 +107,18 @@ object AppRecommendationCommand {
                         .distinct()
                 }
             if (kinds.isEmpty()) return@use Output.error("no_change", if (add) "the app declares no kinds it handles" else "you do not recommend it")
+            // One read for all of them, as a read per kind waits for the slowest relay each time. It
+            // fails when no relay answers, so no list is replaced by the one app being added.
+            val mine = Filter(kinds = listOf(AppRecommendationEvent.KIND), authors = listOf(me), tags = mapOf("d" to kinds))
+            val _ = ActionSupport.newestOwn(ctx, args, mine)
+            val held =
+                ctx.store
+                    .query<AppRecommendationEvent>(mine)
+                    .groupBy { it.dTag() }
+                    .mapValues { (_, versions) -> versions.maxBy { it.createdAt } }
             val sent = mutableListOf<String>()
             for (kind in kinds) {
-                val current = ActionSupport.latestAddressable(ctx, args, AppRecommendationEvent.KIND, me, kind) as? AppRecommendationEvent
+                val current = held[kind]
                 val createdAt = maxOf(TimeUtils.now(), (current?.createdAt ?: 0) + 1)
                 val recommendations = current?.recommendations().orEmpty()
                 val template =

@@ -230,8 +230,9 @@ object BlossomCommands {
     }
 
     /**
-     * A blob by URL, `blossom:` URI or hash. The bytes are checked against the hash the caller or
-     * the address names, so a server that answers with something else is passed over.
+     * A blob by URL, `blossom:` URI or hash. The bytes are checked against the hash asked for, so a
+     * server that answers with something else is passed over. What a plain URL serves is saved as it
+     * is, and `verified` says whether it matches the hash in the address.
      */
     private suspend fun download(
         dataDir: DataDir,
@@ -289,12 +290,14 @@ object BlossomCommands {
                     continue
                 }
                 val hash = sha256(bytes).toHexKey()
-                if (expected != null && hash != expected) {
+                // Only a hash the caller named is a promise: a URL may carry a pubkey's 64 digits, or
+                // the hash of the original of what is served.
+                if (!isUrl && hash != expected) {
                     tried += mapOf("url" to url, "error" to "served other bytes ($hash)")
                     continue
                 }
                 if (out != null) File(out).writeBytes(bytes)
-                Output.emit(mapOf("url" to url, "size_bytes" to bytes.size, "sha256" to hash, "verified" to (expected != null), "saved_to" to out))
+                Output.emit(mapOf("url" to url, "size_bytes" to bytes.size, "sha256" to hash, "verified" to (hash == expected), "saved_to" to out))
                 return 0
             }
             val code = if (tried.any { it["error"].orEmpty().startsWith("served other") }) "hash_mismatch" else "not_found"
@@ -337,19 +340,7 @@ object BlossomCommands {
             ctx.prepare()
             val servers = named.ifEmpty { ctx.accountBlossomServers() }
             if (servers.isEmpty()) return Output.error("no_servers", "no Blossom server in your kind:10063 list")
-            val results =
-                hashes.flatMap { hash ->
-                    servers.map { server ->
-                        val auth = BlossomAuth.createDeleteAuth(hash, "Delete blob", ctx.signer, servers = listOf(server))
-                        val error =
-                            try {
-                                if (ctx.blossom.delete(hash, server, auth)) null else "refused, or not held"
-                            } catch (e: IOException) {
-                                e.message ?: "unreachable"
-                            }
-                        mapOf("sha256" to hash, "server" to server, "deleted" to (error == null), "error" to error)
-                    }
-                }
+            val results = BlossomDeletes.delete(ctx, hashes, servers).map { mapOf("sha256" to it.hash, "server" to it.server, "deleted" to (it.error == null), "error" to it.error) }
             // One blob on one server keeps its flat shape; `results` has every pair.
             val deleted = results.all { it["deleted"] == true }
             Output.emit(mapOf("sha256" to hashes.singleOrNull(), "server" to servers.singleOrNull(), "deleted" to deleted, "results" to results))

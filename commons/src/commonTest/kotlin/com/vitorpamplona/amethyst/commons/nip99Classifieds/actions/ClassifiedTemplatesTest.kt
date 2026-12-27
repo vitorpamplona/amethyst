@@ -21,6 +21,8 @@
 package com.vitorpamplona.amethyst.commons.nip99Classifieds.actions
 
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
+import com.vitorpamplona.quartz.nip92IMeta.IMetaTag
+import com.vitorpamplona.quartz.nip92IMeta.imetas
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
 import com.vitorpamplona.quartz.nip99Classifieds.ProductImageMeta
 import com.vitorpamplona.quartz.nip99Classifieds.tags.PriceTag
@@ -96,5 +98,16 @@ class ClassifiedTemplatesTest {
         assertEquals(PriceTag("20", "EUR", "month"), edited.price())
         assertEquals(listOf("https://x/2.png"), edited.images())
         assertEquals(1, edited.tags.count { it[0] == "imeta" })
+    }
+
+    @Test
+    fun aPictureThatStaysKeepsItsDescription() {
+        val described = IMetaTag("https://x/1.png", mapOf("m" to listOf("image/png"), "dim" to listOf("400x300"), "alt" to listOf("a red bike")))
+        val before = signed(ClassifiedTemplates.listing(ClassifiedTemplates.Listing("Bike", "1", "red", pictures = listOf(ProductImageMeta("https://x/1.png")))))
+        val withMeta = ClassifiedsEvent(before.id, before.pubKey, before.createdAt, before.tags.filter { it[0] != "imeta" }.toTypedArray() + arrayOf(described.toTagArray()), before.content, before.sig)
+        val edited = signed(ClassifiedTemplates.edit(withMeta, ClassifiedTemplates.Changes(pictures = listOf(ProductImageMeta("https://x/1.png"), ProductImageMeta("https://x/2.png")))))
+        val first = edited.tags.imetas().first { it.url == "https://x/1.png" }
+        assertEquals(described.properties, first.properties)
+        assertEquals(2, edited.tags.count { it[0] == "imeta" })
     }
 }

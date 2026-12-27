@@ -25,12 +25,14 @@ import com.vitorpamplona.amethyst.commons.richtext.RichTextParser
 import com.vitorpamplona.amethyst.commons.service.upload.FileHeader
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
+import com.vitorpamplona.quartz.nip01Core.signers.eventTemplate
 import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hashtags
 import com.vitorpamplona.quartz.nip01Core.tags.references.references
 import com.vitorpamplona.quartz.nip10Notes.content.findHashtags
 import com.vitorpamplona.quartz.nip10Notes.content.findNostrUris
 import com.vitorpamplona.quartz.nip10Notes.content.findURLs
 import com.vitorpamplona.quartz.nip18Reposts.quotes.quotes
+import com.vitorpamplona.quartz.nip31Alts.alt
 import com.vitorpamplona.quartz.nip36SensitiveContent.contentWarning
 import com.vitorpamplona.quartz.nip68Picture.PictureEvent
 import com.vitorpamplona.quartz.nip68Picture.PictureMeta
@@ -47,6 +49,7 @@ import com.vitorpamplona.quartz.nip94FileMetadata.magnet
 import com.vitorpamplona.quartz.nip94FileMetadata.mimeType
 import com.vitorpamplona.quartz.nip94FileMetadata.originalHash
 import com.vitorpamplona.quartz.nip94FileMetadata.thumbhash
+import com.vitorpamplona.quartz.nip94FileMetadata.url
 
 /**
  * Media posts as the app's media composer (`Account.sendHeader`, `sendAllAsOnePictureEvent`) and
@@ -164,7 +167,10 @@ object MediaPostTemplates {
                 }
             }
         } else {
-            FileMetadataEvent.build(url, alt) {
+            // NIP-94's builder says one text twice; the file's description and the post's text are two.
+            eventTemplate<FileMetadataEvent>(FileMetadataEvent.KIND, content ?: "") {
+                url(url)
+                alt?.ifBlank { null }?.let { alt(it) }
                 hash(header.hash)
                 fileSize(header.size)
 

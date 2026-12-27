@@ -2063,7 +2063,7 @@
     <string name="video_compression_hdr_message">Komprimované HDR video vypadá ploše. Zvolte Bez komprese, abyste zachovali původní barvy.</string>
     <string name="video_compression_not_smaller_title">Ponecháno původní video</string>
     <string name="video_compression_not_smaller_message">Komprese video nezmenšila, proto se nahrává originál s odstraněnými metadaty. Na svou velikost je už dostatečně kompaktní.</string>
-    <string name="metadata_strip_failed_body">Tento formát souboru nepodporuje odstranění metadat. Mohou být obsaženy soukromé informace, jako je poloha a informace o zařízení. Přesto nahrát?</string>
+    <string name="metadata_strip_failed_body">Mohou být obsaženy soukromé informace, jako je poloha a informace o zařízení. Přesto nahrát?</string>
     <string name="metadata_strip_failed_upload">Přesto nahrát</string>
     <string name="edit_draft">Upravit koncept</string>
     <string name="login_with_qr_code">Přihlášení pomocí QR kódu</string>

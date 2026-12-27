@@ -1304,7 +1304,7 @@
     <string name="media_compression_quality_medium">中等质量</string>
     <string name="media_compression_quality_high">高质量</string>
     <string name="media_compression_quality_uncompressed">未压缩</string>
-    <string name="metadata_strip_failed_body">此文件格式不支持删除元数据。可以包含位置和设备信息等私人信息。仍然要上传吗？</string>
+    <string name="metadata_strip_failed_body">可以包含位置和设备信息等私人信息。仍然要上传吗？</string>
     <string name="metadata_strip_failed_upload">仍然上传</string>
     <string name="edit_draft">编辑草稿</string>
     <string name="login_with_qr_code">使用二维码登录</string>

@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.mediaServers
 
 import androidx.compose.runtime.Immutable
+import com.vitorpamplona.amethyst.commons.service.upload.BlobPresence
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomBlobClient
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nipB7Blossom.BlossomServerUrl
@@ -116,17 +117,17 @@ class BlossomBlobScan(
         val hashes = meta.keys.toList()
         val unlisted = servers.filter { it !in held }
 
-        fun rows(probed: Map<String, Set<HexKey>>?): List<BlobRow> =
+        fun rows(probed: Map<String, Map<HexKey, BlobPresence>>?): List<BlobRow> =
             hashes
                 .map { hash ->
                     val presences =
                         servers.map { server ->
-                            val holds = held[server] ?: probed?.get(server).orEmpty()
+                            val listed = held[server]
                             val state =
                                 when {
-                                    hash in holds -> PresenceState.PRESENT
-                                    server in held || probed != null -> PresenceState.MISSING
-                                    else -> PresenceState.PENDING
+                                    listed != null -> if (hash in listed) PresenceState.PRESENT else PresenceState.MISSING
+                                    probed == null -> PresenceState.PENDING
+                                    else -> stateOf(probed[server]?.get(hash))
                                 }
                             ServerPresence(server, BlossomServerUrl.domain(server), state)
                         }
@@ -141,8 +142,8 @@ class BlossomBlobScan(
     }
 
     /**
-     * The blobs [sources] hold that at least one of [targets] (the user's own servers) lacks. The
-     * first source that lists a blob, in the order given, is the one it is copied from.
+     * The blobs [sources] hold that at least one of [targets] (the user's own servers) lacks: one
+     * that can't say is not a target, as it could not be sent a copy either. The first source that lists a blob, in the order given, is the one it is copied from.
      */
     suspend fun importCandidates(
         sources: List<String>,
@@ -171,11 +172,16 @@ class BlossomBlobScan(
                         .mapNotNull { it.sha256 }
                         .toSet()
             }
-        val holders = listed + probe(targets.filter { it !in listed }, hashes)
+        val probed = probe(targets.filter { it !in listed }, hashes)
+
+        fun lacks(
+            server: String,
+            hash: HexKey,
+        ) = listed[server]?.let { hash !in it } ?: (probed[server]?.get(hash) == BlobPresence.MISSING)
 
         return hashes
             .mapNotNull { hash ->
-                val missing = targets.filter { hash !in holders[it].orEmpty() }
+                val missing = targets.filter { lacks(it, hash) }
                 if (missing.isEmpty()) return@mapNotNull null
                 val from = found.getValue(hash)
                 ImportCandidate(
@@ -190,29 +196,60 @@ class BlossomBlobScan(
             }.sortedByDescending { it.missingTargets.size }
     }
 
+    private fun stateOf(presence: BlobPresence?): PresenceState =
+        when (presence) {
+            BlobPresence.HELD -> PresenceState.PRESENT
+            BlobPresence.MISSING -> PresenceState.MISSING
+            else -> PresenceState.UNKNOWN
+        }
+
     /**
-     * Which of [hashes] each of [servers] holds, by `HEAD`. Bounded: a big library on a server
-     * without `/list` would otherwise spawn hundreds of probes at once.
+     * Which of [hashes] each of [servers] holds, by `HEAD`. Bounded per server: a big library on one
+     * without `/list` would otherwise spawn hundreds of probes at once. The first goes alone, and a
+     * server that did not answer one is not asked the rest, so a dead one costs a single timeout.
      */
     private suspend fun probe(
         servers: List<String>,
         hashes: List<HexKey>,
-    ): Map<String, Set<HexKey>> {
-        if (servers.isEmpty()) return emptyMap()
+    ): Map<String, Map<HexKey, BlobPresence>> =
+        coroutineScope {
+            servers
+                .map { server -> async { server to probe(server, hashes) } }
+                .awaitAll()
+                .toMap()
+        }
+
+    private suspend fun probe(
+        server: String,
+        hashes: List<HexKey>,
+    ): Map<HexKey, BlobPresence> {
+        val client = clientFor(server)
+        val first = hashes.firstOrNull() ?: return emptyMap()
+        val answer = client.presence(first, server)
+        if (answer == BlobPresence.UNREACHABLE) return emptyMap()
+
         val limiter = Semaphore(MAX_HEAD_PROBES)
-        val probes =
-            coroutineScope {
-                servers
-                    .flatMap { server -> hashes.map { hash -> async { limiter.withPermit { Triple(server, hash, clientFor(server).has(hash, server)) } } } }
-                    .awaitAll()
-            }
-        return servers.associateWith { server -> probes.mapNotNullTo(HashSet()) { (at, hash, present) -> hash.takeIf { present && at == server } } }
+        var gone = false
+        return coroutineScope {
+            hashes
+                .drop(1)
+                .map { hash ->
+                    async {
+                        limiter.withPermit {
+                            val presence = if (gone) BlobPresence.UNREACHABLE else client.presence(hash, server)
+                            if (presence == BlobPresence.UNREACHABLE) gone = true
+                            hash to presence
+                        }
+                    }
+                }.awaitAll()
+                .toMap() + (first to answer)
+        }
     }
 
     private companion object {
         const val TAG = "BlossomBlobScan"
 
-        /** Cap on concurrent HEAD probes. */
+        /** Cap on concurrent HEAD probes of one server. */
         const val MAX_HEAD_PROBES = 8
     }
 }

@@ -174,9 +174,15 @@ object ReleaseReadCommands {
             val target = if (out == null || out.isDirectory) File(out ?: File("."), name ?: fallback) else out
             if (target.exists() && !overwrite) return@use Output.error("exists", "$target exists; pass --force to replace it")
 
-            val part = File("${target.path}.part")
+            // A name of its own: a `.part` beside it can be another program's.
+            val part =
+                try {
+                    File.createTempFile("amy-", ".part", target.absoluteFile.parentFile)
+                } catch (e: IOException) {
+                    return@use Output.error("download_failed", "could not write to ${target.absoluteFile.parentFile}: ${e.message}")
+                }
             try {
-                val got = fetchTo(ctx, url, part)
+                val got = fetchTo(ctx, url, part, asset.sizeInBytes()?.toLong())
                 if (got.sha256 != hash) {
                     return@use Output.error("hash_mismatch", "the file at $url is not the signed one: expected $hash, got ${got.sha256}", extra = mapOf("url" to url))
                 }
@@ -207,10 +213,12 @@ object ReleaseReadCommands {
         val size: Long,
     )
 
+    /** Downloads [url] into [file], stopping past [signedSize]: the hash is only known to be wrong at the end, and a server could fill the disk first. */
     private suspend fun fetchTo(
         ctx: Context,
         url: String,
         file: File,
+        signedSize: Long?,
     ): Fetched =
         withContext(Dispatchers.IO) {
             val request =
@@ -229,6 +237,7 @@ object ReleaseReadCommands {
                         while (true) {
                             val read = input.read(buffer)
                             if (read < 0) break
+                            if (signedSize != null && size + read > signedSize) throw IOException("the server sent more than the signed $signedSize bytes, so it is not the signed file")
                             digest.update(buffer, 0, read)
                             output.write(buffer, 0, read)
                             size += read

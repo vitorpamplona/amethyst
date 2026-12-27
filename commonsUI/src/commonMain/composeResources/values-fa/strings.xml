@@ -962,7 +962,7 @@
     <string name="media_compression_quality_medium">متوسط</string>
     <string name="media_compression_quality_high">بالا</string>
     <string name="media_compression_quality_uncompressed">نافشرده</string>
-    <string name="metadata_strip_failed_body">این فرمت فایل از حذف متادیتا پشتیبانی نمی‌کند. اطلاعات خصوصی مانند موقعیت مکانی و اطلاعات دستگاه ممکن است شامل شوند. آیا به هر حال آپلود می‌کنید؟</string>
+    <string name="metadata_strip_failed_body">اطلاعات خصوصی مانند موقعیت مکانی و اطلاعات دستگاه ممکن است شامل شوند. آیا به هر حال آپلود می‌کنید؟</string>
     <string name="metadata_strip_failed_upload">به هر حال آپلود کن</string>
     <string name="edit_draft">ویرایش پیش‌نویس</string>
     <string name="login_with_qr_code">ورود با کد QR</string>

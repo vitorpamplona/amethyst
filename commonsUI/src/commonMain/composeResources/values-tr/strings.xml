@@ -956,7 +956,7 @@
     <string name="media_compression_quality_medium">Orta</string>
     <string name="media_compression_quality_high">Yüksek</string>
     <string name="media_compression_quality_uncompressed">Sıkıştırılmamış</string>
-    <string name="metadata_strip_failed_body">Bu dosya formatı meta veri kaldırmayı desteklemiyor. Konum ve cihaz bilgisi gibi özel bilgiler dahil olabilir. Yine de yüklensin mi?</string>
+    <string name="metadata_strip_failed_body">Konum ve cihaz bilgisi gibi özel bilgiler dahil olabilir. Yine de yüklensin mi?</string>
     <string name="metadata_strip_failed_upload">Yine de yükle</string>
     <string name="edit_draft">Taslağı düzenle</string>
     <string name="login_with_qr_code">QR Kod ile Giriş Yap</string>

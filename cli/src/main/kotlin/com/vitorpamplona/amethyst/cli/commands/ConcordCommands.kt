@@ -131,7 +131,8 @@ object ConcordCommands {
         |                                               write unless --unchecked (interop negatives)
         |          [--file PATH[,PATH]]                 --file posts encrypted attachments (AES-256-GCM,
         |          [--server URL] [--mime TYPE]         CORD-03 §3) through that Blossom server (default:
-        |                                               your kind 10063's first); TEXT is then optional
+        |          [--keep-metadata]                    your kind 10063's first); TEXT is then optional.
+        |                                               A file's metadata (GPS, device) is removed first
         |  concord media COMMUNITY CHANNEL RUMOR_ID    fetch + decrypt a message's encrypted attachment,
         |          [--out PATH] [--index N]             checked against its ox; --out writes the file
         |  concord read COMMUNITY CHANNEL [--limit N]  read a channel as every client shows it (default
@@ -146,8 +147,9 @@ object ConcordCommands {
         |  concord unreact COMMUNITY CHANNEL ID [EMOJI] take your reactions back, or only that one
         |  concord typing COMMUNITY CHANNEL            one typing heartbeat (no relay stores it)
         |  concord reply COMMUNITY CHANNEL ID TEXT     reply to a message: an inline quote (kind 9
-        |          [--thread [--file PATH[,PATH]]]      with `q`), or a thread reply (kind 1111), which
+        |          [--thread [--file PATH[,PATH]]       with `q`), or a thread reply (kind 1111), which
         |          [--server URL] [--mime TYPE]         may carry attachments as `send` does
+        |          [--keep-metadata]]
         |  concord hide COMMUNITY CHANNEL ID[,ID…]     hide other members' messages for everyone
         |                                               (MANAGE_MESSAGES and a higher rank, CORD-03 §3);
         |                                               --unchecked publishes one readers will refuse

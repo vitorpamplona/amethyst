@@ -934,7 +934,7 @@
     <string name="media_compression_quality_medium">Sedang</string>
     <string name="media_compression_quality_high">Tinggi</string>
     <string name="media_compression_quality_uncompressed">Tanpa Kompresi</string>
-    <string name="metadata_strip_failed_body">Format file ini tidak mendukung penghapusan metadata. Informasi pribadi seperti lokasi dan info perangkat mungkin disertakan. Unggah tetap?</string>
+    <string name="metadata_strip_failed_body">Informasi pribadi seperti lokasi dan info perangkat mungkin disertakan. Unggah tetap?</string>
     <string name="metadata_strip_failed_upload">Unggah tetap</string>
     <string name="edit_draft">Edit draf</string>
     <string name="login_with_qr_code">Masuk dengan Kode QR</string>

@@ -384,7 +384,7 @@ names, and its git requests carry your authorization.
 
 | Command | What it does |
 |---|---|
-| `amy git init [--name N] [--description D] [--clone URL,..] [--relay URL,..] [--grasp HOST,..] [--private] [--no-state] [--repo PATH] [--d ID]` | Announce the local git checkout (like `ngit init`): name, clone URL, earliest unique commit, branches and tags come from `git`; any flag overrides. Publishes the kind:30617 announcement and, unless `--no-state`, the kind:30618 state. |
+| `amy git init [--name N] [--description D] [--clone URL,..] [--relay URL,..] [--grasp HOST,..] [--private] [--no-state] [--repo PATH] [--d ID]` | Announce the local git checkout (like `ngit init`): name, clone URL, earliest unique commit, branches and tags come from `git`; any flag overrides. A login kept in the `origin` URL is left out, and `--clone`/`--web` with one are refused. Publishes the kind:30617 announcement and, unless `--no-state`, the kind:30618 state. |
 | `amy git announce --name N [--description D] [--clone URL,..] [--web URL,..] [--relay URL,..] [--grasp HOST,..] [--maintainer USER,..] [--hashtag T,..] [--earliest-commit C] [--personal-fork] [--private] [--d ID]` | Announce a repository with no checkout. `--grasp` adds each server's clone URL and relay, and sends the announcement there. |
 | `amy git update REPO\|IDENTIFIER [--name N] [--description D] [--clone URL,..] [--web URL,..] [--relays URL,..] [--hashtag T,..] [--maintainer USER,..] [--add-maintainer USER,..] [--remove-maintainer USER,..] [--default-branch B]` | Change your announcement. What you don't name stays; a list flag replaces its list, and `""` empties it. |
 | `amy git list [USER]` | A user's repositories (default: yours). |
@@ -399,7 +399,7 @@ names, and its git requests carry your authorization.
 | Command | What it does |
 |---|---|
 | `amy git refs REPO` | The branches, tags and default branch the maintainers sign. |
-| `amy git state REPO\|IDENTIFIER [--branch name=commit,..] [--tag name=commit,..] [--head BRANCH] [--delete-branch B,..] [--delete-tag T,..] [--replace]` | Sign changes on top of the maintainers' newest state. With no flags it reads it; `--replace` drops every ref you don't give. |
+| `amy git state REPO\|IDENTIFIER [--branch name=commit,..] [--tag name=commit,..] [--head BRANCH] [--delete-branch B,..] [--delete-tag T,..] [--replace]` | Sign changes on top of the maintainers' newest state. With no flags it reads it; `--replace` drops every ref you don't give. A repository no relay knows an announcement of is `not_found`, as it may be private; `--relay` names where to send its state anyway. |
 | `amy git push-ref REPO --branch B --commit C` | Sign a branch at a commit the GRASP servers already hold, and move it there. |
 | `amy git tag REPO NAME BRANCH\|COMMIT` | The same for a new tag. |
 | `amy git delete-branch REPO BRANCH --yes` | Drop a branch from the state and the servers. |
@@ -433,7 +433,7 @@ names, and its git requests carry your authorization.
 | `amy git send REPO [BASE] [--repo PATH] [--title T] [--description D] [--revision-of ID]` | A checkout's commits after BASE as a patch series with a cover letter, like `ngit send`; `--revision-of` sends a new version of one. |
 | `amy git patch REPO [--file PATH] [--root\|--root-revision] [--commit C] [--parent-commit P] [--in-reply-to ID]` | Publish one kind:1617 patch from `git format-patch` output (`--file` or stdin). |
 | `amy git checkout PR [--repo PATH] [--branch NAME] [--print]` | Fetch a PR's latest commits onto a local branch, named as ngit names it. |
-| `amy git apply PATCH_ID [--series] [--check\|--print] [--repo PATH]` | Apply a patch, or its whole series, to the local tree (`git am`); `--check` dry-runs, `--print` emits it. |
+| `amy git apply PATCH_ID [--series] [--check\|--print] [--repo PATH]` | Apply a patch, or its whole series, to the local tree (`git am`); `--check` dry-runs, `--print` emits it. Refused (`am_in_progress`) while a `git am` or rebase of your own is under way. |
 | `amy git merge PR_OR_PATCH [--yes]` | Merge a pull request or patch series on the repository's GRASP servers, as gitworkshop does: a merge commit (or the patches applied to the tip), the signed kind:30618 state published to each server's relay, the push, then a kind:1631 status naming the merge commit. Without `--yes` it prints the plan. Needs every clone URL to be a GRASP server and you to be a confirmed maintainer. |
 
 **Comments, labels & status**
@@ -466,7 +466,7 @@ events. `--identifier` is accepted as an alias of `--d` everywhere here.
 
 | Command | What it does |
 |---|---|
-| `amy podcast20 metadata --title T [--description D] [--author A] [--email E] [--image URL] [--language L] [--categories A,B] [--funding URL,URL] [--website URL] [--copyright C] [--type episodic\|serial] [--[no-]explicit] [--[no-]complete] [--[no-]locked] [--guid G] [--value-json JSON] [--relay URL[,URL…]]` | Publish or edit the kind:30078 show metadata (JSON body). `--value-json` is the value-for-value split block. |
+| `amy podcast20 metadata --title T [--description D] [--author A] [--email E] [--image URL] [--language L] [--categories A,B] [--funding URL,URL] [--website URL] [--copyright C] [--type episodic\|serial] [--[no-]explicit] [--[no-]complete] [--[no-]locked] [--guid G] [--value-json JSON] [--relay URL[,URL…]]` | Publish or edit the kind:30078 show metadata (JSON body). An edit keeps the keys and tags it does not change, other clients' too; one that is not readable JSON is `unreadable` and left alone. `--value-json` is the value-for-value split block. |
 | `amy podcast20 episode --title T --audio URL[,URL] [--d ID] [--audio-type MIME] [--description D] [--image URL] [--duration SECS] [--video URL] [--video-type MIME] [--episode N] [--season N] [--transcript URL] [--chapters URL] [--value-json JSON] [--topic A,B] [--content MARKDOWN] [--pubdate RFC2822] [--relay URL[,URL…]]` | Publish a kind:30054 episode, or edit the one with that `--d`. |
 | `amy podcast20 trailer --title T --url URL [--d ID] [--type MIME] [--length BYTES] [--season N] [--pubdate RFC2822] [--relay URL[,URL…]]` | Publish a kind:30055 trailer, or edit the one with that `--d`. |
 | `amy podcast20 list [USER] [--limit N] [--relay URL[,URL…]]` | List a creator's metadata + episodes + trailers. |
@@ -546,7 +546,7 @@ event from `amy` and one from the app match tag for tag. Each accepts `[--relay 
 | `amy music playlist create --title T [NOTES] [--description D] [--cover URL] [--track TRACK,…] [--private] [--collaborative]` | A playlist (kind:34139). |
 | `amy music playlist edit PLAYLIST [--title T] [--notes TEXT] [--tracks A,B,C] [--public\|--private] [--[no-]collaborative] …` | Change one of yours; `--tracks` is the whole list in its new order. |
 | `amy music playlist add\|remove PLAYLIST TRACK…` / `amy music playlist list [USER]` | Add tracks or take them out (`changed: false` when nothing did); a user's playlists. |
-| `amy webbookmark save URL [DESCRIPTION] [--title T] [--topic A,B] [--from OLD-URL]` | A NIP-B0 kind:39701 web bookmark; saving a URL again edits it and keeps its first date. `--from` moves the bookmark of another URL to this one. |
+| `amy webbookmark save URL [DESCRIPTION] [--title T] [--topic A,B] [--from OLD-URL]` | A NIP-B0 kind:39701 web bookmark; saving a URL again edits it and keeps its first date. `--from` moves the bookmark of another URL to this one, and is refused (`already_exists`) when this one is bookmarked too. |
 | `amy webbookmark list [USER] [--topic T]` / `amy webbookmark delete URL --yes` | A user's web bookmarks; delete yours of a page. |
 | `amy llamagarden list [--all] [--search T]` / `requests` | llama.garden's model torrents (the catalog, or with `--all` the ones still waiting too) and the models people asked for. |
 | `amy llamagarden request-model NAME [--link URL,…] [--type all\|base\|quant] [--vram GB]` / `add-torrent TORRENT-URL --name NAME …` / `request-seeders LISTING` / `approve\|reject LISTING` | What the app and the site write, mined to 20 bits as theirs are. A listing shows once a curator approves it. |
@@ -590,8 +590,8 @@ alias of `--d`; `--d` selects a named site/napplet, else the root one.
 |---|---|
 | `amy nsite fetch AUTHOR [--d ID] [--path P] [--server URL[,URL]] [--relay URL[,URL]] [--out FILE] [--max-inline-bytes N] [--timeout SECS]` | Resolve one path over Nostr + Blossom and verify it against the manifest's sha256 pin (kind:15128 root, or kind:35128 named with `--d`; `--path` defaults to `/`). `--snapshot EVENT-ID` reads a pinned kind:5128. |
 | `amy nsite show AUTHOR [--d ID]` | The manifest: every path and its sha256, the servers, title, icon and aggregate hash. |
-| `amy nsite publish DIR [--server URL[,URL]] [--d ID] [--relay URL[,URL]] [--title T] [--description D] [--source URL] [--icon URL] [--dry-run]` | Upload a directory to Blossom (default: your kind:10063 servers) and broadcast its NIP-5A manifest, including the `x` aggregate hash so it is self-verifying. `--dry-run` hashes and sends nothing. |
-| `amy nsite unpublish [--d ID] [--delete-blobs] --yes` / `amy nsite snapshot [--d ID]` | Delete your site's manifest (and with `--delete-blobs` the files no other site or napplet of yours uses); pin its current version (kind:5128). |
+| `amy nsite publish DIR [--server URL[,URL]] [--d ID] [--relay URL[,URL]] [--title T] [--description D] [--source URL] [--icon URL] [--dry-run] [--include-hidden]` | Upload a directory to Blossom (default: your kind:10063 servers) and broadcast its NIP-5A manifest, including the `x` aggregate hash so it is self-verifying. `--dry-run` hashes and sends nothing. Files and directories whose name starts with a dot (`.env`, `.git`), other than `.well-known`, are left out and listed in `skipped`; `--include-hidden` sends them. |
+| `amy nsite unpublish [--d ID] [--delete-blobs] --yes` / `amy nsite snapshot [--d ID]` | Delete your site's manifest (and with `--delete-blobs`, once a relay took the deletion, the files no other site, napplet or snapshot of yours uses; `incomplete`, with nothing deleted, when a relay did not say what you have there); pin its current version (kind:5128). |
 | `amy nsite serve AUTHOR [--d ID] [--port N] [--server URL[,URL]] [--relay URL[,URL]] [--timeout SECS]` | Fetch the manifest and serve it over a local HTTP server (sha256-verified per request) so you can open it in a browser. |
 | `amy nsite list [AUTHOR] [--paths] [--relay URL[,URL]] [--timeout SECS]` / `amy nsite browse [--follows\|--global]` | Enumerate an author's sites, yours by default: the root and every named one, latest per identifier. `browse` lists the sites of the people you follow, or everyone's. |
 | `amy napplet fetch AUTHOR [--d ID] [--path P] …` / `amy napplet show AUTHOR [--d ID]` | Verify the single `/index.html` artifact against the signed `x` hash and report required `R` and optional `O` domains; `show` prints the manifest. `--snapshot EVENT-ID` pins a kind:5129 immutable snapshot by event id. |
@@ -605,7 +605,7 @@ alias of `--d`; `--d` selects a named site/napplet, else the root one.
 | `amy chess accept-draw GAME_ID` / `amy chess claim GAME_ID` | Accept the opponent's standing draw offer (a move declines it), or claim the game once your opponent has been silent on their move for three days. |
 | `amy chess await GAME_ID [--timeout SECS] [--poll-ms MS]` | Wait until it is your turn or the game is over, then print the game; exit 124 when neither comes in time (default 600 s). |
 | `amy chess play GAME_ID [--engine random\|minimax] [--depth N] [--seed N] [--max-plies N] [--think-ms MS] [--timeout SECS]` | A bot plays your side to the end (or `--max-plies`), waiting for each of its moves to come back from the relays. For testing the app against: see `cli/tests/chess/`. |
-| `amy napplet publish FILE-OR-DIR [--server URL[,URL]] [--dry-run] --description D [--requires identity,relay,…] [--optional theme,…] [--d ID] [--relay URL[,URL]] [--title T] [--source URL] [--icon HASH --icon-mime MIME]` | Upload one self-contained `index.html` and publish its artifact hash, plain-text description and `R`/`O` domains (kind:15129 root / 35129 named). A directory must contain only that root file. |
+| `amy napplet publish FILE-OR-DIR [--server URL[,URL]] [--dry-run] [--include-hidden] --description D [--requires identity,relay,…] [--optional theme,…] [--d ID] [--relay URL[,URL]] [--title T] [--source URL] [--icon HASH --icon-mime MIME]` | Upload one self-contained `index.html` and publish its artifact hash, plain-text description and `R`/`O` domains (kind:15129 root / 35129 named). A directory must contain only that root file, dot-files aside. |
 | `amy napplet serve AUTHOR [--d ID] [--port N] …` | Fetch the manifest and serve its hash-verified HTML artifact over local HTTP. |
 | `amy napplet list [AUTHOR] [--relay URL[,URL]] [--timeout SECS]` / `amy napplet browse [--follows\|--global]` | Enumerate an author's napplets (yours by default), latest per identifier; or the ones of the people you follow, or everyone's. |
 | `amy napplet unpublish [--d ID] [--delete-blobs] --yes` / `amy napplet snapshot [--d ID]` | Delete your napplet's manifest, or pin its current version (kind:5129). |
@@ -620,26 +620,32 @@ NIP-5D migration: legacy path-aggregate manifests must be bundled into one `inde
 |---|---|
 | `amy blossom upload [--server URL] FILE [--mime-type M] [--mirror] [--keep-metadata] [--quality Q] [--alt TEXT]` | Upload a file (BUD-01, authed), to your first kind:10063 server without `--server`. Prints the blob URL + sha256 and a ready `imeta`. |
 | `amy blossom media [--server URL] FILE …` | The same through BUD-05 `/media`, where the server may optimize the file. |
-| `amy blossom download URL\|HASH [--server URL[,URL]] [--author USER] [--auth] [--out FILE]` | Download a blob and check it against its hash (`hash_mismatch`): a URL, a `blossom:` URI, or a HASH from `--server` or the author's servers. |
+| `amy blossom download URL\|HASH [--server URL[,URL]] [--author USER] [--auth] [--out FILE]` | Download a blob: a `blossom:` URI, or a HASH from `--server` or the author's servers, checked against that hash (`hash_mismatch`); or a URL, saved as served, with `verified` saying whether it matches the hash in the address. |
 | `amy blossom list --server URL [USER]` | List a user's blobs (BUD-02). USER defaults to the active account. |
 | `amy blossom delete HASH[,HASH] --server URL[,URL]` (or `--all-servers --yes`) | Delete blobs you own (BUD-02). |
 | `amy blossom check --server URL HASH[,HASH]` / `check --server URL --upload FILE` | HEAD-check the server has each blob (exit 1 if any is missing), or ask whether it would take a file (BUD-06). |
 | `amy blossom mirror [--server URL] SOURCE-URL` | Ask the server (default: all of yours) to mirror a blob from SOURCE-URL (BUD-04). |
-| `amy blossom files [--missing]` / `amy blossom sync [--dry-run]` | Which of your servers holds which of your blobs, and copy each to the servers that lack it. |
+| `amy blossom files [--missing]` / `amy blossom sync [--dry-run]` | Which of your servers holds which of your blobs, and copy each to the servers that lack it. A server that can't be asked is in `unknown_on`, not `missing_on`, and gets no copies. |
 | `amy blossom import --from URL[,URL] [--dry-run]` | Copy your blobs from other servers to your own. |
 | `amy blossom servers [list [USER] [--health]]` / `servers add\|set\|remove URL…` / `servers add --defaults` / `servers clear --yes` | The kind:10063 server list, in the order uploads try them. |
 
-**`blossom upload` removes camera metadata.** As in the apps, a JPEG loses its EXIF block (GPS position,
-time, device) before it is sent, so the uploaded hash is not the file's. `metadata` in the output says what
-was done: `stripped`, `none_found`, `kept` (`--keep-metadata`), or `not_supported` for a format amy sends as it
-is (PNG, WebP, video), with a warning on stderr. A JPEG whose metadata cannot be removed is not uploaded
-(`strip_failed`).
+**Every upload of a local file removes its metadata**: `blossom upload`, `media post`, `voice`, `--attach`,
+`profile edit --picture`, `dm send-file`, and the files sent to Marmot, cordn, Concord and Buzz chats. A JPEG,
+PNG, WebP, GIF, HEIC or AVIF keeps only the picture, its animation, its colour profile and its orientation, bit for
+bit: EXIF (GPS position, time, device), XMP, IPTC, text, comments and anything after the image, such as a motion
+photo's video, are dropped. A video or a recording is
+copied by ffmpeg into a new file without its tags, a video into an MP4: the picture, every audio track and the
+rotation go bit for bit, never re-encoded. Subtitles are left out, with a line on stderr, since cameras and drones
+write positions there. A video MP4 cannot hold (VP8) is refused. So the uploaded hash is not the file's.
+`metadata` in the output says what was done: `stripped`, `none_found`, `kept` (`--keep-metadata`), or `not_supported` for a format
+sent as it is (TIFF, BMP, SVG), with a warning on stderr. A picture, video or recording whose metadata cannot
+be removed, for one because ffmpeg is not installed, is not uploaded (`strip_failed`).
 
 ### Media posts, voice messages and gallery
 
 | Command | What it does |
 |---|---|
-| `amy media post FILE… [--caption T] [--alt T[\|T…]] [--cw REASON] [--short\|--long] [--dim WxH]` | Upload and post, as the app's media composer: all pictures in one NIP-68 kind:20, each video as NIP-71 (kind:21, or 22 when it is taller than wide or `--short`), other files as NIP-94 kind:1063. Takes `blossom upload`'s flags. A video's size is read with ffprobe or given with `--dim`; without it the video is posted as a file. |
+| `amy media post FILE… [--caption T] [--alt T[\|T…]] [--cw REASON] [--short\|--long] [--dim WxH]` | Upload and post, as the app's media composer: all pictures in one NIP-68 kind:20, each video as NIP-71 (kind:21, or 22 when it is taller than wide or `--short`), other files as NIP-94 kind:1063. Takes `blossom upload`'s flags. A video's size is read with ffprobe or given with `--dim`; without it the video is posted as a file. When a file fails to upload, nothing is posted and `files` lists the ones already up; when a relay refuses one of several posts, `posts` says which went out. |
 | `amy media list [USER] [--type picture\|video\|file]` | A user's media posts. |
 | `amy voice post FILE [--duration SECS]` / `amy voice reply EVENT FILE` / `amy voice list [USER]` | NIP-A0 voice messages (kind:1222, replies 1244) from a sound file, with length and waveform. WAV is read directly, other formats with ffmpeg. |
 | `amy gallery add EVENT URL` / `amy gallery remove URL\|ENTRY --yes` / `amy gallery list [USER]` | The pictures and videos on a profile (kind:1163). URL must be one the post shows; private posts are refused. |
@@ -821,7 +827,7 @@ HTTP endpoint. Reuses quartz's `Nip86Client` and the shared `Nip86Retriever`
 | `amy ots stamp EVENT` / `list` / `upgrade` / `verify EVENT` | NIP-03 OpenTimestamps: commit an event's id through the public calendars, publish the kind:1040 once a block holds it (`upgrade`, hours later), and check when an event existed. Private events are refused. |
 | `amy profile show [USER]` | Print kind:0 metadata. USER accepts npub/nprofile/hex/NIP-05; defaults to self. |
 | `amy profile identities [USER]` | The NIP-39 linked accounts and whether each proof holds. |
-| `amy profile edit --name … --about … --picture URL [--picture-meta 'dim=WxH m=…'] [--github PROOF_URL] …` | The profile screen's edit: patches your newest kind:0 (NIP-68 picture/banner metadata as `imeta`) and puts the NIP-39 identity proofs in kind:10011, both sent everywhere you are known. |
+| `amy profile edit --name … --about … --picture URL [--picture-meta 'dim=WxH m=…'] [--keep-metadata] [--github PROOF_URL] …` | The profile screen's edit (a local `--picture`/`--banner` file is uploaded without its metadata): patches your newest kind:0 (NIP-68 picture/banner metadata as `imeta`) and puts the NIP-39 identity proofs in kind:10011, both sent everywhere you are known. |
 | `amy follow USER…` / `amy unfollow USER…` | Add/remove people from your kind:3 contact list, in one new version (fetches the freshest list first): `{changed, targets, changed_targets, unchanged_targets, follow_count, based_on}`. |
 | `amy follow list [USER]` | Whom you (or USER) follow: `{pubkey, count, follows: [{pubkey, npub, relay, petname}]}`. |
 | `amy follow quiet [--since DAYS]` | Your follows who signed nothing for that long (default six months), quietest first, with `last_event_at`; someone whose relays did not answer is under `unreachable`, never quiet. |
@@ -969,7 +975,7 @@ a consumed KeyPackage is replaced on the same relays.
 | `amy marmot message delete GID EVENT_ID …` | Publish a kind:5 deletion. |
 | `amy marmot message poll-results GID POLL_ID` | The counted votes, per option and per voter. |
 | `amy marmot media enable GID` | Commit a media policy naming your own Blossom servers, which attachments need. |
-| `amy marmot media send GID FILE [--caption T] [--server URL] [--keep-metadata]` | Encrypt, upload and post a file. A photo's EXIF (location, camera) is stripped unless `--keep-metadata`, as in the app. |
+| `amy marmot media send GID FILE [--caption T] [--server URL] [--keep-metadata]` | Encrypt, upload and post a file, its metadata removed unless `--keep-metadata`, as in the app. |
 
 ### Relay groups (NIP-29)
 
@@ -1027,7 +1033,7 @@ and `commons` aggregator the app uses.
 | `amy buzz channels RELAY [--add-all]` | The channels and DMs you are in (from the relay's 44100/44101 notices), with `type` and whether your list has them; `--add-all` lists every channel that isn't. |
 | `amy buzz workspaces [list\|add RELAY\|remove RELAY]` | The workspaces `console`, `personas`, `persona` and `dm list` read when no `--relays` is given. |
 | `amy buzz profile-share RELAY` | Publish your profile (kind:0, dated now) to a workspace, whose members see no other relay's copy. |
-| `amy buzz post RELAY GID <text> [--mention P,P] [--mention-group H,H] [--file PATH[,PATH]] [--cw REASON] [--expiration UNIX]` | Post a channel message into a workspace: kind:9 in Buzz's tag shape, what Buzz's own clients write. `--mention-group` mentions mentionable groups by handle: a `g` tag per group and `@H` in the text where missing; refused (`unsupported`) on a relay without `buzz-mentionable-groups`, as Buzz's CLI refuses it. `--file` puts the files on the workspace's own media server (the only one whose links it accepts). An `npub` or `:emoji:` in the text is tagged as in the app. |
+| `amy buzz post RELAY GID <text> [--mention P,P] [--mention-group H,H] [--file PATH[,PATH] [--keep-metadata]] [--cw REASON] [--expiration UNIX]` | Post a channel message into a workspace: kind:9 in Buzz's tag shape, what Buzz's own clients write. `--mention-group` mentions mentionable groups by handle: a `g` tag per group and `@H` in the text where missing; refused (`unsupported`) on a relay without `buzz-mentionable-groups`, as Buzz's CLI refuses it. `--file` puts the files on the workspace's own media server (the only one whose links it accepts), which refuses JPEG and PNG metadata: those go without it even with `--keep-metadata`. An `npub` or `:emoji:` in the text is tagged as in the app. |
 | `amy buzz reply RELAY GID MSG <text> [--broadcast] …` | Reply in MSG's thread, with `post`'s flags; `--broadcast` shows it in the channel too. |
 | `amy buzz edit RELAY GID MSG <text> [--drop-attachments]` | Edit a message (kind:40003). Clients take attachments only from the edit, so the message's own are carried over (`attachments`), linked at the end when the new text leaves them out. |
 | `amy buzz react RELAY GID MSG [EMOJI]` | React (kind:7, default `+`). |
@@ -1135,14 +1141,14 @@ also carried on-relay as the encrypted, fragmented kind:33302 Community List
 | `amy concord channel privatize COMMUNITY CHANNEL [--role NAME]` | Convert a Public channel to Private (CORD-03 §2): a fresh key at the next channel epoch — floored at the highest channel rotation found on the wire, refused (`inconclusive`) past 32 — plus an access Role, then the flag. Protects the future only. |
 | `amy concord channel publicize COMMUNITY CHANNEL` | Convert a Private channel back to Public (flag only); the held key stays so the private era keeps reading. |
 | `amy concord channel rekey COMMUNITY CHANNEL` | Rotate a Private channel's key (CORD-06 §1-2) to exactly the members its Roles entitle today plus us: 72-byte scope-bound blobs at the channel-rekey address, `vac` on every chunk. Needs MANAGE_CHANNELS or BAN (CORD-06 §3) and outranking every cut role holder; the key is reserved in `concord.json` so a re-run re-delivers the same one. |
-| `amy concord send COMMUNITY CHANNEL TEXT [--file PATH[,PATH] [--server URL] [--mime TYPE]]` | Post a message (CHANNEL = `general`\|name\|id). A cited npub is mentioned and a `:shortcode:` of your emoji packs gets its NIP-30 tag, as in the app. `--file` attaches files, each sealed under its own key (CORD-03 §3) with the ciphertext uploaded to `--server`, else the first server of your kind:10063; TEXT is then optional. A private channel posts on its own key's plane; without a held key it fails with `no_channel_key` instead of falling back to the community-wide plane. |
+| `amy concord send COMMUNITY CHANNEL TEXT [--file PATH[,PATH] [--server URL] [--mime TYPE] [--keep-metadata]]` | Post a message (CHANNEL = `general`\|name\|id). A cited npub is mentioned and a `:shortcode:` of your emoji packs gets its NIP-30 tag, as in the app. `--file` attaches files, each sealed under its own key (CORD-03 §3) with the ciphertext uploaded to `--server`, else the first server of your kind:10063; TEXT is then optional. A private channel posts on its own key's plane; without a held key it fails with `no_channel_key` instead of falling back to the community-wide plane. |
 | `amy concord read COMMUNITY CHANNEL [--limit N] [--epoch N] [--root HEX] [--history]` | Read a channel as every client shows it (default 50), through Quartz's chat fold: each message (kind 9) and thread reply (kind 1111, with `thread_root`) shows its author's newest edit (`edited`), rows their author deleted or a moderator hid (CORD-03 §3) are gone (counted in `removed`), and `reactions` tallies each display key once per reactor (`+` is 👍; `reaction_images` names custom-emoji pictures) and `reactors` says who reacted, with each reaction's own rumor id. `--epoch`/`--root` read a prior epoch's plane (public channels; a private channel reads its held key's plane). `--history` adds every earlier plane held or published. Banned members' messages are left out and counted in `hidden_banned`. |
 | `amy concord media COMMUNITY CHANNEL RUMOR_ID [--index N] [--out PATH]` | Fetch a message's encrypted attachment, decrypt it under the key its `imeta` carries and check it against its `ox`; `--out` writes the file. |
 | `amy concord edit COMMUNITY CHANNEL RUMOR_ID TEXT` | Edit one of your messages or thread replies (a kind-3302 edit on the channel's current plane, whichever epoch the message is from). Readers apply only the author's edits, newest first, so another's message is refused with `not_yours`. A disappearing message's edit keeps the message's own `expiration`. |
 | `amy concord delete COMMUNITY CHANNEL RUMOR_ID[,…]` | Delete your own messages or reactions, from any epoch this account reads: an in-stream kind 5 (never a signed one) on the plane that carried each, and its wraps scrubbed off the relays. A pinned one leaves the Pin List too when you may write pins (`unpinned`). Someone else's rumor is refused with `not_yours`: a moderator hides it instead. |
 | `amy concord react COMMUNITY CHANNEL RUMOR_ID [REACTION]` | React to a message: `+` by default, an emoji, or a `:shortcode:` of your emoji packs. |
 | `amy concord unreact COMMUNITY CHANNEL RUMOR_ID [REACTION]` | Take back your reactions to a message, or only that one. |
-| `amy concord reply COMMUNITY CHANNEL RUMOR_ID TEXT [--thread [--file PATH[,PATH]] [--server URL] [--mime TYPE]]` | Reply as the app's composer does: an inline quote (a kind 9 with `q`), or with `--thread` a thread reply (kind 1111), which may carry attachments. |
+| `amy concord reply COMMUNITY CHANNEL RUMOR_ID TEXT [--thread [--file PATH[,PATH]] [--server URL] [--mime TYPE] [--keep-metadata]]` | Reply as the app's composer does: an inline quote (a kind 9 with `q`), or with `--thread` a thread reply (kind 1111), which may carry attachments. |
 | `amy concord hide COMMUNITY CHANNEL RUMOR_ID[,…]` | A moderator's hide of other members' messages for everyone (CORD-03 §3): the kind 5 plus the `vac` of the Grant giving MANAGE_MESSAGES. Refused with `not_allowed` unless every reader's fold honors it: the bit in that channel and a rank strictly above each author's. |
 | `amy concord typing COMMUNITY CHANNEL` | One typing heartbeat (kind 23311 in an ephemeral wrap no relay stores). |
 | `amy concord await message COMMUNITY CHANNEL --match TEXT` / `await member COMMUNITY USER` / `await invite [--from USER] [--community ID]` | Block until a message containing TEXT, USER's Join, or a Direct Invite arrives, then print it. `--timeout SECS` (default 30), exit 124 when it runs out. |
@@ -1221,7 +1227,7 @@ Two things shape every verb:
 | `amy cordn join --gid GID \| --all` / `decline` | Accept or refuse one. |
 | `amy cordn send --text "…" [--gid GID]` | A kind-9 chat message. |
 | `amy cordn send [--reply-to ID \| --react-to ID \| --edit ID \| --delete ID \| --pin ID \| --unpin ID]` | Annotate a message. An annotation names the target's author and kind too: they come from the message stored here; `--to-author PK [--to-kind N]` is only for one that is not. |
-| `amy cordn send --attach FILE[,FILE…] --blossom URL [--keep-metadata]` | Encrypted attachments. A photo's EXIF is stripped unless `--keep-metadata`. |
+| `amy cordn send --attach FILE[,FILE…] --blossom URL [--keep-metadata]` | Encrypted attachments, their metadata removed unless `--keep-metadata`. |
 | `amy cordn fetch [--all-coordinators]` | Drain the stream and print it: messages, epoch changes, echoes, and anything undecryptable (reported, not hidden — it is a gap in a conversation). |
 | `amy cordn watch [--timeout SECS]` | The same over a live subscription, for that many seconds (15), printed at the end. It lets other `cordn` commands in every 20 seconds. |
 | `amy cordn messages [--gid GID] [--limit N] [--since CURSOR] [--unread] [--raw]` | A room as it looks now, from what is stored here: edits applied, deletions gone, reactions and pins on their message. `--raw`: every envelope as it was sent. |

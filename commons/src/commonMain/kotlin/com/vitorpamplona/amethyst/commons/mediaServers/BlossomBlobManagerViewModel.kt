@@ -58,6 +58,9 @@ enum class PresenceState {
     /** Confirmed absent (grey). */
     MISSING,
 
+    /** The server could not be asked, or would not say (grey, and never offered a copy). */
+    UNKNOWN,
+
     /** An operation is in flight — first-load HEAD probe, a mirror, or a delete (spinner). */
     PENDING,
 }
@@ -83,6 +86,7 @@ data class BlobRow(
 ) {
     val presentServers get() = servers.filter { it.state == PresenceState.PRESENT }.map { it.server }
     val missingServers get() = servers.filter { it.state == PresenceState.MISSING }.map { it.server }
+    val unknownServers get() = servers.filter { it.state == PresenceState.UNKNOWN }.map { it.server }
     val hasPresent get() = servers.any { it.state == PresenceState.PRESENT }
     val hasMissing get() = servers.any { it.state == PresenceState.MISSING }
     val presentCount get() = servers.count { it.state == PresenceState.PRESENT }

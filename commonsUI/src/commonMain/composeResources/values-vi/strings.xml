@@ -939,7 +939,7 @@
     <string name="media_compression_quality_medium">Trung bình</string>
     <string name="media_compression_quality_high">Cao</string>
     <string name="media_compression_quality_uncompressed">Không nén</string>
-    <string name="metadata_strip_failed_body">Định dạng tệp này không hỗ trợ xóa siêu dữ liệu. Thông tin riêng tư như vị trí và thông tin thiết bị có thể được bao gồm. Vẫn tải lên?</string>
+    <string name="metadata_strip_failed_body">Thông tin riêng tư như vị trí và thông tin thiết bị có thể được bao gồm. Vẫn tải lên?</string>
     <string name="metadata_strip_failed_upload">Vẫn tải lên</string>
     <string name="edit_draft">Chỉnh sửa bản nháp</string>
     <string name="login_with_qr_code">Đăng nhập bằng Mã QR</string>

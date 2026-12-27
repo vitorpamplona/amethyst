@@ -23,12 +23,6 @@ package com.vitorpamplona.amethyst.cli.commands
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.CliFailure
 import com.vitorpamplona.amethyst.cli.Context
-import com.vitorpamplona.amethyst.commons.service.upload.FileUploader
-import com.vitorpamplona.amethyst.commons.service.upload.MediaMetadataReader
-import com.vitorpamplona.amethyst.commons.service.upload.MetadataStripping
-import com.vitorpamplona.amethyst.commons.service.upload.StrippingFailedException
-import com.vitorpamplona.amethyst.commons.service.upload.UploadResult
-import com.vitorpamplona.amethyst.commons.service.uploads.UploadFailedException
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip92IMeta.IMetaTag
 import java.io.File
@@ -59,46 +53,18 @@ class NoteAttachments private constructor(
         signer: NostrSigner,
     ): Uploaded {
         if (files.isEmpty()) return NOTHING
-        val servers = if (server != null) listOf(server) else ctx.accountBlossomServers()
-        val first = servers.firstOrNull() ?: throw CliFailure("no_servers", "no Blossom server to upload to: pass --server URL or add one with `amy blossom servers add`")
-        val uploader = FileUploader({ ctx.blossom })
+        // An explicit --server is the only one asked, as the composer's picker is.
+        val options = MediaUploads.Options(server, mirror = false, keepMetadata = keepMetadata, quality = null, mimeType = null, fallback = server == null)
         val results =
             files.mapIndexed { index, file ->
                 val alt = alts.getOrNull(index)?.ifBlank { null }
-
-                suspend fun send(ready: File) = uploader.upload(ready, alt ?: file.name, first, signer, stripExif = false, fallbackServerBaseUrls = servers.drop(1))
-
                 try {
-                    val mime = MediaMetadataReader.guessMimeType(file)
-                    val sent = if (keepMetadata) send(file) else MetadataStripping.withStripped(file, mime) { send(it) }
-                    imetaOf(sent, alt)
-                } catch (e: StrippingFailedException) {
-                    throw CliFailure("strip_failed", "${e.message}; nothing was posted. --keep-metadata uploads it as it is")
-                } catch (e: UploadFailedException) {
-                    throw CliFailure("upload_failed", "${file.name}: ${e.message}; nothing was posted")
+                    MediaUploads.upload(ctx, file, options, alt ?: file.name, signer = signer).imeta(alt)
+                } catch (e: CliFailure) {
+                    throw CliFailure(e.code, "${e.message}; nothing was posted")
                 }
             }
         return Uploaded(results.map { it.url }, results)
-    }
-
-    private fun imetaOf(
-        result: UploadResult,
-        alt: String?,
-    ): IMetaTag {
-        val url = result.blossom.url ?: throw CliFailure("upload_failed", "${result.server} returned no URL; nothing was posted")
-        val meta = result.metadata
-        return IMetaTag(
-            url,
-            buildMap {
-                put("m", listOf(meta.mimeType))
-                put("x", listOf(meta.sha256))
-                put("size", listOf(meta.size.toString()))
-                if (meta.width != null && meta.height != null) put("dim", listOf("${meta.width}x${meta.height}"))
-                meta.blurhash?.let { put("blurhash", listOf(it)) }
-                meta.thumbhash?.let { put("thumbhash", listOf(it)) }
-                alt?.let { put("alt", listOf(it)) }
-            },
-        )
     }
 
     companion object {

@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.relayClient.user
 
+import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip85TrustedAssertions.list.tags.ServiceProviderTag
@@ -100,4 +101,11 @@ interface UserFinderAccount {
      * report authors. Empty when the platform has no follow-graph-per-relay data.
      */
     fun declaredFollowsByOutboxRelay(): Map<NormalizedRelayUrl, Set<HexKey>>
+
+    /**
+     * The only relays that may be asked about [repository] when this account follows it in the
+     * encrypted half of its list (kind 10018): any other would learn of the follow. Null when it
+     * isn't followed there.
+     */
+    fun privatelyFollowedRepositoryRelays(repository: Address): Set<NormalizedRelayUrl>? = null
 }

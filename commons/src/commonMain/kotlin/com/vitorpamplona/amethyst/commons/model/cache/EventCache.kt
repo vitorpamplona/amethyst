@@ -1219,6 +1219,12 @@ open class EventCache :
 
     fun getOrCreatePublicChatChannel(key: HexKey): PublicChatChannel = publicChatChannels.getOrCreate(key) { PublicChatChannel(key) }
 
+    override fun privateGitRelaysOf(repository: Address): Set<NormalizedRelayUrl>? =
+        when (repository.kind) {
+            GitRepositoryEvent.KIND, GitRepositoryStateEvent.KIND -> getGitRepositoryIfExists(repository.dTag)?.privateRelaysOf(repository.pubKeyHex)
+            else -> null
+        }
+
     fun getGitRepositoryIfExists(identifier: String): GitRepository? = gitRepositories.get(identifier)
 
     fun getOrCreateGitRepository(identifier: String): GitRepository = gitRepositories.getOrCreate(identifier) { GitRepository(identifier) }

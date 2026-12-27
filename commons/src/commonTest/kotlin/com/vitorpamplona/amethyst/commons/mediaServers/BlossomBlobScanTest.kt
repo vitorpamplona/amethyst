@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.mediaServers
 
+import com.vitorpamplona.amethyst.commons.service.upload.BlobPresence
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomBlobClient
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nipB7Blossom.BlossomPaymentProof
@@ -33,7 +34,18 @@ class BlossomBlobScanTest {
     private class FakeServers(
         val held: Map<String, Set<HexKey>>,
         val unlisted: Set<String> = emptySet(),
+        val dead: Set<String> = emptySet(),
     ) : BlossomBlobClient {
+        val asked = mutableListOf<String>()
+
+        override suspend fun presence(
+            hash: HexKey,
+            serverBaseUrl: String,
+        ): BlobPresence {
+            asked += serverBaseUrl
+            return if (serverBaseUrl in dead) BlobPresence.UNREACHABLE else super.presence(hash, serverBaseUrl)
+        }
+
         override suspend fun upload(
             bytes: ByteArray,
             contentType: String,
@@ -56,7 +68,7 @@ class BlossomBlobScanTest {
             pubkey: HexKey,
             authHeader: String?,
         ): List<BlossomUploadResult> {
-            check(serverBaseUrl !in unlisted) { "HTTP 404" }
+            check(serverBaseUrl !in unlisted && serverBaseUrl !in dead) { "HTTP 404" }
             return held[serverBaseUrl].orEmpty().map { BlossomUploadResult("$serverBaseUrl$it", it, 3) }
         }
 
@@ -103,5 +115,16 @@ class BlossomBlobScanTest {
             assertEquals(two, candidate.hash)
             assertEquals("$c$two", candidate.sourceUrl)
             assertEquals(listOf(a, b), candidate.missingTargets)
+        }
+
+    @Test
+    fun aDeadServerIsAskedOnceAndMissesNothing() =
+        runTest {
+            val servers = FakeServers(mapOf(a to setOf(one, two)), dead = setOf(b))
+            val rows = scan(servers).matrix(listOf(a, b))
+            assertEquals(listOf(emptyList(), emptyList<String>()), rows.map { it.missingServers })
+            assertEquals(listOf(listOf(b), listOf(b)), rows.map { it.unknownServers })
+            assertEquals(listOf(b), servers.asked)
+            assertEquals(emptyList(), scan(servers).importCandidates(sources = listOf(a), targets = listOf(b)))
         }
 }

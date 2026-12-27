@@ -24,6 +24,7 @@ import com.vitorpamplona.quartz.nip78AppData.AppSpecificDataEvent
 import com.vitorpamplona.quartz.nipXXPodcasting20.episode.Podcasting20EpisodeEvent
 import com.vitorpamplona.quartz.nipXXPodcasting20.metadata.Podcasting20PodcastMetadata
 import com.vitorpamplona.quartz.podcasts.PodcastValue
+import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -135,5 +136,17 @@ class PodcastTemplatesTest {
         assertEquals(draft.copy(value = null), reopened.copy(value = null))
         assertEquals(10, reopened.value?.amount)
         assertEquals(true, reopened.value?.enabled)
+    }
+
+    @Test
+    fun editingAShowKeepsWhatOnlyAnotherClientKnows() {
+        val content = """{"title":"Show","description":"about","explicit":true,"medium":"music","value":{"enabled":true,"amount":10,"x-split":"y"},"podroll":["a"]}"""
+        val tags = arrayOf(arrayOf("d", "podcast-metadata"), arrayOf("client", "other"))
+        val existing = Podcasting20PodcastMetadata.parse(AppSpecificDataEvent("a".repeat(64), me, 1, tags, content, sig))!!
+        val template = PodcastTemplates.show(PodcastTemplates.draftOf(existing).copy(description = null, author = "Ann"), existing)
+        assertEquals(tags.map { it.toList() }, template.tags.map { it.toList() })
+        val expected = """{"title":"Show","explicit":true,"medium":"music","value":{"enabled":true,"amount":10,"x-split":"y"},"podroll":["a"],"author":"Ann"}"""
+        assertEquals(Json.parseToJsonElement(expected), Json.parseToJsonElement(template.content))
+        assertTrue(template.createdAt > 1)
     }
 }

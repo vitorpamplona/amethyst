@@ -46,6 +46,8 @@ import com.vitorpamplona.amethyst.commons.relayClient.nip17Dm.filterEphemeralWra
 import com.vitorpamplona.amethyst.commons.relayClient.nip17Dm.filterGiftWrapsToPubkey
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.amethyst.commons.service.upload.FileUploader
+import com.vitorpamplona.amethyst.commons.service.upload.MediaMetadataReader
+import com.vitorpamplona.amethyst.commons.service.upload.MetadataOutcome
 import com.vitorpamplona.amethyst.commons.service.uploads.UploadFailedException
 import com.vitorpamplona.crypto.aes.AESGCM
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -779,29 +781,25 @@ object DmCommands {
         notes: OneShotNoteCache,
         sender: CliSender,
     ): Int {
-        val uploaded =
-            try {
-                FileUploader({ ctx.blossom }).upload(file, caption, server, ctx.signer, stripExif = !args.bool("keep-metadata"))
-            } catch (e: UploadFailedException) {
-                return Output.error("upload_failed", "Blossom server $server: ${e.message}")
-            }
-        val url = uploaded.blossom.url ?: return Output.error("upload_failed", "Blossom server $server returned no URL")
-        val meta = uploaded.metadata
-        val mimeType = args.flag(FLAG_MIME_TYPE) ?: meta.mimeType
+        val options = MediaUploads.Options(server, mirror = false, keepMetadata = args.bool("keep-metadata"), quality = null, mimeType = args.flag(FLAG_MIME_TYPE), fallback = false)
+        val uploaded = MediaUploads.upload(ctx, file, options, caption ?: "Uploading ${file.name}")
+        val url = uploaded.url
+        val meta = uploaded.header
+        val mimeType = uploaded.mimeType
         val imeta =
             IMetaTagBuilder(url)
                 .apply {
-                    hash(meta.sha256)
-                    size(meta.size.toInt())
+                    hash(meta.hash)
+                    size(meta.size)
                     mimeType(mimeType)
-                    meta.width?.let { w -> meta.height?.let { h -> dims(DimensionTag(w, h)) } }
-                    meta.blurhash?.let { blurhash(it) }
-                    meta.thumbhash?.let { thumbhash(it) }
+                    meta.dim?.let { dims(it) }
+                    meta.blurHash?.let { blurhash(it.blurhash) }
+                    meta.thumbHash?.let { thumbhash(it.thumbhash) }
                     caption?.let { alt(it) }
                     warning?.let { sensitiveContent(it) }
                 }.build()
         val template = dmHiddenLinkTemplate(recipients.map { notes.user(it).toPTag() }, url, listOf(imeta), warning)
-        return sender.run(mapOf("url" to url, "hash" to meta.sha256, "size" to meta.size, "mime_type" to mimeType, "encrypted" to false)) { Nip17DmSender(it).sendMessage(template) }
+        return sender.run(mapOf("url" to url, "hash" to meta.hash, "size" to meta.size, "mime_type" to mimeType, "encrypted" to false, "metadata" to uploaded.metadata.code)) { Nip17DmSender(it).sendMessage(template) }
     }
 
     /**
@@ -818,9 +816,15 @@ object DmCommands {
     ): Pair<DmFileUpload, Map<String, Any?>>? {
         val cipher = AESGCM()
         // The apps' upload: ServerUploader through FileUploader (one token, the served file checked).
+        var outcome = MetadataOutcome.KEPT
         val uploaded =
             try {
-                FileUploader({ ctx.blossom }).uploadEncrypted(file, cipher, server, ctx.signer, stripExif = !args.bool("keep-metadata"))
+                MediaUploads.withStripped(file, args.bool("keep-metadata")) { cleaned ->
+                    MediaUploads.warn(cleaned, file.name)
+                    outcome = cleaned.outcome
+                    val uploader = FileUploader({ ctx.blossom }, readMetadata = { MediaMetadataReader.compute(it.readBytes(), cleaned.mimeType) })
+                    uploader.uploadEncrypted(cleaned.file, cipher, server, ctx.signer)
+                }
             } catch (e: UploadFailedException) {
                 Output.error("upload_failed", "Blossom server $server: ${e.message}")
                 return null
@@ -853,6 +857,7 @@ object DmCommands {
                 "encrypted_size" to uploaded.encryptedSize,
                 "original_hash" to uploaded.metadata.sha256,
                 "mime_type" to mimeType,
+                "metadata" to outcome.code,
             )
         return upload to summary
     }

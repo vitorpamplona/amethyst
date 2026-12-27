@@ -284,6 +284,7 @@ object ConcordChatCommands {
         val filePaths = args.flag("file")
         val server = args.flag("server")
         val mime = args.flag("mime")
+        val keepMetadata = args.bool("keep-metadata")
         val thread = args.bool("thread")
         val text = if (filePaths != null) args.positionalOrNull(3) ?: "" else args.positional(3, "text")
         args.rejectUnknown()
@@ -304,7 +305,7 @@ object ConcordChatCommands {
             }
             // The reply builders already credit the parent's author.
             val body = ConcordComposer.body(ctx, text, setOf(target.pubKey))
-            val uploads = if (files.isEmpty()) emptyList() else ConcordComposer.upload(ctx, files, server, mime)
+            val uploads = if (files.isEmpty()) emptyList() else ConcordComposer.upload(ctx, files, server, mime, keepMetadata)
             val plane = channel.plane
             val now = TimeUtils.now()
             val wrap =

@@ -20,37 +20,29 @@
  */
 package com.vitorpamplona.amethyst.service.uploads
 
+import androidx.exifinterface.media.ExifInterface
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.vitorpamplona.amethyst.AvifInstrumentedTestSupport.appContext
 import com.vitorpamplona.amethyst.AvifInstrumentedTestSupport.contentUriFor
 import com.vitorpamplona.amethyst.AvifInstrumentedTestSupport.copyAssetToCache
 import com.vitorpamplona.amethyst.commons.service.uploads.AVIF_MIME
 import kotlinx.coroutines.runBlocking
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertThrows
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 
 @RunWith(AndroidJUnit4::class)
 class AvifMetadataStripperPoisonedFixtureInstrumentedTest {
     @Test
-    fun stripDispatcherThrowsAvifMetadataNotVerifiableExceptionForPoisonedAvif() {
-        // Regression for commit b9112550b: NewUserMetadataViewModel calls
-        // MetadataStripper.strip(uri, "image/avif", context) at line 218.
-        // The viewmodel only catches AvifMetadataNotVerifiableException to
-        // surface the AVIF-specific error string; any other exception type
-        // would fall through to "Upload cancelled" and confuse the user.
-        //
-        // Note: strip() dispatches by mimeType param, then internally
-        // stripImageMetadata() re-resolves via contentResolver.getType(uri).
-        // A content:// URI (FileProvider) is required so getType() returns
-        // "image/avif" and the AVIF inspection branch is reached.
+    fun aRealAvifWithGpsIsCleaned() {
+        // A content:// URI (FileProvider) is required so getType() returns "image/avif".
         val avif = copyAssetToCache("avif/still-tiny-8x8-exif-gps.avif")
-        val uri = contentUriFor(avif)
-        val ex =
-            assertThrows(AvifMetadataNotVerifiableException::class.java) {
-                runBlocking { MetadataStripper.strip(uri, AVIF_MIME, appContext) }
-            }
-        assertNotNull("Exception must have a non-null message for UI display", ex.message)
+        val result = runBlocking { MetadataStripper.strip(contentUriFor(avif), AVIF_MIME, appContext) }
+
+        assertTrue(result.stripped)
+        val clean = File(result.uri.path!!)
+        assertNull(runCatching { ExifInterface(clean.absolutePath).latLong }.getOrNull())
     }
 }

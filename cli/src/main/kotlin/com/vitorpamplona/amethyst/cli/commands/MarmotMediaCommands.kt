@@ -30,7 +30,6 @@ import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotMentionTags
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomAuth
 import com.vitorpamplona.amethyst.commons.service.upload.MediaMetadataReader
 import com.vitorpamplona.amethyst.commons.service.upload.upload
-import com.vitorpamplona.amethyst.commons.service.upload.withPreparedMediaFile
 import com.vitorpamplona.crypto.sha2.sha256
 import com.vitorpamplona.marmot.appComponents.BlobStoreEndpointV2
 import com.vitorpamplona.marmot.appComponents.EncryptedMediaPolicyV2
@@ -213,10 +212,14 @@ object MarmotMediaCommands {
                     )
             val store = BlobStoreEndpointV2(EncryptedMediaPolicyV2.INITIAL_LOCATOR_KIND, endpoint)
 
+            // What is sent is the file without its metadata, as the app's uploader sends it: a photo's
+            // EXIF says where it was taken, and every member would read it.
+            val clean = MediaUploads.cleanBytes(file, keepMetadata, mime)
+            val bytes = clean.bytes
             // `m` has to be byte-for-byte canonical: it feeds both the key
             // derivation and the AEAD associated data, so "image/JPEG" and
             // "image/jpeg" would be different keys for the same file.
-            val rawMediaType = mime ?: guessMediaType(file.name)
+            val rawMediaType = mime ?: clean.mimeType
             // A media type that will not canonicalize is refused rather than
             // guessed at: `m` is inside both the key derivation and the AEAD
             // associated data, so a sender and a receiver that canonicalized it
@@ -226,9 +229,6 @@ object MarmotMediaCommands {
                     ?: return Output.error("bad_args", "'$rawMediaType' is not a usable media type")
             // The message is pinned to the epoch whose key encrypted the file, so a commit that
             // lands during the upload refuses the send instead of delivering an unreadable file.
-            // What is sent is the file without its metadata, as the app's uploader sends it: a photo's
-            // EXIF says where it was taken, and every member would read it.
-            val bytes = if (keepMetadata) file.readBytes() else withoutMetadata(file)
             // The size and preview a receiver lays the attachment out with before it has fetched
             // and decrypted it, as the app's uploader sends them. Read from the plaintext, so they
             // describe what the receiver will see.
@@ -396,22 +396,4 @@ object MarmotMediaCommands {
             return 0
         }
     }
-
-    /** The bytes of [file] with a photo's EXIF taken out, its orientation kept. */
-    internal suspend fun withoutMetadata(file: File): ByteArray = withPreparedMediaFile(file, stripExif = true, quality = null) { prepared, _ -> prepared.readBytes() }
-
-    /** Extension-based guess, only as a default for `--mime`. */
-    internal fun guessMediaType(name: String): String =
-        when (name.substringAfterLast('.', "").lowercase()) {
-            "jpg", "jpeg" -> "image/jpeg"
-            "png" -> "image/png"
-            "gif" -> "image/gif"
-            "webp" -> "image/webp"
-            "mp4" -> "video/mp4"
-            "webm" -> "video/webm"
-            "mp3" -> "audio/mpeg"
-            "pdf" -> "application/pdf"
-            "txt" -> "text/plain"
-            else -> "application/octet-stream"
-        }
 }

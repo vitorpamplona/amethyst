@@ -955,7 +955,7 @@
     <string name="media_compression_quality_medium">நடுத்தரம்</string>
     <string name="media_compression_quality_high">அதிகம்</string>
     <string name="media_compression_quality_uncompressed">சுருக்கப்படாதது</string>
-    <string name="metadata_strip_failed_body">இந்த கோப்பு வடிவம் மெட்டாடேட்டா நீக்கத்தை ஆதரிக்காது. இடம் மற்றும் சாதன தகவல் போன்ற தனிப்பட்ட தகவல்கள் சேர்க்கப்படலாம். எப்படியும் பதிவேற்றவா?</string>
+    <string name="metadata_strip_failed_body">இடம் மற்றும் சாதன தகவல் போன்ற தனிப்பட்ட தகவல்கள் சேர்க்கப்படலாம். எப்படியும் பதிவேற்றவா?</string>
     <string name="metadata_strip_failed_upload">எப்படியும் பதிவேற்றவும்</string>
     <string name="edit_draft">வரைவை திருத்தவும்</string>
     <string name="login_with_qr_code">QR கோட் மூலம் உள்நுழையவும்</string>

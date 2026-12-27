@@ -38,6 +38,11 @@ import com.vitorpamplona.quartz.nip5dNapplets.tags.SourceTag
 import com.vitorpamplona.quartz.nipB7Blossom.BlossomServerUrl
 import com.vitorpamplona.quartz.utils.EventFactory
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import java.io.File
 
 /**
@@ -97,14 +102,22 @@ object StaticSitePublish {
         val intents = if (napplet) StaticSiteFetch.commaList(args.flag("intents")).map { it.split(' ').filter(String::isNotBlank) } else emptyList()
         val extraRelays = StaticSiteManifests.relayFlag(args)
         val dryRun = args.bool("dry-run")
+        val includeHidden = args.bool("include-hidden")
         args.rejectUnknown()
         args.rejectExtraPositionals(1)
         if (!napplet && identifier != null && !SITE_NAME.matches(identifier)) {
             return Output.error("bad_args", "--d '$identifier' is not a valid site name: NIP-5A takes 1 to 13 of a-z, 0-9 and -, not ending in -")
         }
 
+        val tree =
+            try {
+                StaticSitePublisher.tree(source, includeHidden)
+            } catch (e: IllegalArgumentException) {
+                return Output.error("bad_args", e.message ?: "nothing to upload")
+            }
+
         if (napplet) {
-            val files = if (source.isDirectory) source.walkTopDown().filter { it.isFile }.toList() else listOf(source)
+            val files = tree.files
             if (files.size != 1 || files.single().name != "index.html" ||
                 (source.isDirectory && files.single().parentFile.canonicalFile != source.canonicalFile)
             ) {
@@ -132,6 +145,10 @@ object StaticSitePublish {
             if ((draftEvent as? NappletManifest)?.isValid() != true) return Output.error("bad_args", "these flags do not make a valid NIP-5D manifest")
         }
 
+        if (tree.skipped.isNotEmpty()) {
+            System.err.println("[publish] left out, as hidden files are not part of a site (--include-hidden sends them): ${tree.skipped.joinToString()}")
+        }
+
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
 
@@ -140,7 +157,7 @@ object StaticSitePublish {
             if (servers.isEmpty()) return Output.error("no_servers", "no --server given and no Blossom server in your kind:10063 list (see `amy blossom servers add`)")
 
             if (dryRun) {
-                val files = StaticSitePublisher.hashTree(source)
+                val files = StaticSitePublisher.hashTree(tree)
                 Output.emit(
                     mapOf(
                         "dry_run" to true,
@@ -149,6 +166,7 @@ object StaticSitePublish {
                         "servers" to servers,
                         (if (napplet) "artifact_sha256" else "aggregate_sha256") to (if (napplet) files.single().sha256 else SiteAggregateHash.compute(files.map { PathTag(it.path, it.sha256) })),
                         "files" to files.map { mapOf("path" to it.path, "sha256" to it.sha256, "size_bytes" to it.size) },
+                        "skipped" to tree.skipped,
                     ),
                 )
                 return 0
@@ -156,7 +174,7 @@ object StaticSitePublish {
 
             val result =
                 try {
-                    StaticSitePublisher(ctx.blossom).uploadTree(source, servers.first(), ctx.signer)
+                    StaticSitePublisher(ctx.blossom).uploadTree(tree, servers.first(), ctx.signer)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -164,12 +182,20 @@ object StaticSitePublish {
                 }
             // The manifest names every server, so each must hold the files: the rest copy them from the first.
             val mirrors = servers.drop(1)
+            val limiter = Semaphore(StaticSitePublisher.FILES_AT_ONCE)
             val failed =
-                result.uploaded.distinctBy { it.sha256 }.flatMap { file ->
-                    BlossomUploadMirror
-                        .mirror(file.url ?: BlossomServerUrl.blob(servers.first(), file.sha256), file.sha256, file.size, null, mirrors, ctx.signer) { ctx.blossom }
-                        .filter { it.error != null }
-                        .map { mapOf("server" to it.server, "path" to file.path, "error" to it.error) }
+                coroutineScope {
+                    result.uploaded
+                        .distinctBy { it.sha256 }
+                        .map { file ->
+                            async {
+                                limiter
+                                    .withPermit { BlossomUploadMirror.mirror(file.url ?: BlossomServerUrl.blob(servers.first(), file.sha256), file.sha256, file.size, null, mirrors, ctx.signer) { ctx.blossom } }
+                                    .filter { it.error != null }
+                                    .map { mapOf("server" to it.server, "path" to file.path, "error" to it.error) }
+                            }
+                        }.awaitAll()
+                        .flatten()
                 }
 
             val manifest = Manifest(identifier, result.pathTags, servers, requires, title, description, sourceUrl, icon, optional, iconMime, archetypes, intents)
@@ -199,6 +225,7 @@ object StaticSitePublish {
                         result.uploaded.map {
                             mapOf("path" to it.path, "sha256" to it.sha256, "size_bytes" to it.size, "url" to it.url)
                         },
+                    "skipped" to tree.skipped,
                 ) + RawEventSupport.ackFields(ack),
             )
             return 0

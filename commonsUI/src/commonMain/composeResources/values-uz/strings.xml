@@ -952,7 +952,7 @@
     <string name="media_compression_quality_medium">O'rta</string>
     <string name="media_compression_quality_high">Yuqori</string>
     <string name="media_compression_quality_uncompressed">Siqilmagan</string>
-    <string name="metadata_strip_failed_body">Bu fayl formati metama'lumotlarni olib tashlashni qo'llab-quvvatlamaydi. Joylashuv va qurilma ma'lumotlari kabi shaxsiy ma'lumotlar kiritilishi mumkin. Baribir yuklansinmi?</string>
+    <string name="metadata_strip_failed_body">Joylashuv va qurilma ma'lumotlari kabi shaxsiy ma'lumotlar kiritilishi mumkin. Baribir yuklansinmi?</string>
     <string name="metadata_strip_failed_upload">Baribir yuklash</string>
     <string name="edit_draft">Qoralamani tahrirlash</string>
     <string name="login_with_qr_code">QR kod bilan kirish</string>

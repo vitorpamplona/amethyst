@@ -18,23 +18,29 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package com.vitorpamplona.amethyst.commons.service.upload
+package com.vitorpamplona.amethyst.commons.nip34Git.local
 
+import org.junit.Assume.assumeTrue
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class MetadataOutcomeTest {
-    private fun file(vararg bytes: Int) = File.createTempFile("outcome", ".bin").apply { deleteOnExit() }.also { it.writeBytes(ByteArray(bytes.size) { i -> bytes[i].toByte() }) }
+class LocalCommandsTest {
+    private val here = File(".").absoluteFile
 
     @Test
-    fun itSaysWhatWasDoneToTheFile() {
-        // SOI, an APP0 with two bytes of payload, EOI: a JPEG with no EXIF segment.
-        val plain = file(0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x04, 0x00, 0x00, 0xFF, 0xD9)
-        val png = file(0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
-        assertEquals(MetadataOutcome.STRIPPED, MetadataOutcome.of(plain, file(1), stripExif = true))
-        assertEquals(MetadataOutcome.KEPT, MetadataOutcome.of(plain, plain, stripExif = false))
-        assertEquals(MetadataOutcome.NOT_SUPPORTED, MetadataOutcome.of(png, png, stripExif = true))
-        assertEquals(MetadataOutcome.NONE_FOUND, MetadataOutcome.of(plain, plain, stripExif = true))
+    fun aCommandThatAnswersWhileItReadsDoesNotHang() {
+        assumeTrue(File("/bin/cat").canExecute())
+        // Far past what the two pipes hold, so writing it all before reading any would wait forever.
+        val input = "0123456789\n".repeat(200_000)
+        val result = LocalCommands.run(here, listOf("cat"), timeoutSeconds = 20, input = input)
+        assertEquals(0, result.code)
+        assertEquals(input.length, result.output.length)
+    }
+
+    @Test
+    fun aCommandThatNeverReadsStillTimesOut() {
+        assumeTrue(File("/bin/sleep").canExecute())
+        assertEquals(-1, LocalCommands.run(here, listOf("sleep", "30"), timeoutSeconds = 1, input = "x".repeat(1_000_000)).code)
     }
 }

@@ -82,6 +82,7 @@ object DeleteCommand {
         extraRelays: Set<NormalizedRelayUrl>,
         timeoutMs: Long = 8_000,
         fields: Map<String, Any?> = emptyMap(),
+        after: suspend () -> Map<String, Any?> = { emptyMap() },
     ): Int {
         val access = NoteSupport.access(ctx)
         located.firstOrNull { it.event.pubKey != ctx.identity.pubKeyHex }?.let {
@@ -103,12 +104,12 @@ object DeleteCommand {
         located.forEach { notes.add(it.event, it.seenOn) }
         // NIP-29 group content was only ever on its host: without one known, the deletion has nowhere to go.
         located.filter { it.event.isGroupScoped() }.forEach { NoteSupport.requireGroupHost(notes, it.event, extraRelays)?.let { code -> return code } }
-        return deleteEvents(ctx, notes, located.map { it.event }, extraRelays, fields, alsoAsk = located.flatMap { it.seenOn })
+        return deleteEvents(ctx, notes, located.map { it.event }, extraRelays, fields, alsoAsk = located.flatMap { it.seenOn }, after = after)
     }
 
     /**
      * Deletes [events], all this account's own public ones and already in [notes], and reports
-     * the outcome with [fields].
+     * the outcome with [fields], and what [after] adds once every deletion was accepted.
      */
     suspend fun deleteEvents(
         ctx: Context,
@@ -117,6 +118,7 @@ object DeleteCommand {
         extraRelays: Set<NormalizedRelayUrl>,
         fields: Map<String, Any?> = emptyMap(),
         alsoAsk: Collection<NormalizedRelayUrl> = emptyList(),
+        after: suspend () -> Map<String, Any?> = { emptyMap() },
     ): Int {
         // Whoever a target notified got it in their inbox: the deletion goes there too.
         notes.addUsers(events.flatMap { BroadcastRelayPlanner.addressedPeople(it) }, fetchMissing = true, alsoAsk = alsoAsk)
@@ -165,7 +167,7 @@ object DeleteCommand {
                 "deleted" to events.map { it.id },
                 "count" to events.size,
                 "deletions" to results,
-            ) + fields,
+            ) + fields + after(),
         )
         return 0
     }
@@ -176,5 +178,6 @@ object DeleteCommand {
         event: Event,
         extraRelays: Set<NormalizedRelayUrl>,
         fields: Map<String, Any?> = emptyMap(),
-    ): Int = delete(ctx, listOf(LocatedEvent(event, EventLocator.storedHints(NoteSupport.access(ctx), event), "cache")), extraRelays, fields = fields)
+        after: suspend () -> Map<String, Any?> = { emptyMap() },
+    ): Int = delete(ctx, listOf(LocatedEvent(event, EventLocator.storedHints(NoteSupport.access(ctx), event), "cache")), extraRelays, fields = fields, after = after)
 }

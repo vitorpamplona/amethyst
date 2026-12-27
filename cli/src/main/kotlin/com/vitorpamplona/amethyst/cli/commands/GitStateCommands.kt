@@ -133,12 +133,16 @@ object GitStateCommands {
             val (address, hints) = addressOf(ctx, input)
             val me = ctx.identity.pubKeyHex
             val repo = GitSupport.loadRepository(ctx, address, args, READ_IDLE_MS, hints = hints)
+            // Checked before anything is signed: of a repository nobody could find, neither the refs it
+            // has nor whether it is private is known.
+            val home = GitSupport.Home(address, repo?.lead, hints.toSet())
+            val targets = GitSupport.deliveryTargets(ctx, home, args)
             val previous =
                 if (repo != null) {
                     // Even --replace needs it: the new state must be dated after the one it replaces.
                     GitSignedState.latest(requireStates(repo).states)?.event
                 } else {
-                    ActionSupport.newestOwn(ctx, args, Filter(kinds = listOf(GitRepositoryStateEvent.KIND), tags = mapOf("d" to listOf(address.dTag)))) as? GitRepositoryStateEvent
+                    ActionSupport.newestOwn(ctx, args, Filter(kinds = listOf(GitRepositoryStateEvent.KIND), tags = mapOf("d" to listOf(address.dTag))), hints.toSet()) as? GitRepositoryStateEvent
                 }
             val missing = changes.filter { (ref, commit) -> commit == null && previous?.refs().orEmpty().none { it.name == ref } }.keys
             if (missing.isNotEmpty()) return Output.error("not_found", "the signed state has no ${missing.joinToString(", ")}")
@@ -160,7 +164,6 @@ object GitStateCommands {
                 return Output.error("bad_args", "$branchAfter is the default branch: pass --head with another before deleting it")
             }
             val template = GitRepositoryRefs.edit(if (replace) previous?.withoutHead() else previous, address.dTag, kept + changes, head)
-            val targets = GitSupport.deliveryTargets(ctx, repo?.lead, args)
             val signed = ctx.signer.sign(template)
             val ack = ctx.publish(signed, targets)
             RawEventSupport.publishGuard(ack, signed.id)?.let { return it }

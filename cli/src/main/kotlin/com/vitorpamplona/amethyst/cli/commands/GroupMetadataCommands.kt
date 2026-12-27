@@ -112,7 +112,7 @@ object GroupMetadataCommands {
 
         val mediaType = mime ?: imageType(file)
         // Every member downloads it, so it never carries a photo's EXIF, as in the app.
-        val plaintext = MarmotMediaCommands.withoutMetadata(file)
+        val plaintext = MediaUploads.cleanBytes(file).bytes
         // Filled in once the group is open: the scheme depends on the group's
         // avatar carrier, so the key material cannot be minted before that.
         val extra = mutableMapOf<String, Any?>()
@@ -129,7 +129,7 @@ object GroupMetadataCommands {
     ) : Exception(message)
 
     /** What [file]'s name says it is, or a JPEG when it says no picture type. */
-    internal fun imageType(file: File): String = MarmotMediaCommands.guessMediaType(file.name).takeIf { it.startsWith("image/") } ?: "image/jpeg"
+    internal fun imageType(file: File): String = MediaUploads.mimeTypeOf(file).takeIf { it.startsWith("image/") } ?: "image/jpeg"
 
     private suspend fun setImageCommit(
         dataDir: DataDir,
