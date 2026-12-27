@@ -136,7 +136,7 @@ class AdminCommandTest {
     @Test
     fun addressesAreReadWithoutDns() {
         for (ip in listOf("1.2.3.4", "255.255.255.255", "::1", "2001:db8::1", "::ffff:1.2.3.4")) assertEquals(ip, AdminMethods.ipOrNull(ip))
-        for (ip in listOf("localhost", "", "1.2.3.4/24", "fe80::1%eth0", "12345::", ":")) assertNull(AdminMethods.ipOrNull(ip), ip)
+        for (ip in listOf("localhost", "", "1.2.3.4.5", "1.2.3.4.evil", "1.2.3.4/24", "fe80::1%eth0", "12345::", ":")) assertNull(AdminMethods.ipOrNull(ip), ip)
         assertEquals("unblockip [\"::1\"]", sent("unblock-ip", "::1"))
         assertEquals("unblockip [\"1.2.3.4\",\"mistake\"]", sent("unblock-ip", "1.2.3.4", "--reason", "mistake"))
     }

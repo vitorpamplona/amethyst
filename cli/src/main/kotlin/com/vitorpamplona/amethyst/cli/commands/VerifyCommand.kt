@@ -109,8 +109,17 @@ object VerifyCommand {
             } catch (e: Exception) {
                 return Result.failure(BadArgs("could not parse event JSON: ${e.message}"))
             }
-        return Result.success(Checked(json, event, idOk = event.verifyId(), signatureOk = event.verifySignature()))
+        return Result.success(Checked(json, event, idOk = event.verifyId(), signatureOk = signatureOk(event)))
     }
+
+    /** About half of all 32-byte values are not a public key; libsecp256k1 throws on those instead of refusing the signature. */
+    private fun signatureOk(event: Event): Boolean =
+        try {
+            event.verifySignature()
+        } catch (e: Exception) {
+            Log.d("VerifyCommand", "could not check the signature of ${event.id}", e)
+            false
+        }
 
     private fun expectedId(json: String): String? {
         val partial = runCatching { Rumor.fromJson(json) }.getOrNull() ?: return null

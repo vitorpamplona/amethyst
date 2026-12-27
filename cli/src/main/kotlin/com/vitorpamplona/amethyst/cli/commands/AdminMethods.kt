@@ -228,7 +228,7 @@ internal object AdminMethods {
     /** [raw] when it is an IPv4 or IPv6 address. Never a name: asking DNS would block whatever it says today. */
     internal fun ipOrNull(raw: String): String? {
         val text = raw.trim()
-        if (IPV4.matchesAt(text, 0) && !text.endsWith(".")) return text
+        if (IPV4.matches(text) && !text.endsWith(".")) return text
         if (!IPV6_CHARACTERS.matches(text)) return null
         return try {
             // With a colon in it Java parses the address and never resolves it.

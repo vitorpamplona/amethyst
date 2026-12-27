@@ -159,6 +159,8 @@ import kotlin.system.exitProcess
  * shape is not. Diagnostic logs always go to stderr.
  */
 fun main(argv: Array<String>) {
+    Stdin.ignoreIfClosed()
+    Output.watchStdout()
     exitProcess(runCli(argv))
 }
 
@@ -241,7 +243,7 @@ private fun run(
             Output.error(error, detail)
         }
     return when {
-        Output.isClosed -> Output.EXIT_CLOSED
+        Output.isClosed -> Output.closedCode()
         code == 0 && Output.fieldMissing -> 1
         else -> code
     }

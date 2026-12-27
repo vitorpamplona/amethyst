@@ -28,9 +28,16 @@ import kotlinx.coroutines.selects.select
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
+import java.io.BufferedOutputStream
 import java.io.BufferedWriter
+import java.io.FileDescriptor
+import java.io.FileOutputStream
 import java.io.IOException
+import java.io.OutputStream
 import java.io.OutputStreamWriter
+import java.io.PrintStream
+import java.nio.file.Files
+import java.nio.file.Path
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -54,6 +61,7 @@ import java.time.format.DateTimeFormatter
  *     ISO + relative form,
  *   - rewrites byte counts under `*_bytes` keys to KiB / MiB / GiB,
  *   - rewrites booleans to yes / no,
+ *   - shows control characters in values as U+FFFD ([forTerminal]): most of them come from other people,
  *   - paints the result with ANSI colour when stdout is a TTY (disabled
  *     by `NO_COLOR`, forced on by `CLICOLOR_FORCE`).
  */
@@ -103,6 +111,53 @@ object Output {
         checkOpen()
     }
 
+    /** The real stdout, once [watchStdout] put it there. */
+    @Volatile private var stdout: WatchedStream? = null
+
+    /** A `PrintStream` only says that a write failed; this keeps why. */
+    private class WatchedStream(
+        private val out: OutputStream,
+    ) : OutputStream() {
+        @Volatile var failure: IOException? = null
+            private set
+
+        override fun write(b: Int) = keeping { out.write(b) }
+
+        override fun write(
+            b: ByteArray,
+            off: Int,
+            len: Int,
+        ) = keeping { out.write(b, off, len) }
+
+        private inline fun keeping(work: () -> Unit) {
+            try {
+                work()
+            } catch (e: IOException) {
+                if (failure == null) failure = e
+                throw e
+            }
+        }
+    }
+
+    /** Has [closedCode] know a full disk from a reader that left. Called once, by `main`. */
+    fun watchStdout() {
+        val watched = WatchedStream(FileOutputStream(FileDescriptor.out)).also { stdout = it }
+        System.setOut(PrintStream(BufferedOutputStream(watched, STDOUT_BUFFER), true, System.out.charset()))
+    }
+
+    /**
+     * How a run whose stdout stopped taking writes ends: silently with [EXIT_CLOSED] when the reader
+     * left, which is how pipes end, and as an error when the output was lost (a full disk).
+     */
+    fun closedCode(): Int {
+        val why = stdout?.failure?.message ?: return EXIT_CLOSED
+        val target = runCatching { Files.readSymbolicLink(Path.of("/proc/self/fd/1")).toString() }.getOrNull()
+        val readerLeft = target?.let { it.startsWith("pipe:") || it.startsWith("socket:") } == true || "pipe" in why.lowercase()
+        return if (readerLeft) EXIT_CLOSED else error("runtime", "could not write to stdout, the output is not complete: $why")
+    }
+
+    private const val STDOUT_BUFFER = 8_192
+
     private fun checkOpen() {
         if (System.out.checkError()) closed.complete(Unit)
     }
@@ -135,7 +190,7 @@ object Output {
 
     /** One `warning: …` line on stderr, for something the user should know that is not a failure. Silent under `--quiet`. */
     fun warn(text: String) {
-        if (!quiet) System.err.println("warning: $text")
+        if (!quiet) System.err.println("warning: ${text.forTerminal()}")
     }
 
     /**
@@ -265,7 +320,7 @@ object Output {
         field?.let { return printField(it, result) }
         when (mode) {
             Mode.JSON, Mode.JSONL -> line(CliJson.encode(result))
-            Mode.TEXT -> line(text(Ansi.forStream(isStderr = false)))
+            Mode.TEXT -> line(text(Ansi.forStream(isStderr = false)).forTerminal(keepColor = true))
         }
     }
 
@@ -400,7 +455,7 @@ object Output {
                 }
 
                 Mode.TEXT -> {
-                    out.write("error: aborted${reason?.let { " ($it)" } ?: ""} after $items items\n")
+                    out.write("error: aborted${reason?.let { " (${it.forTerminal()})" } ?: ""} after $items items\n")
                 }
             }
             out.flush()
@@ -484,12 +539,12 @@ object Output {
                 val color = Ansi.forStream(isStderr = true)
                 val prefix = color.bold(color.red("error"))
                 val codePart = color.yellow(code)
-                val base = if (detail != null) "$prefix: $codePart: $detail" else "$prefix: $codePart"
+                val base = if (detail != null) "$prefix: $codePart: ${detail.forTerminal()}" else "$prefix: $codePart"
                 // `did_you_mean` is for scripts: the detail already says it in words.
                 // Scalars ride on the error line; structured extras (fetch's per-relay `relay_errors`) get the
                 // same indented rendering as normal output underneath, instead of a Kotlin `{a={b=c}}` dump.
                 val (structured, scalar) = cleanExtra.entries.filter { it.key != "did_you_mean" }.partition { unwrap(it.value).let { v -> v is Map<*, *> || v is List<*> } }
-                val suffix = if (scalar.isEmpty()) "" else scalar.joinToString(", ", " (", ")") { "${it.key}=${it.value}" }
+                val suffix = if (scalar.isEmpty()) "" else scalar.joinToString(", ", " (", ")") { "${it.key}=${it.value.toString().forTerminal()}" }
                 System.err.println(base + suffix)
                 if (structured.isNotEmpty()) {
                     val body = StringBuilder()
@@ -526,7 +581,7 @@ object Output {
             }
 
             else -> {
-                out.append(v.toString()).append('\n')
+                out.append(v.toString().forTerminal()).append('\n')
             }
         }
         return out.toString().trimEnd('\n')
@@ -558,7 +613,7 @@ object Output {
         if (entries.isEmpty()) return
         val keyWidth = entries.maxOf { it.key.toString().length }
         for ((k, v) in entries) {
-            val key = k.toString()
+            val key = k.toString().forTerminal()
             val coloredKey = color.bold(key)
             val padding = " ".repeat(keyWidth - key.length)
             when (v) {
@@ -633,7 +688,7 @@ object Output {
                         out.append(prefix).append(dash).append('\n')
                         renderMapBody(out, item, "$prefix  ", color)
                     } else {
-                        val firstKey = first.key.toString()
+                        val firstKey = first.key.toString().forTerminal()
                         out
                             .append(prefix)
                             .append(dash)
@@ -645,7 +700,7 @@ object Output {
                             .append(formatScalar(firstKey, firstV, color))
                             .append('\n')
                         for ((rk, rv) in entries.drop(1)) {
-                            val rKey = rk.toString()
+                            val rKey = rk.toString().forTerminal()
                             val rPad = " ".repeat(keyWidth - rKey.length)
                             when (rv) {
                                 is Map<*, *> -> {
@@ -737,7 +792,7 @@ object Output {
                 return formatBytes(asLong)
             }
         }
-        return value.toString()
+        return value.toString().forTerminal()
     }
 
     private fun formatTimestamp(
@@ -785,6 +840,36 @@ object Output {
     private val ISO_FORMAT: DateTimeFormatter =
         DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss'Z'").withZone(ZoneOffset.UTC)
 }
+
+/**
+ * This text with every control character but line breaks and tabs shown as U+FFFD, so a note, a name or a
+ * relay's message cannot clear the screen, retitle the window or write over the lines above it. For text
+ * meant for a person: `--json`, `--jsonl` and `--field` pass values on as they are. [keepColor] leaves
+ * colour codes alone, for text amy painted itself.
+ */
+internal fun String.forTerminal(keepColor: Boolean = false): String {
+    if (none { it.isUnsafeOnATerminal() }) return this
+    val text = replace("\r\n", "\n")
+    val out = StringBuilder(text.length)
+    var i = 0
+    while (i < text.length) {
+        val color = if (keepColor && text[i] == ESCAPE) COLOR_CODE.matchAt(text, i) else null
+        if (color != null) {
+            out.append(color.value)
+            i += color.value.length
+        } else {
+            out.append(if (text[i].isUnsafeOnATerminal()) REPLACEMENT else text[i])
+            i++
+        }
+    }
+    return out.toString()
+}
+
+private fun Char.isUnsafeOnATerminal() = this != '\n' && this != '\t' && isISOControl()
+
+private const val ESCAPE = '\u001B'
+private const val REPLACEMENT = '\uFFFD'
+private val COLOR_CODE = Regex("\\x1B\\[[0-9;]*m")
 
 /**
  * Tiny ANSI helper. The standard contract:

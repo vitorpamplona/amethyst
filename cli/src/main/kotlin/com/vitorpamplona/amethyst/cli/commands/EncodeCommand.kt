@@ -86,6 +86,7 @@ object EncodeCommand {
         |  kind (0, 3, 10000-19999) has none.
         """.trimMargin()
 
+    private const val LONGEST_TYPO = 12
     private val TYPES = listOf("npub", "nsec", "note", "nevent", "nprofile", "naddr")
 
     suspend fun run(rest: Array<String>): Int {
@@ -94,7 +95,9 @@ object EncodeCommand {
         }
         val args = Args(rest, sensitive = true)
         val type = args.positional.firstOrNull()?.takeUnless(RawEventSupport::isJsonOrStdin)
-        if (type != null && type !in TYPES) return Output.error("bad_args", "encode $type (expected npub|nsec|note|nevent|nprofile|naddr, or JSON)")
+        // A long word is a value without its type, which may be a private key: not repeated.
+        val word = if (type != null && type.length > LONGEST_TYPO) "<a ${type.length}-character value>" else type
+        if (type != null && type !in TYPES) return Output.error("bad_args", "encode $word (expected npub|nsec|note|nevent|nprofile|naddr, or JSON)")
         val values = if (type == null) args.positional else args.positional.drop(1)
 
         val hints = type == null || type in listOf("nevent", "nprofile", "naddr")
@@ -116,6 +119,8 @@ object EncodeCommand {
         args.rejectUnknown()
 
         if (type == null) return forEachInput(InputReader.jsonValues(values, "a type (npub|nsec|note|nevent|nprofile|naddr) and its value, or JSON")) { fromJson(it, flags) }
+        // An empty identifier given as `''` is one, where an empty line of stdin is nothing.
+        if (type == "naddr" && flags.identifier == null && values.singleOrNull() == "") return naddr(flags, "")
         if (type == "naddr" && values.isEmpty()) return naddr(flags, null)
         if (flags.identifier != null) throw BadArgs("give the identifier once: as an argument or as --identifier")
         return forEachInput(InputReader.lines(values, WHAT.getValue(type))) { if (it.startsWith("{")) fromJson(it, flags) else fromWord(it, flags) }

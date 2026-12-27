@@ -108,4 +108,39 @@ class InputReaderTest {
         assertEquals(2, r.exit)
         assertTrue("missing entity" in r.stderr, r.stderr)
     }
+
+    @Test
+    fun spacesAroundAWholeLineAreNotPartOfTheValue() =
+        runTest {
+            assertEquals(listOf("""{"kind":1}""", """{"kind":2}"""), json("""{"kind":1}  """, """  {"kind":2}"""))
+            assertEquals(listOf("""{"kind":1}""", """{"kind":2}"""), json("""{"kind":1} {"kind":2} """))
+        }
+
+    @Test
+    fun anEmptyIdentifierGivenAsAnArgumentIsOne() {
+        val hex = "3bf0c63fcb93463407af97a5e5ee64fa883d107ef9e558472c4eb9aaaefa459d"
+        val named = amy("encode", "naddr", "--identifier", "", "--kind", "30023", "--pubkey", hex)
+        assertEquals(0, named.exit, named.stderr)
+        assertEquals(named.stdout, amy("encode", "naddr", "", "--kind", "30023", "--pubkey", hex).stdout)
+    }
+
+    /** A private key pasted without its type must not end up in a log. */
+    @Test
+    fun aValueWithoutItsTypeIsNotRepeated() {
+        val key = "67dea2ed018072d675f5415ecfaed7d2597555e202d85b3d65ea4e58d2d92ffa"
+        val r = amy("encode", key)
+        assertEquals(2, r.exit)
+        assertTrue(key !in r.stderr, r.stderr)
+        assertTrue("npbu" in amy("encode", "npbu", key).stderr)
+    }
+
+    /** Half of all 32-byte values are not a public key; the check used to throw on them and end a whole pipe. */
+    @Test
+    fun anEventWhosePubkeyIsNoKeyIsInvalidLikeAnyOther() {
+        val forged = """{"id":"${"0".repeat(64)}","pubkey":"${"f".repeat(64)}","created_at":1,"kind":1,"tags":[],"content":"","sig":"${"0".repeat(128)}"}"""
+        val r = amyPiped(forged, "--json", "verify")
+        assertEquals(0, r.exit, r.stderr)
+        assertEquals(false, JsonNode.parse(r.stdout)["valid"].asBoolean())
+        assertEquals(0, amyPiped(forged, "verify", "--pass").exit)
+    }
 }

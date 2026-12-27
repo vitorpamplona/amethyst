@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import java.io.File
 import java.io.IOException
@@ -49,6 +50,17 @@ private const val TAG = "Stdin"
 /** Standard input. Every read of it goes through here, so that none blocks on a keyboard by surprise. */
 object Stdin {
     private const val PROBE_SECS = 5L
+    private val DESCRIPTOR = Path.of("/proc/self/fd/0")
+
+    /**
+     * Started with stdin closed (`<&-`, some supervisors), the JVM opens its own files on descriptor 0,
+     * and reading it would read those. Then stdin is empty, as under `</dev/null`. Called once, by `main`.
+     */
+    fun ignoreIfClosed() {
+        val target = runCatching { Files.readSymbolicLink(DESCRIPTOR) }.getOrNull() ?: return
+        val own = System.getProperty("java.class.path").split(File.pathSeparator).mapNotNull { File(it).absoluteFile.parentFile?.toPath() } + Path.of(System.getProperty("java.home"))
+        if (own.toSet().any { target.startsWith(it) || target.startsWith(runCatching { it.toRealPath() }.getOrDefault(it)) }) System.setIn(InputStream.nullInputStream())
+    }
 
     /**
      * Whether a person is typing on stdin, as opposed to a pipe, a file or `/dev/null`. `System.console()`
@@ -96,7 +108,7 @@ object Stdin {
      */
     fun warnUnread(hint: String) {
         // A redirected file is mostly some loop's input: `while read id; do amy fetch --id $id; done < ids`.
-        val target = runCatching { Files.readSymbolicLink(Path.of("/proc/self/fd/0")).toString() }.getOrNull()
+        val target = runCatching { Files.readSymbolicLink(DESCRIPTOR).toString() }.getOrNull()
         if (target != null && !target.startsWith("pipe:")) return
         val waiting =
             try {
@@ -255,6 +267,11 @@ internal class JsonSplitter {
     val idle get() = buffer.isEmpty()
 
     fun line(text: String): List<Input> {
+        // NDJSON: the line is a whole value, and is only looked at character by character when it isn't.
+        if (idle && text.startsWith("{")) {
+            val whole = text.trimEnd()
+            CliJson.parseOrNull(whole)?.let { return unwrap(whole, it) }
+        }
         val found = mutableListOf<Input>()
         if (buffer.isNotEmpty() && text.startsWith("{") && (broken || !expectsValue()) && parses(text)) {
             found.add(giveUp())
@@ -319,13 +336,15 @@ internal class JsonSplitter {
         if (open.isNotEmpty() || (char != '}' && char != ']')) return null
         val whole = buffer.toString()
         reset()
-        return unwrap(whole)
+        return unwrap(whole, CliJson.parseOrNull(whole) ?: return listOf(Input.Broken("not valid JSON")))
     }
 
     private fun parses(text: String): Boolean = CliJson.parseOrNull(text) != null
 
-    private fun unwrap(text: String): List<Input> {
-        val value = CliJson.parseOrNull(text) ?: return listOf(Input.Broken("not valid JSON"))
+    private fun unwrap(
+        text: String,
+        value: JsonElement,
+    ): List<Input> {
         val envelope = (value as? JsonObject)?.takeIf { "kind" !in it && "kinds" !in it } ?: return listOf(Input.Value(text))
         (envelope["event"] as? JsonObject)?.let { return listOf(Input.Value(it.toString())) }
         (envelope["events"] as? JsonArray)?.let { events -> return events.map { Input.Value(it.toString()) } }
