@@ -143,7 +143,7 @@ internal class IosWebPageViewModel(
  * its embedded presentation, with the bar under it, as Android's in-app tab.
  */
 @Composable
-fun IosWebPageScreen(
+internal fun IosWebPageScreen(
     routeId: String,
     url: String,
     preferTor: Boolean,

@@ -216,7 +216,7 @@ import kotlin.time.TimeSource
  * fills it. This class is meant to shrink, not grow: A3b moves the wiring all three front ends
  * share into `commons`, and this file then keeps only what is iOS's own.
  */
-class IosAppModules(
+internal class IosAppModules(
     val appVersion: String,
 ) {
     val appAgent = "Amethyst-iOS/$appVersion"
@@ -981,6 +981,7 @@ class IosAppModules(
      */
     @OptIn(NativeRuntimeApi::class)
     private suspend fun reclaimMemory(underPressure: Boolean) {
+        IosImageLoaderSetup.trimMemory(underPressure)
         if (underPressure) GC.collect()
         trimmingService.run(accountsCache.accounts.value.values, underPressure)
     }

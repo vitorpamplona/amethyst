@@ -56,7 +56,7 @@ import kotlinx.cinterop.ExperimentalForeignApi
  * picker.
  */
 @Composable
-fun IosInlineNappletPane(
+internal fun IosInlineNappletPane(
     host: IosNappletHost,
     instanceId: String,
     onStatus: (InlineNappletStatus) -> Unit,
@@ -91,7 +91,7 @@ fun IosInlineNappletPane(
  * it as they left it, scrolled where they were. [session] is the open result: a failure says FAILED.
  */
 @Composable
-fun IosHeldNappletPane(
+internal fun IosHeldNappletPane(
     session: Result<IosNappletSession>,
     instanceId: String,
     onStatus: (InlineNappletStatus) -> Unit,

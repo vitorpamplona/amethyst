@@ -76,7 +76,7 @@ import kotlin.coroutines.resume
  *
  * A tap opens the appointment ([IosNotificationClicks]).
  */
-class IosCalendarReminders(
+internal class IosCalendarReminders(
     appStores: AppPreferenceStores,
     // The accounts loaded on this phone: their RSVPs, not their follows'.
     private val accounts: Flow<Set<HexKey>>,

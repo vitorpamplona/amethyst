@@ -37,7 +37,7 @@ import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
  * through the shared document renderer, [RichTextPlatform]'s default `Markdown`, as on Android
  * and the desktop (commons/plans/2026-11-25-content-parsing.md).
  */
-object IosRichTextPlatform : RichTextPlatform {
+internal object IosRichTextPlatform : RichTextPlatform {
     override fun segmentRenderer(
         accountViewModel: AccountViewModel,
         nav: INav,

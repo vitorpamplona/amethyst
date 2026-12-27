@@ -71,7 +71,7 @@ private const val HEAD_BYTES = 16
  * plain URL, or to the loopback relay's address of it when it must go through Tor.
  */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
-class VideoResourceLoader(
+internal class VideoResourceLoader(
     private val scope: CoroutineScope,
 ) : NSObject(),
     AVAssetResourceLoaderDelegateProtocol {

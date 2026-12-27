@@ -62,7 +62,7 @@ private const val TAG = "WebRtcMediaEngine"
  * run through `RTCAudioSession`, which CallKit activates ([IosWebRtc.audioSessionDidActivate]).
  */
 @OptIn(ExperimentalForeignApi::class)
-class WebRtcMediaEngine : CallMediaEngine<RTCVideoTrack> {
+internal class WebRtcMediaEngine : CallMediaEngine<RTCVideoTrack> {
     private var factory: RTCPeerConnectionFactory? = null
     private var audioSource: RTCAudioSource? = null
     private var audioTrack: RTCAudioTrack? = null

@@ -54,6 +54,7 @@ import platform.AVFoundation.AVPlayerItemFailedToPlayToEndTimeErrorKey
 import platform.AVFoundation.AVPlayerItemFailedToPlayToEndTimeNotification
 import platform.AVFoundation.AVPlayerItemStatusFailed
 import platform.AVFoundation.AVPlayerItemStatusReadyToPlay
+import platform.AVFoundation.AVPlayerItemStatusUnknown
 import platform.AVFoundation.AVPlayerItemTrack
 import platform.AVFoundation.AVPlayerTimeControlStatusPlaying
 import platform.AVFoundation.AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate
@@ -104,7 +105,11 @@ import platform.darwin.dispatch_get_main_queue
  * [AmethystPlayer] over an [AVPlayer]. AVFoundation announces its changes through key-value
  * observing, which Kotlin/Native reaches only awkwardly, so this samples the player on the main
  * thread [TICK_MS] apart while anyone listens and fires the listener callbacks for what changed.
- * Ends, loops and failures come from notifications.
+ * Ends, loops and failures come from notifications. A player that has settled (paused, loaded, not
+ * in picture in picture) stops sampling after [SETTLE_TICKS]: nothing in it changes until one of its
+ * own calls (play, pause, seek, a volume, a new item) samples it again and wakes the sampler. The
+ * pool listens to every player it keeps, so without this each warm player woke the main thread five
+ * times a second for as long as it stayed in the pool.
  *
  * The picture is drawn by an `AVPlayerLayer` on [avPlayer] ([AvPlayerSurface]). Renditions map to
  * AVPlayer's own preferences: pinning one sets `preferredPeakBitRate` and
@@ -116,7 +121,7 @@ import platform.darwin.dispatch_get_main_queue
  * and play from their URL, or through the loopback relay when they must go through Tor.
  */
 @OptIn(ExperimentalForeignApi::class)
-class AvAmethystPlayer(
+internal class AvAmethystPlayer(
     val url: String,
     private val cacheable: Boolean = false,
 ) : AmethystPlayer {
@@ -125,6 +130,7 @@ class AvAmethystPlayer(
     private val listeners = mutableListOf<AmethystPlayer.Listener>()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var ticker: Job? = null
+    private var settledTicks = 0
     private val notificationTokens = mutableListOf<NSObjectProtocol>()
 
     private var item: AVPlayerItem? = null
@@ -437,6 +443,7 @@ class AvAmethystPlayer(
                 cachedLegibleGroup = asset.mediaSelectionGroupForMediaCharacteristic(AVMediaCharacteristicLegible)
                 assetLoaded = true
                 listeners.toList().forEach { it.onTracksChanged() }
+                tick()
             }
         }
     }
@@ -499,15 +506,38 @@ class AvAmethystPlayer(
 
     override fun addListener(listener: AmethystPlayer.Listener) {
         listeners += listener
-        if (ticker == null) {
-            ticker =
-                scope.launch {
-                    while (isActive) {
-                        tick()
-                        delay(TICK_MS)
+        tick()
+    }
+
+    /** Samples until the player has stayed [isSettled] for [SETTLE_TICKS]; [tick] starts it again. */
+    private fun keepSampling() {
+        settledTicks = 0
+        if (ticker != null || listeners.isEmpty()) return
+        ticker =
+            scope.launch {
+                while (isActive) {
+                    delay(TICK_MS)
+                    sample()
+                    if (!isSettled()) {
+                        settledTicks = 0
+                    } else if (++settledTicks >= SETTLE_TICKS) {
+                        break
                     }
                 }
-        }
+                ticker = null
+            }
+    }
+
+    /**
+     * Nothing in the player moves by itself: the user's pause holds, the item and its tracks have
+     * loaded, and no picture in picture window can start it behind the app's back.
+     */
+    private fun isSettled(): Boolean {
+        if (wantsToPlay || isPlaying || PictureInPicture.activePlayer === this) return false
+        if (failure != null || ended) return true
+        // No item yet (the Tor relay is being set up): load() and fail() sample when it comes.
+        val current = item ?: return true
+        return assetLoaded && current.status != AVPlayerItemStatusUnknown
     }
 
     override fun removeListener(listener: AmethystPlayer.Listener) {
@@ -574,8 +604,14 @@ class AvAmethystPlayer(
         return if (relayed != null) failureOf(relayed, nsError) else failureOf(nsError)
     }
 
-    /** Compares the player with what the listeners last heard and tells them what changed. */
+    /** Samples the player now and keeps sampling until it settles again. */
     private fun tick() {
+        sample()
+        keepSampling()
+    }
+
+    /** Compares the player with what the listeners last heard and tells them what changed. */
+    private fun sample() {
         val current = item
         if (current != null && failure == null && current.status == AVPlayerItemStatusFailed) {
             fail(failureOfItem(current.error))
@@ -632,6 +668,9 @@ class AvAmethystPlayer(
     companion object {
         private const val TAG = "AvAmethystPlayer"
         const val TICK_MS = 200L
+
+        /** A second of samples with nothing that could move: enough for a pause to land in AVPlayer. */
+        private const val SETTLE_TICKS = 5
 
         // The asset properties this reads: caption groups and HLS renditions.
         private val ASSET_KEYS = listOf("availableMediaCharacteristicsWithMediaSelectionOptions", "variants")

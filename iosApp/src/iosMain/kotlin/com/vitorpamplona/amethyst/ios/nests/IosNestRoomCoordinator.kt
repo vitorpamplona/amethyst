@@ -70,7 +70,7 @@ import platform.darwin.NSObjectProtocol
  *
  * All calls on the main thread.
  */
-class IosNestRoomCoordinator(
+internal class IosNestRoomCoordinator(
     private val httpClients: RoleBasedKtorClients,
     private val userAgent: String,
     internal val cleanupScope: CoroutineScope,

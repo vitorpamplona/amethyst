@@ -45,7 +45,7 @@ private const val TAG = "IosWebRtc"
  * stand-in elsewhere is `src/iosNoWebRtcMain/.../IosWebRtc.kt`.
  */
 @OptIn(ExperimentalForeignApi::class)
-object IosWebRtc : IosCallMediaFactory {
+internal object IosWebRtc : IosCallMediaFactory {
     private val sslReady by lazy { RTCInitializeSSL() }
 
     override val available: Boolean get() = true
