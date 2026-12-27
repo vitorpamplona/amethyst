@@ -7643,7 +7643,6 @@
         <item quantity="many">%1$d رسالة جديدة</item>
         <item quantity="other">%1$d رسالة جديدة</item>
     </plurals>
-    <string name="connected_section">المرحّلات المتصلة</string>
     <string name="connectivity_type_unmetered_wifi_only_short">Wi-Fi</string>
     <plurals name="dm_sender_reported">
         <item quantity="zero">لم يُبلغ عنه أحد ممن تتابعهم</item>
