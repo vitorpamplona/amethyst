@@ -23,19 +23,21 @@ package com.vitorpamplona.amethyst.cli.commands
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
+import com.vitorpamplona.amethyst.cli.InputReader
 import com.vitorpamplona.amethyst.cli.Output
-import com.vitorpamplona.amethyst.cli.Stdin
+import com.vitorpamplona.amethyst.cli.forEachInput
 import com.vitorpamplona.amethyst.commons.service.pow.PoWEstimator
-import com.vitorpamplona.crypto.sha2.sha256
 import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip01Core.core.toHexKey
-import com.vitorpamplona.quartz.nip01Core.crypto.EventHasherSerializer
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.crypto.EventHasher
 import com.vitorpamplona.quartz.nip01Core.crypto.verify
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip13Pow.commitedPoW
 import com.vitorpamplona.quartz.nip13Pow.miner.PoWMiner
 import com.vitorpamplona.quartz.nip13Pow.miner.PoWRankEvaluator
 import com.vitorpamplona.quartz.nip13Pow.pow
+import com.vitorpamplona.quartz.nip59Giftwrap.rumors.Rumor
+import com.vitorpamplona.quartz.utils.EventFactory
 import com.vitorpamplona.quartz.utils.Hex
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -59,12 +61,15 @@ object PowCommands {
     val USAGE: String =
         """
         |NIP-13 proof of work:
-        |  pow check EVENT-JSON|-       leading-zero bits, committed target,
-        |                                effective PoW (capped at the commitment)
-        |  pow mine --target N [--pubkey HEX] [--timeout SECS] [--threads N] TEMPLATE-JSON|-
+        |  pow check [EVENT-JSON…|-]    leading-zero bits, committed target,
+        |                                effective PoW (capped at the commitment);
+        |                                reads stdin without one, a result per event
+        |  pow mine --target N [--pubkey HEX] [--timeout SECS] [--threads N] [TEMPLATE-JSON…|-]
         |                               mine an UNSIGNED template (delegated PoW:
         |                                ids don't commit to sigs, so amy can mine
-        |                                for any pubkey); exit 124 on timeout
+        |                                for any pubkey); exit 124 on timeout, which is
+        |                                per template. With --jsonl, the unsigned event
+        |                                alone: `… | amy pow mine --target 20 --jsonl | amy event -`
         |  pow bench                    hash rate + expected seconds at 16/20/24/28 bits
         """.trimMargin()
 
@@ -90,11 +95,14 @@ object PowCommands {
      * NIP-13 commitment rule applied: `effective_pow` is capped at the committed
      * target and `valid` covers id+signature (a forged id can claim any PoW).
      */
-    private fun check(rest: Array<String>): Int {
+    private suspend fun check(rest: Array<String>): Int {
         val args = Args(rest)
-        val (payload) = args.firstPositionals(1, "pow check <event-json | -> (- reads stdin)")
+        val inputs = InputReader.jsonValues(args, "event JSON")
         args.rejectUnknown()
-        val json = readPayload(payload) ?: return Output.error("bad_args", "the event JSON is empty")
+        return forEachInput(inputs, ::checkOne)
+    }
+
+    private fun checkOne(json: String): Int {
         val event =
             try {
                 Event.fromJson(json)
@@ -140,16 +148,8 @@ object PowCommands {
 
         val pubKeyFlag = args.flag("pubkey")
         val timeoutSec = args.longFlagOrNull("timeout", min = 0)
-        val (payload) = args.firstPositionals(1, usage)
+        val inputs = InputReader.jsonValues(args, "template JSON")
         args.rejectUnknown()
-
-        val json = readPayload(payload) ?: return Output.error("bad_args", usage)
-        val template =
-            try {
-                EventTemplate.fromJson(json)
-            } catch (e: Exception) {
-                return Output.error("invalid_event", e.message)
-            }
 
         // normalized to lowercase: the pubkey is serialized verbatim into the
         // id preimage, and NIP-01 ids/keys are lowercase hex — an uppercase
@@ -167,6 +167,22 @@ object PowCommands {
             return Output.error("bad_args", "--pubkey must be 64 hex characters")
         }
 
+        return forEachInput(inputs) { mineOne(it, pubKey, target, threads, timeoutSec) }
+    }
+
+    private suspend fun mineOne(
+        json: String,
+        pubKey: HexKey,
+        target: Int,
+        threads: Int,
+        timeoutSec: Long?,
+    ): Int {
+        val template =
+            try {
+                EventTemplate.fromJson(json)
+            } catch (e: Exception) {
+                return Output.error("invalid_event", e.message)
+            }
         val deadlineNanos = timeoutSec?.let { System.nanoTime() + it * 1_000_000_000L }
 
         System.err.println("mining $target bits for ${pubKey.take(8)}… ($threads threads)")
@@ -180,23 +196,12 @@ object PowCommands {
                     })
                 }
             } catch (e: CancellationException) {
-                Output.error("timeout", "pow: did not reach $target bits within ${timeoutSec}s")
-                return 124
+                return Output.error("timeout", "pow: did not reach $target bits within ${timeoutSec}s")
             }
 
         val elapsedMs = (System.nanoTime() - startedAt) / 1_000_000
-        val id =
-            sha256(
-                EventHasherSerializer.fastMakeJsonForId(
-                    pubKey = pubKey,
-                    createdAt = mined.createdAt,
-                    kind = mined.kind,
-                    tags = mined.tags,
-                    content = mined.content,
-                ),
-            ).toHexKey()
-
-        Output.emit(
+        val id = EventHasher.hashId(pubKey, mined.createdAt, mined.kind, mined.tags, mined.content)
+        val result =
             mapOf(
                 "event_id" to id,
                 "pubkey" to pubKey,
@@ -204,9 +209,14 @@ object PowCommands {
                 "pow_target" to target,
                 "pow_millis" to elapsedMs,
                 "threads" to threads,
-                "template_json" to mined.toJson(),
-            ),
-        )
+            )
+        if (Output.mode == Output.Mode.JSONL) {
+            // Unsigned, for `amy event -` to sign.
+            val rumor = Rumor(id, pubKey, mined.createdAt, mined.kind, mined.tags, mined.content)
+            Output.event(EventFactory.create(id, pubKey, mined.createdAt, mined.kind, mined.tags, mined.content, ""), result, json = Rumor.toJson(rumor))
+        } else {
+            Output.emit(result + ("template_json" to mined.toJson()))
+        }
         return 0
     }
 
@@ -235,6 +245,4 @@ object PowCommands {
     }
 
     private fun defaultThreads(): Int = Runtime.getRuntime().availableProcessors().coerceAtLeast(1)
-
-    private fun readPayload(arg: String): String? = (if (arg == "-") Stdin.readText() else arg).trim().ifEmpty { null }
 }

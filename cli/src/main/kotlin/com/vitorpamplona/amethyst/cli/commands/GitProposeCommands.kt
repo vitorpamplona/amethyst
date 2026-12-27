@@ -140,8 +140,9 @@ object GitProposeCommands {
         val into = args.flag("into")
         val subject = args.flag("subject") ?: branch
         val labels = args.listFlag("label")
-        val description = args.positionalOrNull(1) ?: ""
+        val text = TextArg.at(args, 1)
         RawEventSupport.rejectUnknown(args)
+        val description = text.orNull().orEmpty()
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val (target, proposals) = targetOf(ctx, address, args) ?: return@use Output.error("not_found", "no announcement for ${address.toValue()}")

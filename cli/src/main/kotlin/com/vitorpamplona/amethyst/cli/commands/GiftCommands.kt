@@ -21,7 +21,6 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
-import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.InputReader
@@ -130,26 +129,20 @@ object GiftCommands {
             }
         val kind = inner.kind ?: return Output.error("bad_args", "the inner event has no kind")
         if (inner.pubKey != null && inner.pubKey != ctx.identity.pubKeyHex) {
-            System.err.println("warning: the inner event is by ${inner.pubKey}, but a gift wrap says its sealer wrote it: wrapping it as your own")
+            Output.warn("the inner event is by ${inner.pubKey}, but a gift wrap says its sealer wrote it: wrapping it as your own")
         }
 
         // Not ctx.signer: its client tag on the seal would tell the recipient the app, and nothing reads it there.
         val seal = SealEvent.create(rumor = ownRumor(ctx.identity.pubKeyHex, inner, kind), encryptTo = peer, signer = ctx.baseSigner, createdAt = layerCreatedAt(backdate))
         val giftWrap = GiftWrapEvent.create(event = seal, recipientPubKey = peer, createdAt = layerCreatedAt(backdate))
-        val wrapNode = CliJson.parse(giftWrap.toJson())
 
         if (targets.isEmpty()) {
-            Output.emit(mapOf("event" to wrapNode, "published" to false))
+            Output.event(giftWrap, mapOf("published" to false))
             return 0
         }
         val ack = ctx.publish(giftWrap, targets)
         RawEventSupport.publishGuard(ack, giftWrap.id)?.let { return it }
-        Output.emit(
-            mapOf(
-                "event" to wrapNode,
-                "published" to true,
-            ) + RawEventSupport.ackFields(ack),
-        )
+        Output.event(giftWrap, mapOf("published" to true) + RawEventSupport.ackFields(ack))
         return 0
     }
 
@@ -221,7 +214,7 @@ object GiftCommands {
         // and print it either way. A rumor is unsigned; its author is the seal's to vouch for.
         val verified = unwrapped.verify()
         val layer = if (unwrapped is SealEvent) "seal" else "event"
-        Output.emit(mapOf("event" to CliJson.parse(inner.toJson()), "verified" to verified, "layer" to layer))
+        Output.event(inner, mapOf("verified" to verified, "layer" to layer))
         if (verified || allowUnverified) return 0
         return Output.error("invalid_signature", "the $layer has no valid signature: anyone could have written this in that name (--allow-unverified accepts it)")
     }

@@ -332,7 +332,7 @@ class DataDir(
         // `shared/`, and `~/.amy` above it, exist owner-only from the first run. The account's own directory
         // appears with the first file saved in it (the identity): made here, `--account typo` would leave an
         // empty account behind.
-        storeInMemory = StoreFactory.backend() == StoreBackend.MEMORY || !canWrite(eventsDir.parentFile ?: root)
+        storeInMemory = StoreFactory.backend(eventsDbFile) == StoreBackend.MEMORY || !canWrite(eventsDir.parentFile ?: root)
         SecureFileIO.tighten(root)
         // The accountless dir only ever exposes the shared event store; don't
         // seed per-account marmot dirs / tighten identity files under it.

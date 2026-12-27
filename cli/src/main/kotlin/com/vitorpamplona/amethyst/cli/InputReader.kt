@@ -22,16 +22,25 @@ package com.vitorpamplona.amethyst.cli
 
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.trySendBlocking
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.asFlow
+import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.transformWhile
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
+import java.nio.file.Files
+import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
@@ -78,17 +87,42 @@ object Stdin {
     }
 
     /**
+     * Warns when a pipe holds data that this run will not read, and [hint] says how to have it read. A
+     * verb with something else to work on never waits for a pipe (an agent often holds an empty one open
+     * for good), so this only sees what has already arrived.
+     */
+    fun warnUnread(hint: String) {
+        // A redirected file is mostly some loop's input: `while read id; do amy fetch --id $id; done < ids`.
+        val target = runCatching { Files.readSymbolicLink(Path.of("/proc/self/fd/0")).toString() }.getOrNull()
+        if (target != null && !target.startsWith("pipe:")) return
+        val waiting =
+            try {
+                System.`in`.available() > 0
+            } catch (e: IOException) {
+                Log.w(TAG, "could not look at stdin", e)
+                false
+            }
+        if (waiting) Output.warn("what is piped to stdin was not read: $hint")
+    }
+
+    /**
      * Stdin line by line, as it arrives. A thread of its own does the reading, because a blocked read
      * can't be cancelled: it is a daemon, so a verb that stops early (stdout closed, `--timeout`) ends.
      */
-    fun lines(): Flow<String> =
+    fun lines(ahead: Int = LINES_AHEAD): Flow<String> = linesOf(ahead) { System.`in` }
+
+    /** [lines] of any [source] whose reads can block for as long: a fifo, `<(…)`, a file on a slow mount. It is never closed. */
+    fun linesOf(
+        ahead: Int = LINES_AHEAD,
+        source: () -> InputStream,
+    ): Flow<String> =
         flow {
-            val source = System.`in`
-            val lines = Channel<String>(LINES_AHEAD)
+            val input = source()
+            val lines = Channel<String>(ahead)
             thread(isDaemon = true, name = "stdin") {
                 try {
                     // Not closed: a second `-`, or the next run in the same process, still needs it.
-                    val _ = source.bufferedReader().lineSequence().all { lines.trySendBlocking(it).isSuccess }
+                    val _ = input.bufferedReader().lineSequence().all { lines.trySendBlocking(it).isSuccess }
                     lines.close()
                 } catch (e: IOException) {
                     lines.close(e)
@@ -123,7 +157,18 @@ class Inputs internal constructor(
     /** One argument and nothing else: its error needs no index to say which input it is about. */
     internal val single: Boolean,
     internal val each: Flow<Input>,
-)
+) {
+    /** These inputs up to the one after which [done] is true: a stream then ends there, without waiting for its next one. */
+    fun until(done: () -> Boolean): Inputs =
+        Inputs(
+            what,
+            single,
+            each.transformWhile {
+                emit(it)
+                !done()
+            },
+        )
+}
 
 /**
  * The inputs of a verb that works on a list: its positional arguments, or stdin when it was given none.
@@ -141,7 +186,7 @@ object InputReader {
         what: String,
     ): Inputs = lines(args.positional, what)
 
-    /** [lines] for a verb that sorted its positionals itself: the ones [given] here are the inputs. */
+    /** The same for a verb whose inputs stand elsewhere than in its positionals. */
     fun lines(
         given: List<String>,
         what: String,
@@ -159,12 +204,13 @@ object InputReader {
     fun jsonValues(
         args: Args,
         what: String,
-    ): Inputs =
-        read(args.positional, what) { source ->
-            val splitter = JsonSplitter()
-            source.collect { line -> splitter.line(line).forEach { emit(it) } }
-            splitter.end()?.let { emit(it) }
-        }
+    ): Inputs = jsonValues(args.positional, what)
+
+    /** The same for a verb whose inputs stand elsewhere than in its positionals: in a repeatable flag, or after a word. */
+    fun jsonValues(
+        given: List<String>,
+        what: String,
+    ): Inputs = read(given, what) { source -> source.collectJson { emit(it) } }
 
     private fun read(
         given: List<String>,
@@ -184,6 +230,13 @@ object InputReader {
     private const val STDIN = "-"
 }
 
+/** The JSON values of a text that arrives line by line, as [InputReader.jsonValues] finds them. */
+internal suspend fun Flow<String>.collectJson(each: suspend (Input) -> Unit) {
+    val splitter = JsonSplitter()
+    collect { line -> splitter.line(line).forEach { each(it) } }
+    splitter.end()?.let { each(it) }
+}
+
 /** Cuts text that arrives line by line into complete JSON values. */
 internal class JsonSplitter {
     private val buffer = StringBuilder()
@@ -194,6 +247,9 @@ internal class JsonSplitter {
 
     /** The buffer can no longer become a value; it is dropped as one when the next whole one starts. */
     private var broken = false
+
+    /** No value has begun: the next line starts one. */
+    val idle get() = buffer.isEmpty()
 
     fun line(text: String): List<Input> {
         val found = mutableListOf<Input>()
@@ -283,19 +339,57 @@ internal class JsonSplitter {
  * - the exit code is 1 when any failed, unless there was only one input: then it is that one's own.
  *
  * [action] is the single-input verb: it emits its result and returns 0, or returns `Output.error(…)`.
+ * No input at all is an error.
  */
 suspend fun forEachInput(
     inputs: Inputs,
     action: suspend (String) -> Int,
+): Int = forEachInput(inputs, whenEmpty = { missing(inputs) }, action = action)
+
+/** The same, with [whenEmpty] answering when there was no input at all, for a verb that has something to do without one. */
+suspend fun forEachInput(
+    inputs: Inputs,
+    whenEmpty: suspend () -> Int,
+    action: suspend (String) -> Int,
+): Int = runEach(inputs, inputs.each.map<Input, suspend () -> Int> { input -> { run(input, action) } }, whenEmpty)
+
+/**
+ * [forEachInput] for a verb whose costly part, [prepare], can be done for several inputs at once: it runs
+ * on every core, ahead of [action], which still gets one after the other in the order they came.
+ */
+suspend fun <T> forEachPrepared(
+    inputs: Inputs,
+    prepare: suspend (String) -> T,
+    action: suspend (T) -> Int,
+): Int =
+    coroutineScope {
+        val prepared =
+            inputs.each
+                .map<Input, suspend () -> Int> { input ->
+                    val ahead = async(Dispatchers.Default) { (input as? Input.Value)?.let { runCatching { prepare(it.text) } } }
+                    val next: suspend () -> Int = { run(input) { action(ahead.await()!!.getOrThrow()) } }
+                    next
+                }.buffer(PREPARED_AHEAD)
+        runEach(inputs, prepared, whenEmpty = { missing(inputs) })
+    }
+
+private const val PREPARED_AHEAD = 64
+
+private fun missing(inputs: Inputs) = Output.error("bad_args", "missing ${inputs.what}: give it as an argument or pipe it to stdin")
+
+private suspend fun runEach(
+    inputs: Inputs,
+    each: Flow<suspend () -> Int>,
+    whenEmpty: suspend () -> Int,
 ): Int {
     var count = 0
     var failed = 0
     var code = 0
     val finished =
         Output.whileOpen {
-            inputs.each.collect { input ->
+            each.collect { next ->
                 val index = count++
-                val result = Output.forInput(index.takeUnless { it == 0 && inputs.single }) { run(input, action) }
+                val result = Output.forInput(index.takeUnless { it == 0 && inputs.single }) { next() }
                 if (result != 0) {
                     failed++
                     code = result
@@ -304,7 +398,7 @@ suspend fun forEachInput(
         }
     return when {
         finished == null -> Output.EXIT_CLOSED
-        count == 0 -> Output.error("bad_args", "missing ${inputs.what}: give it as an argument or pipe it to stdin")
+        count == 0 -> whenEmpty()
         count == 1 -> code
         else -> if (failed > 0) 1 else 0
     }

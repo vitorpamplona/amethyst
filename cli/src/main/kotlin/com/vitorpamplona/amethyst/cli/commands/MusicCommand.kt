@@ -29,11 +29,11 @@ import com.vitorpamplona.quartz.experimental.music.track.MusicTrackEvent
 
 /**
  * `amy music publish --title T --artist A --audio URL [--cover URL] [--album A] [--duration SECS]
- * [--format F] [--edit TRACK] [DESCRIPTION]` — a music track built by commons'
+ * [--format F] [--edit TRACK] [DESCRIPTION|-] [--file PATH]` — a music track built by commons'
  * [MusicTrackTemplates] (the app's track editor); `--edit` makes a new version of one of yours.
  */
 object MusicCommand {
-    const val USAGE = "music publish --title T --artist A --audio URL [--cover URL] [--album A] [--duration SECS] [--format F] [--edit TRACK] [DESCRIPTION] [--relay URL]"
+    const val USAGE = "music publish --title T --artist A --audio URL [--cover URL] [--album A] [--duration SECS] [--format F] [--edit TRACK] [DESCRIPTION|-] [--file PATH] [--relay URL]"
 
     suspend fun dispatch(
         dataDir: DataDir,
@@ -53,9 +53,10 @@ object MusicCommand {
         val album = args.flag("album")
         val duration = args.intFlagOrNull("duration", min = 0)
         val format = args.flag("format")
-        val description = ActionSupport.text(args, 0)
+        val text = TextArg.at(args, 0)
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
+        val description = text.orNull()
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val existing =

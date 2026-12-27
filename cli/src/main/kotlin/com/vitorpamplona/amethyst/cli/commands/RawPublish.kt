@@ -51,6 +51,9 @@ class RawPublish(
     /** `--outbox`: also to the author's write relays and the read relays of everyone the event tags. */
     val toOutbox = args.bool("outbox")
 
+    /** The logins of this run: they last as long as it does, however many events it sends. */
+    private val logins = mutableMapOf<Set<NormalizedRelayUrl>, Map<String, Any?>>()
+
     init {
         if (dryRun && confirm) throw BadArgs("--dry-run sends nothing, so there is nothing to --confirm")
     }
@@ -75,8 +78,9 @@ class RawPublish(
     /** What `--dry-run` adds to the event it prints: that nothing went out, and the relays it would have gone to. */
     suspend fun preview(
         ctx: Context,
+        event: Event,
         targets: Set<NormalizedRelayUrl>,
-    ): Map<String, Any?> = mapOf("published" to false, "dry_run" to true, "targets" to ctx.dialable(targets).map { it.url })
+    ): Map<String, Any?> = mapOf("published" to false, "dry_run" to true, "targets" to ctx.dialable(targets).map { it.url }) + EventReferences.field(event, emptyList())
 
     /** What came of a [send]: [exit] when it ended the run (declined, or no relay took the event), else the result's [fields]. */
     class Sent(
@@ -104,9 +108,9 @@ class RawPublish(
                 true -> {}
             }
         }
-        val login = PreAuth.run(ctx, preAuth, targets, timeoutSecs * 1000)
+        val login = logins.getOrPut(targets) { PreAuth.run(ctx, preAuth, targets, timeoutSecs * 1000) }
         val ack = ctx.publish(event, targets, timeoutSecs)
-        return Sent(RawEventSupport.publishGuard(ack, event.id, extra = login), login + RawEventSupport.ackFields(ack))
+        return Sent(RawEventSupport.publishGuard(ack, event.id, extra = login), login + RawEventSupport.ackFields(ack) + EventReferences.field(event, ack))
     }
 
     companion object {

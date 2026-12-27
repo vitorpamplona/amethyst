@@ -79,7 +79,7 @@ object PreAuth {
         val dialed = ctx.dialable(relays)
         ctx.signOnFirstChallenge(dialed)
         val outcomes = login(ctx.client, dialed, timeoutMs)
-        outcomes.forEach { (relay, outcome) -> outcome.warning?.let { System.err.println("warning: ${relay.url} $it") } }
+        outcomes.forEach { (relay, outcome) -> outcome.warning?.let { Output.warn("${relay.url} $it") } }
         return mapOf("pre_auth" to outcomes.entries.associate { (relay, outcome) -> relay.url to outcome.name.lowercase() })
     }
 

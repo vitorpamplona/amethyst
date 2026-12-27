@@ -81,8 +81,8 @@ object GitInitCommand {
         val cloneUrls = args.listFlag("clone").ifEmpty { listOfNotNull(originUrl) }
         val earliestCommit = args.flag("earliest-commit") ?: euc
         if (earliestCommit == null && toplevel != null) {
-            System.err.println(
-                "[git init] warning: could not derive the earliest-unique-commit" +
+            Output.warn(
+                "[git init] could not derive the earliest-unique-commit" +
                     (if (shallow) " (shallow clone)" else "") +
                     " — the announcement will omit it. Pass --earliest-commit <root-commit-id> so the repo keeps a stable cross-fork identity.",
             )
@@ -138,7 +138,7 @@ object GitInitCommand {
                     result["head"] = head
                     result.putAll(RawEventSupport.ackFields(stateAck).mapKeys { "state_${it.key}" })
                     if (stateAck.isNotEmpty() && stateAck.none { it.value.accepted }) {
-                        System.err.println("[git init] warning: no relay accepted the repository-state (30618) event — branches/tags/HEAD were not delivered.")
+                        Output.warn("[git init] no relay accepted the repository-state (30618) event — branches/tags/HEAD were not delivered.")
                     }
                 }
             }

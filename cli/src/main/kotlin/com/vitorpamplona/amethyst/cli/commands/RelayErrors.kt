@@ -36,6 +36,8 @@ internal const val CLOSED = "closed"
 internal const val AUTH_REQUIRED = "auth_required"
 internal const val UNREACHABLE = "unreachable"
 internal const val TIMEOUT = "timeout"
+internal const val UNSUPPORTED = "unsupported"
+internal const val INCOMPLETE = "incomplete"
 
 /** A COUNT nobody answered: quartz does not say why yet. */
 internal const val NO_COUNT = "no_count"
@@ -58,6 +60,8 @@ internal class RelayError(
                 CLOSED -> "closed the request"
                 AUTH_REQUIRED -> if (RunOptions.auth == null) "requires authentication (--auth logs in, with a throwaway key when there is no account)" else "requires authentication"
                 TIMEOUT -> "stopped answering"
+                UNSUPPORTED -> "can't compare sets"
+                INCOMPLETE -> "stopped partway"
                 NO_COUNT -> return message
                 else -> "could not be reached"
             }
@@ -119,6 +123,8 @@ internal fun emitWithRelayErrors(
     tail: Map<String, Any?> = emptyMap(),
     /** Whether the answer is worth giving although relays failed: by default, when it holds events. */
     served: Boolean = result["count"] != 0,
+    /** Prints the result given what follows it, when it is neither events nor just a summary. */
+    print: ((rest: Map<String, Any?>) -> Unit)? = null,
 ): Int {
     val sorted = relayErrors.entries.sortedBy { it.key.url }
     val errors = sorted.associate { it.key.url to it.value.toMap() }
@@ -130,10 +136,14 @@ internal fun emitWithRelayErrors(
         return Output.error("no_relay_served", detail, mapOf("relay_errors" to errors))
     }
 
-    if (incomplete.isEmpty()) sorted.forEach { (relay, error) -> System.err.println("warning: ${relay.url} ${error.describe()}") }
+    if (incomplete.isEmpty()) sorted.forEach { (relay, error) -> Output.warn("${relay.url} ${error.describe()}") }
 
     val rest = if (errors.isEmpty()) tail else tail + ("relay_errors" to errors)
-    if (events == null) Output.emit(result + rest) else Output.events(result, events, rest)
+    when {
+        print != null -> print(rest)
+        events == null -> Output.emit(result + rest)
+        else -> Output.events(result, events, rest)
+    }
     return if (incomplete.isEmpty()) 0 else incompleteError(result, relayErrors, incomplete)
 }
 

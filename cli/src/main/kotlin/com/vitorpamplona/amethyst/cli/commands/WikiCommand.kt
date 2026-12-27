@@ -48,12 +48,13 @@ object WikiCommand {
     ): Int {
         val args = Args(rest)
         val slug = args.positional(0, "slug")
-        val body = ActionSupport.text(args, 1) ?: return Output.error("bad_args", USAGE)
+        val text = TextArg.at(args, 1)
         val title = args.flag("title") ?: return Output.error("bad_args", "wiki publish needs --title")
         val summary = args.flag("summary")
         val forkArg = args.flag("fork")
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
+        val body = text.orStdin("article body")
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val me = ctx.identity.pubKeyHex
