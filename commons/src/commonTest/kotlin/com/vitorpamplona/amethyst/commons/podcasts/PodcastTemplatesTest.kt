@@ -20,7 +20,10 @@
  */
 package com.vitorpamplona.amethyst.commons.podcasts
 
+import com.vitorpamplona.quartz.nip78AppData.AppSpecificDataEvent
 import com.vitorpamplona.quartz.nipXXPodcasting20.episode.Podcasting20EpisodeEvent
+import com.vitorpamplona.quartz.nipXXPodcasting20.metadata.Podcasting20PodcastMetadata
+import com.vitorpamplona.quartz.podcasts.PodcastValue
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -85,5 +88,52 @@ class PodcastTemplatesTest {
         assertTrue(tags.first { it[0] == "d" }[1].startsWith("trailer-"))
         assertTrue(tags.any { it.contains("https://x/t.mp4") })
         assertTrue(tags.none { it.contains(" ") && it[0] == "type" })
+    }
+
+    @Test
+    fun savingAnEpisodeDraftUntouchedKeepsTheEpisode() {
+        val tags =
+            arrayOf(
+                arrayOf("d", "episode-1"),
+                arrayOf("title", "One"),
+                arrayOf("audio", "https://x/1.mp3", "audio/mpeg"),
+                arrayOf("audio", "https://x/1.ogg"),
+                arrayOf("pubdate", "Tue, 24 Jun 2025 12:00:00 GMT"),
+                arrayOf("description", "about"),
+                arrayOf("image", "https://x/1.png"),
+                arrayOf("season", "2"),
+                arrayOf("t", "nostr"),
+            )
+        val existing = Podcasting20EpisodeEvent("a".repeat(64), me, 1, tags, "show notes", sig)
+        val template = PodcastTemplates.episode(PodcastTemplates.draftOf(existing), existing)
+        val kept = template.tags.map { it.toList() }.toSet()
+        for (tag in tags) assertTrue(tag.toList() in kept, "lost ${tag.toList()}")
+        assertEquals("show notes", template.content)
+        assertTrue(template.createdAt > existing.createdAt)
+    }
+
+    @Test
+    fun savingAShowDraftUntouchedKeepsTheShow() {
+        val draft =
+            PodcastTemplates.ShowDraft(
+                title = "Show",
+                description = "about",
+                author = "Ann",
+                email = "a@x.example",
+                categories = listOf("Tech"),
+                explicit = true,
+                funding = listOf("https://x/pay"),
+                locked = true,
+                type = "serial",
+                guid = "g-1",
+                value = PodcastValue(enabled = true, amount = 10),
+            )
+        val template = PodcastTemplates.show(draft)
+        val event = AppSpecificDataEvent("a".repeat(64), me, 1, template.tags, template.content, sig)
+        val reopened = PodcastTemplates.draftOf(Podcasting20PodcastMetadata.parse(event)!!)
+        // PodcastValue has no equality of its own.
+        assertEquals(draft.copy(value = null), reopened.copy(value = null))
+        assertEquals(10, reopened.value?.amount)
+        assertEquals(true, reopened.value?.enabled)
     }
 }
