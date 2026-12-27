@@ -53,7 +53,9 @@ object PodcastRemoteContent {
                     val body = response.body
                     // Reject an oversized declared length outright; cap the read for chunked bodies.
                     if (body.contentLength() > MAX_BYTES) return@use null
-                    body.string().take(MAX_BYTES.toInt())
+                    val source = body.source()
+                    source.request(MAX_BYTES)
+                    source.buffer.readString(minOf(source.buffer.size, MAX_BYTES), body.contentType()?.charset(Charsets.UTF_8) ?: Charsets.UTF_8)
                 }
             } catch (e: CancellationException) {
                 throw e

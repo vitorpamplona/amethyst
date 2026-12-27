@@ -131,26 +131,30 @@ object Podcast20Commands {
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val filter = Filter(kinds = listOf(AppSpecificDataEvent.KIND), tags = mapOf("d" to listOf(Podcasting20PodcastMetadata.PODCAST_METADATA_D_TAG)), limit = 1)
-            val existing = (ActionSupport.newestOwn(ctx, args, filter) as? AppSpecificDataEvent)?.let { Podcasting20PodcastMetadata.parse(it) }
-            val current = existing?.let(PodcastTemplates::draftOf) ?: PodcastTemplates.ShowDraft(title = title ?: return Output.error("bad_args", "podcast20 metadata requires --title"))
+            val current = ActionSupport.newestOwn(ctx, args, filter) as? AppSpecificDataEvent
+            val existing = current?.let { Podcasting20PodcastMetadata.parse(it) }
+            if (current != null && existing == null) {
+                return Output.error("unreadable", "your show metadata (${current.id}) is not readable JSON, so an edit would replace it; delete it first to start over", mapOf("event_id" to current.id))
+            }
+            val saved = existing?.let(PodcastTemplates::draftOf) ?: PodcastTemplates.ShowDraft(title = title ?: return Output.error("bad_args", "podcast20 metadata requires --title"))
             val draft =
-                current.copy(
-                    title = title ?: current.title,
-                    description = description ?: current.description,
-                    author = author ?: current.author,
-                    email = email ?: current.email,
-                    image = image ?: current.image,
-                    language = language ?: current.language,
-                    categories = categories ?: current.categories,
-                    explicit = explicit ?: current.explicit,
-                    website = website ?: current.website,
-                    copyright = copyright ?: current.copyright,
-                    funding = funding ?: current.funding,
-                    locked = locked ?: current.locked,
-                    type = type ?: current.type,
-                    complete = complete ?: current.complete,
-                    guid = guid ?: current.guid,
-                    value = if (value != null) value.value else current.value,
+                saved.copy(
+                    title = title ?: saved.title,
+                    description = description ?: saved.description,
+                    author = author ?: saved.author,
+                    email = email ?: saved.email,
+                    image = image ?: saved.image,
+                    language = language ?: saved.language,
+                    categories = categories ?: saved.categories,
+                    explicit = explicit ?: saved.explicit,
+                    website = website ?: saved.website,
+                    copyright = copyright ?: saved.copyright,
+                    funding = funding ?: saved.funding,
+                    locked = locked ?: saved.locked,
+                    type = type ?: saved.type,
+                    complete = complete ?: saved.complete,
+                    guid = guid ?: saved.guid,
+                    value = if (value != null) value.value else saved.value,
                 )
             if (draft.title.isBlank()) return Output.error("bad_args", "podcast20 metadata requires --title")
             val signed = ctx.signer.sign(PodcastTemplates.show(draft, existing))

@@ -90,6 +90,13 @@ object WebBookmarkCommand {
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val editing = if (from != null) bookmarkOf(ctx, args, from) ?: return@use Output.error("not_found", "you have no bookmark of $from") else bookmarkOf(ctx, args, url)
+            // Moving onto a URL that is saved already would replace that bookmark's text and tags unseen.
+            val dTag = WebBookmarkEvent.urlToDTag(url)
+            if (from != null && editing != null && WebBookmarkTemplates.leavesOldBehind(editing, dTag)) {
+                bookmarkOf(ctx, args, url)?.let {
+                    return@use Output.error("already_exists", "you already have a bookmark of $url: change it with `save` without --from, or delete it first", mapOf("address" to it.address().toValue(), "title" to it.title()))
+                }
+            }
             val template =
                 WebBookmarkTemplates.bookmark(
                     url = url,

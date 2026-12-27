@@ -59,4 +59,12 @@ class MusicPlaylistTemplatesTest {
         assertEquals("long notes", after.content)
         assertTrue(after.isPrivate())
     }
+
+    @Test
+    fun changingTracksKeepsTheRelayHintsOfTheOthers() {
+        val hinted = arrayOf("a", track("a").toValue(), "wss://hint.example/")
+        val before = MusicPlaylistEvent("a".repeat(64), me, 1, arrayOf(arrayOf("d", "p"), hinted, arrayOf("a", track("b").toValue(), "wss://b.example/")), "", "0".repeat(128))
+        val after = MusicPlaylistTemplates.change(before, add = listOf(track("c")), remove = listOf(track("b")))
+        assertEquals(listOf(hinted.toList(), listOf("a", track("c").toValue())), after.tags.filter { it[0] == "a" }.map { it.toList() })
+    }
 }

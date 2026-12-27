@@ -28,6 +28,9 @@ import com.vitorpamplona.quartz.nipXXPodcasting20.trailer.Podcasting20TrailerEve
 import com.vitorpamplona.quartz.podcasts.PodcastAudio
 import com.vitorpamplona.quartz.podcasts.PodcastValue
 import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
@@ -93,33 +96,51 @@ object PodcastTemplates {
             value = existing.showValue(),
         )
 
-    /** The show metadata event for [draft], replacing [existing] (the user's current one, if any). */
+    /**
+     * The show metadata event for [draft], replacing [existing] (the user's current one, if any).
+     * Only the fields that [draft] changes are written: the rest of the JSON, with the keys only
+     * another client knows, and the event's other tags stay as they are.
+     */
     fun show(
         draft: ShowDraft,
         existing: Podcasting20PodcastMetadata? = null,
-    ): EventTemplate<AppSpecificDataEvent> =
-        Podcasting20PodcastMetadata.build(
-            Podcasting20PodcastMetadata.Content(
-                title = draft.title.trim(),
-                description = draft.description.clean(),
-                author = draft.author.clean(),
-                email = draft.email.clean(),
-                image = draft.image.clean(),
-                language = draft.language.clean(),
-                categories = draft.categories.map { it.trim() }.filter { it.isNotEmpty() },
-                explicit = draft.explicit.takeIf { it },
-                website = draft.website.clean(),
-                copyright = draft.copyright.clean(),
-                funding = draft.funding.map { it.trim() }.filter { it.isNotEmpty() },
-                locked = draft.locked.takeIf { it },
-                type = draft.type.clean(),
-                complete = draft.complete.takeIf { it },
-                guid = draft.guid.clean() ?: existing?.guid(),
-                value = draft.value,
-                persons = existing?.showPersons().orEmpty(),
-            ),
-            TimeUtils.nextCreatedAt(existing?.event?.createdAt),
-        )
+    ): EventTemplate<AppSpecificDataEvent> {
+        val createdAt = TimeUtils.nextCreatedAt(existing?.event?.createdAt)
+        val next = Podcasting20PodcastMetadata.build(content(draft, existing), createdAt)
+        if (existing == null) return next
+
+        val before = jsonOf(existing.event.content)
+        val asRead = jsonOf(Podcasting20PodcastMetadata.build(content(draftOf(existing), existing), createdAt).content)
+        val wanted = jsonOf(next.content)
+        val changed = (asRead.keys + wanted.keys).filter { asRead[it] != wanted[it] }.toSet()
+        val merged = before.filterKeys { it !in changed } + wanted.filterKeys { it in changed }
+        return EventTemplate(createdAt, next.kind, existing.event.tags, JsonObject(merged).toString())
+    }
+
+    private fun jsonOf(content: String): JsonObject = Json.parseToJsonElement(content).jsonObject
+
+    private fun content(
+        draft: ShowDraft,
+        existing: Podcasting20PodcastMetadata?,
+    ) = Podcasting20PodcastMetadata.Content(
+        title = draft.title.trim(),
+        description = draft.description.clean(),
+        author = draft.author.clean(),
+        email = draft.email.clean(),
+        image = draft.image.clean(),
+        language = draft.language.clean(),
+        categories = draft.categories.map { it.trim() }.filter { it.isNotEmpty() },
+        explicit = draft.explicit.takeIf { it },
+        website = draft.website.clean(),
+        copyright = draft.copyright.clean(),
+        funding = draft.funding.map { it.trim() }.filter { it.isNotEmpty() },
+        locked = draft.locked.takeIf { it },
+        type = draft.type.clean(),
+        complete = draft.complete.takeIf { it },
+        guid = draft.guid.clean() ?: existing?.guid(),
+        value = draft.value,
+        persons = existing?.showPersons().orEmpty(),
+    )
 
     /** An episode's fields as typed. */
     data class EpisodeDraft(
