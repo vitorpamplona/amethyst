@@ -172,38 +172,7 @@ class PollNoteViewModel : ViewModel() {
         }
     }
 
-    fun isValidInputVoteAmount(amount: Long?): Boolean {
-        when {
-            amount == null -> {
-                return false
-            }
-
-            valueMinimum == null && valueMaximum == null -> {
-                if (amount > 0) {
-                    return true
-                }
-            }
-
-            valueMinimum == null -> {
-                if (amount > 0 && amount <= valueMaximum!!) {
-                    return true
-                }
-            }
-
-            valueMaximum == null -> {
-                if (amount >= valueMinimum!!) {
-                    return true
-                }
-            }
-
-            else -> {
-                if ((valueMinimum!! <= amount) && (amount <= valueMaximum!!)) {
-                    return true
-                }
-            }
-        }
-        return false
-    }
+    fun isValidInputVoteAmount(amount: Long?): Boolean = amount != null && isZapPollVoteAmount(amount, valueMinimum, valueMaximum)
 
     suspend fun isPollOptionZappedBy(
         option: Int,
