@@ -21,18 +21,11 @@
 package com.vitorpamplona.amethyst.commons.notifications
 
 import com.vitorpamplona.amethyst.commons.model.Account
-import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
-import com.vitorpamplona.amethyst.commons.model.marmot.isReadMarmotMessage
-import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationDispatcher
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationSettings
-import com.vitorpamplona.amethyst.commons.notifications.composers.MentionNotificationComposer
-import com.vitorpamplona.amethyst.commons.notifications.composers.StandardNotificationComposer
-import com.vitorpamplona.amethyst.commons.notifications.dal.NotificationFeedFilter
+import com.vitorpamplona.amethyst.commons.notifications.composers.SystemNotificationText
 import com.vitorpamplona.amethyst.commons.relayClient.user.UserFinderFilterAssembler
-import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -50,10 +43,10 @@ class AccountNotifier(
     private val settings: NotificationSettings,
     /** Asked for only once notifications are on: building it can load a native library. */
     private val dispatcher: suspend () -> NotificationDispatcher,
-    /** See [NewEventNotifier]. */
+    /** See [SystemNotificationAutoDispatcher]. */
     private val newsForSec: Long = 30,
     /** See [GroupMessageNotifier]. */
-    privateMessagesLocked: () -> Boolean = { false },
+    private val privateMessagesLocked: () -> Boolean = { false },
     userFinder: () -> UserFinderFilterAssembler? = { null },
 ) {
     /** The private groups' messages and invites of the accounts watched here. */
@@ -76,20 +69,20 @@ class AccountNotifier(
         accountLabel: () -> String? = { null },
     ): Job =
         scope.launch {
-            launch { groups.run(account, cache, holdBack, accountLabel, sessionStartSec) }
-            val isListed = notifiesAbout(account)
+            launch { groups.run(account, holdBack, accountLabel) }
+            val isListed = SystemNotificationRules.notifiesAbout(account)
             settings.enabled.collectLatest { on ->
                 if (!on) return@collectLatest
                 val notifier = dispatcher()
                 coroutineScope {
-                    NewEventNotifier(
+                    SystemNotificationAutoDispatcher(
                         dispatcher = notifier,
                         settings = settings,
                         myPubKeyHex = account.signer.pubKey,
                         eventStream = cache.getEventStream(),
                         authorOf = { id -> cache.getNoteIfExists(id)?.event?.pubKey },
                         displayNameOf = { pubKey -> cache.getUserIfExists(pubKey)?.toBestDisplayName() },
-                        compose = { event -> compose(account, event) },
+                        compose = { event -> SystemNotificationText.compose(account, event, privateMessagesLocked()) },
                         // A private group's reply or like that tags the user is no public one: Android's gate.
                         isAcceptable = { note -> isListed(note) && note.event?.let(PrivateRumorGate::mayNotifyPublicly) == true },
                         isWindowFocused = holdBack,
@@ -101,37 +94,4 @@ class AccountNotifier(
                 }
             }
         }
-
-    /** A new top-level note that tags the user is a mention; every other kind goes to its shared composer. */
-    private suspend fun compose(
-        account: Account,
-        event: Event,
-    ): NotificationMessage? {
-        val draft =
-            if (event is TextNoteEvent) {
-                MentionNotificationComposer.compose(account, event)
-            } else {
-                StandardNotificationComposer.compose(account, event)
-            }
-        return draft?.render()
-    }
-
-    companion object {
-        /**
-         * Whether a note may raise a toast for [account]: the Notifications tab would list it under
-         * the top-nav filter picked right now (Curated, All Follows, a list...), or with split
-         * notifications under the Everyone tab (which holds the Following tab's people too, with
-         * its own Web of Trust switch), and its author is not muted, blocked or reported.
-         */
-        fun notifiesAbout(account: Account): (Note) -> Boolean {
-            val singleFeed = NotificationFeedFilter(account)
-            val everyoneTab = NotificationFeedFilter(account, TopFilter.Global)
-            // A Marmot message its chat already read (history a linked device delivered is read on
-            // import) stays in Notifications but raises no toast.
-            return { note ->
-                val feedFilter = if (account.settings.splitNotificationsEnabled.value) everyoneTab else singleFeed
-                account.isAcceptable(note) && !account.isReadMarmotMessage(note) && feedFilter.acceptableEvent(note, feedFilter.buildFilterParams(account))
-            }
-        }
-    }
 }

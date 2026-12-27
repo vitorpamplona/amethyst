@@ -23,11 +23,11 @@ package com.vitorpamplona.amethyst.service.notifications
 import android.content.Context
 import com.vitorpamplona.amethyst.LocalPreferences
 import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
 import com.vitorpamplona.amethyst.commons.notifications.PrivateRumorGate
 import com.vitorpamplona.amethyst.commons.notifications.dal.NotificationFeedFilter
-import com.vitorpamplona.amethyst.service.notifications.renderers.BuzzDmNotification
 import com.vitorpamplona.amethyst.service.notifications.renderers.GroupMessageNotification
 import com.vitorpamplona.quartz.buzz.audience.earnsAttention
 import com.vitorpamplona.quartz.buzz.stream.StreamMessageV2Event
@@ -163,9 +163,9 @@ class NotificationDispatcher(
                 LiveChessGameAcceptEvent.KIND,
                 LiveChessMoveEvent.KIND,
                 WakeUpEvent.KIND,
-                // Buzz DM messages in a `t=dm` relay-group channel (participant-
-                // routed; gated to Buzz DMs only in the predicate so ordinary
-                // kind-9 chats — Concord/NIP-C7 — don't leak into the tray).
+                // NIP-29 relay-group messages (Buzz channels and DMs included). The
+                // predicate keeps only those for me, so group chatter and the kind-9
+                // chats of other protocols — Concord/NIP-C7 — don't leak into the tray.
                 StreamMessageV2Event.KIND,
                 ChatEvent.KIND,
                 // Unwrapped from GiftWrap → Seal
@@ -189,6 +189,7 @@ class NotificationDispatcher(
          * - WakeUpEvent bypasses recipient matching: its [Event.notifies] is `true`
          *   unconditionally, meaning "wake every signed-in account" (p-tags on a WakeUp name
          *   referenced-event authors, not recipients).
+         * - Relay-group messages use the feed's isRelayGroupMessageForMe (see [isForUser]).
          * - Everything else uses isTaggedUser + tagsAnEventByUser, the same pair the in-app
          *   Notifications feed uses, so push and feed agree on what counts as a mention, reply,
          *   citation, fork, or community moderation. NIP-22 CommentEvents where the user is only
@@ -218,13 +219,26 @@ class NotificationDispatcher(
             // replyTo check would otherwise always miss for replies into addressable posts.
             val note = LocalCache.getNoteIfExists(event) ?: return false
 
-            // Buzz DM messages (kind 40002 / kind 9 in a `t=dm` relay-group channel) are
-            // participant-routed, not p-tagged. Gate them EXCLUSIVELY on Buzz-DM membership so
-            // ordinary kind-9 chats (Concord / NIP-C7) don't fall through the generic gate below.
-            if (event is StreamMessageV2Event || event is ChatEvent) {
-                return pubkeys.any { pubkey ->
-                    BuzzDmNotification.buzzDmChannelForMe(note, pubkey) != null
-                }
+            val forMe = pubkeys.any { isForUser(event, note, it) }
+
+            // Last, because it hashes and verifies: only the few events that are for me pay for it.
+            return forMe && PrivateRumorGate.mayNotifyPublicly(event)
+        }
+
+        /**
+         * Whether [event], cached as [note], is for [pubkey]: the in-app feed's own rules. The observer
+         * predicate asks it for every signed-in account and [EventNotificationConsumer] asks it again to
+         * pick the accounts to notify, so the two can't disagree.
+         */
+        internal fun isForUser(
+            event: Event,
+            note: Note,
+            pubkey: HexKey,
+        ): Boolean {
+            // Relay-group messages (Buzz DMs, mentions, thread replies) often carry no `p` tag, and a
+            // kind 9 outside a relay group (Concord / NIP-C7) must not fall through the generic gate.
+            if (NotificationFeedFilter.isRelayGroupChatKind(event)) {
+                return NotificationFeedFilter.isRelayGroupMessageForMe(note, pubkey)
             }
 
             // Reactions/reposts are routed by tagsAnEventByUser (the reacted note's author == me),
@@ -232,21 +246,16 @@ class NotificationDispatcher(
             // still notifies. tagsAnEventByUser below keeps it scoped to reactions on MY note.
             val isReactionOrRepost =
                 event is ReactionEvent || event is RepostEvent || event is GenericRepostEvent
-            val forMe =
-                pubkeys.any { pubkey ->
-                    // Public chat replies into my own messages often omit the `p` tag; relax the
-                    // gate for them (the tagsAnEventByUser check still scopes it to messages
-                    // actually replying to me).
-                    (
-                        event.isTaggedUser(pubkey) ||
-                            isReactionOrRepost ||
-                            NotificationFeedFilter.isNotifiablePublicChatReply(note, pubkey)
-                    ) &&
-                        NotificationFeedFilter.tagsAnEventByUser(note, pubkey)
-                }
 
-            // Last, because it hashes and verifies: only the few events that are for me pay for it.
-            return forMe && PrivateRumorGate.mayNotifyPublicly(event)
+            // Public chat replies into my own messages often omit the `p` tag; relax the
+            // gate for them (the tagsAnEventByUser check still scopes it to messages
+            // actually replying to me).
+            return (
+                event.isTaggedUser(pubkey) ||
+                    isReactionOrRepost ||
+                    NotificationFeedFilter.isNotifiablePublicChatReply(note, pubkey)
+            ) &&
+                NotificationFeedFilter.tagsAnEventByUser(note, pubkey)
         }
     }
 

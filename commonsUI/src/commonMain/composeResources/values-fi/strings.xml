@@ -957,6 +957,8 @@
     <string name="wallet_receive">Vastaanota</string>
     <string name="wallet_transactions">Tapahtumat</string>
     <string name="wallet_paste_invoice">Liitä BOLT-11-lasku</string>
+    <string name="wallet_send_no_amount">Tässä laskussa ei ole summaa. Anna maksettava summa.</string>
+    <string name="wallet_send_unreadable">Tätä ei voi lukea Lightning-laskuna tai -osoitteena. Tarkista, että kopioit sen kokonaan.</string>
     <string name="wallet_pay">Maksa</string>
     <string name="wallet_payment_success">Maksu onnistui</string>
     <string name="wallet_payment_sending">Lähetetään maksua…</string>
@@ -7111,6 +7113,7 @@
     <string name="desktop_notifications_denied">Järjestelmä esti Amethystin ilmoitukset. Salli ne järjestelmäsi asetuksissa.</string>
     <string name="desktop_notifications_preview">Näytä viestin teksti</string>
     <string name="desktop_notifications_preview_description">Näytä ilmoituksessa myös, mitä sanottiin, eikä vain, kuka sanoi.</string>
+    <string name="ios_notifications_description">Näytä maininnat, vastaukset, zapit ja viestit, kun Amethyst on käynnissä taustalla. iOS keskeyttää sovelluksen pian siitä poistumisen jälkeen, ellei siinä ole käynnissä huone, puhelu tai video.</string>
     <string name="desktop_notification_someone">Joku</string>
     <string name="desktop_notification_open">Avaa</string>
     <string name="desktop_notification_zap">⚡ %1$s zappasi sinua</string>
@@ -7649,6 +7652,7 @@
     <string name="pow_time_left">≈ %1$s jäljellä</string>
     <string name="pow_time_left_soon">hetkenä minä hyvänsä</string>
     <string name="private_note_cited_publicly">Ei julkaistu: tässä viitataan yksityiseen julkaisuun, ja julkaiseminen paljastaisi sen.</string>
+    <string name="secret_key_in_text">Tämä sisältää salaisen avaimen (nsec). Kuka tahansa sen näkevä voi ottaa tilin haltuunsa. Poista se jatkaaksesi.</string>
     <string name="private_note_cannot_send_privately">Ei lähetetty: tällaista julkaisua ei voi lähettää yksityisesti.</string>
     <string name="private_rumor_info_description">Tämä julkaisu toimitettiin yksityisesti, eikä sitä ole allekirjoitettu. Vain merkityt osallistujat näkevät sen, eikä kukaan voi todistaa ulkopuolisille, kuka sen kirjoitti.</string>
     <string name="private_rumor_info_title">Yksityinen julkaisu</string>

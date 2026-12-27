@@ -21,7 +21,6 @@
 package com.vitorpamplona.amethyst.commons.notifications
 
 import com.vitorpamplona.amethyst.commons.model.Account
-import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.cordn.CordnArrival
@@ -30,7 +29,6 @@ import com.vitorpamplona.amethyst.commons.model.cordnGroups.CordnGroupChatroom
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
 import com.vitorpamplona.amethyst.commons.model.marmotGroupLastReadRoute
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
-import com.vitorpamplona.amethyst.commons.model.relayGroupChannelLastReadRoute
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotifKind
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationDismissal
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationDispatcher
@@ -48,15 +46,10 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_group_untitled
 import com.vitorpamplona.amethyst.commons.resources.notification_for_account
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.crypto.sha2.sha256
-import com.vitorpamplona.quartz.buzz.audience.earnsAttention
-import com.vitorpamplona.quartz.buzz.stream.StreamMessageV2Event
-import com.vitorpamplona.quartz.buzz.workspace.buzzParticipants
-import com.vitorpamplona.quartz.buzz.workspace.isBuzzDm
 import com.vitorpamplona.quartz.marmot.mip02Welcome.WelcomeEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
-import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
@@ -73,8 +66,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The system's notifications of private groups, for the apps that notify while they run (the
- * desktop and the web): Marmot messages and invites, cordn messages and Buzz direct messages, by
- * Android's rules. [NewEventNotifier] can't see these, since none of them tags the user: a Marmot
+ * desktop and the web): Marmot messages and invites, and cordn messages, by Android's rules.
+ * [SystemNotificationAutoDispatcher] can't see these, since none of them tags the user: a Marmot
  * chat's come from the account's decrypting side ([MarmotGroupNotifier]), a cordn chat's from its
  * runtime.
  *
@@ -117,10 +110,8 @@ class GroupMessageNotifier(
     /** Notifies [account] of its groups until cancelled. The parameters are [AccountNotifier.watch]'s. */
     suspend fun run(
         account: Account,
-        cache: LocalCache,
         holdBack: StateFlow<Boolean>,
         accountLabel: () -> String?,
-        sessionStartSec: Long,
     ) {
         val watch = Watch(account, holdBack, accountLabel)
         watches.update { it + watch }
@@ -130,11 +121,6 @@ class GroupMessageNotifier(
                     val shown = MutableStateFlow<Set<String>>(emptySet())
                     launch { watchCordn(watch, runtime, shown) }
                     launch { clearReadCordnRooms(account, runtime, shown) }
-                }
-                launch {
-                    cache.getEventStream().newEventBundles.collect { bundle ->
-                        bundle.forEach { offerBuzzDm(watch, cache, it, sessionStartSec) }
-                    }
                 }
                 for (draft in watch.drafts) post(watch, draft)
             }
@@ -276,43 +262,6 @@ class GroupMessageNotifier(
                 }
             }
         }
-    }
-
-    // ---- Buzz ----
-
-    /**
-     * A message of a Buzz direct-message channel I am a participant of. It carries no `p` tag, so
-     * being in the channel is what makes it mine.
-     */
-    private fun offerBuzzDm(
-        watch: Watch,
-        cache: LocalCache,
-        note: Note,
-        sessionStartSec: Long,
-    ) {
-        val event = note.event ?: return
-        if (event !is StreamMessageV2Event && event !is ChatEvent) return
-        val account = watch.account
-        val me = account.signer.pubKey
-        if (event.createdAt < sessionStartSec || !isNews(event.createdAt) || event.pubKey == me) return
-        if (!settings.enabled.value || !account.settings.showMessagesInNotifications.value) return
-
-        val channel = cache.getRelayGroupChannelForContent(note) ?: return
-        val metadata = channel.event ?: return
-        if (!metadata.isBuzzDm() || me !in metadata.buzzParticipants()) return
-        // Android's gates: Buzz's messages for agents only, a private rumor, and what the Notifications tab would not list.
-        if (!event.earnsAttention() || !PrivateRumorGate.isSigned(event) || !AccountNotifier.notifiesAbout(account)(note)) return
-
-        val sender = cache.getOrCreateUser(event.pubKey)
-        offer(
-            account,
-            Draft(
-                conversation = relayGroupChannelLastReadRoute(channel.groupId),
-                route = Route.RelayGroup(channel.groupId.id, channel.groupId.relayUrl.url),
-                createdAt = event.createdAt,
-                sender = sender,
-            ) { showText -> GroupMessageComposer.message(channel.toBestDisplayName(), sender.toBestDisplayName(), event.content, showText) },
-        )
     }
 
     // ---- Posting ----

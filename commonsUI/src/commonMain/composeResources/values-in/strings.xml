@@ -942,6 +942,8 @@
     <string name="wallet_receive">Terima</string>
     <string name="wallet_transactions">Transaksi</string>
     <string name="wallet_paste_invoice">Tempel invoice BOLT-11</string>
+    <string name="wallet_send_no_amount">Invoice ini tidak memiliki jumlah. Masukkan berapa yang ingin dibayar.</string>
+    <string name="wallet_send_unreadable">Ini tidak dapat dibaca sebagai invoice atau alamat Lightning. Pastikan Anda menyalin semuanya.</string>
     <string name="wallet_pay">Bayar</string>
     <string name="wallet_payment_success">Pembayaran berhasil</string>
     <string name="wallet_payment_sending">Mengirim pembayaran…</string>
@@ -6893,6 +6895,7 @@
     <string name="desktop_notifications_denied">Sistem memblokir notifikasi dari Amethyst. Izinkan di pengaturan sistem Anda.</string>
     <string name="desktop_notifications_preview">Tampilkan teks pesan</string>
     <string name="desktop_notifications_preview_description">Sertakan isi pesan dalam notifikasi, bukan hanya siapa pengirimnya.</string>
+    <string name="ios_notifications_description">Tampilkan sebutan, balasan, zap, dan pesan saat Amethyst berjalan di latar belakang. iOS menjeda aplikasi tak lama setelah Anda meninggalkannya, kecuali jika sedang memutar ruang, panggilan, atau video.</string>
     <string name="desktop_notification_someone">Seseorang</string>
     <string name="desktop_notification_open">Buka</string>
     <string name="desktop_notification_zap">⚡ %1$s men-zap Anda</string>
@@ -7373,6 +7376,7 @@
     <string name="pow_time_left">≈ %1$s lagi</string>
     <string name="pow_time_left_soon">sebentar lagi</string>
     <string name="private_note_cited_publicly">Tidak diposting: postingan mengutip postingan pribadi, dan mempostingnya secara publik akan mengungkap postingan itu.</string>
+    <string name="secret_key_in_text">Teks ini berisi kunci rahasia (nsec). Siapa pun yang melihatnya dapat mengambil alih akun. Hapus kunci itu untuk melanjutkan.</string>
     <string name="private_note_cannot_send_privately">Tidak terkirim: jenis postingan ini tidak dapat dikirim secara privat.</string>
     <string name="private_rumor_info_description">Postingan ini dikirim secara privat dan tidak ditandatangani. Hanya peserta yang ditandai yang dapat melihatnya, dan tidak ada yang dapat membuktikan kepada orang luar siapa penulisnya.</string>
     <string name="private_rumor_info_title">Postingan Pribadi</string>

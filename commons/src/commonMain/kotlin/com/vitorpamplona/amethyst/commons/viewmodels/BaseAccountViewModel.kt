@@ -58,6 +58,7 @@ import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.composer.NewMessageTagger
 import com.vitorpamplona.amethyst.commons.model.concord.mintConcordInviteReporting
 import com.vitorpamplona.amethyst.commons.model.emphChat.EphemeralChatChannel
+import com.vitorpamplona.amethyst.commons.model.leaksSecretKey
 import com.vitorpamplona.amethyst.commons.model.marmot.marmotChatReadPositions
 import com.vitorpamplona.amethyst.commons.model.marmot.newestNotificationNews
 import com.vitorpamplona.amethyst.commons.model.marmot.notificationHasNews
@@ -75,6 +76,7 @@ import com.vitorpamplona.amethyst.commons.model.nip56Reports.dmReportWarningFor
 import com.vitorpamplona.amethyst.commons.model.observables.CreatedAtComparator
 import com.vitorpamplona.amethyst.commons.model.payments.PaymentSource
 import com.vitorpamplona.amethyst.commons.model.privateChatLastReadRoute
+import com.vitorpamplona.amethyst.commons.model.refuseSecretKey
 import com.vitorpamplona.amethyst.commons.model.rooms.reactionsOfAuthorLike
 import com.vitorpamplona.amethyst.commons.model.rooms.roomFor
 import com.vitorpamplona.amethyst.commons.model.unwrapToNote
@@ -95,6 +97,7 @@ import com.vitorpamplona.amethyst.commons.notices.UserNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeResolver
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeSink
+import com.vitorpamplona.amethyst.commons.notices.VanishRequestNotSent
 import com.vitorpamplona.amethyst.commons.notices.report
 import com.vitorpamplona.amethyst.commons.notifications.NotificationRoutes
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.RelaySubscriptionsCoordinator
@@ -126,6 +129,7 @@ import com.vitorpamplona.amethyst.commons.util.cache.GenericBaseCacheAsync
 import com.vitorpamplona.amethyst.commons.util.logSignerErrors
 import com.vitorpamplona.amethyst.commons.util.logUnusableData
 import com.vitorpamplona.amethyst.commons.util.notifySignerErrors
+import com.vitorpamplona.amethyst.commons.util.ownNotice
 import com.vitorpamplona.amethyst.commons.util.showAmount
 import com.vitorpamplona.amethyst.commons.util.showAmountInteger
 import com.vitorpamplona.amethyst.commons.util.withLock
@@ -158,6 +162,7 @@ import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
+import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
 import com.vitorpamplona.quartz.nip01Core.tags.people.PubKeyReferenceTag
 import com.vitorpamplona.quartz.nip01Core.tags.people.isTaggedUser
 import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
@@ -1333,6 +1338,8 @@ open class BaseAccountViewModel(
         // order then does not take the zap.
         allowNutzap: Boolean = true,
     ) = launchSigner {
+        // Private and anonymous zaps don't show their comment to the account's signer.
+        account.signer.refuseSecretKey(message)
         // A podcast note (episode or show) can carry a Podcasting-2.0 value-for-value block. When it
         // does, "zapping" it means paying that split — lnaddress recipients go out as real zaps (with
         // receipts, which drive this same button's icon/counter), node recipients go out as keysend.
@@ -1863,16 +1870,41 @@ open class BaseAccountViewModel(
     /** The [PendingActions.Key.Answer] subject of the user's vote on the poll [pollId]. */
     fun pollAnswerSubject(pollId: HexKey) = "poll:$pollId"
 
+    /** [onDone] gets true only once the request was signed and sent: see [launchVanishRequest]. */
     fun requestToVanish(
         relays: List<NormalizedRelayUrl>,
         reason: String,
         createdAt: Long,
-    ) = launchSigner { account.requestToVanish(relays, reason, createdAt) }
+        onDone: (sent: Boolean) -> Unit,
+    ) = launchVanishRequest(onDone) { account.requestToVanish(relays, reason, createdAt) }
 
+    /** [onDone] gets true only once the request was signed and sent: see [launchVanishRequest]. */
     fun requestToVanishFromEverywhere(
         reason: String,
         createdAt: Long,
-    ) = launchSigner { account.requestToVanishFromEverywhere(reason, createdAt) }
+        onDone: (sent: Boolean) -> Unit,
+    ) = launchVanishRequest(onDone) { account.requestToVanishFromEverywhere(reason, createdAt) }
+
+    /**
+     * Runs [request], which can wait a minute on a remote signer, then calls [onDone] with whether
+     * it went out. When it did not, the user is told why, refusals and timeouts included, which
+     * [launchSigner] only logs: they must not believe their events are being deleted.
+     */
+    private fun launchVanishRequest(
+        onDone: (sent: Boolean) -> Unit,
+        request: suspend () -> Unit,
+    ) = launchSigner {
+        var sent = false
+        try {
+            request()
+            sent = true
+        } catch (e: SignerExceptions) {
+            Log.w("AccountViewModel", "Request to vanish not sent: the signer did not sign it", e)
+            notices.notify(e.ownNotice() ?: VanishRequestNotSent.of(e))
+        } finally {
+            onDone(sent)
+        }
+    }
 
     fun cachedDecrypt(note: Note): String? = account.cachedDecryptContent(note)
 
@@ -2049,6 +2081,17 @@ open class BaseAccountViewModel(
      * is inline.
      */
     suspend fun reportSignerErrors(action: suspend () -> Unit) = notifySignerErrors(notices, action)
+
+    /**
+     * True, having told the user why, when any of [texts] holds a private key. For a composer that
+     * clears or closes before its send runs: asked first, it keeps the text. Every send path refuses
+     * the key on its own as well ([com.vitorpamplona.amethyst.commons.model.refuseSecretKey]).
+     */
+    fun refusesSecretKey(vararg texts: CharSequence): Boolean {
+        if (!account.signer.leaksSecretKey(*texts)) return false
+        notices.notify(NoteActionNotice.ContainsSecretKey)
+        return true
+    }
 
     fun approveCommunityPost(
         post: Note,
@@ -2856,6 +2899,7 @@ open class BaseAccountViewModel(
         target: Note,
         text: String,
     ) {
+        account.signer.refuseSecretKey(text)
         val tagger = NewMessageTagger(text, null, null, this)
         tagger.run()
         val manager = account.marmotManager ?: return
@@ -2927,6 +2971,7 @@ open class BaseAccountViewModel(
         replyToInnerEventId: HexKey? = null,
         replyToInnerAuthorPubKey: HexKey? = null,
     ) {
+        account.signer.refuseSecretKey(text)
         val emojis = account.emoji.findEmojiTags(text)
         if (emojis.isEmpty() || account.marmot.emojiMediaPort == null) {
             sendMarmotGroupMessage(nostrGroupId, text, replyToInnerEventId, replyToInnerAuthorPubKey)
@@ -2972,6 +3017,7 @@ open class BaseAccountViewModel(
     ): Boolean {
         // `@` mentions become `nostr:` links with `p` tags, as in a message.
         val texts = listOf(question) + options
+        account.signer.refuseSecretKey(*texts.toTypedArray())
         val taggers = texts.map { NewMessageTagger(it, null, null, this).also { tagger -> tagger.run() } }
         val mentions = taggers.flatMap { it.pTags ?: emptyList() }.distinct().map { it.toPTag() }
         val poll =

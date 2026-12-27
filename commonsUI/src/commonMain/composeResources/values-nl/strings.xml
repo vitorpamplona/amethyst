@@ -2023,6 +2023,8 @@
     <string name="wallet_transactions">Transacties</string>
     <string name="wallet_sats">sats</string>
     <string name="wallet_paste_invoice">Plak een BOLT-11-invoice</string>
+    <string name="wallet_send_no_amount">Deze invoice heeft geen bedrag. Voer in hoeveel je wilt betalen.</string>
+    <string name="wallet_send_unreadable">Dit is niet te lezen als Lightning-invoice of -adres. Controleer of je alles hebt gekopieerd.</string>
     <string name="wallet_pay">Betalen</string>
     <string name="wallet_payment_success">Betaling geslaagd</string>
     <string name="wallet_payment_sending">Betaling wordt verzonden…</string>
@@ -4544,6 +4546,7 @@
     <string name="desktop_notifications_denied">Het systeem blokkeert meldingen van Amethyst. Sta ze toe in je systeeminstellingen.</string>
     <string name="desktop_notifications_preview">Berichttekst tonen</string>
     <string name="desktop_notifications_preview_description">Toon in de melding wat er gezegd is, niet alleen wie het zei.</string>
+    <string name="ios_notifications_description">Toon vermeldingen, antwoorden, zaps en berichten terwijl Amethyst op de achtergrond draait. iOS pauzeert de app kort nadat je die verlaat, tenzij er een ruimte, gesprek of video wordt afgespeeld.</string>
     <string name="desktop_notification_someone">Iemand</string>
     <string name="desktop_notification_zap">⚡ %1$s heeft je gezapt</string>
     <string name="desktop_notification_zap_amount">⚡ %1$s heeft je %2$s sats gezapt</string>
@@ -11929,6 +11932,7 @@
     <string name="local_signer_log_out">Uitloggen</string>
     <string name="poll_results_loaded_line">%1$s %2$s</string>
     <string name="private_note_cited_publicly">Niet geplaatst: het citeert een privé-note, en openbaar plaatsen zou die note onthullen.</string>
+    <string name="secret_key_in_text">Dit bevat een geheime sleutel (nsec). Iedereen die hem ziet, kan het account overnemen. Verwijder hem om door te gaan.</string>
     <string name="private_note_cannot_send_privately">Niet verzonden: dit soort note kan niet privé worden verzonden.</string>
     <string name="relay_group_create_refused">De relay heeft dit niet aangemaakt</string>
     <string name="relay_group_create_unconfirmed_title">De relay heeft het nog niet bevestigd</string>

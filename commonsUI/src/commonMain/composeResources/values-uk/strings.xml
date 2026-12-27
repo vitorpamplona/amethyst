@@ -978,6 +978,8 @@
     <string name="wallet_receive">Отримати</string>
     <string name="wallet_transactions">Транзакції</string>
     <string name="wallet_paste_invoice">Вставте BOLT-11 інвойс</string>
+    <string name="wallet_send_no_amount">У цьому рахунку немає суми. Введіть, скільки сплатити.</string>
+    <string name="wallet_send_unreadable">Це не вдається прочитати як Lightning-рахунок або адресу. Перевірте, чи скопійовано все.</string>
     <string name="wallet_pay">Сплатити</string>
     <string name="wallet_payment_success">Оплату виконано успішно</string>
     <string name="wallet_payment_sending">Надсилання платежу…</string>
@@ -7594,6 +7596,7 @@
     <string name="desktop_notifications_denied">Система заблокувала сповіщення Amethyst. Дозвольте їх у налаштуваннях системи.</string>
     <string name="desktop_notifications_preview">Показувати текст повідомлень</string>
     <string name="desktop_notifications_preview_description">Додавати до сповіщення сам текст, а не лише ім'я автора.</string>
+    <string name="ios_notifications_description">Показувати згадки, відповіді, zap і повідомлення, поки Amethyst працює у фоні. iOS призупиняє застосунок невдовзі після виходу з нього, якщо в ньому не триває кімната, дзвінок або відео.</string>
     <string name="desktop_notification_someone">Хтось</string>
     <string name="desktop_notification_open">Відкрити</string>
     <string name="desktop_notification_zap">⚡ %1$s надсилає вам zap</string>
@@ -8219,6 +8222,7 @@
     <string name="pow_time_left">≈ залишилося %1$s</string>
     <string name="pow_time_left_soon">ось-ось</string>
     <string name="private_note_cited_publicly">Не опубліковано: тут цитується приватний допис, і публічна публікація розкрила б його.</string>
+    <string name="secret_key_in_text">Тут є приватний ключ (nsec). Кожен, хто його побачить, зможе заволодіти акаунтом. Видаліть його, щоб продовжити.</string>
     <string name="private_note_cannot_send_privately">Не надіслано: допис такого типу не можна надіслати приватно.</string>
     <string name="private_rumor_info_description">Цей допис доставлено приватно, і він не підписаний. Його бачать лише позначені учасники, і ніхто не може довести стороннім, хто його написав.</string>
     <string name="private_rumor_info_title">Приватний допис</string>

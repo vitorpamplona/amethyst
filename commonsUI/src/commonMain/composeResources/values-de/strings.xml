@@ -2020,6 +2020,8 @@
     <string name="wallet_transactions">Transaktionen</string>
     <string name="wallet_sats">Sats</string>
     <string name="wallet_paste_invoice">BOLT-11-Rechnung einfügen</string>
+    <string name="wallet_send_no_amount">Diese Rechnung enthält keinen Betrag. Gib ein, wie viel du zahlen möchtest.</string>
+    <string name="wallet_send_unreadable">Das lässt sich nicht als Lightning-Rechnung oder -Adresse lesen. Prüfe, ob du alles kopiert hast.</string>
     <string name="wallet_pay">Bezahlen</string>
     <string name="wallet_payment_success">Zahlung erfolgreich</string>
     <string name="wallet_payment_sending">Zahlung wird gesendet…</string>
@@ -4515,6 +4517,7 @@
     <string name="desktop_notifications_denied">Das System hat Benachrichtigungen von Amethyst blockiert. Erlaube sie in deinen Systemeinstellungen.</string>
     <string name="desktop_notifications_preview">Nachrichtentext anzeigen</string>
     <string name="desktop_notifications_preview_description">Zeigt in der Benachrichtigung, was gesagt wurde, nicht nur, wer es gesagt hat.</string>
+    <string name="ios_notifications_description">Erwähnungen, Antworten, Zaps und Nachrichten anzeigen, während Amethyst im Hintergrund läuft. iOS hält die App kurz nach dem Verlassen an, außer es läuft ein Raum, ein Anruf oder ein Video.</string>
     <string name="desktop_notification_someone">Jemand</string>
     <string name="desktop_notification_zap">⚡ %1$s hat dich gezappt</string>
     <string name="desktop_notification_zap_amount">⚡ %1$s hat dir %2$s Sats gezappt</string>
@@ -10461,6 +10464,7 @@
     <string name="kind_community_post_approval">Freigabe eines Community-Beitrags</string>
     <string name="poll_results_loaded_line">%1$s %2$s</string>
     <string name="private_note_cited_publicly">Nicht gepostet: Sie zitiert eine private Notiz, und ein öffentlicher Beitrag würde diese Notiz offenlegen.</string>
+    <string name="secret_key_in_text">Dieser Text enthält einen geheimen Schlüssel (nsec). Wer ihn sieht, kann das Konto übernehmen. Entferne ihn, um fortzufahren.</string>
     <string name="private_note_cannot_send_privately">Nicht gesendet: Diese Art von Notiz kann nicht privat gesendet werden.</string>
     <string name="relay_group_create_refused">Das Relay hat sie nicht erstellt</string>
     <string name="relay_group_create_unconfirmed_title">Das Relay hat sie noch nicht bestätigt</string>

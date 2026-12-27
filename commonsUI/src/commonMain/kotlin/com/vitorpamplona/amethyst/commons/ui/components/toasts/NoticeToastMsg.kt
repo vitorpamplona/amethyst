@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.commons.notices.ConcordNotice
 import com.vitorpamplona.amethyst.commons.notices.PostNotSent
 import com.vitorpamplona.amethyst.commons.notices.SignerNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNotice
+import com.vitorpamplona.amethyst.commons.notices.VanishRequestNotSent
 
 /** A typed [UserNotice] from headless code, worded by `NoticeDialog`. */
 @Immutable
@@ -42,6 +43,6 @@ class NoticeToastMsg(
 private fun UserNotice.severity(): ToastSeverity =
     when (this) {
         Bolt12OfferNotice.PaymentSent, ConcordNotice.ChannelKeyRotated, is CashuRedeemNotice.Redeemed -> ToastSeverity.INFO
-        is SignerNotice.Failed, is ActionFailed, is PostNotSent -> ToastSeverity.ERROR
+        is SignerNotice.Failed, is ActionFailed, is PostNotSent, is VanishRequestNotSent -> ToastSeverity.ERROR
         else -> ToastSeverity.WARNING
     }

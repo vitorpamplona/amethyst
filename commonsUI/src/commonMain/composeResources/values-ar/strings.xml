@@ -997,6 +997,8 @@
     <string name="wallet_receive">استقبال</string>
     <string name="wallet_transactions">المعاملات</string>
     <string name="wallet_paste_invoice">لصق فاتورة BOLT-11</string>
+    <string name="wallet_send_no_amount">لا تتضمن هذه الفاتورة مبلغًا. أدخل المبلغ الذي تريد دفعه.</string>
+    <string name="wallet_send_unreadable">تعذرت قراءة هذا النص كفاتورة أو عنوان Lightning. تأكد من أنك نسخته كاملًا.</string>
     <string name="wallet_pay">دفع</string>
     <string name="wallet_payment_success">تمت الدفعة بنجاح</string>
     <string name="wallet_payment_sending">جارٍ إرسال الدفعة…</string>
@@ -8049,6 +8051,7 @@
     <string name="desktop_notifications_denied">حظر النظام إشعارات Amethyst. اسمح بها في إعدادات نظامك.</string>
     <string name="desktop_notifications_preview">إظهار نص الرسالة</string>
     <string name="desktop_notifications_preview_description">تضمين ما قيل في الإشعار، وليس فقط من قاله.</string>
+    <string name="ios_notifications_description">عرض الإشارات والردود والـ zaps والرسائل أثناء عمل Amethyst في الخلفية. يوقف iOS التطبيق مؤقتًا بعد مغادرته بقليل، إلا إذا كان يشغّل غرفة صوتية أو مكالمة أو فيديو.</string>
     <string name="desktop_notification_someone">شخص ما</string>
     <string name="desktop_notification_open">فتح</string>
     <string name="desktop_notification_zap">⚡ أرسل إليك %1$s zap</string>
@@ -8778,6 +8781,7 @@
     <string name="pow_time_left">بقي ≈ %1$s</string>
     <string name="pow_time_left_soon">في أي لحظة الآن</string>
     <string name="private_note_cited_publicly">لم يُنشر: يستشهد بمنشور خاص، ونشره علنًا سيكشف ذلك المنشور.</string>
+    <string name="secret_key_in_text">يحتوي هذا على مفتاح سري (nsec). يمكن لأي شخص يراه الاستيلاء على الحساب. أزله للمتابعة.</string>
     <string name="private_note_cannot_send_privately">لم يُرسل: لا يمكن إرسال هذا النوع من المنشورات بشكل خاص.</string>
     <string name="private_rumor_info_description">سُلّم هذا المنشور بشكل خاص وهو غير موقّع. لا يراه إلا المشاركون المشار إليهم، ولا يستطيع أحد أن يثبت لغيرهم من كتبه.</string>
     <string name="private_rumor_info_title">منشور خاص</string>

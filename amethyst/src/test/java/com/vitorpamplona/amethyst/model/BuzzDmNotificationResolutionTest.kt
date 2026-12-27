@@ -53,7 +53,7 @@ import java.util.UUID
  * The resolution the Notification feed relies on to surface a Buzz DM: given a bare kind-40002 message
  * [Note], [LocalCache.getRelayGroupChannelForContent] finds the group channel it belongs to, and that
  * channel's kind-39000 metadata answers `isBuzzDm()` + `buzzParticipants()`. This is what
- * `NotificationFeedFilter.isBuzzDmForMe` composes; the per-kind acceptance is exercised at the filter.
+ * `NotificationFeedFilter.buzzDmChannelForMe` composes; the per-kind acceptance is exercised at the filter.
  */
 class BuzzDmNotificationResolutionTest {
     private val buzzRelay = RelayUrlNormalizer.normalizeOrNull("wss://buzz.example.team/")!!

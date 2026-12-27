@@ -47,6 +47,7 @@ import com.vitorpamplona.amethyst.commons.model.location.DeviceLocation
 import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiPackState
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiSuggestionState
+import com.vitorpamplona.amethyst.commons.model.refuseSecretKey
 import com.vitorpamplona.amethyst.commons.service.upload.MediaUploadTracker
 import com.vitorpamplona.amethyst.commons.service.upload.SuspendableConfirmation
 import com.vitorpamplona.amethyst.commons.service.uploads.MultiOrchestrator
@@ -354,6 +355,8 @@ class NewPublicMessageViewModel :
 
     private suspend fun publishPostSync() {
         val template = createTemplate()
+        // Before the composer is cleared, so a refused text stays in it.
+        account.signer.refuseSecretKey(template)
 
         val draftToDelete = draftNote
         onUiThread { cancel() }

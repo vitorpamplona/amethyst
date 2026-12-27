@@ -21,17 +21,23 @@
 package com.vitorpamplona.amethyst.commons.ui.components
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.richtext.MediaUrlImage
 import com.vitorpamplona.amethyst.commons.richtext.MediaUrlPdf
 import com.vitorpamplona.amethyst.commons.richtext.MediaUrlVideo
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
+import com.vitorpamplona.amethyst.commons.ui.note.DownloadForOfflineIcon
 import com.vitorpamplona.amethyst.commons.ui.note.platform.ZoomableContentView
 import com.vitorpamplona.amethyst.commons.ui.theme.RichTextBlockPadding
+import com.vitorpamplona.amethyst.commons.ui.theme.Size20dp
+import com.vitorpamplona.amethyst.commons.ui.theme.Size30Modifier
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 
 @Composable
@@ -42,10 +48,26 @@ fun LoadUrlPreview(
     accountViewModel: AccountViewModel,
     nav: INav? = null,
 ) {
-    if (LocalMediaCapture.current == null && !accountViewModel.settings.showUrlPreview()) {
+    if (LocalMediaCapture.current == null && !isRemoteMediaTapped() && !accountViewModel.settings.showUrlPreview()) {
         ClickableUrlOrBlossom(urlText, url)
     } else {
-        LoadUrlPreviewDirect(url, urlText, callbackUri, accountViewModel, nav)
+        HoldRemoteMedia(
+            key = url,
+            placeholder = { onLoad -> HeldUrlPreview(url, urlText, onLoad) },
+        ) { LoadUrlPreviewDirect(url, urlText, callbackUri, accountViewModel, nav) }
+    }
+}
+
+/** A held link: the plain link, with a button that loads its preview. */
+@Composable
+private fun HeldUrlPreview(
+    url: String,
+    urlText: String,
+    onLoad: () -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f, fill = false)) { ClickableUrlOrBlossom(urlText, url) }
+        IconButton(onClick = onLoad, modifier = Size30Modifier) { DownloadForOfflineIcon(Size20dp) }
     }
 }
 

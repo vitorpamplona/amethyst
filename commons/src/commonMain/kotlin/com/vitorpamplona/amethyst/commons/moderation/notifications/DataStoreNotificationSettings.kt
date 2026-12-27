@@ -37,14 +37,18 @@ import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
- * [NotificationSettings] kept in [store], for a platform without `java.util.prefs`. They read as off
- * until the store has been read, and a change made before that wins over what it held. The kinds
- * nobody chose follow [kindDefaults].
+ * [NotificationSettings] in the app's shared settings DataStore, device-wide, for a front end without
+ * `java.util.prefs` (iOS, the web). Off until the user turns notifications on. The kinds nobody chose
+ * follow [kindDefaults].
+ *
+ * A platform that can block passes what [read] gave as [initial]. Elsewhere they read as off until the
+ * store has been read, and a change made before that wins over what it held.
  */
 class DataStoreNotificationSettings(
     private val store: DataStore<Preferences>,
     private val scope: CoroutineScope,
-    private val kindDefaults: KindToggles = KindToggles(),
+    kindDefaults: KindToggles = KindToggles(),
+    initial: Preferences? = null,
 ) : NotificationSettings {
     private val enabledState = MutableStateFlow(false)
     private val kindsState = MutableStateFlow(kindDefaults)
@@ -61,20 +65,16 @@ class DataStoreNotificationSettings(
     override val previewInToast: StateFlow<Boolean> = previewState.asStateFlow()
 
     init {
-        scope.launch {
-            try {
-                load(store.data.first())
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w(TAG, "Could not read the notification settings", e)
-            }
+        if (initial != null) {
+            load(initial)
+        } else {
+            scope.launch { read(store)?.let(::load) }
         }
     }
 
     private fun load(saved: Preferences) {
         if (ENABLED !in touched) {
-            explicitlyDisabled = saved[EXPLICITLY_DISABLED] ?: false
+            explicitlyDisabled = saved[ENABLED] == false
             enabledState.value = saved[ENABLED] ?: false
         }
         if (PREVIEW !in touched) previewState.value = saved[PREVIEW] ?: false
@@ -90,10 +90,7 @@ class DataStoreNotificationSettings(
     override fun setEnabled(v: Boolean) {
         explicitlyDisabled = !v
         enabledState.value = v
-        save(ENABLED) {
-            it[ENABLED] = v
-            it[EXPLICITLY_DISABLED] = !v
-        }
+        save(ENABLED) { it[ENABLED] = enabledState.value }
     }
 
     override fun wasExplicitlyDisabled(): Boolean = explicitlyDisabled
@@ -104,20 +101,23 @@ class DataStoreNotificationSettings(
     ) {
         kindsState.value = kindsState.value.with(kind, v)
         val key = keyFor(kind)
-        save(key) { it[key] = v }
+        save(key) { it[key] = kindsState.value.enabledFor(kind) }
     }
 
     override fun setManualDndUntil(epochSec: Long?) {
-        val until = epochSec?.takeIf { it > 0 }
-        dndState.value = DndState(until)
-        save(DND_UNTIL) { if (until != null) it[DND_UNTIL] = until else it.removeIfPresent(DND_UNTIL) }
+        dndState.value = DndState(epochSec?.takeIf { it > 0 })
+        save(DND_UNTIL) {
+            val until = dndState.value.manualUntilEpochSec
+            if (until != null) it[DND_UNTIL] = until else it.removeIfPresent(DND_UNTIL)
+        }
     }
 
     override fun setPreviewInToast(v: Boolean) {
         previewState.value = v
-        save(PREVIEW) { it[PREVIEW] = v }
+        save(PREVIEW) { it[PREVIEW] = previewState.value }
     }
 
+    // Each write stores the value current when it runs, so two quick changes cannot land out of order.
     private fun save(
         key: Preferences.Key<*>,
         change: (MutablePreferences) -> Unit,
@@ -134,13 +134,23 @@ class DataStoreNotificationSettings(
         }
     }
 
-    private companion object {
-        const val TAG = "NotificationSettings"
-        val ENABLED = booleanPreferencesKey("notifications.enabled")
-        val EXPLICITLY_DISABLED = booleanPreferencesKey("notifications.explicitly_disabled")
-        val DND_UNTIL = longPreferencesKey("notifications.dnd_until")
-        val PREVIEW = booleanPreferencesKey("notifications.preview")
+    companion object {
+        private const val TAG = "NotificationSettings"
+        private val ENABLED = booleanPreferencesKey("systemNotifications.enabled")
+        private val DND_UNTIL = longPreferencesKey("systemNotifications.dnd_until")
+        private val PREVIEW = booleanPreferencesKey("systemNotifications.preview")
 
-        fun keyFor(kind: NotifKind) = booleanPreferencesKey("notifications.kind_" + kind.name.lowercase())
+        private fun keyFor(kind: NotifKind) = booleanPreferencesKey("systemNotifications.kind_" + kind.name.lowercase())
+
+        /** What [store] holds, or null when it can't be read. */
+        suspend fun read(store: DataStore<Preferences>): Preferences? =
+            try {
+                store.data.first()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Could not read the notification settings", e)
+                null
+            }
     }
 }

@@ -175,6 +175,8 @@ fun ThinPaddingTextField(
             modifier
         }
 
+    val pasteProviders = mediaPasteProviders(editable = enabled && !readOnly, onMedia = onContentReceived)
+
     // Underlines misspellings and offers suggestions on right-click where the platform checks spelling.
     // spellCheckable fixes the field's structure; spell comes and goes with the engine and the setting.
     val spellCheckable = spellCheck && LocalAppPlatform.current.spellCheck != null
@@ -194,7 +196,7 @@ fun ThinPaddingTextField(
             }
         }
 
-    CompositionLocalProvider(LocalTextSelectionColors provides colors.textSelectionColors) {
+    CompositionLocalProvider(LocalTextSelectionColors provides colors.textSelectionColors, *pasteProviders) {
         SpellCheckContextMenu(spellCheckable, spell) {
             TransformedTextInputGuard(active = outputTransformation != null) {
                 BasicTextField(

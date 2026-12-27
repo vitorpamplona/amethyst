@@ -22,7 +22,9 @@ package com.vitorpamplona.amethyst.commons.ui.components
 
 import androidx.compose.foundation.draganddrop.dragAndDropTarget
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.ProvidedValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -87,3 +89,10 @@ actual fun Modifier.imageContentReceiver(onMedia: (ImmutableList<SelectedMedia>)
                 }
             }
     }
+
+/** The page hands a paste to the focused field itself ([PageFiles]). */
+@Composable
+actual fun mediaPasteProviders(
+    editable: Boolean,
+    onMedia: ((ImmutableList<SelectedMedia>) -> Unit)?,
+): Array<out ProvidedValue<*>> = emptyArray()

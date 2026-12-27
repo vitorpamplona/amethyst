@@ -164,7 +164,7 @@ fun ChatroomMessageCompose(
     val collapseResolver = LocalChatCollapseResolver.current
     var expandedCollapsed by remember(baseNote.idHex) { mutableStateOf(false) }
 
-    val onFound: @Composable () -> Unit = {
+    val message: @Composable () -> Unit = {
         WatchBlockAndReport(
             note = baseNote,
             showHiddenWarning = false,
@@ -237,6 +237,8 @@ fun ChatroomMessageCompose(
             }
         }
     }
+
+    val onFound: @Composable () -> Unit = { HoldMessageRequestMedia(baseNote, accountViewModel, message) }
 
     CompositionLocalProvider(LocalInlineQuoteRenderer provides inlineQuoteRenderer) {
         if (onBlank != null) {

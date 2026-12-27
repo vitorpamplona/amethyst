@@ -969,6 +969,8 @@
     <string name="wallet_receive">Ricevi</string>
     <string name="wallet_transactions">Transakcioj</string>
     <string name="wallet_paste_invoice">Alglui BOLT-11-fakturon</string>
+    <string name="wallet_send_no_amount">Ĉi tiu fakturo ne havas sumon. Enigu kiom pagi.</string>
+    <string name="wallet_send_unreadable">Ĉi tio ne legeblas kiel Lightning-fakturo aŭ -adreso. Kontrolu, ke vi kopiis ĝin tute.</string>
     <string name="wallet_pay">Pagi</string>
     <string name="wallet_payment_success">Pago sukcesa</string>
     <string name="wallet_payment_sending">Sendado de pago…</string>
@@ -7127,6 +7129,7 @@
     <string name="desktop_notifications_denied">La sistemo blokis sciigojn de Amethyst. Permesu ilin en viaj sistemaj agordoj.</string>
     <string name="desktop_notifications_preview">Montri la tekston de mesaĝoj</string>
     <string name="desktop_notifications_preview_description">Inkluzivi en la sciigo tion, kio estis dirita, ne nur kiu diris ĝin.</string>
+    <string name="ios_notifications_description">Montri menciojn, respondojn, zapojn kaj mesaĝojn, dum Amethyst funkcias en la fono. iOS paŭzigas la apon baldaŭ post kiam vi forlasas ĝin, krom se ĝi ludas ĉambron, vokon aŭ videon.</string>
     <string name="desktop_notification_someone">Iu</string>
     <string name="desktop_notification_open">Malfermi</string>
     <string name="desktop_notification_zap">⚡ %1$s zapis vin</string>
@@ -7655,6 +7658,7 @@
     <string name="pow_time_left">restas ≈ %1$s</string>
     <string name="pow_time_left_soon">jam tuj</string>
     <string name="private_note_cited_publicly">Ne afiŝita: ĝi citas privatan noton, kaj publika afiŝo malkaŝus tiun noton.</string>
+    <string name="secret_key_in_text">Ĉi tio enhavas sekretan ŝlosilon (nsec). Ĉiu, kiu vidas ĝin, povas transpreni la konton. Forigu ĝin por daŭrigi.</string>
     <string name="private_note_cannot_send_privately">Ne sendita: tia noto ne povas esti sendita private.</string>
     <string name="private_rumor_info_description">Ĉi tiu noto estis liverita private kaj ne estas subskribita. Nur la menciitaj partoprenantoj povas vidi ĝin, kaj neniu povas pruvi al eksteruloj, kiu verkis ĝin.</string>
     <string name="private_rumor_info_title">Privata noto</string>

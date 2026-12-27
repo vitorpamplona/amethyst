@@ -147,8 +147,44 @@ data class NotificationClick(
     val account: HexKey?,
 ) {
     companion object {
+        private const val LINK = "link"
+        private const val NOTE = "note"
+        private const val FRONT_PAGE = "front_page"
+        private const val ACCOUNT = "account"
+
         fun of(spec: NotificationSpec?) = NotificationClick(spec?.target, spec?.account)
+
+        /** The click [toPayload] wrote, read back with [get]. */
+        fun fromPayload(get: (key: String) -> String?): NotificationClick {
+            val target =
+                get(LINK)?.let { NotificationTarget.Link(it) }
+                    ?: get(NOTE)?.let { NotificationTarget.Note(it) }
+                    ?: get(FRONT_PAGE)?.let { NotificationTarget.FrontPage }
+            return NotificationClick(target, get(ACCOUNT))
+        }
     }
+
+    /** This click as strings the OS keeps with the notification, so a tap still opens it after a restart. */
+    fun toPayload(): Map<String, String> =
+        buildMap {
+            when (target) {
+                is NotificationTarget.Link -> {
+                    put(LINK, target.uri)
+                }
+
+                is NotificationTarget.Note -> {
+                    put(NOTE, target.id)
+                }
+
+                NotificationTarget.FrontPage -> {
+                    put(FRONT_PAGE, "1")
+                }
+
+                // Only this run can open it: a restart's tap brings the app forward.
+                is NotificationTarget.Screen, null -> {}
+            }
+            account?.let { put(ACCOUNT, it) }
+        }
 }
 
 sealed interface SendResult {

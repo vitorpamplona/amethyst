@@ -176,7 +176,7 @@ case "${1:-}" in
       # either. The address comes from -Djdk.net.hosts.file when the caller passes one, else DNS.
       hosts_file="$(printf '%s' "${JAVA_TOOL_OPTIONS:-}" | sed -nE 's/.*-Djdk\.net\.hosts\.file=([^ ]*).*/\1/p')"
       local_hosts=""
-      for relay in ${AMETHYST_LOCAL_RELAYS//,/ } ${AMETHYST_REACHABLE_RELAYS//,/ }; do
+      for relay in $(printf "%s" "${AMETHYST_LOCAL_RELAYS:-},${AMETHYST_REACHABLE_RELAYS:-}" | tr "," " "); do
         host="${relay#*://}"; host="${host%%/*}"; host="${host%:*}"
         [ -n "$host" ] || continue
         local_hosts="$local_hosts|$host"

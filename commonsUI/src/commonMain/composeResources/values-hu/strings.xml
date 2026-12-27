@@ -2023,6 +2023,8 @@
     <string name="wallet_transactions">Tranzakciók</string>
     <string name="wallet_sats">satoshik</string>
     <string name="wallet_paste_invoice">Egy BOLT-11 számla beillesztése</string>
+    <string name="wallet_send_no_amount">Ezen a számlán nincs összeg. Add meg, mennyit szeretnél fizetni.</string>
+    <string name="wallet_send_unreadable">Ez nem olvasható Lightning-számlaként vagy -címként. Ellenőrizd, hogy a teljes szöveget kimásoltad-e.</string>
     <string name="wallet_pay">Fizetés</string>
     <string name="wallet_payment_success">Sikeres fizetés</string>
     <string name="wallet_payment_sending">Fizetés küldése…</string>
@@ -4544,6 +4546,7 @@
     <string name="desktop_notifications_denied">A rendszer blokkolta az Amethyst értesítéseit. Engedélyezze őket a rendszerbeállításokban.</string>
     <string name="desktop_notifications_preview">Üzenet szövegének megjelenítése</string>
     <string name="desktop_notifications_preview_description">Az értesítés tartalmazza az üzenet szövegét és feladójának nevét</string>
+    <string name="ios_notifications_description">Az említések, válaszok, zap-ek és üzenetek megjelenítése, amíg az Amethyst a háttérben fut. Az iOS nem sokkal a kilépés után szünetelteti az alkalmazást, kivéve, ha szoba, hívás vagy videó szól benne.</string>
     <string name="desktop_notification_someone">Valaki</string>
     <string name="desktop_notification_zap">⚡ %1$s satoshit küldött Önnek zapként</string>
     <string name="desktop_notification_zap_amount">⚡ %1$s %2$s satoshit küldött Önnek zapként</string>
@@ -11929,6 +11932,7 @@
     <string name="local_signer_log_out">Kijelentkezés</string>
     <string name="poll_results_loaded_line">%1$s %2$s</string>
     <string name="private_note_cited_publicly">Nem lett közzétéve: egy privát bejegyzésre hivatkozik, és a nyilvános közzététel felfedné azt a bejegyzést.</string>
+    <string name="secret_key_in_text">Ez a szöveg titkos kulcsot (nsec) tartalmaz. Aki látja, átveheti az irányítást a fiók felett. A folytatáshoz távolítsa el.</string>
     <string name="private_note_cannot_send_privately">Nem lett elküldve: az ilyen típusú bejegyzés nem küldhető privátként.</string>
     <string name="relay_group_create_refused">Az átjátszó nem hozta létre</string>
     <string name="relay_group_create_unconfirmed_title">Az átjátszó még nem erősítette meg</string>

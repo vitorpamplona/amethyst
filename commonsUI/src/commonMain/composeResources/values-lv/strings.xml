@@ -973,6 +973,8 @@
     <string name="wallet_receive">Saņemt</string>
     <string name="wallet_transactions">Darījumi</string>
     <string name="wallet_paste_invoice">Ielīmēt BOLT-11 rēķinu</string>
+    <string name="wallet_send_no_amount">Šajā rēķinā nav summas. Ievadiet, cik maksāt.</string>
+    <string name="wallet_send_unreadable">To nevar nolasīt kā Lightning rēķinu vai adresi. Pārbaudiet, vai nokopējāt to pilnībā.</string>
     <string name="wallet_pay">Maksāt</string>
     <string name="wallet_payment_success">Maksājums veiksmīgs</string>
     <string name="wallet_payment_sending">Maksājums tiek sūtīts…</string>
@@ -7341,6 +7343,7 @@
     <string name="desktop_notifications_denied">Sistēma bloķēja Amethyst paziņojumus. Atļaujiet tos sistēmas iestatījumos.</string>
     <string name="desktop_notifications_preview">Rādīt ziņojuma tekstu</string>
     <string name="desktop_notifications_preview_description">Paziņojumā iekļaut arī teikto, ne tikai to, kas to teica.</string>
+    <string name="ios_notifications_description">Rādīt pieminējumus, atbildes, zap un ziņojumus, kamēr Amethyst darbojas fonā. iOS aptur lietotni neilgi pēc tās pamešanas, ja vien tajā neskan istaba, zvans vai video.</string>
     <string name="desktop_notification_someone">Kāds</string>
     <string name="desktop_notification_open">Atvērt</string>
     <string name="desktop_notification_zap">⚡ %1$s nosūtīja jums zap</string>
@@ -7928,6 +7931,7 @@
     <string name="pow_time_left">atlikušas ≈ %1$s</string>
     <string name="pow_time_left_soon">kuru katru brīdi</string>
     <string name="private_note_cited_publicly">Netika publicēts: tajā ir citēta privāta piezīme, un publiska publicēšana to atklātu.</string>
+    <string name="secret_key_in_text">Tekstā ir slepenā atslēga (nsec). Ikviens, kas to redz, var pārņemt kontu. Lai turpinātu, noņemiet to.</string>
     <string name="private_note_cannot_send_privately">Netika nosūtīts: šāda veida piezīmi nevar sūtīt privāti.</string>
     <string name="private_rumor_info_description">Šī piezīme tika piegādāta privāti un nav parakstīta. To var redzēt tikai atzīmētie dalībnieki, un neviens nevar citiem pierādīt, kas to rakstīja.</string>
     <string name="private_rumor_info_title">Privāta piezīme</string>

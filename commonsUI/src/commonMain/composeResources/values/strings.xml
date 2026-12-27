@@ -2563,6 +2563,8 @@
     <string name="wallet_looking">Looking for your wallets…</string>
     <string name="wallet_sats">sats</string>
     <string name="wallet_paste_invoice">Paste a BOLT-11 invoice or Lightning address</string>
+    <string name="wallet_send_no_amount">This invoice has no amount. Enter how much to pay.</string>
+    <string name="wallet_send_unreadable">This is not a Lightning invoice or address that can be read. Check that you copied all of it.</string>
     <string name="wallet_pay">Pay</string>
     <string name="wallet_payment_success">Payment successful</string>
     <string name="wallet_payment_sending">Sending payment…</string>
@@ -5818,6 +5820,7 @@
     <string name="desktop_notifications_denied">The system blocked notifications from Amethyst. Allow them in your system settings.</string>
     <string name="desktop_notifications_preview">Show message text</string>
     <string name="desktop_notifications_preview_description">Include what was said in the notification, not just who said it.</string>
+    <string name="ios_notifications_description">Show mentions, replies, zaps and messages while Amethyst runs in the background. iOS pauses the app soon after you leave it, unless it is playing a room, a call or a video.</string>
     <string name="desktop_notification_someone">Someone</string>
     <string name="desktop_notification_open">Open</string>
     <string name="desktop_notification_zap">⚡ %1$s zapped you</string>
@@ -6640,6 +6643,7 @@
     <string name="private_note">Make private: gift-wrap the note to the notified users only</string>
     <string name="private_note_locked">Replies to a private note always stay private</string>
     <string name="private_note_cited_publicly">Not posted: it cites a private note, and posting it publicly would reveal that note.</string>
+    <string name="secret_key_in_text">This contains a secret key (nsec). Anyone who sees it can take over the account. Remove it to continue.</string>
     <string name="private_note_cannot_send_privately">Not sent: this kind of note can't be sent privately.</string>
     <string name="private_note_visible_to">Visible to</string>
     <string name="private_outbox_section">Private Home Relays</string>

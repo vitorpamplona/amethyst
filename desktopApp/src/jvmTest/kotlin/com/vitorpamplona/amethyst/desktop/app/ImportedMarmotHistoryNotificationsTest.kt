@@ -32,8 +32,8 @@ import com.vitorpamplona.amethyst.commons.model.marmot.newestNotificationNews
 import com.vitorpamplona.amethyst.commons.model.marmotGroupLastReadRoute
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotChatSetting
 import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46ConsentPrompter
-import com.vitorpamplona.amethyst.commons.notifications.AccountNotifier
 import com.vitorpamplona.amethyst.commons.notifications.MessageSetCard
+import com.vitorpamplona.amethyst.commons.notifications.SystemNotificationRules
 import com.vitorpamplona.amethyst.commons.notifications.dal.NotificationFeedFilter
 import com.vitorpamplona.amethyst.commons.relayClient.assemblers.CashuMintDirectoryFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.nip47WalletConnect.NWCPaymentFilterAssembler
@@ -185,7 +185,7 @@ class ImportedMarmotHistoryNotificationsTest {
             assertEquals(listOf(recent.id, unread.idHex, old.id), feed.map { it.idHex })
 
             // None of them is news now: the live one was read with the import's newer time.
-            val notifies = AccountNotifier.notifiesAbout(account)
+            val notifies = SystemNotificationRules.notifiesAbout(account)
             for (note in feed) {
                 assertTrue(account.isReadMarmotMessage(note))
                 assertFalse(notifies(note), "no desktop toast for ${note.idHex.take(8)}")

@@ -954,6 +954,8 @@
     <string name="wallet_receive">Λήψη</string>
     <string name="wallet_transactions">Συναλλαγές</string>
     <string name="wallet_paste_invoice">Επικόλληση τιμολογίου BOLT-11</string>
+    <string name="wallet_send_no_amount">Αυτό το τιμολόγιο δεν έχει ποσό. Εισαγάγετε πόσο θέλετε να πληρώσετε.</string>
+    <string name="wallet_send_unreadable">Αυτό δεν διαβάζεται ως τιμολόγιο ή διεύθυνση Lightning. Ελέγξτε ότι το αντιγράψατε ολόκληρο.</string>
     <string name="wallet_pay">Πληρωμή</string>
     <string name="wallet_payment_success">Η πληρωμή ολοκληρώθηκε</string>
     <string name="wallet_payment_sending">Αποστολή πληρωμής…</string>
@@ -7108,6 +7110,7 @@
     <string name="desktop_notifications_denied">Το σύστημα απέκλεισε τις ειδοποιήσεις από το Amethyst. Επιτρέψτε τις στις ρυθμίσεις του συστήματός σας.</string>
     <string name="desktop_notifications_preview">Εμφάνιση κειμένου μηνύματος</string>
     <string name="desktop_notifications_preview_description">Η ειδοποίηση περιλαμβάνει και τι ειπώθηκε, όχι μόνο ποιος το είπε.</string>
+    <string name="ios_notifications_description">Εμφάνιση αναφορών, απαντήσεων, zap και μηνυμάτων όσο το Amethyst εκτελείται στο παρασκήνιο. Το iOS θέτει την εφαρμογή σε παύση λίγο αφού βγείτε από αυτήν, εκτός αν παίζει ένα δωμάτιο, μια κλήση ή ένα βίντεο.</string>
     <string name="desktop_notification_someone">Κάποιος</string>
     <string name="desktop_notification_open">Άνοιγμα</string>
     <string name="desktop_notification_zap">⚡ Ο χρήστης %1$s σας έστειλε zap</string>
@@ -7643,6 +7646,7 @@
     <string name="pow_time_left">απομένουν ≈ %1$s</string>
     <string name="pow_time_left_soon">από στιγμή σε στιγμή</string>
     <string name="private_note_cited_publicly">Δεν δημοσιεύτηκε: παραπέμπει σε ιδιωτική δημοσίευση και η δημόσια ανάρτηση θα την αποκάλυπτε.</string>
+    <string name="secret_key_in_text">Το κείμενο περιέχει ένα μυστικό κλειδί (nsec). Όποιος το δει μπορεί να πάρει τον έλεγχο του λογαριασμού. Αφαιρέστε το για να συνεχίσετε.</string>
     <string name="private_note_cannot_send_privately">Δεν στάλθηκε: αυτό το είδος δημοσίευσης δεν μπορεί να σταλεί ιδιωτικά.</string>
     <string name="private_rumor_info_description">Αυτή η δημοσίευση παραδόθηκε ιδιωτικά και δεν είναι υπογεγραμμένη. Μπορούν να τη δουν μόνο οι συμμετέχοντες που αναφέρονται, και κανείς δεν μπορεί να αποδείξει σε τρίτους ποιος την έγραψε.</string>
     <string name="private_rumor_info_title">Ιδιωτική δημοσίευση</string>

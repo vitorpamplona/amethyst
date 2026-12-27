@@ -78,6 +78,9 @@ class MultiOrchestrator(
 
     private fun SelectedMediaProcessing.isVideo() = media.mimeType?.startsWith("video", ignoreCase = true) == true
 
+    /** What the user wrote about the files: it is sent in the message, and to the server, with them. */
+    fun writtenTexts(): List<String> = list.map { it.options.alt }
+
     fun hasNonMedia() = list.any { it.media.isNotMedia() }
 
     /**

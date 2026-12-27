@@ -31,6 +31,7 @@ import com.vitorpamplona.amethyst.commons.model.AMETHYST_CLIENT_TAG_NAME
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.GeohashIdentityStore
+import com.vitorpamplona.amethyst.commons.model.SecretKeyGuardSigner
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotCiphersuites
@@ -452,7 +453,9 @@ class AccountCacheState(
     ): Account {
         val signerWithClientTag =
             NostrSignerWithClientTag(
-                inner = meterSigner(signer),
+                // Under the client tag, so an event signed for a connected app (withoutClientTag) and a
+                // mined one (Account.miningSigner) are checked too.
+                inner = SecretKeyGuardSigner(meterSigner(signer)),
                 clientName = CLIENT_TAG_NAME,
                 disabled = { !accountSettings.syncedSettings.security.addClientTag.value },
             )

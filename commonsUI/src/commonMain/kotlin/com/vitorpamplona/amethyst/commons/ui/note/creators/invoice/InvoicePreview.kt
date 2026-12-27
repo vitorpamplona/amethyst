@@ -173,6 +173,31 @@ fun InvoicePreview(
     val now = remember(expiresAt) { TimeUtils.now() }
     val isExpired = expiresAt != null && expiresAt < now
 
+    InvoiceDetailsCard(lnInvoice, amount, description, expiresAt, now) {
+        Button(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp),
+            enabled = !isExpired,
+            onClick = { payingInvoice = lnInvoice },
+            shape = ButtonBorder,
+        ) {
+            Text(text = stringRes(Res.string.pay))
+        }
+    }
+}
+
+/** What an invoice asks for: its amount, description and expiry as of [now], above [actions]. */
+@Composable
+internal fun InvoiceDetailsCard(
+    lnInvoice: String,
+    amount: String?,
+    description: String?,
+    expiresAt: Long?,
+    now: Long,
+    actions: @Composable () -> Unit = {},
+) {
     PaymentCard(
         title = stringRes(Res.string.lightning_invoice),
         icon = {
@@ -193,7 +218,7 @@ fun InvoicePreview(
             PaymentCardDescription(it)
         }
 
-        if (isExpired) {
+        if (expiresAt != null && expiresAt < now) {
             Text(
                 text = stringRes(Res.string.invoice_expired),
                 style = MaterialTheme.typography.labelLarge,
@@ -217,17 +242,7 @@ fun InvoicePreview(
             )
         }
 
-        Button(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(top = 12.dp),
-            enabled = !isExpired,
-            onClick = { payingInvoice = lnInvoice },
-            shape = ButtonBorder,
-        ) {
-            Text(text = stringRes(Res.string.pay))
-        }
+        actions()
     }
 }
 

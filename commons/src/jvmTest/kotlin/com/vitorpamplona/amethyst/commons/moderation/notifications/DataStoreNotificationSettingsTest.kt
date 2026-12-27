@@ -101,4 +101,20 @@ class DataStoreNotificationSettingsTest {
             assertTrue(settings.previewInToast.value)
             assertFalse(session().enabled.value)
         }
+
+    @Test
+    fun whatWasReadBeforehandAppliesAtOnce() =
+        runTest {
+            session(later = {
+                setEnabled(true)
+                setPreviewInToast(true)
+            })
+            val scope = CoroutineScope(StandardTestDispatcher(testScheduler))
+            val store = PreferenceDataStoreFactory.create(scope = scope) { folder.root.resolve("settings.preferences_pb") }
+            val settings = DataStoreNotificationSettings(store, scope, KindToggles(dm = true), DataStoreNotificationSettings.read(store))
+            assertTrue(settings.enabled.value)
+            assertTrue(settings.previewInToast.value)
+            assertEquals(KindToggles(dm = true), settings.kinds.value)
+            scope.cancel()
+        }
 }

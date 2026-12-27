@@ -339,6 +339,7 @@ fun MarmotGroupMessageComposer(
                     isActive = canPost,
                     modifier = EditFieldTrailingIconModifier,
                 ) {
+                    if (accountViewModel.refusesSecretKey(newMessageModel.message.text)) return@ThinSendButton
                     scope.launch(Dispatchers.IO) {
                         try {
                             newMessageModel.sendPost()

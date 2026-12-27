@@ -958,6 +958,8 @@
     <string name="wallet_receive">受取</string>
     <string name="wallet_transactions">取引</string>
     <string name="wallet_paste_invoice">BOLT-11インボイスを貼り付け</string>
+    <string name="wallet_send_no_amount">このインボイスには金額がありません。支払う金額を入力してください。</string>
+    <string name="wallet_send_unreadable">Lightningインボイスまたはアドレスとして読み取れません。全体をコピーしたか確認してください。</string>
     <string name="wallet_pay">支払う</string>
     <string name="wallet_payment_success">支払い成功</string>
     <string name="wallet_payment_sending">支払い中…</string>
@@ -5320,6 +5322,7 @@
     <string name="desktop_notifications_denied">システムが Amethyst の通知をブロックしました。システム設定で許可してください。</string>
     <string name="desktop_notifications_preview">メッセージ本文を表示</string>
     <string name="desktop_notifications_preview_description">送信者だけでなく、内容も通知に含めます。</string>
+    <string name="ios_notifications_description">Amethyst がバックグラウンドで動作している間、メンション、返信、zap、メッセージを表示します。ルーム、通話、動画を再生中でない限り、iOS はアプリを離れるとまもなく一時停止します。</string>
     <string name="desktop_notification_someone">誰か</string>
     <string name="desktop_notification_open">開く</string>
     <string name="desktop_notification_zap">⚡ %1$s があなたに zap しました</string>
@@ -11433,6 +11436,7 @@
     <string name="local_signer_unnamed_program">名前のないアプリ</string>
     <string name="local_signer_log_out">ログアウト</string>
     <string name="private_note_cited_publicly">投稿しませんでした: プライベートノートを引用しているため、公開で投稿するとそのノートが知られてしまいます。</string>
+    <string name="secret_key_in_text">秘密鍵 (nsec) が含まれています。これを見た人は誰でもアカウントを乗っ取ることができます。続けるには削除してください。</string>
     <string name="private_note_cannot_send_privately">送信しませんでした: この種類のノートはプライベートで送信できません。</string>
     <string name="relay_group_create_refused">relay がグループを作成しませんでした</string>
     <string name="relay_group_create_unconfirmed_title">relay はまだ確認していません</string>

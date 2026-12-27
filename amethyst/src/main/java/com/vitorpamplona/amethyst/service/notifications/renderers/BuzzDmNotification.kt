@@ -22,10 +22,9 @@ package com.vitorpamplona.amethyst.service.notifications.renderers
 
 import android.content.Context
 import com.vitorpamplona.amethyst.commons.model.Account
-import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
-import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupChannel
 import com.vitorpamplona.amethyst.commons.notifications.NotificationRoutes
+import com.vitorpamplona.amethyst.commons.notifications.dal.NotificationFeedFilter
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.app_notification_new_message
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
@@ -36,10 +35,7 @@ import com.vitorpamplona.amethyst.service.notifications.NotificationUtils.notifi
 import com.vitorpamplona.amethyst.service.notifications.NotificationUtils.postConversation
 import com.vitorpamplona.amethyst.service.notifications.notificationManager
 import com.vitorpamplona.amethyst.service.notifications.privateMessagesLocked
-import com.vitorpamplona.quartz.buzz.workspace.buzzParticipants
-import com.vitorpamplona.quartz.buzz.workspace.isBuzzDm
 import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip01Core.core.HexKey
 
 /**
  * Buzz DM notifications — a message (NIP-29 relay-group `StreamMessageV2Event`
@@ -54,21 +50,6 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
  * name + avatar are enriched observably.
  */
 object BuzzDmNotification {
-    /**
-     * The Buzz DM channel [note] belongs to when it's a DM addressed to [me] —
-     * else null. Shared with the dispatcher predicate so push and the in-app feed
-     * agree on "this Buzz DM is for me". Returns null (no notification) when the
-     * channel's 39000 metadata isn't loaded yet, mirroring the feed.
-     */
-    fun buzzDmChannelForMe(
-        note: Note,
-        me: HexKey,
-    ): RelayGroupChannel? {
-        val channel = LocalCache.getRelayGroupChannelForContent(note) ?: return null
-        val metadata = channel.event ?: return null
-        return if (metadata.isBuzzDm() && metadata.buzzParticipants().contains(me)) channel else null
-    }
-
     suspend fun notify(
         context: Context,
         account: Account,
@@ -78,7 +59,8 @@ object BuzzDmNotification {
         if (!account.settings.showMessagesInNotifications.value) return
 
         val note = LocalCache.getNoteIfExists(event.id) ?: return
-        val channel = buzzDmChannelForMe(note, account.signer.pubKey) ?: return
+        if (!account.isAcceptable(note)) return
+        val channel = NotificationFeedFilter.buzzDmChannelForMe(note, account.signer.pubKey) ?: return
 
         val sender = LocalCache.getOrCreateUser(event.pubKey)
         val locked = privateMessagesLocked()

@@ -30,7 +30,6 @@ import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotChatSetting
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46ConsentPrompter
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationClick
-import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationClickRules
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationDismissal
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationDispatcher
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationSpec
@@ -39,6 +38,7 @@ import com.vitorpamplona.amethyst.commons.moderation.notifications.PermissionSta
 import com.vitorpamplona.amethyst.commons.moderation.notifications.PreferencesNotificationSettings
 import com.vitorpamplona.amethyst.commons.moderation.notifications.SendResult
 import com.vitorpamplona.amethyst.commons.notifications.GroupMessageNotifier
+import com.vitorpamplona.amethyst.commons.notifications.NotificationClickRules
 import com.vitorpamplona.amethyst.commons.relayClient.assemblers.CashuMintDirectoryFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.nip47WalletConnect.NWCPaymentFilterAssembler
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
@@ -158,7 +158,7 @@ class GroupMessageNotifierTest {
             account.marmotGroupList
                 .getOrCreateGroup(chat)
                 .displayName.value = "Hikers"
-            scope.launch { notifier.run(account, LocalCache, lookedAt, { null }, TimeUtils.now()) }
+            scope.launch { notifier.run(account, lookedAt, { null }) }
             // Until it watches, a message goes nowhere.
             withTimeout(10_000) {
                 while (sent.isEmpty()) {

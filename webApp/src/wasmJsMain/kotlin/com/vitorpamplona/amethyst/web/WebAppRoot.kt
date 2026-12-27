@@ -31,8 +31,8 @@ import com.vitorpamplona.amethyst.commons.account.anyBunkerRunning
 import com.vitorpamplona.amethyst.commons.keystorage.KeyStorageController
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
-import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationClickPlan
-import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationClickRules
+import com.vitorpamplona.amethyst.commons.notifications.NotificationClickPlan
+import com.vitorpamplona.amethyst.commons.notifications.NotificationClickRules
 import com.vitorpamplona.amethyst.commons.moderation.notifications.PermissionState
 import com.vitorpamplona.amethyst.commons.privacylock.PrivacyLockSettings
 import com.vitorpamplona.amethyst.commons.ui.app.AppRoot

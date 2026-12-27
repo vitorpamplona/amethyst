@@ -953,6 +953,8 @@
     <string name="wallet_receive">Recibir</string>
     <string name="wallet_transactions">Transacciones</string>
     <string name="wallet_paste_invoice">Pegar una factura BOLT-11</string>
+    <string name="wallet_send_no_amount">Esta factura no tiene monto. Ingresa cuánto quieres pagar.</string>
+    <string name="wallet_send_unreadable">Esto no se puede leer como factura ni dirección Lightning. Comprueba que lo copiaste completo.</string>
     <string name="wallet_pay">Pagar</string>
     <string name="wallet_payment_success">Pago realizado correctamente</string>
     <string name="wallet_payment_sending">Enviando pago…</string>
@@ -5463,6 +5465,7 @@
     <string name="desktop_notifications_denied">El sistema bloqueó las notificaciones de Amethyst. Permítelas en los ajustes del sistema.</string>
     <string name="desktop_notifications_preview">Mostrar el texto del mensaje</string>
     <string name="desktop_notifications_preview_description">Incluye lo que se dijo en la notificación, no solo quién lo dijo.</string>
+    <string name="ios_notifications_description">Muestra menciones, respuestas, zaps y mensajes mientras Amethyst se ejecuta en segundo plano. iOS pausa la app poco después de que sales de ella, salvo que esté reproduciendo una sala, una llamada o un vídeo.</string>
     <string name="desktop_notification_someone">Alguien</string>
     <string name="desktop_notification_open">Abrir</string>
     <string name="desktop_notification_zap">⚡ %1$s te envió un zap</string>
@@ -12126,6 +12129,7 @@
     <string name="local_signer_log_out">Cerrar sesión</string>
     <string name="poll_results_loaded_line">%1$s %2$s</string>
     <string name="private_note_cited_publicly">No se publicó: cita una nota privada, y publicarla de forma pública revelaría esa nota.</string>
+    <string name="secret_key_in_text">Esto contiene una clave secreta (nsec). Cualquiera que la vea puede tomar el control de la cuenta. Quítala para continuar.</string>
     <string name="private_note_cannot_send_privately">No se envió: este tipo de nota no se puede enviar en privado.</string>
     <string name="relay_group_create_refused">El relé no lo creó</string>
     <string name="relay_group_create_unconfirmed_title">El relé aún no lo ha confirmado</string>

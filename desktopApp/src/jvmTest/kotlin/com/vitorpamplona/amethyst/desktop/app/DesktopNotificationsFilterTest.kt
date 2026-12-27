@@ -29,7 +29,7 @@ import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
 import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46ConsentPrompter
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
-import com.vitorpamplona.amethyst.commons.notifications.AccountNotifier
+import com.vitorpamplona.amethyst.commons.notifications.SystemNotificationRules
 import com.vitorpamplona.amethyst.commons.relayClient.assemblers.CashuMintDirectoryFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.nip47WalletConnect.NWCPaymentFilterAssembler
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
@@ -98,7 +98,7 @@ class DesktopNotificationsFilterTest {
             geohashIdentityStore = InMemoryGeohashIdentityStore(),
         )
 
-    private val notifies = AccountNotifier.notifiesAbout(account)
+    private val notifies = SystemNotificationRules.notifiesAbout(account)
 
     init {
         consumed(mySigner, ContactListEvent.KIND, "", arrayOf("p", friend.pubKey))
@@ -186,7 +186,7 @@ class DesktopNotificationsFilterTest {
     @Test
     fun withSplitTheEveryoneTabsWebOfTrustSwitchFiltersToasts() {
         val trusting = spyk(account).also { every { it.currentTrustVerdicts() } answers { activeNetwork() } }
-        val notifiesTrusting = AccountNotifier.notifiesAbout(trusting)
+        val notifiesTrusting = SystemNotificationRules.notifiesAbout(trusting)
         select(TopFilter.Global)
         account.settings.splitNotificationsEnabled.value = true
 

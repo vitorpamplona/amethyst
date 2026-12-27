@@ -349,7 +349,7 @@ fun MinichatScreen(
                                 modifier = EditFieldTrailingIconModifier,
                             ) {
                                 val text = composer.text.toString().trim()
-                                if (text.isNotEmpty()) {
+                                if (text.isNotEmpty() && !accountViewModel.refusesSecretKey(text)) {
                                     composer.clearText()
                                     scope.launch(Dispatchers.IO) {
                                         try {

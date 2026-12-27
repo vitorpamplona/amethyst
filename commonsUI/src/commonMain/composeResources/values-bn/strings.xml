@@ -961,6 +961,8 @@
     <string name="wallet_receive">গ্রহণ করুন</string>
     <string name="wallet_transactions">লেনদেন</string>
     <string name="wallet_paste_invoice">একটি BOLT-11 ইনভয়েস পেস্ট করুন</string>
+    <string name="wallet_send_no_amount">এই ইনভয়েসে কোনো পরিমাণ নেই। কত পরিশোধ করবেন তা লিখুন।</string>
+    <string name="wallet_send_unreadable">এটি পড়ার মতো কোনো Lightning ইনভয়েস বা ঠিকানা নয়। পুরোটা কপি করেছেন কি না দেখুন।</string>
     <string name="wallet_pay">পরিশোধ করুন</string>
     <string name="wallet_payment_success">পেমেন্ট সফল হয়েছে</string>
     <string name="wallet_payment_sending">পেমেন্ট পাঠানো হচ্ছে…</string>
@@ -7114,6 +7116,7 @@
     <string name="desktop_notifications_denied">সিস্টেম Amethyst-এর নোটিফিকেশন ব্লক করেছে। আপনার সিস্টেম সেটিংসে অনুমতি দিন।</string>
     <string name="desktop_notifications_preview">বার্তার লেখা দেখান</string>
     <string name="desktop_notifications_preview_description">শুধু কে বলেছেন তা নয়, কী বলেছেন তাও নোটিফিকেশনে রাখুন।</string>
+    <string name="ios_notifications_description">Amethyst ব্যাকগ্রাউন্ডে চলার সময় উল্লেখ, উত্তর, zap ও বার্তা দেখান। আপনি অ্যাপ ছাড়ার কিছুক্ষণ পরেই iOS এটিকে থামিয়ে দেয়, যদি না কোনো অডিও রুম, কল বা ভিডিও চলতে থাকে।</string>
     <string name="desktop_notification_someone">কেউ</string>
     <string name="desktop_notification_open">খুলুন</string>
     <string name="desktop_notification_zap">⚡ %1$s আপনাকে zap করেছেন</string>
@@ -7648,6 +7651,7 @@
     <string name="pow_time_left">≈ %1$s বাকি</string>
     <string name="pow_time_left_soon">যেকোনো মুহূর্তে</string>
     <string name="private_note_cited_publicly">পোস্ট করা হয়নি: এতে একটি ব্যক্তিগত নোটের উল্লেখ আছে, সর্বজনীনভাবে পোস্ট করলে সেই নোট প্রকাশ হয়ে যাবে।</string>
+    <string name="secret_key_in_text">এতে একটি গোপন কী (nsec) রয়েছে। যে কেউ এটি দেখলে অ্যাকাউন্টের নিয়ন্ত্রণ নিয়ে নিতে পারে। চালিয়ে যেতে এটি সরিয়ে দিন।</string>
     <string name="private_note_cannot_send_privately">পাঠানো হয়নি: এই ধরনের নোট ব্যক্তিগতভাবে পাঠানো যায় না।</string>
     <string name="private_rumor_info_description">এই নোট ব্যক্তিগতভাবে পাঠানো হয়েছে এবং এতে স্বাক্ষর নেই। শুধু ট্যাগ করা অংশগ্রহণকারীরা এটি দেখতে পান, এবং কে এটি লিখেছেন তা বাইরের কারো কাছে কেউ প্রমাণ করতে পারবেন না।</string>
     <string name="private_rumor_info_title">ব্যক্তিগত নোট</string>

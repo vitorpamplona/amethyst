@@ -47,10 +47,10 @@ import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.navigation.uri.findQueryParameterValue
 import com.vitorpamplona.amethyst.commons.model.navigation.uri.uriToRoute
-import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationClickPlan
-import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationClickRules
 import com.vitorpamplona.amethyst.commons.nip34Git.gitHttpTransport
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.agents.WatchGitAgentPolicyRepositories
+import com.vitorpamplona.amethyst.commons.notifications.NotificationClickPlan
+import com.vitorpamplona.amethyst.commons.notifications.NotificationClickRules
 import com.vitorpamplona.amethyst.commons.privacylock.PrivacyLockSettings
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.desktop_key_not_kept_description
@@ -304,6 +304,7 @@ class DesktopAppRoot(
                         nav = nav,
                         uriHandler = uriHandler,
                         hasPrivateKey = accountViewModel.account.settings.keyPair.privKey != null,
+                        canSign = accountViewModel.isWriteable(),
                         legal = platform.legalSettingsCategory(uriHandler),
                         // Its confirmation dialog belongs to the Settings screen; a menu has none.
                         onResetMarmot = null,

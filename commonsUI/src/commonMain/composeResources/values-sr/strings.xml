@@ -962,6 +962,8 @@
     <string name="wallet_receive">Primi</string>
     <string name="wallet_transactions">Transakcije</string>
     <string name="wallet_paste_invoice">Nalepi BOLT-11 fakturu</string>
+    <string name="wallet_send_no_amount">Ova faktura nema iznos. Unesite koliko želite da platite.</string>
+    <string name="wallet_send_unreadable">Ovo se ne može pročitati kao Lightning faktura ili adresa. Proverite da li ste kopirali sve.</string>
     <string name="wallet_pay">Plati</string>
     <string name="wallet_payment_success">Uplata uspešna</string>
     <string name="wallet_payment_sending">Slanje uplate…</string>
@@ -7342,6 +7344,7 @@
     <string name="desktop_notifications_denied">Sistem je blokirao obaveštenja od Amethyst-a. Dozvolite ih u podešavanjima sistema.</string>
     <string name="desktop_notifications_preview">Prikaži tekst poruke</string>
     <string name="desktop_notifications_preview_description">U obaveštenje uključi šta je rečeno, a ne samo ko je rekao.</string>
+    <string name="ios_notifications_description">Prikazuj pominjanja, odgovore, zap-ove i poruke dok Amethyst radi u pozadini. iOS pauzira aplikaciju ubrzo nakon što je napustite, osim ako se u njoj reprodukuje soba, poziv ili video.</string>
     <string name="desktop_notification_someone">Neko</string>
     <string name="desktop_notification_open">Otvori</string>
     <string name="desktop_notification_zap">⚡ %1$s vam šalje zap</string>
@@ -7929,6 +7932,7 @@
     <string name="pow_time_left">još ≈ %1$s</string>
     <string name="pow_time_left_soon">svakog trenutka</string>
     <string name="private_note_cited_publicly">Nije objavljeno: citira privatnu belešku, a javno objavljivanje bi je otkrilo.</string>
+    <string name="secret_key_in_text">Ovo sadrži tajni ključ (nsec). Svako ko ga vidi može da preuzme nalog. Uklonite ga da biste nastavili.</string>
     <string name="private_note_cannot_send_privately">Nije poslato: ova vrsta beleške se ne može poslati privatno.</string>
     <string name="private_rumor_info_description">Ova beleška je isporučena privatno i nije potpisana. Mogu da je vide samo označeni učesnici i niko ne može drugima da dokaže ko ju je napisao.</string>
     <string name="private_rumor_info_title">Privatna beleška</string>

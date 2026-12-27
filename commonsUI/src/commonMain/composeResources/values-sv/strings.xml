@@ -2020,6 +2020,8 @@
     <string name="wallet_transactions">Transaktioner</string>
     <string name="wallet_sats">sats</string>
     <string name="wallet_paste_invoice">Klistra in en BOLT-11-faktura</string>
+    <string name="wallet_send_no_amount">Den här fakturan har inget belopp. Ange hur mycket du vill betala.</string>
+    <string name="wallet_send_unreadable">Det här går inte att läsa som en Lightning-faktura eller -adress. Kontrollera att du kopierade allt.</string>
     <string name="wallet_pay">Betala</string>
     <string name="wallet_payment_success">Betalning lyckades</string>
     <string name="wallet_payment_sending">Skickar betalning…</string>
@@ -4515,6 +4517,7 @@
     <string name="desktop_notifications_denied">Systemet blockerade aviseringar från Amethyst. Tillåt dem i systeminställningarna.</string>
     <string name="desktop_notifications_preview">Visa meddelandetext</string>
     <string name="desktop_notifications_preview_description">Ta med vad som sades i aviseringen, inte bara vem som sa det.</string>
+    <string name="ios_notifications_description">Visa omnämnanden, svar, zaps och meddelanden medan Amethyst körs i bakgrunden. iOS pausar appen strax efter att du lämnar den, om den inte spelar upp ett rum, ett samtal eller en video.</string>
     <string name="desktop_notification_someone">Någon</string>
     <string name="desktop_notification_zap">⚡ %1$s zappade dig</string>
     <string name="desktop_notification_zap_amount">⚡ %1$s zappade dig %2$s sats</string>
@@ -10422,6 +10425,7 @@
     <string name="kind_community_post_approval">Godkännande av gemenskapsinlägg</string>
     <string name="poll_results_loaded_line">%1$s %2$s</string>
     <string name="private_note_cited_publicly">Inte publicerad: den citerar en privat anteckning, och att publicera den offentligt skulle avslöja den anteckningen.</string>
+    <string name="secret_key_in_text">Det här innehåller en hemlig nyckel (nsec). Alla som ser den kan ta över kontot. Ta bort den för att fortsätta.</string>
     <string name="private_note_cannot_send_privately">Inte skickad: den här typen av anteckning kan inte skickas privat.</string>
     <string name="relay_group_create_refused">Reläet skapade den inte</string>
     <string name="relay_group_create_unconfirmed_title">Reläet har inte bekräftat den än</string>

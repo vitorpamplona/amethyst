@@ -114,6 +114,7 @@ fun AllSettingsScreen(
     val isResettingMarmot by accountViewModel.isResettingMarmot.collectAsState()
     val scrollState = rememberScrollState()
     val hasPrivateKey = accountViewModel.account.settings.keyPair.privKey != null
+    val canSign = accountViewModel.isWriteable()
 
     var query by rememberSaveable { mutableStateOf("") }
 
@@ -125,11 +126,12 @@ fun AllSettingsScreen(
     val destinations = LocalNavDestinations.current
     val hasKeyStorage = LocalKeyStorage.current != null
     val catalog =
-        remember(hasPrivateKey, nav, uriHandler, appPlatform, destinations, hasKeyStorage) {
+        remember(hasPrivateKey, canSign, nav, uriHandler, appPlatform, destinations, hasKeyStorage) {
             buildSettingsCatalog(
                 nav = nav,
                 uriHandler = uriHandler,
                 hasPrivateKey = hasPrivateKey,
+                canSign = canSign,
                 legal = appPlatform.legalSettingsCategory(uriHandler),
                 onResetMarmot = { onResetMarmot() },
                 canOpen = { route -> destinations?.has(route) ?: true },

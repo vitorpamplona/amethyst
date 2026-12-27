@@ -46,6 +46,7 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.webxdc_card_kind
 import com.vitorpamplona.amethyst.commons.resources.webxdc_start
 import com.vitorpamplona.amethyst.commons.resources.webxdc_unverified
+import com.vitorpamplona.amethyst.commons.ui.components.isRemoteMediaHeld
 import com.vitorpamplona.amethyst.commons.ui.platform.InlineWebxdcSurface
 import com.vitorpamplona.amethyst.commons.ui.platform.rememberAppLauncher
 import com.vitorpamplona.amethyst.commons.ui.platform.runsNappletsInline
@@ -101,6 +102,7 @@ fun WebxdcCard(
             null
         }
     val inline = runsNappletsInline
+    val icon = app.image.takeUnless { isRemoteMediaHeld() }
 
     Column(
         modifier =
@@ -113,7 +115,7 @@ fun WebxdcCard(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            AppIcon(app.image, title)
+            AppIcon(icon, title)
 
             Spacer(Modifier.width(12.dp))
 
@@ -153,7 +155,7 @@ fun WebxdcCard(
             InlineNappletStage(
                 coordinate = stageKey,
                 title = title,
-                icon = app.image,
+                icon = icon,
             ) { instanceId, onStatus, modifier ->
                 InlineWebxdcSurface(app, postId, poster, instanceId, onStatus, modifier)
             }

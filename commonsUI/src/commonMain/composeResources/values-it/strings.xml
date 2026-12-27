@@ -944,6 +944,8 @@
     <string name="wallet_receive">Ricevi</string>
     <string name="wallet_transactions">Transazioni</string>
     <string name="wallet_paste_invoice">Incolla una fattura BOLT-11</string>
+    <string name="wallet_send_no_amount">Questa fattura non ha un importo. Inserisci quanto pagare.</string>
+    <string name="wallet_send_unreadable">Questo testo non è leggibile come fattura o indirizzo Lightning. Controlla di averlo copiato per intero.</string>
     <string name="wallet_pay">Paga</string>
     <string name="wallet_payment_success">Pagamento riuscito</string>
     <string name="wallet_payment_sending">Invio pagamento…</string>
@@ -7119,6 +7121,7 @@
     <string name="desktop_notifications_denied">Il sistema ha bloccato le notifiche di Amethyst. Consentile nelle impostazioni di sistema.</string>
     <string name="desktop_notifications_preview">Mostra il testo dei messaggi</string>
     <string name="desktop_notifications_preview_description">Includi nella notifica anche ciò che è stato detto, non solo chi l'ha detto.</string>
+    <string name="ios_notifications_description">Mostra menzioni, risposte, zap e messaggi mentre Amethyst è in esecuzione in background. iOS mette in pausa l'app poco dopo che la lasci, a meno che non stia riproducendo una stanza, una chiamata o un video.</string>
     <string name="desktop_notification_someone">Qualcuno</string>
     <string name="desktop_notification_open">Apri</string>
     <string name="desktop_notification_zap">⚡ %1$s ti ha inviato uno zap</string>
@@ -7657,6 +7660,7 @@
     <string name="pow_time_left">≈ %1$s rimanenti</string>
     <string name="pow_time_left_soon">a momenti</string>
     <string name="private_note_cited_publicly">Non pubblicato: cita una nota privata, e pubblicarlo la rivelerebbe.</string>
+    <string name="secret_key_in_text">Questo testo contiene una chiave segreta (nsec). Chiunque la veda può prendere il controllo dell'account. Rimuovila per continuare.</string>
     <string name="private_note_cannot_send_privately">Non inviata: questo tipo di nota non può essere inviato in privato.</string>
     <string name="private_rumor_info_description">Questa nota è stata consegnata in privato e non è firmata. Solo i partecipanti taggati possono vederla, e nessuno può dimostrare ad altri chi l'ha scritta.</string>
     <string name="private_rumor_info_title">Nota privata</string>

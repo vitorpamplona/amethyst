@@ -30,6 +30,8 @@ import androidx.compose.foundation.content.TransferableContent
 import androidx.compose.foundation.content.consume
 import androidx.compose.foundation.content.contentReceiver
 import androidx.compose.foundation.content.hasMediaType
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ProvidedValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -80,8 +82,8 @@ actual fun Modifier.imageContentReceiver(onMedia: (ImmutableList<SelectedMedia>)
                                         if (!isActive) files.forEach { it?.delete() }
                                     }
                                 }
-                            val media = uris.zip(copies) { uri, copy -> SelectedMedia(copy?.toUri() ?: uri, mimeType) }
-                            if (media.isNotEmpty()) currentOnMedia(media.toImmutableList())
+                            val received = uris.zip(copies) { uri, copy -> SelectedMedia(copy?.toUri() ?: uri, mimeType) }
+                            if (received.isNotEmpty()) currentOnMedia(received.toImmutableList())
                         }
                         return remaining
                     }
@@ -89,6 +91,13 @@ actual fun Modifier.imageContentReceiver(onMedia: (ImmutableList<SelectedMedia>)
             }
         contentReceiver(listener)
     }
+
+/** [imageContentReceiver] takes the pastes here. */
+@Composable
+actual fun mediaPasteProviders(
+    editable: Boolean,
+    onMedia: ((ImmutableList<SelectedMedia>) -> Unit)?,
+): Array<out ProvidedValue<*>> = emptyArray()
 
 private const val RECEIVED_DIR = "received_content"
 

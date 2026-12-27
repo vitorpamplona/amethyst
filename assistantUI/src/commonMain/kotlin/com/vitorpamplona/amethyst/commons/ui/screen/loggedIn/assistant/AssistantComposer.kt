@@ -232,7 +232,7 @@ fun AssistantComposer(
             onTextChanged = { composer.onMessageChanged() },
             // A picture pasted, or sent from the keyboard's sticker and GIF panel.
             onContentReceived = { received ->
-                composer.pick(received.map { if (it.mimeType == null) SelectedMedia(it.uri, accountViewModel.mediaUploader.mimeType(it.uri)) else it })
+                composer.pick(received.map { SelectedMedia(it.uri, it.mimeType ?: accountViewModel.mediaUploader.mimeType(it.uri)) })
             },
             inputTransformation = MentionPreservingInputTransformation,
             keyboardOptions = PostKeyboard,

@@ -956,6 +956,8 @@
     <string name="wallet_receive">Pokea</string>
     <string name="wallet_transactions">Miamala</string>
     <string name="wallet_paste_invoice">Bandika ankara ya BOLT-11</string>
+    <string name="wallet_send_no_amount">Ankara hii haina kiasi. Weka kiasi cha kulipa.</string>
+    <string name="wallet_send_unreadable">Hii haiwezi kusomwa kama ankara au anwani ya Lightning. Hakikisha umenakili yote.</string>
     <string name="wallet_pay">Lipa</string>
     <string name="wallet_payment_success">Malipo yamefanikiwa</string>
     <string name="wallet_payment_sending">Inatuma malipo…</string>
@@ -7109,6 +7111,7 @@
     <string name="desktop_notifications_denied">Mfumo umezuia arifa kutoka Amethyst. Ziruhusu kwenye mipangilio ya mfumo wako.</string>
     <string name="desktop_notifications_preview">Onyesha maandishi ya ujumbe</string>
     <string name="desktop_notifications_preview_description">Jumuisha kilichosemwa kwenye arifa, si aliyekisema tu.</string>
+    <string name="ios_notifications_description">Onyesha kutajwa, majibu, zap na ujumbe wakati Amethyst inaendeshwa chinichini. iOS husitisha programu muda mfupi baada ya wewe kuiacha, isipokuwa inapocheza chumba, simu au video.</string>
     <string name="desktop_notification_someone">Mtu fulani</string>
     <string name="desktop_notification_open">Fungua</string>
     <string name="desktop_notification_zap">⚡ %1$s amekutumia zap</string>
@@ -7645,6 +7648,7 @@
     <string name="pow_time_left">≈ %1$s zimebaki</string>
     <string name="pow_time_left_soon">wakati wowote sasa</string>
     <string name="private_note_cited_publicly">Halikuchapishwa: linanukuu dokezo la faragha, na kulichapisha hadharani kungefichua dokezo hilo.</string>
+    <string name="secret_key_in_text">Maandishi haya yana ufunguo wa siri (nsec). Yeyote atakayeuona anaweza kuteka akaunti. Uondoe ili kuendelea.</string>
     <string name="private_note_cannot_send_privately">Halikutumwa: aina hii ya dokezo haiwezi kutumwa kwa faragha.</string>
     <string name="private_rumor_info_description">Dokezo hili liliwasilishwa kwa faragha na halijasainiwa. Ni washiriki waliotajwa tu wanaoweza kuliona, na hakuna anayeweza kuwathibitishia watu wa nje nani aliliandika.</string>
     <string name="private_rumor_info_title">Dokezo la Faragha</string>
