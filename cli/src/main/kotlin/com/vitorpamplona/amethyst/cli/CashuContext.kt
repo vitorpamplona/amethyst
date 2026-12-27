@@ -27,9 +27,12 @@ import com.vitorpamplona.amethyst.commons.cashu.ops.CounterSettlement
 import com.vitorpamplona.amethyst.commons.cashu.ops.RestoreOutcome
 import com.vitorpamplona.amethyst.commons.relayClient.assemblers.cashuInboundNutzapBackfillFilters
 import com.vitorpamplona.amethyst.commons.relayClient.assemblers.cashuOwnEventBackfillFilters
+import com.vitorpamplona.amethyst.commons.relays.dialableFromOthers
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PublishResult
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip60Cashu.history.CashuSpendingHistoryEvent
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.DeterministicSecretFactory
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.OkHttpMintTransport
@@ -99,7 +102,19 @@ class CashuContext(
             isCashuCounterSettled = { keysetId -> counters.isSettled(keysetId) },
             markCashuCounterSettled = { keysetId -> counters.markSettled(keysetId) },
             rememberMint = { mintUrl -> counters.rememberMint(mintUrl) },
+            // NIP-61: a nutzap also goes where the recipient's kind:10019 asks for it.
+            publishAlsoTo = { event, relays ->
+                val mine = ctx.anyRelays()
+                nutzapAck = ctx.publish(event, mine + relays.dialableFromOthers(mine))
+            },
         )
+
+    /** Which relays took the last nutzap this run sent, or null when it sent none. */
+    var nutzapAck: Map<NormalizedRelayUrl, PublishResult>? = null
+        private set
+
+    /** Every mint this data dir ever used, whether or not the wallet still lists it or holds anything there. */
+    suspend fun knownMints(): Set<String> = counters.knownMints()
 
     /**
      * Page this account's whole NIP-60/61/87 event set off the relays into the
