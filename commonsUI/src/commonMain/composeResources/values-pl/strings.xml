@@ -2066,6 +2066,8 @@
     <string name="wallet_transactions">Transakcje</string>
     <string name="wallet_sats">satosze</string>
     <string name="wallet_paste_invoice">Wstaw fakturę BOLT-11</string>
+    <string name="wallet_send_no_amount">Ta faktura nie zawiera kwoty. Wpisz, ile chcesz zapłacić.</string>
+    <string name="wallet_send_unreadable">Nie można tego odczytać jako faktury ani adresu Lightning. Sprawdź, czy skopiowano całość.</string>
     <string name="wallet_pay">Zapłać</string>
     <string name="wallet_payment_success">Płatność udana</string>
     <string name="wallet_payment_sending">Wysyłanie zapłaty…</string>
@@ -4694,6 +4696,7 @@
     <string name="desktop_notifications_denied">System zablokował powiadomienia od Amethyst. Zezwól na nie w ustawieniach systemu.</string>
     <string name="desktop_notifications_preview">Pokaż tekst wiadomości</string>
     <string name="desktop_notifications_preview_description">W powiadomieniu należy podać treść wypowiedzi, a nie tylko to, kto ją wygłosił.</string>
+    <string name="ios_notifications_description">Wyświetlaj wzmianki, odpowiedzi, zapy i wiadomości, gdy aplikacja Amethyst działa w tle. iOS wstrzymuje aplikację wkrótce po jej opuszczeniu, chyba że odtwarza ona pokój, połączenie lub wideo.</string>
     <string name="desktop_notification_someone">Ktoś</string>
     <string name="desktop_notification_zap">⚡ %1$s wysłał Ci zap</string>
     <string name="desktop_notification_zap_amount">⚡Przyszedł zap od %1$s na %2$s satsoszy</string>
@@ -12876,6 +12879,7 @@
     <string name="local_signer_log_out">Wyloguj</string>
     <string name="poll_results_loaded_line">%1$s %2$s</string>
     <string name="private_note_cited_publicly">Nie opublikowano: wpis cytuje prywatny wpis, a publikacja by go ujawniła.</string>
+    <string name="secret_key_in_text">Tekst zawiera tajny klucz (nsec). Każdy, kto go zobaczy, może przejąć konto. Usuń go, aby kontynuować.</string>
     <string name="private_note_cannot_send_privately">Nie wysłano: wpisu tego rodzaju nie można wysłać prywatnie.</string>
     <string name="relay_group_create_refused">Transmiter nie utworzył grupy</string>
     <string name="relay_group_create_unconfirmed_title">Transmiter jeszcze tego nie potwierdził</string>

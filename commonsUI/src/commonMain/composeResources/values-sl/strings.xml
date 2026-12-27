@@ -2075,6 +2075,8 @@
     <string name="wallet_transactions">Transakcije</string>
     <string name="wallet_sats">sats</string>
     <string name="wallet_paste_invoice">prilepi BOLT-11 fakturo</string>
+    <string name="wallet_send_no_amount">Ta račun nima zneska. Vnesite, koliko želite plačati.</string>
+    <string name="wallet_send_unreadable">Tega ni mogoče prebrati kot račun ali naslov Lightning. Preverite, ali ste kopirali vse.</string>
     <string name="wallet_pay">Plačaj</string>
     <string name="wallet_payment_success">Plačilo uspešno</string>
     <string name="wallet_payment_sending">Pošiljam plačilo…</string>
@@ -4733,6 +4735,7 @@
     <string name="desktop_notifications_denied">Sistem je blokiral obvestila iz Amethysta. Dovoli jih v sistemskih nastavitvah.</string>
     <string name="desktop_notifications_preview">Prikaži besedilo sporočila</string>
     <string name="desktop_notifications_preview_description">V obvestilo vključi, kaj je bilo povedano, ne le kdo je to povedal.</string>
+    <string name="ios_notifications_description">Prikaži omembe, odgovore, zape in sporočila, ko Amethyst teče v ozadju. iOS aplikacijo ustavi kmalu po tem, ko jo zapustite, razen če se v njej predvaja soba, klic ali video.</string>
     <string name="desktop_notification_someone">Nekdo</string>
     <string name="desktop_notification_zap">⚡ %1$s ti je poslal/a zap</string>
     <string name="desktop_notification_zap_amount">⚡ %1$s ti je poslal/a zap v višini %2$s satov</string>
@@ -12876,6 +12879,7 @@
     <string name="local_signer_log_out">Odjavi</string>
     <string name="poll_results_loaded_line">%1$s %2$s</string>
     <string name="private_note_cited_publicly">Ni objavljeno: navaja zasebni zapisek, ki bi ga javna objava razkrila.</string>
+    <string name="secret_key_in_text">Besedilo vsebuje zasebni ključ (nsec). Kdor koli ga vidi, lahko prevzame račun. Za nadaljevanje ga odstrani.</string>
     <string name="private_note_cannot_send_privately">Ni poslano: te vrste zapiska ni mogoče poslati zasebno.</string>
     <string name="relay_group_create_refused">Rele je ni ustvaril</string>
     <string name="relay_group_create_unconfirmed_title">Rele tega še ni potrdil</string>

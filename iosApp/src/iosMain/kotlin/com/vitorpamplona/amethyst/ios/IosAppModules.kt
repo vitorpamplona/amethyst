@@ -66,6 +66,8 @@ import com.vitorpamplona.amethyst.commons.model.preferences.OtsSettingsStore
 import com.vitorpamplona.amethyst.commons.model.preferences.PaneWidthPreferences
 import com.vitorpamplona.amethyst.commons.model.preferences.TorSettingsStore
 import com.vitorpamplona.amethyst.commons.model.preferences.UiSettingsStore
+import com.vitorpamplona.amethyst.commons.moderation.notifications.DataStoreNotificationSettings
+import com.vitorpamplona.amethyst.commons.moderation.notifications.KindToggles
 import com.vitorpamplona.amethyst.commons.napplet.permissions.DataStoreNappletPermissionStore
 import com.vitorpamplona.amethyst.commons.napplet.permissions.NappletPermissionLedger
 import com.vitorpamplona.amethyst.commons.privacylock.DataStorePrivacyLockSettings
@@ -126,6 +128,7 @@ import com.vitorpamplona.amethyst.ios.napplet.IosNappletHost
 import com.vitorpamplona.amethyst.ios.napplet.IosNappletStores
 import com.vitorpamplona.amethyst.ios.napplet.IosNappletWebEngine
 import com.vitorpamplona.amethyst.ios.nests.IosNestRoomCoordinator
+import com.vitorpamplona.amethyst.ios.notifications.IosSocialNotifications
 import com.vitorpamplona.amethyst.ios.playback.IosPlaybackPlatform
 import com.vitorpamplona.amethyst.ios.playback.NowPlaying
 import com.vitorpamplona.amethyst.ios.playback.cache.IosVideoCache
@@ -583,7 +586,7 @@ class IosAppModules(
 
             override val encryptionKeyCache get() = keyCache
 
-            // No local notifications on iOS yet (UNUserNotificationCenter is not wired).
+            // Marmot group messages raise no notification on iOS yet (IosSocialNotifications covers DMs and relay groups).
             override fun marmotNotifier(): MarmotGroupNotifier = MarmotGroupNotifier.None
 
             // Serving other apps as a NIP-46 bunker comes with B8.
@@ -878,6 +881,25 @@ class IosAppModules(
 
     /** Calendar "starting soon" reminders, booked ahead as local notifications. */
     val calendarReminders = IosCalendarReminders(appStores, accountsCache.accounts.map { it.keys }, applicationIOScope).also { it.start() }
+
+    /** Local notifications for mentions, replies, zaps and messages while the process runs (off until the user turns them on). */
+    val notifications =
+        IosSocialNotifications(
+            settings =
+                DataStoreNotificationSettings(
+                    initial = runBlocking { DataStoreNotificationSettings.load(sharedSettingsStore) },
+                    store = sharedSettingsStore,
+                    scope = applicationIOScope,
+                    // No screen picks the kinds here, and a private message says only that it came.
+                    defaultKinds = KindToggles(dm = true),
+                ),
+            accounts = accountsCache.accounts,
+            onScreen = sessionManager.accountContent.map { (it as? AccountState.LoggedIn)?.account?.pubKey },
+            isForeground = appLifecycle.isForeground,
+            relayServices = relayProxyClientConnector.relayServices,
+            messagesLocked = { privacyLockSettings.lockMessages.value || privacyLockSettings.lockApp.value },
+            scope = applicationIOScope,
+        ).also { it.start() }
 
     private val trimmingService = MemoryTrimmingService(cache)
 

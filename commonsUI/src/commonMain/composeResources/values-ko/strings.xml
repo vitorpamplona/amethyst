@@ -951,6 +951,8 @@
     <string name="wallet_receive">받기</string>
     <string name="wallet_transactions">거래 내역</string>
     <string name="wallet_paste_invoice">BOLT-11 인보이스 붙여넣기</string>
+    <string name="wallet_send_no_amount">이 인보이스에는 금액이 없습니다. 결제할 금액을 입력하세요.</string>
+    <string name="wallet_send_unreadable">Lightning 인보이스나 주소로 읽을 수 없습니다. 전체를 복사했는지 확인하세요.</string>
     <string name="wallet_pay">결제</string>
     <string name="wallet_payment_success">결제 성공</string>
     <string name="wallet_payment_sending">결제 전송 중…</string>
@@ -6834,6 +6836,7 @@
     <string name="desktop_notifications_denied">시스템에서 Amethyst의 알림을 차단했습니다. 시스템 설정에서 허용하세요.</string>
     <string name="desktop_notifications_preview">메시지 내용 표시</string>
     <string name="desktop_notifications_preview_description">알림에 보낸 사람뿐 아니라 메시지 내용도 표시합니다.</string>
+    <string name="ios_notifications_description">Amethyst가 백그라운드에서 실행되는 동안 멘션, 답글, zap, 메시지를 표시합니다. 룸, 통화 또는 동영상을 재생 중이 아니면 iOS는 앱을 나간 직후 앱을 일시 중지합니다.</string>
     <string name="desktop_notification_someone">누군가</string>
     <string name="desktop_notification_open">열기</string>
     <string name="desktop_notification_zap">⚡ %1$s님이 zap을 보냈습니다</string>
@@ -7321,6 +7324,7 @@
     <string name="pow_time_left">≈ %1$s 남음</string>
     <string name="pow_time_left_soon">곧 완료</string>
     <string name="private_note_cited_publicly">게시되지 않음: 비공개 노트를 인용하고 있어 공개로 게시하면 해당 노트가 노출됩니다.</string>
+    <string name="secret_key_in_text">비밀 키(nsec)가 포함되어 있습니다. 이 키를 본 사람은 누구나 계정을 탈취할 수 있습니다. 계속하려면 키를 삭제하세요.</string>
     <string name="private_note_cannot_send_privately">전송되지 않음: 이 종류의 노트는 비공개로 보낼 수 없습니다.</string>
     <string name="private_rumor_info_description">이 노트는 비공개로 전달되었으며 서명되지 않았습니다. 태그된 참여자만 볼 수 있으며, 누가 작성했는지 외부인에게 증명할 수 없습니다.</string>
     <string name="private_rumor_info_title">비공개 노트</string>

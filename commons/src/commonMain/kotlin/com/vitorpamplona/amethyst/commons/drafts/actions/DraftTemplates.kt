@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.drafts.actions
 
+import com.vitorpamplona.amethyst.commons.model.refuseSecretKey
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
@@ -37,12 +38,16 @@ object DraftTemplates {
         val wrap: DraftWrapEvent,
     )
 
-    /** Signs (encrypts) [template] as the draft [draftTag] of [signer]. */
+    /**
+     * Signs (encrypts) [template] as the draft [draftTag] of [signer]. Throws ([refuseSecretKey]) when
+     * it holds a private key: a draft goes to relays too.
+     */
     suspend fun wrap(
         draftTag: String,
         template: EventTemplate<out Event>,
         signer: NostrSigner,
     ): Wrapped {
+        signer.refuseSecretKey(template)
         val rumor = RumorAssembler.assembleRumor(signer.pubKey, template)
         return Wrapped(rumor, DraftWrapEvent.create(draftTag, rumor, signer))
     }

@@ -960,6 +960,8 @@
     <string name="wallet_receive">Qabul qilish</string>
     <string name="wallet_transactions">Tranzaksiyalar</string>
     <string name="wallet_paste_invoice">BOLT-11 hisob-fakturani joylashtiring</string>
+    <string name="wallet_send_no_amount">Bu hisob-fakturada miqdor yo'q. Qancha to'lashni kiriting.</string>
+    <string name="wallet_send_unreadable">Buni Lightning hisob-fakturasi yoki manzili sifatida o'qib bo'lmadi. Hammasini nusxalaganingizni tekshiring.</string>
     <string name="wallet_pay">To'lash</string>
     <string name="wallet_payment_success">To'lov muvaffaqiyatli amalga oshirildi</string>
     <string name="wallet_payment_sending">To'lov yuborilmoqda…</string>
@@ -7071,6 +7073,7 @@
     <string name="desktop_notifications_denied">Tizim Amethyst bildirishnomalarini blokladi. Ularga tizim sozlamalarida ruxsat bering.</string>
     <string name="desktop_notifications_preview">Xabar matnini ko'rsatish</string>
     <string name="desktop_notifications_preview_description">Bildirishnomada faqat kim yozganini emas, nima yozganini ham ko'rsatish.</string>
+    <string name="ios_notifications_description">Amethyst fonda ishlayotganda eslatishlar, javoblar, zaplar va xabarlarni ko'rsatish. Xona, qo'ng'iroq yoki video ijro etilmayotgan bo'lsa, iOS siz ilovadan chiqqaningizdan so'ng tez orada uni to'xtatib turadi.</string>
     <string name="desktop_notification_someone">Kimdir</string>
     <string name="desktop_notification_open">Ochish</string>
     <string name="desktop_notification_zap">⚡ %1$s sizga zap yubordi</string>
@@ -7605,6 +7608,7 @@
     <string name="pow_time_left">≈ %1$s qoldi</string>
     <string name="pow_time_left_soon">hozir tugaydi</string>
     <string name="private_note_cited_publicly">Joylanmadi: unda shaxsiy postga havola bor va uni ommaviy joylash o'sha postni oshkor qiladi.</string>
+    <string name="secret_key_in_text">Bu matnda maxfiy kalit (nsec) bor. Uni ko'rgan har kim hisobni egallab olishi mumkin. Davom etish uchun uni olib tashlang.</string>
     <string name="private_note_cannot_send_privately">Yuborilmadi: bu turdagi postni shaxsiy yuborib bo'lmaydi.</string>
     <string name="private_rumor_info_description">Bu post shaxsiy yetkazilgan va imzolanmagan. Uni faqat belgilangan ishtirokchilar ko'radi va uni kim yozganini hech kim begonalarga isbotlay olmaydi.</string>
     <string name="private_rumor_info_title">Shaxsiy post</string>

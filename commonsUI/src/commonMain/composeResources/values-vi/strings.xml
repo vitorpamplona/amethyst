@@ -947,6 +947,8 @@
     <string name="wallet_receive">Nhận</string>
     <string name="wallet_transactions">Giao dịch</string>
     <string name="wallet_paste_invoice">Dán hóa đơn BOLT-11</string>
+    <string name="wallet_send_no_amount">Hóa đơn này không có số tiền. Nhập số tiền cần thanh toán.</string>
+    <string name="wallet_send_unreadable">Không thể đọc nội dung này dưới dạng hóa đơn hoặc địa chỉ Lightning. Hãy kiểm tra xem bạn đã sao chép đầy đủ chưa.</string>
     <string name="wallet_pay">Thanh toán</string>
     <string name="wallet_payment_success">Thanh toán thành công</string>
     <string name="wallet_payment_sending">Đang gửi thanh toán…</string>
@@ -6987,6 +6989,7 @@
     <string name="desktop_notifications_denied">Hệ thống đã chặn thông báo từ Amethyst. Hãy cho phép trong cài đặt hệ thống.</string>
     <string name="desktop_notifications_preview">Hiện nội dung tin nhắn</string>
     <string name="desktop_notifications_preview_description">Đưa cả nội dung vào thông báo, không chỉ người gửi.</string>
+    <string name="ios_notifications_description">Hiện lượt nhắc đến, trả lời, zap và tin nhắn khi Amethyst chạy trong nền. iOS tạm dừng ứng dụng ngay sau khi bạn rời khỏi, trừ khi ứng dụng đang phát một phòng, cuộc gọi hoặc video.</string>
     <string name="desktop_notification_someone">Ai đó</string>
     <string name="desktop_notification_open">Mở</string>
     <string name="desktop_notification_zap">⚡ %1$s đã zap bạn</string>
@@ -7522,6 +7525,7 @@
     <string name="pow_time_left">còn ≈ %1$s</string>
     <string name="pow_time_left_soon">sắp xong</string>
     <string name="private_note_cited_publicly">Chưa đăng: bài trích dẫn một ghi chú riêng tư, và đăng công khai sẽ làm lộ ghi chú đó.</string>
+    <string name="secret_key_in_text">Nội dung này chứa khóa riêng tư (nsec). Bất kỳ ai nhìn thấy khóa đều có thể chiếm quyền tài khoản. Hãy xóa khóa để tiếp tục.</string>
     <string name="private_note_cannot_send_privately">Chưa gửi: loại ghi chú này không thể gửi riêng tư.</string>
     <string name="private_rumor_info_description">Ghi chú này được gửi riêng tư và không có chữ ký. Chỉ những người được gắn thẻ mới thấy, và không ai có thể chứng minh với người ngoài ai đã viết nó.</string>
     <string name="private_rumor_info_title">Ghi chú riêng tư</string>

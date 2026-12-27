@@ -1024,6 +1024,8 @@
     <string name="wallet_send">Envoyer</string>
     <string name="wallet_receive">Recevoir</string>
     <string name="wallet_paste_invoice">Coller une facture BOLT-11</string>
+    <string name="wallet_send_no_amount">Cette facture n'indique pas de montant. Saisissez combien payer.</string>
+    <string name="wallet_send_unreadable">Ce texte n'est pas une facture ou une adresse Lightning lisible. Vérifiez que vous l'avez copié en entier.</string>
     <string name="wallet_pay">Payer</string>
     <string name="wallet_payment_success">Paiement réussi</string>
     <string name="wallet_payment_sending">Envoi du paiement…</string>
@@ -5486,6 +5488,7 @@
     <string name="desktop_notifications_denied">Le système a bloqué les notifications d'Amethyst. Autorisez-les dans les paramètres de votre système.</string>
     <string name="desktop_notifications_preview">Afficher le texte des messages</string>
     <string name="desktop_notifications_preview_description">Inclure ce qui a été dit dans la notification, pas seulement qui l'a dit.</string>
+    <string name="ios_notifications_description">Afficher les mentions, réponses, zaps et messages quand Amethyst tourne en arrière-plan. iOS met l’application en pause peu après que vous la quittez, sauf si elle lit un salon, un appel ou une vidéo.</string>
     <string name="desktop_notification_someone">Quelqu'un</string>
     <string name="desktop_notification_open">Ouvrir</string>
     <string name="desktop_notification_zap">⚡ %1$s vous a zappé</string>
@@ -11895,6 +11898,7 @@
     <string name="local_signer_log_out">Se déconnecter</string>
     <string name="poll_results_loaded_line">%1$s %2$s</string>
     <string name="private_note_cited_publicly">Non publié : le texte cite une note privée, et le publier publiquement révélerait cette note.</string>
+    <string name="secret_key_in_text">Ce texte contient une clé secrète (nsec). Toute personne qui la voit peut prendre le contrôle du compte. Supprimez-la pour continuer.</string>
     <string name="private_note_cannot_send_privately">Non envoyé : ce type de note ne peut pas être envoyé en privé.</string>
     <string name="relay_group_create_refused">Le relais ne l'a pas créé</string>
     <string name="relay_group_create_unconfirmed_title">Le relais ne l'a pas encore confirmé</string>

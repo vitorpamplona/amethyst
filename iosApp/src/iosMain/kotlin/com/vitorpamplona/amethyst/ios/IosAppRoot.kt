@@ -27,7 +27,8 @@ import com.vitorpamplona.amethyst.commons.account.AccountSessionManager
 import com.vitorpamplona.amethyst.commons.browser.BrowserChrome
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
-import com.vitorpamplona.amethyst.commons.model.navigation.uri.uriToRoute
+import com.vitorpamplona.amethyst.commons.notifications.NotificationClickPlan
+import com.vitorpamplona.amethyst.commons.notifications.NotificationClickRules
 import com.vitorpamplona.amethyst.commons.privacylock.PrivacyLockSettings
 import com.vitorpamplona.amethyst.commons.ui.app.AppRoot
 import com.vitorpamplona.amethyst.commons.ui.app.RedialRelaysOnReturn
@@ -44,10 +45,12 @@ import com.vitorpamplona.amethyst.commons.ui.tor.TorConnectionFailureDialog
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.ios.browser.IosWebLinks
 import com.vitorpamplona.amethyst.ios.browser.IosWebPageScreen
-import com.vitorpamplona.amethyst.ios.calendar.IosNotificationClicks
 import com.vitorpamplona.amethyst.ios.call.IosCallLayer
 import com.vitorpamplona.amethyst.ios.napplet.IosNostrAppScreen
 import com.vitorpamplona.amethyst.ios.nests.IosNestRoomLayer
+import com.vitorpamplona.amethyst.ios.notifications.IosNotificationClicks
+import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
+import com.vitorpamplona.quartz.nip19Bech32.toNpub
 import kotlinx.coroutines.flow.filterNotNull
 
 /**
@@ -103,11 +106,26 @@ class IosAppRoot(
         IosNestRoomLayer(modules.nestRooms, accountViewModel, nav)
         // Web links opened anywhere in the app (a note, a profile, a setting) open in the in-app browser.
         IosWebLinks.Opener(nav) { modules.nappletHost.browser }
-        // A tapped reminder opens its appointment, on a new stack as a link does on Android.
+        // A tapped notification (a reminder, a mention, a message) opens what it is about in the account
+        // it was for, on a new stack as a link does on Android.
         LaunchedEffect(nav, accountViewModel) {
-            IosNotificationClicks.pending.filterNotNull().collect { link ->
+            IosNotificationClicks.pending.filterNotNull().collect { click ->
                 IosNotificationClicks.pending.value = null
-                uriToRoute(link, accountViewModel.account)?.let { nav.newStack(it) }
+                val account = accountViewModel.account
+                val savedNpubs = sessionManager.localPreferences.allSavedAccounts().mapTo(HashSet()) { it.npub }
+                when (val plan = NotificationClickRules.plan(click, account.signer.pubKey) { hex -> hex.hexToByteArray().toNpub() in savedNpubs }) {
+                    is NotificationClickPlan.Open -> {
+                        NotificationClickRules.routeFor(plan.target, account)?.let { nav.newStack(it) }
+                    }
+
+                    is NotificationClickPlan.SwitchAndOpen -> {
+                        sessionManager.checkAndSwitchUserSync(plan.account.hexToByteArray().toNpub()) { switched ->
+                            plan.target?.let { NotificationClickRules.routeFor(it, switched) }
+                        }
+                    }
+
+                    NotificationClickPlan.ShowOnly -> {}
+                }
             }
         }
     }

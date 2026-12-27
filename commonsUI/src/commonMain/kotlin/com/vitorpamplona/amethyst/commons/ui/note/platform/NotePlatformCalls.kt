@@ -33,12 +33,18 @@ import com.vitorpamplona.amethyst.commons.audio.WaveformData
 import com.vitorpamplona.amethyst.commons.cartridges.CartDetector
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.richtext.BaseMediaContent
+import com.vitorpamplona.amethyst.commons.richtext.MediaUrlContent
 import com.vitorpamplona.amethyst.commons.richtext.MediaUrlImage
 import com.vitorpamplona.amethyst.commons.richtext.MediaUrlPdf
 import com.vitorpamplona.amethyst.commons.ui.cartridges.CartPlayOverlay
 import com.vitorpamplona.amethyst.commons.ui.cartridges.LocalMediaIsCart
 import com.vitorpamplona.amethyst.commons.ui.cartridges.rememberConfirmedCartUrl
 import com.vitorpamplona.amethyst.commons.ui.components.GenericLoadable
+import com.vitorpamplona.amethyst.commons.ui.components.HeldMediaPlaceholder
+import com.vitorpamplona.amethyst.commons.ui.components.HoldRemoteMedia
+import com.vitorpamplona.amethyst.commons.ui.components.LocalRemoteMediaGate
+import com.vitorpamplona.amethyst.commons.ui.components.MediaDownloadRow
+import com.vitorpamplona.amethyst.commons.ui.components.MediaKind
 import com.vitorpamplona.amethyst.commons.ui.components.UrlPreviewState
 import com.vitorpamplona.amethyst.commons.ui.components.ZoomSourceAnchor
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -53,6 +59,32 @@ import kotlinx.collections.immutable.persistentListOf
 // so shared note code reads as it did and only its imports point here.
 
 /**
+ * The platform's media view, or its tap-to-load placeholder where remote media is held back
+ * ([LocalRemoteMediaGate]).
+ */
+@Composable
+fun ZoomableContentView(
+    content: BaseMediaContent,
+    images: ImmutableList<BaseMediaContent> = remember(content) { persistentListOf(content) },
+    roundedCorner: Boolean,
+    contentScale: ContentScale,
+    accountViewModel: AccountViewModel,
+) {
+    if (content is MediaUrlContent) {
+        HoldRemoteMedia(
+            key = content.url,
+            placeholder = { onLoad -> HeldMediaPlaceholder(content, roundedCorner, contentScale, onLoad) },
+        ) { tapped ->
+            // The viewer pages through [images], loading the neighbors: only what was tapped may load.
+            val pages: ImmutableList<BaseMediaContent> = if (tapped) remember(content) { persistentListOf(content) } else images
+            MediaOrCartView(content, pages, roundedCorner, contentScale, accountViewModel)
+        }
+    } else {
+        MediaOrCartView(content, images, roundedCorner, contentScale, accountViewModel)
+    }
+}
+
+/**
  * The platform's media view, with a Play button on top when the image is a game cartridge.
  *
  * Encrypted chat attachments (NIP-17 files, Marmot and Cordn media) qualify too: their chat view
@@ -62,9 +94,9 @@ import kotlinx.collections.immutable.persistentListOf
  * resolves to a server URL.
  */
 @Composable
-fun ZoomableContentView(
+private fun MediaOrCartView(
     content: BaseMediaContent,
-    images: ImmutableList<BaseMediaContent> = remember(content) { persistentListOf(content) },
+    images: ImmutableList<BaseMediaContent>,
     roundedCorner: Boolean,
     contentScale: ContentScale,
     accountViewModel: AccountViewModel,
@@ -292,7 +324,9 @@ fun RenderAudioPlayer(
     mimeType: String?,
     waveform: WaveformData?,
     accountViewModel: AccountViewModel,
-) = LocalNotePlatform.current.RenderAudioPlayer(mediaUrl, title, mimeType, waveform, accountViewModel)
+) = HoldRemoteAudio(mediaUrl) {
+    LocalNotePlatform.current.RenderAudioPlayer(mediaUrl, title, mimeType, waveform, accountViewModel)
+}
 
 @Composable
 fun RenderAudioWithWaveform(
@@ -303,15 +337,27 @@ fun RenderAudioWithWaveform(
     note: Note,
     accountViewModel: AccountViewModel,
     nav: INav,
-) = LocalNotePlatform.current.RenderAudioWithWaveform(
-    mediaUrl = mediaUrl,
-    title = title,
-    mimeType = mimeType,
-    waveform = waveform,
-    note = note,
-    accountViewModel = accountViewModel,
-    nav = nav,
-)
+) = HoldRemoteAudio(mediaUrl) {
+    LocalNotePlatform.current.RenderAudioWithWaveform(
+        mediaUrl = mediaUrl,
+        title = title,
+        mimeType = mimeType,
+        waveform = waveform,
+        note = note,
+        accountViewModel = accountViewModel,
+        nav = nav,
+    )
+}
+
+/** The players prepare their file as soon as they are drawn, so a held one is a row until it is tapped. */
+@Composable
+private fun HoldRemoteAudio(
+    mediaUrl: String,
+    player: @Composable () -> Unit,
+) = HoldRemoteMedia(
+    key = mediaUrl,
+    placeholder = { onLoad -> MediaDownloadRow(mediaUrl, MediaKind.AUDIO, null, Modifier, onLoad) },
+) { player() }
 
 @Composable
 fun RenderGitRepositoryEvent(

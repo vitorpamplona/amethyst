@@ -959,6 +959,8 @@
     <string name="wallet_receive">接收</string>
     <string name="wallet_transactions">交易記錄</string>
     <string name="wallet_paste_invoice">貼上 BOLT-11 發票</string>
+    <string name="wallet_send_no_amount">此發票沒有金額。請輸入要支付的金額。</string>
+    <string name="wallet_send_unreadable">無法將其讀取為閃電發票或地址。請檢查是否已完整複製。</string>
     <string name="wallet_pay">付款</string>
     <string name="wallet_payment_success">付款成功</string>
     <string name="wallet_payment_sending">傳送付款中…</string>
@@ -6836,6 +6838,7 @@
     <string name="desktop_notifications_denied">系統封鎖了 Amethyst 的通知。請在系統設定中允許。</string>
     <string name="desktop_notifications_preview">顯示訊息文字</string>
     <string name="desktop_notifications_preview_description">在通知中包含訊息內容，而不僅是誰說的。</string>
+    <string name="ios_notifications_description">當 Amethyst 在背景執行時，顯示提及、回覆、zap 和訊息。除非正在播放語音房間、通話或影片，否則 iOS 會在您離開應用程式後不久將其暫停。</string>
     <string name="desktop_notification_someone">某人</string>
     <string name="desktop_notification_open">開啟</string>
     <string name="desktop_notification_zap">⚡ %1$s zap 了您</string>
@@ -7324,6 +7327,7 @@
     <string name="pow_time_left">剩餘約 %1$s</string>
     <string name="pow_time_left_soon">隨時可能完成</string>
     <string name="private_note_cited_publicly">未發布：它引用了一則私密貼文，公開發布會洩露該貼文。</string>
+    <string name="secret_key_in_text">內容包含私鑰（nsec）。任何看到它的人都可以接管該帳號。請移除後再繼續。</string>
     <string name="private_note_cannot_send_privately">未傳送：此類貼文無法私密傳送。</string>
     <string name="private_rumor_info_description">此貼文是私下傳送的，沒有簽名。只有被標記的參與者可以看到它，沒有人能向外人證明是誰寫的。</string>
     <string name="private_rumor_info_title">私密貼文</string>

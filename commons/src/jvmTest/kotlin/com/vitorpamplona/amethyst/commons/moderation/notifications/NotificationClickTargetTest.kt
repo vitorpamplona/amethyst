@@ -47,6 +47,25 @@ class NotificationClickTargetTest {
     }
 
     @Test
+    fun aClickComesBackFromThePayloadTheOsKeeps() {
+        val targets = listOf(null, NotificationTarget.Note(noteId), NotificationTarget.Link("chatroom?id=$account"), NotificationTarget.FrontPage)
+        for (target in targets) {
+            for (forAccount in listOf(null, account)) {
+                val click = NotificationClick(target, forAccount)
+                val payload = click.toPayload()
+                assertEquals(click, NotificationClick.fromPayload { payload[it] })
+            }
+        }
+    }
+
+    @Test
+    fun aReminderBookedByAnOlderBuildStillOpens() {
+        // iOS reminders are booked days ahead, with only their link.
+        val booked = mapOf("link" to "nostr:naddr1x")
+        assertEquals(NotificationClick(NotificationTarget.Link("nostr:naddr1x"), null), NotificationClick.fromPayload { booked[it] })
+    }
+
+    @Test
     fun theNoteIdIsReadFromANoteTarget() {
         assertEquals(noteId, spec(NotificationTarget.Note(noteId)).deepLinkNoteId)
         assertNull(spec(NotificationTarget.FrontPage).deepLinkNoteId)

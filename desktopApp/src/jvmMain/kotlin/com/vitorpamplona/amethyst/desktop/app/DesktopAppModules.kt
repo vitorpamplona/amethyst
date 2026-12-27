@@ -661,7 +661,7 @@ class DesktopAppModules(
     val blossomMirrorQueue by lazy { BlossomMirrorQueue(scope = applicationIOScope, clientFor = ::blossomClient) }
 
     /** OS notifications: the native notifier, its settings, and what is worth a notification. */
-    val notifications by lazy { DesktopNotifications(applicationIOScope) }
+    val notifications by lazy { DesktopNotifications(applicationIOScope) { privacyLockSettings.lockMessages.value || privacyLockSettings.lockApp.value } }
 
     /** Each account's front page: prints that outlive the screen, a week of editions, the morning schedule. */
     val frontPagePrinters by lazy {

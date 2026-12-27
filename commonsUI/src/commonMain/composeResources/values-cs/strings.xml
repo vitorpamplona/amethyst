@@ -2072,6 +2072,8 @@
     <string name="wallet_transactions">Transakce</string>
     <string name="wallet_sats">sats</string>
     <string name="wallet_paste_invoice">Vložte fakturu BOLT-11</string>
+    <string name="wallet_send_no_amount">Tato faktura neobsahuje částku. Zadejte, kolik chcete zaplatit.</string>
+    <string name="wallet_send_unreadable">Toto nelze přečíst jako Lightning fakturu ani adresu. Zkontrolujte, že jste ji zkopírovali celou.</string>
     <string name="wallet_pay">Zaplatit</string>
     <string name="wallet_payment_success">Platba úspěšná</string>
     <string name="wallet_payment_sending">Odesílání platby…</string>
@@ -4700,6 +4702,7 @@
     <string name="desktop_notifications_denied">Systém oznámení z Amethystu zablokoval. Povolte je v nastavení systému.</string>
     <string name="desktop_notifications_preview">Zobrazit text zprávy</string>
     <string name="desktop_notifications_preview_description">Zahrnout do oznámení, co bylo řečeno, nejen kdo to řekl.</string>
+    <string name="ios_notifications_description">Zobrazovat zmínky, odpovědi, zapy a zprávy, když Amethyst běží na pozadí. iOS aplikaci krátce po opuštění pozastaví, pokud v ní nehraje místnost, hovor nebo video.</string>
     <string name="desktop_notification_someone">Někdo</string>
     <string name="desktop_notification_zap">⚡ %1$s vám poslal zap</string>
     <string name="desktop_notification_zap_amount">⚡ %1$s vám poslal zap %2$s satů</string>
@@ -11219,6 +11222,7 @@
     <string name="kind_community_post_approval">Schválení příspěvku komunity</string>
     <string name="poll_results_loaded_line">%1$s %2$s</string>
     <string name="private_note_cited_publicly">Nezveřejněno: cituje soukromou poznámku a veřejné zveřejnění by tuto poznámku odhalilo.</string>
+    <string name="secret_key_in_text">Text obsahuje tajný klíč (nsec). Kdokoli ho uvidí, může účet převzít. Chcete-li pokračovat, odstraňte ho.</string>
     <string name="private_note_cannot_send_privately">Neodesláno: tento druh poznámky nelze odeslat soukromě.</string>
     <string name="relay_group_create_refused">Relay skupinu nevytvořil</string>
     <string name="relay_group_create_unconfirmed_title">Relay ji zatím nepotvrdil</string>

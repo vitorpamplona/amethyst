@@ -91,6 +91,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.WaitAndDisplay
 import com.vitorpamplona.amethyst.commons.ui.components.ZoomSourceAnchor
 import com.vitorpamplona.amethyst.commons.ui.components.animated.AnimatedGifImage
 import com.vitorpamplona.amethyst.commons.ui.components.animated.AnimatedImageProbe
+import com.vitorpamplona.amethyst.commons.ui.components.isRemoteMediaTapped
 import com.vitorpamplona.amethyst.commons.ui.components.mediaClip
 import com.vitorpamplona.amethyst.commons.ui.components.mediaKindOf
 import com.vitorpamplona.amethyst.commons.ui.components.mediaLoadFailureOf
@@ -175,6 +176,10 @@ object DesktopNotePlatform : NotePlatform {
         if (!GlobalMediaPlayer.isFullscreen.value) GlobalMediaPlayer.enterFullscreen(source, cornerRadius)
     }
 
+    /** Whether a video waits for a click to load: the setting, unless the reader already tapped it open. */
+    @Composable
+    private fun holdsVideo(accountViewModel: AccountViewModel): Boolean = !isRemoteMediaTapped() && !accountViewModel.settings.startVideoPlayback()
+
     /**
      * What a video shows while its note is captured as an image, where the player's surface
      * can't be recorded: the poster when the post names one, else the frame
@@ -248,7 +253,7 @@ object DesktopNotePlatform : NotePlatform {
                         waveform = video.waveform?.let { WaveformData(it) },
                         artworkUrl = video.artworkUri,
                         // Ask the host only while media is held back, as on Android.
-                        sizeBytes = rememberMediaSize(video, accountViewModel, held = !accountViewModel.settings.startVideoPlayback()),
+                        sizeBytes = rememberMediaSize(video, accountViewModel, held = holdsVideo(accountViewModel)),
                     )
                     return
                 }
@@ -270,8 +275,8 @@ object DesktopNotePlatform : NotePlatform {
                     onFullscreen = { position -> playFullscreen(url, position, source, cornerRadius) },
                     autoPlayWhenVisible = accountViewModel.settings.autoPlayVideos(),
                     pauseWhenHidden = true,
-                    loadOnDemand = !accountViewModel.settings.startVideoPlayback(),
-                    sizeBytes = video?.let { rememberMediaSize(it, accountViewModel, held = !accountViewModel.settings.startVideoPlayback()) },
+                    loadOnDemand = holdsVideo(accountViewModel),
+                    sizeBytes = video?.let { rememberMediaSize(it, accountViewModel, held = holdsVideo(accountViewModel)) },
                 )
             }
 
@@ -568,8 +573,8 @@ object DesktopNotePlatform : NotePlatform {
             onFullscreen = { position -> playFullscreen(videoUri, position, source, cornerRadius) },
             autoPlayWhenVisible = accountViewModel.settings.autoPlayVideos(),
             pauseWhenHidden = true,
-            loadOnDemand = !accountViewModel.settings.startVideoPlayback(),
-            sizeBytes = rememberMediaSize(videoUri, mediaKindOf(mimeType, videoUri), accountViewModel, mimeType, held = !accountViewModel.settings.startVideoPlayback()),
+            loadOnDemand = holdsVideo(accountViewModel),
+            sizeBytes = rememberMediaSize(videoUri, mediaKindOf(mimeType, videoUri), accountViewModel, mimeType, held = holdsVideo(accountViewModel)),
         )
     }
 

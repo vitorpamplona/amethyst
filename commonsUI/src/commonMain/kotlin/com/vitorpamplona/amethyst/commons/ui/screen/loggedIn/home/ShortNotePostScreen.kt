@@ -98,7 +98,6 @@ import com.vitorpamplona.amethyst.commons.resources.schedule_post_always_on_prom
 import com.vitorpamplona.amethyst.commons.resources.what_s_on_your_mind
 import com.vitorpamplona.amethyst.commons.resources.zapraiser
 import com.vitorpamplona.amethyst.commons.service.upload.ui.StrippingFailureDialog
-import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.ui.actions.mediaServers.FileServerSelectionRow
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.OnIncomingShare
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.RecordVoiceButton
@@ -491,13 +490,7 @@ private fun NewPostScreenBody(
                             if (postViewModel.wantsPoll || postViewModel.wantsZapPoll) Res.string.group_poll_question else Res.string.what_s_on_your_mind,
                             postViewModel,
                             onFocused = postViewModel::onMessageFocused,
-                            onContentReceived = { uri, mimeType ->
-                                postViewModel.selectImage(
-                                    persistentListOf(
-                                        SelectedMedia(uri, mimeType),
-                                    ),
-                                )
-                            },
+                            onContentReceived = { postViewModel.selectImage(it) },
                             refocusKey = postViewModel.media.attachCount.takeIf { it > 0 },
                             mediaBlocks = rememberAttachedMediaBlocks(postViewModel.media, accountViewModel.mediaUploader) { postViewModel.mediaUploadTracker.isUploading },
                         )

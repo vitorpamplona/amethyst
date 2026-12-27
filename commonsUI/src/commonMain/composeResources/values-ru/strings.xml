@@ -978,6 +978,8 @@
     <string name="wallet_receive">Получить</string>
     <string name="wallet_transactions">Транзакции</string>
     <string name="wallet_paste_invoice">Вставьте BOLT-11 счёт</string>
+    <string name="wallet_send_no_amount">В этом счёте не указана сумма. Введите, сколько заплатить.</string>
+    <string name="wallet_send_unreadable">Не удаётся прочитать это как Lightning-счёт или адрес. Проверьте, что текст скопирован полностью.</string>
     <string name="wallet_pay">Оплатить</string>
     <string name="wallet_payment_success">Платёж выполнен</string>
     <string name="wallet_payment_sending">Отправка платежа…</string>
@@ -5697,6 +5699,7 @@
     <string name="desktop_notifications_denied">Система заблокировала уведомления от Amethyst. Разрешите их в системных настройках.</string>
     <string name="desktop_notifications_preview">Показывать текст сообщения</string>
     <string name="desktop_notifications_preview_description">Включать в уведомление то, что было сказано, а не только кто это сказал.</string>
+    <string name="ios_notifications_description">Показывать упоминания, ответы, запы и сообщения, пока Amethyst работает в фоне. iOS приостанавливает приложение вскоре после выхода из него, если в нём не идёт комната, звонок или видео.</string>
     <string name="desktop_notification_someone">Кто-то</string>
     <string name="desktop_notification_open">Открыть</string>
     <string name="desktop_notification_zap">⚡ %1$s отправил(а) вам зап</string>
@@ -12876,6 +12879,7 @@
     <string name="local_signer_log_out">Выйти</string>
     <string name="poll_results_loaded_line">%1$s %2$s</string>
     <string name="private_note_cited_publicly">Не опубликовано: здесь есть ссылка на приватную заметку, и публичный пост раскрыл бы её.</string>
+    <string name="secret_key_in_text">Здесь есть секретный ключ (nsec). Любой, кто его увидит, сможет завладеть аккаунтом. Удалите его, чтобы продолжить.</string>
     <string name="private_note_cannot_send_privately">Не отправлено: записи этого типа нельзя отправить приватно.</string>
     <string name="relay_group_create_refused">Relay не создал группу</string>
     <string name="relay_group_create_unconfirmed_title">Relay ещё не подтвердил создание</string>

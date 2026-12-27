@@ -35,10 +35,12 @@ import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.cache.filterIntoSet
 import com.vitorpamplona.amethyst.commons.model.isMutedPublicChatMessage
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotGroupChatroom
+import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupChannel
 import com.vitorpamplona.amethyst.commons.model.observables.CandidateSet
 import com.vitorpamplona.amethyst.commons.model.observables.IFilter
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.IFeedTopNavFilter
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
+import com.vitorpamplona.amethyst.commons.notifications.NotificationTopic
 import com.vitorpamplona.amethyst.commons.wot.curatedHidesByTrust
 import com.vitorpamplona.amethyst.commons.wot.notificationFeedAppliesTrust
 import com.vitorpamplona.quartz.buzz.audience.earnsAttention
@@ -59,6 +61,7 @@ import com.vitorpamplona.quartz.experimental.music.track.MusicTrackEvent
 import com.vitorpamplona.quartz.experimental.nipsOnNostr.NipTextEvent
 import com.vitorpamplona.quartz.experimental.zapPolls.ZapPollEvent
 import com.vitorpamplona.quartz.nip01Core.core.AddressableEvent
+import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.tags.people.isTaggedUser
 import com.vitorpamplona.quartz.nip04Dm.messages.EncryptedDmEvent
@@ -480,6 +483,112 @@ class NotificationFeedFilter(
                 ?.author
                 ?.pubkeyHex == me
         }
+
+        /** The chat kinds of a NIP-29 relay group (Buzz channels and DMs among them). Both kinds also live outside groups. */
+        fun isRelayGroupChatKind(event: Event): Boolean = event is ChatEvent || event is StreamMessageV2Event
+
+        /**
+         * The Buzz DM channel [note] belongs to, when it is a message of a DM [me] takes part in: a
+         * kind 9 or 40002 in a `t=dm` channel whose 39000 participants include [me]. DM messages carry
+         * no `p` tag, so being a participant is the relevance signal, like a Marmot/Concord message.
+         * Null for non-DM channels, for metadata we haven't loaded yet, or when [me] is not a
+         * participant. (Own-message and toggle checks live at the call site.)
+         */
+        fun buzzDmChannelForMe(
+            note: Note,
+            me: HexKey,
+        ): RelayGroupChannel? {
+            val channel = LocalCache.getRelayGroupChannelForContent(note) ?: return null
+            val metadata = channel.event ?: return null
+            return if (metadata.isBuzzDm() && metadata.buzzParticipants().contains(me)) channel else null
+        }
+
+        /**
+         * A Buzz workspace message that `p`-tags me — Buzz only `p`-tags @mentions. A workspace is a
+         * closed, membership-gated space, so a coworker's @mention is relevant whether or not I follow
+         * them (like Concord), and it should not depend on the per-kind reply heuristics either: Buzz
+         * mentions name no event of mine.
+         */
+        private fun isBuzzMentionOfMe(
+            note: Note,
+            me: HexKey,
+        ): Boolean {
+            val mentionsMe =
+                when (val event = note.event) {
+                    is ChatEvent -> me in event.mentionKeys()
+                    is StreamMessageV2Event -> me in event.mentions()
+                    else -> return false
+                }
+            if (!mentionsMe) return false
+            val group = LocalCache.getRelayGroupChannelForContent(note) ?: return false
+            return BuzzRelayDialect.isBuzz(group.groupId.relayUrl)
+        }
+
+        /**
+         * A Buzz chat **thread reply** into one of my messages, when the reply carries no `p` tag.
+         *
+         * Buzz's clients thread with `["e", <id>, "", "reply"]` (nested: `root` + `reply`) and only ever
+         * `p`-tag @mentions, so a reply to my message names me nowhere. That is the same shape as a Buzz
+         * reaction, which [isReactionToMyEvent] already rescues by resolving the target's author instead of
+         * trusting a tag — this does the same for replies, looking at the author of the `root`/`reply`
+         * targets specifically (never a bare `e`, which is WhiteNoise/Marmot's in-chat reply, not a thread).
+         *
+         * Without it a reply to my message in a Buzz channel notifies nothing — and since a thread reply is
+         * deliberately kept out of the channel timeline and its unread dot
+         * ([com.vitorpamplona.amethyst.commons.chats.publicChannels.relayGroup.isRelayGroupTimelineMessage]),
+         * it would be invisible on every surface.
+         *
+         * Only consulted when there is no `p` tag: a reply that does name me already passes the p-tag gate.
+         */
+        private fun isBuzzThreadReplyToMyEvent(
+            note: Note,
+            me: HexKey,
+        ): Boolean {
+            val event = note.event ?: return false
+            val mentionsAnyone =
+                when (event) {
+                    is ChatEvent -> event.mentionKeys().isNotEmpty()
+                    is StreamMessageV2Event -> event.mentions().isNotEmpty()
+                    else -> return false
+                }
+            if (mentionsAnyone) return false
+
+            val threadTargets = setOfNotNull(event.tags.buzzThreadReply(), event.tags.buzzThreadRoot())
+            if (threadTargets.isEmpty()) return false
+
+            return note.replyTo?.any { it.idHex in threadTargets && it.author?.pubkeyHex == me } == true
+        }
+
+        /**
+         * Whether [note] is somebody else's relay-group message that is for [me]: in a Buzz DM of mine, a
+         * Buzz mention of me, a Buzz thread reply to my message, or a message that `p`-tags me and
+         * replies to or cites me. The rest of the group's chatter is not, nor is a kind 9 of any other
+         * protocol. What push and the desktop's toasts ask before they notify; [acceptableEvent] applies
+         * the same rules to the tab.
+         */
+        fun isRelayGroupMessageForMe(
+            note: Note,
+            me: HexKey,
+        ): Boolean {
+            val event = note.event ?: return false
+            if (!isRelayGroupChatKind(event) || event.pubKey == me || !event.earnsAttention()) return false
+            if (LocalCache.getRelayGroupChannelForContent(note) == null) return false
+            return buzzDmChannelForMe(note, me) != null ||
+                isBuzzMentionOfMe(note, me) ||
+                isBuzzThreadReplyToMyEvent(note, me) ||
+                (event.isTaggedUser(me) && tagsAnEventByUser(note, me))
+        }
+
+        /** What a message that passed [isRelayGroupMessageForMe] is to [me]: a DM, a reply or a mention. */
+        fun relayGroupMessageTopic(
+            note: Note,
+            me: HexKey,
+        ): NotificationTopic =
+            when {
+                buzzDmChannelForMe(note, me) != null -> NotificationTopic.DIRECT_MESSAGE
+                note.replyTo?.any { it.author?.pubkeyHex == me } == true -> NotificationTopic.REPLY
+                else -> NotificationTopic.MENTION
+            }
     }
 
     override fun feedKey(): String = account.userProfile().pubkeyHex + "-" + followList().code + "-" + account.settings.showMessagesInNotifications.value
@@ -548,76 +657,6 @@ class NotificationFeedFilter(
         return collection.filterTo(HashSet()) { acceptableEvent(it, filterParams) }
     }
 
-    /**
-     * The Buzz DM message [note] targets me: a kind-40002 in a `t=dm` channel whose 39000 participants
-     * include [me]. DM messages carry no `p` tag, so being a participant of the DM channel is the
-     * relevance signal — like a Marmot/Concord message. False for non-DM channels, for metadata we
-     * haven't loaded yet, or when I'm not a participant. (Own-message and toggle checks live at the call site.)
-     */
-    private fun isBuzzDmForMe(
-        note: Note,
-        me: HexKey,
-    ): Boolean {
-        val md = LocalCache.getRelayGroupChannelForContent(note)?.event ?: return false
-        return md.isBuzzDm() && md.buzzParticipants().contains(me)
-    }
-
-    /**
-     * A Buzz workspace message that `p`-tags me — Buzz only `p`-tags @mentions. A workspace is a
-     * closed, membership-gated space, so a coworker's @mention is relevant whether or not I follow
-     * them (like Concord), and it should not depend on the per-kind reply heuristics either: Buzz
-     * mentions name no event of mine.
-     */
-    private fun isBuzzMentionOfMe(
-        note: Note,
-        me: HexKey,
-    ): Boolean {
-        val mentionsMe =
-            when (val event = note.event) {
-                is ChatEvent -> me in event.mentionKeys()
-                is StreamMessageV2Event -> me in event.mentions()
-                else -> return false
-            }
-        if (!mentionsMe) return false
-        val group = LocalCache.getRelayGroupChannelForContent(note) ?: return false
-        return BuzzRelayDialect.isBuzz(group.groupId.relayUrl)
-    }
-
-    /**
-     * A Buzz chat **thread reply** into one of my messages, when the reply carries no `p` tag.
-     *
-     * Buzz's clients thread with `["e", <id>, "", "reply"]` (nested: `root` + `reply`) and only ever
-     * `p`-tag @mentions, so a reply to my message names me nowhere. That is the same shape as a Buzz
-     * reaction, which [isReactionToMyEvent] already rescues by resolving the target's author instead of
-     * trusting a tag — this does the same for replies, looking at the author of the `root`/`reply`
-     * targets specifically (never a bare `e`, which is WhiteNoise/Marmot's in-chat reply, not a thread).
-     *
-     * Without it a reply to my message in a Buzz channel notifies nothing — and since a thread reply is
-     * deliberately kept out of the channel timeline and its unread dot
-     * ([com.vitorpamplona.amethyst.commons.chats.publicChannels.relayGroup.isRelayGroupTimelineMessage]),
-     * it would be invisible on every surface.
-     *
-     * Only consulted when there is no `p` tag: a reply that does name me already passes the p-tag gate.
-     */
-    private fun isBuzzThreadReplyToMyEvent(
-        note: Note,
-        me: HexKey,
-    ): Boolean {
-        val event = note.event ?: return false
-        val mentionsAnyone =
-            when (event) {
-                is ChatEvent -> event.mentionKeys().isNotEmpty()
-                is StreamMessageV2Event -> event.mentions().isNotEmpty()
-                else -> return false
-            }
-        if (mentionsAnyone) return false
-
-        val threadTargets = setOfNotNull(event.tags.buzzThreadReply(), event.tags.buzzThreadRoot())
-        if (threadTargets.isEmpty()) return false
-
-        return note.replyTo?.any { it.idHex in threadTargets && it.author?.pubkeyHex == me } == true
-    }
-
     fun acceptableEvent(
         it: Note,
         filterParams: FilterByListParams,
@@ -682,7 +721,7 @@ class NotificationFeedFilter(
         // neither `p`-tags the recipient, so being a participant of the DM channel is the relevance signal
         // — like a Marmot/Concord message above. Honors the same "Messages in notifications" toggle, and
         // never notifies for my own message.
-        if ((noteEvent is StreamMessageV2Event || noteEvent is ChatEvent) && isBuzzDmForMe(it, loggedInUserHex)) {
+        if ((noteEvent is StreamMessageV2Event || noteEvent is ChatEvent) && buzzDmChannelForMe(it, loggedInUserHex) != null) {
             if (!showMessages) return false
             return it.author?.pubkeyHex != loggedInUserHex
         }

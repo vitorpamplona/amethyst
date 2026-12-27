@@ -970,6 +970,8 @@
     <string name="wallet_receive">دریافت</string>
     <string name="wallet_transactions">تراکنش‌ها</string>
     <string name="wallet_paste_invoice">یک فاکتور BOLT-11 بچسبانید</string>
+    <string name="wallet_send_no_amount">این صورتحساب مبلغی ندارد. مقدار پرداخت را وارد کنید.</string>
+    <string name="wallet_send_unreadable">این متن به‌عنوان صورتحساب یا آدرس لایتنینگ خوانده نمی‌شود. بررسی کنید که همهٔ آن را کپی کرده باشید.</string>
     <string name="wallet_pay">پرداخت</string>
     <string name="wallet_payment_success">پرداخت موفقیت‌آمیز بود</string>
     <string name="wallet_payment_sending">در حال ارسال پرداخت…</string>
@@ -7081,6 +7083,7 @@
     <string name="desktop_notifications_denied">سیستم اعلان\u200Cهای Amethyst را مسدود کرده است. آن\u200Cها را در تنظیمات سیستم مجاز کنید.</string>
     <string name="desktop_notifications_preview">نمایش متن پیام</string>
     <string name="desktop_notifications_preview_description">در اعلان، متن گفته\u200Cشده هم بیاید، نه فقط گویندهٔ آن.</string>
+    <string name="ios_notifications_description">وقتی Amethyst در پس\u200Cزمینه اجرا می\u200Cشود، نام\u200Cبردن\u200Cها، پاسخ\u200Cها، زپ\u200Cها و پیام\u200Cها را نمایش بده. iOS کمی پس از خروج شما برنامه را متوقف می\u200Cکند، مگر اینکه یک اتاق صوتی، تماس یا ویدیو در حال پخش باشد.</string>
     <string name="desktop_notification_someone">کسی</string>
     <string name="desktop_notification_open">باز کردن</string>
     <string name="desktop_notification_zap">⚡ %1$s به شما زپ زد</string>
@@ -7610,6 +7613,7 @@
     <string name="pow_time_left">≈ %1$s مانده</string>
     <string name="pow_time_left_soon">همین لحظه\u200Cها</string>
     <string name="private_note_cited_publicly">ارسال نشد: به یک یادداشت خصوصی ارجاع می\u200Cدهد و ارسال عمومی آن، آن یادداشت را آشکار می\u200Cکند.</string>
+    <string name="secret_key_in_text">این متن یک کلید خصوصی (nsec) دارد. هر کسی آن را ببیند می‌تواند کنترل حساب را به دست بگیرد. برای ادامه آن را حذف کنید.</string>
     <string name="private_note_cannot_send_privately">ارسال نشد: این نوع یادداشت را نمی\u200Cتوان خصوصی فرستاد.</string>
     <string name="private_rumor_info_description">این یادداشت خصوصی تحویل داده شده و امضا ندارد. فقط شرکت\u200Cکنندگان نام\u200Cبرده\u200Cشده آن را می\u200Cبینند و هیچ\u200Cکس نمی\u200Cتواند به دیگران ثابت کند چه کسی آن را نوشته است.</string>
     <string name="private_rumor_info_title">یادداشت خصوصی</string>

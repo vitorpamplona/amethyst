@@ -57,6 +57,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.FileAttachmentRow
 import com.vitorpamplona.amethyst.commons.ui.components.LoadingAnimation
 import com.vitorpamplona.amethyst.commons.ui.components.LocalMediaCapture
 import com.vitorpamplona.amethyst.commons.ui.components.ReportCaptureLoading
+import com.vitorpamplona.amethyst.commons.ui.components.isRemoteMediaTapped
 import com.vitorpamplona.amethyst.commons.ui.components.rememberMediaSize
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -134,7 +135,8 @@ fun PdfPreviewCard(
     onLongPress: (() -> Unit)? = null,
 ) {
     val capture = LocalMediaCapture.current
-    val showPdf = remember { mutableStateOf(capture != null || accountViewModel.settings.showImages()) }
+    val tapped = isRemoteMediaTapped()
+    val showPdf = remember { mutableStateOf(capture != null || tapped || accountViewModel.settings.showImages()) }
 
     if (showPdf.value) {
         LoadedPdfPreviewCard(content, accountViewModel, onOpen, onLongPress)

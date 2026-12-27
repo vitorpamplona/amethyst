@@ -26,8 +26,10 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache.getOrCreateAddressableNoteInternal
 import com.vitorpamplona.quartz.nip01Core.core.Address
+import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip19Bech32.entities.NNote
 import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
+import com.vitorpamplona.quartz.nip19Bech32.toNsec
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -122,4 +124,16 @@ class NewMessageTaggerKeyParseTest {
             val nprofile = tagger.pTags!!.single().toNProfile()
             assertEquals("nostr:$nprofile's ERP screens look good", tagger.message)
         }
+
+    /** A private key stays as typed, for the leak guard to refuse; it used to become a mention of its owner. */
+    @Test
+    fun aSecretKeyIsNotTurnedIntoAMention() {
+        val nsec = KeyPair().privKey!!.toNsec()
+        listOf("$nsec, hi", "@$nsec", "nostr:$nsec", nsec.uppercase()).forEach { text ->
+            val tagger = NewMessageTagger(message = text, dao = dao)
+            runBlocking { tagger.run() }
+            assertEquals(text, tagger.message)
+            assertTrue(tagger.pTags.isNullOrEmpty())
+        }
+    }
 }

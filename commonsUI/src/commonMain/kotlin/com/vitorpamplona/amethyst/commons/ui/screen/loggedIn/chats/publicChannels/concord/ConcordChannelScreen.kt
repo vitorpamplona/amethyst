@@ -92,7 +92,6 @@ import com.vitorpamplona.amethyst.commons.resources.concord_typing_one
 import com.vitorpamplona.amethyst.commons.resources.concord_typing_two
 import com.vitorpamplona.amethyst.commons.resources.concord_voice_channel_unsupported
 import com.vitorpamplona.amethyst.commons.resources.nest_chat_send_failed_title
-import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.ui.actions.rememberUrlUserTagOutputTransformation
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.SelectFromGallery
 import com.vitorpamplona.amethyst.commons.ui.components.EditFieldLeadingIcons
@@ -153,7 +152,6 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.paging.RelayPagingProgress
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.utils.TimeUtils
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.IO
@@ -685,14 +683,16 @@ private fun ConcordMessageComposer(
 
     val notSent = stringRes(Res.string.nest_chat_send_failed_title)
     val send: () -> Unit = {
-        scope.launch(Dispatchers.IO) {
-            try {
-                newMessageModel.sendPost()
-                onMessageSent()
-            } catch (e: Exception) {
-                currentCoroutineContext().ensureActive()
-                launch(Dispatchers.Main) {
-                    shortNotice.show(if (e is ConcordMessageNotSentException) notSent else "Failed to send message: ${e.message}")
+        if (!accountViewModel.refusesSecretKey(newMessageModel.message.text, newMessageModel.pendingTitle().orEmpty())) {
+            scope.launch(Dispatchers.IO) {
+                try {
+                    newMessageModel.sendPost()
+                    onMessageSent()
+                } catch (e: Exception) {
+                    currentCoroutineContext().ensureActive()
+                    launch(Dispatchers.Main) {
+                        shortNotice.show(if (e is ConcordMessageNotSentException) notSent else "Failed to send message: ${e.message}")
+                    }
                 }
             }
         }
@@ -758,9 +758,7 @@ private fun ConcordMessageComposer(
                     accountViewModel.sendConcordTyping(community, channel)
                 }
             },
-            onContentReceived = { uri, mimeType ->
-                newMessageModel.pickedMedia(persistentListOf(SelectedMedia(uri, mimeType)))
-            },
+            onContentReceived = { newMessageModel.pickedMedia(it) },
             inputTransformation = MentionPreservingInputTransformation,
             spellCheck = true,
             outputTransformation = rememberUrlUserTagOutputTransformation(),
