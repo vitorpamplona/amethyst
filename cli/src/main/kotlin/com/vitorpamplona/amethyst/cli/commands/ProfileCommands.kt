@@ -26,20 +26,24 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.actions.ProfileActions
+import com.vitorpamplona.amethyst.commons.model.nip01UserMetadata.IdentityProofs
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.quartz.experimental.clink.pointers.ClinkPointerParser
 import com.vitorpamplona.quartz.experimental.clink.pointers.NOffer
-import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
+import com.vitorpamplona.quartz.nip38UserStatus.UserStatusEvent
 import com.vitorpamplona.quartz.nip39ExtIdentities.ExternalIdentitiesEvent
+import com.vitorpamplona.quartz.nip39ExtIdentities.IdentityClaimTag
+import com.vitorpamplona.quartz.nip39ExtIdentities.identityClaims
 import com.vitorpamplona.quartz.nip68Picture.PictureMeta
+import java.io.File
 
 /**
- * `amy profile <show|edit>` — read and update the current user's
+ * `amy profile <show|identities|edit>` — read and update the current user's
  * NIP-01 kind:0 metadata event.
  *
  * `show` accepts an optional user identifier (npub/nprofile/64-hex/NIP-05); when
@@ -55,18 +59,25 @@ object ProfileCommands {
         |Profile (NIP-01 kind:0):
         |  profile show [USER] [--refresh]             fetch latest kind:0 metadata
         |               [--timeout SECS]                (USER: npub|nprofile|hex|name@domain;
-        |                                                cache-first, --refresh forces a drain)
+        |                                                cache-first, --refresh forces a drain),
+        |               [--check-nip05]                 the NIP-39 identities and the status;
+        |                                                --check-nip05 asks the domain too
+        |  profile identities [USER] [--refresh]       the accounts elsewhere the user claims (kind:10011,
+        |               [--timeout SECS]                else the kind:0 `i` tags) and their proof links
         |  profile edit [--name NAME]                  patch kind:0; unset flags keep prior values,
         |               [--display-name N]             blank values delete the field
         |               [--about TEXT]
-        |               [--picture URL] [--banner URL]
+        |               [--picture URL|FILE]            a local FILE is uploaded to --server (default:
+        |               [--banner URL|FILE]             your first Blossom server) and described
+        |               [--server URL]
         |               [--website URL] [--nip05 ID]
         |               [--lud16 X] [--lud06 X]
         |               [--pronouns P]
         |               [--picture-meta 'k=v …']       NIP-68 metadata of the picture/banner
         |               [--banner-meta 'k=v …']        (dim=WxH m=MIME x=SHA256 blurhash=…)
         |               [--twitter URL] [--mastodon URL] NIP-39 identity proofs, in kind:10011
-        |               [--github URL]                 (blank removes the claim)
+        |               [--github URL] [--bluesky URL] (blank removes the claim)
+        |               [--discord URL --discord-username NAME]
         |               [--clink-offer NOFFER]
         |               [--timeout SECS]
         """.trimMargin()
@@ -78,11 +89,12 @@ object ProfileCommands {
         route(
             "profile",
             tail,
-            "profile <show|edit> …",
+            "profile <show|identities|edit> …",
             help = USAGE,
             routes =
                 mapOf(
                     "show" to { rest -> show(dataDir, rest) },
+                    "identities" to { rest -> identities(dataDir, rest) },
                     "edit" to { rest -> edit(dataDir, rest) },
                 ),
         )
@@ -94,7 +106,9 @@ object ProfileCommands {
         val args = Args(rest)
         val refresh = args.bool("refresh")
         val timeoutSecs = args.longFlag("timeout", 8L)
+        val checkNip05 = args.bool("check-nip05")
         args.rejectUnknown()
+        args.rejectExtraPositionals(1)
         // Read-only: runs anonymously when there is no account (an explicit
         // USER is then required, since there is no "own" profile to default to).
         Context.openOrAnonymous(dataDir).use { ctx ->
@@ -118,7 +132,7 @@ object ProfileCommands {
                 queried = emptyList()
             } else {
                 val relays = relaysForReadingProfile(ctx, isSelf)
-                event = fetchLatestMetadata(ctx, pubKey, relays, timeoutSecs * 1000)
+                event = refreshProfile(ctx, pubKey, timeoutSecs * 1000).metadata
                 source = "relays"
                 queried = relays.toList()
             }
@@ -151,10 +165,101 @@ object ProfileCommands {
                     "created_at" to event.createdAt,
                     "metadata" to (metadata ?: emptyMap<String, Any?>()),
                     "queried_relays" to queried.map { it.url },
+                    "identities" to identityFields(stored(ctx, pubKey)),
+                    "user_status" to StatusCommands.fields(statusOf(ctx, pubKey)),
+                ) + (
+                    if (checkNip05) {
+                        Nip05Commands.check(
+                            ctx.nip05Client,
+                            event
+                                .contactMetaData()
+                                ?.nip05
+                                ?.trim()
+                                ?.ifBlank { null },
+                            pubKey,
+                        )
+                    } else {
+                        emptyMap()
+                    }
                 ),
             )
             return 0
         }
+    }
+
+    private suspend fun identities(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val refresh = args.bool("refresh")
+        val timeoutMs = args.timeoutMs(8)
+        args.rejectUnknown()
+        args.rejectExtraPositionals(1)
+        return Context.openOrAnonymous(dataDir).use { ctx ->
+            ctx.prepare()
+            val user = args.positionalOrNull(0)
+            if (user == null && ctx.anonymous) return@use Output.error("bad_args", "profile identities USER (there is no account to default to)")
+            val pubKey = user?.let { ctx.requireUserHex(it) } ?: ctx.identity.pubKeyHex
+            val cached = stored(ctx, pubKey)
+            val profile = if (refresh || cached.identities == null) refreshProfile(ctx, pubKey, timeoutMs) else cached
+            Output.emit(
+                mapOf(
+                    "pubkey" to pubKey,
+                    "npub" to NPub.create(pubKey),
+                    "kind" to (profile.identities ?: profile.metadata)?.kind,
+                    "event_id" to (profile.identities ?: profile.metadata)?.id,
+                    "identities" to identityFields(profile),
+                ),
+            )
+            0
+        }
+    }
+
+    /** What the relays and the store hold of a user's profile. */
+    class Loaded(
+        val metadata: MetadataEvent?,
+        val identities: ExternalIdentitiesEvent?,
+    ) {
+        /** Kind:10011's claims, else the kind:0 `i` tags older clients wrote (the app's rule). */
+        fun claims(): List<IdentityClaimTag> = identities?.identityClaims() ?: metadata?.identityClaims() ?: emptyList()
+    }
+
+    private fun identityFields(profile: Loaded) =
+        profile.claims().map {
+            mapOf("platform" to it.platform(), "identity" to it.identity, "proof_url" to it.toProofUrl())
+        }
+
+    private suspend fun stored(
+        ctx: Context,
+        pubKey: HexKey,
+    ) = Loaded(
+        metadata = ctx.latestReplaceable(pubKey, MetadataEvent.KIND) as? MetadataEvent,
+        identities = ctx.latestReplaceable(pubKey, ExternalIdentitiesEvent.KIND) as? ExternalIdentitiesEvent,
+    )
+
+    private suspend fun statusOf(
+        ctx: Context,
+        pubKey: HexKey,
+    ): UserStatusEvent? = ctx.store.query<UserStatusEvent>(statusFilter(pubKey)).maxByOrNull { it.createdAt }
+
+    private fun statusFilter(pubKey: HexKey) = Filter(kinds = listOf(UserStatusEvent.KIND), authors = listOf(pubKey), tags = mapOf("d" to listOf(UserStatusEvent.GENERAL)), limit = 1)
+
+    /** Reads [pubKey]'s kind:0, identities and status from the relays, and returns the newest known. */
+    suspend fun refreshProfile(
+        ctx: Context,
+        pubKey: HexKey,
+        timeoutMs: Long,
+    ): Loaded {
+        val relays = relaysForReadingProfile(ctx, pubKey == ctx.identity.pubKeyHex)
+        val filters =
+            listOf(
+                Filter(kinds = listOf(MetadataEvent.KIND), authors = listOf(pubKey), limit = 1),
+                Filter(kinds = listOf(ExternalIdentitiesEvent.KIND), authors = listOf(pubKey), limit = 1),
+                statusFilter(pubKey),
+            )
+        ctx.drain(relays.associateWith { filters }, timeoutMs)
+        return stored(ctx, pubKey)
     }
 
     private suspend fun edit(
@@ -165,11 +270,15 @@ object ProfileCommands {
         val twitter = args.flag("twitter")
         val mastodon = args.flag("mastodon")
         val github = args.flag("github")
+        val bluesky = args.flag("bluesky")
+        val discord = args.flag("discord")
+        val discordUsername = args.flag("discord-username")
         val picture = args.flag("picture")
         val banner = args.flag("banner")
+        val server = args.flag("server")
         val pictureMeta = args.flag("picture-meta")
         val bannerMeta = args.flag("banner-meta")
-        val fields =
+        var fields =
             try {
                 ProfileActions.Fields(
                     name = args.flag("name"),
@@ -191,6 +300,10 @@ object ProfileCommands {
             }
         val timeoutSecs = args.longFlag("timeout", 8L)
         args.rejectUnknown()
+        args.rejectExtraPositionals(0)
+        val pictureFile = localImage("picture", picture, pictureMeta)
+        val bannerFile = localImage("banner", banner, bannerMeta)
+        if (server != null && pictureFile == null && bannerFile == null) return Output.error("bad_args", "--server goes with a local --picture or --banner FILE")
 
         // A non-blank --clink-offer must be a real noffer; pass "" to clear the field.
         val clinkOffer = fields.clinkOffer
@@ -198,41 +311,68 @@ object ProfileCommands {
             return Output.error("bad_args", "--clink-offer is not a valid noffer pointer (pass \"\" to clear)")
         }
 
-        val identitiesTouched = listOf(twitter, mastodon, github).any { it != null }
+        val identitiesTouched = listOf(twitter, mastodon, github, bluesky, discord, discordUsername).any { it != null }
         if (fields.isEmpty() && !identitiesTouched) {
             return Output.error(
                 "bad_args",
                 "profile edit needs at least one of " +
                     "--name --display-name --about --picture --banner --website " +
-                    "--nip05 --lud16 --lud06 --pronouns --twitter --mastodon --github --clink-offer",
+                    "--nip05 --lud16 --lud06 --pronouns --twitter --mastodon --github --bluesky --discord --clink-offer",
             )
         }
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val me = ctx.identity.pubKeyHex
-            val reads = ctx.outboxRelays().ifEmpty { ctx.bootstrapRelays() }
             val notes = OneShotNoteCache(NoteSupport.access(ctx), timeoutSecs * 1000)
             // Where the app's profile screen sends both events (sendLiterallyEverywhere).
             val targets = NoteSupport.planner(ctx, notes).computeEverywhereRelays()
 
-            // The profile screen's two events, each built on the newest copy known (the store's or
-            // what our outbox serves now) with ProfileActions, which UserMetadataState calls too.
-            var metadata: MetadataEvent? = null
-            var latestMetadata: MetadataEvent? = null
-            if (!fields.isEmpty()) {
-                latestMetadata = newest(ctx.latestReplaceable(me, MetadataEvent.KIND) as? MetadataEvent, fetchLatest<MetadataEvent>(ctx, me, MetadataEvent.KIND, reads, timeoutSecs * 1000))
-                metadata = ctx.signer.sign(ProfileActions.metadata(latestMetadata, fields))
-            }
+            // The profile screen's two events, each built on the newest copy our relays serve with
+            // ProfileActions, which UserMetadataState calls too. Read before anything is sent.
+            suspend fun newestOwn(kind: Int) = ActionSupport.newestOwn(ctx, Filter(kinds = listOf(kind), limit = 1), timeoutMs = timeoutSecs * 1000)
+
+            val latestIdentities = if (identitiesTouched) newestOwn(ExternalIdentitiesEvent.KIND) as? ExternalIdentitiesEvent else null
+            val needsMetadata = !fields.isEmpty() || (identitiesTouched && latestIdentities == null)
+            val latestMetadata = if (needsMetadata) newestOwn(MetadataEvent.KIND) as? MetadataEvent else null
+
             var identities: ExternalIdentitiesEvent? = null
-            var latestIdentities: ExternalIdentitiesEvent? = null
             if (identitiesTouched) {
-                latestIdentities =
-                    newest(
-                        ctx.latestReplaceable(me, ExternalIdentitiesEvent.KIND) as? ExternalIdentitiesEvent,
-                        fetchLatest<ExternalIdentitiesEvent>(ctx, me, ExternalIdentitiesEvent.KIND, reads, timeoutSecs * 1000),
+                val loaded = IdentityProofs.of(Loaded(latestMetadata, latestIdentities).claims())
+                // Discord's link doesn't name its author: a new one of the pair keeps the other half.
+                val edited =
+                    IdentityProofs(
+                        twitter = twitter,
+                        mastodon = mastodon,
+                        github = github,
+                        bluesky = bluesky,
+                        discordUsername = discordUsername ?: loaded.discordUsername.takeIf { !discord.isNullOrBlank() },
+                        discord = discord ?: loaded.discord.takeIf { !discordUsername.isNullOrBlank() },
                     )
-                identities = ctx.signer.sign(ProfileActions.identities(latestIdentities, twitter, mastodon, github))
+                val problems = edited.copy(discord = edited.discord ?: loaded.discord, discordUsername = edited.discordUsername ?: loaded.discordUsername.takeIf { discord == null }).problems(loaded)
+                if (problems.isNotEmpty()) {
+                    return Output.error("bad_args", "not a proof link amy can read: " + problems.joinToString { proofHint(it) } + "; nothing was changed")
+                }
+                val template =
+                    ProfileActions.identities(
+                        latest = latestIdentities,
+                        twitter = edited.twitter,
+                        mastodon = edited.mastodon,
+                        github = edited.github,
+                        bluesky = edited.bluesky,
+                        discordUsername = edited.discordUsername,
+                        discord = edited.discord,
+                        legacyClaims = latestMetadata?.identityClaims() ?: emptyList(),
+                    )
+                identities = ctx.signer.sign(template)
+            }
+
+            var metadata: MetadataEvent? = null
+            if (!fields.isEmpty()) {
+                val images = ProfileImageUpload(ctx, server)
+                pictureFile?.let { file -> fields = images.upload(file).let { fields.copy(picture = it.url, pictureMeta = it) } }
+                bannerFile?.let { file -> fields = images.upload(file).let { fields.copy(banner = it.url, bannerMeta = it) } }
+                metadata = ctx.signer.sign(ProfileActions.metadata(latestMetadata, fields))
             }
 
             val out = mutableMapOf<String, Any?>()
@@ -268,23 +408,28 @@ object ProfileCommands {
         return PictureMeta.parse(NotePostFlags.parseImeta("$url $props"))
     }
 
-    private fun <T : Event> newest(vararg events: T?): T? = events.filterNotNull().maxByOrNull { it.createdAt }
-
-    private suspend inline fun <reified T : Event> fetchLatest(
-        ctx: Context,
-        pubKey: HexKey,
-        kind: Int,
-        relays: Set<NormalizedRelayUrl>,
-        timeoutMs: Long,
-    ): T? {
-        if (relays.isEmpty()) return null
-        val filter = Filter(kinds = listOf(kind), authors = listOf(pubKey), limit = 1)
-        return ctx
-            .drain(relays.associateWith { listOf(filter) }, timeoutMs)
-            .mapNotNull { (_, ev) -> ev as? T }
-            .filter { it.pubKey == pubKey }
-            .maxByOrNull { it.createdAt }
+    /** [value] as a file to upload: a path, not a link. */
+    private fun localImage(
+        which: String,
+        value: String?,
+        meta: String?,
+    ): File? {
+        if (value.isNullOrBlank() || "://" in value) return null
+        val file = File(value)
+        require(file.isFile) { "--$which is neither a link nor a file: $value" }
+        require(meta == null) { "--$which-meta goes with a link; an uploaded file is described by itself" }
+        return file
     }
+
+    private fun proofHint(field: IdentityProofs.Field) =
+        when (field) {
+            IdentityProofs.Field.TWITTER -> "--twitter (https://x.com/USER/status/ID)"
+            IdentityProofs.Field.MASTODON -> "--mastodon (https://INSTANCE/@USER/ID)"
+            IdentityProofs.Field.GITHUB -> "--github (https://gist.github.com/USER/ID)"
+            IdentityProofs.Field.BLUESKY -> "--bluesky (https://bsky.app/profile/USER/post/ID)"
+            IdentityProofs.Field.DISCORD_USERNAME -> "--discord-username (the author of the --discord message)"
+            IdentityProofs.Field.DISCORD -> "--discord (https://discord.com/channels/SERVER/CHANNEL/MESSAGE)"
+        }
 
     /**
      * For our own profile, our outbox relays are authoritative; for someone
@@ -300,20 +445,4 @@ object ProfileCommands {
         } else {
             ctx.bootstrapRelays()
         }
-
-    private suspend fun fetchLatestMetadata(
-        ctx: Context,
-        pubKey: HexKey,
-        relays: Set<NormalizedRelayUrl>,
-        timeoutMs: Long,
-    ): MetadataEvent? {
-        if (relays.isEmpty()) return null
-        val filter = Filter(kinds = listOf(MetadataEvent.KIND), authors = listOf(pubKey), limit = 1)
-        val filterMap = relays.associateWith { listOf(filter) }
-        val received = ctx.drain(filterMap, timeoutMs)
-        return received
-            .mapNotNull { (_, ev) -> ev as? MetadataEvent }
-            .filter { it.pubKey == pubKey }
-            .maxByOrNull { it.createdAt }
-    }
 }

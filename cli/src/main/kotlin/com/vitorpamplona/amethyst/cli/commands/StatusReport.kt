@@ -205,7 +205,12 @@ internal object StatusReport {
         val storage: String?,
         val canSign: Boolean,
         val bunkerRelays: List<String>?,
-    )
+    ) {
+        /** The keys `whoami` reports, named as in `status`. */
+        fun toFields(): Map<String, Any?> =
+            linkedMapOf("signer" to kind, "key_storage" to storage, "can_sign" to canSign) +
+                (bunkerRelays?.let { mapOf("bunker_relays" to it) } ?: emptyMap())
+    }
 
     /**
      * Read every account under [rootBase], plus the selection state and the
@@ -424,7 +429,7 @@ internal object StatusReport {
             }
         }.getOrDefault(0)
 
-    private fun classifySigner(
+    fun classifySigner(
         identity: IdentityFile?,
         fileExists: Boolean,
     ): SignerInfo {

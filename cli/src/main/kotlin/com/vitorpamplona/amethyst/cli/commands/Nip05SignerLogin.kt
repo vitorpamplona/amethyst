@@ -82,7 +82,7 @@ object Nip05SignerLogin {
                     clientPrivKeyHex = transport.privKey!!.toHexKey(),
                     userPubkey = login.result.pubKeyHex,
                 )
-            dataDir.saveIdentity(identity)
+            LoginCommand.save(dataDir, identity)
             Output.emit(
                 mapOf(
                     "npub" to identity.npub,

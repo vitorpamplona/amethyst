@@ -32,7 +32,8 @@ object InitCommands {
         |amy init — create or import a bare identity (no defaults published)
         |
         |  init [--nsec NSEC]           mint a fresh keypair, or import NSEC; idempotent
-        |                                on re-run (prints the existing identity).
+        |                                on re-run (prints the existing identity; another
+        |                                NSEC than the account's own is `exists`).
         """.trimMargin()
 
     suspend fun init(
@@ -43,13 +44,22 @@ object InitCommands {
             System.err.println(USAGE)
             return 0
         }
-        args.rejectUnknown("nsec")
+        val nsec = args.flag("nsec")
+        args.rejectUnknown()
+        // Not echoed: the stray word is likely the key itself.
+        require(args.positional.isEmpty()) { "init takes no arguments; pass a key as --nsec NSEC" }
+        val given = nsec?.let { Identity.fromNsec(it) }
         // On re-run we return metadata only. Unlocking the stored secret here
         // would trigger a keychain prompt / passphrase dialog even though the
         // caller clearly already has the identity set up.
         dataDir.loadIdentityFileOrNull()?.let { existing ->
-            // Idempotent self-alias upsert when the dir already exists
-            // (e.g. user re-runs `init --name alice`).
+            if (given != null && given.pubKeyHex != existing.pubKeyHex) {
+                return Output.error("exists", "account '${dataDir.accountName}' is ${existing.npub}, not the key given (${given.npub}); use another --account")
+            }
+            if (given != null && !StatusReport.classifySigner(existing, fileExists = true).canSign) {
+                return Output.error("exists", "account '${dataDir.accountName}' is read-only; add its key with `login NSEC --replace`")
+            }
+            // Idempotent self-alias upsert when the dir already exists.
             Aliases.set(dataDir, dataDir.accountName, existing.npub)
             Output.emit(
                 mapOf(
@@ -63,19 +73,18 @@ object InitCommands {
             )
             return 0
         }
-        val nsec = args.flag("nsec")
-        val created = if (nsec != null) Identity.fromNsec(nsec) else Identity.create()
+        val created = given ?: Identity.create()
         dataDir.saveIdentity(created)
         // Self-alias: record `<name> -> own npub` so the user can refer
-        // to their own account by name in scripts and (once the resolver
-        // lands) in recipient slots like `dm send`.
+        // to their own account by name wherever a command takes a USER.
         Aliases.set(dataDir, dataDir.accountName, created.npub)
         Output.emit(
             mapOf(
                 "name" to dataDir.accountName,
                 "npub" to created.npub,
                 "hex" to created.pubKeyHex,
-                "nsec" to created.nsec,
+                // Only a key minted here: the caller already has the one they gave.
+                "nsec" to created.nsec.takeIf { given == null },
                 "existing" to false,
                 "data_dir" to dataDir.root.absolutePath,
             ),
@@ -83,7 +92,18 @@ object InitCommands {
         return 0
     }
 
-    suspend fun whoami(dataDir: DataDir): Int {
+    const val WHOAMI_USAGE = "amy whoami — the current account: name, npub, and whether and how it can sign (never unlocks the key)"
+
+    suspend fun whoami(
+        dataDir: DataDir,
+        args: Args,
+    ): Int {
+        if (args.help) {
+            System.err.println(WHOAMI_USAGE)
+            return 0
+        }
+        args.rejectUnknown()
+        args.rejectExtraPositionals(0)
         // Intentionally metadata-only so `whoami` doesn't pop a keychain prompt
         // or ask for a NIP-49 passphrase just to echo the npub.
         val file = dataDir.loadIdentityFileOrNull()
@@ -96,7 +116,7 @@ object InitCommands {
                 "npub" to file.npub,
                 "hex" to file.pubKeyHex,
                 "data_dir" to dataDir.root.absolutePath,
-            ),
+            ) + StatusReport.classifySigner(file, fileExists = true).toFields(),
         )
         return 0
     }

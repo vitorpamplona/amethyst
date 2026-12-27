@@ -205,7 +205,7 @@ import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 
 object NoteCommands {
-    // The per-group usage text. `amy note --help` prints it; keep it in
+    // The per-group usage text. `amy notes --help` prints it; keep it in
     // lock-step with printUsage() in Main.kt and the README table.
     val USAGE: String =
         """

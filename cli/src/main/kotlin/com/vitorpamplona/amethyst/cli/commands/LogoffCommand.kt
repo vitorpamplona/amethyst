@@ -20,14 +20,15 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
+import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.StoreFactory
 import com.vitorpamplona.amethyst.commons.domain.nip46.RemoteSignerLogoutUseCase
-import com.vitorpamplona.quartz.nip01Core.kite.KiteWriter
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
-import com.vitorpamplona.quartz.nip01Core.store.fs.FsEventStore
+import com.vitorpamplona.quartz.nip01Core.store.IEventStore
 import com.vitorpamplona.quartz.nip46RemoteSigner.NostrConnectURI
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withTimeout
@@ -45,8 +46,7 @@ import kotlin.coroutines.cancellation.CancellationException
  *  - the rest of the per-account directory `~/.amy/<account>/` (run-state
  *    cursors, aliases, cashu counters, all MLS/Marmot state),
  *  - the active-account pin at `~/.amy/current`, if it points here,
- *  - and the account's events in the SHARED store at
- *    `~/.amy/shared/events-store/`.
+ *  - and the account's events in the SHARED store under `~/.amy/shared/`.
  *
  * The event store is shared across every account on the machine, so this
  * does NOT wipe it wholesale — it deletes only the events that involve this
@@ -97,9 +97,13 @@ object LogoffCommand {
             System.err.println(USAGE)
             return 0
         }
-        val confirmed = tail.any { it == "--yes" || it == "-y" }
-        val keepEvents = tail.any { it == "--keep-events" }
-        val offline = tail.any { it == "--offline" }
+        // Strict: a mistyped `--keep-events` must not end in a purge.
+        val args = Args(tail.map { if (it == "-y") "--yes" else it }.toTypedArray())
+        val confirmed = args.bool("yes")
+        val keepEvents = args.bool("keep-events")
+        val offline = args.bool("offline")
+        args.rejectUnknown()
+        args.rejectExtraPositionals(0)
 
         // Read the on-disk identity metadata only — no SecretStore round-trip,
         // so we never prompt for a passphrase or trip a keychain dialog just
@@ -164,7 +168,7 @@ object LogoffCommand {
         dataDir.deleteIdentity()
 
         // 3. Wipe the rest of the per-account directory (run-state, aliases,
-        //    cashu counters, Marmot/MLS state). The shared events-store lives
+        //    cashu counters, Marmot/MLS state). The shared event store lives
         //    outside this directory, so it is not affected.
         val dirFullyRemoved = dataDir.root.deleteRecursively()
 
@@ -243,19 +247,14 @@ object LogoffCommand {
     }
 
     /**
-     * Open the shared [FsEventStore] directly — logoff needs the store but no
-     * identity, signer, or relays, so it skips [com.vitorpamplona.amethyst.cli.Context.open]
-     * (which requires a bootstrapped identity). Mirrors `StoreCommands.withStore`.
+     * Opens the shared event store directly: logoff needs it but no identity, signer or relays, so it
+     * skips [Context.open], which requires a bootstrapped identity.
      */
-    private inline fun <T> withStore(
+    private suspend inline fun <T> withStore(
         dataDir: DataDir,
-        body: (FsEventStore) -> T,
+        body: (IEventStore) -> T,
     ): T {
-        val store =
-            FsEventStore(
-                root = dataDir.eventsDir.toPath(),
-                eventToJson = { KiteWriter.toPrettyJson(it) },
-            )
+        val store = StoreFactory.open(dataDir)
         try {
             return body(store)
         } finally {

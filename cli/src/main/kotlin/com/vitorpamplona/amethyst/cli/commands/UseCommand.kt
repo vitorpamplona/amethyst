@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
+import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.SecureFileIO
@@ -50,10 +51,14 @@ object UseCommand {
             System.err.println(USAGE)
             return 0
         }
+        val args = Args(tail)
+        val clear = args.bool("clear")
+        args.rejectUnknown()
+        args.rejectExtraPositionals(if (clear) 0 else 1)
         val rootBase = DataDir.DEFAULT_ROOT
         val markerFile = File(rootBase, DataDir.CURRENT_MARKER_NAME)
 
-        if (tail.isEmpty()) {
+        if (!clear && args.positional.isEmpty()) {
             val pinned = if (markerFile.isFile) markerFile.readText().trim().ifEmpty { null } else null
             Output.emit(
                 mapOf(
@@ -65,7 +70,7 @@ object UseCommand {
             return 0
         }
 
-        if (tail[0] == "--clear") {
+        if (clear) {
             val existed = markerFile.isFile && markerFile.delete()
             Output.emit(
                 mapOf(
@@ -79,7 +84,7 @@ object UseCommand {
 
         val name =
             try {
-                DataDir.validateName(tail[0])
+                DataDir.validateName(args.positional(0, "name"))
             } catch (e: IllegalArgumentException) {
                 return Output.error("bad_args", e.message)
             }

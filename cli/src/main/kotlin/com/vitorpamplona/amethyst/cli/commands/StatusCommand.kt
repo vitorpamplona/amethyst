@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
+import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.StoreFactory
@@ -71,8 +72,10 @@ object StatusCommand {
             System.err.println(USAGE)
             return 0
         }
-        // `status` takes no positional args; tolerate an accidental one
-        // rather than erroring — it's a read-only inspection command.
+        Args(tail).run {
+            rejectUnknown()
+            rejectExtraPositionals(0)
+        }
         val rootBase = DataDir.DEFAULT_ROOT
 
         // One store handle for every account — it's shared. Null when the

@@ -75,9 +75,7 @@ object NostrConnect {
         dataDir: DataDir,
         args: Args,
     ): Int {
-        if (dataDir.identityExists()) {
-            return Output.error("exists", "identity already exists at ${dataDir.identityFile}; use a fresh --data-dir or delete it first")
-        }
+        LoginCommand.requireRoom(dataDir, args.bool("replace"))?.let { return it }
         val relays = RawEventSupport.relayFlag(args).ifEmpty { Context.fallbackRelays(DefaultNIP65RelaySet) }
         if (relays.isEmpty()) return Output.error("bad_args", "no relays; pass --relay URL[,URL…]")
         val timeoutMs = args.timeoutMs(120)
@@ -89,6 +87,7 @@ object NostrConnect {
         // `--nostrconnect` itself was consumed by LoginCommand on this same Args
         // instance before delegating here, so a plain rejectUnknown suffices.
         args.rejectUnknown()
+        args.rejectExtraPositionals(0)
 
         val clientKey = KeyPair()
         val code =
@@ -135,7 +134,7 @@ object NostrConnect {
                     clientPrivKeyHex = clientKey.privKey!!.toHexKey(),
                     userPubkey = login.pubKeyHex,
                 )
-            dataDir.saveIdentity(identity)
+            LoginCommand.save(dataDir, identity)
             Output.emit(
                 mapOf(
                     "npub" to identity.npub,

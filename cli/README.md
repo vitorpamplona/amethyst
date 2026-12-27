@@ -216,6 +216,7 @@ $ amy relay blocked set wss://bad.relay          # replace the blocked list
 $ amy relay outbox add wss://nostr.wine          # NIP-65 write relay
 
 $ amy relay publish-lists      # broadcast every updated relay list
+$ amy relay dm add wss://nostr.wine --publish    # or edit and publish in one go
 ```
 
 ---
@@ -241,8 +242,8 @@ Army-knife verbs that operate purely on their arguments. They never touch
 | `amy pow bench` | Benchmark this machine's hash rate — `hashes_per_second` is the all-cores rate `pow mine` uses by default, `hashes_per_second_single_core` the one-thread rate — and print expected mining time at 16/20/24/28 bits. |
 | `amy key generate` | Mint a fresh keypair (`nsec` + `npub` + hex). Does not persist — use `init`/`login` for that. |
 | `amy key public NSEC\|HEX` | Derive the public key from a secret key. |
-| `amy key encrypt NSEC\|HEX --password X` | NIP-49 encrypt a secret key to an `ncryptsec1…`. |
-| `amy key decrypt NCRYPTSEC --password X` | NIP-49 decrypt back to nsec/hex/npub. |
+| `amy key encrypt NSEC\|HEX --password X` | NIP-49 encrypt a secret key to an `ncryptsec1…`. `-` in place of the key or the password reads it from stdin. |
+| `amy key decrypt NCRYPTSEC --password X` | NIP-49 decrypt back to nsec/hex/npub (`-` reads from stdin too). |
 | `amy key validate NPUB\|HEX` | Parse-check a public key. Prints `{valid, pubkey, npub}` or `{valid:false}` — never errors, so scripts branch on the field. |
 | `amy filter [filter flags]` | Assemble and print a NIP-01 filter JSON from the same flags `fetch`/`subscribe` use — no query is sent. |
 | `amy nip N` / `amy nip list` | Look up a NIP — the `nostr-protocol/nips` repo first, then a Nostr wiki/long-form fallback. `list` fetches the index. |
@@ -250,6 +251,9 @@ Army-knife verbs that operate purely on their arguments. They never touch
 | `amy sno <parse\|work\|verify>` | Simple Nostr Objects (DECK-0003): validate a payload against §1.9, price the proof of work an avatar owes for it (§8.10), or check whether a kind:11333 avatar event has paid. Local and accountless; every rule lives in quartz. |
 | `amy namecoin resolve IDENT [--server HOST:PORT[:tcp][,…]] [--timeout SECS]` | Resolve a Namecoin identifier (`.bit`, `d/`, `id/`, `alice@example.bit`) to a Nostr pubkey + relays via the Namecoin blockchain. Stateless: talks directly to one or more ElectrumX servers over TLS (`:tcp` for plaintext), no account needed. Reuses the same NIP-05-Namecoin parser, server set, and pinned trust store as the Android and Desktop apps. |
 | `amy namecoin servers` | Print the default ElectrumX server list (host, port, TLS flag). |
+| `amy nip05 resolve ID` | The pubkey and relays `name@domain` points at. |
+| `amy cyberspace coord\|region COORD_HEX` / `hint\|open\|sweep [EVENT\|-]` | Cyberspace places: decode a coordinate, derive a region key, read a bag's hint, open or sweep it. |
+| `amy --version` / `amy help [CMD…]` / `amy CMD --help` | amy's version; one command's full usage. None of them needs an account. |
 | `amy relay info URL` | Fetch and print a relay's NIP-11 information document. |
 
 ### Remote signing (NIP-46 bunker)
@@ -454,6 +458,7 @@ event from `amy` and one from the app match tag for tag. Each accepts `[--relay 
 | `amy geocache log CACHE dnf\|note\|maintenance MESSAGE` | A log comment on a geocache. |
 | `amy geocache archive CACHE` / `amy geocache lock-ftf CACHE` | Owner revisions: archive the cache, or lock in its first finder. |
 | `amy nest create\|edit\|close\|presence\|hand\|react\|role\|remove …` | NIP-53 audio rooms (kind:30312): the room, presence and hand raises (kind:10312), reactions, and the host's stage roles. `amy nest --help` lists the flags. |
+| `amy relay-member list RELAY` | A NIP-43 relay's members and role definitions, only as signed by the relay's own NIP-11 `self` key, and whether you are one (`member`). |
 | `amy relay-member join RELAY CLAIM` / `amy relay-member leave RELAY` | NIP-43 membership requests to a relay. |
 | `amy wiki publish SLUG --title T [BODY\|-\|--file PATH] [--summary S] [--fork ARTICLE]` | A NIP-54 kind:30818 wiki article; the slug is normalized as the app does. |
 | `amy goal create --amount SATS [DESCRIPTION] [--summary S] [--image URL] [--website URL] [--closed-at UNIX]` | A NIP-75 kind:9041 zap goal counted on your relays. |
@@ -463,7 +468,8 @@ event from `amy` and one from the app match tag for tag. Each accepts `[--relay 
 | `amy webbookmark save URL [--title T] [--topic A,B] [DESCRIPTION]` | A NIP-B0 kind:39701 web bookmark; saving a URL again edits it and keeps its first date. |
 | `amy report EVENT\|USER TYPE [REASON]` | A NIP-56 kind:1984 report of a note or of a user (USER as npub, nprofile or NIP-05; a hex id names an event). TYPE: `illegal`, `spam`, `impersonation`, `nudity`, `profanity`, `malware`, `harassment`, `violence`, `other`. |
 | `amy label EVENT HASHTAG` | A NIP-32 kind:1985 hashtag label on an event. |
-| `amy user-status set TEXT [--type general\|music] [--url URL] [--expiration UNIX]` / `amy user-status clear [--type T]` | Your NIP-38 kind:30315 status. |
+| `amy user-status show [USER] [--type T]` | A user's NIP-38 statuses. |
+| `amy user-status set TEXT [--type general\|music] [--url URL] [--emoji :code:=URL] [--expiration UNIX]` / `amy user-status clear [--type T]` | Your NIP-38 kind:30315 status. |
 | `amy edit EVENT TEXT\|- [--summary WHY]` | A NIP-41 kind:1010 edit of a note; on someone else's note it is a proposal that notifies the author. |
 | `amy poll vote POLL OPTION[,OPTION]` | A NIP-88 kind:1018 vote; codes that are not the poll's options are dropped. Sent to the poll's relays and your outbox. |
 | `amy poll results POLL` | The count the app's poll card shows: votes per option (share of voters), who voted, the leader, and the votes NIP-88 does not count (late, backdated, ignored). Read from the poll's relays, its author's inbox and your outbox. |
@@ -601,13 +607,13 @@ HTTP endpoint. Reuses quartz's `Nip86Client` and the shared `Nip86Retriever`
 | Command | What it does |
 |---|---|
 | `amy admin RELAY supported-methods` | List the NIP-86 methods the relay implements. |
-| `amy admin RELAY ban-pubkey HEX [--reason R]` / `unban-pubkey HEX` / `list-banned-pubkeys` | Pubkey ban list. |
-| `amy admin RELAY allow-pubkey HEX [--reason R]` / `unallow-pubkey HEX` / `list-allowed-pubkeys` | Pubkey allow list. |
+| `amy admin RELAY ban-pubkey USER [--reason R]` / `unban-pubkey USER` / `list-banned-pubkeys` | Pubkey ban list. |
+| `amy admin RELAY allow-pubkey USER [--reason R]` / `unallow-pubkey USER` / `list-allowed-pubkeys` | Pubkey allow list. |
 | `amy admin RELAY ban-event ID [--reason R]` / `unban-event ID` / `list-banned-events` | Event ban list. `ban-event` also drops the id from the allow list; `unban-event` does not allow-list it. |
 | `amy admin RELAY allow-event ID [--reason R]` / `unallow-event ID` / `list-allowed-events` / `list-needing-moderation` | Event allow list (approve an event: it also lifts any ban) and the moderation queue. |
 | `amy admin RELAY create-role ID [--label L] [--description D] [--color HUE] [--order N]` / `edit-role ID …` / `delete-role ID` | NIP-43 member roles (kind 33534); `--color` is a hue 0–360. |
-| `amy admin RELAY assign-role HEX ROLE` / `unassign-role HEX ROLE` | Give / take a role. |
-| `amy admin RELAY create-claim CODE` / `delete-claim CODE` / `list-claims` | NIP-43 invite codes for kind 28934 join requests. The role and claim methods only exist on relays that run NIP-43 (geode: `[membership] enabled = true`, which then publishes the 13534 / 33534 events); elsewhere they fail with `method not supported`. |
+| `amy admin RELAY assign-role USER ROLE` / `unassign-role USER ROLE` | Give / take a role. |
+| `amy admin RELAY create-claim [CODE]` / `delete-claim CODE` / `list-claims` | NIP-43 invite codes for kind 28934 join requests; without CODE a random one, printed as `claim`. The role and claim methods only exist on relays that run NIP-43 (geode: `[membership] enabled = true`, which then publishes the 13534 / 33534 events); elsewhere they fail with `method not supported`. |
 | `amy admin RELAY allow-kind N` / `disallow-kind N` / `list-allowed-kinds` / `list-disallowed-kinds` | Kind allow / deny lists. |
 | `amy admin RELAY block-ip IP [--reason R]` / `unblock-ip IP` / `list-blocked-ips` | IP block list. |
 | `amy admin RELAY change-name S` / `change-description S` / `change-icon URL` | Relay metadata. |
@@ -616,7 +622,7 @@ HTTP endpoint. Reuses quartz's `Nip86Client` and the shared `Nip86Retriever`
 
 | Command | What it does |
 |---|---|
-| `amy serve [--host H] [--port N] [--path P] [--db FILE] [--admin NPUBS] [--buzz [--members NPUBS]]` | Run a Nostr relay by embedding **geode** (the standalone Ktor relay on quartz's relay-server code). In-memory by default; `--db FILE` for SQLite. The active account is always an admin, so `amy admin ws://host:port …` works against it. `--buzz` makes it a **private Buzz workspace relay** (`BuzzMembershipPolicy`): NIP-42 required, and only members (admins + `--members`) or NIP-OA-attested agents may read/write — so a team can self-host the agent channel on one JVM process instead of Block's Rust `buzz-relay` + Postgres/Redis/MinIO. Blocks until interrupted. |
+| `amy serve [--host H] [--port N] [--path P] [--db FILE] [--admin NPUBS] [--buzz [--members NPUBS]] [--state-file FILE] [--membership] [--auth\|--optional-auth] [--no-search] [--info FILE]` | Run a Nostr relay by embedding **geode** (the standalone Ktor relay on quartz's relay-server code). In-memory by default; `--db FILE` for SQLite. What NIP-86 admins change (bans, allow lists, name, roles, invite codes) is kept in `--state-file`, `FILE.state.json` with `--db`. `--membership` turns on NIP-43: only members write, and the relay signs its member list with a key kept beside the state file. The active account is always an admin, so `amy admin ws://host:port …` works against it. `--buzz` makes it a **private Buzz workspace relay** (`BuzzMembershipPolicy`): NIP-42 required, and only members (admins + `--members`) or NIP-OA-attested agents may read/write — so a team can self-host the agent channel on one JVM process instead of Block's Rust `buzz-relay` + Postgres/Redis/MinIO. Blocks until interrupted. |
 
 ### Identity
 
@@ -624,11 +630,18 @@ HTTP endpoint. Reuses quartz's `Nip86Client` and the shared `Nip86Retriever`
 |---|---|
 | `amy --account NAME init [--nsec NSEC]` | Create or import a bare keypair. No relay traffic. |
 | `amy --account NAME create [--name X]` | Full Amethyst-style bootstrap: keypair, default relays, kind:0, kind:3, the works. |
-| `amy login KEY [--password X]` | Import an existing identity (`nsec`/`ncryptsec`/mnemonic/`npub`/`nprofile`/hex/NIP-05), read by the app's own parser (`LoginKeyParser`); a bare 64-hex key is a pubkey (read-only) unless `--private`. |
-| `amy whoami` | Print the active account's name + npub. |
+| `amy login KEY [--password X] [--replace]` | Import an existing identity (`nsec`/`ncryptsec`/mnemonic/`npub`/`nprofile`/hex/NIP-05), read by the app's own parser (`LoginKeyParser`); a bare 64-hex key is a pubkey (read-only) unless `--private`. KEY or the password may be `-` (stdin). An account that already exists is refused; `--replace` changes how that same npub signs (a read-only one gets its key or bunker). Another npub needs another `--account`. |
+| `amy whoami` | Print the active account's name, npub, signer kind and whether it can sign. |
+| `amy key export --password X [--out FILE]` / `--plain [--out FILE]` | The active account's secret key as an `ncryptsec1…`, or with `--plain` the bare `nsec1…`, which gives the whole account to whoever reads it. `--out` writes a 0600 file and prints no key. |
+| `amy account rename OLD NEW` | Rename an account's directory; the `current` pin follows. |
+| `amy alias [list]` / `set NAME USER` / `remove NAME` | Names for people, usable wherever a USER is asked for. |
+| `amy nip05 verify USER [ID]` | Whether the domain confirms USER's NIP-05 (the profile's own, or ID). |
+| `amy vanish request --relay URL[,URL]\|--everywhere [--reason T] [--before TS] --yes` | NIP-62: ask relays to delete all you published there. Without `--yes`, prints what it would send and exits 2. |
+| `amy vanish list` / `amy vanish check [EVENT] [--relay URL]` | Your vanish requests, and whether the relays still serve what one (the newest by default) asked them to delete. |
 | `amy use NAME` / `--clear` / no-arg | Pin / clear / inspect the active account. |
 | `amy status` | Who is signed in and what each account has saved. Per account: the profile name/NIP-05 amy holds locally, the npub, how it signs (local key — keychain/passphrase/plaintext — NIP-46 bunker, or read-only), and its local footprint: follows, NIP-65 relays (with the read/write split) and NIP-17 DM inbox, own events in the store, contacts, Marmot groups + messages, a Marmot key package, Concord communities, a Cashu wallet, DM sync cursor. Warns up front when **no account is selected** (a stale `current` pin, or several accounts and no pin) — the state that makes every other command fail — and reports the machine-level GrapeRank operator key. Whatever an account doesn't have is left out, so a fresh one is four lines. Built for the returning user: no keychain prompt, no network. (Event-store size and backend: `amy store stat`.) |
 | `amy settings` / `get KEY` / `set KEY VALUE [--timeout SECS]` | The account's settings, the apps' `AccountSettings`: `client-tag on\|off` (NIP-89 tag on what the account signs), `relay-auth-policy always\|never\|custom` (NIP-42), `nip17 on\|off` (NIP-17 DMs; off refuses `dm send` with `nip17_off`), `pow-difficulty 0..40` and `pow-categories ID,ID…\|none` (NIP-13 mining of what the account sends, per category: `short_notes`, `comments`, `reports`, `long_form`, `voice`, `reposts`, `reactions`, `public_chat`, `gift_wraps`, `other_public`), `max-hashtags 0..100` (Home hides notes with more hashtags), all synced through the NIP-78 blob (`set` reads the newest one from the outbox, changes the key and publishes: `event_id`, `based_on`, `published_to`), and the amy-only `relay-auth-ask allow\|deny` (the answer to a NIP-42 question a custom policy leaves open). |
+| `amy settings set …` (more synced keys) | Content: `sensitive-content show\|hide\|warn`, `warn-reports`, `report-threshold 1..100`, `filter-spam`, `hide-fast-replies 0..60`, `min-trust-score 0..100`, `hide-community-violations`. Relay login under `relay-auth-policy custom`: `relay-auth-trust-my-relays`, `-read-follows`, `-message-follows`, `-message-strangers`. Posting: `signature TEXT`, `zap-type public\|private\|anonymous\|nonzap`, `zap-amounts SATS,…`, `reactions A,B,…`. Uploads: `upload-server URL`, `upload-strip-location`, `upload-mirror`, `upload-optimize`. Languages: `translate-to CODE`, `dont-translate CODE,…\|none`. Feeds and views: `chat-feeds CODE,…\|all\|none`, `home-tabs CODE,…\|all\|none`, `relay-group-view` and `concord-view inline\|grouped`, `calls`, `captions`. Keys without values listed take `on\|off`. |
 | `amy logoff [--yes] [--keep-events] [--offline]` | Log off an account: delete its key + backend secret, the whole `~/.amy/<account>/` directory (run-state, aliases, cashu counters, Marmot state), the `current` pin if it points here, and the account's events (authored + `#p`-addressed) in the shared store. `--keep-events` leaves the shared cache alone. A device linked into a Marmot device group first signs out through the account's other devices (`device_group_signed_out`). A NIP-46 bunker account first sends its signer `logout` (bounded to 15 s, best effort; `signer_notified` in the output, `notify_signer` in the dry run); `--offline` skips it, and a transport key that needs a passphrase with no TTY skips it with a warning. Destructive and irreversible — requires `--yes`; without it, prints a dry run and exits 2. |
 
 ### Social
@@ -646,6 +659,7 @@ HTTP endpoint. Reuses quartz's `Nip86Client` and the shared `Nip86Retriever`
 | `amy delete EVENT…` (also `notes delete`) | NIP-09 deletion requests for your own events, any kind; sent to your outbox, every relay a target was seen on, and everywhere the target was routed when published (e.g. the inboxes a reply notified), the routing the app's delete uses. NIP-29 group content gets its own kind:5 per group, carrying the group's `h` tag and sent only to the group's host (pass `--relay HOST` when amy hasn't seen the host). Refuses events signed by someone else (`forbidden`). Over 200 targets are split into several kind:5s; all are published, and if only some are refused it exits 1 with `partial` and the per-event results. The interaction verbs and `delete` exit 1 with `read_only` up front on an npub-only account. |
 | `amy notifications [--type reply,mention,reaction,repost,zap] [--limit N] [--since TS] [--until TS]` | What others did that involves you, newest first, each with a `type` and the actor in `from` (the zapper for zaps). Zap receipts are checked as the app checks them (NIP-57 Appendix F, against your LNURL provider's `nostrPubkey`): a forged one is dropped, and `verified` says whether the provider vouched for the rest. Reactions and reposts count only when they target your own note. DMs are `amy dm list`. |
 | `amy profile show [USER]` | Print kind:0 metadata. USER accepts npub/nprofile/hex/NIP-05; defaults to self. |
+| `amy profile identities [USER]` | The NIP-39 linked accounts and whether each proof holds. |
 | `amy profile edit --name … --about … --picture URL [--picture-meta 'dim=WxH m=…'] [--github PROOF_URL] …` | The profile screen's edit: patches your newest kind:0 (NIP-68 picture/banner metadata as `imeta`) and puts the NIP-39 identity proofs in kind:10011, both sent everywhere you are known. |
 | `amy follow USER` / `amy unfollow USER` | Add/remove USER from your kind:3 contact list (fetches the freshest list first). |
 | `amy graperank [OBSERVER] [--offline] [--min-rank N]` | Crawl + score: compute GrapeRank web-of-trust scores (0..1) over the follow/mute/report graph, then persist the result. Exhaustively crawls each user's kind:10002 outbox for their latest kind:3/10000/1984 until every discovered user is checked (no user cap), dropping reports the author retracted via NIP-09. **Every score run persists its result locally**: the cards (rank cutoff `--min-rank`, default 2) are reconciled into the shared store as NIP-85 kind:30382 cards signed by a per-observer **service key** — each carries `rank`, `followers` (trusted-follower count, cutoff `--followers-threshold`, default 0.02) and `hops` (follow distance from the observer); changed cards re-signed, unchanged skipped (no event-id churn), dropped targets retracted (kind:5). `--offline` skips the crawl. |
@@ -1222,10 +1236,19 @@ the last facet removes R entirely.
 | `amy relay <noun> set URL…` / `clear` | Replace a bucket's whole list, or empty it. `set` needs ≥1 URL; use `clear` to empty. |
 | `amy relay <noun>` | List that bucket. |
 | `amy relay add URL` / `remove URL` | Fan-out to the transport lists (nip65 `both` + `dm` + `key-package`). |
-| `amy relay list` | Print every configured relay bucket. |
-| `amy relay publish-lists` | Broadcast every configured relay list to the union of your relays. |
-| `amy relay checkup [--roles outbox,inbox,dm,key-package,private,indexer,search,broadcast,proxy,feeds] [--timeout SECS]` | The app's Relay Checkup (commons `RelayCheckup`) over the account's relay lists as the local store holds them: per relay, the connection, NIP-11, the user's own ephemeral write (roles the user writes to), a stranger's write (inbox: a tagged 20166; DM inbox: an empty, expiring 1059, both from a throwaway key), the role's events compared with the role's other relays, an anonymous read (DM and private relays must refuse it, outbox and key package relays must serve it), and a NIP-50 search. Prints `roles` (count advice), `findability` (0/3/10002/10050/10051 on indexers + outboxes), `relays` (verdict per role, every check, raw `evidence`) and `problem_count`. `--timeout` (default 180 s) stops the run and reports what finished, exiting 124. Exits 1 when the run could not check (`failure`: no relays, offline, signer). |
-| `amy relay probe [--timeout SECS] [--concurrency N]` | The relay census: mass-connect every relay the local store knows (all stored kind:10002 relays + the reachability cache) in parallel waves and record live/dead + measured `rtt-open` into the NIP-66 reachability cache (kind:30166). Reachability-aware commands (`graperank crawl`/`refresh`) read it to skip dead relays and pre-connect live ones. (`amy graperank probe` remains as an alias.) |
+| `amy relay replace NOUN OLD NEW` | NEW takes OLD's place in the list. |
+| `amy relay list` | Print every configured relay bucket, and which hold an unpublished edit (`unpublished`). |
+| `amy relay defaults [NOUN]` | The relays the apps start a list with. |
+| `amy relay refresh [NOUN…] [--theirs]` | Read the published lists back; per list `status` is `published`, `unpublished`, `conflict`, `not_on_relays` or `missing`. `--theirs` drops an edit that conflicts with the published list. |
+| `amy relay publish-lists [NOUN…] [--relay URL[,URL]] [--force]` | Broadcast the relay lists to the union of your relays (or `--relay`). Refuses with `unmerged_list` when the relays hold a list yours was not made on, and with `newer_list` when a newer one replaced your edit (printed under `replaced`, to make again); `--force` overwrites either. Exits non-zero when a list reached no relay. A relay new to your outbox also gets your profile, follows and settings lists. |
+| `amy relay auth [list]` / `allow URL` / `deny URL` / `forget URL` | This account's per-relay NIP-42 login exceptions, which outrank `relay-auth-policy`. |
+| `amy relay local [list\|add\|remove\|set\|clear]` / `amy relay local sync` | Relays on this machine or network that keep a copy of your data (a local setting, never published), and the copy itself. |
+| `amy relay gather [--from URL[,URL]] [--since TS] [--until TS] [--kind K,…] [--negentropy] [--resume]` | The app's Relay Sync: copies your events to your outbox, mentions of you to your inbox and DMs to your DM relays, from the relays you list or `--from`. A copy that was cut short goes on with `--resume`. |
+| `amy relay move --to URL [--from URL] [--roles R,…] [--keep-old]` | The app's Move: tests URL, copies what `--from`'s lists hold there, verifies, then puts it in `--from`'s place. Lists stay as they are when the copy is incomplete, or without `--from`. |
+| `amy relay checkup URL [--roles R,…]` | Tests one relay for a job, listed or not. |
+| `amy relay checkup --send-lists` / `--remove-dead --yes` / `--dry-run` | The report's two fixes: republish your lists where they are old or missing, and drop relays that never answered from your lists. |
+| `amy relay checkup [--roles outbox,inbox,dm,key-package,private,indexer,search,broadcast,proxy,feeds,trusted] [--timeout SECS]` | The app's Relay Checkup (commons `RelayCheckup`) over the account's relay lists as the local store holds them: per relay, the connection, NIP-11, the user's own ephemeral write (roles the user writes to), a stranger's write (inbox: a tagged 20166; DM inbox: an empty, expiring 1059, both from a throwaway key), the role's events compared with the role's other relays, an anonymous read (DM and private relays must refuse it, outbox and key package relays must serve it), and a NIP-50 search. Prints `roles` (count advice), `findability` (0/3/10002/10050/10051 on indexers + outboxes), `relays` (verdict per role, every check, raw `evidence`) and `problem_count`. `--timeout` (default 180 s) stops the run and reports what finished, exiting 124. Exits 1 when the run could not check (`failure`: no relays, offline, signer). |
+| `amy relay probe [--timeout SECS] [--concurrency N] [--file PATH]` | The relay census: mass-connect every relay the local store knows (all stored kind:10002 relays + the reachability cache) in parallel waves and record live/dead + measured `rtt-open` into the NIP-66 reachability cache (kind:30166). Reachability-aware commands (`graperank crawl`/`refresh`) read it to skip dead relays and pre-connect live ones. (`amy graperank probe` remains as an alias.) |
 
 ### Local store maintenance
 

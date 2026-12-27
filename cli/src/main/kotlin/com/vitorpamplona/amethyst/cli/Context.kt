@@ -723,9 +723,7 @@ class Context(
     private val aliases by lazy { Aliases.load(dataDir) }
 
     private fun aliasFor(input: String): String? {
-        val nameShaped = input.length in 1..64 && input.all { it.isLetterOrDigit() || it == '_' || it == '-' }
-        val hexShaped = input.length == 64 && input.all { it.isDigit() || it in 'a'..'f' || it in 'A'..'F' }
-        if (!nameShaped || hexShaped) return null
+        if (!Aliases.isValidName(input)) return null
         return aliases[input]
     }
 
