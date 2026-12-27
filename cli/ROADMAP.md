@@ -103,13 +103,15 @@ Status legend: ✅ shipped · 📦 logic lives in `commons/`, needs a command ·
 
 Tracking [`fiatjaf/nak`](https://github.com/fiatjaf/nak)'s command surface. amy
 adapts the verbiage where its own conventions differ (`req` → one-shot `fetch`
-vs streaming `subscribe`). Stateless verbs run with no account or network.
+vs streaming `subscribe`). Stateless verbs run with no account or network. ✅ here means
+the verb ships, not that it does everything nak does.
 
 | nak command | amy verb | Status | Notes |
 |---|---|---|---|
 | `decode` | `amy decode` | ✅ | NIP-19/21 → JSON. Quartz `Nip19Parser`. |
 | `encode` | `amy encode` | ✅ | npub/nsec/note/nevent/nprofile/naddr. |
-| `verify` / `validate` | `amy verify` | ✅ | id-hash + signature, reported separately. |
+| `verify` | `amy verify` | ✅ | id-hash + signature, reported separately. One event per run. |
+| `validate` | — | 🆕 | Checks events against the registry of kinds. |
 | `key` | `amy key generate\|public\|encrypt\|decrypt\|validate` | ✅ | generate/derive + NIP-49 encrypt/decrypt (bidirectionally nak-verified) + `validate` (npub/hex parse check). `expand`/`combine`(MuSig2)/`default` still 🆕. |
 | `event` | `amy event` | ✅ | build/sign an arbitrary event, optional `--publish`/`--relay`. |
 | `publish` | `amy publish` | ✅ | broadcast a pre-made event JSON (verified first); `--file` streams a file of events to one relay through quartz's windowed `publishStream`, with per-reason OK counts and round-trip percentiles. |
@@ -121,7 +123,7 @@ vs streaming `subscribe`). Stateless verbs run with no account or network.
 | `relay` (NIP-11) | `amy relay info` | ✅ | stateless NIP-11 doc fetch. |
 | Relay Checkup | `amy relay checkup` | ✅ | commons' `RelayCheckup` engine over the lists in the local store. |
 | `outbox` | `amy outbox` | ✅ | NIP-65 read/write relays, cache-first. |
-| `filter` | `amy filter` | ✅ | stateless — assemble + print a filter JSON. |
+| `filter` | — | 🆕 | nak tests events against a filter. `amy filter` only assembles and prints a filter JSON (`nak req` without relays). |
 | `blossom` | `amy blossom` | ✅ | upload/download/list/delete/check/mirror (reuses commons `BlossomClient`). |
 | `nip` | `amy nip` | ✅ | repo-first lookup + Nostr fallback (NipText kind:30817, wiki:30818, long-form:30023); `nip list`. |
 | `kind` | `amy kind` | ✅ | quartz `KindNames` registry (kind → English label + NIP) covering **every** event kind quartz defines (280 entries); number lookup + name search. |
@@ -133,37 +135,19 @@ vs streaming `subscribe`). Stateless verbs run with no account or network.
 | `admin` | `amy admin RELAY METHOD` | ✅ | NIP-86 Relay Management over NIP-98 HTTP auth — full method set (ban/allow pubkey + event, NIP-43 roles + invite claims, kinds, IP block, change name/desc/icon, list-*). Reuses quartz `Nip86Client` + shared `commons` `Nip86Retriever`. Interop-verified against `amy serve`. |
 | `serve` | `amy serve` | ✅ | Embeds **geode** (the standalone Ktor relay on quartz's relay-server code) — in-memory by default, `--db FILE` for SQLite, account is admin so `amy admin` works against it. NIP-86 + NIP-77 included. |
 | `wallet` (NIP-60 Cashu) | `amy cashu` | ✅ | See the Cashu row above — full NIP-60/61 wallet + nutzaps. |
-| `mcp` / `fs` / `spell` | — | 🆕 (niche) | MCP server, FUSE mount, MuSig2/FROST; some pull new deps. |
+| `mcp` / `fs` / `curl` / `dekey` / `pakrr` / `spell` | — | 🆕 | MCP server, FUSE mount, NIP-98 curl, NIP-4E keys, NIP-0A write relays, saved queries (kind 777). |
 
-### Full nak comparison (introspected both binaries)
+### Full nak comparison
 
-nak has 34 functional commands (introspected from `nak --help`). Coverage:
+nak v0.23 has 36 commands. Seven have no amy verb: `dekey`, `mcp`, `curl`, `fs`, `spell`,
+`validate`, `pakrr`. `software` exists only for Amethyst's own releases (`amy releases`). Most of the
+others do less than nak's. Command-by-command status, the bugs found and the order of work:
+[plans/2026-12-27-nak-parity.md](./plans/2026-12-27-nak-parity.md).
 
-- **Full / equivalent (24):** `event`, `req`(→`fetch`+`subscribe`), `fetch`
-  (nip19/nip05-hint resolution), `filter`, `count`, `decode`, `encode`,
-  `verify`, `relay`, `bunker`(+nostrconnect+auth_url), `encrypt`, `decrypt`,
-  `gift`, `publish`, `sync`, `profile`, `podcast`, `nip`, `kind`, `blossom`,
-  `nsite`(NIP-5A), `admin`(NIP-86), `serve`(geode), `wallet`(NIP-60/61 Cashu).
-  Protocol-sensitive ones (`bunker`, `sync`, `key` NIP-49, `encode`/`decode`,
-  `admin`) are interop-verified against the real `nak` binary or `amy serve`.
-- **Partial / adapted (3):** `key` (no `expand`/`combine`(MuSig2)/`default`),
-  `git` (full NIP-34 event surface — announce/state/patch/PR/issue/comment/status
-  + status-deriving reads + GRASP list, plus `browse`/`cat`/`log` reading git
-  objects over smart-HTTP; only packfile **push** is out of scope), `outbox`
-  (NIP-65 model vs nak's local hints DB).
-- **Missing (6):** `dekey` (NIP-4E), `mcp`, `curl` (NIP-98), `fs` (FUSE),
-  `spell` (MuSig2/FROST), and `validate` (event-schema validation).
-
-**Design differences (not gaps):** amy is a *stateful client* (accounts,
-`~/.amy/`, shared event store) with a stable JSON contract; nak is a *stateless*
-per-invocation tool that prints bare values for shell substitution. amy also has
-a large surface nak lacks: Marmot/MLS, NIP-29 relay groups (offered side by
-side with MLS, not substituting for it), Concord communities, geochat, NIP-17
-DMs, zaps, CLINK offer/debit, NIP-02 follow, NIP-50 search, nsites/napplets,
-podcast20, GrapeRank/fof, profile edit, store management, account management.
-
-**Cheap remaining wins:** the `key` `expand` (hex left-pad) and `default`
-(print the active account's key) sub-verbs. `key combine` needs MuSig2.
+**Design differences (not gaps):** amy is a stateful client (accounts, `~/.amy/`, a shared event
+store) with a stable JSON contract. amy also covers a lot nak does not: Marmot/MLS, Concord, geochat,
+NIP-17 DMs, zaps, wallets, CLINK, follows, NIP-50 search, napplets, podcast20, GrapeRank and account
+management.
 
 ---
 
