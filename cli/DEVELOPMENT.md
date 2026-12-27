@@ -442,11 +442,23 @@ Old spellings are gone — `bad_event`/`bad_template` collapsed into
   include `no_wallet`, `no_mint`, `insufficient_funds`, `mint_unreachable`,
   `mint_http_<status>`, `mint_proofs_spent`, `mint_quote_gone`.
 - **Admin** (`amy admin …`, NIP-86): `{relay, method, result}` where `result`
-  is the relay's raw JSON-RPC result (list/boolean/null). Relay-side failures
-  surface as `error: relay_error`.
+  is the relay's raw JSON-RPC result (list/boolean/null), plus `warning` when
+  `edit-role` clears fields. Relay-side failures surface as `error: relay_error`,
+  with the relay's `result` when it sent one too. Several relays follow the batch
+  rule above, and their errors carry `relay`. `--dry-run`: `{relay, method,
+  dry_run, request}`.
 - **Serve** (`amy serve`): a single startup object `{listening, host, port,
-  path, persistent, admin_pubkeys[]}`, then the process blocks (it embeds
-  geode; teardown is on SIGINT).
+  path, urls[], persistent, auth, git_root, max_message_length, events,
+  admin_pubkeys[], buzz, members}`, then the process blocks (it embeds geode;
+  teardown is on SIGINT). `auth` is `optional`, `required` or `off`; `events`
+  is `{read, imported, rejected, invalid, failed}` with `--events`, and events
+  that could not be stored fail the start with `store_error`. `admin_pubkeys`
+  may be empty. Everything `--log` writes goes to stderr.
+- **Relay probe** (`amy relay probe URL…`): the census numbers plus `relays[]`
+  of `{relay, reachable, rtt_open_ms, error}`. With `--checks`: `{relay,
+  reachable, rtt_open_ms, rtt_read_ms, rtt_write_ms, write_accepted, error,
+  event}` per relay, a key left out when it was not measured; `unreachable` is
+  the error of a relay that is down.
 
 ---
 

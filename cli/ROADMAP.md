@@ -120,7 +120,7 @@ the verb ships, not that it does everything nak does.
 | `count` | `amy count` | ✅ | NIP-45, per-relay counts. |
 | `encrypt` / `decrypt` | `amy encrypt\|decrypt` | ✅ | raw NIP-44 (default) / NIP-04. |
 | `gift` | `amy gift wrap\|unwrap` | ✅ | NIP-59 seal+wrap / unwrap+unseal. |
-| `relay` (NIP-11) | `amy relay info` | ✅ | stateless NIP-11 doc fetch. |
+| `relay` (NIP-11) | `amy relay info` | ✅ | The document as the relay serves it, for one relay or many, from arguments or stdin; `--nip66` (or `relay probe URL --checks`) prints an unsigned kind 30166. |
 | Relay Checkup | `amy relay checkup` | ✅ | commons' `RelayCheckup` engine over the lists in the local store. |
 | `outbox` | `amy outbox` | ✅ | NIP-65 read/write relays, cache-first. |
 | `filter` | — | 🆕 | nak tests events against a filter. `amy filter` only assembles and prints a filter JSON (`nak req` without relays). |
@@ -132,8 +132,8 @@ the verb ships, not that it does everything nak does.
 | `podcast` | `amy podcast` | ✅ | NIP-F4 show metadata (10154) + episode publish (54) + list. |
 | `bunker` | `amy bunker[ connect]` + `amy login bunker://`/`--nostrconnect` | ✅ | NIP-46 remote signer + login, both the `bunker://` and `nostrconnect://` flows, each direction, plus `auth_url` challenge handling (client surfaces the URL + keeps waiting). Interop-verified vs real `nak`. |
 | `signer` | `amy signer` | ✅ | NIP-5F local signer over a Unix socket: login, ping, disconnect, sign, NIP-04/44; same `--perms`/`--interactive` gating as `bunker`; remembers clients across restarts. |
-| `admin` | `amy admin RELAY METHOD` | ✅ | NIP-86 Relay Management over NIP-98 HTTP auth — full method set (ban/allow pubkey + event, NIP-43 roles + invite claims, kinds, IP block, change name/desc/icon, list-*). Reuses quartz `Nip86Client` + shared `commons` `Nip86Retriever`. Interop-verified against `amy serve`. |
-| `serve` | `amy serve` | ✅ | Embeds **geode** (the standalone Ktor relay on quartz's relay-server code) — in-memory by default, `--db FILE` for SQLite, account is admin so `amy admin` works against it. NIP-86 + NIP-77 included. |
+| `admin` | `amy admin RELAY METHOD` | ✅ | NIP-86 Relay Management over NIP-98 HTTP auth — all of NIP-86 (ban/allow pubkey + event, kinds, IP block, change name/desc/icon, list-*), the NIP-43 roles + invite claims, khatru's `stats`, `grant-admin`, `revoke-admin`, `assign-method` and `unassign-method` (tested against a mock, not a khatru relay), and `call` for any other. Several relays per call; `--dry-run`. Reuses quartz `Nip86Client` + shared `commons` `Nip86Retriever`. Interop-verified against `amy serve`. |
+| `serve` | `amy serve` | ✅ | Embeds **geode** (the standalone Ktor relay on quartz's relay-server code) — in-memory by default, `--db FILE` for SQLite, `--events` to preload, `--auth`, `--log`, `--grasp`. Needs no account; the one in use is an admin, so `amy admin` works against it. NIP-86 + NIP-77 included. No Blossom server yet. |
 | `wallet` (NIP-60 Cashu) | `amy cashu` | ✅ | See the Cashu row above — full NIP-60/61 wallet + nutzaps. |
 | `mcp` / `fs` / `curl` / `dekey` / `pakrr` / `spell` | — | 🆕 | MCP server, FUSE mount, NIP-98 curl, NIP-4E keys, NIP-0A write relays, saved queries (kind 777). |
 
