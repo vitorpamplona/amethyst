@@ -58,6 +58,7 @@ import com.vitorpamplona.amethyst.commons.notices.ZapNotice
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.action_failed_description
 import com.vitorpamplona.amethyst.commons.resources.action_failed_title
+import com.vitorpamplona.amethyst.commons.resources.backup_keys_secret_label
 import com.vitorpamplona.amethyst.commons.resources.bolt12_offers
 import com.vitorpamplona.amethyst.commons.resources.bolt12_payment_failed
 import com.vitorpamplona.amethyst.commons.resources.bolt12_payment_sent
@@ -177,6 +178,7 @@ import com.vitorpamplona.amethyst.commons.resources.request_to_vanish
 import com.vitorpamplona.amethyst.commons.resources.reset_marmot_failure
 import com.vitorpamplona.amethyst.commons.resources.reset_marmot_state
 import com.vitorpamplona.amethyst.commons.resources.reset_marmot_success
+import com.vitorpamplona.amethyst.commons.resources.secret_key_in_text
 import com.vitorpamplona.amethyst.commons.resources.signer_illegal_state_exception_description
 import com.vitorpamplona.amethyst.commons.resources.signer_not_found_exception
 import com.vitorpamplona.amethyst.commons.resources.signer_not_found_exception_description
@@ -350,6 +352,10 @@ fun UserNotice.text(): NoticeText =
 
         NoteActionNotice.CitesPrivateNote -> {
             text(Res.string.private_rumor_info_title, Res.string.private_note_cited_publicly)
+        }
+
+        NoteActionNotice.ContainsSecretKey -> {
+            text(Res.string.backup_keys_secret_label, Res.string.secret_key_in_text)
         }
 
         NoteActionNotice.CannotSendPrivately -> {

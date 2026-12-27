@@ -7594,6 +7594,7 @@
     <string name="pow_time_left">≈ %1$s rimanenti</string>
     <string name="pow_time_left_soon">a momenti</string>
     <string name="private_note_cited_publicly">Non pubblicato: cita una nota privata, e pubblicarlo la rivelerebbe.</string>
+    <string name="secret_key_in_text">Questo testo contiene una chiave segreta (nsec). Chiunque la veda può prendere il controllo dell'account. Rimuovila per continuare.</string>
     <string name="private_note_cannot_send_privately">Non inviata: questo tipo di nota non può essere inviato in privato.</string>
     <string name="private_rumor_info_description">Questa nota è stata consegnata in privato e non è firmata. Solo i partecipanti taggati possono vederla, e nessuno può dimostrare ad altri chi l'ha scritta.</string>
     <string name="private_rumor_info_title">Nota privata</string>

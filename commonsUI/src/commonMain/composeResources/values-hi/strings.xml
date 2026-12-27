@@ -11855,6 +11855,7 @@
     <string name="local_signer_log_out">निर्गमनांकन</string>
     <string name="poll_results_loaded_line">%1$s %2$s</string>
     <string name="private_note_cited_publicly">प्रकाशित नहीं: इसमें एक निजी टीका का उद्धरण है, और सार्वजनिक प्रकाशन से वह टीका प्रकट हो जाएगी।</string>
+    <string name="secret_key_in_text">इसमें एक गुप्त कुंचिका (nsec) है। जो भी इसे देखेगा वह लेखे पर अधिकार कर सकता है। आगे बढने के लिए इसे हटाएँ।</string>
     <string name="private_note_cannot_send_privately">नहीं भेजा गया: इस प्रकार की टीका निजी रूप से नहीं भेजी जा सकती।</string>
     <string name="relay_group_create_refused">पुनःप्रसारक ने इसे नहीं बनाया</string>
     <string name="relay_group_create_unconfirmed_title">पुनःप्रसारक ने अभी इसकी पुष्टि नहीं की</string>

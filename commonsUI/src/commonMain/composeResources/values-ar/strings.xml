@@ -8715,6 +8715,7 @@
     <string name="pow_time_left">بقي ≈ %1$s</string>
     <string name="pow_time_left_soon">في أي لحظة الآن</string>
     <string name="private_note_cited_publicly">لم يُنشر: يستشهد بمنشور خاص، ونشره علنًا سيكشف ذلك المنشور.</string>
+    <string name="secret_key_in_text">يحتوي هذا على مفتاح سري (nsec). يمكن لأي شخص يراه الاستيلاء على الحساب. أزله للمتابعة.</string>
     <string name="private_note_cannot_send_privately">لم يُرسل: لا يمكن إرسال هذا النوع من المنشورات بشكل خاص.</string>
     <string name="private_rumor_info_description">سُلّم هذا المنشور بشكل خاص وهو غير موقّع. لا يراه إلا المشاركون المشار إليهم، ولا يستطيع أحد أن يثبت لغيرهم من كتبه.</string>
     <string name="private_rumor_info_title">منشور خاص</string>

@@ -11855,6 +11855,7 @@
     <string name="local_signer_log_out">Uitloggen</string>
     <string name="poll_results_loaded_line">%1$s %2$s</string>
     <string name="private_note_cited_publicly">Niet geplaatst: het citeert een privé-note, en openbaar plaatsen zou die note onthullen.</string>
+    <string name="secret_key_in_text">Dit bevat een geheime sleutel (nsec). Iedereen die hem ziet, kan het account overnemen. Verwijder hem om door te gaan.</string>
     <string name="private_note_cannot_send_privately">Niet verzonden: dit soort note kan niet privé worden verzonden.</string>
     <string name="relay_group_create_refused">De relay heeft dit niet aangemaakt</string>
     <string name="relay_group_create_unconfirmed_title">De relay heeft het nog niet bevestigd</string>

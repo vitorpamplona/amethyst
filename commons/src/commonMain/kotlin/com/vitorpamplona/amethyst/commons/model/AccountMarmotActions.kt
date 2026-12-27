@@ -249,6 +249,9 @@ class AccountMarmotActions(
         /** See [sendMarmotGroupMessage]. */
         expectedEpoch: Long? = null,
     ) {
+        // Before it is shown, stored or encrypted: the group's envelope would hide it from the signer.
+        account.signer.refuseSecretKey(innerEvent.tags, innerEvent.content)
+
         // The same two guards sendMarmotGroupMessage returns on. Checked here
         // too, because marking a message as sending and then returning early
         // would leave the bubble pulsing forever with no failure glyph and

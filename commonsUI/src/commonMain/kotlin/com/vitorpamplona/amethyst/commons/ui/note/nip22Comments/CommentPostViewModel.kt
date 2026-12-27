@@ -48,6 +48,7 @@ import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiPackState
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiSuggestionState
 import com.vitorpamplona.amethyst.commons.model.nipCDSlashCommands.SlashCommandTarget
+import com.vitorpamplona.amethyst.commons.model.refuseSecretKey
 import com.vitorpamplona.amethyst.commons.service.pow.PoWPolicy
 import com.vitorpamplona.amethyst.commons.service.pow.PoWReplay
 import com.vitorpamplona.amethyst.commons.service.upload.MediaUploadTracker
@@ -608,6 +609,8 @@ open class CommentPostViewModel :
 
     private suspend fun publishPostSync() {
         val template = createTemplate() ?: return
+        // Before the composer is cleared, so a refused text stays in it.
+        account.signer.refuseSecretKey(template)
 
         // captured before cancel() resets the composer
         val chosenPow = powOverride

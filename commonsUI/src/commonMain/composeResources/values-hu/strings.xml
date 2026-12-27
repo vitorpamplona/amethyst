@@ -11855,6 +11855,7 @@
     <string name="local_signer_log_out">Kijelentkezés</string>
     <string name="poll_results_loaded_line">%1$s %2$s</string>
     <string name="private_note_cited_publicly">Nem lett közzétéve: egy privát bejegyzésre hivatkozik, és a nyilvános közzététel felfedné azt a bejegyzést.</string>
+    <string name="secret_key_in_text">Ez a szöveg titkos kulcsot (nsec) tartalmaz. Aki látja, átveheti az irányítást a fiók felett. A folytatáshoz távolítsa el.</string>
     <string name="private_note_cannot_send_privately">Nem lett elküldve: az ilyen típusú bejegyzés nem küldhető privátként.</string>
     <string name="relay_group_create_refused">Az átjátszó nem hozta létre</string>
     <string name="relay_group_create_unconfirmed_title">Az átjátszó még nem erősítette meg</string>

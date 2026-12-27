@@ -7310,6 +7310,7 @@
     <string name="pow_time_left">เหลือ ≈ %1$s</string>
     <string name="pow_time_left_soon">อีกครู่เดียว</string>
     <string name="private_note_cited_publicly">ไม่ได้โพสต์: โพสต์นี้อ้างอิงโน้ตส่วนตัว และการโพสต์ต่อสาธารณะจะเปิดเผยโน้ตนั้น</string>
+    <string name="secret_key_in_text">ข้อความนี้มีคีย์ลับ (nsec) ใครก็ตามที่เห็นคีย์นี้สามารถยึดบัญชีได้ โปรดลบออกเพื่อดำเนินการต่อ</string>
     <string name="private_note_cannot_send_privately">ไม่ได้ส่ง: โน้ตชนิดนี้ส่งแบบส่วนตัวไม่ได้</string>
     <string name="private_rumor_info_description">โน้ตนี้ส่งแบบส่วนตัวและไม่มีลายเซ็น มีเพียงผู้ร่วมสนทนาที่ถูกแท็กเท่านั้นที่เห็นได้ และไม่มีใครพิสูจน์ให้คนนอกเห็นได้ว่าใครเป็นผู้เขียน</string>
     <string name="private_rumor_info_title">โน้ตส่วนตัว</string>

@@ -124,6 +124,12 @@ sealed interface NoteActionNotice : UserNotice {
     /** A public event that cites a private note (an unsigned rumor) was refused: it would reveal it. */
     data object CitesPrivateNote : NoteActionNotice
 
+    /**
+     * What the user wrote holds a private key (an nsec, or this account's own key in hex), so it was
+     * neither signed nor sent. It never carries the key or the text.
+     */
+    data object ContainsSecretKey : NoteActionNotice
+
     /** The composer was asked to send privately something that can't be gift-wrapped. */
     data object CannotSendPrivately : NoteActionNotice
 }

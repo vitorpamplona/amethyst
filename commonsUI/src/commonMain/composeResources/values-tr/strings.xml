@@ -7592,6 +7592,7 @@
     <string name="pow_time_left">≈ %1$s kaldı</string>
     <string name="pow_time_left_soon">her an bitebilir</string>
     <string name="private_note_cited_publicly">Paylaşılmadı: özel bir nota atıfta bulunuyor ve herkese açık paylaşmak o notu ifşa ederdi.</string>
+    <string name="secret_key_in_text">Bu metin bir gizli anahtar (nsec) içeriyor. Onu gören herkes hesabı ele geçirebilir. Devam etmek için anahtarı kaldırın.</string>
     <string name="private_note_cannot_send_privately">Gönderilmedi: bu tür bir not özel olarak gönderilemez.</string>
     <string name="private_rumor_info_description">Bu not özel olarak iletildi ve imzalı değil. Yalnızca etiketlenen katılımcılar görebilir ve kimse dışarıdakilere onu kimin yazdığını kanıtlayamaz.</string>
     <string name="private_rumor_info_title">Özel Not</string>

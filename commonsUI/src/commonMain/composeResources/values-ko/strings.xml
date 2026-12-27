@@ -7303,6 +7303,7 @@
     <string name="pow_time_left">≈ %1$s 남음</string>
     <string name="pow_time_left_soon">곧 완료</string>
     <string name="private_note_cited_publicly">게시되지 않음: 비공개 노트를 인용하고 있어 공개로 게시하면 해당 노트가 노출됩니다.</string>
+    <string name="secret_key_in_text">비밀 키(nsec)가 포함되어 있습니다. 이 키를 본 사람은 누구나 계정을 탈취할 수 있습니다. 계속하려면 키를 삭제하세요.</string>
     <string name="private_note_cannot_send_privately">전송되지 않음: 이 종류의 노트는 비공개로 보낼 수 없습니다.</string>
     <string name="private_rumor_info_description">이 노트는 비공개로 전달되었으며 서명되지 않았습니다. 태그된 참여자만 볼 수 있으며, 누가 작성했는지 외부인에게 증명할 수 없습니다.</string>
     <string name="private_rumor_info_title">비공개 노트</string>

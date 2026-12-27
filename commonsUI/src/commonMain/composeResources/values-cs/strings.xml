@@ -11190,6 +11190,7 @@
     <string name="kind_community_post_approval">Schválení příspěvku komunity</string>
     <string name="poll_results_loaded_line">%1$s %2$s</string>
     <string name="private_note_cited_publicly">Nezveřejněno: cituje soukromou poznámku a veřejné zveřejnění by tuto poznámku odhalilo.</string>
+    <string name="secret_key_in_text">Text obsahuje tajný klíč (nsec). Kdokoli ho uvidí, může účet převzít. Chcete-li pokračovat, odstraňte ho.</string>
     <string name="private_note_cannot_send_privately">Neodesláno: tento druh poznámky nelze odeslat soukromě.</string>
     <string name="relay_group_create_refused">Relay skupinu nevytvořil</string>
     <string name="relay_group_create_unconfirmed_title">Relay ji zatím nepotvrdil</string>

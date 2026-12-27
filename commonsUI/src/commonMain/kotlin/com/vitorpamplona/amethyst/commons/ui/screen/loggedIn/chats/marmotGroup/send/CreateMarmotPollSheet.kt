@@ -341,6 +341,7 @@ fun CreateMarmotPollSheet(
                 // One poll per tap: a second tap while the first is being sent would post it twice.
                 enabled = ready && !sending,
                 onClick = {
+                    if (accountViewModel.refusesSecretKey(draft.questionText, *draft.labels.toTypedArray())) return@Button
                     sending = true
                     refused = false
                     val type = if (draft.multiple) MarmotPolls.PollType.MULTIPLE_CHOICE else MarmotPolls.PollType.SINGLE_CHOICE

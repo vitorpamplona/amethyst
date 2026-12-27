@@ -25,10 +25,8 @@ import com.vitorpamplona.amethyst.commons.model.Dao
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
-import com.vitorpamplona.quartz.nip01Core.crypto.Nip01Crypto
 import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
 import com.vitorpamplona.quartz.nip19Bech32.bech32.Bech32
-import com.vitorpamplona.quartz.nip19Bech32.bech32.bechToBytes
 import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
 import com.vitorpamplona.quartz.nip19Bech32.entities.NEmbed
 import com.vitorpamplona.quartz.nip19Bech32.entities.NEvent
@@ -36,7 +34,6 @@ import com.vitorpamplona.quartz.nip19Bech32.entities.NProfile
 import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
 import com.vitorpamplona.quartz.nip19Bech32.entities.NRelay
 import com.vitorpamplona.quartz.nip19Bech32.entities.NSec
-import com.vitorpamplona.quartz.nip19Bech32.toNpub
 import kotlinx.coroutines.CancellationException
 
 class NewMessageTagger(
@@ -178,6 +175,11 @@ class NewMessageTagger(
         val restOfWord: String?,
     )
 
+    /**
+     * The reference [mightBeAKey] starts with, and what is glued after it. A private key is not one: it
+     * stays in the text as typed, for [com.vitorpamplona.amethyst.commons.model.refuseSecretKey] to
+     * stop, instead of quietly becoming a mention of whoever it belongs to.
+     */
     fun parseDirtyWordForKey(mightBeAKey: String): DirtyKeyInfo? {
         var key = mightBeAKey
         if (key.startsWith("nostr:", true)) {
@@ -188,20 +190,6 @@ class NewMessageTagger(
 
         try {
             when {
-                key.startsWith("nsec1", true) -> {
-                    if (key.length < 63) {
-                        return null
-                    }
-
-                    val keyB32 = key.substring(0, 63)
-                    val restOfWord = key.substring(63)
-                    // Converts to npub
-                    val pubkey =
-                        Nip19Parser.uriToRoute(Nip01Crypto.pubKeyCreate(keyB32.bechToBytes()).toNpub()) ?: return null
-
-                    return DirtyKeyInfo(pubkey, restOfWord.ifEmpty { null })
-                }
-
                 key.startsWith("npub1", true) -> {
                     if (key.length < 63) {
                         return null

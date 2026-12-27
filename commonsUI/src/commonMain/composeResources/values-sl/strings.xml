@@ -12847,6 +12847,7 @@
     <string name="local_signer_log_out">Odjavi</string>
     <string name="poll_results_loaded_line">%1$s %2$s</string>
     <string name="private_note_cited_publicly">Ni objavljeno: navaja zasebni zapisek, ki bi ga javna objava razkrila.</string>
+    <string name="secret_key_in_text">Besedilo vsebuje zasebni ključ (nsec). Kdor koli ga vidi, lahko prevzame račun. Za nadaljevanje ga odstrani.</string>
     <string name="private_note_cannot_send_privately">Ni poslano: te vrste zapiska ni mogoče poslati zasebno.</string>
     <string name="relay_group_create_refused">Rele je ni ustvaril</string>
     <string name="relay_group_create_unconfirmed_title">Rele tega še ni potrdil</string>

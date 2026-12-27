@@ -7310,6 +7310,7 @@
     <string name="pow_time_left">≈ %1$s lagi</string>
     <string name="pow_time_left_soon">sebentar lagi</string>
     <string name="private_note_cited_publicly">Tidak diposting: postingan mengutip postingan pribadi, dan mempostingnya secara publik akan mengungkap postingan itu.</string>
+    <string name="secret_key_in_text">Teks ini berisi kunci rahasia (nsec). Siapa pun yang melihatnya dapat mengambil alih akun. Hapus kunci itu untuk melanjutkan.</string>
     <string name="private_note_cannot_send_privately">Tidak terkirim: jenis postingan ini tidak dapat dikirim secara privat.</string>
     <string name="private_rumor_info_description">Postingan ini dikirim secara privat dan tidak ditandatangani. Hanya peserta yang ditandai yang dapat melihatnya, dan tidak ada yang dapat membuktikan kepada orang luar siapa penulisnya.</string>
     <string name="private_rumor_info_title">Postingan Pribadi</string>

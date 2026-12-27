@@ -7585,6 +7585,7 @@
     <string name="pow_time_left">≈ %1$s বাকি</string>
     <string name="pow_time_left_soon">যেকোনো মুহূর্তে</string>
     <string name="private_note_cited_publicly">পোস্ট করা হয়নি: এতে একটি ব্যক্তিগত নোটের উল্লেখ আছে, সর্বজনীনভাবে পোস্ট করলে সেই নোট প্রকাশ হয়ে যাবে।</string>
+    <string name="secret_key_in_text">এতে একটি গোপন কী (nsec) রয়েছে। যে কেউ এটি দেখলে অ্যাকাউন্টের নিয়ন্ত্রণ নিয়ে নিতে পারে। চালিয়ে যেতে এটি সরিয়ে দিন।</string>
     <string name="private_note_cannot_send_privately">পাঠানো হয়নি: এই ধরনের নোট ব্যক্তিগতভাবে পাঠানো যায় না।</string>
     <string name="private_rumor_info_description">এই নোট ব্যক্তিগতভাবে পাঠানো হয়েছে এবং এতে স্বাক্ষর নেই। শুধু ট্যাগ করা অংশগ্রহণকারীরা এটি দেখতে পান, এবং কে এটি লিখেছেন তা বাইরের কারো কাছে কেউ প্রমাণ করতে পারবেন না।</string>
     <string name="private_rumor_info_title">ব্যক্তিগত নোট</string>

@@ -580,14 +580,16 @@ private fun ConcordMessageComposer(
 
     val notSent = stringRes(Res.string.nest_chat_send_failed_title)
     val send: () -> Unit = {
-        scope.launch(Dispatchers.IO) {
-            try {
-                newMessageModel.sendPost()
-                onMessageSent()
-            } catch (e: Exception) {
-                currentCoroutineContext().ensureActive()
-                launch(Dispatchers.Main) {
-                    shortNotice.show(if (e is ConcordMessageNotSentException) notSent else "Failed to send message: ${e.message}")
+        if (!accountViewModel.refusesSecretKey(newMessageModel.message.text)) {
+            scope.launch(Dispatchers.IO) {
+                try {
+                    newMessageModel.sendPost()
+                    onMessageSent()
+                } catch (e: Exception) {
+                    currentCoroutineContext().ensureActive()
+                    launch(Dispatchers.Main) {
+                        shortNotice.show(if (e is ConcordMessageNotSentException) notSent else "Failed to send message: ${e.message}")
+                    }
                 }
             }
         }

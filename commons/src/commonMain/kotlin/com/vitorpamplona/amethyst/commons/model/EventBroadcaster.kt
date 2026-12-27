@@ -271,6 +271,8 @@ class EventBroadcaster(
         relayList: Set<NormalizedRelayUrl>,
     ): T {
         refuseIfCitesPrivateNote(template.tags, template.content)
+        // Not the account's signer, so its own check does not run.
+        account.signer.refuseSecretKey(template)
         val event = signer.sign(template)
         account.cache.justConsumeMyOwnEvent(event)
         if (relayList.isNotEmpty()) account.client.publish(event, relayList)
@@ -387,6 +389,8 @@ class EventBroadcaster(
         anonymousSigner: NostrSigner = NostrSignerInternal(KeyPair()),
     ): T {
         refuseIfCitesPrivateNote(template.tags, template.content)
+        // Not the account's signer, so its own check does not run.
+        account.signer.refuseSecretKey(template)
         val event = anonymousSigner.sign(template)
 
         account.cache.justConsumeMyOwnEvent(event)

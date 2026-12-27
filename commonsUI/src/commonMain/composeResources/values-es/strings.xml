@@ -12052,6 +12052,7 @@
     <string name="local_signer_log_out">Cerrar sesión</string>
     <string name="poll_results_loaded_line">%1$s %2$s</string>
     <string name="private_note_cited_publicly">No se publicó: cita una nota privada, y publicarla de forma pública revelaría esa nota.</string>
+    <string name="secret_key_in_text">Esto contiene una clave secreta (nsec). Cualquiera que la vea puede tomar el control de la cuenta. Quítala para continuar.</string>
     <string name="private_note_cannot_send_privately">No se envió: este tipo de nota no se puede enviar en privado.</string>
     <string name="relay_group_create_refused">El relé no lo creó</string>
     <string name="relay_group_create_unconfirmed_title">El relé aún no lo ha confirmado</string>

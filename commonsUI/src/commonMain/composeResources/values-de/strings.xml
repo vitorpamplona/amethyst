@@ -10429,6 +10429,7 @@
     <string name="kind_community_post_approval">Freigabe eines Community-Beitrags</string>
     <string name="poll_results_loaded_line">%1$s %2$s</string>
     <string name="private_note_cited_publicly">Nicht gepostet: Sie zitiert eine private Notiz, und ein öffentlicher Beitrag würde diese Notiz offenlegen.</string>
+    <string name="secret_key_in_text">Dieser Text enthält einen geheimen Schlüssel (nsec). Wer ihn sieht, kann das Konto übernehmen. Entferne ihn, um fortzufahren.</string>
     <string name="private_note_cannot_send_privately">Nicht gesendet: Diese Art von Notiz kann nicht privat gesendet werden.</string>
     <string name="relay_group_create_refused">Das Relay hat sie nicht erstellt</string>
     <string name="relay_group_create_unconfirmed_title">Das Relay hat sie noch nicht bestätigt</string>

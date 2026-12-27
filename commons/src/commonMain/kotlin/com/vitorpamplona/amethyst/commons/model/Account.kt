@@ -2237,6 +2237,8 @@ class Account(
         overrideDifficulty: Int? = null,
         send: suspend (EventTemplate<T>) -> Unit,
     ) {
+        // Before it is mined, which writes it to disk and fails too late for the composer.
+        signer.refuseSecretKey(template)
         val difficulty = powDifficultyFor(template.kind, overrideDifficulty)
         if (difficulty == null || !mineTemplateInBackground(template, difficulty, replay, send)) {
             send(template)
@@ -2644,6 +2646,8 @@ class Account(
             return
         }
 
+        // Here and not only at signing: a mined report is signed in the background.
+        signer.refuseSecretKey(content)
         val powDifficulty = powDifficultyFor(ReportEvent.KIND)
         if (powDifficulty != null &&
             mineInBackground(ReportEvent.KIND, powDifficulty) { isActive ->
@@ -2663,6 +2667,8 @@ class Account(
         type: ReportType,
         content: String = "",
     ) {
+        // Here and not only at signing: a mined report is signed in the background.
+        signer.refuseSecretKey(content)
         val powDifficulty = powDifficultyFor(ReportEvent.KIND)
         if (powDifficulty != null &&
             mineInBackground(ReportEvent.KIND, powDifficulty) { isActive ->

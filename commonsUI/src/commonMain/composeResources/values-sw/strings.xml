@@ -7582,6 +7582,7 @@
     <string name="pow_time_left">≈ %1$s zimebaki</string>
     <string name="pow_time_left_soon">wakati wowote sasa</string>
     <string name="private_note_cited_publicly">Halikuchapishwa: linanukuu dokezo la faragha, na kulichapisha hadharani kungefichua dokezo hilo.</string>
+    <string name="secret_key_in_text">Maandishi haya yana ufunguo wa siri (nsec). Yeyote atakayeuona anaweza kuteka akaunti. Uondoe ili kuendelea.</string>
     <string name="private_note_cannot_send_privately">Halikutumwa: aina hii ya dokezo haiwezi kutumwa kwa faragha.</string>
     <string name="private_rumor_info_description">Dokezo hili liliwasilishwa kwa faragha na halijasainiwa. Ni washiriki waliotajwa tu wanaoweza kuliona, na hakuna anayeweza kuwathibitishia watu wa nje nani aliliandika.</string>
     <string name="private_rumor_info_title">Dokezo la Faragha</string>

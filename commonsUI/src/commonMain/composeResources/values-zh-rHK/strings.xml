@@ -7267,6 +7267,7 @@
     <string name="pow_time_left">剩餘約 %1$s</string>
     <string name="pow_time_left_soon">即將完成</string>
     <string name="private_note_cited_publicly">未發佈：它引用了一則私密帖子，公開發佈會洩露該帖子。</string>
+    <string name="secret_key_in_text">內容包含私鑰 (nsec)。任何看到它的人都可以接管該帳戶。請移除後再繼續。</string>
     <string name="private_note_cannot_send_privately">未傳送：這類帖子無法以私密方式傳送。</string>
     <string name="private_rumor_info_description">此帖子以私密方式傳送，並沒有簽名。只有被標記的參與者可以看到它，沒有人能向外人證明是誰撰寫的。</string>
     <string name="private_rumor_info_title">私密帖子</string>

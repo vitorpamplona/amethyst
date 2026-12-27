@@ -7592,6 +7592,7 @@
     <string name="pow_time_left">≈ %1$s மீதம்</string>
     <string name="pow_time_left_soon">எந்த நேரத்திலும் முடியும்</string>
     <string name="private_note_cited_publicly">இடுகையிடப்படவில்லை: இது ஒரு தனிப்பட்ட குறிப்பை மேற்கோள் காட்டுகிறது; பொதுவில் இடுகையிட்டால் அந்தக் குறிப்பு வெளிப்படும்.</string>
+    <string name="secret_key_in_text">இதில் ஒரு ரகசிய சாவி (nsec) உள்ளது. அதைப் பார்க்கும் எவரும் கணக்கைக் கைப்பற்ற முடியும். தொடர அதை நீக்கவும்.</string>
     <string name="private_note_cannot_send_privately">அனுப்பப்படவில்லை: இவ்வகைக் குறிப்பைத் தனிப்பட்ட முறையில் அனுப்ப முடியாது.</string>
     <string name="private_rumor_info_description">இந்தக் குறிப்பு தனிப்பட்ட முறையில் வழங்கப்பட்டது, கையொப்பமிடப்படவில்லை. குறிப்பிடப்பட்ட பங்கேற்பாளர்கள் மட்டுமே இதைப் பார்க்க முடியும்; இதை யார் எழுதினார் என வெளியாட்களிடம் யாராலும் நிரூபிக்க முடியாது.</string>
     <string name="private_rumor_info_title">தனிப்பட்ட குறிப்பு</string>

@@ -35,6 +35,7 @@ import com.vitorpamplona.amethyst.commons.model.newRelayGroupId
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupChannel
 import com.vitorpamplona.amethyst.commons.notices.RelayGroupCreateNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNotice
+import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.amethyst.commons.notices.report
 import com.vitorpamplona.amethyst.commons.notices.ui.ResUserNoticeResolver
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -290,6 +291,9 @@ class RelayGroupMetadataViewModel : ViewModel() {
         } catch (_: SignerExceptions) {
             // The user rejected it in their signer, or the signer was unavailable: nothing was
             // published, so keep the form open instead of reporting success.
+            false
+        } catch (e: UserNoticeException) {
+            onError.report(ResUserNoticeResolver, e.notice)
             false
         }
 

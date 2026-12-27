@@ -11866,6 +11866,7 @@
     <string name="local_signer_log_out">Se déconnecter</string>
     <string name="poll_results_loaded_line">%1$s %2$s</string>
     <string name="private_note_cited_publicly">Non publié : le texte cite une note privée, et le publier publiquement révélerait cette note.</string>
+    <string name="secret_key_in_text">Ce texte contient une clé secrète (nsec). Toute personne qui la voit peut prendre le contrôle du compte. Supprimez-la pour continuer.</string>
     <string name="private_note_cannot_send_privately">Non envoyé : ce type de note ne peut pas être envoyé en privé.</string>
     <string name="relay_group_create_refused">Le relais ne l'a pas créé</string>
     <string name="relay_group_create_unconfirmed_title">Le relais ne l'a pas encore confirmé</string>

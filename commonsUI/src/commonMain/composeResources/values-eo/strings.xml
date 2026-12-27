@@ -7592,6 +7592,7 @@
     <string name="pow_time_left">restas ≈ %1$s</string>
     <string name="pow_time_left_soon">jam tuj</string>
     <string name="private_note_cited_publicly">Ne afiŝita: ĝi citas privatan noton, kaj publika afiŝo malkaŝus tiun noton.</string>
+    <string name="secret_key_in_text">Ĉi tio enhavas sekretan ŝlosilon (nsec). Ĉiu, kiu vidas ĝin, povas transpreni la konton. Forigu ĝin por daŭrigi.</string>
     <string name="private_note_cannot_send_privately">Ne sendita: tia noto ne povas esti sendita private.</string>
     <string name="private_rumor_info_description">Ĉi tiu noto estis liverita private kaj ne estas subskribita. Nur la menciitaj partoprenantoj povas vidi ĝin, kaj neniu povas pruvi al eksteruloj, kiu verkis ĝin.</string>
     <string name="private_rumor_info_title">Privata noto</string>

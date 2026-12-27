@@ -11396,6 +11396,7 @@
     <string name="local_signer_unnamed_program">未命名应用</string>
     <string name="local_signer_log_out">退出登录</string>
     <string name="private_note_cited_publicly">未发布：它引用了一条私密笔记，公开发布会暴露该笔记。</string>
+    <string name="secret_key_in_text">内容中包含私钥 (nsec)。任何看到它的人都可以接管该帐户。请将其删除后再继续。</string>
     <string name="private_note_cannot_send_privately">未发送：这类笔记无法私密发送。</string>
     <string name="relay_group_create_refused">中继未创建它</string>
     <string name="relay_group_create_unconfirmed_title">中继尚未确认</string>

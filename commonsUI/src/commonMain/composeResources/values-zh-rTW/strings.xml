@@ -7306,6 +7306,7 @@
     <string name="pow_time_left">剩餘約 %1$s</string>
     <string name="pow_time_left_soon">隨時可能完成</string>
     <string name="private_note_cited_publicly">未發布：它引用了一則私密貼文，公開發布會洩露該貼文。</string>
+    <string name="secret_key_in_text">內容包含私鑰（nsec）。任何看到它的人都可以接管該帳號。請移除後再繼續。</string>
     <string name="private_note_cannot_send_privately">未傳送：此類貼文無法私密傳送。</string>
     <string name="private_rumor_info_description">此貼文是私下傳送的，沒有簽名。只有被標記的參與者可以看到它，沒有人能向外人證明是誰寫的。</string>
     <string name="private_rumor_info_title">私密貼文</string>

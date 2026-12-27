@@ -10390,6 +10390,7 @@
     <string name="kind_community_post_approval">Godkännande av gemenskapsinlägg</string>
     <string name="poll_results_loaded_line">%1$s %2$s</string>
     <string name="private_note_cited_publicly">Inte publicerad: den citerar en privat anteckning, och att publicera den offentligt skulle avslöja den anteckningen.</string>
+    <string name="secret_key_in_text">Det här innehåller en hemlig nyckel (nsec). Alla som ser den kan ta över kontot. Ta bort den för att fortsätta.</string>
     <string name="private_note_cannot_send_privately">Inte skickad: den här typen av anteckning kan inte skickas privat.</string>
     <string name="relay_group_create_refused">Reläet skapade den inte</string>
     <string name="relay_group_create_unconfirmed_title">Reläet har inte bekräftat den än</string>

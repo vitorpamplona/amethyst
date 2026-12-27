@@ -7592,6 +7592,7 @@
     <string name="pow_time_left">≈ %1$s مانده</string>
     <string name="pow_time_left_soon">همین لحظه\u200Cها</string>
     <string name="private_note_cited_publicly">ارسال نشد: به یک یادداشت خصوصی ارجاع می\u200Cدهد و ارسال عمومی آن، آن یادداشت را آشکار می\u200Cکند.</string>
+    <string name="secret_key_in_text">این متن یک کلید خصوصی (nsec) دارد. هر کسی آن را ببیند می‌تواند کنترل حساب را به دست بگیرد. برای ادامه آن را حذف کنید.</string>
     <string name="private_note_cannot_send_privately">ارسال نشد: این نوع یادداشت را نمی\u200Cتوان خصوصی فرستاد.</string>
     <string name="private_rumor_info_description">این یادداشت خصوصی تحویل داده شده و امضا ندارد. فقط شرکت\u200Cکنندگان نام\u200Cبرده\u200Cشده آن را می\u200Cبینند و هیچ\u200Cکس نمی\u200Cتواند به دیگران ثابت کند چه کسی آن را نوشته است.</string>
     <string name="private_rumor_info_title">یادداشت خصوصی</string>

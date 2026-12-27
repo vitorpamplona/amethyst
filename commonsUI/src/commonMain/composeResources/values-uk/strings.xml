@@ -8156,6 +8156,7 @@
     <string name="pow_time_left">≈ залишилося %1$s</string>
     <string name="pow_time_left_soon">ось-ось</string>
     <string name="private_note_cited_publicly">Не опубліковано: тут цитується приватний допис, і публічна публікація розкрила б його.</string>
+    <string name="secret_key_in_text">Тут є приватний ключ (nsec). Кожен, хто його побачить, зможе заволодіти акаунтом. Видаліть його, щоб продовжити.</string>
     <string name="private_note_cannot_send_privately">Не надіслано: допис такого типу не можна надіслати приватно.</string>
     <string name="private_rumor_info_description">Цей допис доставлено приватно, і він не підписаний. Його бачать лише позначені учасники, і ніхто не може довести стороннім, хто його написав.</string>
     <string name="private_rumor_info_title">Приватний допис</string>

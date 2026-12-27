@@ -12847,6 +12847,7 @@
     <string name="local_signer_log_out">Wyloguj</string>
     <string name="poll_results_loaded_line">%1$s %2$s</string>
     <string name="private_note_cited_publicly">Nie opublikowano: wpis cytuje prywatny wpis, a publikacja by go ujawniła.</string>
+    <string name="secret_key_in_text">Tekst zawiera tajny klucz (nsec). Każdy, kto go zobaczy, może przejąć konto. Usuń go, aby kontynuować.</string>
     <string name="private_note_cannot_send_privately">Nie wysłano: wpisu tego rodzaju nie można wysłać prywatnie.</string>
     <string name="relay_group_create_refused">Transmiter nie utworzył grupy</string>
     <string name="relay_group_create_unconfirmed_title">Transmiter jeszcze tego nie potwierdził</string>

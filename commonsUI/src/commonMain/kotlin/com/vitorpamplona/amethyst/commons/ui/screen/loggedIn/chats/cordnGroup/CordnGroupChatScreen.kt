@@ -707,6 +707,9 @@ private fun CordnGroupChat(
                 // settles a frame later, and a send must use what is on screen now.
                 onSend = { typed ->
                     val text = typed.trim()
+                    // cordn encrypts what it sends in its own library, past every shared check. Asked
+                    // before anything is cleared, so the text and the recording stay.
+                    if (accountViewModel.refusesSecretKey(text)) return@CordnComposer
 
                     val voice = pendingVoice
                     if (voice != null) {

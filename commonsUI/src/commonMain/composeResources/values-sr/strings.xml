@@ -7866,6 +7866,7 @@
     <string name="pow_time_left">još ≈ %1$s</string>
     <string name="pow_time_left_soon">svakog trenutka</string>
     <string name="private_note_cited_publicly">Nije objavljeno: citira privatnu belešku, a javno objavljivanje bi je otkrilo.</string>
+    <string name="secret_key_in_text">Ovo sadrži tajni ključ (nsec). Svako ko ga vidi može da preuzme nalog. Uklonite ga da biste nastavili.</string>
     <string name="private_note_cannot_send_privately">Nije poslato: ova vrsta beleške se ne može poslati privatno.</string>
     <string name="private_rumor_info_description">Ova beleška je isporučena privatno i nije potpisana. Mogu da je vide samo označeni učesnici i niko ne može drugima da dokaže ko ju je napisao.</string>
     <string name="private_rumor_info_title">Privatna beleška</string>

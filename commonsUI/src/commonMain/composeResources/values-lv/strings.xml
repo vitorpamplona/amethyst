@@ -7865,6 +7865,7 @@
     <string name="pow_time_left">atlikušas ≈ %1$s</string>
     <string name="pow_time_left_soon">kuru katru brīdi</string>
     <string name="private_note_cited_publicly">Netika publicēts: tajā ir citēta privāta piezīme, un publiska publicēšana to atklātu.</string>
+    <string name="secret_key_in_text">Tekstā ir slepenā atslēga (nsec). Ikviens, kas to redz, var pārņemt kontu. Lai turpinātu, noņemiet to.</string>
     <string name="private_note_cannot_send_privately">Netika nosūtīts: šāda veida piezīmi nevar sūtīt privāti.</string>
     <string name="private_rumor_info_description">Šī piezīme tika piegādāta privāti un nav parakstīta. To var redzēt tikai atzīmētie dalībnieki, un neviens nevar citiem pierādīt, kas to rakstīja.</string>
     <string name="private_rumor_info_title">Privāta piezīme</string>

@@ -1472,6 +1472,7 @@ class AccountConcordActions(
         replyMode: ReplyMode = ReplyMode.INLINE,
         imetas: List<IMetaTag> = emptyList(),
     ): Boolean {
+        account.signer.refuseSecretKey(text)
         if (!account.isWriteable()) return false
         val session = account.concordSessions.sessionFor(communityId) ?: return false
         val entry = session.entry
@@ -1532,6 +1533,7 @@ class AccountConcordActions(
         text: String,
         imetas: List<IMetaTag>,
     ): Boolean {
+        account.signer.refuseSecretKey(text)
         if (imetas.isEmpty()) return sendConcordChannelMessage(communityId, channelIdHex, text)
         if (!account.isWriteable()) return false
         val session = account.concordSessions.sessionFor(communityId) ?: return false
@@ -1619,6 +1621,7 @@ class AccountConcordActions(
         note: Note,
         newText: String,
     ): Boolean {
+        account.signer.refuseSecretKey(newText)
         if (!account.isWriteable()) return false
         val channel = note.inGatherers?.firstNotNullOfOrNull { it as? ConcordChannel } ?: return false
         val target = note.event ?: return false

@@ -7580,6 +7580,7 @@
     <string name="pow_time_left">απομένουν ≈ %1$s</string>
     <string name="pow_time_left_soon">από στιγμή σε στιγμή</string>
     <string name="private_note_cited_publicly">Δεν δημοσιεύτηκε: παραπέμπει σε ιδιωτική δημοσίευση και η δημόσια ανάρτηση θα την αποκάλυπτε.</string>
+    <string name="secret_key_in_text">Το κείμενο περιέχει ένα μυστικό κλειδί (nsec). Όποιος το δει μπορεί να πάρει τον έλεγχο του λογαριασμού. Αφαιρέστε το για να συνεχίσετε.</string>
     <string name="private_note_cannot_send_privately">Δεν στάλθηκε: αυτό το είδος δημοσίευσης δεν μπορεί να σταλεί ιδιωτικά.</string>
     <string name="private_rumor_info_description">Αυτή η δημοσίευση παραδόθηκε ιδιωτικά και δεν είναι υπογεγραμμένη. Μπορούν να τη δουν μόνο οι συμμετέχοντες που αναφέρονται, και κανείς δεν μπορεί να αποδείξει σε τρίτους ποιος την έγραψε.</string>
     <string name="private_rumor_info_title">Ιδιωτική δημοσίευση</string>

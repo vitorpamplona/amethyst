@@ -7586,6 +7586,7 @@
     <string name="pow_time_left">≈ %1$s jäljellä</string>
     <string name="pow_time_left_soon">hetkenä minä hyvänsä</string>
     <string name="private_note_cited_publicly">Ei julkaistu: tässä viitataan yksityiseen julkaisuun, ja julkaiseminen paljastaisi sen.</string>
+    <string name="secret_key_in_text">Tämä sisältää salaisen avaimen (nsec). Kuka tahansa sen näkevä voi ottaa tilin haltuunsa. Poista se jatkaaksesi.</string>
     <string name="private_note_cannot_send_privately">Ei lähetetty: tällaista julkaisua ei voi lähettää yksityisesti.</string>
     <string name="private_rumor_info_description">Tämä julkaisu toimitettiin yksityisesti, eikä sitä ole allekirjoitettu. Vain merkityt osallistujat näkevät sen, eikä kukaan voi todistaa ulkopuolisille, kuka sen kirjoitti.</string>
     <string name="private_rumor_info_title">Yksityinen julkaisu</string>

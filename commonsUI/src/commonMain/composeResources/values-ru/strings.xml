@@ -12847,6 +12847,7 @@
     <string name="local_signer_log_out">Выйти</string>
     <string name="poll_results_loaded_line">%1$s %2$s</string>
     <string name="private_note_cited_publicly">Не опубликовано: здесь есть ссылка на приватную заметку, и публичный пост раскрыл бы её.</string>
+    <string name="secret_key_in_text">Здесь есть секретный ключ (nsec). Любой, кто его увидит, сможет завладеть аккаунтом. Удалите его, чтобы продолжить.</string>
     <string name="private_note_cannot_send_privately">Не отправлено: записи этого типа нельзя отправить приватно.</string>
     <string name="relay_group_create_refused">Relay не создал группу</string>
     <string name="relay_group_create_unconfirmed_title">Relay ещё не подтвердил создание</string>
