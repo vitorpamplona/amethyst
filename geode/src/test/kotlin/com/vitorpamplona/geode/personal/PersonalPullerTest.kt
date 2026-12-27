@@ -120,4 +120,40 @@ class PersonalPullerTest {
                 dir.deleteRecursively()
             }
         }
+
+    @Test
+    fun aRelayThatWasDownAtFirstIsWalkedBackOnceItAnswers() =
+        runBlocking {
+            // The old relay is down when the server starts.
+            val oldPort = ServerSocket(0).use { it.localPort }
+            val oldUrl = "ws://127.0.0.1:$oldPort/".normalizeRelayUrl()
+            val oldEngine = RelayEngine(oldUrl, EventStore(null))
+            val history = owner.sign(TextNoteEvent.build("an old post", createdAt = TimeUtils.now() - 400 * 86_400))
+            oldEngine.store.insert(history)
+
+            val dir = Files.createTempDirectory("personal-pull-down").toFile()
+            val inboxUrl = "ws://127.0.0.1:${ServerSocket(0).use { it.localPort }}/".normalizeRelayUrl()
+            val personal = PersonalServer(StaticConfig(personal = StaticConfig.PersonalSection(owner = owner.pubKey, data_dir = dir.path)), inboxUrl, verify = true, parallelVerify = false, fullTextSearch = false, Nip11RelayInformation(), NegentropySettings.Default)
+            val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+            val client = NostrClient(BasicOkHttpWebSocket.Builder { OkHttpClient() }, scope)
+            var old: KtorRelay? = null
+            try {
+                personal.inbox.store.insert(owner.sign(AdvertisedRelayListEvent.build(listOf(AdvertisedRelayInfo(oldUrl, AdvertisedRelayType.WRITE)))))
+                val puller = PersonalPuller(owner.pubKey, { setOf(inboxUrl) }, personal.inbox.store, client, personal::admit, File(dir, "pull.state"), retryMs = 200, backfillRetryMs = 500, dialable = { true })
+                puller.start(scope)
+                // The first walk finds nothing to talk to.
+                delay(2_000)
+                assertTrue(personal.inbox.store.count(Filter(ids = listOf(history.id))) == 0)
+
+                // Up now: the history comes over, not just what is posted from here on.
+                old = KtorRelay(oldEngine, host = "127.0.0.1", port = oldPort).start()
+                withTimeout(20_000) { while (personal.inbox.store.count(Filter(ids = listOf(history.id))) == 0) delay(100) }
+            } finally {
+                client.disconnect()
+                scope.cancel()
+                personal.close()
+                old?.stop()
+                dir.deleteRecursively()
+            }
+        }
 }

@@ -23,6 +23,7 @@ package com.vitorpamplona.geode.personal
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PagedFetchResult
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.streamAllPagesFromPoolWithHooks
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.subscribeEvents
 import com.vitorpamplona.quartz.nip01Core.relay.client.reqs.CaughtUpResume
@@ -66,6 +67,8 @@ class PersonalPuller(
     private val backfillDays: Int = 90,
     private val checkEveryMs: Long = 300_000,
     private val retryMs: Long = 60_000,
+    /** How long a relay the walk back couldn't finish waits before it is walked again. */
+    private val backfillRetryMs: Long = 10 * 60_000,
     /** Which listed relays this server can reach; never the owner's phone-local ones. */
     private val dialable: (NormalizedRelayUrl) -> Boolean = { it.isDialableFromOthers() },
 ) {
@@ -140,24 +143,44 @@ class PersonalPuller(
     }
 
     private suspend fun run(plan: Plan) {
-        val startedAt = TimeUtils.now()
-        val fresh = plan.relays.filter { !caughtUp.containsKey(it) }
-        if (fresh.isNotEmpty()) {
-            val walk = fresh.associateWith { filters(it, plan, mentionsSince = startedAt - backfillDays * 86_400L, postsSince = null) }
-            try {
-                val got = client.streamAllPagesFromPoolWithHooks(walk) { _, event -> admit(event) }
-                Log.d(TAG) { "backfill took $got events from ${fresh.size} relays" }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w(TAG, "backfill failed", e)
-            }
-            fresh.forEach { val _ = caughtUp.putIfAbsent(it, startedAt) }
-            save()
-        }
+        var missing = backfill(plan.relays.filter { !caughtUp.containsKey(it) }, plan)
         coroutineScope {
             plan.relays.forEach { relay -> launch { tail(relay, plan) } }
+            // A relay that was down, or stopped answering, during its walk back is walked again
+            // later: the live subscription only brings what is new.
+            launch {
+                while (missing.isNotEmpty()) {
+                    delay(backfillRetryMs)
+                    missing = backfill(missing, plan)
+                }
+            }
         }
+    }
+
+    /**
+     * Walks [relays] back once: all of the owner's posts and [backfillDays] of mentions. Only a
+     * relay that answered to the end counts as caught up; the rest come back, to try again.
+     */
+    private suspend fun backfill(
+        relays: List<NormalizedRelayUrl>,
+        plan: Plan,
+    ): List<NormalizedRelayUrl> {
+        if (relays.isEmpty()) return emptyList()
+        val startedAt = TimeUtils.now()
+        val walk = relays.associateWith { filters(it, plan, mentionsSince = startedAt - backfillDays * 86_400L, postsSince = null) }
+        val finished = ConcurrentHashMap.newKeySet<NormalizedRelayUrl>()
+        try {
+            val got =
+                client.streamAllPagesFromPoolWithHooks(walk, onRelayResult = { relay, result -> if (result.end in ANSWERED) finished.add(relay) }) { _, event -> admit(event) }
+            Log.d(TAG) { "backfill took $got events from ${finished.size} of ${relays.size} relays" }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "backfill failed", e)
+        }
+        finished.forEach { val _ = caughtUp.putIfAbsent(it, startedAt) }
+        save()
+        return relays.filter { it !in finished }
     }
 
     /** One relay's live subscription; one relay closing it doesn't end the others'. */
@@ -173,7 +196,9 @@ class PersonalPuller(
                 val mentionsSince = since - WRAP_BACKDATE_SECONDS
                 client.subscribeEvents(relay, filters(relay, plan, mentionsSince, since), resume).collect { event ->
                     val _ = admit(event)
-                    resume.caughtUpAt(relay)?.let { at -> caughtUp.merge(relay, at) { a, b -> maxOf(a, b) } }
+                    // A cursor says "walked back to here": not for a relay whose walk back is still owed,
+                    // or a restart would skip it.
+                    if (caughtUp.containsKey(relay)) resume.caughtUpAt(relay)?.let { at -> caughtUp.merge(relay, at) { a, b -> maxOf(a, b) } }
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -208,5 +233,8 @@ class PersonalPuller(
     companion object {
         private const val TAG = "PersonalPuller"
         private const val WRAP_BACKDATE_SECONDS = 2 * 86_400L
+
+        /** Walk endings that mean the relay sent everything asked for. */
+        private val ANSWERED = setOf(PagedFetchResult.End.DRAINED, PagedFetchResult.End.LIMIT_REACHED, PagedFetchResult.End.UNPAGEABLE)
     }
 }
