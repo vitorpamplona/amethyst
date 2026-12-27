@@ -481,6 +481,8 @@ class Context(
         }
     }
 
+    private val namecoin by lazy { AmyNamecoin(dataDir, okhttp, graphScope) }
+
     /**
      * NIP-05 resolver for turning `alice@damus.io`-style identifiers into pubkeys.
      * Uses the same OkHttp instance as the WebSocket client so we share connection
@@ -491,6 +493,8 @@ class Context(
             fetcher =
                 com.vitorpamplona.quartz.nip05DnsIdentifiers
                     .OkHttpNip05Fetcher(okHttpClient = { _ -> okhttp }),
+            // `.bit` addresses resolve on the Namecoin blockchain, as in the apps, not over HTTP.
+            namecoinResolverBuilder = { namecoin.resolver() },
         )
 
     /**

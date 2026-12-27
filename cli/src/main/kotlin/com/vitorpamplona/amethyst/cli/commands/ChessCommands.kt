@@ -31,11 +31,18 @@ import com.vitorpamplona.amethyst.commons.nip64Chess.acceptDrawTemplate
 import com.vitorpamplona.amethyst.commons.nip64Chess.bot.ChessBots
 import com.vitorpamplona.amethyst.commons.nip64Chess.chessGameFilters
 import com.vitorpamplona.amethyst.commons.nip64Chess.claimAbandonmentTemplate
+import com.vitorpamplona.amethyst.commons.nip64Chess.dal.isChessGameOf
+import com.vitorpamplona.amethyst.commons.nip64Chess.dal.isChessGameStart
+import com.vitorpamplona.amethyst.commons.nip64Chess.dal.sortedByChessActivity
+import com.vitorpamplona.amethyst.commons.nip64Chess.gameId
 import com.vitorpamplona.amethyst.commons.nip64Chess.jesterGameEvents
 import com.vitorpamplona.amethyst.commons.nip64Chess.moveTemplate
 import com.vitorpamplona.amethyst.commons.nip64Chess.resignTemplate
+import com.vitorpamplona.amethyst.commons.relayClient.chess.filterMyChessGames
+import com.vitorpamplona.amethyst.commons.relayClient.chess.makeChessFilter
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.isDialableFromOthers
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
@@ -53,8 +60,11 @@ import kotlin.random.Random
 object ChessCommands {
     val USAGE: String =
         """
-        |amy chess challenge [--opponent USER] [--color white|black] [--relay URL …]
-        |amy chess show GAME_ID [--relay URL …]
+        |amy chess list [--mine|--following|--global|--author USER] [--open] [--my-turn]
+        |               [--limit N] [--relay URL,…] [--timeout SECS]   # latest move first; --mine by default
+        |amy chess challenge [--opponent USER] [--color white|black|random] [--relay URL …]
+        |amy chess show GAME_ID [--relay URL …]     # GAME_ID: hex, note1… or nevent1…
+        |amy chess await GAME_ID [--timeout SECS] [--poll-ms MS]   # until it is your turn or the game ends
         |amy chess move GAME_ID FROM TO [--offer-draw]   # squares, e.g. e2 e4; promote with e7 e8q
         |amy chess resign GAME_ID
         |amy chess accept-draw GAME_ID              # accept the opponent's standing draw offer
@@ -74,6 +84,8 @@ object ChessCommands {
             help = USAGE,
             routes =
                 mapOf(
+                    "list" to { rest -> list(dataDir, rest) },
+                    "await" to { rest -> await(dataDir, rest) },
                     "challenge" to { rest -> challenge(dataDir, rest) },
                     "show" to { rest -> show(dataDir, rest) },
                     "move" to { rest -> move(dataDir, rest) },
@@ -83,6 +95,102 @@ object ChessCommands {
                     "play" to { rest -> play(dataDir, rest) },
                 ),
         )
+
+    private fun gameId(args: Args): HexKey {
+        val input = args.positional(0, "GAME_ID")
+        return requireNotNull(ChatSupport.eventId(input)) { "GAME_ID is a hex id, note1… or nevent1…; got $input" }
+    }
+
+    /** The games of a scope, latest move first, with where each stands for this account. */
+    private suspend fun list(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        // Chess events carry no hashtags or places.
+        val scope = ListScope.parse(args, default = ListScope.Kind.MINE, topics = false, places = false)
+        val open = args.bool("open")
+        val myTurn = args.bool("my-turn")
+        args.rejectUnknown()
+        args.rejectExtraPositionals(0)
+
+        return Context.openOrAnonymous(dataDir).use { ctx ->
+            ctx.prepare()
+            require(!myTurn || !ctx.anonymous) { "--my-turn needs an account" }
+            val viewer = viewer(ctx)
+            val mine = scope.kind == ListScope.Kind.MINE
+            val outbox = scope.relays.ifEmpty { ctx.outboxRelays() }
+            val inbox = scope.relays.ifEmpty { ctx.inboxRelays() }
+            val found = scope.load(ctx) { if (mine) filterMyChessGames(viewer, outbox, inbox, null) else makeChessFilter(it, null) }
+            val relays = found.queriedRelays + (if (mine) outbox + inbox else emptySet())
+            found.loadGames(ctx, relays)
+
+            val games =
+                found.cache.notes
+                    .filterIntoSet { _, note -> note.isChessGameStart() && if (mine) note.isChessGameOf(viewer) else found.shows(note) }
+                    .sortedByChessActivity()
+                    .mapNotNull { note -> note.jesterGameEvents()?.let { ChessGameSnapshot.build(it, viewer) } }
+                    .filter { (!open || (it.isOpenSeat && !it.isFinished)) && (!myTurn || it.isMyTurn) }
+                    .take(scope.limit)
+            Output.emit(found.fields() + mapOf("count" to games.size, "games" to games.map { row(it) }))
+            0
+        }
+    }
+
+    /** Adds what a scope's messages leave out: the start of each game seen, then every game's moves. */
+    private suspend fun ListScope.Listing.loadGames(
+        ctx: Context,
+        relays: Set<NormalizedRelayUrl>,
+    ) {
+        val events = cache.notes.filterIntoSet { _, note -> note.event is JesterEvent }.mapNotNull { it.event as? JesterEvent }
+        val ids = events.mapNotNull { it.gameId() }.distinct()
+        val starts = events.filter { it.isStartEvent() }.mapTo(HashSet()) { it.id }
+        val filters =
+            (ids - starts).chunked(100).map { Filter(ids = it) } +
+                ids.chunked(50).map { Filter(kinds = listOf(JesterEvent.KIND), tags = mapOf("e" to it)) }
+        if (filters.isEmpty()) return
+        val access = NoteSupport.access(ctx)
+        loader.notes.addAll(filters.flatMap { access.query(it) }.map { null to it })
+        loader.notes.addAll(access.fetch(relays.associateWith { filters }, 8_000))
+    }
+
+    /** Waits until it is this account's move or the game is over; exit 124 when neither comes in time. */
+    private suspend fun await(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val gameId = gameId(args)
+        val timeoutMs = args.timeoutMs(600)
+        val pollMs = args.longFlag("poll-ms", 2_000)
+        val extraRelays = RawEventSupport.relayFlag(args)
+        args.rejectUnknown()
+        args.rejectExtraPositionals(1)
+        require(pollMs > 0) { "--poll-ms must be > 0" }
+
+        return Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            val deadline = System.currentTimeMillis() + timeoutMs
+            while (true) {
+                val game = load(ctx, gameId, extraRelays, idleTimeoutMs = 2_000)?.game
+                if (game != null && (game.isFinished || game.isMyTurn)) {
+                    Output.emit(summary(game))
+                    return@use 0
+                }
+                if (game != null && game.isSpectator) return@use Output.error("not_a_player", "this account holds no seat in $gameId")
+                if (System.currentTimeMillis() > deadline) {
+                    Output.error(if (game == null) "not_found" else "timeout", if (game == null) "game $gameId not found" else "not your turn in $gameId after ${timeoutMs / 1000}s")
+                    return@use 124
+                }
+                delay(pollMs)
+            }
+            @Suppress("UNREACHABLE_CODE")
+            0
+        }
+    }
+
+    /** Whose side a game is seen from; nobody's without an account. */
+    private fun viewer(ctx: Context): HexKey = if (ctx.anonymous) "" else ctx.identity.pubKeyHex
 
     private suspend fun challenge(
         dataDir: DataDir,
@@ -94,10 +202,12 @@ object ChessCommands {
             when (args.flag("color", "white")!!.lowercase()) {
                 "white" -> Color.WHITE
                 "black" -> Color.BLACK
-                else -> return Output.error("bad_args", "--color must be white or black")
+                "random" -> if (Random.nextBoolean()) Color.WHITE else Color.BLACK
+                else -> return Output.error("bad_args", "--color must be white, black or random")
             }
         val extraRelays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
+        args.rejectExtraPositionals(0)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -123,11 +233,12 @@ object ChessCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val gameId = args.positional(0, "GAME_ID")
+        val gameId = gameId(args)
         val extraRelays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
+        args.rejectExtraPositionals(1)
 
-        Context.open(dataDir).use { ctx ->
+        Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
             val loaded = load(ctx, gameId, extraRelays) ?: return Output.error("not_found", "game $gameId not found")
             Output.emit(summary(loaded.game))
@@ -140,12 +251,13 @@ object ChessCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val gameId = args.positional(0, "GAME_ID")
+        val gameId = gameId(args)
         val from = args.positional(1, "FROM").lowercase()
         val to = args.positional(2, "TO").lowercase()
         val offerDraw = args.bool("offer-draw")
         val extraRelays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
+        args.rejectExtraPositionals(3)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -161,9 +273,10 @@ object ChessCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val gameId = args.positional(0, "GAME_ID")
+        val gameId = gameId(args)
         val extraRelays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
+        args.rejectExtraPositionals(1)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -178,9 +291,10 @@ object ChessCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val gameId = args.positional(0, "GAME_ID")
+        val gameId = gameId(args)
         val extraRelays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
+        args.rejectExtraPositionals(1)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -195,9 +309,10 @@ object ChessCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val gameId = args.positional(0, "GAME_ID")
+        val gameId = gameId(args)
         val extraRelays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
+        args.rejectExtraPositionals(1)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -219,7 +334,7 @@ object ChessCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val gameId = args.positional(0, "GAME_ID")
+        val gameId = gameId(args)
         val engineName = args.flag("engine", ChessBots.MINIMAX)!!
         val depth = args.intFlag("depth", 2)
         val seed = args.flag("seed")?.toLongOrNull()
@@ -230,6 +345,7 @@ object ChessCommands {
         val thinkMs = args.longFlag("think-ms", 0)
         val extraRelays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
+        args.rejectExtraPositionals(1)
 
         val bot =
             ChessBots.byName(engineName, depth, seed?.let { Random(it) } ?: Random.Default)
@@ -292,7 +408,7 @@ object ChessCommands {
         val relays = ctx.anyRelays() + extraRelays
         val found = ctx.drain(relays.associateWith { chessGameFilters(gameId) }, idleTimeoutMs = idleTimeoutMs)
         val events = jesterGameEvents(gameId, found.map { it.second }) ?: return null
-        val game = ChessGameSnapshot.build(events, ctx.signer.pubKey) ?: return null
+        val game = ChessGameSnapshot.build(events, viewer(ctx)) ?: return null
         return LoadedGame(game, found.filter { it.second.id == gameId }.map { it.first }.toSet())
     }
 
@@ -349,6 +465,11 @@ object ChessCommands {
             "plies" to game.moveCount,
             "moves" to game.state.moveHistory,
             "fen" to game.engine.getFen(),
+            "legal_moves" to if (game.isFinished) emptyList() else game.engine.getLegalMoves(),
+            "last_activity" to game.lastActivityAt,
         )
     }
+
+    /** [summary] for a list: without the moves. */
+    private fun row(game: ChessGameSnapshot) = summary(game) - setOf("moves", "legal_moves")
 }
