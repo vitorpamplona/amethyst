@@ -252,7 +252,7 @@ object RelayGroupCommands {
                 if (chosenId != null && Uuid.parseOrNull(chosenId) == null) throw BadArgs("a Buzz channel id is a UUID, not '$chosenId'")
                 if (isHidden || isRestricted) throw BadArgs("--hidden and --restricted are NIP-29 settings; ${relay.url} is a Buzz relay (--unlisted hides a channel there)")
             } else if (chosenId != null && !chosenId.all { it.isLetterOrDigit() || it == '-' || it == '_' }) {
-                System.err.println("[cli] '$chosenId' has characters that RELAY'GID and HOST/PATH addresses can't carry; share this group by its naddr")
+                Output.warn("'$chosenId' has characters that RELAY'GID and HOST/PATH addresses can't carry; share this group by its naddr")
             }
             val groupId = chosenId ?: newRelayGroupId(isBuzz)
             val groupName = name?.let { if (isBuzz) canonicalBuzzChannelName(it) else it.trim() }

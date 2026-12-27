@@ -72,7 +72,7 @@ internal object EditorCompose {
                     throw BadArgs("could not start ${command.first()}: ${e.message}")
                 }
             if (exit != 0) {
-                System.err.println("[cli] ${command.first()} ended with code $exit")
+                Output.warn("${command.first()} ended with code $exit")
                 return null
             }
             return file.readText().takeIf { it != content }

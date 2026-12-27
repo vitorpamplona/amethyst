@@ -525,7 +525,7 @@ object RelayGroupReadCommands {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            System.err.println("[cli] could not load names: ${e.message}")
+            Output.warn("could not load names: ${e.message}")
             RenderContext.EMPTY
         }
     }

@@ -69,7 +69,7 @@ class KtorNip86Retriever(
             val body = response.bodyAsText()
             when {
                 response.status.value == 401 -> {
-                    Nip86Response(error = "Unauthorized: relay rejected authentication")
+                    Nip86Response(error = unauthorizedMessage(body))
                 }
 
                 !response.status.isSuccess() -> {

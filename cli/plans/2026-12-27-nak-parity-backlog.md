@@ -21,8 +21,8 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `args/account-dir` | A typo in --account or a failed login no longer creates an empty account that blocks later runs ✅ | bug | S | cli |
 | `pipes/text-from-stdin` | Post, reply, quote and file git issues with text piped in or read from a file ✅ | bug | S | cli |
 | `pipes/encrypt-exact-text` | encrypt keeps the text exactly, including leading and trailing spaces ✅ | bug | S | cli |
-| `pipes/filters-from-json` | Run fetch, subscribe, count and sync from filters piped in as JSON, merged with flags | bug | M | cli |
-| `pipes/event-from-stdin` | Complete, change, re-sign and publish events piped in as JSON | bug | M | cli, commons |
+| `pipes/filters-from-json` | Run fetch, subscribe, count and sync from filters piped in as JSON, merged with flags ✅ | bug | M | cli |
+| `pipes/event-from-stdin` | Complete, change, re-sign and publish events piped in as JSON ✅ | bug | M | cli, commons |
 | `keys-signers/raw-event-no-client-tag` | amy event signs exactly the tags you gave, without a silent client tag | bug | S | cli |
 | `keys-signers/seal-no-client-tag` | Gift-wrap seals carry no client tag, and unwrapped events have an id matching their tags | bug | S | quartz, cli |
 | `keys-signers/auth-opt-out` | Stop amy revealing your key to every relay: --no-auth per run, and saved policy is obeyed | bug | M | cli, commons |
@@ -33,8 +33,8 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `query/subscribe-reliability` | `amy subscribe` prints each event once and says when relays refuse or cannot be reached | bug | M | cli |
 | `query/count-failures` | `amy count` fails when no relay answered instead of reporting zero events | bug | S | cli, quartz |
 | `query/encode-validation` | `amy encode` refuses bad authors, kinds, relays and naddr parts, and accepts npub or note codes | bug | S | cli |
-| `serve-admin/relay-probe-named-only` | `amy relay probe URL...` dials only the named relays and needs no key or passphrase | bug | S | cli |
-| `serve-admin/admin-validate-inputs` | admin accepts npub, nprofile, NIP-05, note and nevent, and refuses garbage before sending | bug | S | cli |
+| `serve-admin/relay-probe-named-only` | `amy relay probe URL...` dials only the named relays and needs no key or passphrase ✅ | bug | S | cli |
+| `serve-admin/admin-validate-inputs` | admin accepts npub, nprofile, NIP-05, note and nevent, and refuses garbage before sending ✅ | bug | S | cli |
 | `http/blossom-many-args` | Blossom upload, download, check and delete handle every argument instead of only the first | bug | M | cli |
 | `http/nsite-publish-all-servers` | nsite publish really uploads the site to every --server it advertises | bug | M | commons, cli |
 | `http/nsite-publish-preflight` | nsite publish shows a plan, refuses hidden files and never ignores a relay or argument | bug | S | commons, cli |
@@ -54,8 +54,8 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `software-group-social/reply-emoji` | Custom emoji given to `notes reply --emoji` are written on the reply ✅ | bug | S | commons, cli |
 | `software-group-social/listing-merge` | Republishing an app listing keeps co-publishers, zap splits and older platforms ✅ | bug | M | commons, cli |
 | `mcp-fs-spell-pakrr/search-correct-results` | `amy search` finds the right person first, honours --limit and accepts a key | bug | M | cli, commons |
-| `packaging/launcher-symlink-locale` | Release amy runs through a symlink and signs non-ASCII text correctly in any locale | bug | S | cli, geode, release |
-| `packaging/release-smoke-and-winarm` | Every published amy build is run before release, and the Windows arm64 zip works | bug | S | release, cli, geode |
+| `packaging/launcher-symlink-locale` | Release amy runs through a symlink and signs non-ASCII text correctly in any locale ✅ | bug | S | cli, geode, release |
+| `packaging/release-smoke-and-winarm` | Every published amy build is run before release, and the Windows arm64 zip works ✅ | bug | S | release, cli, geode |
 
 ### P1 (87)
 
@@ -68,12 +68,12 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `args/verb-table` | Every subcommand has its own --help page with its flags, defaults and short names | partial | L | cli |
 | `pipes/input-reader` | Any list verb reads many inputs, from arguments or stdin, with one batch rule ✅ | missing | M | cli |
 | `pipes/jsonl-output` | Print bare events, one per line, so amy commands chain into each other ✅ | partial | S | cli |
-| `pipes/fetch-incremental` | fetch streams each event as it arrives, for any limit, to stdout or a file | partial | M | cli |
-| `pipes/filter-match` | Filter a file or pipe of events locally and print the ones that match | missing | S | cli |
-| `pipes/publish-many` | Publish a stream of events to many relays, live, as each one arrives | partial | M | cli |
-| `pipes/verify-stream` | Check a whole file of events in one run and fail when any is invalid | partial | S | cli |
-| `pipes/decode-encode-many` | decode and encode take many values as arguments or stdin lines | missing | S | cli |
-| `pipes/encode-from-json` | encode turns an event or pointer JSON into the right nevent, naddr or nprofile | missing | M | quartz, cli |
+| `pipes/fetch-incremental` | fetch streams each event as it arrives, for any limit, to stdout or a file ✅ | partial | M | cli |
+| `pipes/filter-match` | Filter a file or pipe of events locally and print the ones that match ✅ | missing | S | cli |
+| `pipes/publish-many` | Publish a stream of events to many relays, live, as each one arrives ✅ | partial | M | cli |
+| `pipes/verify-stream` | Check a whole file of events in one run and fail when any is invalid ✅ | partial | S | cli |
+| `pipes/decode-encode-many` | decode and encode take many values as arguments or stdin lines ✅ | missing | S | cli |
+| `pipes/encode-from-json` | encode turns an event or pointer JSON into the right nevent, naddr or nprofile ✅ | missing | M | quartz, cli |
 | `pipes/sigpipe` | Streaming commands stop when the reader of their output goes away ✅ | bug | S | cli |
 | `keys-signers/per-call-key` | Sign any command with a one-off key: --sec or an environment variable, nothing saved | missing | M | cli |
 | `keys-signers/secret-prompts` | Type keys and passwords at a hidden prompt, or read them from a file, even in a pipe | partial | S | cli |
@@ -96,14 +96,14 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `query/refresh-relay-lists` | An old cached relay list is refreshed, and `amy fetch --refresh` forces it | partial | S | commons, cli |
 | `query/profile-finds-outbox` | `amy profile show` finds people who publish only to their own relays | bug | S | commons, cli |
 | `query/resolve-with-relays` | A bare domain works as a user everywhere, and relays from nostr.json are used | partial | S | quartz, cli |
-| `serve-admin/serve-no-account` | `amy serve` starts on a fresh machine with no account or passphrase | partial | S | cli |
-| `serve-admin/serve-addresses` | AUTH and admin work whichever local address the client dials, including --port 0 | bug | M | cli, geode, quartz |
-| `serve-admin/serve-auth-challenge` | Protected (NIP-70) events can be published to `amy serve`, which now sends an AUTH challenge | bug | S | cli, geode |
-| `serve-admin/serve-auth-flag` | `amy serve --auth` refuses reads and writes until any key authenticates | partial | S | cli, geode |
-| `serve-admin/serve-preload-events` | `amy serve --events FILE\|-` starts the relay with events already loaded | partial | S | cli |
+| `serve-admin/serve-no-account` | `amy serve` starts on a fresh machine with no account or passphrase ✅ | partial | S | cli |
+| `serve-admin/serve-addresses` | AUTH and admin work whichever local address the client dials, including --port 0 ✅ | bug | M | cli, geode, quartz |
+| `serve-admin/serve-auth-challenge` | Protected (NIP-70) events can be published to `amy serve`, which now sends an AUTH challenge ✅ | bug | S | cli, geode |
+| `serve-admin/serve-auth-flag` | `amy serve --auth` refuses reads and writes until any key authenticates ✅ | partial | S | cli, geode |
+| `serve-admin/serve-preload-events` | `amy serve --events FILE\|-` starts the relay with events already loaded ✅ | partial | S | cli |
 | `serve-admin/serve-blossom` | `amy serve --blossom` runs a Blossom media server beside the relay | missing | L | cli, geode |
-| `serve-admin/admin-wire-compat` | Role edits, unblock reasons and relay replies work correctly with khatru relays | bug | S | quartz, commons, cli |
-| `serve-admin/relay-info-raw-many` | `relay info` prints the relay's full document, for many relays, from arguments or stdin | bug | S | cli |
+| `serve-admin/admin-wire-compat` | Role edits, unblock reasons and relay replies work correctly with khatru relays ✅ | bug | S | quartz, commons, cli |
+| `serve-admin/relay-info-raw-many` | `relay info` prints the relay's full document, for many relays, from arguments or stdin ✅ | bug | S | cli |
 | `http/blossom-list-json` | blossom list prints its blobs as JSON instead of failing when the list is not empty | bug | S | cli |
 | `http/server-url` | Give a Blossom server as a bare hostname, and get an error for an invalid one | partial | S | quartz, commons, cli |
 | `http/blossom-stdio` | Pipe a blob into blossom upload and out of blossom download | missing | S | cli |
@@ -138,12 +138,12 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `mcp-fs-spell-pakrr/kind-names-in-flags` | Use kind names in every --kind flag: `amy fetch --kind reaction` | missing | S | cli |
 | `mcp-fs-spell-pakrr/validate` | Check events against the registry of kinds with `amy validate` | missing | L | quartz, commons, cli |
 | `mcp-fs-spell-pakrr/nip-verb` | `amy nip` rejects bad numbers, lists NIPs as data and opens one in the browser | bug | S | cli |
-| `packaging/clean-jvm-stderr` | stderr holds only amy's own messages, without JVM warnings | bug | S | cli, release |
-| `packaging/fs-store-fallback` | amy works on macOS Intel and other machines that have no bundled SQLite library | partial | M | cli, release |
-| `packaging/linux-package-path` | `amy` is on PATH after installing the .deb or .rpm | bug | S | cli, release |
-| `packaging/startup-aot-cache` | Signing commands start in about 0.4 s instead of 0.9 s in the release builds | partial | M | cli, geode, release |
-| `packaging/install-script` | Install the latest amy with one curl command on Linux and macOS | missing | S | cli, release |
-| `packaging/docs-refresh` | README, ROADMAP and packaging docs say what amy really ships and what nak really has | bug | S | cli, release |
+| `packaging/clean-jvm-stderr` | stderr holds only amy's own messages, without JVM warnings ✅ | bug | S | cli, release |
+| `packaging/fs-store-fallback` | amy works on macOS Intel and other machines that have no bundled SQLite library ✅ | partial | M | cli, release |
+| `packaging/linux-package-path` | `amy` is on PATH after installing the .deb or .rpm ✅ | bug | S | cli, release |
+| `packaging/startup-aot-cache` | Signing commands start in about 0.4 s instead of 0.9 s in the Linux release builds ✅ | partial | M | cli, geode, release |
+| `packaging/install-script` | Install the latest amy with one curl command on Linux and macOS ✅ | missing | S | cli, release |
+| `packaging/docs-refresh` | README, ROADMAP and packaging docs say what amy really ships and what nak really has ✅ | bug | S | cli, release |
 | `event/pow` | `amy event --pow BITS` mines, signs and publishes an event of any kind in one call | partial | S | cli |
 | `event/tag-flags` | Add tags to `amy event` with --tag, -e, -p, -d, -h and -a, decoding npub, nevent and naddr | partial | M | cli, commons |
 | `event/publish-to-inboxes` | `--outbox` on event and publish also reaches the author's and tagged people's own relays | partial | M | cli, commons |
@@ -156,9 +156,9 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `args/suggestions` | A mistyped command or flag suggests the closest one ✅ | partial | S | cli |
 | `args/completion-man-version` | `amy completion bash\|zsh\|fish`, a man page and `amy --version` | missing | M | cli, release |
 | `pipes/jq` | Filter and reshape events with built-in --jq and --jq-raw, no jq installed | missing | M | cli, new-dependency |
-| `pipes/bare-field` | Print one result field bare, ready for $(...) or the next command | partial | S | cli |
-| `pipes/event-references` | Get nevent or naddr codes, with the relay each event came from | missing | S | cli |
-| `pipes/only-missing-ids-only` | Compare relays with a JSONL file and print only the missing events, or only ids | partial | M | cli |
+| `pipes/bare-field` | Print one result field bare, ready for $(...) or the next command ✅ | partial | S | cli |
+| `pipes/event-references` | Get nevent or naddr codes, with the relay each event came from ✅ | missing | S | cli |
+| `pipes/only-missing-ids-only` | Compare relays with a JSONL file and print only the missing events, or only ids ✅ | partial | M | cli |
 | `keys-signers/throwaway-and-machine-key` | Use amy with no setup: opt-in ephemeral or per-machine key, and AUTH without an account | missing | S | cli |
 | `keys-signers/gift-decoupled` | Send and open gift wraps that use separate encryption keys (NIP-4E) | missing | L | quartz, commons, cli |
 | `keys-signers/confirm-or-dry-run` | See the signed event and target relays before anything is published | missing | S | cli |
@@ -175,12 +175,12 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `query/encode-outbox-hints` | `amy encode ... --outbox` adds the author's write relays as hints | missing | S | cli |
 | `query/decode-nip05` | `amy decode name@domain` prints the pubkey and relays | missing | S | cli |
 | `query/connection-diagnostics` | See every relay message with --trace-relays, and set the connect timeout | missing | S | cli |
-| `serve-admin/serve-request-log` | `amy serve --log` shows each request, event, sign-in and live counters | missing | M | cli, geode |
-| `serve-admin/serve-grasp-conformance` | `amy serve --grasp` advertises itself, works from browsers and checks pull-request refs | partial | M | cli, geode |
-| `serve-admin/admin-new-methods` | admin gains stats, grant-admin, revoke-admin, assign-method, unassign-method and a raw `call` | missing | S | cli, quartz |
-| `serve-admin/admin-multi-relay-dry-run` | admin applies one call to several relays, and --dry-run prints the request without a key | missing | S | cli |
+| `serve-admin/serve-request-log` | `amy serve --log` shows each request, event, sign-in and live counters ✅ | missing | M | cli, geode |
+| `serve-admin/serve-grasp-conformance` | `amy serve --grasp` advertises itself, works from browsers and checks pull-request refs ✅ | partial | M | cli, geode |
+| `serve-admin/admin-new-methods` | admin gains stats, grant-admin, revoke-admin, assign-method, unassign-method and a raw `call` ✅ | missing | S | cli, quartz |
+| `serve-admin/admin-multi-relay-dry-run` | admin applies one call to several relays, and --dry-run prints the request without a key ✅ | missing | S | cli |
 | `serve-admin/nip11-lenient-numbers` | One oversized number no longer makes amy and the app lose a relay's whole NIP-11 document | bug | S | quartz |
-| `serve-admin/relay-nip66-event` | `relay probe URL --checks open,read,write,nip11\|all` prints an unsigned NIP-66 event per relay | partial | M | quartz, cli |
+| `serve-admin/relay-nip66-event` | `relay probe URL --checks open,read,write,nip11\|all` prints an unsigned NIP-66 event per relay ✅ | partial | M | quartz, cli |
 | `http/nsite-publish-options` | nsite publish: default servers, extra tags, outbox plus relays, and the site's address | missing | S | cli |
 | `http/nsite-site-pointers` | Open an nsite by naddr, nevent, base36 label or gateway URL | partial | M | quartz, commons, cli |
 | `git-sync/status` | `amy git status` shows, per server, whether the announcement and pushed branches are current | missing | M | commons, cli |
@@ -209,7 +209,7 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `mcp-fs-spell-pakrr/spell-run` | Run a saved query published on Nostr with `amy spell run` | missing | L | quartz, commons, cli |
 | `mcp-fs-spell-pakrr/spell-create` | Turn any filter into a shareable spell | missing | S | quartz, commons, cli |
 | `mcp-fs-spell-pakrr/pakrr-gateways` | Read and announce write relays through pakrr gateways: `amy pakrr resolve\|publish` | missing | L | quartz, commons, cli |
-| `packaging/native-missing-error` | An unsupported platform gives one clear error line instead of a Java stack trace | bug | S | cli |
+| `packaging/native-missing-error` | An unsupported platform gives one clear error line instead of a Java stack trace ✅ | bug | S | cli |
 | `packaging/pure-kotlin-crypto-fallback` | The jvm tarball signs on Termux, Alpine, FreeBSD and riscv64 | missing | L | quartz, cli, release |
 | `config/data-dir` | Keep all of amy's state in a folder you choose with --data-dir or AMY_HOME | partial | S | cli |
 | `config/run-without-writable-home` | Relay reads and publishes work when the home folder is read-only or missing | missing | S | cli |
@@ -218,8 +218,8 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 
 | Item | What changes | Type | Effort | Where |
 |---|---|---|---|---|
-| `pipes/wire-envelopes` | Print ready-to-paste EVENT, REQ and COUNT websocket messages | missing | S | cli |
-| `pipes/quiet` | Silence notices with --quiet, or all output with --quiet twice | missing | S | cli |
+| `pipes/wire-envelopes` | Print ready-to-paste EVENT, REQ and COUNT websocket messages ✅ | missing | S | cli |
+| `pipes/quiet` | Silence notices with --quiet, or all output with --quiet twice ✅ | missing | S | cli |
 | `keys-signers/musig2` | Co-sign one event with several people (MuSig2), and combine public keys | missing | L | quartz, cli |
 | `keys-signers/dekey` | Create, rotate and share a separate encryption key between devices with amy dekey | missing | L | commons, cli |
 | `keys-signers/nip07` | Sign with a browser extension (NIP-07) from the command line | missing | M | commons, cli |

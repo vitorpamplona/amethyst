@@ -21,8 +21,6 @@
 package com.vitorpamplona.amethyst.commons.actions.notes
 
 import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip19Bech32.entities.NEvent
 
 /** Naming an event by the start of its id, as the lists people read print it. */
 object EventIdPrefix {
@@ -40,6 +38,3 @@ object EventIdPrefix {
 
     private const val ID_LENGTH = 64
 }
-
-/** The `nevent` of this event, saying it can be found at [relays]. */
-fun Event.toNEvent(relays: List<NormalizedRelayUrl>): String = NEvent.create(id, pubKey, kind, relays)

@@ -39,6 +39,7 @@ class TextArg private constructor(
     private val word: String?,
     private val path: String?,
     private val fileFlag: String,
+    private val dashIsStdin: Boolean,
 ) {
     /** Whether the arguments name a text at all; reads nothing. */
     val given: Boolean get() = word != null || path != null
@@ -46,7 +47,7 @@ class TextArg private constructor(
     /** The text, or null when none was given. */
     fun orNull(): String? =
         when {
-            path == STDIN || word == STDIN -> piped()
+            path == STDIN || (dashIsStdin && word == STDIN) -> piped()
             path != null -> readFile(path)
             else -> word
         }
@@ -95,9 +96,11 @@ class TextArg private constructor(
             word: String?,
             path: String?,
             fileFlag: String,
+            /** False where a `-` was always the text itself, as in `event --content -`. */
+            dashIsStdin: Boolean = true,
         ): TextArg {
             if (word != null && path != null) throw BadArgs("give the text once: as an argument or with --$fileFlag")
-            return TextArg(word, path, fileFlag)
+            return TextArg(word, path, fileFlag, dashIsStdin)
         }
     }
 }

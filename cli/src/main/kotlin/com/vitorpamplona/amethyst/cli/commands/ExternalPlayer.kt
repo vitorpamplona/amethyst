@@ -78,7 +78,7 @@ internal object ExternalPlayer {
             try {
                 builder.start()
             } catch (e: IOException) {
-                System.err.println("[cli] could not start ${player.name}: ${e.message}")
+                Output.warn("could not start ${player.name}: ${e.message}")
                 return 127
             }
         val killer = Thread { stop(process) }

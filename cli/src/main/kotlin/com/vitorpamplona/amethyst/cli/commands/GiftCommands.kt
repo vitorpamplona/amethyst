@@ -21,7 +21,6 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
-import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
@@ -103,20 +102,14 @@ object GiftCommands {
             val peer = ctx.requireUserHex(to)
             val seal = SealEvent.create(event = inner, encryptTo = peer, signer = ctx.signer, createdAt = layerCreatedAt(backdate))
             val giftWrap = GiftWrapEvent.create(event = seal, recipientPubKey = peer, createdAt = layerCreatedAt(backdate))
-            val wrapNode = CliJson.parse(giftWrap.toJson())
 
             if (targets.isEmpty()) {
-                Output.emit(mapOf("event" to wrapNode, "published" to false))
+                Output.event(giftWrap, mapOf("published" to false))
                 return 0
             }
             val ack = ctx.publish(giftWrap, targets)
             RawEventSupport.publishGuard(ack, giftWrap.id)?.let { return it }
-            Output.emit(
-                mapOf(
-                    "event" to wrapNode,
-                    "published" to true,
-                ) + RawEventSupport.ackFields(ack),
-            )
+            Output.event(giftWrap, mapOf("published" to true) + RawEventSupport.ackFields(ack))
             return 0
         }
     }
@@ -153,9 +146,9 @@ object GiftCommands {
             // Unwrapping does not check what the wrap held (quartz leaves that to the caller): say
             // whether the seal, or the signed event a wrap carries bare, has a valid id and signature,
             // and print it either way. A rumor is unsigned; its author is the seal's to vouch for.
-            Output.emit(
+            Output.event(
+                inner,
                 mapOf(
-                    "event" to CliJson.parse(inner.toJson()),
                     "verified" to unwrapped.verify(),
                     "layer" to if (unwrapped is SealEvent) "seal" else "event",
                 ),

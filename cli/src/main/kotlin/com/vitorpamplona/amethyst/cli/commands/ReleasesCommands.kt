@@ -290,7 +290,7 @@ object ReleasesCommands {
                 .maxByOrNull { it.createdAt }
         val failures = relays.mapNotNull { relay -> RelayReadFailure.of(result, relay)?.let { relay.url to "${it.reason.code}: ${it.message}" } }.toMap()
         if (newest == null && failures.isNotEmpty() && !newListing) throw ListingUnreadable(appId, failures)
-        if (newest != null && failures.isNotEmpty()) System.err.println("[cli] $appId: updating the newest listing found; no answer from ${failures.keys.joinToString(", ")}")
+        if (newest != null && failures.isNotEmpty()) Output.warn("$appId: updating the newest listing found; no answer from ${failures.keys.joinToString(", ")}")
         return newest
     }
 

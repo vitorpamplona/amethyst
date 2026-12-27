@@ -23,11 +23,8 @@ package com.vitorpamplona.amethyst.cli.commands
 import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.Output
-import com.vitorpamplona.amethyst.commons.actions.notes.toNEvent
-import com.vitorpamplona.quartz.nip01Core.core.AddressableEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
 
 /** The last step of every verb that posts a note: send it, or with `--dry-run` show what would be sent. */
 internal object NoteOutput {
@@ -44,27 +41,14 @@ internal object NoteOutput {
         fields: Map<String, Any?>,
     ): Int {
         if (dryRun) {
-            Output.emit(fields + event(signed, emptyList()) + mapOf("dry_run" to true, "target_relays" to relays.map { it.url }.sorted()))
+            Output.emit(fields + event(signed) + EventReferences.field(signed, emptyList()) + mapOf("dry_run" to true, "target_relays" to relays.map { it.url }.sorted()))
             return 0
         }
         val ack = ctx.publish(signed, relays)
         RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
-        Output.emit(fields + event(signed, ack.filterValues { it.accepted }.keys) + RawEventSupport.ackFields(ack))
+        Output.emit(fields + event(signed) + EventReferences.field(signed, ack) + RawEventSupport.ackFields(ack))
         return 0
     }
 
-    /** The whole event, and its code naming up to three of the relays that took it. */
-    private fun event(
-        signed: Event,
-        acceptedBy: Collection<NormalizedRelayUrl>,
-    ): Map<String, Any?> {
-        val hints = acceptedBy.take(MAX_HINTS)
-        return if (signed is AddressableEvent) {
-            mapOf("naddr" to NAddress.createOrNull(signed.kind, signed.pubKey, signed.dTag(), hints))
-        } else {
-            mapOf("nevent" to signed.toNEvent(hints))
-        } + mapOf("event" to CliJson.parse(signed.toJson()))
-    }
-
-    private const val MAX_HINTS = 3
+    private fun event(signed: Event) = mapOf("event" to CliJson.parse(signed.toJson()))
 }

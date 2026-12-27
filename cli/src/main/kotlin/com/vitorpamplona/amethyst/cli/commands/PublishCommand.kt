@@ -23,16 +23,19 @@ package com.vitorpamplona.amethyst.cli.commands
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
+import com.vitorpamplona.amethyst.cli.InputReader
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.forEachInput
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.crypto.verify
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 
 /**
- * `amy publish [EVENT-JSON] [--relay URL[,URL…]]` — broadcast a pre-made,
- * already-signed event (nak's `publish`). The event JSON comes from the
- * positional argument or from stdin when omitted or `-`.
+ * `amy publish [EVENT-JSON…] [--relay URL[,URL…]]` — broadcast pre-made,
+ * already-signed events (nak's `publish`). The event JSON comes from the
+ * positional arguments or from stdin when omitted or `-`.
  *
- * The event is verified before broadcast — a bad id/signature is rejected
+ * Each event is verified before broadcast — a bad id/signature is rejected
  * rather than published. Targets default to the account's outbox when
  * `--relay` is not given.
  */
@@ -41,13 +44,24 @@ object PublishCommand {
         """
         |amy publish — broadcast a pre-made signed event
         |
-        |  publish [EVENT-JSON] [--relay URL[,URL…]]   broadcast a pre-made signed event (verified
+        |  publish [EVENT-JSON…] [--relay URL[,URL…]]  broadcast pre-made signed events (verified
         |                                                first; reads stdin when the arg is omitted/`-`;
-        |                                                targets default to the account's outbox)
-        |  publish --file PATH --relay URL             stream a file of events, one JSON per line (.gz
-        |       [--in-flight N] [--skip N] [--take N]  read gzipped; `-` is stdin) with N awaiting their
-        |       [--no-verify] [--progress SECS]        OK at once (default 512); prints counts by OK
-        |       [--timeout SECS]                       reason, ev/s and OK round-trip percentiles
+        |                                                targets default to the account's outbox). Each
+        |                                                gives a result, and is kept in amy's store.
+        |  publish --file PATH|- [--relay URL…]        stream many events to every relay at once, with
+        |       [--in-flight N] [--skip N] [--take N]  N per relay awaiting their OK (default 512).
+        |       [--no-verify] [--progress SECS]        PATH is JSON lines (.gz read gzipped), a fifo or
+        |       [--timeout SECS]                       `<(command)`, `-` is stdin; each is sent as it
+        |                                                arrives, so `amy subscribe … | amy publish
+        |                                                --file - …` is a live bridge. Prints counts by
+        |                                                OK reason, ev/s and OK round-trip percentiles,
+        |                                                for several relays the totals and each one's
+        |                                                own. A relay silent for --timeout is cut off.
+        |                                                Exits 1 when a line was dropped, a relay cut
+        |                                                off or nothing landed. Not stored by amy.
+        |       [--outbox]                             send each to the write relays of its author's
+        |                                                NIP-65 list; --relay is then for authors
+        |                                                without one
         """.trimMargin()
 
     suspend fun run(
@@ -59,11 +73,21 @@ object PublishCommand {
         }
         val args = Args(rest)
         if (args.flag("file") != null) return PublishFileCommand.run(dataDir, args)
-        args.positionalOrNull(0)
-        RawEventSupport.rejectUnknown(args)
-        val json = RawEventSupport.readArgOrStdin(args, "event JSON")
-        if (json.isEmpty()) return Output.error("bad_args", "no event JSON on the argument or stdin")
+        val inputs = InputReader.jsonValues(args, "event JSON")
+        val relays = RawEventSupport.relayFlag(args)
+        args.rejectUnknown()
 
+        Context.openOrAnonymous(dataDir).use { ctx ->
+            ctx.prepare()
+            return forEachInput(inputs) { publish(ctx, it, relays) }
+        }
+    }
+
+    private suspend fun publish(
+        ctx: Context,
+        json: String,
+        relays: Set<NormalizedRelayUrl>,
+    ): Int {
         val event =
             try {
                 Event.fromJson(json)
@@ -74,21 +98,18 @@ object PublishCommand {
             return Output.error("invalid_event", "event id/signature does not verify — refusing to publish")
         }
 
-        Context.openOrAnonymous(dataDir).use { ctx ->
-            ctx.prepare()
-            val targets = RawEventSupport.publishTargets(ctx, args)
-            if (targets.isEmpty()) {
-                return Output.error("no_relays", "no outbox relays configured; pass --relay or run `amy relay add`")
-            }
-            val ack = ctx.publish(event, targets)
-            RawEventSupport.publishGuard(ack, event.id)?.let { return it }
-            Output.emit(
-                mapOf(
-                    "event_id" to event.id,
-                    "kind" to event.kind,
-                ) + RawEventSupport.ackFields(ack),
-            )
-            return 0
+        val targets = relays.ifEmpty { ctx.outboxRelays() }
+        if (targets.isEmpty()) {
+            return Output.error("no_relays", "no outbox relays configured; pass --relay or run `amy relay add`")
         }
+        val ack = ctx.publish(event, targets)
+        RawEventSupport.publishGuard(ack, event.id)?.let { return it }
+        Output.emit(
+            mapOf(
+                "event_id" to event.id,
+                "kind" to event.kind,
+            ) + RawEventSupport.ackFields(ack) + EventReferences.field(event, ack),
+        )
+        return 0
     }
 }
