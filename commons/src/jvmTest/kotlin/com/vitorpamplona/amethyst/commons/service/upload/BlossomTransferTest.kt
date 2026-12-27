@@ -27,6 +27,9 @@ import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip5aStaticWebsites.tags.PathTag
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import okio.Buffer
@@ -36,6 +39,7 @@ import java.io.IOException
 import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.util.Base64
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -291,5 +295,53 @@ class BlossomTransferTest {
             assertEquals(1, asked)
             assertEquals(listOf(a.url, b.url), servers.known)
             assertNotEquals(true, servers.isEmpty())
+        }
+
+    @Test
+    fun blobsRefusedTogetherWaitForOneAnswerAboutTheServer() =
+        runBlocking<Unit> {
+            a.refuse = { r ->
+                if (r.method == "PUT" && r.authTag("x").first() != sha256(r.body).toHexKey()) {
+                    StubBlossom.Refusal(403, "x tag")
+                } else {
+                    // Long enough for the other refusals to arrive while the first blob is being tried again.
+                    null.also { Thread.sleep(50) }
+                }
+            }
+            val blobs = (1..6).map { blob("blob $it") }
+            val tokens = BlossomUploadTokens(signer, listOf(a.url), "test")
+            val batch = tokens.batch(blobs.map { it.hash })
+            val answers = coroutineScope { blobs.map { async { BlossomFanOut { client }.upload(it, listOf(a.url), tokens, batch).single() } }.awaitAll() }
+            assertEquals(emptyList(), answers.mapNotNull { it.error?.message })
+            assertEquals(6, a.blobs.size)
+        }
+
+    @Test
+    fun aServerThatRefusesTheUserIsProbedOnceHoweverManyBlobsAreRefusedTogether() =
+        runBlocking<Unit> {
+            a.refuse = { r -> if (r.method == "PUT") StubBlossom.Refusal(403, "not on the list").also { Thread.sleep(50) } else null }
+            val blobs = (1..6).map { blob("blob $it") }
+            val tokens = BlossomUploadTokens(signer, listOf(a.url), "test")
+            val batch = tokens.batch(blobs.map { it.hash })
+            val answers = coroutineScope { blobs.map { async { BlossomFanOut { client }.upload(it, listOf(a.url), tokens, batch).single() } }.awaitAll() }
+            assertTrue(answers.all { it.status == 403 })
+            assertEquals(1, a.uploads().count { it.authTag("x").size == 1 })
+        }
+
+    @Test
+    fun aSiteIsPublishedAFewFilesAtATime() =
+        runBlocking<Unit> {
+            val now = AtomicInteger()
+            val most = AtomicInteger()
+            a.refuse = {
+                most.accumulateAndGet(now.incrementAndGet(), ::maxOf)
+                Thread.sleep(50)
+                null.also { now.decrementAndGet() }
+            }
+            val files = (1..12).map { "f$it.txt" to "file $it" }.toTypedArray()
+            val result = StaticSitePublisher(client).upload(StaticSitePublisher.plan(tree(*files)), listOf(a.url), signer)
+            assertEquals(12, a.blobs.size)
+            assertEquals(result.uploaded.map { it.path }.sorted(), result.uploaded.map { it.path })
+            assertTrue(most.get() in 2..4, "${most.get()} at once")
         }
 }
