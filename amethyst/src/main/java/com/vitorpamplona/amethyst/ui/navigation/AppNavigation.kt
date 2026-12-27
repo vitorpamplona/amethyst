@@ -65,6 +65,7 @@ import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.service.nowPlaying.AndroidAppIcon
 import com.vitorpamplona.amethyst.service.nowPlaying.AndroidNowPlayingAccess
 import com.vitorpamplona.amethyst.ui.call.CallActivity
+import com.vitorpamplona.amethyst.ui.components.consumeIntentData
 import com.vitorpamplona.amethyst.ui.components.getActivity
 import com.vitorpamplona.amethyst.ui.screen.loggedIn.browser.WebAppScreen
 import com.vitorpamplona.amethyst.ui.screen.loggedIn.favorites.NostrAppScreen
@@ -244,13 +245,12 @@ internal fun NavigateIfIntentRequested(
     } else {
         var newAccount by remember { mutableStateOf<String?>(null) }
 
+        // Consume the launch intent's link as it is read. This block leaves composition whenever the
+        // logged-in page does (the privacy lock covering it, an account switch), and the activity
+        // keeps its launch intent for life: a link left on it would reopen the same notification's
+        // screen on every unlock, hours after the tap.
         var currentIntentNextPage by remember {
-            mutableStateOf(
-                activity.intent
-                    ?.data
-                    ?.toString()
-                    ?.ifBlank { null },
-            )
+            mutableStateOf(activity.consumeIntentData())
         }
 
         currentIntentNextPage?.let { intentNextPage ->
