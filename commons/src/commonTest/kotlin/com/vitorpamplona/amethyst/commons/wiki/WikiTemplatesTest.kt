@@ -23,7 +23,9 @@ package com.vitorpamplona.amethyst.commons.wiki
 import com.vitorpamplona.amethyst.commons.wiki.actions.WikiTemplates
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
+import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
+import com.vitorpamplona.quartz.nip54Wiki.WikiArticleEvent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -60,5 +62,24 @@ class WikiTemplatesTest {
                     .map { it[1] }
                     .toSet(),
             )
+        }
+
+    @Test
+    fun anEditKeepsTheForkTheFirstDateAndWhatAnotherClientWrote() =
+        runTest {
+            val alice = NostrSignerInternal(KeyPair())
+            val bob = NostrSignerInternal(KeyPair())
+            val source = alice.sign(WikiTemplates.article("T", "t", "hers")!!)
+            val built = WikiTemplates.article("T", "t", "his #old", summary = "s", forkOf = source)!!
+            val first: WikiArticleEvent =
+                bob.sign(EventTemplate(built.createdAt, built.kind, built.tags + arrayOf(arrayOf("published_at", "5"), arrayOf("x-other", "1")), built.content))
+            val edit = WikiTemplates.article("T2", "t", "his #new", previous = first)!!
+
+            val names = edit.tags.map { it.toList() }
+            first.tags.filter { it[0] in setOf("a", "e", "published_at", "x-other") }.forEach { assertTrue(it.toList() in names, it.joinToString()) }
+            assertEquals(source.id, bob.sign(edit).forkFromVersion())
+            assertEquals(listOf("T2"), names.filter { it[0] == "title" }.map { it[1] })
+            assertEquals(listOf("new"), names.filter { it[0] == "t" }.map { it[1] })
+            assertTrue(names.none { it[0] == "summary" })
         }
 }
