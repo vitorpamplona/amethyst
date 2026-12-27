@@ -40,6 +40,7 @@ import com.vitorpamplona.amethyst.commons.audio.RecordingResult
 import com.vitorpamplona.amethyst.commons.audio.VoiceAnonymizationController
 import com.vitorpamplona.amethyst.commons.audio.VoicePreset
 import com.vitorpamplona.amethyst.commons.drawing.RenderedDrawing
+import com.vitorpamplona.amethyst.commons.media.actions.VoiceMessageTemplates
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.BooleanType
@@ -157,7 +158,6 @@ import com.vitorpamplona.quartz.nip94FileMetadata.size
 import com.vitorpamplona.quartz.nipA0VoiceMessages.AudioMeta
 import com.vitorpamplona.quartz.nipA0VoiceMessages.BaseVoiceEvent
 import com.vitorpamplona.quartz.nipA0VoiceMessages.VoiceEvent
-import com.vitorpamplona.quartz.nipA0VoiceMessages.VoiceReplyEvent
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.collections.immutable.ImmutableList
@@ -1524,16 +1524,11 @@ open class ShortNotePostViewModel :
                 val originalVoiceHint = originalNote?.toEventHint<BaseVoiceEvent>()
                 if (originalVoiceHint != null) {
                     // Create voice reply event (KIND 1244)
-                    return VoiceReplyEvent.build(
-                        voiceMessage = audioMeta,
-                        replyingTo = originalVoiceHint,
-                    )
+                    return VoiceMessageTemplates.reply(audioMeta, originalVoiceHint)
                 }
                 // If no original note, create a standalone voice event (KIND 1222)
                 if (originalNote == null) {
-                    return VoiceEvent.build(
-                        voiceMessage = audioMeta,
-                    )
+                    return VoiceMessageTemplates.message(audioMeta)
                 }
             }
             // Otherwise (a private note, or the original note is not a voice message)

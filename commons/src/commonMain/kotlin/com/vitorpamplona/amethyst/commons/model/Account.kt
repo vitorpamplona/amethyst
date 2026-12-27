@@ -42,6 +42,9 @@ import com.vitorpamplona.amethyst.commons.drafts.actions.DraftTemplates
 import com.vitorpamplona.amethyst.commons.dvms.actions.DvmTemplates
 import com.vitorpamplona.amethyst.commons.dvms.dvmRequestRelays
 import com.vitorpamplona.amethyst.commons.edits.actions.EditTemplates
+import com.vitorpamplona.amethyst.commons.media.actions.MediaPostTemplates
+import com.vitorpamplona.amethyst.commons.media.actions.ProfileGalleryTemplates
+import com.vitorpamplona.amethyst.commons.media.actions.VoiceMessageTemplates
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.EventProcessor
 import com.vitorpamplona.amethyst.commons.model.IAccount
@@ -252,7 +255,6 @@ import com.vitorpamplona.amethyst.commons.relayClient.user.UserFinderAccount
 import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthCustomToggles
 import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthPermissionStore
 import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthPolicy
-import com.vitorpamplona.amethyst.commons.richtext.RichTextParser
 import com.vitorpamplona.amethyst.commons.service.InvoicePayments
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
 import com.vitorpamplona.amethyst.commons.service.http.Nip98Auth
@@ -303,13 +305,6 @@ import com.vitorpamplona.quartz.experimental.interactiveStories.InteractiveStory
 import com.vitorpamplona.quartz.experimental.interactiveStories.image
 import com.vitorpamplona.quartz.experimental.interactiveStories.summary
 import com.vitorpamplona.quartz.experimental.interactiveStories.tags.StoryOptionTag
-import com.vitorpamplona.quartz.experimental.profileGallery.ProfileGalleryEntryEvent
-import com.vitorpamplona.quartz.experimental.profileGallery.blurhash
-import com.vitorpamplona.quartz.experimental.profileGallery.dimension
-import com.vitorpamplona.quartz.experimental.profileGallery.fromEvent
-import com.vitorpamplona.quartz.experimental.profileGallery.hash
-import com.vitorpamplona.quartz.experimental.profileGallery.image
-import com.vitorpamplona.quartz.experimental.profileGallery.mimeType
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageEvent
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.AddressableEvent
@@ -413,12 +408,6 @@ import com.vitorpamplona.quartz.nip60Cashu.mintApi.MintHttpTransport
 import com.vitorpamplona.quartz.nip62RequestToVanish.RequestToVanishEvent
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.nip65RelayList.tags.AdvertisedRelayInfo
-import com.vitorpamplona.quartz.nip68Picture.PictureEvent
-import com.vitorpamplona.quartz.nip68Picture.PictureMeta
-import com.vitorpamplona.quartz.nip68Picture.pictureIMeta
-import com.vitorpamplona.quartz.nip71Video.VideoMeta
-import com.vitorpamplona.quartz.nip71Video.VideoNormalEvent
-import com.vitorpamplona.quartz.nip71Video.VideoShortEvent
 import com.vitorpamplona.quartz.nip72ModCommunities.definition.CommunityDefinitionEvent
 import com.vitorpamplona.quartz.nip72ModCommunities.definition.tags.ModeratorTag
 import com.vitorpamplona.quartz.nip72ModCommunities.definition.tags.RelayTag
@@ -435,20 +424,10 @@ import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.withoutClientTag
 import com.vitorpamplona.quartz.nip90Dvms.contentDiscoveryRequest.DvmContentDiscoveryRequestEvent
 import com.vitorpamplona.quartz.nip92IMeta.IMetaTag
 import com.vitorpamplona.quartz.nip92IMeta.imetas
-import com.vitorpamplona.quartz.nip94FileMetadata.FileMetadataEvent
-import com.vitorpamplona.quartz.nip94FileMetadata.blurhash
-import com.vitorpamplona.quartz.nip94FileMetadata.dimension
-import com.vitorpamplona.quartz.nip94FileMetadata.fileSize
-import com.vitorpamplona.quartz.nip94FileMetadata.hash
-import com.vitorpamplona.quartz.nip94FileMetadata.magnet
-import com.vitorpamplona.quartz.nip94FileMetadata.mimeType
-import com.vitorpamplona.quartz.nip94FileMetadata.originalHash
 import com.vitorpamplona.quartz.nip94FileMetadata.tags.DimensionTag
-import com.vitorpamplona.quartz.nip94FileMetadata.thumbhash
 import com.vitorpamplona.quartz.nip98HttpAuth.HTTPAuthorizationEvent
+import com.vitorpamplona.quartz.nipA0VoiceMessages.AudioMeta
 import com.vitorpamplona.quartz.nipA0VoiceMessages.BaseVoiceEvent
-import com.vitorpamplona.quartz.nipA0VoiceMessages.VoiceEvent
-import com.vitorpamplona.quartz.nipA0VoiceMessages.VoiceReplyEvent
 import com.vitorpamplona.quartz.nipA3PaymentTargets.PaymentTarget
 import com.vitorpamplona.quartz.nipB0WebBookmarks.WebBookmarkEvent
 import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
@@ -490,7 +469,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import okio.Path
 import kotlin.coroutines.cancellation.CancellationException
-import com.vitorpamplona.quartz.experimental.profileGallery.thumbhash as galleryThumbhash
 
 /** How long past a disappearing message's deadline the sweep waits, to purge nearby deadlines in one pass (CORD-08). */
 private const val CONCORD_EXPIRY_COALESCE_MS = 2_000L
@@ -3427,7 +3405,7 @@ class Account(
         duration: Int,
         waveform: List<Float>,
     ) {
-        signAndComputeBroadcast(VoiceEvent.build(url, mimeType, hash, duration, waveform))
+        signAndComputeBroadcast(VoiceMessageTemplates.message(AudioMeta(url, mimeType, hash, duration, waveform)))
     }
 
     suspend fun sendVoiceReplyMessage(
@@ -3438,7 +3416,7 @@ class Account(
         waveform: List<Float>,
         replyTo: EventHintBundle<BaseVoiceEvent>,
     ) {
-        signAndComputeBroadcast(VoiceReplyEvent.build(url, mimeType, hash, duration, waveform, replyTo))
+        signAndComputeBroadcast(VoiceMessageTemplates.reply(AudioMeta(url, mimeType, hash, duration, waveform), replyTo))
     }
 
     /**
@@ -3451,38 +3429,7 @@ class Account(
         contentWarningReason: String?,
         altByUrl: Map<String, String> = emptyMap(),
     ) {
-        val iMetas =
-            urlHeaderInfo.map {
-                PictureMeta(
-                    url = it.key,
-                    mimeType = it.value.mimeType,
-                    blurhash = it.value.blurHash?.blurhash,
-                    dimension = it.value.dim,
-                    alt = altByUrl[it.key] ?: caption,
-                    hash = it.value.hash,
-                    size = it.value.size,
-                    service = null,
-                    fallback = emptyList(),
-                    annotations = emptyList(),
-                    thumbhash = it.value.thumbHash?.thumbhash,
-                )
-            }
-
-        val template =
-            PictureEvent.build(iMetas, caption ?: "") {
-                caption?.let {
-                    hashtags(findHashtags(it))
-                    references(findURLs(it))
-                    quotes(findNostrUris(it))
-                }
-                // add zap splits
-                // add zap raiser
-                // add geohashes
-                // add title
-                contentWarningReason?.let { contentWarning(contentWarningReason) }
-            }
-
-        signAndComputeBroadcast(template)
+        signAndComputeBroadcast(MediaPostTemplates.pictures(urlHeaderInfo, caption, contentWarningReason, altByUrl))
     }
 
     /**
@@ -3502,78 +3449,7 @@ class Account(
     ) {
         if (!isWriteable()) return
 
-        val isImage = headerInfo.mimeType?.startsWith("image/") == true || RichTextParser.isImageUrl(url)
-        val isVideo = headerInfo.mimeType?.startsWith("video/") == true || RichTextParser.isVideoUrl(url)
-        // A local, so the null check below smart-casts: FileHeader lives in another module.
-        val dim = headerInfo.dim
-
-        val template =
-            if (isImage) {
-                PictureEvent.build(content ?: "") {
-                    content?.let {
-                        hashtags(findHashtags(it))
-                        references(findURLs(it))
-                        quotes(findNostrUris(it))
-                    }
-                    pictureIMeta(
-                        url = url,
-                        mimeType = headerInfo.mimeType,
-                        blurhash = headerInfo.blurHash?.blurhash,
-                        dimension = headerInfo.dim,
-                        hash = headerInfo.hash,
-                        size = headerInfo.size,
-                        alt = alt,
-                        thumbhash = headerInfo.thumbHash?.thumbhash,
-                    )
-                    // add zap splits
-                    // add zap raiser
-                    // add geohashes
-                    // add title
-                    contentWarningReason?.let { contentWarning(contentWarningReason) }
-                }
-            } else if (isVideo && dim != null) {
-                val videoMeta =
-                    VideoMeta(
-                        url = url,
-                        hash = headerInfo.hash,
-                        size = headerInfo.size,
-                        mimeType = headerInfo.mimeType,
-                        dimension = headerInfo.dim,
-                        blurhash = headerInfo.blurHash?.blurhash,
-                        alt = alt,
-                        thumbhash = headerInfo.thumbHash?.thumbhash,
-                    )
-
-                // The composer forces the kind when it was opened from a feed that only reads one of
-                // them (Shorts, Longs) or from that feed's share target, so the post lands where the
-                // user asked for it. Everywhere else the orientation decides.
-                if (videoKind.isShort(dim)) {
-                    VideoShortEvent.build(videoMeta, content ?: "") {
-                        contentWarningReason?.let { contentWarning(contentWarningReason) }
-                    }
-                } else {
-                    VideoNormalEvent.build(videoMeta, content ?: "") {
-                        contentWarningReason?.let { contentWarning(contentWarningReason) }
-                    }
-                }
-            } else {
-                FileMetadataEvent.build(url, alt) {
-                    hash(headerInfo.hash)
-                    fileSize(headerInfo.size)
-
-                    headerInfo.mimeType?.let { mimeType(it) }
-                    headerInfo.dim?.let { dimension(it) }
-                    headerInfo.blurHash?.let { blurhash(it.blurhash) }
-                    headerInfo.thumbHash?.let { thumbhash(it.thumbhash) }
-
-                    originalHash?.let { originalHash(it) }
-                    magnetUri?.let { magnet(it) }
-
-                    contentWarningReason?.let { contentWarning(contentWarningReason) }
-                }
-            }
-
-        signAndComputeBroadcast(template)
+        signAndComputeBroadcast(MediaPostTemplates.file(url, headerInfo, alt, contentWarningReason, originalHash, magnetUri, videoKind, content))
     }
 
     /**
@@ -4481,15 +4357,7 @@ class Account(
         val source = cache.getNoteIfExists(idHex)
         if (source != null && (refusesPrivateNote(source, "add to the gallery") || source.event is GiftWrapEvent || source.event is SealEvent)) return
         val template =
-            ProfileGalleryEntryEvent.build(url) {
-                fromEvent(idHex, relay)
-                hash?.let { hash(hash) }
-                mimeType?.let { mimeType(it) }
-                dim?.let { dimension(it) }
-                blurhash?.let { blurhash(it) }
-                thumbhash?.let { galleryThumbhash(it) }
-                image?.let { image(it) }
-            }
+            ProfileGalleryTemplates.entry(idHex, url, relay, blurhash, dim, hash, mimeType, thumbhash, image)
 
         val event = signer.sign(template)
         sendMyPublicAndPrivateOutbox(event)
