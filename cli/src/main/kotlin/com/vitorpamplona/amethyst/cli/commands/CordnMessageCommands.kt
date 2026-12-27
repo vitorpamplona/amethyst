@@ -40,7 +40,6 @@ import com.vitorpamplona.cordn.spec02Envelopes.CordnCustomEmoji
 import com.vitorpamplona.cordn.spec02Envelopes.CordnDeliveredMessage
 import com.vitorpamplona.cordn.spec02Envelopes.CordnMessageReferences
 import java.io.File
-import java.nio.file.Files
 
 /**
  * `amy cordn send`, `fetch`, `watch`, `messages`, `read` and `media`: what is said in a group.
@@ -225,8 +224,9 @@ internal object CordnMessageCommands {
         hints: Hints,
     ): Array<String> {
         val group = scope.manager.group(gid) ?: throw CordnArgException("not in group $gid")
-        val mime = runCatching { Files.probeContentType(file.toPath()) }.getOrNull() ?: MarmotMediaCommands.guessMediaType(file.name)
-        val bytes = if (keepMetadata) file.readBytes() else MarmotMediaCommands.withoutMetadata(file)
+        val clean = MediaUploads.cleanBytes(file, keepMetadata)
+        val mime = clean.mimeType
+        val bytes = clean.bytes
         val meta = if (mime.startsWith("image/")) MediaMetadataReader.compute(bytes, mime) else null
         val sealed = CordnMediaEncryption.sealFor(group, bytes, mime, file.name)
         val blob = CordnBlobUpload.of(sealed)

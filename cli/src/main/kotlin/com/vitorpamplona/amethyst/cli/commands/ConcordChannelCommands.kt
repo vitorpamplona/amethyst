@@ -105,6 +105,7 @@ object ConcordChannelCommands {
         val filePath = args.flag("file")
         val server = args.flag("server")
         val mime = args.flag("mime")
+        val keepMetadata = args.bool("keep-metadata")
         val text = if (filePath != null) args.positionalOrNull(2) ?: "" else args.positional(2, "text")
         require(filePath != null || (server == null && mime == null)) { "--server and --mime go with --file" }
         // --unchecked: publish even where readers will drop the post (a Locked channel this account
@@ -144,7 +145,7 @@ object ConcordChannelCommands {
             val body = ConcordComposer.body(ctx, text)
             // CORD-08 §2: the folded timer rides inside the signed rumor, and on the wrap for relays.
             val timer = state.metadata?.messageExpirationSecs()
-            val uploads = if (files.isEmpty()) emptyList() else ConcordComposer.upload(ctx, files, server, mime)
+            val uploads = if (files.isEmpty()) emptyList() else ConcordComposer.upload(ctx, files, server, mime, keepMetadata)
             val wrap =
                 if (uploads.isNotEmpty()) {
                     ConcordActions.buildChannelImageMessage(ctx.signer, channel, channelId, plane.epoch, body.text, uploads.map { it.imeta() }, TimeUtils.now(), body.tags, timerSecs = timer)

@@ -179,7 +179,7 @@ object GroupCreateCommand {
             val extras = mutableMapOf<String, Any?>()
             if (image != null) {
                 try {
-                    val commit = GroupMetadataCommands.buildImageCommit(ctx, gid, MarmotMediaCommands.withoutMetadata(image), GroupMetadataCommands.imageType(image), server, extras)
+                    val commit = GroupMetadataCommands.buildImageCommit(ctx, gid, MediaUploads.cleanBytes(image).bytes, GroupMetadataCommands.imageType(image), server, extras)
                     publishCommit(ctx, gid, commit)
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e

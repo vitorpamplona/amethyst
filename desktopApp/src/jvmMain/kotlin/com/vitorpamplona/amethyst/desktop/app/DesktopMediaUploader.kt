@@ -41,6 +41,7 @@ import com.vitorpamplona.amethyst.commons.service.upload.ImageSizeTarget
 import com.vitorpamplona.amethyst.commons.service.upload.MediaCompressor
 import com.vitorpamplona.amethyst.commons.service.upload.MediaMetadata
 import com.vitorpamplona.amethyst.commons.service.upload.MediaMetadataReader
+import com.vitorpamplona.amethyst.commons.service.upload.StrippingFailedException
 import com.vitorpamplona.amethyst.commons.service.upload.file
 import com.vitorpamplona.amethyst.commons.service.upload.previewHashes
 import com.vitorpamplona.amethyst.commons.service.upload.video.FfmpegVideoCompressor
@@ -205,7 +206,7 @@ class DesktopMediaUploader(
     ): UploadingState.UploadingFinalState =
         try {
             withVideoPrepared(progress, uri, mimeType, compressionQuality, useH265, stripMetadata, convertGifToMp4, BLOSSOM_COMPRESSING_CEILING, onStrippingFailed = onStrippingFailed) { file, prepared ->
-                withPreparedMediaFile(file, stripMetadata && !prepared, if (prepared) null else compressionQuality.toTarget(), ::readUploadMetadata) { ready, metadata ->
+                withPreparedMediaFile(file, stripMetadata && !prepared, if (prepared) null else compressionQuality.toTarget(), ::readUploadMetadata, onStrippingFailed = onStrippingFailed) { ready, metadata ->
                     val blob =
                         if (cipher == null) {
                             UploadBlob(HttpBody.file(ready, metadata.mimeType), metadata.sha256, file.name, metadata.previewHashes())
@@ -217,6 +218,8 @@ class DesktopMediaUploader(
             }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
+            // The user was asked, and chose not to send it with its metadata.
+            if (e is StrippingFailedException) return progress.error(UploadError.UPLOAD_CANCELLED)
             progress.error(UploadError.FAILED_TO_UPLOAD_MEDIA, e.message ?: e::class.simpleName.orEmpty())
         }
 

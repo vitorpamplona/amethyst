@@ -95,7 +95,7 @@ object VoiceCommands {
             val meta = AudioMeta(uploaded.url, uploaded.mimeType, uploaded.header.hash, duration, audio?.waveform)
             val template: EventTemplate<out Event> = if (parent == null) VoiceMessageTemplates.message(meta) else VoiceMessageTemplates.reply(meta, ActionSupport.hinted(ctx, parent))
             return ActionSupport.broadcastLikeTheApp(ctx, template, relays, {
-                mapOf("url" to meta.url, "type" to meta.mimeType, "sha256" to meta.hash, "duration" to meta.duration, "waveform_points" to (meta.waveform?.size ?: 0), "reply_to" to parent?.id, "server" to uploaded.server)
+                mapOf("url" to meta.url, "type" to meta.mimeType, "sha256" to meta.hash, "duration" to meta.duration, "waveform_points" to (meta.waveform?.size ?: 0), "reply_to" to parent?.id, "server" to uploaded.server, "metadata" to uploaded.metadata.code)
             })
         }
     }

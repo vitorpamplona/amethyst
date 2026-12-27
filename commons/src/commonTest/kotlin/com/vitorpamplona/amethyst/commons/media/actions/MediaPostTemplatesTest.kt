@@ -98,4 +98,13 @@ class MediaPostTemplatesTest {
         assertNotNull(ProfileGalleryTemplates.mediaOf(post, "https://x.example/2.png"))
         assertNull(ProfileGalleryTemplates.mediaOf(post, "https://x.example/3.png"))
     }
+
+    @Test
+    fun aFileSaysItsCaptionAndItsDescription() {
+        val template = MediaPostTemplates.file("https://x.example/a.pdf", header("application/pdf"), alt = "a scan", contentWarningReason = null, content = "Read this")
+        assertEquals("Read this", template.content)
+        assertEquals("a scan", template.tags.first { it[0] == "alt" }[1])
+        assertEquals("https://x.example/a.pdf", template.tags.first { it[0] == "url" }[1])
+        assertEquals(hash, template.tags.first { it[0] == "x" }[1])
+    }
 }

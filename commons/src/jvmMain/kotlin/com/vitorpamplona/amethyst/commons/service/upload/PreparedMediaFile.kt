@@ -26,14 +26,16 @@ import com.vitorpamplona.amethyst.commons.service.upload.ImageReencoder.Reencode
 import com.vitorpamplona.amethyst.commons.service.uploads.PreviewHashes
 import com.vitorpamplona.amethyst.commons.util.deleteOrWarn
 import com.vitorpamplona.quartz.nip94FileMetadata.tags.DimensionTag
+import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
  * Runs [block] with the bytes a JVM upload sends: [file] re-encoded at [quality], or, when passed
- * through (no [quality], or an animated image the re-encoder keeps), stripped of EXIF if
- * [stripExif]. [preCompressed] is a re-encode the caller already ran; it is used as is and, like
+ * through (no [quality], or an animated image the re-encoder keeps), stripped of a JPEG's metadata
+ * if [stripExif]. When that strip fails, [onStrippingFailed] says whether the original may go; a
+ * `false` throws [StrippingFailedException]. [preCompressed] is a re-encode the caller already ran; it is used as is and, like
  * every temp made here, deleted afterwards, even on cancellation. [block] also gets the metadata of
  * the bytes it is handed.
  */
@@ -43,6 +45,7 @@ suspend fun <T> withPreparedMediaFile(
     quality: ImageCompressionTarget?,
     readMetadata: suspend (File) -> MediaMetadata = { MediaMetadataReader.compute(it) },
     preCompressed: File? = null,
+    onStrippingFailed: suspend () -> Boolean = { true },
     block: suspend (prepared: File, metadata: MediaMetadata) -> T,
 ): T {
     var reencodedTemp: File? = null
@@ -62,9 +65,21 @@ suspend fun <T> withPreparedMediaFile(
         // A re-encode already wiped EXIF; only an original still carries it.
         val finalFile =
             if (stripExif && reencode is ReencodeResult.PassThrough) {
-                val stripped = MediaCompressor.stripExif(afterReencode)
-                if (stripped != afterReencode) strippedTemp = stripped
-                stripped
+                when (val stripped = MediaCompressor.stripJpeg(afterReencode)) {
+                    is JpegStrip.Stripped -> {
+                        stripped.file.also { strippedTemp = it }
+                    }
+
+                    is JpegStrip.Failed -> {
+                        Log.w("PreparedMediaFile", "Metadata strip failed for ${file.name}", stripped.cause)
+                        if (!onStrippingFailed()) throw StrippingFailedException("could not remove the metadata of ${file.name}")
+                        afterReencode
+                    }
+
+                    else -> {
+                        afterReencode
+                    }
+                }
             } else {
                 afterReencode
             }

@@ -99,12 +99,15 @@ internal object ConcordComposer {
         files: List<File>,
         server: String?,
         mime: String? = null,
+        keepMetadata: Boolean? = null,
     ): List<Uploaded> {
         val target =
             server ?: ctx.accountBlossomServers().firstOrNull()
                 ?: throw CliFailure("no_server", "this account lists no Blossom server (kind 10063); pass --server URL")
         return files.map { file ->
-            val sealed = ConcordMedia.seal(file.readBytes())
+            // Every member can read it, so it goes without what it says of the sender, as in the app.
+            val clean = MediaUploads.cleanBytes(file, keepMetadata, mime)
+            val sealed = ConcordMedia.seal(clean.bytes)
             val auth = BlossomAuth.createUploadAuth(sealed.ciphertextSha256, sealed.ciphertext.size.toLong(), "Encrypted attachment", ctx.signer)
             val result =
                 try {
@@ -117,21 +120,9 @@ internal object ConcordComposer {
             if (result.sha256 != null && result.sha256 != sealed.ciphertextSha256) {
                 throw CliFailure("hash_mismatch", "blossom returned ${result.sha256}, expected ${sealed.ciphertextSha256}")
             }
-            Uploaded(result.url ?: (target.trimEnd('/') + "/" + sealed.ciphertextSha256), sealed, mime ?: guessMime(file.name))
+            Uploaded(result.url ?: (target.trimEnd('/') + "/" + sealed.ciphertextSha256), sealed, mime ?: clean.mimeType)
         }
     }
-
-    /** A MIME type from [path]'s extension, for an attachment's `m`. */
-    private fun guessMime(path: String): String? =
-        when (path.substringAfterLast('.', "").lowercase()) {
-            "png" -> "image/png"
-            "jpg", "jpeg" -> "image/jpeg"
-            "gif" -> "image/gif"
-            "webp" -> "image/webp"
-            "txt" -> "text/plain"
-            "pdf" -> "application/pdf"
-            else -> null
-        }
 
     private const val EMOJI_TIMEOUT_MS = 8_000L
 }

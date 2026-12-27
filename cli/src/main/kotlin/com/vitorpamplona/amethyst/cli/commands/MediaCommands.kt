@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.CliFailure
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
@@ -119,11 +120,18 @@ object MediaCommands {
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val uploaded =
-                files.mapIndexed { index, file ->
-                    val alt = alts.getOrNull(index)?.ifEmpty { null }
-                    alt to MediaUploads.upload(ctx, file, options, alt ?: caption ?: file.name, dimensions[file])
+            val uploaded = mutableListOf<Pair<String?, MediaUploads.Uploaded>>()
+
+            fun uploads() = mapOf("files" to uploaded.map { (alt, file) -> file.fields(alt) })
+            files.forEachIndexed { index, file ->
+                val alt = alts.getOrNull(index)?.ifEmpty { null }
+                try {
+                    uploaded += alt to MediaUploads.upload(ctx, file, options, alt ?: caption ?: file.name, dimensions[file])
+                } catch (e: CliFailure) {
+                    // The files already up are not lost with the one that failed.
+                    return Output.error(e.code, "${e.message}; nothing was posted", if (uploaded.isEmpty()) emptyMap() else uploads())
                 }
+            }
             val (pictures, others) = uploaded.partition { (_, file) -> MediaPostTemplates.isImage(file.url, file.mimeType) }
             val templates =
                 buildList {
@@ -135,7 +143,7 @@ object MediaCommands {
                         add(MediaPostTemplates.file(file.url, file.header, alt ?: caption, contentWarning, originalHash = file.fileHash.takeIf { it != file.header.hash }, videoKind = videoKind, content = caption))
                     }
                 }
-            val uploads = mapOf("files" to uploaded.map { (alt, file) -> file.fields(alt) })
+            val uploads = uploads()
             if (templates.size == 1) return ActionSupport.broadcastLikeTheApp(ctx, templates.single(), relays, { uploads })
 
             // Several posts: one JSON object, so each is sent before the outcome is told.
@@ -146,8 +154,10 @@ object MediaCommands {
                     signed to if (targets.isEmpty()) emptyMap() else ctx.publish(signed, targets)
                 }
             if (posts.all { (_, ack) -> ack.isEmpty() }) return RawEventSupport.noRelays()
-            posts.forEach { (signed, ack) -> RawEventSupport.publishGuard(ack, signed.id, uploads)?.let { return it } }
-            Output.emit(mapOf("posts" to posts.map { (signed, ack) -> mapOf("event_id" to signed.id, "kind" to signed.kind) + RawEventSupport.ackFields(ack) }) + uploads)
+            val outcome = mapOf("posts" to posts.map { (signed, ack) -> mapOf("event_id" to signed.id, "kind" to signed.kind) + RawEventSupport.ackFields(ack) }) + uploads
+            // `posts` says which did go out: a retry of the whole command would post those twice.
+            posts.forEach { (signed, ack) -> RawEventSupport.publishGuard(ack, signed.id, outcome)?.let { return it } }
+            Output.emit(outcome)
             return 0
         }
     }

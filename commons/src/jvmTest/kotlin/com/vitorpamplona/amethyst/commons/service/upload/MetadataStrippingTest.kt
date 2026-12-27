@@ -20,15 +20,23 @@
  */
 package com.vitorpamplona.amethyst.commons.service.upload
 
+import com.vitorpamplona.amethyst.commons.service.upload.video.FfmpegLocator
+import com.vitorpamplona.amethyst.commons.service.upload.video.FfmpegVideoCompressor
 import kotlinx.coroutines.runBlocking
 import java.awt.image.BufferedImage
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
+import javax.imageio.IIOImage
 import javax.imageio.ImageIO
+import javax.imageio.ImageWriteParam
+import javax.imageio.stream.ImageOutputStream
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class MetadataStrippingTest {
@@ -58,8 +66,9 @@ class MetadataStrippingTest {
             assertTrue(photo.holdsSecret())
             var sent: File? = null
             MetadataStripping.withStripped(photo, "image/jpeg") {
-                sent = it
-                assertFalse(it.holdsSecret())
+                sent = it.file
+                assertFalse(it.file.holdsSecret())
+                assertEquals(MetadataOutcome.STRIPPED, it.outcome)
             }
             assertTrue(photo.holdsSecret(), "the original stays as it is")
             assertFalse(sent!!.exists())
@@ -78,7 +87,116 @@ class MetadataStrippingTest {
     fun aFileWithNothingToRemoveGoesAsItIs() =
         runBlocking<Unit> {
             val text = temp(".txt", "hello".encodeToByteArray())
-            assertEquals(text, MetadataStripping.withStripped(text, "text/plain") { it })
+            assertEquals(text, MetadataStripping.withStripped(text, "text/plain") { it.file })
             assertTrue(text.exists())
         }
+
+    /** One JPEG segment: a marker, its length and [payload]. */
+    private fun segment(
+        marker: Int,
+        payload: ByteArray,
+    ): ByteArray {
+        val size = payload.size + 2
+        return byteArrayOf(0xFF.toByte(), marker.toByte(), (size shr 8).toByte(), size.toByte()) + payload
+    }
+
+    private fun picture(progressive: Boolean = false): ByteArray {
+        val image = BufferedImage(32, 24, BufferedImage.TYPE_INT_RGB)
+        for (x in 0 until 32) for (y in 0 until 24) image.setRGB(x, y, (x * 8 shl 16) or (y * 10 shl 8))
+        val out = ByteArrayOutputStream()
+        val writer = ImageIO.getImageWritersByFormatName("jpg").next()
+        writer.output = ImageIO.createImageOutputStream(out)
+        val param = writer.defaultWriteParam
+        if (progressive) param.progressiveMode = ImageWriteParam.MODE_DEFAULT
+        writer.write(null, IIOImage(image, null, null), param)
+        (writer.output as ImageOutputStream).close()
+        writer.dispose()
+        return out.toByteArray()
+    }
+
+    private fun pixels(bytes: ByteArray) = ImageIO.read(ByteArrayInputStream(bytes)).let { it.getRGB(0, 0, it.width, it.height, null, 0, it.width).toList() }
+
+    private fun strip(bytes: ByteArray): ByteArray = assertNotNull(JpegSegments.withoutMetadata(bytes))
+
+    @Test
+    fun everythingButThePictureIsRemovedAndItStillDecodes() {
+        for (progressive in listOf(false, true)) {
+            val plain = picture(progressive)
+            val icc = segment(0xE2, "ICC_PROFILE\u0000".encodeToByteArray() + byteArrayOf(1, 1) + ByteArray(40) { it.toByte() })
+            val private = secret.encodeToByteArray()
+            val loaded =
+                plain.copyOfRange(0, 2) +
+                    segment(0xE1, "Exif\u0000\u0000".encodeToByteArray() + private) +
+                    segment(0xE1, "http://ns.adobe.com/xap/1.0/\u0000".encodeToByteArray() + private) +
+                    icc +
+                    segment(0xE2, "MPF\u0000".encodeToByteArray() + private) +
+                    segment(0xE0, "JFXX\u0000".encodeToByteArray() + private) +
+                    segment(0xED, "Photoshop 3.0\u0000".encodeToByteArray() + private) +
+                    segment(0xFE, private) +
+                    plain.copyOfRange(2, plain.size) +
+                    // A motion photo's video, after the end of the picture.
+                    private
+            val clean = strip(loaded)
+            assertFalse(secret in clean.decodeToString())
+            assertTrue(clean.decodeToString().contains("ICC_PROFILE"), "the colours need the profile")
+            assertEquals(pixels(plain), pixels(clean))
+            assertEquals(plain.size + icc.size, clean.size)
+        }
+    }
+
+    @Test
+    fun aPlainPictureIsLeftByteForByte() {
+        val plain = picture()
+        assertContentEquals(plain, strip(plain))
+        assertEquals(JpegStrip.Clean, MediaCompressor.stripJpeg(temp(".jpg", plain)))
+    }
+
+    @Test
+    fun aPhotoWithOnlyXmpIsNotCalledClean() =
+        runBlocking<Unit> {
+            val plain = picture()
+            val photo = temp(".jpg", plain.copyOfRange(0, 2) + segment(0xE1, "http://ns.adobe.com/xap/1.0/\u0000$secret".encodeToByteArray()) + plain.copyOfRange(2, plain.size))
+            MetadataStripping.withStripped(photo) {
+                assertEquals(MetadataOutcome.STRIPPED, it.outcome)
+                assertFalse(it.file.holdsSecret())
+            }
+        }
+
+    @Test
+    fun aDamagedPhotoIsNotSentAsItIs() =
+        runBlocking<Unit> {
+            val photo = temp(".jpg", jpegWithExif().copyOfRange(0, 12))
+            assertFailsWith<StrippingFailedException> { MetadataStripping.withStripped(photo, "image/jpeg") { error("sent") } }
+            MetadataStripping.withStripped(photo, "image/jpeg", keepMetadata = true) { assertEquals(MetadataOutcome.KEPT, it.outcome) }
+        }
+
+    @Test
+    fun aFormatThatCannotBeCleanedSaysSo() =
+        runBlocking<Unit> {
+            val heic = temp(".heic", "\u0000\u0000\u0000\u0018ftypheic".encodeToByteArray())
+            MetadataStripping.withStripped(heic) {
+                assertEquals("image/heic", it.mimeType)
+                assertEquals(MetadataOutcome.NOT_SUPPORTED, it.outcome)
+                assertTrue(it.mayCarryMetadata)
+            }
+        }
+
+    @Test
+    fun aRecordingWithOnlySoundNeedsNoFfmpeg() =
+        runBlocking<Unit> {
+            val none = FfmpegVideoCompressor(FfmpegLocator(disabled = true))
+            val sound = "fmt ".encodeToByteArray() + byteArrayOf(2, 0, 0, 0, 1, 0) + "data".encodeToByteArray() + byteArrayOf(3, 0, 0, 0, 1, 2, 3, 0)
+            val plain = temp(".wav", "RIFF0000WAVE".encodeToByteArray() + sound)
+            MetadataStripping.withStripped(plain, "audio/wav", video = none) { assertEquals(MetadataOutcome.NONE_FOUND, it.outcome) }
+            val tagged = temp(".wav", "RIFF0000WAVE".encodeToByteArray() + sound + "LIST".encodeToByteArray() + byteArrayOf(2, 0, 0, 0, 1, 1))
+            assertFailsWith<StrippingFailedException> { MetadataStripping.withStripped(tagged, "audio/wav", video = none) { error("sent") } }
+        }
+
+    @Test
+    fun theTypeComesFromTheNameThenTheBytes() {
+        assertEquals("video/x-m4v", MediaMetadataReader.typeOf(temp(".m4v", byteArrayOf(1))))
+        assertEquals("audio/mp4", MediaMetadataReader.typeOf(temp(".m4a", byteArrayOf(1))))
+        assertEquals("image/heic", MediaMetadataReader.typeOf(temp(".heic", byteArrayOf(1))))
+        assertEquals("image/jpeg", MediaMetadataReader.typeOf(temp("", picture())))
+    }
 }

@@ -55,7 +55,6 @@ import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CoroutineScope
 import java.io.File
-import java.nio.file.Files
 
 /**
  * A message as `buzz post`, `reply` and `send-later schedule` take it from the command line. Reading
@@ -66,6 +65,7 @@ internal class BuzzComposer private constructor(
     private val mentions: List<HexKey>,
     private val groupHandles: List<String>,
     private val files: List<File>,
+    private val keepMetadata: Boolean,
     private val warning: String?,
     private val expiresAt: Long?,
 ) {
@@ -85,7 +85,7 @@ internal class BuzzComposer private constructor(
     ): Composed {
         val groups = if (groupHandles.isEmpty()) emptyList() else resolveGroups(ctx, relay)
         val cited = cite(ctx, text)
-        val attachments = files.map { upload(ctx, relay, it) }
+        val attachments = files.map { upload(ctx, relay, it, keepMetadata) }
         val body = (listOf(BuzzGroupMentionTag.withHandles(cited.text, groups.map { it.handle })) + attachments.map { it.url }).filter { it.isNotEmpty() }.joinToString("\n")
         val template =
             buzzMessageTemplate(
@@ -146,7 +146,7 @@ internal class BuzzComposer private constructor(
     )
 
     companion object {
-        const val FLAGS_USAGE = "[--mention P,P] [--mention-group H,H] [--file PATH[,PATH]] [--cw REASON] [--expiration UNIX]"
+        const val FLAGS_USAGE = "[--mention P,P] [--mention-group H,H] [--file PATH[,PATH] [--keep-metadata]] [--cw REASON] [--expiration UNIX]"
 
         /** Reads the shared message flags off [args]; a file alone needs no [text]. Throws bad_args. */
         fun parse(
@@ -167,6 +167,7 @@ internal class BuzzComposer private constructor(
                         ?.filter { it.isNotEmpty() }
                         .orEmpty(),
                 files = files,
+                keepMetadata = args.bool("keep-metadata"),
                 warning = args.flag("cw"),
                 expiresAt = expiration,
             )
@@ -201,6 +202,7 @@ internal class BuzzComposer private constructor(
             ctx: Context,
             relay: NormalizedRelayUrl,
             file: File,
+            keepMetadata: Boolean,
         ): IMetaTag {
             val account =
                 object : UploadAccount {
@@ -211,8 +213,9 @@ internal class BuzzComposer private constructor(
                     override val mirrorUploads = false
                     override val mirrorScope: CoroutineScope? = null
                 }
-            val bytes = file.readBytes()
-            val mime = runCatching { Files.probeContentType(file.toPath()) }.getOrNull() ?: UploadBlob.OCTET_STREAM
+            val clean = MediaUploads.cleanBytes(file, keepMetadata)
+            val bytes = clean.bytes
+            val mime = clean.mimeType
             val state =
                 ServerUploader(blossomFor = { ctx.blossom }).upload(
                     progress = UploadOrchestrator(),
