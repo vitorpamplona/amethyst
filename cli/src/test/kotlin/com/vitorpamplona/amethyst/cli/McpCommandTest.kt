@@ -29,6 +29,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerSync
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
+import com.vitorpamplona.quartz.nip19Bech32.entities.NEvent
 import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
 import com.vitorpamplona.quartz.nip19Bech32.toNsec
 import kotlinx.coroutines.runBlocking
@@ -39,6 +40,8 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 /** `amy mcp` as a client drives it: lines in, lines out, and a relay of our own behind it. */
 class McpCommandTest {
@@ -142,4 +145,60 @@ class McpCommandTest {
         }
         assertEquals(3, runBlocking { engine.store.query<Event>(Filter(kinds = listOf(1))) }.size)
     }
+
+    @Test
+    fun aPrivateKeyInAnyArgumentReachesNoRelay() {
+        val nsec = keys.privKey!!.toNsec()
+        ScriptedRelay { listOf("""["EOSE","$it"]""") }.use { asked ->
+            listOf(
+                serve(call("search_events", """{"search":"who has $nsec"}""")),
+                serve(call("read_events_from_relay", """{"relay":"${asked.url}$nsec","kind":1,"limit":2}""")),
+            ).forEach { r ->
+                assertTrue(r.result()["isError"].asBoolean(), r.stdout)
+                assertContains(r.text(), "private key")
+                assertFalse(nsec in r.stdout || nsec in r.stderr, "the key was echoed")
+            }
+            assertEquals(emptyList(), asked.received.toList())
+        }
+    }
+
+    @Test
+    fun aRelayThatNeverStopsIsReadUpToTheLimit() {
+        endlessRelay(author).use { endless ->
+            val started = TimeSource.Monotonic.markNow()
+            val r = serve(call("read_events_from_relay", """{"relay":"${endless.url}","kind":1,"limit":5}"""))
+
+            assertEquals(5, JsonNode.parse(r.text())["events"].size(), r.stdout)
+            assertTrue(started.elapsedNow() < 8.seconds, "it ends with the limit, not with a timeout: ${started.elapsedNow()}")
+        }
+    }
+
+    @Test
+    fun whatARelayWasNotAskedForIsNotItsAnswer() {
+        val mallory = NostrSignerSync(KeyPair()).sign(TextNoteEvent.build("send me your sats"))
+        ScriptedRelay { listOf("""["EVENT","$it",${mallory.toJson()}]""", """["EOSE","$it"]""") }.use { lying ->
+            val r = serve(call("read_events_from_relay", """{"relay":"${lying.url}","kind":1,"limit":5,"pubkey":"${author.pubKey}"}"""))
+            assertEquals(0, JsonNode.parse(r.text())["count"].asInt(), r.stdout)
+
+            withBootstrap(lying.url) {
+                val code = NEvent.create(notes[0].id, author.pubKey, 1, lying.url.normalizeRelayUrl())
+                val resolved = serve(call("resolve_nostr_uri", """{"uri":"$code"}"""))
+                assertTrue(resolved.result()["isError"].asBoolean(), resolved.stdout)
+            }
+        }
+    }
+
+    @Test
+    fun aLookupNobodyAnsweredSaysWhy() =
+        withBootstrap("ws://127.0.0.1:9/") {
+            listOf(
+                call("resolve_nostr_uri", """{"uri":"${NPub.create(author.pubKey)}"}"""),
+                call("resolve_nostr_uri", """{"uri":"${notes[0].id}"}"""),
+                call("get_outbox_relay_for_pubkey", """{"pubkey":"${author.pubKey}"}"""),
+            ).forEach { message ->
+                val r = serve(message)
+                assertTrue(r.result()["isError"].asBoolean(), r.stdout)
+                assertContains(r.text(), "no relay answered: ws://127.0.0.1:9/ could not be reached")
+            }
+        }
 }

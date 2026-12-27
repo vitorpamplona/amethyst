@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.relayClient.oneshot
 
+import com.vitorpamplona.amethyst.commons.relays.dialableWriteRelays
+import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
@@ -28,6 +30,7 @@ import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.INip05Client
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.Nip05Id
 import com.vitorpamplona.quartz.nip19Bech32.entities.NProfile
+import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -81,40 +84,95 @@ object ProfileLookup {
         named: Set<NormalizedRelayUrl> = emptySet(),
         refresh: Boolean = false,
     ): FoundProfile {
-        val filter = Filter(authors = listOf(user.pubKey), kinds = listOf(MetadataEvent.KIND), limit = 1)
-        val stored = access.query(filter).firstNotNullOfOrNull { it as? MetadataEvent }
+        val stored = stored(access, user, MetadataEvent.KIND) as? MetadataEvent
         if (stored != null && !refresh && named.isEmpty()) return FoundProfile(stored, emptySet(), fromStore = true)
-
-        val relays = readTargets(access, user, timeoutMs, named, refresh)
-        val received = access.fetch(relays, filter, timeoutMs).mapNotNull { it.second as? MetadataEvent }
-        val newest = received.filter { it.pubKey == user.pubKey }.maxByOrNull { it.createdAt }
-        val fromStore = stored != null && (newest == null || stored.createdAt > newest.createdAt)
-        return FoundProfile(if (fromStore) stored else newest, relays, fromStore)
+        return profileIn(read(access, user, listOf(MetadataEvent.KIND), timeoutMs, named), stored)
     }
 
-    /** The newest [ProfileExtras] of [user]: their follow list from their relays, their NIP-05 from its domain. */
-    suspend fun extras(
+    /**
+     * [find] with the newest [ProfileExtras]: their follow list from their relays, their NIP-05 from its
+     * domain. What the store does not answer is asked for together.
+     */
+    suspend fun findWithExtras(
         access: OneShotRelayAccess,
         user: NamedUser,
-        profile: MetadataEvent?,
         nip05: INip05Client,
         timeoutMs: Long,
+        named: Set<NormalizedRelayUrl> = emptySet(),
         refresh: Boolean = false,
-    ): ProfileExtras =
+    ): Pair<FoundProfile, ProfileExtras> =
         coroutineScope {
-            val verified = async { profile?.contactMetaData()?.nip05?.let { verify(it, user.pubKey, nip05) } }
-            val writes = EventLocator.authorOutboxRelays(access, user.pubKey, timeoutMs, refresh, user.relays)
-            val filter = Filter(authors = listOf(user.pubKey), kinds = listOf(ContactListEvent.KIND), limit = 1)
-            val stored = access.query(filter).firstOrNull()
-            val follows =
-                if (stored != null && !refresh) {
-                    stored
-                } else {
-                    val received = access.fetch(readTargets(access, user, timeoutMs), filter, timeoutMs).map { it.second }
-                    (received + listOfNotNull(stored)).maxByOrNull { it.createdAt }
-                }
-            ProfileExtras(writes, verified.await(), (follows as? ContactListEvent)?.verifiedFollowKeySet()?.size)
+            val profile = stored(access, user, MetadataEvent.KIND) as? MetadataEvent
+            val follows = stored(access, user, ContactListEvent.KIND)
+            val askProfile = profile == null || refresh || named.isNotEmpty()
+            val askFollows = follows == null || refresh
+
+            fun check(event: MetadataEvent?) = async { event?.contactMetaData()?.nip05?.let { verify(it, user.pubKey, nip05) } }
+
+            val early = if (askProfile) null else check(profile)
+            val kinds = listOfNotNull(MetadataEvent.KIND.takeIf { askProfile }, ContactListEvent.KIND.takeIf { askFollows })
+            val answer = if (kinds.isEmpty()) null else read(access, user, kinds, timeoutMs, named)
+            val writes = answer?.writeRelays ?: EventLocator.authorOutboxRelays(access, user.pubKey, timeoutMs, hints = user.relays)
+
+            val found = if (askProfile && answer != null) profileIn(answer, profile) else FoundProfile(profile, emptySet(), fromStore = true)
+            val newestFollows = (answer?.events.orEmpty() + listOfNotNull(follows)).filterIsInstance<ContactListEvent>().maxByOrNull { it.createdAt }
+            val verified = early ?: check(found.event)
+            found to ProfileExtras(writes, verified.await(), newestFollows?.verifiedFollowKeySet()?.size)
         }
+
+    /** What relays gave of a person, all of it theirs. */
+    private class Answer(
+        val events: List<Event>,
+        val writeRelays: Set<NormalizedRelayUrl>,
+        val asked: Set<NormalizedRelayUrl>,
+    )
+
+    /**
+     * [user]'s newest event of each of [kinds]. Their relay list is asked for in the same request, and only
+     * the write relays it adds to the ones asked already cost another.
+     */
+    private suspend fun read(
+        access: OneShotRelayAccess,
+        user: NamedUser,
+        kinds: List<Int>,
+        timeoutMs: Long,
+        named: Set<NormalizedRelayUrl>,
+    ): Answer {
+        val filters = kinds.map { newest(user, it) }
+        val lastKnown =
+            access
+                .relayListOf(user.pubKey)
+                ?.dialableWriteRelays()
+                .orEmpty()
+        val first = named + user.relays + lastKnown + access.bootstrapRelays() + access.indexRelays()
+        val withList = filters + newest(user, AdvertisedRelayListEvent.KIND)
+        val received = if (first.isEmpty()) emptyList() else access.fetch(first.associateWith { withList }, timeoutMs).map { it.second }
+        val writes = EventLocator.checked(access, user.pubKey, answered = received.any { it is AdvertisedRelayListEvent && it.pubKey == user.pubKey }).relays
+
+        val added = writes - first
+        val more = if (added.isEmpty()) emptyList() else access.fetch(added.associateWith { filters }, timeoutMs).map { it.second }
+        return Answer((received + more).filter { it.pubKey == user.pubKey }, writes, first + added)
+    }
+
+    private fun profileIn(
+        answer: Answer,
+        stored: MetadataEvent?,
+    ): FoundProfile {
+        val newest = answer.events.filterIsInstance<MetadataEvent>().maxByOrNull { it.createdAt }
+        val fromStore = stored != null && (newest == null || stored.createdAt > newest.createdAt)
+        return FoundProfile(if (fromStore) stored else newest, answer.asked, fromStore)
+    }
+
+    private fun newest(
+        user: NamedUser,
+        kind: Int,
+    ) = Filter(authors = listOf(user.pubKey), kinds = listOf(kind), limit = 1)
+
+    private suspend fun stored(
+        access: OneShotRelayAccess,
+        user: NamedUser,
+        kind: Int,
+    ): Event? = access.query(newest(user, kind)).firstOrNull()
 
     private suspend fun verify(
         address: String,

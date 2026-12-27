@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.asksFor
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.verify
@@ -73,6 +74,8 @@ internal class LiveStream(
         relay: NormalizedRelayUrl,
         forFilters: List<Filter>?,
     ) {
+        // A signature says who wrote an event, not that it is what was asked for.
+        if (forFilters?.asksFor(event) == false) return
         answered(relay)
         if (synchronized(lock) { event.id in printed }) return
         // Remembered only once verified: a forged copy must not hide the real event.

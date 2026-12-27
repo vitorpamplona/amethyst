@@ -423,7 +423,7 @@ contract.
 - **Relay routing:** `no_relays`, `no_dm_relays`, `nip17_off` (`dm send`: the
   account's synced NIP-17 switch is off), `no_inbox_relays`,
   `no_servers`, `servers_unreachable`, `relay_error`, `sync_error`,
-  `no_relay_served` (`fetch`, `count`, `subscribe`: every queried relay CLOSED the REQ, refused it for
+  `no_relay_served` (`fetch`, `count`, `subscribe`, `search`, `outbox`, `profile show`: every queried relay CLOSED the REQ, refused it for
   auth, could not be reached, or stayed silent past `--timeout`, and
   nothing arrived; payload carries `relay_errors`), `incomplete` (`fetch
   --paginate`: a walk delivered events and then gave up; what arrived is still

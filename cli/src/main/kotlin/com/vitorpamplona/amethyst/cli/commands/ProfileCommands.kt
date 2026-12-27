@@ -67,6 +67,8 @@ object ProfileCommands {
         |                                                --full adds nprofile, write_relays,
         |                                                nip05_verified and follow_count. Several
         |                                                USERs, or - for stdin, give one result each.
+        |                                                No answer from any relay is
+        |                                                no_relay_served (exit 1).
         |  profile edit [--name NAME]                  patch kind:0; unset flags keep prior values,
         |               [--display-name N]             blank values delete the field
         |               [--about TEXT]
@@ -113,15 +115,19 @@ object ProfileCommands {
         // USER is then required, since there is no "own" profile to default to).
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            val access = NoteSupport.access(ctx)
 
             suspend fun showOne(user: NamedUser): Int {
                 // Cache-first: the store is the source of truth (see cli/README.md), so an offline
                 // read just works after the first sync, unless --refresh or --relay asks for more.
-                val found = ProfileLookup.find(access, user, timeoutMs, named, refresh)
-                val extras = if (full) ProfileLookup.extras(access, user, found.event, ctx.nip05Client, timeoutMs, refresh) else null
-                Output.emit(fields(user.pubKey, found, extras))
-                return 0
+                val outcomes = RelayOutcomes()
+                val access = NoteSupport.access(ctx, outcomes)
+                val (found, extras) =
+                    if (full) {
+                        ProfileLookup.findWithExtras(access, user, ctx.nip05Client, timeoutMs, named, refresh)
+                    } else {
+                        ProfileLookup.find(access, user, timeoutMs, named, refresh) to null
+                    }
+                return emitWithRelayErrors(fields(user.pubKey, found, extras), outcomes.asked, outcomes.errors, served = found.event != null)
             }
             if (users.isNotEmpty()) return forEachInput(InputReader.lines(users, "user")) { showOne(ctx.requireUser(it)) }
             if (ctx.anonymous) throw BadArgs("missing user: without an account there is no profile of your own to show")

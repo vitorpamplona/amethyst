@@ -25,6 +25,7 @@ import com.vitorpamplona.quartz.nip01Core.core.TagArray
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
+import com.vitorpamplona.quartz.nip05DnsIdentifiers.EmptyNip05Client
 import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.nip65RelayList.tags.AdvertisedRelayInfo
@@ -133,4 +134,38 @@ class PeopleLookupTest {
                     ?.name,
             )
         }
+
+    private val noNip05 = EmptyNip05Client()
+
+    @Test
+    fun aFullProfileTakesOneRequestAndOneMoreForTheRelaysItNames() =
+        runTest {
+            val fake = FakeRelayAccess()
+            val home = relay("home")
+            fake.publish(relay("index"), AdvertisedRelayListEvent.create(listOf(AdvertisedRelayInfo(home, AdvertisedRelayType.WRITE)), alice, 100))
+            fake.publish(home, alice.sign(MetadataEvent.createNew(name = "alice", createdAt = 100)))
+
+            val (found, extras) = ProfileLookup.findWithExtras(fake, NamedUser(alice.pubKey), noNip05, 1)
+
+            assertEquals("alice", found.event?.contactMetaData()?.name)
+            assertEquals(setOf(home), extras.writeRelays)
+            assertEquals(2, fake.requests.size)
+            assertEquals(setOf(home), fake.requests[1].keys, "only what was not asked yet")
+        }
+
+    @Test
+    fun someoneNobodyKnowsCostsOneRequest() =
+        runTest {
+            val fake = FakeRelayAccess()
+            assertNull(ProfileLookup.findWithExtras(fake, NamedUser(alice.pubKey), noNip05, 1, refresh = true).first.event)
+            assertEquals(1, fake.requests.size)
+        }
+
+    @Test
+    fun aSearchThatHoldsAPrivateKeyIsRefused() {
+        val nsec = "nsec1" + "q".repeat(58)
+        assertFalse(nsec in assertFailsWith<IllegalArgumentException> { FilterInput(search = "is $nsec yours") }.message.orEmpty())
+        assertTrue(UserInput.holdsPrivateKey("n" + nsec.drop(1).uppercase()))
+        FilterInput(search = "what is an nsec1 key")
+    }
 }

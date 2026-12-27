@@ -36,12 +36,14 @@ internal class SilentRelay : HandWrittenRelay({ emptyList() })
 
 /** Answers a REQ with [answers], given its subscription id, checking nothing: for what no honest relay sends. */
 internal class ScriptedRelay(
-    answers: (subId: String) -> List<String>,
+    answers: (subId: String) -> Iterable<String>,
 ) : HandWrittenRelay(answers)
 
 internal abstract class HandWrittenRelay(
-    private val answers: (subId: String) -> List<String>,
+    private val answers: (subId: String) -> Iterable<String>,
 ) : AutoCloseable {
+    /** Every text frame this relay was sent. */
+    val received: MutableList<String> = Collections.synchronizedList(mutableListOf<String>())
     private val server = ServerSocket(0, 50, InetAddress.getLoopbackAddress())
     private val sockets = Collections.synchronizedList(mutableListOf<Socket>())
     val url = "ws://127.0.0.1:${server.localPort}/"
@@ -68,7 +70,7 @@ internal abstract class HandWrittenRelay(
                 val accept = Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-1").digest("${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11".toByteArray()))
                 socket.getOutputStream().write("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: $accept\r\n\r\n".toByteArray())
                 socket.getOutputStream().flush()
-                while (true) readFrame(raw)?.let { SUB_ID.find(it) }?.let { req -> answers(req.groupValues[1]).forEach { writeFrame(socket.getOutputStream(), it) } }
+                while (true) readFrame(raw)?.also(received::add)?.let { SUB_ID.find(it) }?.let { req -> answers(req.groupValues[1]).forEach { writeFrame(socket.getOutputStream(), it) } }
             }
     }
 

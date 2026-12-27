@@ -56,7 +56,9 @@ object SearchRanking {
             if (event is MetadataEvent && event.createdAt > (newest[event.pubKey]?.createdAt ?: Long.MIN_VALUE)) newest[event.pubKey] = event
         }
         val standing = standingOf(received)
-        return newest.values.sortedWith(compareBy<MetadataEvent> { tierOf(it, wanted) }.thenByDescending { standing[it.pubKey] ?: 0.0 })
+        // Reading a profile parses its JSON, and a sort compares each one many times.
+        val tiers = newest.mapValues { (_, profile) -> tierOf(profile, wanted) }
+        return newest.values.sortedWith(compareBy<MetadataEvent> { tiers.getValue(it.pubKey) }.thenByDescending { standing[it.pubKey] ?: 0.0 })
     }
 
     /** Reciprocal rank fusion: every relay's list adds a little for each person in it, more the higher they stand. */
@@ -101,24 +103,28 @@ object SearchRanking {
     /**
      * Where to search for the posts of [authors] (the `from:` of a query): their own write relays
      * that say they support NIP-50, which hold everything these people wrote, unlike a public
-     * search relay. Empty when none does: search the usual relays then. [infoOf] gives a
-     * relay's NIP-11 document, null when there is none.
+     * search relay. [writeRelaysOf] looks all of them up at once; [infoOf] gives a relay's NIP-11
+     * document, null when there is none.
      */
     suspend fun relaysOfAuthors(
         authors: Collection<HexKey>,
-        writeRelaysOf: suspend (HexKey) -> Collection<NormalizedRelayUrl>,
+        writeRelaysOf: suspend (List<HexKey>) -> Map<HexKey, Collection<NormalizedRelayUrl>>,
         infoOf: suspend (NormalizedRelayUrl) -> Nip11RelayInformation?,
         infoTimeoutMs: Long = 3_000,
-    ): Set<NormalizedRelayUrl> =
+    ): AuthorSearchRelays =
         coroutineScope {
-            authors
-                .take(MAX_AUTHORS)
-                .flatMap { writeRelaysOf(it).take(RELAYS_PER_AUTHOR) }
-                .distinct()
-                .map { relay -> async { relay.takeIf { withTimeoutOrNull(infoTimeoutMs) { infoOf(relay) }?.supportsNip(50) == true } } }
-                .awaitAll()
-                .filterNotNull()
-                .toSet()
+            val people = authors.distinct()
+            val asked = people.take(MAX_AUTHORS)
+            val relaysOf = writeRelaysOf(asked).mapValues { it.value.take(RELAYS_PER_AUTHOR) }
+            val searchable =
+                relaysOf.values
+                    .flatten()
+                    .distinct()
+                    .map { relay -> async { relay.takeIf { withTimeoutOrNull(infoTimeoutMs) { infoOf(relay) }?.supportsNip(50) == true } } }
+                    .awaitAll()
+                    .filterNotNull()
+                    .toSet()
+            AuthorSearchRelays(searchable, coverAll = asked.size == people.size && asked.all { author -> relaysOf[author].orEmpty().any { it in searchable } })
         }
 
     private const val LAST = 6
@@ -129,3 +135,10 @@ object SearchRanking {
     private const val RELAYS_PER_AUTHOR = 5
     private val NOT_WORD = Regex("[^\\p{L}\\p{N}]+")
 }
+
+/** The relays to search for what some people wrote. */
+class AuthorSearchRelays(
+    val relays: Set<NormalizedRelayUrl>,
+    /** Whether each of them writes to one of [relays]. If not, the usual search relays are needed too. */
+    val coverAll: Boolean,
+)

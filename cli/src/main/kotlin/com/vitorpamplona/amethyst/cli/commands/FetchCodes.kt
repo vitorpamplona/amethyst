@@ -66,8 +66,8 @@ internal class FetchCodes(
                         "queried_relays" to found.asked.map { it.url },
                         "count" to found.events.size,
                     ) + found.login,
-                    found.asked,
-                    found.errors,
+                    found.outcomes.asked,
+                    found.outcomes.errors,
                     events = found.events,
                 )
             }
@@ -77,7 +77,7 @@ internal class FetchCodes(
     class Found(
         val author: HexKey?,
         val asked: Set<NormalizedRelayUrl>,
-        val errors: Map<NormalizedRelayUrl, RelayError>,
+        val outcomes: RelayOutcomes,
         val events: List<Event>,
         val login: Map<String, Any?>,
     )
@@ -94,19 +94,21 @@ internal class FetchCodes(
         var relays = (named + query.hints + outbox?.relays.orEmpty()).ifEmpty { ctx.bootstrapRelays() }
 
         val login = PreAuth.run(ctx, preAuth, relays, timeoutMs)
-        val first = ctx.drainResult(relays.associateWith { listOf(query.filter) }, timeoutMs)
-        val errors = relayErrorsOf(first).toMutableMap()
-        var received = first.events
+        val outcomes = RelayOutcomes()
+
+        suspend fun ask(from: Set<NormalizedRelayUrl>): List<Pair<NormalizedRelayUrl, Event>> {
+            if (from.isEmpty()) return emptyList()
+            relays = relays + from
+            return ctx.drainResult(from.associateWith { listOf(query.filter) }, timeoutMs).also { outcomes.record(from, it) }.events
+        }
+
+        var received = ask(relays)
         if (received.isEmpty() && query.author != null && outbox?.checkedNow == false) {
             // The author may have moved since their relay list was stored: ask where they write now.
-            val moved = EventLocator.movedTo(access, query.author!!, relays, timeoutMs)
-            if (moved.isNotEmpty()) {
-                val second = ctx.drainResult(moved.associateWith { listOf(query.filter) }, timeoutMs)
-                errors += relayErrorsOf(second)
-                received = second.events
-                relays = relays + moved
-            }
+            received = ask(EventLocator.movedTo(access, query.author!!, relays, timeoutMs))
         }
+        // The relays a code names may be gone. Whoever named relays of their own asked about those.
+        if (received.isEmpty() && named.isEmpty()) received = ask(ctx.bootstrapRelays() - relays)
 
         val events =
             received
@@ -116,7 +118,7 @@ internal class FetchCodes(
                 .sortedByDescending { it.createdAt }
                 .take(query.filter.limit ?: Int.MAX_VALUE)
                 .toList()
-        return Found(query.author, relays, errors, events, login)
+        return Found(query.author, relays, outcomes, events, login)
     }
 
     /** 64 hex is an event here, as everywhere a note is named; anything that is no event is a person. */
