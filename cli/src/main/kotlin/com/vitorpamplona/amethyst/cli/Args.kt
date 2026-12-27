@@ -213,6 +213,7 @@ class Args(
                 "accept-policy",
                 "activity",
                 "add-all",
+                "again",
                 "all",
                 "all-servers",
                 "all-coordinators",
@@ -224,6 +225,7 @@ class Args(
                 "as-self",
                 "assigned",
                 "auth",
+                "block",
                 "broadcast",
                 "buzz",
                 "calendars",
@@ -356,6 +358,7 @@ class Args(
                 "theirs",
                 "verify",
                 "with-edits",
+                "worn",
                 "yes",
             )
     }

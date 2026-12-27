@@ -42,6 +42,7 @@ import com.vitorpamplona.amethyst.commons.drafts.actions.DraftTemplates
 import com.vitorpamplona.amethyst.commons.dvms.actions.DvmTemplates
 import com.vitorpamplona.amethyst.commons.dvms.dvmRequestRelays
 import com.vitorpamplona.amethyst.commons.edits.actions.EditTemplates
+import com.vitorpamplona.amethyst.commons.lists.actions.BookmarkMigration
 import com.vitorpamplona.amethyst.commons.media.actions.MediaPostTemplates
 import com.vitorpamplona.amethyst.commons.media.actions.ProfileGalleryTemplates
 import com.vitorpamplona.amethyst.commons.media.actions.VoiceMessageTemplates
@@ -4469,43 +4470,7 @@ class Account(
     /** The bookmark list with the old list's items added, or null when there is nothing to move. */
     private suspend fun migratedBookmarkList(): BookmarkListEvent? {
         val oldList = oldBookmarkState.getBookmarkList() ?: return null
-        val oldPublic = oldList.publicBookmarks()
-        val oldPrivate = oldList.privateBookmarks(signer) ?: emptyList()
-
-        if (oldPublic.isEmpty() && oldPrivate.isEmpty()) return null
-
-        val existingNewList = bookmarkState.getBookmarkList()
-
-        val newEvent =
-            if (existingNewList != null) {
-                val existingPublic = existingNewList.publicBookmarks()
-                val existingPrivate = existingNewList.privateBookmarks(signer) ?: emptyList()
-
-                val existingPublicIds = existingPublic.map { it.toTagIdOnly().toList() }.toSet()
-                val existingPrivateIds = existingPrivate.map { it.toTagIdOnly().toList() }.toSet()
-
-                val newPublic = oldPublic.filter { it.toTagIdOnly().toList() !in existingPublicIds }
-                val newPrivate = oldPrivate.filter { it.toTagIdOnly().toList() !in existingPrivateIds }
-
-                if (newPublic.isEmpty() && newPrivate.isEmpty()) return null
-
-                val mergedPublic = existingPublic + newPublic
-                val mergedPrivate = existingPrivate + newPrivate
-
-                BookmarkListEvent.create(
-                    publicBookmarks = mergedPublic,
-                    privateBookmarks = mergedPrivate,
-                    signer = signer,
-                )
-            } else {
-                BookmarkListEvent.create(
-                    publicBookmarks = oldPublic,
-                    privateBookmarks = oldPrivate,
-                    signer = signer,
-                )
-            }
-
-        return newEvent
+        return BookmarkMigration.merge(oldList, bookmarkState.getBookmarkList(), signer)
     }
 
     suspend fun addPin(note: Note) {

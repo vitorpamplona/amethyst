@@ -268,7 +268,7 @@ object ActionSupport {
      * its private-storage, local and broadcast relays), or amy's default set for an account
      * that has advertised none.
      */
-    private suspend fun accountOutbox(ctx: Context): Set<NormalizedRelayUrl> {
+    suspend fun accountOutbox(ctx: Context): Set<NormalizedRelayUrl> {
         val account = ctx.account()
         AccountSync.awaitRoutingLists(ctx, account, everywhere = false)
         return ctx.withoutStockRelays(account.outboxRelays.current()).ifEmpty { ctx.outboxRelays() }

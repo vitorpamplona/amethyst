@@ -44,7 +44,7 @@ object TrustCheck {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val minScore = args.minScore()
+        val minScoreArg = args.minScore()
         val observerArg = args.flag("observer")
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
@@ -52,6 +52,7 @@ object TrustCheck {
         if (users.isEmpty()) return Output.error("bad_args", "usage: amy trust check USER… [--observer USER] [--min-score N]")
 
         Context.open(dataDir).use { ctx ->
+            val minScore = minTrustScore(ctx, minScoreArg)
             val me = observerArg?.let { ctx.requireUserHex(it) } ?: ctx.identity.pubKeyHex
             var contacts = ctx.contactsOf(me)
             if (contacts == null && me != ctx.identity.pubKeyHex) {
@@ -88,6 +89,7 @@ object TrustCheck {
                         "observer" to me,
                         "active" to (index != null),
                         "provider" to session.provider?.pubkey,
+                        "house_default" to session.houseDefault,
                         "min_score" to minScore,
                         "results" to results,
                     ),

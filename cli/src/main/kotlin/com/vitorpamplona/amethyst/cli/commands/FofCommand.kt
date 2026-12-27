@@ -222,7 +222,9 @@ object FofCommand {
 
                 Output.emit(
                     mapOf(
+                        // `followers` is the old name of this number, kept for scripts: it counts who you follow.
                         "followers" to follows.size,
+                        "follows" to follows.size,
                         "authors_requested" to result.authorsRequested,
                         "kind10002_received" to result.kind10002Received,
                         "kind3_received" to result.kind3Received,

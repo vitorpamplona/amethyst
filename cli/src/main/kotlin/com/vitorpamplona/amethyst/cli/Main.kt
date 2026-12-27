@@ -41,6 +41,7 @@ import com.vitorpamplona.amethyst.cli.commands.ConcordCommands
 import com.vitorpamplona.amethyst.cli.commands.CordnCommands
 import com.vitorpamplona.amethyst.cli.commands.CountCommand
 import com.vitorpamplona.amethyst.cli.commands.CreateCommand
+import com.vitorpamplona.amethyst.cli.commands.CustomFeedCommand
 import com.vitorpamplona.amethyst.cli.commands.CyberspaceCommands
 import com.vitorpamplona.amethyst.cli.commands.DebitCommands
 import com.vitorpamplona.amethyst.cli.commands.DecodeCommand
@@ -69,7 +70,6 @@ import com.vitorpamplona.amethyst.cli.commands.InitCommands
 import com.vitorpamplona.amethyst.cli.commands.KeyCommands
 import com.vitorpamplona.amethyst.cli.commands.KeyPackageCommands
 import com.vitorpamplona.amethyst.cli.commands.KindCommand
-import com.vitorpamplona.amethyst.cli.commands.ListCommands
 import com.vitorpamplona.amethyst.cli.commands.LiveCommands
 import com.vitorpamplona.amethyst.cli.commands.LlamaGardenCommands
 import com.vitorpamplona.amethyst.cli.commands.LoginCommand
@@ -88,6 +88,7 @@ import com.vitorpamplona.amethyst.cli.commands.MuteSetCommands
 import com.vitorpamplona.amethyst.cli.commands.NamecoinCommand
 import com.vitorpamplona.amethyst.cli.commands.NappletCommands
 import com.vitorpamplona.amethyst.cli.commands.NestCommands
+import com.vitorpamplona.amethyst.cli.commands.NicknameCommand
 import com.vitorpamplona.amethyst.cli.commands.Nip05Commands
 import com.vitorpamplona.amethyst.cli.commands.NipCommand
 import com.vitorpamplona.amethyst.cli.commands.NotesCommands
@@ -132,6 +133,8 @@ import com.vitorpamplona.amethyst.cli.commands.ZapCommand
 import com.vitorpamplona.amethyst.cli.commands.ZapGoalCommand
 import com.vitorpamplona.amethyst.cli.commands.cashu.CashuCommands
 import com.vitorpamplona.amethyst.cli.commands.cashu.CashuMintCommands
+import com.vitorpamplona.amethyst.cli.commands.lists.ListCommands
+import com.vitorpamplona.amethyst.cli.commands.lists.MuteCommands
 import com.vitorpamplona.amethyst.cli.commands.route
 import com.vitorpamplona.amethyst.cli.secrets.SecretStore
 import com.vitorpamplona.amethyst.commons.service.QuicLogBridge
@@ -655,6 +658,14 @@ private suspend fun dispatch(argv: Array<String>): Int {
             EmojiCommands.dispatch(dataDir, tail)
         }
 
+        "mute" -> {
+            MuteCommands.mute(dataDir, tail)
+        }
+
+        "unmute" -> {
+            MuteCommands.unmute(dataDir, tail)
+        }
+
         "muteset" -> {
             MuteSetCommands.dispatch(dataDir, tail)
         }
@@ -791,6 +802,18 @@ private suspend fun dispatch(argv: Array<String>): Int {
             ListCommands.pack(dataDir, tail)
         }
 
+        "interest" -> {
+            ListCommands.interest(dataDir, tail)
+        }
+
+        "feed" -> {
+            CustomFeedCommand.dispatch(dataDir, tail)
+        }
+
+        "nickname" -> {
+            NicknameCommand.dispatch(dataDir, tail)
+        }
+
         "community" -> {
             CommunityCommands.dispatch(dataDir, tail)
         }
@@ -856,7 +879,8 @@ private fun printVerbList() {
         |  identity:    init create login logoff whoami use status account alias profile nip05 vanish settings
         |  primitives:  decode encode verify key filter nip kind pow namecoin sno cyberspace
         |  events:      event publish fetch subscribe count sync encrypt decrypt gift
-        |  social:      notes delete notifications follow unfollow search zap dm outbox muteset
+        |  social:      notes delete notifications follow unfollow search zap dm outbox mute unmute muteset
+        |               nickname feed
         |  groups:      marmot relaygroup concord cordn geochat chat buzz
         |  relays:      relay admin serve store
         |  trust:       trust graperank fof
@@ -864,7 +888,7 @@ private fun printVerbList() {
         |               llamagarden git
         |  content:     nest live calendar geocache relay-member badge community article highlight wiki
         |               goal workout classified market p2p music webbookmark report label user-status
-        |               edit poll dvm app bookmark pin list pack
+        |               edit poll dvm app bookmark pin list pack interest
         |  releases:    releases
         |  games:       chess
         |  payments:    cashu offer debit nwc bolt12 onchain payment-targets
@@ -1231,6 +1255,9 @@ private fun printUsage() {
         |  emoji list | use PACK | unuse PACK           your kind:10030 emoji list
         |
         |Mute sets (NIP-51 sets of words to hide, and your subscriptions to them):
+        |  mute list [USER]                             whom and what you hide (kind 10000), private or public
+        |  mute|unmute user USER… | word W[,W…]         hide people, words, hashtags, whole threads, or
+        |                  | hashtag T… | thread EVENT…  show them again; kept encrypted, as in the app
         |  muteset list [USER]                          a user's mute sets (default self)
         |  muteset show SET                             one set, its words, and whether you subscribe
         |                                                (SET: your d tag, naddr1…, or <kind>:<pubkey>:<d>)
@@ -1290,7 +1317,8 @@ private fun printUsage() {
         |  calendar create|edit|add|remove|rsvp         … your calendars and answers
         |  geocache list|show|create|edit|found|log     geocaches: find, hide and log them
         |  geocache archive|unarchive|lock-ftf|hunt     … the owner's changes, and routes
-        |  badge define|award|accept|unaccept           NIP-58 badges
+        |  badge define|edit|delete|award|list|show     NIP-58 badges, and those worn (list --worn)
+        |  badge received | accept AWARD | unaccept AWARD   the ones given to you
         |  community define|approve                     NIP-72 moderated communities
         |  article publish|edit|draft                   NIP-23 articles and NIP-37 drafts
         |  highlight QUOTE --url|--event|--article      a NIP-84 highlight [--comment C]
@@ -1301,17 +1329,22 @@ private fun printUsage() {
         |  market list|bids                             NIP-15 stalls, products and auctions (read only)
         |  p2p list                                     NIP-69 peer-to-peer orders (read only)
         |  webbookmark save|list|delete                 NIP-B0 web bookmarks
-        |  report EVENT|USER TYPE [REASON]              a NIP-56 report
-        |  label EVENT HASHTAG                          a NIP-32 hashtag label
+        |  report EVENT|USER TYPE [REASON] [--block]    a NIP-56 report; --block also mutes the author
+        |  report list EVENT|USER [--follows]           who reported it, and for what
+        |  label EVENT|USER LABEL[,…] [--namespace NS]  a NIP-32 label (a hashtag by default)
+        |  label list EVENT|USER | label find HASHTAG   labels on something; what your follows labeled
         |  user-status show|set|clear                   a NIP-38 user status
         |  edit EVENT TEXT                              a NIP-41 note edit (or proposal)
         |  poll list|vote|results                       NIP-88 polls and zap polls
         |  dvm request DVM                              a NIP-90 content-discovery request
         |  app recommend|unrecommend APP                NIP-89 app recommendations
-        |  bookmark add|remove EVENT [--private]        the NIP-51 bookmark list
-        |  pin add|remove EVENT                         the NIP-51 pinned notes
-        |  list create|add|remove                       NIP-51 people lists
-        |  pack create|add|remove                       follow packs (kind 39089)
+        |  bookmark list|add|remove|migrate             the NIP-51 bookmark list (EVENT… [--private])
+        |  bookmark group list|show|create|edit|add|remove|move|clone|delete   bookmark groups (30003)
+        |  pin list|add|remove                          the notes pinned on your profile
+        |  list list|show|create|edit|add|remove|clone|delete    people lists (kind 30000)
+        |  list favorites | favorite LIST | unfavorite LIST      the lists and packs you favorited
+        |  pack list|show|create|edit|add|remove|clone|delete|follow    follow packs (kind 39089)
+        |  interest list|show|create|edit|add|remove|move|clone|delete  hashtag sets (kind 30015)
         |
         |${NsiteCommands.USAGE}
         |
@@ -1345,8 +1378,14 @@ private fun printUsage() {
         |                                              takes an open seat by moving in it
         |
         |Contacts (NIP-02 kind:3):
-        |  follow USER [--timeout SECS]               add USER to your contact list
-        |  unfollow USER [--timeout SECS]             remove USER from your contact list
+        |  follow USER… | unfollow USER…              edit your contact list, in one kind 3
+        |  follow list [USER]                         whom you (or USER) follow
+        |  follow quiet [--since DAYS]                your follows who stopped posting
+        |  follow|unfollow hashtag TAG… | geohash G…  followed hashtags and places (kept private)
+        |  follow hashtags | geohashes [USER]         list them
+        |  feed list|show|create|edit|delete          your custom feeds (the apps' Home menu)
+        |  nickname set USER [NAME] [--summary TEXT]  a private name and note for someone
+        |  nickname show USER | clear USER | list
         |                                              (USER: npub|nprofile|hex|name@domain)
         |
         |Web of Trust network (NIP-85 consumer; files in ~/.amy/<account>/wot/):
@@ -1359,7 +1398,10 @@ private fun printUsage() {
         |    [--min-score N] [--timeout SECS]          DM tabs, Curated notifications, collapsed replies).
         |                                              --observer: another user's network, read-only.
         |  trust setup brainstorm [--private]         Brainstorm sign-up + point your kind:10040 at it.
-        |    [--timeout SECS]                          (Other providers: graperank register.)
+        |    [--timeout SECS]                          (Other providers: trust provider set.)
+        |  trust provider set KEY --relay URL         any other score provider, in place of yours
+        |    [--service T[,T]] [--private]
+        |  trust remove --yes                         no score provider: Web of Trust off
         |  trust copy USER [--private]                copy USER's public kind:10040 rows into yours:
         |    [--timeout SECS]                          the network as USER sees it (_@brainstorm.world).
         |
@@ -1389,6 +1431,7 @@ private fun printUsage() {
         |  graperank crawl [OBSERVER]                 network only: crawl the graph (kind 3/10000/1984/
         |    [--max-hops N] [--max-rounds N]           10002) into the local store, no scoring.
         |    [--no-preconnect] [--preconnect-cap N]    Idempotent — run a few times to load everything.
+        |  graperank followers [OBSERVER]             network only: find who follows OBSERVER
         |  graperank score [OBSERVER]                 local only: score from the store + persist cards
         |                                              (= bare --offline; same flags). No network.
         |  graperank publish [OBSERVER]               push local cards to the operator relay(s) via a
