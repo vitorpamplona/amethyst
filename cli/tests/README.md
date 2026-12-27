@@ -642,6 +642,8 @@ structure verbs: Categories (create, file, sidebar order, rename, delete unfiles
 that keeps its Category, a Role edit that writes the holders' Tenure first and a Role delete, one
 Grant of several Roles, a self-delete that retires the author's own wrap by its wrap-owner key
 (CORD-01 Deletions), a metadata rename, and the Guestbook snapshot (kind 3312) a Refounding writes.
+27 is a ban on a Public community by a member who holds only BAN: it rotates the Private Channel the
+banned member could read (CORD-06 §3), so they read nothing said after it.
 amy has no verb that Locks a Channel, so Locked Channels are covered by armada-interop (h13–h16c).
 
 `concord-ui.sh` is the real-UI check, modeled on `chess/chess-ui.sh`. `setup` starts the relay on

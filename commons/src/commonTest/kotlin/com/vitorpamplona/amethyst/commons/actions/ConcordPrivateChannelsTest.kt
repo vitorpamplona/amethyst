@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.commons.model.ConcordDirectInviteDraft
 import com.vitorpamplona.amethyst.commons.model.concord.ConcordCommunitySession
 import com.vitorpamplona.amethyst.commons.model.concord.ConcordIngestOutcome
 import com.vitorpamplona.crypto.random.RandomInstance
+import com.vitorpamplona.quartz.concord.cord02Community.ConcordChannel
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityFactory
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityListEntry
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityState
@@ -31,7 +32,11 @@ import com.vitorpamplona.quartz.concord.cord02Community.HeldRoot
 import com.vitorpamplona.quartz.concord.cord02Community.NewConcordCommunity
 import com.vitorpamplona.quartz.concord.cord02Community.PrivateChannelKey
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelKeyring
+import com.vitorpamplona.quartz.concord.cord04Roles.ChannelEntity
+import com.vitorpamplona.quartz.concord.cord04Roles.ChannelOverwrite
+import com.vitorpamplona.quartz.concord.cord04Roles.ConcordPermissions
 import com.vitorpamplona.quartz.concord.cord04Roles.ControlEdition
+import com.vitorpamplona.quartz.concord.cord04Roles.RoleEntity
 import com.vitorpamplona.quartz.concord.cord05Invites.ConcordInviteVend
 import com.vitorpamplona.quartz.concord.cord06Rekey.ChannelRekeyOutcome
 import com.vitorpamplona.quartz.concord.cord06Rekey.ConcordChannelRekey
@@ -113,10 +118,10 @@ class ConcordPrivateChannelsTest {
             val ownerEntry = assertNotNull(ConcordChannelKeyring.withChannelKey(entryOf(c), build.key))
 
             // 2. Grant alice and bob the access Role: both gained the channel.
-            val beforeGrant = w.state().authority
+            val beforeGrant = w.state()
             w.add(ConcordModeration.grant(owner, c.controlPlane, cid, alice.pubKey, listOf(build.roleIdHex), w.editions, 3L, owner = c.ownerPubKey))
             w.add(ConcordModeration.grant(owner, c.controlPlane, cid, bob.pubKey, listOf(build.roleIdHex), w.editions, 3L, owner = c.ownerPubKey))
-            val granted = ConcordInviteVend.accessChanges(beforeGrant, w.state().authority, w.state().privateChannelIds).single()
+            val granted = ConcordPrivateChannels.accessChanges(beforeGrant, w.state()).single()
             assertEquals(setOf(alice.pubKey, bob.pubKey), granted.gained)
 
             // 3. Vend: a Direct Invite limited to the gained channel, from staff, adopted by alice without a click.
@@ -132,11 +137,11 @@ class ConcordPrivateChannelsTest {
             assertEquals(build.key.key, ConcordChannelKeyring.heldKey(aliceEntry, ch)?.key)
 
             // 4. Revoke bob: he lost the channel, so the owner rotates it to the remaining entitled set.
-            val beforeRevoke = w.state().authority
+            val beforeRevoke = w.state()
             w.add(ConcordModeration.grant(owner, c.controlPlane, cid, bob.pubKey, emptyList(), w.editions, 4L, owner = c.ownerPubKey))
-            val revoked = ConcordInviteVend.accessChanges(beforeRevoke, w.state().authority, w.state().privateChannelIds).single()
+            val revoked = ConcordPrivateChannels.accessChanges(beforeRevoke, w.state()).single()
             assertEquals(setOf(bob.pubKey), revoked.lost)
-            val keep = ConcordPrivateChannels.keepSet(w.state().authority, ch, owner.pubKey)
+            val keep = ConcordPrivateChannels.keepSet(w.state(), ch, owner.pubKey)
             assertEquals(setOf(owner.pubKey, alice.pubKey), keep)
             assertTrue(ConcordPrivateChannels.canRotate(w.state().authority, owner.pubKey, revoked.lost))
             // A plain member can't rotate anyone out.
@@ -164,6 +169,84 @@ class ConcordPrivateChannelsTest {
 
             // A result computed from a stale epoch never rolls the List back.
             assertNull(ConcordPrivateChannels.applyOutcome(aliceNext, aliceOut, mapOf(ch to 0L)))
+        }
+
+    /**
+     * CORD-06 §3 "Authority": a Channel rotation takes MANAGE_CHANNELS **or BAN**, so a moderator who
+     * can only ban still cuts the banned member from the Private Channels they could read, and every
+     * reader honors that rotation.
+     */
+    @Test
+    fun aBanCutsTheBannedMemberFromAPrivateChannelEvenFromAModeratorWhoCanOnlyBan() =
+        runTest {
+            val w = world()
+            val c = w.community
+            val cid = c.communityId
+            val build = assertNotNull(ConcordPrivateChannels.create(owner, c.controlPlane, cid, "vault", null, w.editions, w.state().authority, c.ownerPubKey, 2L))
+            build.wraps.forEach { w.add(it) }
+            val ch = build.channelIdHex
+            val modRole = RandomInstance.bytes(32)
+            w.add(ConcordModeration.defineRole(owner, c.controlPlane, cid, modRole, RoleEntity(name = "Mod", position = 1, permissions = ConcordPermissions.of(ConcordPermissions.BAN).toWire()), w.editions, 3L, owner = c.ownerPubKey))
+            // The access Role sits at the bottom of the roster: below Mod once both exist.
+            w.add(ConcordModeration.defineRole(owner, c.controlPlane, cid, build.roleIdHex.hexToByteArray(), w.state().roles[build.roleIdHex]!!.copy(position = 2), w.editions, 3L, owner = c.ownerPubKey))
+            w.add(ConcordModeration.grant(owner, c.controlPlane, cid, alice.pubKey, listOf(build.roleIdHex, modRole.toHexKey()), w.editions, 4L, owner = c.ownerPubKey))
+            w.add(ConcordModeration.grant(owner, c.controlPlane, cid, bob.pubKey, listOf(build.roleIdHex), w.editions, 4L, owner = c.ownerPubKey))
+
+            // Alice (BAN only) bans bob: he lost the channel, and she may rotate it.
+            val before = w.state()
+            w.add(ConcordModeration.ban(alice, c.controlPlane, cid, bob.pubKey, w.editions, 5L, owner = c.ownerPubKey))
+            val after = w.state()
+            assertTrue(after.authority.isBanned(bob.pubKey))
+            assertEquals(setOf(bob.pubKey), ConcordPrivateChannels.accessChanges(before, after).single().lost)
+            assertTrue(ConcordPrivateChannels.canRotate(after.authority, alice.pubKey, setOf(bob.pubKey)))
+            // BAN is no licence over a peer or the owner.
+            assertFalse(ConcordPrivateChannels.canRotate(after.authority, alice.pubKey, setOf(owner.pubKey)))
+
+            val keep = ConcordPrivateChannels.keepSet(after, ch, alice.pubKey)
+            assertEquals(setOf(owner.pubKey, alice.pubKey), keep)
+            val newKey = ConcordChannelRekey.mintKey()
+            val aliceEntry = assertNotNull(ConcordChannelKeyring.withChannelKey(entryOf(c), build.key))
+            val citation = assertNotNull(ConcordReceive.rotationCitation(aliceEntry, w.editions, alice.pubKey))
+            val wraps = ConcordPrivateChannels.buildRotation(alice, c.communityRoot, build.key, newKey, keep, 6L, citation)
+
+            val ownerOut = ConcordPrivateChannels.receive(assertNotNull(ConcordChannelKeyring.withChannelKey(entryOf(c), build.key)), wraps, w.editions, after.authority, owner)
+            assertContentEquals(newKey, assertIs<ChannelRekeyOutcome.Adopted>(ownerOut[ch]).key)
+            val bobOut = ConcordPrivateChannels.receive(assertNotNull(ConcordChannelKeyring.withChannelKey(entryOf(c), build.key)), wraps, w.editions, after.authority, bob)
+            assertIs<ChannelRekeyOutcome.Removed>(bobOut[ch])
+        }
+
+    /** On Roles v2 a Private Channel is opened by overwrites (CORD-04 §8), not by Roles scoped to it. */
+    @Test
+    fun onRolesV2TheKeepSetAndTheCutFollowTheChannelsOverwrites() =
+        runTest {
+            val w = world()
+            val c = w.community
+            val cid = c.communityId
+            w.add(ConcordModeration.switchToRolesV2(owner, c.controlPlane, cid, w.editions, 2L, owner = c.ownerPubKey))
+            val roleId = RandomInstance.bytes(32)
+            w.add(ConcordModeration.defineRole(owner, c.controlPlane, cid, roleId, RoleEntity(name = "Insiders", position = 1, permissions = "0"), w.editions, 3L, owner = c.ownerPubKey))
+            w.add(ConcordModeration.grant(owner, c.controlPlane, cid, alice.pubKey, listOf(roleId.toHexKey()), w.editions, 4L, owner = c.ownerPubKey))
+
+            val ch = "4c".repeat(32)
+            val view = ConcordPermissions.of(ConcordPermissions.VIEW_CHANNEL)
+            val overwrites =
+                listOf(
+                    ChannelOverwrite(ch, ChannelOverwrite.ROLE, roleId.toHexKey(), view, ConcordPermissions.NONE),
+                    ChannelOverwrite(ch, ChannelOverwrite.MEMBER, bob.pubKey, view, ConcordPermissions.NONE),
+                )
+
+            fun state() = w.state().let { s -> s.copy(channels = s.channels + (ch to ConcordChannel(ch, ChannelEntity(name = "vault", private = true))), overwrites = overwrites) }
+
+            assertTrue(state().isRolesV2)
+            assertEquals(setOf(owner.pubKey, alice.pubKey, bob.pubKey), ConcordPrivateChannels.entitledMembers(state(), ch))
+
+            val before = state()
+            w.add(ConcordModeration.ban(owner, c.controlPlane, cid, bob.pubKey, w.editions, 5L, owner = c.ownerPubKey))
+            val change = ConcordPrivateChannels.accessChanges(before, state()).single()
+            assertEquals(ch, change.channelIdHex)
+            assertEquals(setOf(bob.pubKey), change.lost)
+            assertTrue(change.gained.isEmpty())
+            assertEquals(setOf(owner.pubKey, alice.pubKey), ConcordPrivateChannels.keepSet(state(), ch, owner.pubKey))
         }
 
     @Test

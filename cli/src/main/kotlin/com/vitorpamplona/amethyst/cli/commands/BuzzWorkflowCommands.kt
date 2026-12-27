@@ -24,6 +24,8 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.actions.BuzzActions
+import com.vitorpamplona.amethyst.commons.buzz.latestWorkflowDefs
 import com.vitorpamplona.amethyst.commons.model.buzz.WorkflowRun
 import com.vitorpamplona.amethyst.commons.model.buzz.WorkflowRunAggregator
 import com.vitorpamplona.amethyst.commons.model.buzz.WorkflowRunPayload
@@ -81,7 +83,11 @@ object BuzzWorkflowCommands {
 
     private val USAGE =
         """
+        |amy buzz workflow defs RELAY --channel GID [--timeout SECS]      the channel's definitions: id, name, YAML
+        |amy buzz workflow def show RELAY WFID [--timeout SECS]          one definition
         |amy buzz workflow def RELAY --channel GID --yaml TEXT [--name N] publish a definition (30620)
+        |    [--id WFID [--expected EVENT]]                              …or a new version of WFID, refused
+        |                                                                    when its head is no longer EVENT
         |amy buzz workflow trigger RELAY WFID --task TEXT --channel GID   start a run (kind-46020)
         |amy buzz workflow list RELAY --channel GID [--timeout SECS]      list runs + their state
         |amy buzz workflow show RELAY RUNID [--timeout SECS]             one run's lifecycle
@@ -110,7 +116,8 @@ object BuzzWorkflowCommands {
             tail,
             USAGE,
             mapOf(
-                "def" to { rest -> def(dataDir, rest) },
+                "def" to { rest -> if (rest.firstOrNull() == "show") defShow(dataDir, rest.copyOfRange(1, rest.size)) else def(dataDir, rest) },
+                "defs" to { rest -> defs(dataDir, rest) },
                 "trigger" to { rest -> trigger(dataDir, rest) },
                 "list" to { rest -> list(dataDir, rest) },
                 "show" to { rest -> show(dataDir, rest) },
@@ -131,15 +138,14 @@ object BuzzWorkflowCommands {
         val usage = "buzz workflow trigger RELAY WFID --task TEXT --channel GID"
         val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
         val wfId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
-        val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
+        val relay = buzzRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
         val task = args.flag("task")?.takeIf { it.isNotBlank() } ?: return Output.error("bad_args", "pass --task TEXT")
         val channel = args.flag("channel") ?: return Output.error("bad_args", MISSING_CHANNEL_MSG)
         args.rejectUnknown("task", "channel")
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val content = json.encodeToString(WorkflowRunPayload(task = task, workflow = wfId))
-            val signed = ctx.signer.sign(WorkflowTriggerEvent.build(wfId, content) { workflowChannel(channel) })
+            val signed = ctx.signer.sign(BuzzActions.workflowTrigger(wfId, channel, task))
             val ack = ctx.publish(signed, setOf(relay))
             RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
             Output.emit(
@@ -171,7 +177,7 @@ object BuzzWorkflowCommands {
         if (token != null && !BuzzApprovalToken.isToken(token)) {
             return Output.error("bad_args", "--token takes the approval token the relay issued (a UUID)")
         }
-        val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
+        val relay = buzzRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
         val note = args.flag("note") ?: ""
         args.rejectUnknown("note", "token")
         // A Buzz relay looks the approval up by the token's hash; the self-hosted runner by run id.
@@ -208,19 +214,22 @@ object BuzzWorkflowCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val usage = "buzz workflow def RELAY --channel GID --yaml TEXT [--name N] [--id UUID]"
+        val usage = "buzz workflow def RELAY --channel GID --yaml TEXT [--name N] [--id WFID [--expected EVENT]]"
         val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
-        val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
+        val relay = buzzRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
         val channel = args.flag("channel") ?: return Output.error("bad_args", MISSING_CHANNEL_MSG)
         val yaml = args.flag("yaml")?.takeIf { it.isNotBlank() } ?: return Output.error("bad_args", "pass --yaml TEXT")
         val name = args.flag("name")
-        // --id is for tests that need a non-UUID id; the app always mints a UUID.
-        val workflowId = args.flag("id") ?: Uuid.random().toString()
-        args.rejectUnknown("channel", "yaml", "name", "id")
+        val existingId = args.flag("id")
+        val expected = args.flag("expected")
+        if (expected != null && existingId == null) return Output.error("bad_args", "--expected goes with --id: a new workflow has no earlier version")
+        val workflowId = existingId ?: Uuid.random().toString()
+        args.rejectExtraPositionals(1)
+        args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val signed = ctx.signer.sign(WorkflowDefEvent.build(workflowId, channel, yaml, name?.ifBlank { null }))
+            val signed = ctx.signer.sign(WorkflowDefEvent.build(workflowId, channel, yaml, name?.ifBlank { null }, expectedRevision = expected))
             val ack = ctx.publish(signed, setOf(relay))
             RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
             Output.emit(
@@ -236,6 +245,68 @@ object BuzzWorkflowCommands {
         }
     }
 
+    /** `workflow defs RELAY --channel GID`: the newest version of each definition, whose id `trigger` takes. */
+    private suspend fun defs(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val usage = "buzz workflow defs RELAY --channel GID [--timeout SECS]"
+        val relay = args.positionalOrNull(0)?.let(::buzzRelay) ?: return Output.error("bad_args", usage)
+        val channel = args.flag("channel") ?: return Output.error("bad_args", MISSING_CHANNEL_MSG)
+        val timeoutMs = args.timeoutMs(8)
+        args.rejectExtraPositionals(1)
+        args.rejectUnknown()
+
+        Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            val defs = fetchDefs(ctx, relay, mapOf("h" to listOf(channel)), timeoutMs)
+            Output.emit(mapOf("relay" to relay.url, "channel" to channel, "count" to defs.size, "workflows" to defs.map(::defRow)))
+            return 0
+        }
+    }
+
+    private suspend fun defShow(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val usage = "buzz workflow def show RELAY WFID [--timeout SECS]"
+        val relay = args.positionalOrNull(0)?.let(::buzzRelay) ?: return Output.error("bad_args", usage)
+        val workflowId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
+        val timeoutMs = args.timeoutMs(8)
+        args.rejectExtraPositionals(2)
+        args.rejectUnknown()
+
+        Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            val def = fetchDefs(ctx, relay, mapOf("d" to listOf(workflowId)), timeoutMs).firstOrNull() ?: return Output.error("not_found", "no workflow $workflowId on ${relay.url}")
+            Output.emit(defRow(def) + mapOf("relay" to relay.url))
+            return 0
+        }
+    }
+
+    private suspend fun fetchDefs(
+        ctx: Context,
+        relay: NormalizedRelayUrl,
+        tags: Map<String, List<String>>,
+        timeoutMs: Long,
+    ): List<WorkflowDefEvent> =
+        latestWorkflowDefs(
+            ctx.drain(mapOf(relay to listOf(Filter(kinds = listOf(WorkflowDefEvent.KIND), tags = tags))), timeoutMs, pendingOnAuthRequired = true).map { it.second },
+        )
+
+    private fun defRow(def: WorkflowDefEvent): Map<String, Any?> =
+        mapOf(
+            "workflow_id" to def.workflowId(),
+            "name" to def.name()?.ifBlank { null },
+            "yaml" to def.yaml(),
+            "channel" to def.tags.workflowChannel(),
+            "author" to def.pubKey,
+            "event_id" to def.id,
+            "created_at" to def.createdAt,
+        )
+
     private suspend fun list(
         dataDir: DataDir,
         rest: Array<String>,
@@ -243,7 +314,7 @@ object BuzzWorkflowCommands {
         val args = Args(rest)
         val usage = "buzz workflow list RELAY --channel GID [--timeout SECS]"
         val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
-        val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
+        val relay = buzzRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
         val channel = args.flag("channel") ?: return Output.error("bad_args", MISSING_CHANNEL_MSG)
         val timeoutSecs = args.flag("timeout")?.toLongOrNull() ?: 8
         args.rejectUnknown("channel", "timeout")
@@ -264,7 +335,7 @@ object BuzzWorkflowCommands {
         val usage = "buzz workflow show RELAY RUNID [--timeout SECS]"
         val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
         val runId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
-        val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
+        val relay = buzzRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
         val timeoutSecs = args.flag("timeout")?.toLongOrNull() ?: 8
         args.rejectUnknown("timeout")
 
@@ -362,7 +433,7 @@ object BuzzWorkflowCommands {
     ): Int {
         val args = Args(rest)
         val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", USAGE)
-        val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
+        val relay = buzzRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
         val exec = args.flag("exec") ?: return Output.error("bad_args", "pass --exec CMD (the agent's work step)")
         val channel = args.flag("channel") ?: return Output.error("bad_args", MISSING_CHANNEL_MSG)
         val approverInput = args.flag("approver") ?: return Output.error("bad_args", "pass --approver NPUB (who signs off the gate)")

@@ -20,12 +20,12 @@
  */
 package com.vitorpamplona.amethyst.commons.model
 
+import com.vitorpamplona.amethyst.commons.actions.BuzzActions
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzHuddleLivenessState
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzRelayDialect
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzReport
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzReportAction
-import com.vitorpamplona.amethyst.commons.model.buzz.WorkflowRunPayload
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupChannel
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupDeletions
@@ -41,7 +41,6 @@ import com.vitorpamplona.quartz.buzz.dm.tags.DmHistoryTag
 import com.vitorpamplona.quartz.buzz.huddles.HuddleLivenessEvent
 import com.vitorpamplona.quartz.buzz.jobs.JobCancelEvent
 import com.vitorpamplona.quartz.buzz.jobs.JobRequestEvent
-import com.vitorpamplona.quartz.buzz.moderation.ModerationResolveReportEvent
 import com.vitorpamplona.quartz.buzz.pmPinnedMessages.ChannelPinsEvent
 import com.vitorpamplona.quartz.buzz.pmPinnedMessages.PinMessageEvent
 import com.vitorpamplona.quartz.buzz.pmPinnedMessages.UnpinMessageEvent
@@ -55,8 +54,6 @@ import com.vitorpamplona.quartz.buzz.workflow.ApprovalDenyEvent
 import com.vitorpamplona.quartz.buzz.workflow.ApprovalGrantEvent
 import com.vitorpamplona.quartz.buzz.workflow.BuzzApprovalToken
 import com.vitorpamplona.quartz.buzz.workflow.WorkflowDefEvent
-import com.vitorpamplona.quartz.buzz.workflow.WorkflowTriggerEvent
-import com.vitorpamplona.quartz.buzz.workflow.workflowChannel
 import com.vitorpamplona.quartz.buzz.workspace.BUZZ_CHANNEL_TYPE_FORUM
 import com.vitorpamplona.quartz.buzz.workspace.BUZZ_CHANNEL_TYPE_STREAM
 import com.vitorpamplona.quartz.buzz.workspace.BUZZ_VISIBILITY_OPEN
@@ -70,7 +67,6 @@ import com.vitorpamplona.quartz.nip01Core.core.AddressableEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
-import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PublishResult
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAll
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.publishAwaitingOkThroughAuth
@@ -79,11 +75,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.commands.toClient.MachineReadabl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
-import com.vitorpamplona.quartz.nip01Core.signers.eventTemplate
-import com.vitorpamplona.quartz.nip01Core.tags.events.ETag
 import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hashtags
-import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
-import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.GroupId
 import com.vitorpamplona.quartz.nip29RelayGroups.hTag
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMetadataEvent
@@ -105,7 +97,6 @@ import com.vitorpamplona.quartz.nip29RelayGroups.request.GroupLeaveRequestEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.tags.AddressPin
 import com.vitorpamplona.quartz.nip29RelayGroups.tags.BuzzUnlistedTag
 import com.vitorpamplona.quartz.nip29RelayGroups.tags.EventPin
-import com.vitorpamplona.quartz.nip29RelayGroups.tags.GroupIdTag
 import com.vitorpamplona.quartz.nip29RelayGroups.tags.GroupPin
 import com.vitorpamplona.quartz.nip7DThreads.ThreadEvent
 import com.vitorpamplona.quartz.utils.Log
@@ -114,8 +105,6 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
@@ -168,13 +157,7 @@ class AccountRelayGroupActions(
             if (profileSharedWith.compareAndSet(current, current + key)) break
         }
         try {
-            val fresh =
-                if (TimeUtils.now() - profile.createdAt < BUZZ_FRESH_PROFILE_SECS) {
-                    profile
-                } else {
-                    account.signer.sign<MetadataEvent>(TimeUtils.now(), MetadataEvent.KIND, profile.tags, profile.content)
-                }
-            account.client.publish(fresh, setOf(relay))
+            account.client.publish(BuzzActions.freshProfile(profile, account.signer), setOf(relay))
         } catch (e: Throwable) {
             // Not shared (signer refused, timed out, …): forget the attempt so a later visit retries.
             profileSharedWith.update { it - key }
@@ -347,8 +330,7 @@ class AccountRelayGroupActions(
         task: String,
     ): HexKey? {
         if (!account.isWriteable()) return null
-        val content = Json.encodeToString(WorkflowRunPayload(task = task, workflow = workflowId))
-        val signed = account.signer.sign(WorkflowTriggerEvent.build(workflowId, content) { workflowChannel(channelId) })
+        val signed = account.signer.sign(BuzzActions.workflowTrigger(workflowId, channelId, task))
         account.cache.justConsumeMyOwnEvent(signed)
         account.client.publish(signed, setOf(relay))
         return signed.id
@@ -430,14 +412,7 @@ class AccountRelayGroupActions(
         jobAuthor: HexKey?,
     ) {
         if (!account.isWriteable()) return
-        val template =
-            eventTemplate<ReactionEvent>(ReactionEvent.KIND, ReactionEvent.LIKE) {
-                addUnique(ETag.assemble(jobId, null, null))
-                jobAuthor?.let { addUnique(PTag.assemble(it, null)) }
-                addUnique(arrayOf("k", JobRequestEvent.KIND.toString()))
-                addUnique(GroupIdTag.assemble(channelId))
-            }
-        val signed = account.signer.sign(template)
+        val signed = account.signer.sign(BuzzActions.jobUpvote(channelId, jobId, jobAuthor))
         account.cache.justConsumeMyOwnEvent(signed)
         account.client.publish(signed, setOf(relay))
     }
@@ -922,13 +897,11 @@ class AccountRelayGroupActions(
         reason: String? = null,
     ): String? {
         if (action == BuzzReportAction.DELETE) {
-            val channelId = report.channelId
-            if (report.targetKind == BuzzReport.TARGET_EVENT && channelId != null) {
-                deleteRelayGroupEvents(LocalCache.getOrCreateRelayGroupChannel(GroupId(channelId, relay)), listOf(report.target))?.let { return it }
+            BuzzActions.reportedMessage(report)?.let { (channelId, messageId) ->
+                deleteRelayGroupEvents(LocalCache.getOrCreateRelayGroupChannel(GroupId(channelId, relay)), listOf(messageId))?.let { return it }
             }
         }
-        val status = if (action == BuzzReportAction.DISMISS) BuzzReport.STATUS_DISMISSED else BuzzReport.STATUS_RESOLVED
-        val signed = account.signer.sign(ModerationResolveReportEvent.build(report.reportEventId, status, action.code, reason))
+        val signed = account.signer.sign(BuzzActions.resolveReport(report, action, reason))
         return relayGroupCommandRefusal(publishAwaitingOk(signed, relay, CREATE_OK_TIMEOUT_SECS, warmUpKind = GroupMetadataEvent.KIND))
     }
 
@@ -942,13 +915,10 @@ class AccountRelayGroupActions(
         message: EventTemplate<out Event>,
         at: Long,
     ): BuzzScheduledSendResult {
-        val dated = EventTemplate<Event>(at, message.kind, message.tags, message.content)
-        val signedMessage = account.signer.sign(dated)
-        val sendId = ScheduledSendEvent.newSendId()
-        val instruction = account.signer.sign(ScheduledSendEvent.build(signedMessage, sendId))
-        account.cache.justConsumeMyOwnEvent(instruction)
-        val refusal = relayGroupCommandRefusal(publishAwaitingOk(instruction, channel.groupId.relayUrl, CREATE_OK_TIMEOUT_SECS, warmUpKind = ScheduledSendEvent.KIND))
-        return BuzzScheduledSendResult(sendId, signedMessage.id, refusal)
+        val scheduled = BuzzActions.scheduleSend(account.signer, message, at)
+        account.cache.justConsumeMyOwnEvent(scheduled.instruction)
+        val refusal = relayGroupCommandRefusal(publishAwaitingOk(scheduled.instruction, channel.groupId.relayUrl, CREATE_OK_TIMEOUT_SECS, warmUpKind = ScheduledSendEvent.KIND))
+        return BuzzScheduledSendResult(scheduled.sendId, scheduled.message.id, refusal)
     }
 
     /** Buzz only (NIP-SL): cancel a pending send with the next [generation]. Returns the refusal, or null. */
@@ -1193,6 +1163,3 @@ private const val CREATE_OK_TIMEOUT_SECS = 8L
 
 /** How long the AUTH warm-up read may take. */
 private const val AUTH_WARM_UP_MS = 5_000L
-
-/** A profile signed this recently is within Buzz's timestamp window and can be relayed as-is. */
-private const val BUZZ_FRESH_PROFILE_SECS = 60L

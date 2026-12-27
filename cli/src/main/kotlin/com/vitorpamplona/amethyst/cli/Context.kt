@@ -39,10 +39,14 @@ import com.vitorpamplona.amethyst.commons.marmot.MarmotPostQuantumSuiteSwitch
 import com.vitorpamplona.amethyst.commons.model.AMETHYST_CLIENT_TAG_NAME
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
+import com.vitorpamplona.amethyst.commons.model.buzz.BuzzHeldAttestations
+import com.vitorpamplona.amethyst.commons.model.buzz.BuzzRelayDialect
+import com.vitorpamplona.amethyst.commons.model.buzz.withBuzzAttestation
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotCiphersuites
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotDevices
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotChatSettings
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.indexerRelays.IndexerRelayListDecryptionCache
+import com.vitorpamplona.amethyst.commons.model.preferences.BuzzAttestationStore
 import com.vitorpamplona.amethyst.commons.relayClient.auth.ScreenAuthAccount
 import com.vitorpamplona.amethyst.commons.relayClient.auth.UserAuthChoice
 import com.vitorpamplona.amethyst.commons.relays.dialableRelays
@@ -82,6 +86,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.BasicOkHttpWebSoc
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.SurgeDns
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.SurgeDnsStore
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.TcpNoDelaySocketFactory
+import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip01Core.store.IEventStore
@@ -90,6 +95,7 @@ import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.resolveUserHexOrNull
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
 import com.vitorpamplona.quartz.nip17Dm.settings.DmRelayListEvent
+import com.vitorpamplona.quartz.nip42RelayAuth.RelayAuthEvent
 import com.vitorpamplona.quartz.nip46RemoteSigner.signer.NostrSignerRemote
 import com.vitorpamplona.quartz.nip51Lists.relayLists.BlockedRelayListEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.IndexerRelayListEvent
@@ -376,11 +382,29 @@ class Context(
                 val accountAuth =
                     when {
                         accountValue != null -> emptyList()
-                        else -> bunkerAuth?.answer(relay, template, interactive) ?: runCatching { listOf(signer.sign(template)) }.getOrElse { emptyList() }
+                        else -> withHeldAttestation(relay, template).let { own -> bunkerAuth?.answer(relay, own, interactive) ?: runCatching { listOf(signer.sign(own)) }.getOrElse { emptyList() } }
                     }
                 accountAuth + concordAuth.signAuths(relay, template)
             },
         )
+
+    /** This account's owner attestation (`buzz attest hold`), read once from where the app keeps it. */
+    @Volatile
+    private var heldAttestation: BuzzHeldAttestations? = null
+
+    /** [template] as the account's own AUTH to a Buzz workspace carries it: with the attestation it holds, if any. */
+    private suspend fun withHeldAttestation(
+        relay: NormalizedRelayUrl,
+        template: EventTemplate<RelayAuthEvent>,
+    ): EventTemplate<RelayAuthEvent> {
+        if (anonymous || !BuzzRelayDialect.isBuzz(relay)) return template
+        val held =
+            heldAttestation ?: BuzzHeldAttestations(identity.pubKeyHex).also { held ->
+                BuzzAttestationStore.load(AmyPlatformFactories.sharedSettings(dataDir), identity.pubKeyHex)?.let(held::put)
+                heldAttestation = held
+            }
+        return template.withBuzzAttestation(relay, held::authTag)
+    }
 
     // ---------------------------------------------------------------- the app graph
 

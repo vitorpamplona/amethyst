@@ -24,10 +24,10 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.actions.BuzzActions
 import com.vitorpamplona.quartz.buzz.slSendLater.ScheduledSendEvent
 import com.vitorpamplona.quartz.buzz.slSendLater.ScheduledSendStatusEvent
 import com.vitorpamplona.quartz.buzz.slSendLater.SendLaterDescriptor
-import com.vitorpamplona.quartz.buzz.stream.BuzzChatMessage
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -42,7 +42,9 @@ import kotlinx.coroutines.delay
 object BuzzSendLaterCommands {
     private val USAGE =
         """
-        |amy buzz send-later schedule RELAY GID <text> (--in SECS | --at UNIX) [--mention P,P] [--force]
+        |amy buzz send-later schedule RELAY GID <text> (--in SECS | --at UNIX) [--force]
+        |    [--reply-to MSG [--broadcast]] [--mention P,P] [--mention-group H,H]
+        |    [--file PATH[,PATH]] [--cw REASON] [--expiration UNIX]
         |amy buzz send-later list RELAY
         |amy buzz send-later status RELAY SEND_ID [--wait SECS]
         |amy buzz send-later cancel RELAY SEND_ID
@@ -74,15 +76,18 @@ object BuzzSendLaterCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val relay = args.positionalOrNull(0)?.let(::normalizeGroupRelay) ?: return Output.error("bad_args", USAGE)
+        val relay = args.positionalOrNull(0)?.let(::buzzRelay) ?: return Output.error("bad_args", USAGE)
         val groupId = args.positionalOrNull(1) ?: return Output.error("bad_args", USAGE)
-        val text = args.positionalOrNull(2) ?: return Output.error("bad_args", USAGE)
-        if (text.isBlank()) return Output.error("bad_args", "message text must not be blank")
+        if (args.positionalOrNull(2) == null && args.flag("file") == null) return Output.error("bad_args", USAGE)
+        val draft = BuzzComposer.parse(args, args.positionalOrNull(2).orEmpty())
         val inSecs = args.flag("in")?.toLongOrNull()
         val atArg = args.flag("at")?.toLongOrNull()
-        val mentions = BuzzMessageCommands.mentionsOf(args.flag("mention")) ?: return Output.error("bad_args", "--mention takes pubkeys, comma separated")
+        val replyTo = args.flag("reply-to")
+        val broadcast = args.bool("broadcast")
+        if (broadcast && replyTo == null) return Output.error("bad_args", "--broadcast shows a thread reply in the channel too: give --reply-to MSG")
         // Checked before the relay is asked anything: `--force` sends what the relay would refuse, for tests.
         val force = args.bool("force")
+        args.rejectExtraPositionals(3)
         args.rejectUnknown()
         val at = atArg ?: inSecs?.let { TimeUtils.now() + it } ?: return Output.error("bad_args", "give --in SECS or --at UNIX")
 
@@ -90,18 +95,18 @@ object BuzzSendLaterCommands {
             ctx.prepare()
             val descriptor = descriptorOf(ctx, relay)
             if (!force) {
-                if (descriptor == null) return Output.error("unsupported", "$relay does not advertise ${SendLaterDescriptor.EXTENSION}")
-                if (!descriptor.accepting) return Output.error("unsupported", "$relay is not accepting new scheduled sends")
+                if (descriptor == null) return Output.error("unsupported", "${relay.url} does not advertise ${SendLaterDescriptor.EXTENSION}")
+                if (!descriptor.accepting) return Output.error("unsupported", "${relay.url} is not accepting new scheduled sends")
                 if (!descriptor.accepts(at, TimeUtils.now())) return Output.error("bad_args", "$at is outside the relay's window (up to ${descriptor.maxNotBeforeDelta}s ahead)")
             }
-            val message = ctx.signer.sign(BuzzChatMessage.build(groupId, text, mentions = mentions, createdAt = at))
-            val sendId = ScheduledSendEvent.newSendId()
-            val instruction = ctx.signer.sign(ScheduledSendEvent.build(message, sendId))
+            val parent = replyTo?.let { BuzzMessageCommands.fetchById(ctx, relay, it) ?: return Output.error("not_found", "message $it is not on ${relay.url}") }
+            val composed = draft.compose(ctx, relay, groupId, parent, broadcast, createdAt = at)
+            val scheduled = BuzzActions.scheduleSend(ctx.signer, composed.template, at)
             return BuzzMessageCommands.publishOne(
                 ctx,
                 relay,
-                instruction,
-                mapOf("send_id" to sendId, "message_id" to message.id, "not_before" to at, "group_id" to groupId),
+                scheduled.instruction,
+                mapOf("send_id" to scheduled.sendId, "message_id" to scheduled.message.id, "not_before" to at, "group_id" to groupId, "reply_to" to parent?.id) + composed.fields,
             )
         }
     }
@@ -166,7 +171,7 @@ object BuzzSendLaterCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val relay = args.positionalOrNull(0)?.let(::normalizeGroupRelay) ?: return Output.error("bad_args", USAGE)
+        val relay = args.positionalOrNull(0)?.let(::buzzRelay) ?: return Output.error("bad_args", USAGE)
         args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -182,7 +187,7 @@ object BuzzSendLaterCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val relay = args.positionalOrNull(0)?.let(::normalizeGroupRelay) ?: return Output.error("bad_args", USAGE)
+        val relay = args.positionalOrNull(0)?.let(::buzzRelay) ?: return Output.error("bad_args", USAGE)
         val sendId = args.positionalOrNull(1) ?: return Output.error("bad_args", USAGE)
         val waitSecs = args.longFlag("wait", 0)
         args.rejectUnknown()
@@ -194,7 +199,7 @@ object BuzzSendLaterCommands {
                 delay(1_000)
                 row = read(ctx, relay, sendId).firstOrNull()
             }
-            if (row == null) return Output.error("not_found", "no send $sendId on $relay")
+            if (row == null) return Output.error("not_found", "no send $sendId on ${relay.url}")
             Output.emit(row + ("relay" to relay.url))
             return 0
         }
@@ -205,7 +210,7 @@ object BuzzSendLaterCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val relay = args.positionalOrNull(0)?.let(::normalizeGroupRelay) ?: return Output.error("bad_args", USAGE)
+        val relay = args.positionalOrNull(0)?.let(::buzzRelay) ?: return Output.error("bad_args", USAGE)
         val sendId = args.positionalOrNull(1) ?: return Output.error("bad_args", USAGE)
         args.rejectUnknown()
         Context.open(dataDir).use { ctx ->

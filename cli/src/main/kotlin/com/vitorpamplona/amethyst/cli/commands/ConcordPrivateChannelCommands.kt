@@ -40,7 +40,6 @@ import com.vitorpamplona.quartz.concord.cord04Roles.AuthorityResolver
 import com.vitorpamplona.quartz.concord.cord04Roles.ChannelEntity
 import com.vitorpamplona.quartz.concord.cord04Roles.ConcordPermissions
 import com.vitorpamplona.quartz.concord.cord04Roles.ControlEdition
-import com.vitorpamplona.quartz.concord.cord05Invites.ConcordInviteVend
 import com.vitorpamplona.quartz.concord.cord06Rekey.ChannelRekeyOutcome
 import com.vitorpamplona.quartz.concord.cord06Rekey.ConcordChannelRekey
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -257,12 +256,13 @@ object ConcordPrivateChannelCommands {
             if (ConcordCommands.isDissolved(ctx, sc)) return Output.error("dissolved", "community '$handle' has been dissolved (CORD-02 §9)")
             val channelId = ConcordChannelCommands.resolve(ctx, sc, channelRef) ?: return Output.error("not_found", "no channel '$channelRef'")
             val loaded = ConcordModCommands.load(ctx, sc, dataDir)
-            val authority = AuthorityResolver.resolve(loaded.editions, sc.communityId.hexToByteArray(), sc.owner)
+            val state = loaded.state()
+            val authority = state.authority
             // The known role holders a rotation to the entitled set leaves out; a roleless member ranks
-            // last, so any MANAGE_CHANNELS holder outranks them and they need no check.
-            val keep = ConcordPrivateChannels.keepSet(authority, channelId, ctx.signer.pubKey)
+            // last, so any rotator outranks them and they need no check.
+            val keep = ConcordPrivateChannels.keepSet(state, channelId, ctx.signer.pubKey)
             val cut = (authority.roleHolders() + authority.owner()).filterTo(HashSet()) { it !in keep }
-            return rotate(ctx, store, loaded.community, channelId, authority, loaded.editions, cut)
+            return rotate(ctx, store, loaded.community, channelId, state, loaded.editions, cut)
         }
     }
 
@@ -280,11 +280,11 @@ object ConcordPrivateChannelCommands {
         store: ConcordStore,
         sc: StoredCommunity,
         channelId: HexKey,
-        authority: AuthorityResolver,
+        state: ConcordCommunityState,
         editions: List<ControlEdition>,
         cut: Set<HexKey>,
     ): Int {
-        val r = rotateSilently(ctx, store, sc, channelId, authority, editions, cut)
+        val r = rotateSilently(ctx, store, sc, channelId, state, editions, cut)
         r.error?.let { (code, message) -> return Output.error(code, message) }
         Output.emit(mapOf("channel_id" to channelId, "rekeyed" to true, "channel_epoch" to r.newEpoch, "kept" to r.kept, "chunks" to r.chunks))
         return 0
@@ -300,15 +300,16 @@ object ConcordPrivateChannelCommands {
         store: ConcordStore,
         sc: StoredCommunity,
         channelId: HexKey,
-        authority: AuthorityResolver,
+        state: ConcordCommunityState,
         editions: List<ControlEdition>,
         cut: Set<HexKey>,
     ): Rotation {
         val me = ctx.signer.pubKey
+        val authority = state.authority
         val entry = ConcordCommands.entryFor(sc)
         val held = ConcordChannelKeyring.heldKey(entry, channelId) ?: return Rotation("no_channel_key" to "this account holds no key for channel $channelId, so it cannot rotate it")
         if (!ConcordPrivateChannels.canRotate(authority, me, cut)) {
-            return Rotation("forbidden" to "rotating needs the Manage-channels permission and outranking every member it cuts (CORD-06 §3)")
+            return Rotation("forbidden" to "rotating takes MANAGE_CHANNELS or BAN, and outranking every member it cuts (CORD-06 §3)")
         }
         val citation = ConcordReceive.rotationCitation(entry, editions, me)
         if (citation == null && !authority.isOwner(me)) return Rotation("forbidden" to "no Grant of ours to cite; nobody would honor this rotation (CORD-06 §3)")
@@ -318,7 +319,7 @@ object ConcordPrivateChannelCommands {
         val newKeyHex = sc.pendingChannelRotations[reservation] ?: ConcordChannelRekey.mintKey().toHexKey()
         store.upsert(sc.copy(pendingChannelRotations = sc.pendingChannelRotations + (reservation to newKeyHex)))
 
-        val keep = ConcordPrivateChannels.keepSet(authority, channelId, me)
+        val keep = ConcordPrivateChannels.keepSet(state, channelId, me)
         val wraps = ConcordPrivateChannels.buildRotation(ctx.signer, sc.root.hexToByteArray(), held, newKeyHex.hexToByteArray(), keep, TimeUtils.now(), citation)
         val relays = ConcordCommands.relaysFor(ctx, sc)
         for (wrap in wraps) {
@@ -371,21 +372,23 @@ object ConcordPrivateChannelCommands {
     }
 
     /**
-     * After a Grant: vends every Private Channel it opened to its member by Direct Invite (only those
-     * channels), and rotates every one it closed (CORD-03/06; Armada `handleToggleRole`). Returns what
-     * it did, for the grant command's output.
+     * After a change to who holds what (a Grant, a Role edit, a kick's strip, a ban): vends every
+     * Private Channel it opened to its member by Direct Invite (only those channels), and rotates
+     * every one it closed (CORD-03/06; Armada `handleToggleRole`), as the app does. [before] is the
+     * fold the change was made on, [afterEditions] what the plane holds since. Returns what it did,
+     * for the command's output; a channel still readable by a member it cut is also said on stderr.
      */
     internal suspend fun reconcileAccess(
         ctx: Context,
         store: ConcordStore,
         sc: StoredCommunity,
-        before: AuthorityResolver,
+        before: ConcordCommunityState,
         afterEditions: List<ControlEdition>,
     ): Map<String, Any?> {
-        val state = ConcordCommunityState.fold(afterEditions, sc.communityId.hexToByteArray(), sc.owner)
+        val state = ConcordModCommands.fold(sc, afterEditions)
         val me = ctx.signer.pubKey.lowercase()
         val entry = ConcordCommands.entryFor(sc)
-        val changes = ConcordInviteVend.accessChanges(before, state.authority, state.privateChannelIds)
+        val changes = ConcordPrivateChannels.accessChanges(before, state)
         val vended = mutableListOf<Map<String, Any?>>()
         val rotated = mutableListOf<String>()
         val unrotated = mutableListOf<Map<String, String>>()
@@ -400,10 +403,13 @@ object ConcordPrivateChannelCommands {
             val cut = change.lost - me
             if (cut.isNotEmpty()) {
                 val fresh = store.load().firstOrNull { it.communityId == sc.communityId } ?: sc
-                val r = rotateSilently(ctx, store, fresh, change.channelIdHex, state.authority, afterEditions, cut)
+                val r = rotateSilently(ctx, store, fresh, change.channelIdHex, state, afterEditions, cut)
                 if (r.error == null) rotated += change.channelIdHex else unrotated += mapOf("channel_id" to change.channelIdHex, "reason" to r.error.second)
             }
         }
+        if (unrotated.isNotEmpty()) System.err.println("[concord] ${unrotated.size} private channel(s) could not be rotated, so whoever lost them still reads them: ${unrotated.joinToString("; ") { "${it["channel_id"]}: ${it["reason"]}" }}")
+        val uncut = changes.filter { it.channelIdHex in unheld && (it.lost - me).isNotEmpty() }.map { it.channelIdHex }
+        if (uncut.isNotEmpty()) System.err.println("[concord] this account holds no key for ${uncut.joinToString(", ")}, so whoever lost them still reads them until a member who holds the key runs `amy concord channel rekey`")
         for ((member, channels) in byMember) {
             val draft = ConcordActions.draftDirectInvite(entry, state, me, member, onlyChannelIds = channels) as? ConcordDirectInviteDraft.Ready ?: continue
             val wrap = ConcordActions.buildDirectInvite(ctx.signer, member, draft.invite)

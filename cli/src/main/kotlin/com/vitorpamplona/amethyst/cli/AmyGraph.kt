@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.cli
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import com.vitorpamplona.amethyst.cli.secrets.AmyPqSeedStore
 import com.vitorpamplona.amethyst.cli.stores.AmyMarmotStores
 import com.vitorpamplona.amethyst.cli.stores.FileCashuKeysetCounterStore
@@ -255,6 +257,9 @@ class AmyPlatformFactories(
 
         /** How amy introduces itself to a NIP-46 signer it logs in through. */
         val CLIENT_METADATA = BunkerClientMetadata(name = "amy", url = "https://github.com/vitorpamplona/amethyst")
+
+        /** The shared settings under [dataDir], the file the account's stores use: for a verb that needs one of them and no account. */
+        fun sharedSettings(dataDir: DataDir): DataStore<Preferences> = Stores.forDir(dataDir).appStores.sharedSettings()
     }
 }
 

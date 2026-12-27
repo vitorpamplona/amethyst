@@ -29,6 +29,7 @@ import com.vitorpamplona.quartz.concord.cord03Channels.ConcordHistoryPlane
 import com.vitorpamplona.quartz.concord.cord04Roles.AuthorityCitation
 import com.vitorpamplona.quartz.concord.cord04Roles.AuthorityResolver
 import com.vitorpamplona.quartz.concord.cord04Roles.ChannelEntity
+import com.vitorpamplona.quartz.concord.cord04Roles.ChannelOverwrite
 import com.vitorpamplona.quartz.concord.cord04Roles.ConcordLimits
 import com.vitorpamplona.quartz.concord.cord04Roles.ConcordPermissions
 import com.vitorpamplona.quartz.concord.cord04Roles.ControlEdition
@@ -249,31 +250,83 @@ object ConcordPrivateChannels {
     // ---- channel rotations (CORD-06 §1-2) -------------------------------------
 
     /**
-     * Whether [actor] may launch a single-channel Rekey cutting [removed] (CORD-06 §3 Authority):
-     * `MANAGE_CHANNELS` (or `BAN`, a Refounding's) and strictly outranking every removed target.
-     * The owner may always; the owner is never a valid target.
+     * The bit a Channel rotator acts on members under (CORD-06 §3 "Authority"): `MANAGE_CHANNELS`
+     * when it holds it, `BAN` otherwise. Every reader honors a Channel rotation from an unbanned
+     * holder of either, which is how a moderator who can only ban still cuts the banned member from
+     * the Private Channels they could read.
+     */
+    fun rotationBit(
+        authority: AuthorityResolver,
+        actor: HexKey,
+    ): Int = if (authority.hasPermission(actor, ConcordPermissions.MANAGE_CHANNELS)) ConcordPermissions.MANAGE_CHANNELS else ConcordPermissions.BAN
+
+    /**
+     * Whether [actor] may launch a single-channel Rekey cutting [removed] (CORD-06 §3 "Authority"):
+     * `MANAGE_CHANNELS` or `BAN` ([rotationBit]), strictly outranking every removed target. The owner
+     * may always; the owner is never a valid target.
      */
     fun canRotate(
         authority: AuthorityResolver,
         actor: HexKey,
         removed: Collection<HexKey>,
-        bit: Int = ConcordPermissions.MANAGE_CHANNELS,
     ): Boolean {
         if (authority.isOwner(actor)) return true
+        val bit = rotationBit(authority, actor)
         if (!authority.hasPermission(actor, bit)) return false
         return removed.all { it.equals(actor, ignoreCase = true) || authority.canActOn(actor, it, bit) }
     }
 
     /**
+     * Everyone entitled to the Private Channel [channelIdHex] in [state], the owner included and the
+     * banned never. On the legacy Roster that is the holders of a Role scoped to it
+     * ([ConcordInviteVend.entitledMembers]); on Roles v2 it is whoever resolves VIEW_CHANNEL there as
+     * a Private Channel (CORD-04 §8). Only a Role, an overwrite naming the member or having created
+     * the Channel can open one, so the fold names every candidate and no member census is needed.
+     */
+    fun entitledMembers(
+        state: ConcordCommunityState,
+        channelIdHex: HexKey,
+    ): Set<HexKey> {
+        val authority = state.authority
+        if (!state.isRolesV2) return ConcordInviteVend.entitledMembers(authority, channelIdHex)
+        val id = channelIdHex.lowercase()
+        val candidates = HashSet<HexKey>(authority.roleHolders())
+        state.overwritesIn(state.syncs[id] ?: id).forEach { o -> if (o.targetKind == ChannelOverwrite.MEMBER) o.targetId?.let { candidates.add(it.lowercase()) } }
+        state.openedChannels[id]?.creator?.let { candidates.add(it.lowercase()) }
+        return candidates
+            .filterTo(HashSet()) { !authority.isBanned(it) && state.channelPermissions(it, id, isPrivate = true).has(ConcordPermissions.VIEW_CHANNEL) }
+            .apply { add(authority.owner()) }
+    }
+
+    /**
+     * Who gained and who lost each Private Channel of [after] between two folds: the members to hand
+     * its key to, and the ones a rotation must cut (a Grant, a revoke, a Role edit, a ban).
+     *
+     * On Roles v2 only the losses are reported: there a gained key is delivered on the Channel's
+     * access plane by whoever holds it (CORD-03 §5), while a cut is owed by the member whose change
+     * caused it.
+     */
+    fun accessChanges(
+        before: ConcordCommunityState,
+        after: ConcordCommunityState,
+    ): List<ConcordInviteVend.AccessChange> {
+        if (!after.isRolesV2) return ConcordInviteVend.accessChanges(before.authority, after.authority, after.privateChannelIds)
+        return after.privateChannelIds.mapNotNull { id ->
+            val lost = entitledMembers(before, id) - entitledMembers(after, id)
+            if (lost.isEmpty()) null else ConcordInviteVend.AccessChange(id.lowercase(), emptySet(), lost)
+        }
+    }
+
+    /**
      * The members a rotation of [channelIdHex] keeps (Armada `handleRotateChannelKey`): exactly
-     * those entitled today ([ConcordInviteVend.entitledMembers]) plus the [rotator], who must keep
-     * every key or nobody could rotate the channel next time.
+     * those entitled today ([entitledMembers]) plus the [rotator], who must keep every key or nobody
+     * could rotate the channel next time.
      */
     fun keepSet(
-        authority: AuthorityResolver,
+        state: ConcordCommunityState,
         channelIdHex: HexKey,
         rotator: HexKey,
-    ): Set<HexKey> = ConcordInviteVend.entitledMembers(authority, channelIdHex) + rotator.lowercase()
+    ): Set<HexKey> = entitledMembers(state, channelIdHex) + rotator.lowercase()
 
     /**
      * The wraps of one rotation of [held] to [newKey] for [keep], sealed under [sealingRoot] (the

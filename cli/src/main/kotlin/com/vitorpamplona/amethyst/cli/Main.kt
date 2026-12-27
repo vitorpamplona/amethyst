@@ -1529,19 +1529,42 @@ private fun printUsage() {
         |  geochat listen|keys|nick …                 see `amy geochat --help`
         |
         |Buzz (block/buzz agent workspaces — NIP-29 dialect):
-        |  buzz post RELAY GID <text>                 post a channel message (kind 9)
+        |  buzz join URL                              redeem a workspace invite link
+        |  buzz invite RELAY [--ttl S] [--max-uses N] mint one (owner/admin)
+        |  buzz invites RELAY                         channels someone added me to; invites accept/decline RELAY GID
+        |  buzz channels RELAY [--add-all]            the channels I am in; put them all on my list
+        |  buzz workspaces [list|add|remove RELAY]    the workspaces console, personas and dm list read
+        |  buzz profile-share RELAY                   my profile on a workspace
+        |  buzz post RELAY GID <text>                 post a channel message (kind 9) [--mention --file --cw …]
+        |  buzz reply RELAY GID MSG <text>            reply in a thread
+        |  buzz edit RELAY GID MSG <text>             edit a message; its attachments stay
         |  buzz read RELAY GID [--limit N]            read recent workspace messages
+        |  buzz thread RELAY GID MSG                  one whole thread
+        |  buzz react/delete RELAY GID MSG …          react to, or remove, a message
+        |  buzz mentions/membership RELAY [--live S]  my mentions; notices of being added or removed
+        |  buzz send-later schedule/list/status/cancel …  messages the relay posts later
+        |  buzz report file/list/resolve RELAY …      report to the moderators; work their queue
+        |  buzz forum post/comment/vote/read RELAY GID …  forum channels
+        |  buzz canvas get/set RELAY GID …            a channel's canvas
+        |  buzz huddle RELAY GID                      the voice huddles live now
+        |  buzz dm list/open/hide/unhide/add-member … Buzz DMs
+        |  buzz community members/add/remove/role/grant/icon/ban/timeout RELAY …  the community roster
         |  buzz attest AGENT [--kind K]               issue a NIP-OA attestation (offline)
+        |  buzz attest hold TAG_JSON/show/clear       the attestation my owner gave me
         |  buzz console [--relays R,R]                aggregate my kind-44200 agent turn metrics
+        |  buzz observe RELAY [--live SECS]           my agents' live telemetry
         |  buzz personas [--relays R,R]               list my kind-30175 personas
+        |  buzz persona set/show/delete SLUG …        create, change, read or delete one
         |  buzz job request RELAY <text>              file an agent job (kind-43001)
-        |  buzz job list/show/cancel RELAY …          track agent jobs (43001-43006)
+        |  buzz job list/show/cancel/upvote RELAY …   track agent jobs (43001-43006)
+        |  buzz workflow def/defs RELAY --channel GID publish, or list, workflow definitions (kind-30620)
         |  buzz workflow trigger RELAY WFID …         trigger a Buzz workflow run (kind-46020)
         |  buzz workflow run RELAY --exec CMD …       run the workflow runner (agent work → approval gate)
         |  buzz workflow approve/deny RELAY RUNID     grant/deny a run's approval gate (46030/46031)
         |  buzz agent up RELAY --repo DIR --approver NPUB  one-command gated runner (bundled wrapper)
         |  buzz agent doctor [--repo DIR]             preflight the host: gh token + branch protection
         |  buzz agent serve RELAY --exec CMD          run a parallel backlog scheduler (worktree-isolated)
+        |  buzz agent grant/retire/grants …           my agents' role grants to groups (kind 30181)
         |
         |Marmot (MLS group messaging):
         |  marmot key-package publish                 publish a fresh KeyPackage
@@ -1593,16 +1616,31 @@ private fun printUsage() {
         |  concord create --name NAME [--about T] [--relays wss://a,wss://b]
         |                                             create an encrypted Concord Channel community
         |  concord list                               list joined Concord communities
+        |  concord import|publish-list                this account's encrypted Community List (kind 33302)
+        |  concord metadata COMMUNITY [--name N] …    rename, describe, picture, relays
         |  concord members COMMUNITY                  the Guestbook: who is in, latest Join/Leave/Kick
         |  concord channels COMMUNITY                 list a community's channels
         |  concord send COMMUNITY CHANNEL TEXT        post a message (CHANNEL = general|name|id)
         |  concord read COMMUNITY CHANNEL [--limit N]  read a channel's messages
+        |  concord edit|delete|react|unreact|reply|hide COMMUNITY CHANNEL ID …
+        |                                             act on a message (ID from `read`)
+        |  concord media|pins|pin|unpin|typing …      attachments, the Pin List, a typing heartbeat
+        |  concord channel create|rename|delete|move|privatize|publicize|rekey COMMUNITY …
+        |  concord category create|rename|delete COMMUNITY …
+        |  concord roles|role|grant|admin COMMUNITY … roles, who holds them, "Make admin"
+        |  concord ban|unban|kick COMMUNITY USER      moderation; a ban cuts their private channels
+        |  concord refound|rekey|recover …            rotate the keys, follow a rotation, rejoin
+        |  concord timer|dissolve COMMUNITY …         disappearing messages; close it for good
+        |  concord await message|member|invite …      block until it arrives (exit 124 on timeout)
         |  concord invite COMMUNITY [--base URL]      mint + publish a shareable invite link
+        |  concord links COMMUNITY                    the links you minted
+        |  concord preview URL                        what a link opens, without joining
         |  concord invite COMMUNITY --to USER         send a Direct Invite (giftwrapped bundle)
         |  concord invites                            list Direct Invites waiting for you
         |  concord accept|decline WRAP-ID             join from / discard a Direct Invite
         |  concord revoke COMMUNITY TOKEN|URL         retire a link you minted (vsk=9 tombstone)
         |  concord join URL                           redeem an invite link and save the community
+        |  concord leave|block|unblock COMMUNITY      leave it; never list its Direct Invites
         |
         |  cordn coordinator add --coordinator PK --relay URL[,URL]
         |                                             remember one (it has no other address)

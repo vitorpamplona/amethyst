@@ -23,7 +23,7 @@ package com.vitorpamplona.amethyst.commons.relayClient.auth
 import androidx.collection.LruCache
 import androidx.compose.runtime.Stable
 import com.vitorpamplona.amethyst.commons.model.Account
-import com.vitorpamplona.amethyst.commons.model.buzz.BuzzRelayDialect
+import com.vitorpamplona.amethyst.commons.model.buzz.withBuzzAttestation
 import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthContext
 import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthDecision
 import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthPolicy
@@ -311,11 +311,7 @@ class AuthCoordinator(
         template: EventTemplate<RelayAuthEvent>,
         account: Account,
         relayUrl: NormalizedRelayUrl,
-    ): EventTemplate<RelayAuthEvent> {
-        if (!BuzzRelayDialect.isBuzz(relayUrl)) return template
-        val authTag = account.buzzAttestation.authTag(template.createdAt) ?: return template
-        return EventTemplate(template.createdAt, template.kind, template.tags + arrayOf(authTag), template.content)
-    }
+    ): EventTemplate<RelayAuthEvent> = template.withBuzzAttestation(relayUrl) { account.buzzAttestation.authTag(it) }
 
     // stream secret (hex) -> its local signer. An LRU: every rekey and every new plane brings a new
     // secret and nothing removed the old ones, so retired private stream keys stayed resident.

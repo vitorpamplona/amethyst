@@ -24,81 +24,183 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.chats.publicChannels.buzzEditTemplate
+import com.vitorpamplona.amethyst.commons.chats.publicChannels.carryBuzzAttachments
 import com.vitorpamplona.amethyst.commons.model.nip25Reactions.ReactionAction
 import com.vitorpamplona.quartz.buzz.lmLiveMentions.LiveMentionsDescriptor
 import com.vitorpamplona.quartz.buzz.notifications.MemberAddedNotificationEvent
 import com.vitorpamplona.quartz.buzz.notifications.MemberRemovedNotificationEvent
 import com.vitorpamplona.quartz.buzz.notifications.notificationChannel
 import com.vitorpamplona.quartz.buzz.notifications.notificationTarget
-import com.vitorpamplona.quartz.buzz.stream.BuzzChatMessage
-import com.vitorpamplona.quartz.buzz.stream.StreamMessageEditEvent
+import com.vitorpamplona.quartz.buzz.stream.StreamMessageV2Event
+import com.vitorpamplona.quartz.buzz.threading.buzzThreadAncestry
 import com.vitorpamplona.quartz.buzz.threading.buzzThreadRootForReplyTo
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.crypto.verify
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.relay.client.reqs.SubscriptionListener
 import com.vitorpamplona.quartz.nip01Core.relay.client.single.newSubId
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
 import com.vitorpamplona.quartz.nip29RelayGroups.moderation.GroupDeleteEventEvent
+import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
+import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentLinkedQueue
 
 /**
- * `amy buzz reply|edit|react|delete|mentions|membership` — the Buzz message verbs beyond `post`,
+ * `amy buzz post|reply|edit|thread|react|delete|mentions|membership` — the Buzz message verbs,
  * each building the same quartz/commons event the app sends: a thread reply in Buzz's NIP-10 shape,
  * a 40003 edit, an `h`-scoped kind-7 reaction, a NIP-29 9005 removal, a NIP-LM live-mention read,
  * and the relay-signed 44100/44101 membership notices a member is sent when added or removed.
  */
 object BuzzMessageCommands {
-    /** `buzz reply RELAY GID PARENT <text> [--mention P,P] [--broadcast]`: a thread reply to PARENT. */
+    private const val READ_TIMEOUT_MS = 8_000L
+
+    /** `buzz post RELAY GID <text>`: a kind-9 channel message in Buzz's shape. */
+    suspend fun post(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val usage = "buzz post RELAY GID <text> ${BuzzComposer.FLAGS_USAGE}"
+        val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
+        val groupId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
+        val relay = buzzRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
+        if (args.positionalOrNull(2) == null && args.flag("file") == null) return Output.error("bad_args", usage)
+        val draft = BuzzComposer.parse(args, args.positionalOrNull(2).orEmpty())
+        args.rejectExtraPositionals(3)
+        args.rejectUnknown()
+
+        Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            val composed = draft.compose(ctx, relay, groupId)
+            return publishOne(ctx, relay, ctx.signer.sign(composed.template), mapOf("group_id" to groupId) + composed.fields)
+        }
+    }
+
+    /** `buzz reply RELAY GID PARENT <text>`: a thread reply to PARENT. */
     suspend fun reply(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val usage = "buzz reply RELAY GID PARENT <text> [--mention P,P] [--broadcast]"
-        val relay = args.positionalOrNull(0)?.let(::normalizeGroupRelay) ?: return Output.error("bad_args", usage)
+        val usage = "buzz reply RELAY GID PARENT <text> [--broadcast] ${BuzzComposer.FLAGS_USAGE}"
+        val relay = args.positionalOrNull(0)?.let(::buzzRelay) ?: return Output.error("bad_args", usage)
         val groupId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
         val parentId = args.positionalOrNull(2) ?: return Output.error("bad_args", usage)
-        val text = args.positionalOrNull(3) ?: return Output.error("bad_args", usage)
-        if (text.isBlank()) return Output.error("bad_args", "message text must not be blank")
-        val extra = mentionsOf(args.flag("mention")) ?: return Output.error("bad_args", "--mention takes pubkeys (hex or npub), comma separated")
+        if (args.positionalOrNull(3) == null && args.flag("file") == null) return Output.error("bad_args", usage)
+        val draft = BuzzComposer.parse(args, args.positionalOrNull(3).orEmpty())
         val broadcast = args.bool("broadcast")
+        args.rejectExtraPositionals(4)
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val parent = fetchById(ctx, relay, parentId) ?: return Output.error("not_found", "message $parentId is not on $relay")
-            // The relay checks the ancestry: a nested reply names the thread's root, not its parent.
-            val template =
-                BuzzChatMessage.build(
-                    channelId = groupId,
-                    content = text,
-                    threadRoot = parent.tags.buzzThreadRootForReplyTo(parent.id),
-                    replyTo = parent.id,
-                    mentions = (listOf(parent.pubKey) + extra).distinct(),
-                    broadcast = broadcast,
-                )
-            return publishOne(ctx, relay, ctx.signer.sign(template), mapOf("group_id" to groupId, "reply_to" to parent.id))
+            val parent = fetchById(ctx, relay, parentId) ?: return Output.error("not_found", "message $parentId is not on ${relay.url}")
+            val composed = draft.compose(ctx, relay, groupId, parent, broadcast)
+            return publishOne(ctx, relay, ctx.signer.sign(composed.template), mapOf("group_id" to groupId, "reply_to" to parent.id) + composed.fields)
         }
     }
 
-    /** `buzz edit RELAY GID MSG <text>`: a kind-40003 edit of my message MSG. */
+    /**
+     * `buzz edit RELAY GID MSG <text> [--drop-attachments]`: a kind-40003 edit of MSG. Clients take
+     * attachments only from the edit, so it carries the ones MSG has (a link the new text leaves out
+     * is added back at its end), its custom emoji still in use, and a `p` for everyone the text cites.
+     */
     suspend fun edit(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val usage = "buzz edit RELAY GID MSG <text>"
+        val usage = "buzz edit RELAY GID MSG <text> [--drop-attachments]"
         val args = Args(rest)
-        val msg = args.positionalOrNull(2) ?: return Output.error("bad_args", usage)
+        val relay = args.positionalOrNull(0)?.let(::buzzRelay) ?: return Output.error("bad_args", usage)
+        val groupId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
+        val msgId = args.positionalOrNull(2) ?: return Output.error("bad_args", usage)
         val text = args.positionalOrNull(3) ?: return Output.error("bad_args", usage)
         if (text.isBlank()) return Output.error("bad_args", "the new text must not be blank")
-        return publishScoped(dataDir, rest, usage) { _, groupId, _ ->
-            StreamMessageEditEvent.build(groupId, msg, text)
+        val drop = args.bool("drop-attachments")
+        args.rejectExtraPositionals(4)
+        args.rejectUnknown()
+
+        Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            val original = fetchById(ctx, relay, msgId) ?: return Output.error("not_found", "message $msgId is not on ${relay.url}")
+            // What the message shows now: an earlier edit's tags stand in for the original's.
+            val shown = BuzzEdits.load(ctx, relay, groupId, listOf(original), READ_TIMEOUT_MS).of(original) ?: original
+            val kept = carryBuzzAttachments(shown.tags, text, drop)
+            val cited = BuzzComposer.cite(ctx, kept.text)
+            val template =
+                buzzEditTemplate(
+                    channelId = groupId,
+                    messageId = original.id,
+                    message = cited.text,
+                    mentions = cited.mentions,
+                    attachments = kept.tags,
+                    emojis = cited.emojis,
+                    originalEmojis = (shown.tags + original.tags).mapNotNull(EmojiUrlTag::parse),
+                )
+            return publishOne(
+                ctx,
+                relay,
+                ctx.signer.sign(template),
+                mapOf("group_id" to groupId, "target" to original.id, "content" to template.content, "attachments" to kept.tags.map(BuzzComposer::attachmentRow)),
+            )
+        }
+    }
+
+    /**
+     * `buzz thread RELAY GID MSG [--limit N]`: the whole thread MSG belongs to, oldest first: its
+     * root, then every reply under it, each with the message it answers and its current text.
+     */
+    suspend fun thread(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val usage = "buzz thread RELAY GID MSG [--limit N] [--timeout SECS]"
+        val relay = args.positionalOrNull(0)?.let(::buzzRelay) ?: return Output.error("bad_args", usage)
+        val groupId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
+        val msgId = args.positionalOrNull(2) ?: return Output.error("bad_args", usage)
+        val limit = args.intFlag("limit", 200)
+        val timeoutMs = args.timeoutMs(8)
+        args.rejectExtraPositionals(3)
+        args.rejectUnknown()
+
+        Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            val message = fetchById(ctx, relay, msgId) ?: return Output.error("not_found", "message $msgId is not on ${relay.url}")
+            val rootId = message.tags.buzzThreadRootForReplyTo(message.id)
+            val root = if (rootId == message.id) message else fetchById(ctx, relay, rootId)
+            val replies =
+                ctx
+                    .drain(
+                        mapOf(relay to listOf(Filter(kinds = listOf(ChatEvent.KIND, StreamMessageV2Event.KIND), tags = mapOf("h" to listOf(groupId), "e" to listOf(rootId)), limit = limit))),
+                        timeoutMs,
+                        pendingOnAuthRequired = true,
+                    ).map { it.second }
+                    .distinctBy { it.id }
+                    // An `e` tag without Buzz's markers is a quote, not a place in the thread.
+                    .filter { it.tags.buzzThreadAncestry()?.first == rootId }
+                    .sortedWith(compareBy({ it.createdAt }, { it.id }))
+                    .takeLast(limit)
+            val edits = BuzzEdits.load(ctx, relay, groupId, listOfNotNull(root) + replies, timeoutMs)
+
+            fun threadRow(event: Event) = row(event) + mapOf("parent" to event.tags.buzzThreadAncestry()?.second, "edited_content" to edits.of(event)?.content)
+            Output.emit(
+                mapOf(
+                    "relay" to relay.url,
+                    "group_id" to groupId,
+                    "root_id" to rootId,
+                    "root" to root?.let(::threadRow),
+                    "count" to replies.size,
+                    "replies" to replies.map(::threadRow),
+                ),
+            )
+            return 0
         }
     }
 
@@ -109,15 +211,16 @@ object BuzzMessageCommands {
     ): Int {
         val args = Args(rest)
         val usage = "buzz react RELAY GID MSG [EMOJI]"
-        val relay = args.positionalOrNull(0)?.let(::normalizeGroupRelay) ?: return Output.error("bad_args", usage)
+        val relay = args.positionalOrNull(0)?.let(::buzzRelay) ?: return Output.error("bad_args", usage)
         val groupId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
         val msgId = args.positionalOrNull(2) ?: return Output.error("bad_args", usage)
         val emoji = args.positionalOrNull(3) ?: "+"
+        args.rejectExtraPositionals(4)
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val target = fetchById(ctx, relay, msgId) ?: return Output.error("not_found", "message $msgId is not on $relay")
+            val target = fetchById(ctx, relay, msgId) ?: return Output.error("not_found", "message $msgId is not on ${relay.url}")
             val signed = ReactionAction.reactTo(EventHintBundle(target, relay), emoji, ctx.signer)
             return publishOne(ctx, relay, signed, mapOf("group_id" to groupId, "target" to target.id, "reaction" to emoji))
         }
@@ -131,7 +234,7 @@ object BuzzMessageCommands {
         val usage = "buzz delete RELAY GID MSG [MSG…]"
         val ids = Args(rest).positional.drop(2)
         if (ids.isEmpty()) return Output.error("bad_args", usage)
-        return publishScoped(dataDir, rest, usage) { _, groupId, _ ->
+        return publishToBuzz(dataDir, rest, usage, words = Int.MAX_VALUE) { _, groupId, _ ->
             GroupDeleteEventEvent.build(groupId, ids)
         }
     }
@@ -147,19 +250,20 @@ object BuzzMessageCommands {
     ): Int {
         val args = Args(rest)
         val usage = "buzz mentions RELAY [--live SECS] [--since T] [--limit N] [--kinds K,K]"
-        val relay = args.positionalOrNull(0)?.let(::normalizeGroupRelay) ?: return Output.error("bad_args", usage)
+        val relay = args.positionalOrNull(0)?.let(::buzzRelay) ?: return Output.error("bad_args", usage)
         val liveSecs = args.longFlag("live", 0)
         val since = args.flag("since")?.toLongOrNull()
         val limit = args.intFlag("limit", 50)
         val kinds =
             args.flag("kinds")?.split(',')?.map { it.trim().toIntOrNull() ?: return Output.error("bad_args", "--kinds takes numbers") }
+        args.rejectExtraPositionals(1)
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val descriptor =
                 LiveMentionsDescriptor.from(ctx.relayInfo(relay))
-                    ?: return Output.error("unsupported", "$relay does not advertise ${LiveMentionsDescriptor.EXTENSION}")
+                    ?: return Output.error("unsupported", "${relay.url} does not advertise ${LiveMentionsDescriptor.EXTENSION}")
             val me = listOf(ctx.signer.pubKey)
             val chosen = kinds ?: descriptor.kinds
             if (chosen.none { it in descriptor.kinds }) return Output.error("bad_args", "the relay serves mentions of kinds ${descriptor.kinds} only")
@@ -197,9 +301,10 @@ object BuzzMessageCommands {
     ): Int {
         val args = Args(rest)
         val usage = "buzz membership RELAY [--live SECS] [--since T]"
-        val relay = args.positionalOrNull(0)?.let(::normalizeGroupRelay) ?: return Output.error("bad_args", usage)
+        val relay = args.positionalOrNull(0)?.let(::buzzRelay) ?: return Output.error("bad_args", usage)
         val liveSecs = args.longFlag("live", 0)
         val since = args.flag("since")?.toLongOrNull()
+        args.rejectExtraPositionals(1)
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
@@ -244,12 +349,6 @@ object BuzzMessageCommands {
             "tags" to event.tags.map { it.toList() },
         )
 
-    /** Comma-separated hex/npub pubkeys, or null when one is not a pubkey. */
-    internal fun mentionsOf(raw: String?): List<HexKey>? {
-        if (raw.isNullOrBlank()) return emptyList()
-        return raw.split(',').map { decodePublicKeyAsHexOrNull(it.trim()) ?: return null }
-    }
-
     internal suspend fun fetchById(
         ctx: Context,
         relay: NormalizedRelayUrl,
@@ -287,6 +386,7 @@ object BuzzMessageCommands {
         relay: NormalizedRelayUrl,
         filter: Filter,
         forMs: Long,
+        ephemeral: Boolean = false,
         accept: (Event) -> Boolean,
     ): LiveResult {
         val events = ConcurrentLinkedQueue<Event>()
@@ -300,7 +400,8 @@ object BuzzMessageCommands {
                     relay: NormalizedRelayUrl,
                     forFilters: List<Filter>?,
                 ) {
-                    if (accept(event) && ctx.verifyAndStore(event)) events.add(event)
+                    // The store takes no ephemeral event, so one is only verified.
+                    if (accept(event) && (if (ephemeral) event.verify() else ctx.verifyAndStore(event))) events.add(event)
                 }
 
                 override fun onClosed(

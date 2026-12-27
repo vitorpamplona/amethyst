@@ -31,8 +31,6 @@ import com.vitorpamplona.amethyst.commons.model.geohashChat.GeohashChatChannel
 import com.vitorpamplona.amethyst.commons.model.nip28PublicChats.PublicChatChannel
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupChannel
 import com.vitorpamplona.amethyst.commons.model.nip53LiveActivities.LiveActivitiesChannel
-import com.vitorpamplona.quartz.buzz.media.BuzzImeta
-import com.vitorpamplona.quartz.buzz.stream.BuzzChatMessage
 import com.vitorpamplona.quartz.buzz.threading.buzzThreadRootForReplyTo
 import com.vitorpamplona.quartz.experimental.bitchat.geohash.GeohashChatEvent
 import com.vitorpamplona.quartz.experimental.ephemChat.chat.EphemeralChatEvent
@@ -184,18 +182,19 @@ fun channelMessageTemplate(
 
         is RelayGroupChannel -> {
             if (BuzzRelayDialect.isBuzz(channel.groupId.relayUrl)) {
-                // Buzz's own kind-9 shape: NIP-10 marked thread tags, the parent's root resolved
-                // when the parent is itself a reply, and a `p` for everyone cited in the body.
-                val threadRoot = reply?.let { it.event?.tags?.buzzThreadRootForReplyTo(it.idHex) ?: it.idHex }
-                BuzzChatMessage.build(
+                buzzMessageTemplate(
                     channelId = channel.groupId.id,
-                    // Buzz draws an attachment only where the body links it as `![image](url)`.
-                    content = BuzzImeta.markdownMediaBody(message, attachments),
-                    threadRoot = threadRoot,
+                    message = message,
+                    // The parent's root, resolved when the parent is itself a reply.
+                    threadRoot = reply?.let { it.event?.tags?.buzzThreadRootForReplyTo(it.idHex) ?: it.idHex },
                     replyTo = reply?.idHex,
                     mentions = mentions.map { it.pubkeyHex },
                     broadcast = buzzBroadcast,
-                ) { textTags() }
+                    emojis = emojis,
+                    attachments = attachments,
+                    warning = warning,
+                    expiresAt = expiresAt,
+                )
             } else {
                 // NIP-29: a kind-9 chat scoped by `h`. A reply quotes its parent (`q`, added by
                 // ChatEvent.reply) and notifies its author; everyone else cited in the body gets a `p`.

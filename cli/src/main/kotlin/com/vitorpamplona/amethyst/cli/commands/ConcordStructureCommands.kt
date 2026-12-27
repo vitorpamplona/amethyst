@@ -38,6 +38,7 @@ import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.utils.TimeUtils
+import java.io.File
 
 /**
  * `amy concord metadata|channel rename|channel delete|channel move|category …` — the Community's
@@ -48,7 +49,10 @@ import com.vitorpamplona.quartz.utils.TimeUtils
 object ConcordStructureCommands {
     private val HEX64 = Regex("[0-9a-fA-F]{64}")
 
-    /** `concord metadata COMMUNITY [--name N] [--description D]`: rename or re-describe (MANAGE_METADATA). */
+    /**
+     * `concord metadata COMMUNITY [--name N] [--description D] [--relay URL,…] [--icon PATH|none]
+     * [--banner PATH|none] [--server URL]`: edits what is given and keeps the rest (MANAGE_METADATA).
+     */
     suspend fun metadata(
         dataDir: DataDir,
         rest: Array<String>,
@@ -57,8 +61,16 @@ object ConcordStructureCommands {
         val handle = args.positional(0, "community")
         val name = args.flag("name")?.trim()
         val description = args.flag("description")
+        val relays = RawEventSupport.relayFlag(args).map { it.url }
+        val iconArg = args.flag("icon")
+        val bannerArg = args.flag("banner")
+        val server = args.flag("server")
         args.rejectUnknown()
-        if (name == null && description == null) return Output.error("bad_args", "pass --name and/or --description").let { 2 }
+        args.rejectExtraPositionals(1)
+        require(name != null || description != null || relays.isNotEmpty() || iconArg != null || bannerArg != null) { "pass at least one of --name, --description, --relay, --icon and --banner" }
+        val iconFile = pictureFile(iconArg)
+        val bannerFile = pictureFile(bannerArg)
+        require(server == null || iconFile != null || bannerFile != null) { "--server goes with --icon PATH or --banner PATH" }
         if (name != null && (name.isEmpty() || !ConcordLimits.nameFits(name))) return Output.error("bad_args", "community name must be 1..${ConcordLimits.NAME_MAX_BYTES} bytes").let { 2 }
         if (!ConcordLimits.descriptionFits(description)) return Output.error("bad_args", "description exceeds ${ConcordLimits.DESCRIPTION_MAX_BYTES} bytes").let { 2 }
         val sc = ConcordStore(dataDir.concordFile).find(handle) ?: return ConcordCommands.notFound(handle)
@@ -67,20 +79,44 @@ object ConcordStructureCommands {
             val (cp, editions) = ConcordModCommands.load(ctx, sc, dataDir)
             ConcordModCommands.writeGuard(cp)?.let { return it }
             val communityId = sc.communityId.hexToByteArray()
-            val state = ConcordCommunityState.fold(editions, communityId, sc.owner)
+            val state = ConcordModCommands.fold(sc, editions)
             if (!state.authority.isOwner(ctx.signer.pubKey) && !state.authority.hasPermission(ctx.signer.pubKey, ConcordPermissions.MANAGE_METADATA)) {
                 return Output.error("forbidden", "this needs the Manage-community permission (CORD-02 §6); readers would drop the edition")
             }
             // Never lay a rename over metadata we were not served: it would chain a fresh head that
             // wipes the timer, relays and icon for every reader.
             val standing = state.metadata ?: return Output.error("not_found", "the community's metadata has not folded; nothing to edit over")
-            val next: MetadataEntity = standing.copy(name = name ?: standing.name, description = if (description != null) description.ifEmpty { null } else standing.description)
+            val icon = iconFile?.let { ConcordComposer.upload(ctx, listOf(it), server).first().pointer() }
+            val banner = bannerFile?.let { ConcordComposer.upload(ctx, listOf(it), server).first().pointer() }
+            val next: MetadataEntity =
+                standing.copy(
+                    name = name ?: standing.name,
+                    description = if (description != null) description.ifEmpty { null } else standing.description,
+                    relays = relays.ifEmpty { standing.relays },
+                    icon = if (iconArg != null) icon else standing.icon,
+                    banner = if (bannerArg != null) banner else standing.banner,
+                )
+            // CORD-02 §6 caps are fold gates: every reader would drop an edition past them.
+            if (!ConcordLimits.metadataFits(next)) return Output.error("bad_args", "the community's metadata would exceed the CORD-02 §6 limits")
             val wrap = ConcordModeration.editMetadata(ctx.signer, cp, communityId, next, editions, TimeUtils.now(), owner = sc.owner)
             publish(ctx, sc, wrap)?.let { return it }
-            Output.emit(mapOf("community_id" to sc.communityId, "name" to next.name, "description" to next.description, "event_id" to wrap.id))
+            Output.emit(
+                mapOf(
+                    "community_id" to sc.communityId,
+                    "name" to next.name,
+                    "description" to next.description,
+                    "relays" to next.relays,
+                    "icon" to next.icon?.url,
+                    "banner" to next.banner?.url,
+                    "event_id" to wrap.id,
+                ),
+            )
             return 0
         }
     }
+
+    /** The picture [arg] names, or null for none given or `none` (which clears it); a missing file is `bad_args`. */
+    private fun pictureFile(arg: String?): File? = arg?.takeIf { it != "none" }?.let { path -> File(path).also { require(it.isFile) { "no file at $path" } } }
 
     /** `concord channel rename COMMUNITY CHANNEL NAME`. */
     suspend fun renameChannel(
