@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.LocalSignerClients
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.printable
 import com.vitorpamplona.amethyst.commons.localSigner.LocalSignerHost
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
@@ -75,7 +76,7 @@ object SignerCommand {
         }
         val args = Args(rest)
         val timeoutMs = args.timeoutMsOrNull()
-        SignerGate.interactiveTtyError(args)?.let { return it }
+        SignerGate.check(args, "signer")?.let { return it }
         val socket = args.flag("socket")?.let { Path.of(it) } ?: defaultSocket()
         args.rejectUnknown("perms")
         if (dataDir.loadIdentityFileOrNull()?.bunker != null) {
@@ -137,7 +138,7 @@ object SignerCommand {
         private val lock = Mutex()
         private val clients = LocalSignerClients.load(dataDir)
 
-        private fun label(client: Nip5fCaller) = client.hello.client?.ifBlank { null } ?: "client ${client.id.take(8)}…"
+        private fun label(client: Nip5fCaller) = printable(client.hello.client).ifEmpty { null } ?: "client ${client.id.take(8)}…"
 
         override suspend fun isKnownClient(clientId: String) = lock.withLock { clientId in clients }
 

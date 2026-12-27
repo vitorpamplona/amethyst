@@ -281,4 +281,42 @@ class RemoteSignerSessionTest {
                 net.close()
             }
         }
+
+    /** A signer on relay A that says it moved to relay B, which exists only when [bIsUp]. */
+    private fun withSignerMovingToB(
+        bIsUp: Boolean,
+        body: suspend (NostrSignerRemote, MutableList<Set<NormalizedRelayUrl>>) -> Unit,
+    ) = runBlocking(Dispatchers.Default) {
+        val net = if (bIsUp) relays(relayA, relayB) else relays(relayA)
+        val bunkerTransport = NostrSignerInternal(KeyPair())
+        val processor = BunkerRequestProcessor(NostrSignerInternal(KeyPair()), { setOf(relayB) }, AllowAuthorizer(), switchRelays = { setOf(relayB) })
+        net.scope.launch(start = CoroutineStart.UNDISPATCHED) { NostrConnectSignerService(net.client, bunkerTransport, processor, setOf(relayA, relayB)).run() }
+        val switched = CopyOnWriteArrayList<Set<NormalizedRelayUrl>>()
+        val signer = NostrSignerRemote(NostrSignerInternal(KeyPair()), bunkerTransport.pubKey, setOf(relayA), net.client, onRelaysSwitched = { switched.add(it) })
+        signer.openSubscription()
+        try {
+            body(signer, switched)
+        } finally {
+            signer.closeSubscription()
+            net.close()
+        }
+    }
+
+    @Test
+    fun aMoveToARelayTheSignerAnswersOnIsFollowed() =
+        withSignerMovingToB(bIsUp = true) { signer, switched ->
+            assertEquals(SignerRelaysAnswer.Moved(setOf(relayB)), FollowSignerRelaysUseCase.execute(signer))
+            assertEquals(setOf(relayB), signer.relays)
+            assertEquals(listOf(setOf(relayB)), switched.toList())
+            withTimeout(20_000) { signer.ping() }
+        }
+
+    @Test
+    fun aMoveToARelayOutOfReachIsNot() =
+        withSignerMovingToB(bIsUp = false) { signer, switched ->
+            assertEquals(SignerRelaysAnswer.Unreachable(setOf(relayB)), FollowSignerRelaysUseCase.execute(signer, pingTimeoutMs = 2_000))
+            assertEquals(setOf(relayA), signer.relays)
+            assertTrue(switched.isEmpty(), "nobody was told of relays that don't work")
+            withTimeout(20_000) { signer.ping() }
+        }
 }

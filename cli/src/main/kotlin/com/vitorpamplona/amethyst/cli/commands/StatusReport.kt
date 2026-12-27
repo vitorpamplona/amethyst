@@ -28,6 +28,9 @@ import com.vitorpamplona.amethyst.cli.secrets.IdentityFile
 import com.vitorpamplona.amethyst.cli.secrets.IdentitySecret
 import com.vitorpamplona.amethyst.cli.stores.ConcordStore
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
+import com.vitorpamplona.quartz.nip01Core.core.toHexKey
+import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.metadata.UserMetadata
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
@@ -123,6 +126,7 @@ internal object StatusReport {
             row["key_storage"] = signer.storage
             row["can_sign"] = signer.canSign
             if (signer.bunkerRelays != null) row["bunker_relays"] = signer.bunkerRelays
+            if (signer.clientPubkey != null) row["client_pubkey"] = signer.clientPubkey
             row["saved"] = saved.toJson()
             return row
         }
@@ -205,6 +209,8 @@ internal object StatusReport {
         val storage: String?,
         val canSign: Boolean,
         val bunkerRelays: List<String>?,
+        /** The pubkey a remote signer knows amy by; null when it is only in the encrypted key. */
+        val clientPubkey: String? = null,
     )
 
     /**
@@ -430,7 +436,7 @@ internal object StatusReport {
     ): SignerInfo {
         if (identity == null) return SignerInfo(if (fileExists) "unreadable" else "none", null, false, null)
         identity.bunker?.let { bunker ->
-            return SignerInfo("bunker", secretStorageLabel(identity.secret), true, bunker.relays)
+            return SignerInfo("bunker", secretStorageLabel(identity.secret), true, bunker.relays, bunker.clientPubkey ?: clientPubkeyOf(identity.secret))
         }
         val storage = secretStorageLabel(identity.secret)
         return when {
@@ -442,6 +448,14 @@ internal object StatusReport {
             else -> SignerInfo("read-only", null, false, null)
         }
     }
+
+    /** An account saved before [com.vitorpamplona.amethyst.cli.secrets.BunkerFile.clientPubkey]: where it can be told without unlocking. */
+    private fun clientPubkeyOf(secret: IdentitySecret?): String? =
+        when (secret) {
+            is IdentitySecret.Keychain -> secret.account
+            is IdentitySecret.Plaintext -> runCatching { KeyPair(privKey = secret.privKeyHex.hexToByteArray()).pubKey.toHexKey() }.getOrNull()
+            is IdentitySecret.Ncryptsec, null -> null
+        }
 
     private fun secretStorageLabel(secret: IdentitySecret?): String? =
         when (secret) {

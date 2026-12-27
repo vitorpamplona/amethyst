@@ -20,7 +20,8 @@
  */
 package com.vitorpamplona.amethyst.cli
 
-import com.vitorpamplona.amethyst.cli.commands.LoginCommand
+import com.vitorpamplona.amethyst.cli.commands.BunkerLogin
+import com.vitorpamplona.amethyst.cli.commands.ClientKeyFlag
 import com.vitorpamplona.amethyst.cli.nip07.BrowserSigner
 import com.vitorpamplona.amethyst.cli.secrets.KeyPassword
 import com.vitorpamplona.amethyst.cli.secrets.SecretStore
@@ -29,6 +30,7 @@ import com.vitorpamplona.amethyst.cli.secrets.readSecretFile
 import com.vitorpamplona.amethyst.commons.account.LoginKeyParser
 import com.vitorpamplona.amethyst.commons.account.ParsedLogin
 import com.vitorpamplona.quartz.nip19Bech32.Bech32Transcription
+import com.vitorpamplona.quartz.nip46RemoteSigner.NostrConnectURI
 import com.vitorpamplona.quartz.utils.Log
 import java.io.File
 import java.nio.file.Files
@@ -44,7 +46,12 @@ class OneOffKey private constructor(
     private val browser: BrowserSigner?,
 ) : AutoCloseable {
     private val folder: File = Files.createTempDirectory("amy-").toFile().also(SecureFileIO::secureMkdirs)
-    private val cleanup = Thread { delete() }.also(Runtime.getRuntime()::addShutdownHook)
+    private val cleanup =
+        Thread {
+            // Deleted under a run that is still closing, the folder would be written again.
+            awaitInterruptedVerb()
+            delete()
+        }.also(Runtime.getRuntime()::addShutdownHook)
 
     fun dataDir(secrets: SecretStore): DataDir = DataDir.forOneOff(folder, identity, secrets)
 
@@ -85,6 +92,11 @@ class OneOffKey private constructor(
         private const val BROWSER = "nip07"
         private const val BUNKER_TIMEOUT_MS = 120_000L
 
+        private const val CONNECT_AS_ALONE = "--connect-as is the key amy shows a remote signer: it goes with `amy login`, or with a bunker:// address as the one-off key"
+
+        /** What reads or changes the bunker an account keeps. */
+        private val BUNKER_STATE_VERBS = setOf("clients", "forget", "rotate", "uri")
+
         /** Verbs about the accounts on disk, or that save one. */
         private val ACCOUNT_VERBS = setOf("init", "create", "login", "logoff", "use")
 
@@ -101,7 +113,12 @@ class OneOffKey private constructor(
             command: List<String>,
             usesAccount: Boolean,
         ): OneOffKey? {
-            val source = sourceOf(globals) ?: return null
+            val connectAs = globals.connectAs ?: globals.connectAsFile
+            val source = sourceOf(globals)
+            if (source == null) {
+                if (connectAs != null) throw BadArgs(CONNECT_AS_ALONE)
+                return null
+            }
             val verb = command.first()
             val refusal =
                 when {
@@ -109,13 +126,16 @@ class OneOffKey private constructor(
                     verb in ACCOUNT_VERBS -> "`$verb` works on the accounts amy saved, and a key given with ${source.named} is not saved: `amy login` takes the key itself"
                     !usesAccount -> "`${command.take(2).joinToString(" ")}` signs nothing and takes no ${source.named}"
                     verb in STATEFUL_VERBS -> "`$verb` keeps state amy must not lose, and a run with ${source.named} saves none: `amy --account NAME login` saves the key"
+                    verb == "bunker" && command.getOrNull(1) in BUNKER_STATE_VERBS -> "`bunker ${command[1]}` is about the bunker of an account, and one that runs with ${source.named} keeps nothing and can't be asked"
                     else -> null
                 }
             if (refusal != null) {
                 if (source.named == null) return null
                 throw BadArgs(refusal)
             }
-            return resolve(source.read().trim())
+            val key = source.read().trim()
+            if (connectAs != null && !Bech32Transcription.normalize(key).startsWith(NostrConnectURI.BUNKER_SCHEME)) throw BadArgs(CONNECT_AS_ALONE)
+            return resolve(key, globals)
         }
 
         private fun sourceOf(globals: GlobalArgs): Source? {
@@ -130,7 +150,10 @@ class OneOffKey private constructor(
             return given.singleOrNull() ?: Env[Env.SECRET_KEY]?.let { Source(named = null) { it } }
         }
 
-        private suspend fun resolve(key: String): OneOffKey =
+        private suspend fun resolve(
+            key: String,
+            globals: GlobalArgs,
+        ): OneOffKey =
             when (key) {
                 EPHEMERAL -> {
                     announced("a new key, for this run only", Identity.create())
@@ -152,7 +175,7 @@ class OneOffKey private constructor(
                 }
 
                 else -> {
-                    OneOffKey(parse(key), browser = null)
+                    OneOffKey(parse(key, globals), browser = null)
                 }
             }
 
@@ -164,7 +187,10 @@ class OneOffKey private constructor(
             return OneOffKey(identity, browser = null)
         }
 
-        private suspend fun parse(typed: String): Identity {
+        private suspend fun parse(
+            typed: String,
+            globals: GlobalArgs,
+        ): Identity {
             val key = Bech32Transcription.normalize(typed)
             // Bare hex is a private key here: a public one could sign nothing.
             var parsed = LoginKeyParser.parse(key, bareHexIsPrivateKey = true)
@@ -178,8 +204,7 @@ class OneOffKey private constructor(
                 }
 
                 is ParsedLogin.Bunker -> {
-                    LoginCommand.bunkerLogin(parsed.uri, Identity.fromBunkerUri(parsed.uri), BUNKER_TIMEOUT_MS)
-                        ?: throw IllegalStateException("the bunker did not say which account it signs for (get_public_key)")
+                    BunkerLogin.forOneRun(parsed.uri, ClientKeyFlag.read(globals.connectAs, globals.connectAsFile)?.keyPair, BUNKER_TIMEOUT_MS)
                 }
 
                 // Never echoed: it may be a mistyped secret.

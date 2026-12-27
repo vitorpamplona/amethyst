@@ -33,6 +33,8 @@ import com.vitorpamplona.amethyst.commons.defaults.Constants
 import com.vitorpamplona.amethyst.commons.defaults.DefaultDMRelayList
 import com.vitorpamplona.amethyst.commons.defaults.DefaultIndexerRelayList
 import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65RelaySet
+import com.vitorpamplona.amethyst.commons.domain.nip46.FollowSignerRelaysUseCase
+import com.vitorpamplona.amethyst.commons.domain.nip46.SignerRelaysAnswer
 import com.vitorpamplona.amethyst.commons.graph.AppGraph
 import com.vitorpamplona.amethyst.commons.marmot.MarmotPostQuantumSuiteSwitch
 import com.vitorpamplona.amethyst.commons.model.AMETHYST_CLIENT_TAG_NAME
@@ -42,6 +44,7 @@ import com.vitorpamplona.amethyst.commons.model.marmot.MarmotCiphersuites
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotDevices
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotChatSettings
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.indexerRelays.IndexerRelayListDecryptionCache
+import com.vitorpamplona.amethyst.commons.relayClient.auth.BackgroundAuths
 import com.vitorpamplona.amethyst.commons.relayClient.auth.ScreenAuthAccount
 import com.vitorpamplona.amethyst.commons.relayClient.auth.UserAuthChoice
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.NamedUser
@@ -87,14 +90,17 @@ import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.BasicOkHttpWebSoc
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.SurgeDns
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.SurgeDnsStore
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.TcpNoDelaySocketFactory
+import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
+import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
 import com.vitorpamplona.quartz.nip01Core.store.IEventStore
 import com.vitorpamplona.quartz.nip01Core.store.verifyAndInsert
 import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
 import com.vitorpamplona.quartz.nip17Dm.settings.DmRelayListEvent
 import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
+import com.vitorpamplona.quartz.nip42RelayAuth.RelayAuthEvent
 import com.vitorpamplona.quartz.nip46RemoteSigner.signer.NostrSignerRemote
 import com.vitorpamplona.quartz.nip51Lists.relayLists.BlockedRelayListEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.IndexerRelayListEvent
@@ -111,7 +117,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
@@ -131,7 +139,6 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.concurrent.Volatile
-import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Per-invocation wiring. Each CLI run constructs a Context, does its work,
@@ -256,6 +263,10 @@ class Context(
             ),
         )
 
+    /** The remote signer sent a page to open, so its answer takes as long as the user does. */
+    @Volatile
+    private var signerAskedForBrowser = false
+
     /**
      * The key's own signer, without the app's decorators: a [NostrSignerInternal] over the stored
      * key, or for a NIP-46 bunker account a [NostrSignerRemote] that delegates signing/encryption
@@ -265,6 +276,9 @@ class Context(
      */
     val baseSigner: NostrSigner =
         identity.bunker?.let { b ->
+            // It subscribes as it is built, and a relay may ask for a login at once: nothing is dialed
+            // before [relayAuth] is there to hear it.
+            client.disconnect()
             NostrSignerRemote(
                 signer = NostrSignerInternal(identity.clientKeyPair()),
                 remotePubkey = b.remotePubkey,
@@ -272,7 +286,10 @@ class Context(
                 client = client,
                 secret = b.connectSecret,
                 // Bunker requires web authorization: surface the URL; the request keeps waiting.
-                onAuthUrl = { url -> System.err.println("[nip46] authorize this request in a browser, then it will continue:\n  $url") },
+                onAuthUrl = { url ->
+                    signerAskedForBrowser = true
+                    System.err.println("[nip46] authorize this request in a browser, then it will continue:\n  ${printableUrl(url)}")
+                },
             ).also {
                 // signer.pubKey must be the USER identity, not the ephemeral transport key, so
                 // self-encryption/decryption (Concord list, private NIP-51 lists) uses the right peer.
@@ -367,9 +384,34 @@ class Context(
     /** The AUTH answers of a bunker or a browser extension, where each may be a prompt; null for a local key. See [BunkerRelayAuth]. */
     private val bunkerAuth: BunkerRelayAuth? =
         (remoteSigner ?: identity.browser)?.let { remote ->
-            BunkerRelayAuth(timeoutMs = REMOTE_AUTH_TIMEOUT_MS) { template -> remote.sign(template) }
+            BunkerRelayAuth(timeoutMs = REMOTE_AUTH_TIMEOUT_MS, signerRelays = { remoteSigner?.relays.orEmpty() }) { template -> remote.sign(template) }
                 .also { client.addConnectionListener(it) }
         }
+
+    /** Where the graph's nodes and the account run their background work; cancelled by [close]. */
+    private val graphScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** The account's AUTHs on the relays its remote signer is reached through. */
+    private val backgroundAuths = BackgroundAuths(graphScope, ::resendAuths)
+
+    private fun resendAuths(relay: NormalizedRelayUrl) = relayAuth.reauthenticate(relay)
+
+    /**
+     * [remote]'s relay asks for a login: the client key answers at once, or the signer could never be
+     * asked anything. It names nobody, so a saved `relay-auth-policy never` does not hold it back. The
+     * account's own AUTH follows only where that allows it, and if the relay still refuses something.
+     */
+    private suspend fun signInToSignerRelay(
+        remote: NostrSignerRemote,
+        relay: NormalizedRelayUrl,
+        template: EventTemplate<RelayAuthEvent>,
+    ): List<RelayAuthEvent> {
+        val asClient = remote.signer.sign<RelayAuthEvent>(template)
+        bunkerAuth?.signedInAsClient(relay, asClient.id)
+        if (!authGate.allows(relay)) return listOf(asClient)
+        val asAccount = backgroundAuths.signed(identity.pubKeyHex, relay, template) { bunkerAuth?.answer(relay, template, interactive = true)?.firstOrNull() }
+        return listOfNotNull(asClient, asAccount)
+    }
 
     /**
      * What answers AUTH in a run without an account that was asked to log in (`--auth`, `--pre-auth`): a
@@ -417,23 +459,27 @@ class Context(
     private val relayAuth: RelayAuthenticator =
         RelayAuthenticator(
             client = client,
-            signWithAllLoggedInUsers = { relay, template, interactive ->
+            signWithAllLoggedInUsers = signAll@{ relay, template, interactive ->
+                if (RunOptions.auth == RelayAuthPolicy.NEVER) return@signAll emptyList()
                 // Once a verb loaded the account, the graph's AuthCoordinator answers for it, through
                 // the account's RelayAuthPermissionLedger (its policy, per-relay overrides, grants).
+                val remote = remoteSigner?.takeIf { relay in it.relays }
                 val accountAuth =
                     when {
                         accountValue != null -> emptyList()
+                        remote != null -> signInToSignerRelay(remote, relay, template)
                         !authGate.allows(relay) -> emptyList()
                         else -> bunkerAuth?.answer(relay, template, interactive) ?: runCatching { listOf((anonymousAuth ?: signer).sign(template)) }.getOrElse { emptyList() }
                     }
-                if (RunOptions.auth == RelayAuthPolicy.NEVER) emptyList() else accountAuth + concordAuth.signAuths(relay, template)
+                accountAuth + concordAuth.signAuths(relay, template)
             },
         )
 
-    // ---------------------------------------------------------------- the app graph
+    init {
+        if (!client.isActive()) client.connect()
+    }
 
-    /** Where the graph's nodes and the account run their background work; cancelled by [close]. */
-    private val graphScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    // ---------------------------------------------------------------- the app graph
 
     private val graphLazy = lazy { AppGraph(AmyPlatformFactories(this, graphScope)) }
 
@@ -737,35 +783,70 @@ class Context(
         // the connect handshake before any signing/encryption call.
         remoteSigner?.let {
             it.openSubscription()
-            it.connect()
+            try {
+                connectTo(it)
+            } catch (e: SignerExceptions.ManuallyUnauthorizedException) {
+                throw RemoteSignerException("${e.message}. The signer knows this client as ${it.signer.pubKey}: authorize that key there, or log in again", it.signer.pubKey)
+            }
             askToSwitchRelays(it)
         }
         prepared = true
+    }
+
+    /** `connect`, given up after [REMOTE_CONNECT_TIMEOUT_MS] unless the signer sent the user to a page. */
+    private suspend fun connectTo(remote: NostrSignerRemote) {
+        val answered =
+            coroutineScope {
+                val connecting = async { remote.connect() }
+                val inTime = withTimeoutOrNull(REMOTE_CONNECT_TIMEOUT_MS) { connecting.join() } != null
+                if (inTime || signerAskedForBrowser) {
+                    connecting.await()
+                    true
+                } else {
+                    connecting.cancel()
+                    false
+                }
+            }
+        if (answered) return
+        val on = remote.relays.joinToString { it.url }
+        throw RemoteSignerException("the remote signer did not answer in ${REMOTE_CONNECT_TIMEOUT_MS / 1000}s on $on. Is it running? It knows this client as ${remote.signer.pubKey}", remote.signer.pubKey)
     }
 
     /**
      * NIP-46 asks clients to send `switch_relays` once connected, so a signer that moved can say so.
      * amy runs once per command, so it asks at most once a [SWITCH_RELAYS_INTERVAL_SECONDS] and
      * waits [SWITCH_RELAYS_TIMEOUT_MS]: a signer from before the method may never answer it. A
-     * refusal or no answer changes nothing; a new relay list is saved for the next run.
+     * refusal or no answer changes nothing; a new relay list is saved for the next run once the
+     * signer answered there.
      */
     private suspend fun askToSwitchRelays(remote: NostrSignerRemote) {
         val bunker = identity.bunker ?: return
+        // A one-off key's address is the user's to keep, and says where the signer is.
+        if (dataDir.oneOff != null) return
         val now = TimeUtils.now()
         val checkedAt = bunker.relaysCheckedAt
         if (checkedAt != null && now - checkedAt < SWITCH_RELAYS_INTERVAL_SECONDS) return
 
-        val moved =
-            try {
-                withTimeoutOrNull(SWITCH_RELAYS_TIMEOUT_MS) { remote.switchRelays() }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                System.err.println("[nip46] remote signer did not take switch_relays: ${e.message}")
-                null
+        val relays =
+            when (val answer = FollowSignerRelaysUseCase.execute(remote, SWITCH_RELAYS_TIMEOUT_MS, SWITCH_RELAYS_TIMEOUT_MS)) {
+                SignerRelaysAnswer.Stayed -> {
+                    remote.relays
+                }
+
+                is SignerRelaysAnswer.Moved -> {
+                    System.err.println("[nip46] remote signer moved to ${answer.relays.joinToString { it.url }}")
+                    answer.relays
+                }
+
+                is SignerRelaysAnswer.Unreachable -> {
+                    System.err.println(
+                        "[nip46] warning: the remote signer says it moved to ${answer.relays.joinToString { it.url }}, but does not answer there. " +
+                            "Staying on ${remote.relays.joinToString { it.url }}",
+                    )
+                    remote.relays
+                }
             }
-        if (moved != null) System.err.println("[nip46] remote signer moved to ${moved.joinToString { it.url }}")
-        dataDir.updateBunkerRelays(remote.relays.map { it.url }, now)
+        dataDir.updateBunkerRelays(relays.map { it.url }, now)
     }
 
     /**
@@ -1698,6 +1779,9 @@ class Context(
 
         /** How long that one question may hold up a command. */
         private const val SWITCH_RELAYS_TIMEOUT_MS = 10_000L
+
+        /** How long a remote signer has to answer `connect`. A phone may have to wake up first. */
+        private const val REMOTE_CONNECT_TIMEOUT_MS = 45_000L
 
         /** For a whole petname path: every hop may ask relays for a relay list and a follow list. */
         private const val PETNAME_TIMEOUT_MS = 30_000L

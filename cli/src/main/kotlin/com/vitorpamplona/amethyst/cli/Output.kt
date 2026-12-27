@@ -887,6 +887,7 @@ private val COLOR_CODE = Regex("\\x1B\\[[0-9;]*m")
  *   - `CLICOLOR_FORCE=1` re-enables even when piped.
  */
 internal class Ansi(
+    /** Whether escape codes are written at all. */
     val enabled: Boolean,
 ) {
     fun bold(s: String) = wrap(s, "[1m")

@@ -18,31 +18,24 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode
+package com.vitorpamplona.amethyst.cli
 
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
+/**
+ * [text] that a client, a signer or a relay chose, as one line of at most [maxLength] characters. Printed
+ * as it came, its escape codes, carriage returns and direction marks could redraw what the terminal shows,
+ * an approval prompt included.
+ */
+fun printable(
+    text: String?,
+    maxLength: Int = 80,
+): String =
+    text
+        .orEmpty()
+        .filterNot { it.isISOControl() || it.category in REDRAWS }
+        .trim()
+        .take(maxLength)
 
-class QrMatrixTest {
-    @Test
-    fun aShortPayloadEncodesAsTheBareModuleGrid() {
-        val matrix = assertNotNull(encodeQrMatrix("npub1test"))
+private val REDRAWS = setOf(CharCategory.FORMAT, CharCategory.LINE_SEPARATOR, CharCategory.PARAGRAPH_SEPARATOR)
 
-        // Version 1 is 21 modules. The quiet zone is not in the matrix: QrCodeDrawer adds it.
-        assertEquals(21, matrix.width)
-        assertEquals(matrix.width, matrix.height)
-    }
-
-    @Test
-    fun aPayloadTooLongForLevelQStillEncodesAtALowerLevel() {
-        // Byte mode holds 1663 bytes at version 40-Q and 2953 at 40-L.
-        assertNotNull(encodeQrMatrix("a".repeat(2_500)))
-    }
-
-    @Test
-    fun aPayloadTooLongForAnyLevelIsNull() {
-        assertNull(encodeQrMatrix("a".repeat(3_000)))
-    }
-}
+/** A url to open: long ones must stay whole. */
+fun printableUrl(url: String): String = printable(url, 8_000)

@@ -236,6 +236,8 @@ private fun run(
             Output.error("bad_args", e.message)
         } catch (e: AwaitTimeout) {
             Output.error("timeout", e.message)
+        } catch (e: RemoteSignerException) {
+            Output.error("signer_error", e.message, mapOf("client_pubkey" to e.clientPubkey))
         } catch (e: UnsupportedPlatform) {
             Output.error("unsupported_platform", e.message)
         } catch (e: Exception) {
@@ -959,7 +961,8 @@ private fun usageText(): String =
         |
         |One-off key (instead of an account, never saved):
         |  --sec-file PATH, --prompt-sec or ${'$'}AMY_SECRET_KEY give an nsec, a hex private key, an
-        |  ncryptsec or a bunker:// address. --sec KEY does too, but shows in `ps`; it also
+        |  ncryptsec or a bunker:// address (amy is the same client to it every run; --connect-as
+        |  or --connect-as-file KEY makes it another). --sec KEY does too, but shows in `ps`; it also
         |  takes `ephemeral` (a new key) and `machine` (this machine's key: any of its users can
         |  work it out). --nip07 signs with a browser extension. The password of an ncryptsec:
         |  --password-file PATH, ${'$'}AMY_KEY_PASSWORD, or a prompt.
@@ -1044,18 +1047,23 @@ private fun usageText(): String =
         |                                cache purge). Requires --yes; without it, prints a dry run.
         |
         |Remote signing (NIP-46):
-        |  bunker [--relay URL[,URL…]]  run a remote signer for this (local-key) account; prints a
+        |  bunker [RELAY…] [--with-inbox]  run a remote signer for this (local-key) account; prints a
         |    [--secret S] [--timeout SECS]  bunker:// uri and signs requests until interrupt/timeout.
         |    [--perms P] [--interactive]    --perms sign_event:1,nip44_encrypt,… restricts which ops
         |                                    are allowed (rest rejected); --interactive prompts y/N on
         |                                    the terminal for anything not pre-allowed (needs a TTY).
         |                                    Default (neither): approve everything.
+        |    [--one-time] [-k PUBKEY] [-s SECRET]   a new secret per app; client keys and secrets to
+        |    [--qrcode] [--log-requests]              accept in this run (`amy bunker --help`)
         |  bunker connect NOSTRCONNECT-URI             act as signer for a client's nostrconnect://
         |    [--perms P] [--interactive] [--timeout SECS]  offer (acks + services; same gating flags)
+        |  bunker clients|forget|rotate|uri            the paired apps, and the address, also of the
+        |                                                bunker already running
         |  login bunker://PUBKEY?relay=…&secret=…       sign through a remote bunker (mints a local
-        |                                                transport key; the account acts as PUBKEY)
+        |                                                client key; the signer says whose it is)
         |  login --nostrconnect [--relay URL[,URL…]]   client-initiated: print a nostrconnect:// offer,
         |    [--name N] [--perms P] [--timeout SECS]     wait for a signer to connect, then persist it
+        |    [--qrcode] [--connect-as NSEC|HEX]
         |                                                (--perms sign_event:1,nip44_encrypt,… requests ops)
         |
         |Local signer (NIP-5F):

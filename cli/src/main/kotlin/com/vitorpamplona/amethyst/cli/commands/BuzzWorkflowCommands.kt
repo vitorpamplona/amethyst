@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.withoutKeys
 import com.vitorpamplona.amethyst.commons.model.buzz.WorkflowRun
 import com.vitorpamplona.amethyst.commons.model.buzz.WorkflowRunAggregator
 import com.vitorpamplona.amethyst.commons.model.buzz.WorkflowRunPayload
@@ -615,7 +616,7 @@ object BuzzWorkflowCommands {
         workdir: String?,
     ): ExecResult =
         withContext(Dispatchers.IO) {
-            val pb = ProcessBuilder("sh", "-c", cmd)
+            val pb = ProcessBuilder("sh", "-c", cmd).withoutKeys()
             workdir?.let { pb.directory(File(it)) }
             pb.environment().putAll(env)
             val proc = pb.start()
@@ -635,7 +636,7 @@ object BuzzWorkflowCommands {
         vararg gitArgs: String,
     ): ExecResult =
         withContext(Dispatchers.IO) {
-            val proc = ProcessBuilder(listOf("git", "-C", dir) + gitArgs).start()
+            val proc = ProcessBuilder(listOf("git", "-C", dir) + gitArgs).withoutKeys().start()
             coroutineScope {
                 val out = async { proc.inputStream.readBytes().decodeToString() }
                 val err = async { proc.errorStream.readBytes().decodeToString() }

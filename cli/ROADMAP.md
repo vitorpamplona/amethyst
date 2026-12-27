@@ -92,7 +92,7 @@ Status legend: ✅ shipped · 📦 logic lives in `commons/`, needs a command ·
 | NIP-60 / 61 Cashu wallet + nutzaps | ✅ | Full surface: `cashu wallet {create,show,export-key,destroy}`, `mint {ping,info}`, `sync`, `balance`, `receive {ln,complete,resume,token,nutzap-sweep}`, `send {ln,token,nutzap}`, `maintenance {scrub,restore,migrate-keysets}`, `mint-rec {show,add,remove}` — all on shared `commons` `CashuWalletOps` + `CashuWalletReader` (the exact path the Android wallet runs). Reads project the local store; `cashu sync` (or `--sync`) is what fills it, paging every relay to exhaustion so a cap can't truncate the proof set. Interop harness pending. Plan: [`cli/plans/2026-05-28-cashu-cli.md`](./plans/2026-05-28-cashu-cli.md). |
 | NIP-BC on-chain zaps / NIP-A3 payment targets | ✅ | `onchain zap` on `OnchainZapSender`; `payment-targets list/add/remove` on `PaymentTargetsEdit`. Regtest harness still 🆕. |
 | NIP-47 Wallet Connect | ✅ | `NwcCommands` (`nwc add/list/remove/balance/history/pay/invoice`) on the Wallet screen's `NwcWalletService`; secrets kept with the account key. Harness against a local NWC service still 🆕. |
-| NIP-46 bunker signer | ✅ | `BunkerCommand` + `NostrConnect` + `LoginCommand` — host (`amy bunker[ connect]`) and client (`amy login bunker://` / `--nostrconnect`) sides, `--perms`/`--interactive` gating, `auth_url` challenges. |
+| NIP-46 bunker signer | ✅ | `BunkerCommand` + `NostrConnect` + `LoginCommand` — host (`amy bunker[ connect]`) and client (`amy login bunker://` / `--nostrconnect`) sides, `--perms`/`--interactive` gating, `auth_url` challenges, one-time secrets, `clients`/`forget`/`rotate`/`uri` on the running bunker (`BunkerSocket`), relays that require a login. |
 | NIP-5F local socket signer | ✅ | `SignerCommand` (+ `SignerGate`, shared with `bunker`, and `LocalSignerClients`) on quartz `Nip5fSignerServer`; requests are mapped to bunker permissions through commons `LocalSignerHost.requestOf`. Tested against Amethyst Desktop's local-signer login. |
 | Profile view (`amy profile show NPUB`) + edit | ✅ | `ProfileCommands`. Cache-first; `--refresh` forces a relay drain. |
 | Thread view (`amy notes thread EVENT`) | ✅ | `ThreadCommand` → commons `relayClient/oneshot/ThreadLoader`, which runs the app's thread code over a per-run `EventCache` (`OneShotNoteCache`): the thread screen's relay filters, `ThreadAssembler`, `ThreadFeedFilter.thread` ordering, `ThreadLevelCalculator` depths. |
@@ -123,7 +123,7 @@ the PR that ships its feature. The review behind it, with the bugs found and the
 | `verify` | `amy verify` | **full** | — |
 | `relay` | `amy relay info`, `amy relay probe` | **full** | — |
 | `admin` | `amy admin RELAY METHOD` | **full** | — (khatru's own methods are checked as request bodies, not yet against a khatru relay) |
-| `bunker` | `amy bunker`, `amy login bunker://`, `amy login --nostrconnect` | partial | authorized keys, one-time secrets, a client list, a QR code, hand-off to a running bunker |
+| `bunker` | `amy bunker [connect\|clients\|forget\|rotate\|uri]`, `amy login bunker://`, `amy login --nostrconnect`, `--sec bunker://` | partial | the answers in the request log |
 | `serve` | `amy serve` (geode) | partial | `--blossom` |
 | `blossom` | `amy blossom` | **full** | — (`--server` needs `https://`; a bare host is refused with a suggestion) |
 | `dekey` | — | **missing** | NIP-4E keys (kinds 10044, 4454, 4455) |

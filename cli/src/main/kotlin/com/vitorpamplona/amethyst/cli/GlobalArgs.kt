@@ -54,6 +54,9 @@ class GlobalArgs private constructor(
     val nip07: Boolean,
     val noOpen: Boolean,
     val passwordFile: String?,
+    /** The key this run is to the remote signer of a `bunker://` key ([com.vitorpamplona.amethyst.cli.commands.ClientKeyFlag]). */
+    val connectAs: String?,
+    val connectAsFile: String?,
     val dataDir: String?,
     /** The command and its arguments, `--` and what follows included. */
     val command: List<String>,
@@ -83,6 +86,8 @@ class GlobalArgs private constructor(
         NIP07("--nip07", false),
         NO_OPEN("--no-open", false),
         PASSWORD_FILE("--password-file", true),
+        CONNECT_AS("--connect-as", true),
+        CONNECT_AS_FILE("--connect-as-file", true),
         DATA_DIR("--data-dir", true),
         QUIET("--quiet", false),
         FIELD("--field", true),
@@ -124,8 +129,7 @@ class GlobalArgs private constructor(
                 }
                 val option = Option.entries.firstOrNull { token == it.long || token.startsWith(it.long + "=") }
                 when {
-                    // `serve --auth` and `--no-auth` are the relay's own: whom it serves, not how amy logs in.
-                    option != null && !(option in SERVE_OWN && command.firstOrNull() == "serve") -> {
+                    option != null && !isTheVerbsOwn(option) -> {
                         take(option, token)
                     }
 
@@ -189,12 +193,22 @@ class GlobalArgs private constructor(
                 nip07 = switch(Option.NIP07),
                 noOpen = switch(Option.NO_OPEN),
                 passwordFile = values[Option.PASSWORD_FILE],
+                connectAs = values[Option.CONNECT_AS],
+                connectAsFile = values[Option.CONNECT_AS_FILE],
                 dataDir = values[Option.DATA_DIR],
                 command = command,
                 help = help,
                 error = error,
             )
         }
+
+        /** `serve --auth` and `--no-auth` are the relay's: whom it serves, not how amy logs in. `login --connect-as` is part of what it saves. */
+        private fun isTheVerbsOwn(option: Option): Boolean =
+            when (command.firstOrNull()) {
+                "serve" -> option in SERVE_OWN
+                "login" -> option == Option.CONNECT_AS || option == Option.CONNECT_AS_FILE
+                else -> false
+            }
 
         private fun take(
             option: Option,

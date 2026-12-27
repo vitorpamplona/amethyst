@@ -26,7 +26,7 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `keys-signers/raw-event-no-client-tag` | amy event signs exactly the tags you gave, without a silent client tag ✅ | bug | S | cli |
 | `keys-signers/seal-no-client-tag` | Gift-wrap seals carry no client tag, and unwrapped events have an id matching their tags ✅ | bug | S | quartz, cli |
 | `keys-signers/auth-opt-out` | Stop amy revealing your key to every relay: --no-auth per run, and saved policy is obeyed ✅ | bug | M | cli, commons |
-| `bunker/switch-relays` | Clients of `amy bunker --relay` are no longer told to move to unrelated public relays | bug | S | commons |
+| `bunker/switch-relays` | Clients of `amy bunker --relay` are no longer told to move to unrelated public relays ✅ | bug | S | commons |
 | `query/strict-user-input` | A user argument that only contains an npub is refused, not resolved to the wrong person ✅ | bug | S | cli, quartz |
 | `query/filter-values` | Filters accept npub, note, nevent, naddr and NIP-05 in --author, --id and --tag values ✅ | bug | M | commons, cli |
 | `query/fetch-code-mode` | `amy fetch CODE...` honours --relay and filter flags, and takes many codes or stdin ✅ | bug | M | cli, commons |
@@ -81,16 +81,16 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `keys-signers/negentropy-auth-retry` | amy sync works against relays that require login | bug | M | quartz, geode |
 | `keys-signers/key-tools` | Fix key validate and add key expand, --logn, compressed keys, key export and batch input ✅ | partial | M | quartz, cli |
 | `keys-signers/gift-input-and-verify` | Gift wrap any unsigned event as yourself; unwrap fails on a forged seal; encrypt keeps spaces ✅ | partial | M | quartz, cli |
-| `bunker/relays-exclusive` | `amy bunker RELAY...` listens on and advertises exactly the relays you give it | bug | S | commons, cli |
-| `bunker/state-saved-before-uri` | The bunker address and secret survive a Ctrl-C right after they are printed | bug | S | cli |
-| `bunker/relay-readiness` | `amy bunker` reports each relay's connection and fails when none can be reached | partial | S | cli |
-| `bunker/offer-race` | `amy login --nostrconnect` no longer misses a signer that answers immediately | bug | S | commons, cli |
-| `bunker/control-socket` | `amy bunker connect URI` hands the offer to the bunker already running and returns at once | partial | M | cli |
-| `bunker/clients` | List the apps paired with your bunker and revoke one | missing | S | commons, cli |
-| `bunker/one-time-secret` | Single-use pairing secrets, and a verb to change the bunker's secret or address | missing | M | commons, cli |
-| `bunker/authorized-clients` | Pre-authorize client keys and accept several secrets at once | missing | S | commons, cli |
-| `bunker/auth-relay` | Use a bunker whose relay requires login, instead of timing out or hanging | missing | M | commons, cli |
-| `bunker/per-call-and-ephemeral` | Sign through a bunker URL, or host a bunker for any key, without saving an account | missing | M | cli, commons |
+| `bunker/relays-exclusive` | `amy bunker RELAY...` listens on and advertises exactly the relays you give it ✅ | bug | S | commons, cli |
+| `bunker/state-saved-before-uri` | The bunker address and secret survive a Ctrl-C right after they are printed ✅ | bug | S | cli |
+| `bunker/relay-readiness` | `amy bunker` reports each relay's connection and fails when none can be reached ✅ | partial | S | cli |
+| `bunker/offer-race` | `amy login --nostrconnect` no longer misses a signer that answers immediately ✅ | bug | S | commons, cli |
+| `bunker/control-socket` | `amy bunker connect URI` hands the offer to the bunker already running and returns at once ✅ | partial | M | cli |
+| `bunker/clients` | List the apps paired with your bunker and revoke one ✅ | missing | S | commons, cli |
+| `bunker/one-time-secret` | Single-use pairing secrets, and a verb to change the bunker's secret or address ✅ | missing | M | commons, cli |
+| `bunker/authorized-clients` | Pre-authorize client keys and accept several secrets at once ✅ | missing | S | commons, cli |
+| `bunker/auth-relay` | Use a bunker whose relay requires login, instead of timing out or hanging ✅ | missing | M | commons, cli |
+| `bunker/per-call-and-ephemeral` | Sign through a bunker URL, or host a bunker for any key, without saving an account ✅ | missing | M | cli, commons |
 | `query/relay-to-relay-sync` | `amy sync RELAY_A RELAY_B [filter]` copies what each relay lacks, storing nothing locally | partial | L | quartz, cli |
 | `query/outbox-routing` | `--outbox` reads each author from their own write relays, or tagged people from their inboxes | missing | L | commons, cli |
 | `query/refresh-relay-lists` | An old cached relay list is refreshed, and `amy fetch --refresh` forces it ✅ | partial | S | commons, cli |
@@ -162,12 +162,12 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `keys-signers/throwaway-and-machine-key` | Use amy with no setup: opt-in ephemeral or per-machine key, and AUTH without an account ✅ | missing | S | cli |
 | `keys-signers/gift-decoupled` | Send and open gift wraps that use separate encryption keys (NIP-4E) | missing | L | quartz, commons, cli |
 | `keys-signers/confirm-or-dry-run` | See the signed event and target relays before anything is published ✅ | missing | S | cli |
-| `bunker/client-relay-fallback` | A bunker account keeps working when the signer moves it to relays it cannot reach | bug | S | quartz, cli, commons |
-| `bunker/login-secret-not-burned` | A failed key save no longer uses up a single-use bunker address | bug | S | cli |
-| `bunker/qrcode` | Show the bunker address or login offer as a QR code in the terminal | missing | S | commons, cli |
-| `bunker/request-log` | See which app asked the bunker for what, and whether it was signed | partial | M | cli, commons, quartz |
-| `bunker/no-unsupported-warnings` | The bunker's log is no longer buried under '[Event Not Supported]' dumps | bug | S | commons |
-| `bunker/client-key` | Choose, reuse and see the client key amy uses towards a bunker | missing | S | cli |
+| `bunker/client-relay-fallback` | A bunker account keeps working when the signer moves it to relays it cannot reach ✅ | bug | S | quartz, cli, commons |
+| `bunker/login-secret-not-burned` | A failed key save no longer uses up a single-use bunker address ✅ | bug | S | cli |
+| `bunker/qrcode` | Show the bunker address or login offer as a QR code in the terminal ✅ | missing | S | commons, cli |
+| `bunker/request-log` | See which app asked the bunker for what, and whether it was signed ✅ | partial | M | cli, commons, quartz |
+| `bunker/no-unsupported-warnings` | The bunker's log is no longer buried under '[Event Not Supported]' dumps ✅ | bug | S | commons |
+| `bunker/client-key` | Choose, reuse and see the client key amy uses towards a bunker ✅ | missing | S | cli |
 | `query/relay-hints-db` | amy remembers where an author's events were seen and uses it when their relay list is missing | partial | L | commons, cli |
 | `query/profile-outbox-batch` | `amy profile show` and `amy outbox` take many users and give a full summary ✅ | partial | M | commons, cli |
 | `query/petnames` | Name people by follow-list paths such as ~erin/david wherever a user is accepted ✅ | missing | M | quartz, commons, cli |

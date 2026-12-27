@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.SecureFileIO
+import com.vitorpamplona.amethyst.cli.withoutKeys
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzJobAggregator
 import com.vitorpamplona.amethyst.commons.model.buzz.JobState
 import com.vitorpamplona.amethyst.commons.model.buzz.JobView
@@ -397,8 +398,8 @@ object BuzzAgentCommands {
                 Runtime.getRuntime().addShutdownHook(
                     Thread {
                         activeWorktrees.toList().forEach { (path, branch) ->
-                            val _ = runCatching { ProcessBuilder("git", "-C", worktreeBase, "worktree", "remove", "--force", path).start().waitFor() }
-                            val _ = runCatching { ProcessBuilder("git", "-C", worktreeBase, "branch", "-D", branch).start().waitFor() }
+                            val _ = runCatching { ProcessBuilder("git", "-C", worktreeBase, "worktree", "remove", "--force", path).withoutKeys().start().waitFor() }
+                            val _ = runCatching { ProcessBuilder("git", "-C", worktreeBase, "branch", "-D", branch).withoutKeys().start().waitFor() }
                         }
                     },
                 )
@@ -664,7 +665,7 @@ object BuzzAgentCommands {
         workdir: String?,
     ): ExecResult =
         withContext(Dispatchers.IO) {
-            val pb = ProcessBuilder("sh", "-c", cmd)
+            val pb = ProcessBuilder("sh", "-c", cmd).withoutKeys()
             workdir?.let { pb.directory(File(it)) }
             pb.environment().putAll(env)
             val proc = pb.start()
@@ -698,7 +699,7 @@ object BuzzAgentCommands {
         vararg gitArgs: String,
     ): ExecResult =
         withContext(Dispatchers.IO) {
-            val proc = ProcessBuilder(listOf("git", "-C", dir) + gitArgs).start()
+            val proc = ProcessBuilder(listOf("git", "-C", dir) + gitArgs).withoutKeys().start()
             coroutineScope {
                 // Drain both pipes concurrently (same rationale as runExec) before waiting.
                 val outDeferred = async { proc.inputStream.readBytes().decodeToString() }

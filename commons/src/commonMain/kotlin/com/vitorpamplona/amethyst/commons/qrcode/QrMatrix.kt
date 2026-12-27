@@ -18,7 +18,7 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode
+package com.vitorpamplona.amethyst.commons.qrcode
 
 /** The dark/light modules of an encoded QR code, row-major, without its quiet zone. */
 class QrMatrix(

@@ -134,6 +134,7 @@ cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/
 ├── Env.kt                     # the variables that pick key, folder and store (test seam)
 ├── RunOptions.kt              # this run's --auth/--no-auth, --data-dir, --password-file
 ├── OneOffKey.kt               # --sec & co: a key for one run, over a temporary account folder
+├── SignerClientKeys.kt        # the client key kept per remote signer for --sec bunker://
 ├── RelayAuthGate.kt           # whether a NIP-42 challenge is answered before the account loads
 ├── PreAuth.kt                 # --pre-auth
 ├── nip07/                     # --nip07: the page the browser extension signs through
@@ -422,7 +423,8 @@ contract.
   `bad_account`, `signer_error`, `decrypt_failed`.
 - **Relay routing:** `no_relays`, `no_dm_relays`, `nip17_off` (`dm send`: the
   account's synced NIP-17 switch is off), `no_inbox_relays`,
-  `no_servers`, `servers_unreachable`, `relay_error`, `sync_error`,
+  `no_servers`, `servers_unreachable`, `relays_unreachable` (`bunker`, `login
+  --nostrconnect`: none of the relays to be reached on could be connected), `relay_error`, `sync_error`,
   `no_relay_served` (`fetch`, `count`, `subscribe`: every queried relay CLOSED the REQ, refused it for
   auth, could not be reached, or stayed silent past `--timeout`, and
   nothing arrived; payload carries `relay_errors`), `incomplete` (`fetch
@@ -467,7 +469,9 @@ contract.
   relays answered a NIP-FA or NIP-FB read, or accepted a NIP-FB write).
 - **Misc:** `no_follows` (fof), `invalid_identifier` (namecoin),
   `no_tty` (`bunker`/`signer --interactive` without a terminal),
-  `socket_in_use` (`signer`: another NIP-5F signer holds the socket).
+  `socket_in_use` (`signer`: another NIP-5F signer holds the socket),
+  `already_running` / `not_running` (`bunker`: another process serves the
+  account's bunker, or none does), `declined` (its operator said no).
 
 **Verbs whose stdout isn't the result.** `amy curl` hands stdout, stderr and the
 exit code to curl; only an error found before curl runs is amy's. `blossom
