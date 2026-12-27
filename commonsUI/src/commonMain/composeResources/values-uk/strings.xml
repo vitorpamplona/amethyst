@@ -13898,4 +13898,35 @@
         <item quantity="many">%1$d у мережі</item>
         <item quantity="other">%1$d у мережі</item>
     </plurals>
+    <string name="group_poll_not_anonymous">Голоси бачать усі учасники цієї групи.</string>
+    <string name="group_poll_create">Створити опитування</string>
+    <string name="group_poll_question">Поставте запитання</string>
+    <string name="group_poll_option">Варіант %1$d</string>
+    <string name="group_poll_add_option">Додати варіант</string>
+    <string name="group_poll_new">Нове опитування</string>
+    <string name="group_poll_options">Варіанти</string>
+    <string name="group_poll_option_count">%1$d/%2$d</string>
+    <string name="group_poll_remove_option">Вилучити варіант</string>
+    <string name="group_poll_multiple_answers">Кілька відповідей</string>
+    <string name="group_poll_pick_one">Кожен учасник вибирає одну відповідь</string>
+    <string name="group_poll_pick_many">Кожен учасник може вибрати кілька</string>
+    <string name="group_poll_closes_at">Закривається %1$s</string>
+    <string name="group_poll_stays_open">Лишається відкритим для голосів</string>
+    <string name="group_poll_duplicate_option">Два варіанти однакові.</string>
+    <string name="group_poll_invalid_text">Цей текст задовгий або містить символи, які не можна показати в опитуванні.</string>
+    <string name="group_poll_has_deadline">Закрити через</string>
+    <string name="group_poll_no_deadline">Ніколи</string>
+    <plurals name="group_poll_deadline_hours">
+        <item quantity="one">%1$d годину</item>
+        <item quantity="few">%1$d години</item>
+        <item quantity="many">%1$d годин</item>
+        <item quantity="other">%1$d години</item>
+    </plurals>
+    <plurals name="group_poll_deadline_days">
+        <item quantity="one">%1$d день</item>
+        <item quantity="few">%1$d дні</item>
+        <item quantity="many">%1$d днів</item>
+        <item quantity="other">%1$d дня</item>
+    </plurals>
+    <string name="group_poll_invalid">Перевірте запитання та варіанти: від 2 до 10 варіантів, без порожнього тексту.</string>
 </resources>

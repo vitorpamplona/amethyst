@@ -14950,4 +14950,39 @@
         <item quantity="many">%1$d متصلًا</item>
         <item quantity="other">%1$d متصل</item>
     </plurals>
+    <string name="group_poll_not_anonymous">الأصوات ظاهرة لكل أعضاء هذه المجموعة.</string>
+    <string name="group_poll_create">إنشاء استطلاع</string>
+    <string name="group_poll_question">اطرح سؤالًا</string>
+    <string name="group_poll_option">الخيار %1$d</string>
+    <string name="group_poll_add_option">إضافة خيار</string>
+    <string name="group_poll_new">استطلاع جديد</string>
+    <string name="group_poll_options">الخيارات</string>
+    <string name="group_poll_option_count">%1$d/%2$d</string>
+    <string name="group_poll_remove_option">إزالة الخيار</string>
+    <string name="group_poll_multiple_answers">إجابات متعددة</string>
+    <string name="group_poll_pick_one">يختار كل عضو إجابة واحدة</string>
+    <string name="group_poll_pick_many">يمكن لكل عضو اختيار عدة إجابات</string>
+    <string name="group_poll_closes_at">يُغلق %1$s</string>
+    <string name="group_poll_stays_open">يبقى مفتوحًا للتصويت</string>
+    <string name="group_poll_duplicate_option">يتطابق نص خيارين.</string>
+    <string name="group_poll_invalid_text">هذا النص طويل جدًا، أو يحتوي على أحرف لا يمكن للاستطلاع عرضها.</string>
+    <string name="group_poll_has_deadline">الإغلاق بعد</string>
+    <string name="group_poll_no_deadline">أبدًا</string>
+    <plurals name="group_poll_deadline_hours">
+        <item quantity="zero">%1$d ساعة</item>
+        <item quantity="one">ساعة واحدة</item>
+        <item quantity="two">ساعتان</item>
+        <item quantity="few">%1$d ساعات</item>
+        <item quantity="many">%1$d ساعة</item>
+        <item quantity="other">%1$d ساعة</item>
+    </plurals>
+    <plurals name="group_poll_deadline_days">
+        <item quantity="zero">%1$d يوم</item>
+        <item quantity="one">يوم واحد</item>
+        <item quantity="two">يومان</item>
+        <item quantity="few">%1$d أيام</item>
+        <item quantity="many">%1$d يومًا</item>
+        <item quantity="other">%1$d يوم</item>
+    </plurals>
+    <string name="group_poll_invalid">تحقق من السؤال والخيارات: من 2 إلى 10 خيارات، دون نص فارغ.</string>
 </resources>

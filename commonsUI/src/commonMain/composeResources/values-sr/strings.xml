@@ -13372,4 +13372,33 @@
         <item quantity="few">%1$d на мрежи</item>
         <item quantity="other">%1$d на мрежи</item>
     </plurals>
+    <string name="group_poll_not_anonymous">Glasovi su vidljivi svim članovima ove grupe.</string>
+    <string name="group_poll_create">Napravi anketu</string>
+    <string name="group_poll_question">Postavite pitanje</string>
+    <string name="group_poll_option">Opcija %1$d</string>
+    <string name="group_poll_add_option">Dodaj opciju</string>
+    <string name="group_poll_new">Nova anketa</string>
+    <string name="group_poll_options">Opcije</string>
+    <string name="group_poll_option_count">%1$d/%2$d</string>
+    <string name="group_poll_remove_option">Ukloni opciju</string>
+    <string name="group_poll_multiple_answers">Više odgovora</string>
+    <string name="group_poll_pick_one">Svaki član bira jedan odgovor</string>
+    <string name="group_poll_pick_many">Svaki član može da izabere više odgovora</string>
+    <string name="group_poll_closes_at">Zatvara se %1$s</string>
+    <string name="group_poll_stays_open">Ostaje otvorena za glasanje</string>
+    <string name="group_poll_duplicate_option">Dve opcije su iste.</string>
+    <string name="group_poll_invalid_text">Ovaj tekst je predugačak ili sadrži znakove koje anketa ne može da prikaže.</string>
+    <string name="group_poll_has_deadline">Zatvori nakon</string>
+    <string name="group_poll_no_deadline">Nikad</string>
+    <plurals name="group_poll_deadline_hours">
+        <item quantity="one">%1$d sat</item>
+        <item quantity="few">%1$d sata</item>
+        <item quantity="other">%1$d sati</item>
+    </plurals>
+    <plurals name="group_poll_deadline_days">
+        <item quantity="one">%1$d dan</item>
+        <item quantity="few">%1$d dana</item>
+        <item quantity="other">%1$d dana</item>
+    </plurals>
+    <string name="group_poll_invalid">Proverite pitanje i opcije: od 2 do 10 opcija, bez praznog teksta.</string>
 </resources>

@@ -12857,4 +12857,31 @@
         <item quantity="one">%1$d online</item>
         <item quantity="other">%1$d online</item>
     </plurals>
+    <string name="group_poll_not_anonymous">I voti sono visibili a tutti i membri di questo gruppo.</string>
+    <string name="group_poll_create">Crea sondaggio</string>
+    <string name="group_poll_question">Fai una domanda</string>
+    <string name="group_poll_option">Opzione %1$d</string>
+    <string name="group_poll_add_option">Aggiungi opzione</string>
+    <string name="group_poll_new">Nuovo sondaggio</string>
+    <string name="group_poll_options">Opzioni</string>
+    <string name="group_poll_option_count">%1$d/%2$d</string>
+    <string name="group_poll_remove_option">Rimuovi opzione</string>
+    <string name="group_poll_multiple_answers">Risposte multiple</string>
+    <string name="group_poll_pick_one">Ogni membro sceglie una risposta</string>
+    <string name="group_poll_pick_many">Ogni membro può sceglierne più di una</string>
+    <string name="group_poll_closes_at">Si chiude %1$s</string>
+    <string name="group_poll_stays_open">Resta aperto ai voti</string>
+    <string name="group_poll_duplicate_option">Due opzioni dicono la stessa cosa.</string>
+    <string name="group_poll_invalid_text">Questo testo è troppo lungo o contiene caratteri che un sondaggio non può mostrare.</string>
+    <string name="group_poll_has_deadline">Chiudi dopo</string>
+    <string name="group_poll_no_deadline">Mai</string>
+    <plurals name="group_poll_deadline_hours">
+        <item quantity="one">%1$d ora</item>
+        <item quantity="other">%1$d ore</item>
+    </plurals>
+    <plurals name="group_poll_deadline_days">
+        <item quantity="one">%1$d giorno</item>
+        <item quantity="other">%1$d giorni</item>
+    </plurals>
+    <string name="group_poll_invalid">Controlla la domanda e le opzioni: da 2 a 10 opzioni, nessun testo vuoto.</string>
 </resources>

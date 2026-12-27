@@ -12846,4 +12846,31 @@
         <item quantity="one">%1$d onlayn</item>
         <item quantity="other">%1$d onlayn</item>
     </plurals>
+    <string name="group_poll_not_anonymous">Ovozlarni bu guruhning barcha a'zolari ko'radi.</string>
+    <string name="group_poll_create">So'rovnoma yaratish</string>
+    <string name="group_poll_question">Savol bering</string>
+    <string name="group_poll_option">%1$d-variant</string>
+    <string name="group_poll_add_option">Variant qo'shish</string>
+    <string name="group_poll_new">Yangi so'rovnoma</string>
+    <string name="group_poll_options">Variantlar</string>
+    <string name="group_poll_option_count">%1$d/%2$d</string>
+    <string name="group_poll_remove_option">Variantni olib tashlash</string>
+    <string name="group_poll_multiple_answers">Bir nechta javob</string>
+    <string name="group_poll_pick_one">Har bir a'zo bitta javob tanlaydi</string>
+    <string name="group_poll_pick_many">Har bir a'zo bir nechtasini tanlashi mumkin</string>
+    <string name="group_poll_closes_at">Yopilishi: %1$s</string>
+    <string name="group_poll_stays_open">Ovozlar uchun ochiq qoladi</string>
+    <string name="group_poll_duplicate_option">Ikki variant bir xil.</string>
+    <string name="group_poll_invalid_text">Bu matn juda uzun yoki unda so'rovnoma ko'rsata olmaydigan belgilar bor.</string>
+    <string name="group_poll_has_deadline">Yopilish vaqti</string>
+    <string name="group_poll_no_deadline">Hech qachon</string>
+    <plurals name="group_poll_deadline_hours">
+        <item quantity="one">%1$d soat</item>
+        <item quantity="other">%1$d soat</item>
+    </plurals>
+    <plurals name="group_poll_deadline_days">
+        <item quantity="one">%1$d kun</item>
+        <item quantity="other">%1$d kun</item>
+    </plurals>
+    <string name="group_poll_invalid">Savol va variantlarni tekshiring: 2 dan 10 gacha variant, bo'sh matnsiz.</string>
 </resources>

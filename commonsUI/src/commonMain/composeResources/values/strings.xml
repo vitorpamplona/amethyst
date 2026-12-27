@@ -13004,7 +13004,7 @@
     <string name="cordn_typing_one">%1$s is typing…</string>
     <string name="cordn_typing_two">%1$s and %2$s are typing…</string>
     <string name="cordn_member_online">Online</string>
-    <string name="cordn_header_with_online">%1$s · %2$s</string>
+    <string name="cordn_header_with_online" translatable="false">%1$s · %2$s</string>
     <plurals name="cordn_typing_many">
         <item quantity="one">%1$d member is typing…</item>
         <item quantity="other">%1$d members are typing…</item>

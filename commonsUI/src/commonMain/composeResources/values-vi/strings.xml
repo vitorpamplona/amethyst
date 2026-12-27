@@ -12766,4 +12766,31 @@
     <plurals name="cordn_online_count">
         <item quantity="other">%1$d trực tuyến</item>
     </plurals>
+    <string name="group_poll_not_anonymous">Mọi thành viên của nhóm này đều thấy các phiếu.</string>
+    <string name="group_poll_create">Tạo bình chọn</string>
+    <string name="group_poll_question">Đặt câu hỏi</string>
+    <string name="group_poll_option">Lựa chọn %1$d</string>
+    <string name="group_poll_add_option">Thêm lựa chọn</string>
+    <string name="group_poll_new">Bình chọn mới</string>
+    <string name="group_poll_options">Lựa chọn</string>
+    <string name="group_poll_option_count">%1$d/%2$d</string>
+    <string name="group_poll_remove_option">Xóa lựa chọn</string>
+    <string name="group_poll_multiple_answers">Nhiều đáp án</string>
+    <string name="group_poll_pick_one">Mỗi thành viên chọn một đáp án</string>
+    <string name="group_poll_pick_many">Mỗi thành viên có thể chọn nhiều đáp án</string>
+    <string name="group_poll_closes_at">Đóng %1$s</string>
+    <string name="group_poll_stays_open">Luôn mở để bỏ phiếu</string>
+    <string name="group_poll_duplicate_option">Hai lựa chọn có nội dung giống nhau.</string>
+    <string name="group_poll_invalid_text">Nội dung này quá dài, hoặc có ký tự mà bình chọn không hiển thị được.</string>
+    <string name="group_poll_has_deadline">Đóng sau</string>
+    <string name="group_poll_no_deadline">Không bao giờ</string>
+    <plurals name="group_poll_deadline_hours">
+        <item quantity="one">%1$d giờ</item>
+        <item quantity="other">%1$d giờ</item>
+    </plurals>
+    <plurals name="group_poll_deadline_days">
+        <item quantity="one">%1$d ngày</item>
+        <item quantity="other">%1$d ngày</item>
+    </plurals>
+    <string name="group_poll_invalid">Hãy kiểm tra câu hỏi và các lựa chọn: từ 2 đến 10 lựa chọn, không để trống.</string>
 </resources>

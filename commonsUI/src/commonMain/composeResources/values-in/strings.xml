@@ -12320,4 +12320,29 @@
     <plurals name="cordn_online_count">
         <item quantity="other">%1$d daring</item>
     </plurals>
+    <string name="group_poll_not_anonymous">Suara terlihat oleh setiap anggota grup ini.</string>
+    <string name="group_poll_create">Buat polling</string>
+    <string name="group_poll_question">Ajukan pertanyaan</string>
+    <string name="group_poll_option">Opsi %1$d</string>
+    <string name="group_poll_add_option">Tambahkan opsi</string>
+    <string name="group_poll_new">Polling baru</string>
+    <string name="group_poll_options">Opsi</string>
+    <string name="group_poll_option_count">%1$d/%2$d</string>
+    <string name="group_poll_remove_option">Hapus opsi</string>
+    <string name="group_poll_multiple_answers">Beberapa jawaban</string>
+    <string name="group_poll_pick_one">Setiap anggota memilih satu jawaban</string>
+    <string name="group_poll_pick_many">Setiap anggota dapat memilih beberapa</string>
+    <string name="group_poll_closes_at">Ditutup %1$s</string>
+    <string name="group_poll_stays_open">Tetap terbuka untuk pemungutan suara</string>
+    <string name="group_poll_duplicate_option">Dua opsi berisi hal yang sama.</string>
+    <string name="group_poll_invalid_text">Teks ini terlalu panjang, atau memuat karakter yang tidak dapat ditampilkan polling.</string>
+    <string name="group_poll_has_deadline">Tutup setelah</string>
+    <string name="group_poll_no_deadline">Tidak pernah</string>
+    <plurals name="group_poll_deadline_hours">
+        <item quantity="other">%1$d jam</item>
+    </plurals>
+    <plurals name="group_poll_deadline_days">
+        <item quantity="other">%1$d hari</item>
+    </plurals>
+    <string name="group_poll_invalid">Periksa pertanyaan dan opsinya: 2 hingga 10 opsi, tanpa teks kosong.</string>
 </resources>

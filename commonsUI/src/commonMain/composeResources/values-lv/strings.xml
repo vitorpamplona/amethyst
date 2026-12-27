@@ -13369,4 +13369,33 @@
         <item quantity="one">%1$d tiešsaistē</item>
         <item quantity="other">%1$d tiešsaistē</item>
     </plurals>
+    <string name="group_poll_not_anonymous">Balsis redz visi šīs grupas dalībnieki.</string>
+    <string name="group_poll_create">Izveidot aptauju</string>
+    <string name="group_poll_question">Uzdodiet jautājumu</string>
+    <string name="group_poll_option">%1$d. iespēja</string>
+    <string name="group_poll_add_option">Pievienot iespēju</string>
+    <string name="group_poll_new">Jauna aptauja</string>
+    <string name="group_poll_options">Iespējas</string>
+    <string name="group_poll_option_count">%1$d/%2$d</string>
+    <string name="group_poll_remove_option">Noņemt iespēju</string>
+    <string name="group_poll_multiple_answers">Vairākas atbildes</string>
+    <string name="group_poll_pick_one">Katrs dalībnieks izvēlas vienu atbildi</string>
+    <string name="group_poll_pick_many">Katrs dalībnieks var izvēlēties vairākas</string>
+    <string name="group_poll_closes_at">Slēgs %1$s</string>
+    <string name="group_poll_stays_open">Paliek atvērta balsošanai</string>
+    <string name="group_poll_duplicate_option">Divas iespējas ir vienādas.</string>
+    <string name="group_poll_invalid_text">Šis teksts ir pārāk garš vai satur rakstzīmes, ko aptauja nevar parādīt.</string>
+    <string name="group_poll_has_deadline">Slēgt pēc</string>
+    <string name="group_poll_no_deadline">Nekad</string>
+    <plurals name="group_poll_deadline_hours">
+        <item quantity="zero">%1$d stundām</item>
+        <item quantity="one">%1$d stundas</item>
+        <item quantity="other">%1$d stundām</item>
+    </plurals>
+    <plurals name="group_poll_deadline_days">
+        <item quantity="zero">%1$d dienām</item>
+        <item quantity="one">%1$d dienas</item>
+        <item quantity="other">%1$d dienām</item>
+    </plurals>
+    <string name="group_poll_invalid">Pārbaudiet jautājumu un iespējas: 2 līdz 10 iespējas, bez tukša teksta.</string>
 </resources>

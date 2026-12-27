@@ -12846,4 +12846,31 @@
         <item quantity="one">%1$d জন অনলাইন</item>
         <item quantity="other">%1$d জন অনলাইন</item>
     </plurals>
+    <string name="group_poll_not_anonymous">এই গ্রুপের প্রতিটি সদস্য ভোট দেখতে পান।</string>
+    <string name="group_poll_create">পোল তৈরি করুন</string>
+    <string name="group_poll_question">একটি প্রশ্ন করুন</string>
+    <string name="group_poll_option">বিকল্প %1$d</string>
+    <string name="group_poll_add_option">বিকল্প যোগ করুন</string>
+    <string name="group_poll_new">নতুন পোল</string>
+    <string name="group_poll_options">বিকল্প</string>
+    <string name="group_poll_option_count">%1$d/%2$d</string>
+    <string name="group_poll_remove_option">বিকল্প সরান</string>
+    <string name="group_poll_multiple_answers">একাধিক উত্তর</string>
+    <string name="group_poll_pick_one">প্রত্যেক সদস্য একটি উত্তর বেছে নেন</string>
+    <string name="group_poll_pick_many">প্রত্যেক সদস্য একাধিক বেছে নিতে পারেন</string>
+    <string name="group_poll_closes_at">%1$s বন্ধ হবে</string>
+    <string name="group_poll_stays_open">ভোটের জন্য খোলা থাকবে</string>
+    <string name="group_poll_duplicate_option">দুটি বিকল্প একই কথা বলছে।</string>
+    <string name="group_poll_invalid_text">এই লেখা খুব লম্বা, অথবা এতে এমন অক্ষর আছে যা পোল দেখাতে পারে না।</string>
+    <string name="group_poll_has_deadline">যত সময় পর বন্ধ হবে</string>
+    <string name="group_poll_no_deadline">কখনো না</string>
+    <plurals name="group_poll_deadline_hours">
+        <item quantity="one">%1$d ঘণ্টা</item>
+        <item quantity="other">%1$d ঘণ্টা</item>
+    </plurals>
+    <plurals name="group_poll_deadline_days">
+        <item quantity="one">%1$d দিন</item>
+        <item quantity="other">%1$d দিন</item>
+    </plurals>
+    <string name="group_poll_invalid">প্রশ্ন ও বিকল্পগুলো দেখে নিন: 2 থেকে 10টি বিকল্প, কোনো খালি লেখা নয়।</string>
 </resources>

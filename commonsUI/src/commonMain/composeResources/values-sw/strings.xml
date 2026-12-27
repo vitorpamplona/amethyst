@@ -12846,4 +12846,31 @@
         <item quantity="one">%1$d mtandaoni</item>
         <item quantity="other">%1$d mtandaoni</item>
     </plurals>
+    <string name="group_poll_not_anonymous">Kura zinaonekana kwa kila mwanachama wa kikundi hiki.</string>
+    <string name="group_poll_create">Unda kura</string>
+    <string name="group_poll_question">Uliza swali</string>
+    <string name="group_poll_option">Chaguo %1$d</string>
+    <string name="group_poll_add_option">Ongeza chaguo</string>
+    <string name="group_poll_new">Kura mpya</string>
+    <string name="group_poll_options">Chaguo</string>
+    <string name="group_poll_option_count">%1$d/%2$d</string>
+    <string name="group_poll_remove_option">Ondoa chaguo</string>
+    <string name="group_poll_multiple_answers">Majibu mengi</string>
+    <string name="group_poll_pick_one">Kila mwanachama huchagua jibu moja</string>
+    <string name="group_poll_pick_many">Kila mwanachama anaweza kuchagua kadhaa</string>
+    <string name="group_poll_closes_at">Itafungwa %1$s</string>
+    <string name="group_poll_stays_open">Inabaki wazi kwa kura</string>
+    <string name="group_poll_duplicate_option">Chaguo mbili zinasema kitu kilekile.</string>
+    <string name="group_poll_invalid_text">Maandishi haya ni marefu mno, au yana herufi ambazo kura haiwezi kuonyesha.</string>
+    <string name="group_poll_has_deadline">Funga baada ya</string>
+    <string name="group_poll_no_deadline">Kamwe</string>
+    <plurals name="group_poll_deadline_hours">
+        <item quantity="one">saa %1$d</item>
+        <item quantity="other">saa %1$d</item>
+    </plurals>
+    <plurals name="group_poll_deadline_days">
+        <item quantity="one">siku %1$d</item>
+        <item quantity="other">siku %1$d</item>
+    </plurals>
+    <string name="group_poll_invalid">Angalia swali na chaguo: chaguo 2 hadi 10, bila maandishi matupu.</string>
 </resources>

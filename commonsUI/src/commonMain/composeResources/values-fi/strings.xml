@@ -12846,4 +12846,31 @@
         <item quantity="one">%1$d paikalla</item>
         <item quantity="other">%1$d paikalla</item>
     </plurals>
+    <string name="group_poll_not_anonymous">Äänet näkyvät kaikille tämän ryhmän jäsenille.</string>
+    <string name="group_poll_create">Luo kysely</string>
+    <string name="group_poll_question">Esitä kysymys</string>
+    <string name="group_poll_option">Vaihtoehto %1$d</string>
+    <string name="group_poll_add_option">Lisää vaihtoehto</string>
+    <string name="group_poll_new">Uusi kysely</string>
+    <string name="group_poll_options">Vaihtoehdot</string>
+    <string name="group_poll_option_count">%1$d/%2$d</string>
+    <string name="group_poll_remove_option">Poista vaihtoehto</string>
+    <string name="group_poll_multiple_answers">Useita vastauksia</string>
+    <string name="group_poll_pick_one">Jokainen jäsen valitsee yhden vastauksen</string>
+    <string name="group_poll_pick_many">Jokainen jäsen voi valita useita</string>
+    <string name="group_poll_closes_at">Sulkeutuu %1$s</string>
+    <string name="group_poll_stays_open">Pysyy avoinna äänestykselle</string>
+    <string name="group_poll_duplicate_option">Kaksi vaihtoehtoa sanoo samaa.</string>
+    <string name="group_poll_invalid_text">Teksti on liian pitkä tai siinä on merkkejä, joita kysely ei voi näyttää.</string>
+    <string name="group_poll_has_deadline">Sulje, kun on kulunut</string>
+    <string name="group_poll_no_deadline">Ei koskaan</string>
+    <plurals name="group_poll_deadline_hours">
+        <item quantity="one">%1$d tunti</item>
+        <item quantity="other">%1$d tuntia</item>
+    </plurals>
+    <plurals name="group_poll_deadline_days">
+        <item quantity="one">%1$d päivä</item>
+        <item quantity="other">%1$d päivää</item>
+    </plurals>
+    <string name="group_poll_invalid">Tarkista kysymys ja vaihtoehdot: 2–10 vaihtoehtoa, ei tyhjiä tekstejä.</string>
 </resources>

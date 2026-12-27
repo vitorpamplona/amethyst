@@ -12846,4 +12846,31 @@
         <item quantity="one">%1$d çevrimiçi</item>
         <item quantity="other">%1$d çevrimiçi</item>
     </plurals>
+    <string name="group_poll_not_anonymous">Oylar bu grubun her üyesi tarafından görülebilir.</string>
+    <string name="group_poll_create">Anket oluştur</string>
+    <string name="group_poll_question">Bir soru sorun</string>
+    <string name="group_poll_option">Seçenek %1$d</string>
+    <string name="group_poll_add_option">Seçenek ekle</string>
+    <string name="group_poll_new">Yeni anket</string>
+    <string name="group_poll_options">Seçenekler</string>
+    <string name="group_poll_option_count">%1$d/%2$d</string>
+    <string name="group_poll_remove_option">Seçeneği kaldır</string>
+    <string name="group_poll_multiple_answers">Birden fazla yanıt</string>
+    <string name="group_poll_pick_one">Her üye tek bir yanıt seçer</string>
+    <string name="group_poll_pick_many">Her üye birden fazla yanıt seçebilir</string>
+    <string name="group_poll_closes_at">Kapanış: %1$s</string>
+    <string name="group_poll_stays_open">Oylamaya açık kalır</string>
+    <string name="group_poll_duplicate_option">İki seçenek aynı şeyi söylüyor.</string>
+    <string name="group_poll_invalid_text">Bu metin çok uzun veya anketin gösteremediği karakterler içeriyor.</string>
+    <string name="group_poll_has_deadline">Kapanma süresi</string>
+    <string name="group_poll_no_deadline">Hiçbir zaman</string>
+    <plurals name="group_poll_deadline_hours">
+        <item quantity="one">%1$d saat</item>
+        <item quantity="other">%1$d saat</item>
+    </plurals>
+    <plurals name="group_poll_deadline_days">
+        <item quantity="one">%1$d gün</item>
+        <item quantity="other">%1$d gün</item>
+    </plurals>
+    <string name="group_poll_invalid">Soruyu ve seçenekleri kontrol edin: 2 ile 10 arası seçenek olmalı, boş metin olmamalı.</string>
 </resources>

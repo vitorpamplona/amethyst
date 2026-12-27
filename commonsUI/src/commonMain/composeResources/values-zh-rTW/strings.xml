@@ -12320,4 +12320,29 @@
     <plurals name="cordn_online_count">
         <item quantity="other">%1$d 人在線上</item>
     </plurals>
+    <string name="group_poll_not_anonymous">投票對此群組的每位成員可見。</string>
+    <string name="group_poll_create">建立投票</string>
+    <string name="group_poll_question">提出問題</string>
+    <string name="group_poll_option">選項 %1$d</string>
+    <string name="group_poll_add_option">新增選項</string>
+    <string name="group_poll_new">新投票</string>
+    <string name="group_poll_options">選項</string>
+    <string name="group_poll_option_count">%1$d/%2$d</string>
+    <string name="group_poll_remove_option">移除選項</string>
+    <string name="group_poll_multiple_answers">多選</string>
+    <string name="group_poll_pick_one">每位成員選擇一個答案</string>
+    <string name="group_poll_pick_many">每位成員可以選擇多個</string>
+    <string name="group_poll_closes_at">%1$s 截止</string>
+    <string name="group_poll_stays_open">持續開放投票</string>
+    <string name="group_poll_duplicate_option">有兩個選項內容相同。</string>
+    <string name="group_poll_invalid_text">此文字過長，或包含投票無法顯示的字元。</string>
+    <string name="group_poll_has_deadline">截止時間</string>
+    <string name="group_poll_no_deadline">永不</string>
+    <plurals name="group_poll_deadline_hours">
+        <item quantity="other">%1$d 小時</item>
+    </plurals>
+    <plurals name="group_poll_deadline_days">
+        <item quantity="other">%1$d 天</item>
+    </plurals>
+    <string name="group_poll_invalid">請檢查問題和選項：2 到 10 個選項，且不能有空文字。</string>
 </resources>

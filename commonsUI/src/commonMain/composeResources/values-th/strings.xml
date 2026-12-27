@@ -12320,4 +12320,29 @@
     <plurals name="cordn_online_count">
         <item quantity="other">ออนไลน์ %1$d คน</item>
     </plurals>
+    <string name="group_poll_not_anonymous">สมาชิกทุกคนในกลุ่มนี้เห็นคะแนนโหวตได้</string>
+    <string name="group_poll_create">สร้างโพล</string>
+    <string name="group_poll_question">ถามคำถาม</string>
+    <string name="group_poll_option">ตัวเลือก %1$d</string>
+    <string name="group_poll_add_option">เพิ่มตัวเลือก</string>
+    <string name="group_poll_new">โพลใหม่</string>
+    <string name="group_poll_options">ตัวเลือก</string>
+    <string name="group_poll_option_count">%1$d/%2$d</string>
+    <string name="group_poll_remove_option">ลบตัวเลือก</string>
+    <string name="group_poll_multiple_answers">หลายคำตอบ</string>
+    <string name="group_poll_pick_one">สมาชิกแต่ละคนเลือกได้หนึ่งคำตอบ</string>
+    <string name="group_poll_pick_many">สมาชิกแต่ละคนเลือกได้หลายคำตอบ</string>
+    <string name="group_poll_closes_at">ปิด %1$s</string>
+    <string name="group_poll_stays_open">เปิดรับโหวตตลอด</string>
+    <string name="group_poll_duplicate_option">มีสองตัวเลือกที่ข้อความเหมือนกัน</string>
+    <string name="group_poll_invalid_text">ข้อความนี้ยาวเกินไป หรือมีตัวอักษรที่โพลแสดงไม่ได้</string>
+    <string name="group_poll_has_deadline">ปิดหลังจาก</string>
+    <string name="group_poll_no_deadline">ไม่ปิด</string>
+    <plurals name="group_poll_deadline_hours">
+        <item quantity="other">%1$d ชั่วโมง</item>
+    </plurals>
+    <plurals name="group_poll_deadline_days">
+        <item quantity="other">%1$d วัน</item>
+    </plurals>
+    <string name="group_poll_invalid">ตรวจคำถามและตัวเลือก: ต้องมี 2 ถึง 10 ตัวเลือก และห้ามเว้นว่าง</string>
 </resources>

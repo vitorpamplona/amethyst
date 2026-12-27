@@ -12846,4 +12846,31 @@
         <item quantity="one">%1$d இணைப்பில்</item>
         <item quantity="other">%1$d இணைப்பில்</item>
     </plurals>
+    <string name="group_poll_not_anonymous">இந்தக் குழுவின் ஒவ்வோர் உறுப்பினருக்கும் வாக்குகள் தெரியும்.</string>
+    <string name="group_poll_create">வாக்கெடுப்பை உருவாக்கு</string>
+    <string name="group_poll_question">கேள்வி கேளுங்கள்</string>
+    <string name="group_poll_option">விருப்பம் %1$d</string>
+    <string name="group_poll_add_option">விருப்பத்தைச் சேர்</string>
+    <string name="group_poll_new">புதிய வாக்கெடுப்பு</string>
+    <string name="group_poll_options">விருப்பங்கள்</string>
+    <string name="group_poll_option_count">%1$d/%2$d</string>
+    <string name="group_poll_remove_option">விருப்பத்தை அகற்று</string>
+    <string name="group_poll_multiple_answers">பல பதில்கள்</string>
+    <string name="group_poll_pick_one">ஒவ்வோர் உறுப்பினரும் ஒரு பதிலைத் தேர்ந்தெடுப்பார்</string>
+    <string name="group_poll_pick_many">ஒவ்வோர் உறுப்பினரும் பலவற்றைத் தேர்ந்தெடுக்கலாம்</string>
+    <string name="group_poll_closes_at">%1$s முடியும்</string>
+    <string name="group_poll_stays_open">வாக்களிக்கத் திறந்தே இருக்கும்</string>
+    <string name="group_poll_duplicate_option">இரண்டு விருப்பங்கள் ஒரே மாதிரி உள்ளன.</string>
+    <string name="group_poll_invalid_text">இந்த உரை மிக நீளமானது, அல்லது வாக்கெடுப்பில் காட்ட முடியாத எழுத்துகள் உள்ளன.</string>
+    <string name="group_poll_has_deadline">இதன் பிறகு முடி</string>
+    <string name="group_poll_no_deadline">ஒருபோதும் இல்லை</string>
+    <plurals name="group_poll_deadline_hours">
+        <item quantity="one">%1$d மணிநேரம்</item>
+        <item quantity="other">%1$d மணிநேரம்</item>
+    </plurals>
+    <plurals name="group_poll_deadline_days">
+        <item quantity="one">%1$d நாள்</item>
+        <item quantity="other">%1$d நாட்கள்</item>
+    </plurals>
+    <string name="group_poll_invalid">கேள்வியையும் விருப்பங்களையும் சரிபார்க்கவும்: 2 முதல் 10 விருப்பங்கள், காலி உரை இருக்கக்கூடாது.</string>
 </resources>

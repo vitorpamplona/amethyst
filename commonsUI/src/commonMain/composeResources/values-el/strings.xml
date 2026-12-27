@@ -12846,4 +12846,31 @@
         <item quantity="one">%1$d σε σύνδεση</item>
         <item quantity="other">%1$d σε σύνδεση</item>
     </plurals>
+    <string name="group_poll_not_anonymous">Οι ψήφοι είναι ορατές σε κάθε μέλος αυτής της ομάδας.</string>
+    <string name="group_poll_create">Δημιουργία δημοσκόπησης</string>
+    <string name="group_poll_question">Κάντε μια ερώτηση</string>
+    <string name="group_poll_option">Επιλογή %1$d</string>
+    <string name="group_poll_add_option">Προσθήκη επιλογής</string>
+    <string name="group_poll_new">Νέα δημοσκόπηση</string>
+    <string name="group_poll_options">Επιλογές</string>
+    <string name="group_poll_option_count">%1$d/%2$d</string>
+    <string name="group_poll_remove_option">Αφαίρεση επιλογής</string>
+    <string name="group_poll_multiple_answers">Πολλαπλές απαντήσεις</string>
+    <string name="group_poll_pick_one">Κάθε μέλος επιλέγει μία απάντηση</string>
+    <string name="group_poll_pick_many">Κάθε μέλος μπορεί να επιλέξει πολλές</string>
+    <string name="group_poll_closes_at">Κλείνει %1$s</string>
+    <string name="group_poll_stays_open">Παραμένει ανοιχτή για ψήφους</string>
+    <string name="group_poll_duplicate_option">Δύο επιλογές λένε το ίδιο πράγμα.</string>
+    <string name="group_poll_invalid_text">Αυτό το κείμενο είναι πολύ μεγάλο ή έχει χαρακτήρες που δεν μπορεί να εμφανίσει μια δημοσκόπηση.</string>
+    <string name="group_poll_has_deadline">Κλείσιμο μετά από</string>
+    <string name="group_poll_no_deadline">Ποτέ</string>
+    <plurals name="group_poll_deadline_hours">
+        <item quantity="one">%1$d ώρα</item>
+        <item quantity="other">%1$d ώρες</item>
+    </plurals>
+    <plurals name="group_poll_deadline_days">
+        <item quantity="one">%1$d ημέρα</item>
+        <item quantity="other">%1$d ημέρες</item>
+    </plurals>
+    <string name="group_poll_invalid">Ελέγξτε την ερώτηση και τις επιλογές: 2 έως 10 επιλογές, χωρίς κενό κείμενο.</string>
 </resources>
