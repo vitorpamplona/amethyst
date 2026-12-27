@@ -26,13 +26,15 @@ package com.vitorpamplona.amethyst.cli
  *
  * What must not happen is a value being taken for an option. A value given as a token of its own never
  * starts with `--` ([Args] has the same rule), so a `--json` is always the option and `--content --json`
- * leaves `--content` without a value, which fails. `-v` and `-h` can be values (`--content -v`): they are
+ * leaves `--content` without a value, which fails. After `amy curl` nothing is amy's any more. `-v` and `-h` can be values (`--content -v`): they are
  * the option only where the flag before them takes none.
  */
 class GlobalArgs private constructor(
     val account: String?,
     val secretBackend: String?,
     val passphraseFile: String?,
+    /** `--proxy URL|none`. */
+    val proxy: String?,
     val verbose: Boolean,
     val mode: Output.Mode,
     /** The command and its arguments, `--` and what follows included. */
@@ -49,6 +51,7 @@ class GlobalArgs private constructor(
         ACCOUNT("--account", true),
         SECRET_BACKEND("--secret-backend", true),
         PASSPHRASE_FILE("--passphrase-file", true),
+        PROXY("--proxy", true),
         JSON("--json", false),
         JSONL("--jsonl", false),
         VERBOSE("--verbose", false),
@@ -80,6 +83,11 @@ class GlobalArgs private constructor(
                 if (token == "--") {
                     command.add(token)
                     command.addAll(argv.subList(i, argv.size))
+                    break
+                }
+                if (token == CURL && command.isEmpty()) {
+                    // What follows is curl's own command line, which has a --json, a -v and a --help too.
+                    command.addAll(argv.subList(i - 1, argv.size))
                     break
                 }
                 val option = Option.entries.firstOrNull { token == it.long || token.startsWith(it.long + "=") }
@@ -114,6 +122,7 @@ class GlobalArgs private constructor(
                 account = account,
                 secretBackend = values[Option.SECRET_BACKEND],
                 passphraseFile = values[Option.PASSPHRASE_FILE],
+                proxy = values[Option.PROXY],
                 verbose = switch(Option.VERBOSE),
                 mode =
                     when {
@@ -172,6 +181,8 @@ class GlobalArgs private constructor(
     }
 
     companion object {
+        private const val CURL = "curl"
+
         fun parse(argv: Array<String>): GlobalArgs = Parser(argv.toList()).parse()
     }
 }
