@@ -366,9 +366,9 @@ class DesktopAppModules(
     val websocketBuilder =
         BasicOkHttpWebSocket.Builder(
             httpClient = { url -> okHttpClientForRelays.getHttpClient(torEvaluatorFlow.shouldUseTorForRelay(url)) },
-            // Tor-routed relays wait for Tor's SOCKS port; RelayProxyClientConnector re-dials them
-            // the moment Tor is up.
-            canDial = { url -> !torEvaluatorFlow.shouldUseTorForRelay(url) || torManager.activePortOrNull.value != null },
+            // Tor-routed relays wait until Tor carries traffic, not just for its SOCKS port;
+            // RelayProxyClientConnector re-dials them the moment it does.
+            canDial = { url -> torManager.canDialRelay(viaTor = torEvaluatorFlow.shouldUseTorForRelay(url)) },
         )
 
     val cache: LocalCache = LocalCache

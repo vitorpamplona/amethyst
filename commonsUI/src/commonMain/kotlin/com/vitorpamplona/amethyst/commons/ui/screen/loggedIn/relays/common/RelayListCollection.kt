@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common
 
+import com.vitorpamplona.amethyst.commons.relays.settings.RelayJob
+import com.vitorpamplona.amethyst.commons.relays.settings.RelaysByJob
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.blocked_section
 import com.vitorpamplona.amethyst.commons.resources.blocked_section_explainer
@@ -76,6 +78,26 @@ data class RelayListCollection(
             RelaySection("favorites", Res.string.favorite_section, Res.string.favorite_section_explainer, favoriteRelays),
             RelaySection("blocked", Res.string.blocked_section, Res.string.blocked_section_explainer, blockedRelays),
         )
+}
+
+/** The lists the relay settings show, as their export writes them. */
+fun relayListCollection(lists: RelaysByJob): RelayListCollection {
+    fun of(job: RelayJob) = lists[job].orEmpty().map { relaySetupInfoBuilder(it) }
+
+    return RelayListCollection(
+        homeRelays = of(RelayJob.OUTBOX),
+        notifRelays = of(RelayJob.INBOX),
+        dmRelays = of(RelayJob.DM_INBOX),
+        privateOutboxRelays = of(RelayJob.PRIVATE_HOME),
+        proxyRelays = of(RelayJob.PROXY),
+        broadcastRelays = of(RelayJob.BROADCAST),
+        indexerRelays = of(RelayJob.INDEXER),
+        searchRelays = of(RelayJob.SEARCH),
+        localRelays = of(RelayJob.LOCAL),
+        trustedRelays = of(RelayJob.TRUSTED),
+        favoriteRelays = of(RelayJob.FAVORITE),
+        blockedRelays = of(RelayJob.BLOCKED),
+    )
 }
 
 data class RelaySection(

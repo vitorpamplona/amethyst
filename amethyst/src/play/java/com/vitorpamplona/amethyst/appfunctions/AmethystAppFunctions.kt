@@ -34,6 +34,7 @@ import com.vitorpamplona.amethyst.commons.actions.SearchActions
 import com.vitorpamplona.amethyst.commons.chats.privateDM.send.dmMessageTemplate
 import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65RelaySet
 import com.vitorpamplona.amethyst.commons.home.dal.HomeNewThreadFeedFilter
+import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.chats.ChatFeedType
 import com.vitorpamplona.amethyst.commons.model.composer.NewMessageTagger
 import com.vitorpamplona.amethyst.commons.model.payments.describe
@@ -1213,6 +1214,15 @@ abstract class AmethystAppFunctions : AppFunctionService() {
         if (!account.chatFeedToggles.isEnabled(ChatFeedType.NIP17)) throw AppFunctionNotSupportedException("NIP-17 is turned off in Messages settings")
         verifyExpectedRecipient(account, recipientPub, expectedDisplayName, requireFollow)
 
+        // No screen may be showing them: hold them, or the relay lists fetched can be gone by the send.
+        return account.cache.holding(account.cache.load(setOf(recipientPub))) { fetchRelaysAndSendDm(account, recipientPub, body) }
+    }
+
+    private suspend fun fetchRelaysAndSendDm(
+        account: Account,
+        recipientPub: HexKey,
+        body: String,
+    ): SendDmResult {
         val client = Amethyst.instance.client.taggedAs(SubPurpose.RELAY_LISTS, ASSISTANT)
         // Fetch the recipient's kind:10050 / 10051 / 10002 fresh: the cache may be stale for users we
         // rarely interact with. What arrives lands in the cache (CacheClientConnector), where the

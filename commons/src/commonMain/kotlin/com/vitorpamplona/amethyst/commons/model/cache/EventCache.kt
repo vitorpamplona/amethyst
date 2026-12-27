@@ -580,11 +580,13 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.concurrent.Volatile
 import kotlin.concurrent.atomics.AtomicBoolean
@@ -1002,6 +1004,30 @@ open class EventCache :
     fun load(keys: List<String>): List<User> = keys.mapNotNull(::checkGetOrCreateUser)
 
     fun load(keys: Set<String>): Set<User> = keys.mapNotNullTo(mutableSetOf(), ::checkGetOrCreateUser)
+
+    private class Hold(
+        val people: Collection<User>,
+    )
+
+    private val holds = MutableStateFlow<List<Hold>>(emptyList())
+
+    /**
+     * Runs [block] with [people] held in this cache, which otherwise holds them weakly: someone no
+     * screen shows, and the relay lists loaded for them, can be collected at any moment. For work that
+     * loads what it needs about a person and uses it later.
+     */
+    suspend fun <T> holding(
+        people: Collection<User>,
+        block: suspend () -> T,
+    ): T {
+        val hold = Hold(people)
+        holds.update { it + hold }
+        try {
+            return block()
+        } finally {
+            holds.update { it - hold }
+        }
+    }
 
     override fun getOrCreateUser(pubkey: HexKey): User {
         require(isValidHex(key = pubkey)) { "$pubkey is not a valid hex" }
