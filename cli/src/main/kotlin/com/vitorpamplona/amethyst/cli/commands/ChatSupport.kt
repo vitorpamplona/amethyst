@@ -26,12 +26,14 @@ import com.vitorpamplona.amethyst.commons.chats.publicChannels.channelMessageTem
 import com.vitorpamplona.amethyst.commons.chats.publicChannels.tagChannelMessage
 import com.vitorpamplona.amethyst.commons.model.Channel
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayReadFailure
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiPackState
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.customEmojiTagsIn
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.selectedPackEmojis
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PagedFetchResult
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -44,6 +46,7 @@ import com.vitorpamplona.quartz.nip40Expiration.expiration
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * What amy's chat verbs (`chat`, `relaygroup message|messages`) share: loading a channel's recent
@@ -71,7 +74,8 @@ internal object ChatSupport {
      * [load], but each relay is paged past its per-REQ cap (quartz's `fetchAllPages`, through
      * [Context.drainAllPages]) until a filter's `limit` is reached, so `--limit 2000` returns 2000
      * messages from a relay that answers 500 at a time. A filter whose `limit` is below [atLeast]
-     * (the app's 200-message window) is raised to it.
+     * (the app's 200-message window) is raised to it. Returns the relays that ended their walk
+     * early, with why: what they gave before that is loaded, and there may be more.
      */
     suspend fun loadAllPages(
         ctx: Context,
@@ -79,15 +83,21 @@ internal object ChatSupport {
         filters: List<RelayBasedFilter>,
         timeoutMs: Long,
         atLeast: Int? = null,
-    ) {
-        if (filters.isEmpty()) return
+    ): Map<NormalizedRelayUrl, RelayReadFailure> {
+        if (filters.isEmpty()) return emptyMap()
         val byRelay =
             filters.groupBy({ it.relay }) { relayFilter ->
                 val filter = relayFilter.filter
                 val limit = filter.limit
                 if (atLeast != null && limit != null && limit < atLeast) filter.copy(limit = atLeast) else filter
             }
-        notes.addAll(ctx.drainAllPages(byRelay, idleTimeoutMs = timeoutMs))
+        val ends = ConcurrentHashMap<NormalizedRelayUrl, PagedFetchResult>()
+        notes.addAll(ctx.drainAllPages(byRelay, idleTimeoutMs = timeoutMs, onRelayResult = { relay, result -> ends[relay] = result }))
+        return byRelay.keys
+            .mapNotNull { relay ->
+                val end = ends[relay]
+                (if (end == null) RelayReadFailure.NOT_DIALED else RelayReadFailure.of(end))?.let { relay to it }
+            }.toMap()
     }
 
     /** The newest [limit] messages [channel] holds, oldest first. */

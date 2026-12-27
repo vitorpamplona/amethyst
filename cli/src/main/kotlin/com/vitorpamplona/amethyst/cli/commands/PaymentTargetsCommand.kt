@@ -109,7 +109,9 @@ object PaymentTargetsCommand {
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val existing = latest(ctx, ctx.signer.pubKey, timeoutMs)
+            val list = OwnLists.read<PaymentTargetsEvent>(ctx, PaymentTargetsEvent.KIND, timeoutMs, alsoAsk = ctx.bootstrapRelays())
+            if (list.unknown) return list.refuse("list of payment targets")
+            val existing = list.latest
             val current = existing?.paymentTargets().orEmpty()
             val updated =
                 if (adding) {

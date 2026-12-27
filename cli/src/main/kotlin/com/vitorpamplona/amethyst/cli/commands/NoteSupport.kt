@@ -34,11 +34,13 @@ import com.vitorpamplona.amethyst.commons.rendering.RenderContext
 import com.vitorpamplona.amethyst.commons.rendering.json.JsonEventFormatter
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.FetchAllResult
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip29RelayGroups.GroupId
 import com.vitorpamplona.quartz.nip29RelayGroups.groupId
 import com.vitorpamplona.quartz.nip29RelayGroups.isGroupScoped
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * amy's adapters for the verbs that act on notes (`notes show / reply / quote / react /
@@ -52,13 +54,18 @@ object NoteSupport {
     /**
      * [Context]'s store and relay pool as the port the commons one-shot loaders run over.
      * The relay sets are read once: each costs several store reads and one command asks
-     * for them many times. [outcomes] is told how each request ended.
+     * for them many times. [onResult] hears how each fetch ended, by the relays it asked.
+     *
+     * [skipSilent] is for a read of many steps: a relay that let one fetch time out without sending
+     * anything is not asked again through this access, so its timeout is paid once, not per step.
      */
     internal fun access(
         ctx: Context,
-        outcomes: RelayOutcomes? = null,
+        onResult: ((asked: Set<NormalizedRelayUrl>, result: FetchAllResult) -> Unit)? = null,
+        skipSilent: Boolean = false,
     ): OneShotRelayAccess =
         object : OneShotRelayAccess {
+            private val silent = ConcurrentHashMap.newKeySet<NormalizedRelayUrl>()
             private var bootstrap: Set<NormalizedRelayUrl>? = null
             private var index: Set<NormalizedRelayUrl>? = null
 
@@ -69,7 +76,14 @@ object NoteSupport {
             override suspend fun fetch(
                 filters: Map<NormalizedRelayUrl, List<Filter>>,
                 timeoutMs: Long,
-            ) = ctx.drainResult(filters, timeoutMs).also { outcomes?.record(filters.keys, it) }.events
+            ): List<Pair<NormalizedRelayUrl, Event>> {
+                val asked = if (silent.isEmpty()) filters else filters.filterKeys { it !in silent }
+                if (asked.isEmpty()) return emptyList()
+                val result = ctx.drainResult(asked, timeoutMs)
+                if (skipSilent && result.stalled.isNotEmpty()) silent += result.stalled - result.events.mapTo(HashSet()) { it.first }
+                onResult?.invoke(asked.keys, result)
+                return result.events
+            }
 
             override suspend fun bootstrapRelays() = bootstrap ?: ctx.bootstrapRelays().also { bootstrap = it }
 

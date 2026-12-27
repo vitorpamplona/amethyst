@@ -61,7 +61,7 @@ Status legend: ✅ shipped · 📦 logic lives in `commons/`, needs a command ·
 | NIP-17 DMs send / list / await | ✅ | `DmCommands` — reuses Quartz `NIP17Factory` + `RecipientRelayFetcher`; filter extracted to `commons/relayClient/nip17Dm/`. Plan: [`cli/plans/2026-04-23-nip17-dm.md`](./plans/2026-04-23-nip17-dm.md). |
 | NIP-18 reposts / quotes (`amy notes repost` / `notes quote`) | ✅ | `commons` `RepostAction` (kind:6 / 16); a quote is the composer's own pre-filled text (`quoteMessage`) posted through the composer's tagging. |
 | NIP-25 reactions | ✅ | `amy notes react EVENT` via `commons` `ReactionAction`; `marmot message react` covers MLS group reactions. |
-| NIP-29 relay groups (`amy relaygroup`) | ✅ | `RelayGroupCommands` — list/browse/info/create/join/leave/message/edit/invite/put-user/remove-user against a host relay; kind:10009 joined-list kept in sync. |
+| NIP-29 relay groups (`amy relaygroup`) | ✅ | `RelayGroupCommands` — list/browse/info/create/join/leave/message/edit/invite/put-user/remove-user, forum topics and comments, live chat and LiveKit access against a host relay, by any address people share; edits merge into the state the relay signed (`commons` `RelayGroupReads`, `RelayGroupMetadataEdit`); kind:10009 joined-list kept in sync. |
 | Buzz workspaces (`amy buzz`) | ✅ | `BuzzCommands` — post/read the kind:40002 stream timeline, `attest` (offline NIP-OA), `console` (decrypt+aggregate kind:44200 turn metrics via the shared `AgentFleetAggregator`), `personas` (kind:30175). Join/leave reuse `amy relaygroup` (Buzz workspaces are NIP-29 groups). |
 | Buzz agent jobs (`amy buzz job` / `agent serve`) | ✅ | `BuzzJobCommands` (request/list/show/cancel, kinds 43001-43006) + `BuzzAgentCommands` (`agent serve` responder loop: gate on `--accept-from`, run `--exec`, report accept/progress/result/error). Correlation + state via the shared `BuzzJobAggregator` in `commons`. Schema provisional (43001-43006 reserved upstream). See `cli/plans/2026-07-25-buzz-agent-support-channel.md`. |
 | NIP-51 lists (bookmarks, mute, follow sets) | 🆕 | `amethyst/model/nip51Lists/` |
@@ -73,7 +73,8 @@ Status legend: ✅ shipped · 📦 logic lives in `commons/`, needs a command ·
 | Concord Channels (encrypted communities) | ✅ | `ConcordCommands` — 17 sub-verbs (create/list/import/channels/send/read/invite/revoke/join/recover/rekey/roles/role/grant/ban/unban/refound) over shared `commons` `ConcordActions`; secrets in `concord.json`. |
 | NIP-5A nsites + NIP-5D napplets | ✅ | `NsiteCommands` + `NappletCommands` — fetch/publish/serve/list, and `nsite download` of a whole site, with sha256 + aggregate-hash verification and `requires` capability reporting. Sites are found by author, `naddr`/`nevent` or root gateway URL; base36 gateway labels wait for a quartz release. |
 | Chess (Jester kind:30) | ✅ | `ChessCommands` — `chess challenge/show/move/resign/play` over commons' `ChessGameSnapshot` and `moveTemplate`; `play` runs a commons `ChessBot` (random or minimax). Harnesses: `cli/tests/chess/`. |
-| Release publishing (NIP-82: desktop updater + Zapstore + Orchard) | ✅ | `ReleasesCommands` — `releases publish` signs the desktop, APK and Flatpak asset + release events (zsp's Android event shape, apksig-checked APKs; header-checked Flatpak bundles for Orchard). |
+| Release publishing (NIP-82: desktop updater + Zapstore + Orchard) | ✅ | `ReleasesCommands` — `releases publish` signs the desktop, APK and Flatpak asset + release events (zsp's Android event shape, apksig-checked APKs; header-checked Flatpak bundles for Orchard); a listing is merged into the published one. |
+| Software catalogue (NIP-82, `amy software apps` / `releases`) | ✅ | `SoftwareCommands` over `commons` `SoftwareCatalogQuery`; read-only. |
 | Podcasting 2.0 / podstr (`amy podcast20`) | ✅ | `Podcast20Commands` — kind:30078 metadata, 30054 episodes, 30055 trailers, list. |
 | Follows-of-follows (`amy fof get/list/sync`) | ✅ | `FofCommand` — single-hop social proof from the local store (`wot` kept as deprecation alias). |
 | NIP-85 GrapeRank web-of-trust (`amy graperank`) | ✅ | `GrapeRankCommand` — outbox-model crawl + scoring engine in `commons/wot/` (`GrapeRank`, `TrustGraph`, `TrustGraphBuilder`); every score run persists kind:30382 `UserAssertionEvent` cards to the local store (diffed against prior ranks, kind:5 retractions), `publish` mirrors that set to the operator relays via NIP-77 up-sync, `rank` reads cards back, plus `register` / `unregister` / `providers` for the kind:10040 `TrustProviderListEvent` discovery layer. |
@@ -134,12 +135,12 @@ the PR that ships its feature. The review behind it, with the bugs found and the
 | `mcp` | `amy mcp` | **full** | — |
 | `curl` | `amy curl`, `amy http-auth` | **full** | — (options that would send the signature elsewhere are refused; config files, `--next` and URL globs are not taken) |
 | `fs` | — | **missing** | a FUSE mount of Nostr events |
-| `publish` | `amy notes post`, `amy notes reply` | partial | extra tags. (`amy publish` is another thing: it broadcasts events that are already signed) |
+| `publish` | `amy notes post`, `amy notes reply` | partial | asking before it sends (`--confirm`). (`amy publish` is another thing: it broadcasts events that are already signed) |
 | `nsite` | `amy nsite` | partial | a named site by its gateway URL (base36 label) |
 | `git` | `amy git` | partial | `push` (sign the tip with `git state`, then `git push`), `pr pull`, `patch pull`, annotated tags and commit ids in `--ref` |
-| `software` | `amy releases` | partial | any app's releases: amy publishes Amethyst's own |
-| `group` | `amy relaygroup` | partial | forum, live chat, LiveKit, several settings |
-| `podcast` | `amy podcast` | partial | `play`, finding a show by its human author |
+| `software` | `amy software`, `amy releases` | partial | publishing any app's releases: amy publishes Amethyst's own, and lists anyone's |
+| `group` | `amy relaygroup` | **full** | — (`talk` is tested against a stub, not yet against a relay that runs LiveKit) |
+| `podcast` | `amy podcast` | **full** | — |
 | `nip` | `amy nip` | **full** | — |
 | `sync` | `amy sync` | partial | relay to relay, without the local store |
 | `spell` | — | **missing** | saved queries (kind 777): run, create, list |

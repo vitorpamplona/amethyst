@@ -44,6 +44,7 @@ import com.vitorpamplona.quartz.nip22Comments.tags.RootIdentifierTag
 import com.vitorpamplona.quartz.nip22Comments.tags.RootKindTag
 import com.vitorpamplona.quartz.nip23LongContent.LongFormContentEvent
 import com.vitorpamplona.quartz.nip72ModCommunities.definition.CommunityDefinitionEvent
+import com.vitorpamplona.quartz.nip7DThreads.ThreadEvent
 import com.vitorpamplona.quartz.utils.lastNotNullOfOrNull
 
 /**
@@ -174,6 +175,14 @@ object CommentRenderer : EventRenderer {
 
         return RenderSupport.build(event, ctx, replyTo = reply, root = root)
     }
+}
+
+/** kind:11 (NIP-7D thread, a NIP-29 group's forum topic): the title, from `title` or the older `subject`. */
+object ThreadRenderer : EventRenderer {
+    override fun render(
+        event: Event,
+        ctx: RenderContext,
+    ): RenderedEvent = RenderSupport.build(event, ctx, title = (event as? ThreadEvent)?.title())
 }
 
 /** kind:30023 — NIP-23 long-form article. */

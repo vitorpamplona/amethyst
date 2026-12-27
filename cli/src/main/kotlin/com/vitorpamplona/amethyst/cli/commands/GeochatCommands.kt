@@ -32,6 +32,7 @@ import com.vitorpamplona.amethyst.commons.chats.geohashChat.prepareGeohashChatPo
 import com.vitorpamplona.amethyst.commons.chats.publicChannels.channelMessageTemplate
 import com.vitorpamplona.amethyst.commons.model.GeohashChatIdentityState
 import com.vitorpamplona.amethyst.commons.model.geohashChat.GeohashChatChannel
+import com.vitorpamplona.amethyst.commons.model.refuseSecretKey
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.amethyst.commons.service.georelay.GeoRelayCsvLoader
 import com.vitorpamplona.amethyst.commons.service.georelay.GeoRelayDirectory
@@ -234,6 +235,8 @@ object GeochatCommands {
                         ChatSupport.compose(ctx, notes, channel, message, reply, nickname = nickname, teleported = teleported)
                     } ?: return Output.error("bad_args", "not a geohash chat: $geohash")
 
+                // The cell's key signs, not the account's signer that checks this.
+                ctx.signer.refuseSecretKey(template)
                 val post =
                     if (identity != null && explicitSeed == null) {
                         prepareGeohashChatPost(template, geohash, identity, ctx.signer, asSelf, defaultThreads(), powBits, powBudget)

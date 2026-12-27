@@ -40,6 +40,7 @@ import com.vitorpamplona.amethyst.commons.marmot.MarmotPostQuantumSuiteSwitch
 import com.vitorpamplona.amethyst.commons.model.AMETHYST_CLIENT_TAG_NAME
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
+import com.vitorpamplona.amethyst.commons.model.SecretKeyGuardSigner
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotCiphersuites
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotDevices
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotChatSettings
@@ -313,14 +314,15 @@ class Context(
     val localSigner: NostrSignerInternal? get() = (baseSigner as? NostrSignerInternal)?.takeIf { it.keyPair.privKey != null }
 
     /**
-     * The account's signer, as the apps sign: [baseSigner] with the NIP-89 client tag
+     * The account's signer, as the apps sign: [baseSigner], refusing a text that holds a private key
+     * ([SecretKeyGuardSigner]), with the NIP-89 client tag
      * (`["client","Amethyst"]`) while the account's synced client-tag setting is on (`amy settings
      * set client-tag on|off`, or for this machine alone with `--local`). The loaded [account] decides; before it is loaded, the value the last
      * run that loaded it saw ([AmyLocalSettings.clientTagMirror]), else the app's default, on.
      */
     val signer: NostrSigner =
         NostrSignerWithClientTag(
-            inner = baseSigner,
+            inner = SecretKeyGuardSigner(baseSigner),
             clientName = AMETHYST_CLIENT_TAG_NAME,
             disabled = { !clientTagEnabled() },
         )

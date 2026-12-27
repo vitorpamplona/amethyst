@@ -22,7 +22,8 @@ package com.vitorpamplona.amethyst.cli.commands.trust
 
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
-import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.commands.OwnListRead
+import com.vitorpamplona.amethyst.cli.commands.OwnLists
 import com.vitorpamplona.amethyst.cli.commands.graperank.fetchLatestProviderList
 import com.vitorpamplona.amethyst.cli.commands.graperank.providerListOf
 import com.vitorpamplona.amethyst.commons.defaults.Constants
@@ -36,7 +37,6 @@ import com.vitorpamplona.amethyst.commons.wot.network.TrustNetworkStore
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.NostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.auth.RelayAuthenticator
-import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.BasicOkHttpWebSocket
 import com.vitorpamplona.quartz.nip85TrustedAssertions.list.TrustProviderListEvent
 import com.vitorpamplona.quartz.nip85TrustedAssertions.list.tags.ServiceProviderTag
@@ -139,27 +139,16 @@ internal suspend fun openTrustNetwork(
 
 /**
  * The account's kind 10040 as it is before a rewrite, from its outbox and the bootstrap relays
- * (then the local store). Null when no relay answered and nothing is stored: the list is then
- * unknown, not absent, and a rewrite would drop every row the user keeps there.
+ * (then the local store). [OwnListRead.unknown] when none is found and an outbox relay did not
+ * answer: a rewrite could then drop every row the user keeps there.
  */
 internal suspend fun readOwnProviderList(
     ctx: Context,
     timeoutMs: Long,
-): OwnProviderList? {
-    val me = ctx.identity.pubKeyHex
-    val relays = ctx.outboxRelays() + ctx.bootstrapRelays()
-    val filter = Filter(kinds = listOf(TrustProviderListEvent.KIND), authors = listOf(me), limit = 1)
-    val served = relays.isNotEmpty() && ctx.drainResult(relays.associateWith { listOf(filter) }, timeoutMs).anyRelayServed
-    val stored = providerListOf(ctx, me)
-    return if (stored != null || served) OwnProviderList(stored) else null
-}
-
-internal class OwnProviderList(
-    val event: TrustProviderListEvent?,
-)
+): OwnListRead<TrustProviderListEvent> = OwnLists.read(ctx, TrustProviderListEvent.KIND, timeoutMs, alsoAsk = ctx.bootstrapRelays())
 
 /** The error for a rewrite whose current list could not be read (see [readOwnProviderList]). */
-internal fun ownListUnreachable(): Int = Output.error("timeout", "no relay answered for the account's kind 10040; not rewriting a list that cannot be read")
+internal fun OwnListRead<TrustProviderListEvent>.refuseProviderList(): Int = refuse("trust provider list (kind 10040)", "timeout")
 
 /** `--min-score`, 0..100 like the apps' setting (default [DefaultMinTrustScore]). */
 internal fun Args.minScore(): Int = intFlag("min-score", DefaultMinTrustScore).coerceIn(0, 100)

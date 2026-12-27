@@ -112,6 +112,27 @@ class OneOffKeyTest {
         assertFalse(bad in amy("--json", "init", "--nsec", bad).stderr)
     }
 
+    /** As in the apps, a text with a private key in it is refused, not published and not reworded. */
+    @Test
+    fun aTextWithAPrivateKeyIsNotSigned() =
+        withSharedAmyHome {
+            val other = checkNotNull(Identity.create().nsec)
+            for (text in listOf("mine is $nsec", "https://example.com/?k=$other", secretHex)) {
+                for (argv in listOf(
+                    listOf("event", "--kind", "1", "--content", text),
+                    listOf("event", "--kind", "1", "--content", "x", "--tag", "subject=$text"),
+                    listOf("notes", "post", text, "--relay", "ws://127.0.0.1:9"),
+                    listOf("geochat", "send", "u4pruyd", text, "--seed", "00".repeat(32), "--relay", "ws://127.0.0.1:9"),
+                )) {
+                    val r = amy("--json", *argv.toTypedArray(), "--sec", nsec)
+                    assertEquals(1, r.exit, "$argv: ${r.stdout} ${r.stderr}")
+                    assertTrue("secret_key_in_text" in r.stderr, r.stderr)
+                    assertEquals("", r.stdout)
+                    for (secret in listOf(nsec, other, secretHex)) assertFalse(secret in r.stderr, "the key is not repeated")
+                }
+            }
+        }
+
     @Test
     fun whoamiAndStatusNameIt() =
         withSharedAmyHome {

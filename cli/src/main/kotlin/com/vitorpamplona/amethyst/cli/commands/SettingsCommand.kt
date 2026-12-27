@@ -269,6 +269,10 @@ object SettingsCommand {
             // The newest blob first: the account applies it as it reaches the cache.
             val (fetched, newest) = AccountSync.readSyncedSettings(ctx, account, timeoutMs)
             if (!fetched.anyRelayServed) return Output.error("no_relays", "none of your outbox relays answered; the synced settings were not changed")
+            if (account.settings.backupAppSpecificData == null) {
+                val read = OwnLists.of(newest, fetched, ctx.dialable(outbox))
+                if (read.unknown) return read.refuse("copy of your synced settings", "no_relays")
+            }
             if (newest != null && !AccountSync.awaitApplied(account, newest, timeoutMs)) {
                 return Output.error("not_applied", "could not read your synced settings (${newest.id}); nothing was changed")
             }

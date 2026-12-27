@@ -37,7 +37,7 @@ internal class SilentRelay : HandWrittenRelay({ emptyList() })
 /** Answers a REQ with [answers], given its subscription id, checking nothing: for what no honest relay sends. */
 internal class ScriptedRelay(
     answers: (subId: String) -> Iterable<String>,
-) : HandWrittenRelay({ frame -> SUB_ID.find(frame)?.let { answers(it.groupValues[1]) }.orEmpty() }) {
+) : HandWrittenRelay({ frame -> SUB_ID.find(frame)?.let { answers(it.groupValues[1]) } ?: emptyList() }) {
     private companion object {
         val SUB_ID = Regex("^\\[\\s*\"REQ\"\\s*,\\s*\"([^\"]+)\"")
     }

@@ -154,7 +154,7 @@ internal class NostrMcpTools(
         if (!FetchCodes.namesEvent(uri)) {
             val user = ctx.requireUser(uri)
             val outcomes = RelayOutcomes()
-            val profile = ProfileLookup.find(NoteSupport.access(ctx, outcomes), user, TIMEOUT_MS).event
+            val profile = ProfileLookup.find(NoteSupport.access(ctx, outcomes::record), user, TIMEOUT_MS).event
             if (profile == null && outcomes.noneServed) return unanswered(outcomes)
             return json(profile?.let(::person) ?: mapOf("pubkey" to user.pubKey, "npub" to NPub.create(user.pubKey), "profile" to "none found"))
         }
@@ -175,7 +175,7 @@ internal class NostrMcpTools(
     private suspend fun outbox(user: String): HostToolResult {
         val named = ctx.requireUser(user)
         val outcomes = RelayOutcomes()
-        val relays = EventLocator.authorOutbox(NoteSupport.access(ctx, outcomes), named.pubKey, TIMEOUT_MS, hints = named.relays).relays
+        val relays = EventLocator.authorOutbox(NoteSupport.access(ctx, outcomes::record), named.pubKey, TIMEOUT_MS, hints = named.relays).relays
         if (relays.isEmpty()) return if (outcomes.noneServed) unanswered(outcomes) else failed("no relay list found for this person")
         return json(mapOf("pubkey" to named.pubKey, "relay" to relays.first().url, "relays" to relays.map { it.url }))
     }

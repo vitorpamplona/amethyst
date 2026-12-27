@@ -62,7 +62,9 @@ object TrustCopy {
                 return Output.error("no_rank", "$who's kind 10040 names no public 30382:rank provider")
             }
 
-            val mine = (readOwnProviderList(ctx, timeoutMs) ?: return ownListUnreachable()).event
+            val list = readOwnProviderList(ctx, timeoutMs)
+            if (list.unknown) return list.refuseProviderList()
+            val mine = list.latest
             val event = withProviderRows(mine, rows, isPrivate, ctx.signer)
             val ack = ctx.publish(event, ctx.outboxRelays())
             RawEventSupport.publishGuard(ack, event.id)?.let { return it }

@@ -1787,7 +1787,9 @@ open class EventCache :
             }
 
             is CommentEvent -> {
-                event.tagsWithoutCitations().mapNotNull { checkGetOrCreateNote(it) }
+                // A comment on an addressable event names it up to four times (`A`, `a`, `E`, `e`), and all
+                // four are one note.
+                event.tagsWithoutCitations().mapNotNull { checkGetOrCreateNote(it) }.distinct()
             }
 
             is BidEvent -> {

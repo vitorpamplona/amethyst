@@ -22,16 +22,17 @@ package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.BadArgs
-import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.actions.ReplyActions
 import com.vitorpamplona.amethyst.commons.actions.notes.NotePostBuilder
 import com.vitorpamplona.amethyst.commons.actions.notes.NotePostOptions
+import com.vitorpamplona.amethyst.commons.actions.notes.ReplyForm
 import com.vitorpamplona.amethyst.commons.actions.notes.signTemplate
 import com.vitorpamplona.amethyst.commons.model.BroadcastRelayPlanner
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.composer.EditorTemplate
 import com.vitorpamplona.amethyst.commons.model.composer.quoteMessage
 import com.vitorpamplona.amethyst.commons.model.nip18Reposts.RepostAction
 import com.vitorpamplona.amethyst.commons.model.nip25Reactions.ReactionAction
@@ -67,32 +68,63 @@ object NoteActionCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest)
-        val usage = "notes reply EVENT [TEXT|-] [--file PATH] ${NotePostFlags.USAGE.replace(" [--poll-option TEXT|…] [--poll-closes WHEN] [--poll-multi]", "")}"
+        val args = Args(rest, booleanFlags = setOf("edit"))
+        val usage = "notes reply EVENT [TEXT…|-] [--file PATH|--edit] [--as comment|reply] [--dry-run] ${NotePostFlags.USAGE.replace(" [--poll-option TEXT|…] [--poll-closes WHEN] [--poll-multi]", "")}"
         val ref = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
-        val textArg = TextArg.at(args, 1)
+        val textArg = TextArg.words(args, 1)
         var text = ""
         // The composer offers no poll on a reply.
         val flags = NotePostFlags.parse(args, allowPoll = false)
+        val edit = args.bool("edit")
+        val dryRun = args.bool("dry-run")
+        val form =
+            when (val asked = args.flag("as")) {
+                null -> ReplyForm.AUTO
+                "comment" -> ReplyForm.COMMENT
+                "reply" -> ReplyForm.REPLY
+                else -> throw BadArgs("--as takes comment (kind 1111) or reply (kind 1), not '$asked'")
+            }
         // The composer publishes with signAndComputeBroadcast: routed as the new note.
         return interact(
             dataDir,
             args,
             ref,
             readText = {
-                text = textArg.orStdin("reply text")
-                if (text.isBlank()) throw BadArgs("reply text must not be blank")
+                if (edit) {
+                    EditorCompose.check(textArg)
+                } else {
+                    text = textArg.orStdin("reply text")
+                    if (text.isBlank()) throw BadArgs("reply text must not be blank")
+                }
+            },
+            dryRun = dryRun,
+            around = { ctx, notes, target, finish ->
+                val parent = target.event
+                if (form == ReplyForm.REPLY && parent !is TextNoteEvent) throw BadArgs("--as reply answers a kind 1 only: this is a kind ${parent?.kind}, which takes a comment")
+                if (edit) {
+                    // What the flags name is looked up before the editor opens, so a wrong name costs no text.
+                    flags.applyTo(NotePostOptions(""), ctx, notes)
+                    EditorCompose.compose(replyPage(parent), EditorTemplate::read, keep = dryRun) { written ->
+                        text = written
+                        finish()
+                    }
+                } else {
+                    finish()
+                }
             },
             build = { ctx, notes, target, _, seenOn ->
                 notes.loadMentions(text)
                 // Every author up the chain is notified: their notes must be loaded to be known.
                 notes.loadReplyChain(target, seenOn)
-                val options = flags.applyTo(ReplyActions.replyOptions(target, text, notes.cache), ctx, notes)
-                ReplyActions.reply(options, flags.signer(ctx.signer, TextNoteEvent.KIND, setOf(TextNoteEvent.KIND, CommentEvent.KIND)), notes.cache)
+                val options = flags.applyTo(ReplyActions.replyOptions(target, text, notes.cache), ctx, notes).copy(replyForm = form)
+                ReplyActions.reply(options, flags.signer(ctx.signer, TextNoteEvent.KIND, setOf(TextNoteEvent.KIND, CommentEvent.KIND)), notes.cache, flags::emojiTags)
             },
             route = { planner, _, _, mine -> planner.computeRelayListToBroadcast(mine) },
         )
     }
+
+    /** The page a reply is written on, over the text it answers. */
+    private fun replyPage(parent: Event?): String = EditorTemplate.page("Write your reply above this line and save. Leave it empty to post nothing.\n\nYou are answering:\n" + parent?.content.orEmpty())
 
     /** NIP-18 quote: a new kind:1 embedding `nostr:nevent…` with a `q` tag. */
     suspend fun quote(
@@ -100,15 +132,17 @@ object NoteActionCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val ref = args.positionalOrNull(0) ?: return Output.error("bad_args", "notes quote EVENT [TEXT|-] [--file PATH] ${NotePostFlags.USAGE}")
-        val textArg = TextArg.at(args, 1)
+        val ref = args.positionalOrNull(0) ?: return Output.error("bad_args", "notes quote EVENT [TEXT…|-] [--file PATH] [--dry-run] ${NotePostFlags.USAGE}")
+        val textArg = TextArg.words(args, 1)
         var text = ""
         val flags = NotePostFlags.parse(args)
+        val dryRun = args.bool("dry-run")
         return interact(
             dataDir,
             args,
             ref,
             readText = { text = textArg.orNull().orEmpty() },
+            dryRun = dryRun,
             // Exactly the app's quote: the composer's pre-filled text and zap splits, posted as a note.
             build = { ctx, notes, target, _, _ ->
                 val message = quoteMessage(text, target).trim()
@@ -237,8 +271,11 @@ object NoteActionCommands {
         readText: () -> Unit = {},
         /** Whether the event built stays in the target's NIP-29 group (it copies the `h` tag). A quote does not. */
         scopesToGroup: Boolean = true,
+        dryRun: Boolean = false,
         /** Runs before [build]; a non-null exit code ends the verb there (it already reported). */
         preflight: (suspend (Context, OneShotNoteCache, Note, EventHintBundle<Event>, Set<NormalizedRelayUrl>) -> Int?)? = null,
+        /** Runs once all there is to look up was found, and calls the last argument to build and send. */
+        around: suspend (Context, OneShotNoteCache, Note, finish: suspend () -> Int) -> Int = { _, _, _, finish -> finish() },
     ): Int {
         val extraRelays = RawEventSupport.relayFlag(args)
         val refresh = args.bool("refresh")
@@ -272,31 +309,32 @@ object NoteActionCommands {
             // The same hint the app writes: the relay it saw the note on, and its author's home relay.
             val hint = targetNote.toEventHint<Event>() ?: EventHintBundle(target.event, target.seenOn.firstOrNull())
             preflight?.let { check -> check(ctx, notes, targetNote, hint, target.seenOn)?.let { return it } }
-            val signed =
-                try {
-                    build(ctx, notes, targetNote, hint, target.seenOn)
-                } catch (e: CancellationException) {
-                    Output.error("timeout", "pow: the proof of work was not reached within --pow-timeout; nothing was published")
-                    return 124
-                }
-            // People only our event adds (mentions in the text were loaded while tagging).
-            notes.addUsers(signed.taggedUserIds(), fetchMissing = true, alsoAsk = target.seenOn)
-            val mine = notes.addMine(signed) ?: return Output.error("runtime", "could not cache ${signed.id}")
-            val ack = ctx.publish(signed, NoteSupport.route(ctx, notes) { planner -> route(planner, targetNote, signed, mine) } + extraRelays)
-            RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
-
-            Output.emit(
-                mapOf(
-                    "event_id" to signed.id,
-                    "kind" to signed.kind,
-                    "created_at" to signed.createdAt,
-                    "content" to signed.content,
-                    "tags" to signed.tags.map { it.toList() },
-                    "target" to NoteSupport.targetFields(target),
-                    "event" to CliJson.parse(signed.toJson()),
-                ) + EventReferences.field(signed, ack) + RawEventSupport.ackFields(ack),
-            )
-            return 0
+            return around(ctx, notes, targetNote) {
+                val signed =
+                    try {
+                        build(ctx, notes, targetNote, hint, target.seenOn)
+                    } catch (e: CancellationException) {
+                        Output.error("timeout", "pow: the proof of work was not reached within --pow-timeout; nothing was published")
+                        return@around 124
+                    }
+                // People only our event adds (mentions in the text were loaded while tagging).
+                notes.addUsers(signed.taggedUserIds(), fetchMissing = true, alsoAsk = target.seenOn)
+                val mine = notes.addMine(signed) ?: return@around Output.error("runtime", "could not cache ${signed.id}")
+                NoteOutput.send(
+                    ctx,
+                    signed,
+                    NoteSupport.route(ctx, notes) { planner -> route(planner, targetNote, signed, mine) } + extraRelays,
+                    dryRun,
+                    mapOf(
+                        "event_id" to signed.id,
+                        "kind" to signed.kind,
+                        "created_at" to signed.createdAt,
+                        "content" to signed.content,
+                        "tags" to signed.tags.map { it.toList() },
+                        "target" to NoteSupport.targetFields(target),
+                    ),
+                )
+            }
         }
     }
 }

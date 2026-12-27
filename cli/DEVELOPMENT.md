@@ -422,6 +422,7 @@ contract.
   when every failure is transport-level the code is `timeout`/124 instead), `runtime` (uncaught exception),
   `unsupported_platform` (no build of a native library for this OS and CPU),
   `native_load_failed` (there is one, but it did not load; both come from `NativeLibrary`),
+  `secret_key_in_text` (the text or a tag holds an `nsec1…`, or the account's own key in hex: nothing is signed),
   `invalid_event` (event/template fails id or signature checks),
   `http_error`, `bad_response`, `not_found`, `exists`, `read_only`,
   `no_identity`, `no_account` (no account of that name; `did_you_mean` names the closest),
@@ -440,6 +441,10 @@ contract.
   `target_not_member` (the *other* user isn't), `needs_history_choice` (a Buzz
   DM add sent with `--history ask` would let the newcomer see the DM's history:
   send again with `--history include` or `--history exclude`),
+  `unverified` (`relaygroup edit`: the group's metadata isn't proven to be the
+  relay's, so it isn't merged into), `relay_key_mismatch` and
+  `address_not_found` (a group's web address), `no_livekit`, `livekit_refused`,
+  `livekit_unsupported`,
   `device_groups_off` (`marmot devices`: run `amy marmot devices enable`
   first), `link_ended` (a device link ended; the detail is the reason, such as
   `codes_differ` or `timed_out`).
@@ -473,6 +478,15 @@ contract.
   key: 401/403, or a 400 that blames it), `provider_unreachable` (no answer
   from the key's URL), `no_quorum` (not more than half of the NIP-65 write
   relays answered a NIP-FA or NIP-FB read, or accepted a NIP-FB write).
+- **Relay reads (`relaygroup`, `podcast`, `software`):** `fetch_failed`
+  (the relay refused, closed or could not be reached; `reason` says which),
+  `timeout`, and `incomplete` (part of it came). None of them is an empty answer.
+- **One name, several things:** `ambiguous_id`, `ambiguous_app`,
+  `ambiguous_podcast`, `ambiguous_episode`; the payload lists the candidates.
+- **Releases:** `listing_unreadable` (no relay could say what listing is
+  published, so nothing replaces it; `--new-listing` for the first).
+- **Players and editors:** `no_audio`, `no_player`, `player_failed`,
+  `aborted` (`--edit` came back empty, unchanged or failed).
 - **Misc:** `no_follows` (fof), `invalid_identifier` (namecoin),
   `no_tty` (`bunker`/`signer --interactive` without a terminal),
   `socket_in_use` (`signer`: another NIP-5F signer holds the socket),
@@ -485,7 +499,7 @@ download --out -` writes the blob to stdout and its result object to stderr.
 `blossom list` is the one Blossom verb that takes `--jsonl` (a descriptor a line).
 
 Old spellings are gone — `bad_event`/`bad_template` collapsed into
-`invalid_event`, `fetch_failed` into `http_error`, `not_in_group` into
+`invalid_event`, `fetch_failed` into `http_error` (it remains for relays), `not_in_group` into
 `target_not_member`, and `pow_timeout` into `timeout`.
 
 **Command-family schemas:**

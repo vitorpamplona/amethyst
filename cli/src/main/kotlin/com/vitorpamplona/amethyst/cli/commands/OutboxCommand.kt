@@ -71,7 +71,7 @@ object OutboxCommand {
             return forEachInput(users) { typed ->
                 val outcomes = RelayOutcomes()
                 val user = ctx.requireUser(typed)
-                EventLocator.authorOutbox(NoteSupport.access(ctx, outcomes), user.pubKey, timeoutMs, refresh, user.relays)
+                EventLocator.authorOutbox(NoteSupport.access(ctx, outcomes::record), user.pubKey, timeoutMs, refresh, user.relays)
                 val event = ctx.relaysOf(user.pubKey)
                 val who = mapOf("pubkey" to user.pubKey, "npub" to NPub.create(user.pubKey), "found" to (event != null))
                 val result =

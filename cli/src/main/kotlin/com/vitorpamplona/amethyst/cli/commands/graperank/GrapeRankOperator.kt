@@ -26,6 +26,8 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.commands.RawEventSupport
+import com.vitorpamplona.amethyst.cli.commands.trust.readOwnProviderList
+import com.vitorpamplona.amethyst.cli.commands.trust.refuseProviderList
 import com.vitorpamplona.amethyst.commons.defaults.Constants
 import com.vitorpamplona.quartz.experimental.graperank.GrapeRankUpdater
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -384,7 +386,9 @@ object GrapeRankOperator {
                     ?: outbox.firstOrNull()
                     ?: return Output.error("no_relays", "no relay hint; pass --relay URL or configure outbox relays")
 
-            val latest = fetchLatestProviderList(ctx, self, outbox, timeoutMs)
+            val list = readOwnProviderList(ctx, timeoutMs)
+            if (list.unknown) return list.refuseProviderList()
+            val latest = list.latest
             val alreadyListed =
                 latest?.serviceProviders()?.any {
                     it.service == service && it.pubkey == provider && it.relayUrl == relay

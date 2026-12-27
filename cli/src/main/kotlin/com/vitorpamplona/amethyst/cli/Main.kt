@@ -111,6 +111,7 @@ import com.vitorpamplona.amethyst.cli.commands.ServeCommand
 import com.vitorpamplona.amethyst.cli.commands.SettingsCommand
 import com.vitorpamplona.amethyst.cli.commands.SignerCommand
 import com.vitorpamplona.amethyst.cli.commands.SnoCommands
+import com.vitorpamplona.amethyst.cli.commands.SoftwareCommands
 import com.vitorpamplona.amethyst.cli.commands.StatusCommand
 import com.vitorpamplona.amethyst.cli.commands.StatusCommands
 import com.vitorpamplona.amethyst.cli.commands.StoreCommands
@@ -128,6 +129,8 @@ import com.vitorpamplona.amethyst.cli.commands.cashu.CashuCommands
 import com.vitorpamplona.amethyst.cli.commands.cashu.CashuMintCommands
 import com.vitorpamplona.amethyst.cli.commands.route
 import com.vitorpamplona.amethyst.cli.secrets.SecretStore
+import com.vitorpamplona.amethyst.commons.notices.NoteActionNotice
+import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.amethyst.commons.service.QuicLogBridge
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PagingDiagnostics
 import com.vitorpamplona.quartz.utils.Log
@@ -235,6 +238,12 @@ private fun run(
             Output.error("no_account", e.message, mapOf("did_you_mean" to e.didYouMean))
         } catch (e: IllegalArgumentException) {
             Output.error("bad_args", e.message)
+        } catch (e: UserNoticeException) {
+            if (e.notice == NoteActionNotice.ContainsSecretKey) {
+                Output.error("secret_key_in_text", "the text or a tag holds a private key: nothing was signed or sent. Whoever reads an nsec can post as its owner")
+            } else {
+                Output.error("runtime", "${e::class.simpleName}: ${e.message}")
+            }
         } catch (e: AwaitTimeout) {
             Output.error("timeout", e.message)
         } catch (e: RemoteSignerException) {
@@ -524,6 +533,10 @@ private suspend fun dispatch(
 
         "releases" -> {
             ReleasesCommands.dispatch(dataDir, tail)
+        }
+
+        "software" -> {
+            SoftwareCommands.dispatch(dataDir, tail)
         }
 
         "chess" -> {
@@ -1258,11 +1271,14 @@ private fun usageText(): String =
         |
         |Podcasts (NIP-F4):
         |  podcast metadata --title T --image URL        publish kind:10154 show metadata
-        |      --description D [--website URL[,URL]]
+        |      --description D [--website URL[,URL]] [--author USER[:ROLE][,…]]
         |  podcast publish --title T --description D     publish a kind:54 episode
         |      --audio URL[,URL] [--audio-type MIME]
         |      [--image URL] [--content MARKDOWN]
-        |  podcast list [USER] [--limit N]              list a user's metadata + episodes
+        |  podcast list [USER…|-] [--limit N]           shows by these people, with their episodes
+        |  podcast info [USER…|-]                       the shows alone
+        |  podcast play USER|NEVENT [ID-PREFIX]         play an episode in mpv, vlc or ffplay
+        |      [--player CMD] [--print-url]
         |
         |Podcasts (Podcasting 2.0 / podstr):
         |  podcast20 metadata --title T                 publish kind:30078 show metadata (JSON body)
@@ -1324,6 +1340,13 @@ private fun usageText(): String =
         |        [--android-flavor F] [--android-abis A]  --any-key; --dry-run signs + prints
         |        [--notes-file F] [--url-base URL]       (`amy releases --help` for details)
         |        [--relay URL[,URL]] [--dry-run] [--any-key]
+        |        [--new-listing] [--min-checked-sdk N]
+        |
+        |Software (NIP-82 apps and their downloads, read-only):
+        |  software apps [USER|wss://RELAY]            apps someone published, or the ones on a relay
+        |        [--author USER] [--limit N] [--relay URL[,URL]]
+        |  software releases NADDR|APP-ID…|-           an app's releases, highest version first, with
+        |        [--limit N] [--relay URL[,URL]]        their files
         |
         |Chess (Jester kind:30, as the app plays it):
         |  chess challenge [--opponent USER]           open (or direct) a game; prints its game_id
@@ -1497,25 +1520,29 @@ private fun usageText(): String =
         |           [--timeout SECS]                  (default 30s, exit 124 on timeout)
         |
         |Relay groups (NIP-29):
+        |  ADDR: RELAY GID, naddr1…, RELAY'GID or a web address (`amy relaygroup --help` for the rest)
         |  relaygroup list                            joined groups (from kind:10009)
         |  relaygroup browse RELAY                    every group a relay hosts
-        |  relaygroup info RELAY GID                  a group's metadata + roster
+        |  relaygroup info ADDR                       a group's metadata + roster
         |  relaygroup create RELAY --name NAME        create a group (publishes 9007+9002)
         |    [--about A] [--private] [--closed]
-        |  relaygroup join RELAY GID [--code CODE]    request to join (kind 9021)
-        |  relaygroup leave RELAY GID                 leave (kind 9022)
-        |  relaygroup message RELAY GID TEXT          post a kind-9 chat to the group, as the app does
+        |  relaygroup join ADDR [--code CODE]         request to join (kind 9021)
+        |  relaygroup leave ADDR                      leave (kind 9022)
+        |  relaygroup message ADDR TEXT               post a kind-9 chat to the group, as the app does
         |    [--reply-to ID] [--cw R] [--expiration TS]
-        |  relaygroup messages RELAY GID [--limit N]  the group's recent messages
-        |  relaygroup delete-event RELAY GID ID[,ID…] remove messages (kind 9005)
-        |  relaygroup delete RELAY GID                delete the group (kind 9008)
-        |  relaygroup edit RELAY GID [--name N]       edit metadata (kind 9002, admin);
+        |  relaygroup messages ADDR [--limit N]       the group's recent messages
+        |  relaygroup topics ADDR                     the forum's topics; topic, topic-post and
+        |                                             topic-comment read and write one
+        |  relaygroup talk ADDR                       your way into its LiveKit audio/video room
+        |  relaygroup delete-event ADDR ID[,ID…]      remove messages (kind 9005)
+        |  relaygroup delete ADDR                     delete the group (kind 9008)
+        |  relaygroup edit ADDR [--name N]            edit metadata (kind 9002, admin);
         |    [--about A] [--private|--public]         reads current visibility and only
         |    [--closed|--open]                        changes the axis you specify
-        |  relaygroup invite RELAY GID --code CODE    mint an invite code (kind 9009)
-        |  relaygroup put-user RELAY GID PUBKEY       add/promote a user (kind 9000)
+        |  relaygroup invite ADDR --code CODE         mint an invite code (kind 9009)
+        |  relaygroup put-user ADDR PUBKEY            add/promote a user (kind 9000)
         |    [--role admin|moderator]
-        |  relaygroup remove-user RELAY GID PUBKEY    kick a user (kind 9001)
+        |  relaygroup remove-user ADDR PUBKEY         kick a user (kind 9001)
         |
         |Public chats (NIP-28 channels, ephemeral rooms, live-activity chat, geohash cells):
         |  chat send CHANNEL TEXT|- [--reply-to ID]   post as the app's chat composer does

@@ -41,6 +41,9 @@ class TextArg private constructor(
     private val fileFlag: String,
     private val dashIsStdin: Boolean,
 ) {
+    /** Whether the arguments name a text at all; reads nothing. */
+    val given: Boolean get() = word != null || path != null
+
     /** The text, or null when none was given. */
     fun orNull(): String? =
         when {
@@ -73,6 +76,20 @@ class TextArg private constructor(
             args: Args,
             index: Int,
         ): TextArg = of(args.positionalOrNull(index), args.flag("file"), "file")
+
+        /** [at], with every word from [index] on joined by spaces, for a text that ends the line and needs no quotes. */
+        fun words(
+            args: Args,
+            index: Int,
+        ): TextArg =
+            of(
+                args.positional
+                    .drop(index)
+                    .ifEmpty { null }
+                    ?.joinToString(" "),
+                args.flag("file"),
+                "file",
+            )
 
         /** A text whose argument was read already, as [word] and [path]; [fileFlag] is the flag [path] came from. */
         fun of(

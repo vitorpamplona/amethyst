@@ -27,7 +27,6 @@ import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.actions.EmojiPackActions
 import com.vitorpamplona.amethyst.commons.actions.EmojiPackActions.OnConflict
 import com.vitorpamplona.quartz.nip01Core.core.Address
-import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -305,7 +304,7 @@ object EmojiCommands {
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val self = ctx.identity.pubKeyHex
-            val selection = fetchEmojiList(ctx, self, timeoutMs)
+            val selection = OwnLists.read<EmojiListEvent>(ctx, EmojiListEvent.KIND, timeoutMs).latest
             Output.emit(
                 mapOf(
                     "event_id" to selection?.id,
@@ -332,7 +331,9 @@ object EmojiCommands {
             val outbox = RawEventSupport.requireOutbox(ctx) ?: return RawEventSupport.noRelays()
             val address = resolvePack(ctx, packArg) ?: return badPack(packArg)
             val pack = fetchPack(ctx, address, timeoutMs) ?: return Output.error("not_found", "no emoji pack at ${address.toValue()}")
-            val selection = fetchEmojiList(ctx, ctx.identity.pubKeyHex, timeoutMs)
+            val list = OwnLists.read<EmojiListEvent>(ctx, EmojiListEvent.KIND, timeoutMs)
+            if (list.unknown) return list.refuse("emoji list (kind 10030)")
+            val selection = list.latest
             val listed = selection?.hasEmojiPack(pack.addressTag()) == true
             val fields = mapOf("address" to pack.addressTag(), "op" to if (add) "use" else "unuse", "based_on" to selection?.id)
 
@@ -423,16 +424,6 @@ object EmojiCommands {
         val filter = Filter(kinds = listOf(address.kind), authors = listOf(address.pubKeyHex), tags = mapOf("d" to listOf(address.dTag)), limit = 1)
         ctx.drain(ctx.readRelaysOf(address.pubKeyHex).associateWith { listOf(filter) }, timeoutMs)
         return ctx.store.query<EmojiPackEvent>(filter).maxByOrNull { it.createdAt }
-    }
-
-    private suspend fun fetchEmojiList(
-        ctx: Context,
-        self: HexKey,
-        timeoutMs: Long,
-    ): EmojiListEvent? {
-        val filter = Filter(kinds = listOf(EmojiListEvent.KIND), authors = listOf(self), limit = 1)
-        ctx.drain(ctx.outboxRelays().associateWith { listOf(filter) }, timeoutMs)
-        return ctx.latestReplaceable(self, EmojiListEvent.KIND) as? EmojiListEvent
     }
 
     private suspend fun packSummary(

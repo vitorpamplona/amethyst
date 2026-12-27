@@ -38,7 +38,10 @@ import org.junit.Test
 class NewMessageTaggerKeyParseTest {
     val dao: Dao =
         object : Dao {
-            override fun getOrCreateUser(pubkey: String): User = User(pubkey) { addr -> getOrCreateAddressableNoteInternal(addr) }
+            // One object per person, as the app's cache keeps them: users are compared by identity.
+            private val users = mutableMapOf<String, User>()
+
+            override fun getOrCreateUser(pubkey: String): User = users.getOrPut(pubkey) { User(pubkey) { addr -> getOrCreateAddressableNoteInternal(addr) } }
 
             override fun getOrCreateNote(hex: String) = Note(hex)
 
@@ -114,6 +117,56 @@ class NewMessageTaggerKeyParseTest {
             assertEquals(listOf(hex), tagger.pTags?.map { it.pubkeyHex })
         }
 
+    private fun tagged(message: String) = NewMessageTagger(message = message, dao = dao).also { runBlocking { it.run() } }
+
+    private val nprofile = User(npubHex) { addr -> getOrCreateAddressableNoteInternal(addr) }.toNProfile()
+
+    @Test
+    fun aCodeNextToPunctuationIsAMention() {
+        val cases =
+            mapOf(
+                "thanks ($npubBech)" to "thanks (nostr:$nprofile)",
+                "\"$npubBech\"" to "\"nostr:$nprofile\"",
+                "by:$npubBech." to "by:nostr:$nprofile.",
+                "(@$npubBech)" to "(nostr:$nprofile)",
+                "tab\t$npubBech" to "tab\tnostr:$nprofile",
+                "$npubBech,$npubBech" to "nostr:$nprofile,nostr:$nprofile",
+            )
+        cases.forEach { (typed, expected) ->
+            val tagger = tagged(typed)
+            assertEquals(expected, tagger.message)
+            assertEquals(typed, listOf(npubHex), tagger.pTags?.map { it.pubkeyHex })
+        }
+    }
+
+    @Test
+    fun aReferenceAlreadyWrittenIsTaggedWithoutASecondPrefix() {
+        listOf("(nostr:$npubBech)" to "(nostr:$nprofile)", "[him](nostr:$npubBech)" to "[him](nostr:$nprofile)").forEach { (typed, expected) ->
+            val tagger = tagged(typed)
+            assertEquals(expected, tagger.message)
+            assertEquals(listOf(npubHex), tagger.pTags?.map { it.pubkeyHex })
+        }
+    }
+
+    @Test
+    fun linksNamesAndCodeAreLeftAlone() {
+        listOf(
+            "https://njump.me/$npubBech",
+            "njump.me/$npubBech",
+            "[x](https://njump.me/$npubBech)",
+            "see `$npubBech` there",
+            "```\n$npubBech\n```",
+            "file_$npubBech",
+            "x$npubBech",
+            "($npubBech@npub.cash)",
+        ).forEach { typed ->
+            val tagger = tagged(typed)
+            assertEquals(typed, tagger.message)
+            assertEquals(typed, null, tagger.pTags)
+        }
+        assertEquals("a backtick alone ` nostr:$nprofile", tagged("a backtick alone ` $npubBech").message)
+    }
+
     @Test
     fun possessiveAtMentionBecomesNostrUri() =
         runBlocking {
@@ -129,7 +182,7 @@ class NewMessageTaggerKeyParseTest {
     @Test
     fun aSecretKeyIsNotTurnedIntoAMention() {
         val nsec = KeyPair().privKey!!.toNsec()
-        listOf("$nsec, hi", "@$nsec", "nostr:$nsec", nsec.uppercase()).forEach { text ->
+        listOf("$nsec, hi", "@$nsec", "nostr:$nsec", nsec.uppercase(), "($nsec)", "https://x.example/?k=$nsec&b=1", "`$nsec`", "key$nsec").forEach { text ->
             val tagger = NewMessageTagger(message = text, dao = dao)
             runBlocking { tagger.run() }
             assertEquals(text, tagger.message)

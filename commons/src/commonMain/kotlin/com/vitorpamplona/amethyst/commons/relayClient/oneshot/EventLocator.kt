@@ -206,7 +206,7 @@ object EventLocator {
         val everywhere = hints + access.bootstrapRelays() + access.indexRelays()
         val asked = HashMap<NormalizedRelayUrl, MutableList<HexKey>>()
         toAsk.forEach { (author, oldOutbox) -> (everywhere + oldOutbox).forEach { asked.getOrPut(it) { mutableListOf() }.add(author) } }
-        val filters = asked.mapValues { (_, people) -> listOf(Filter(authors = people, kinds = listOf(AdvertisedRelayListEvent.KIND), limit = people.size)) }
+        val filters = asked.mapValues { (_, people) -> people.chunked(AUTHORS_PER_FILTER) { Filter(authors = it.toList(), kinds = listOf(AdvertisedRelayListEvent.KIND), limit = it.size) } }
         val answered = if (filters.isEmpty()) emptySet() else access.fetch(filters, timeoutMs).mapTo(HashSet()) { it.second.pubKey }
         toAsk.keys.forEach { known[it] = checked(access, it, answered = it in answered) }
         return known
@@ -243,6 +243,9 @@ object EventLocator {
 
     /** After a check no relay answered with a list: offline, or the list is gone from all of them. */
     private const val RELAY_LIST_RETRY_SECS = 60 * 60L
+
+    /** How many authors one filter names: relays cap them. */
+    private const val AUTHORS_PER_FILTER = 100
 }
 
 /** An author's write relays, and whether the network was asked for them in this very call. */

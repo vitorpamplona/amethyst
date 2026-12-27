@@ -55,8 +55,8 @@ class ArgSourcesTest {
             .mapNotNull { it.groupValues[1].ifEmpty { constants[it.groupValues[2]] } }
             .toSet()
 
-    private val switches = namesReadWith("bool", "oneOf", "switchNumber") + "help" + setOf("anon", "nonzap", "public", "open")
-    private val lists = namesReadWith("flagAll", "listFlag", "listFlagOrNull", "urlListFlag", "kindListFlag", "occurrences") + setOf("relay", "kind")
+    private val switches = namesReadWith("bool", "oneOf", "switchNumber") + "help" + setOf("anon", "nonzap", "public", "open", "visible", "unrestricted", "no-livekit")
+    private val lists = namesReadWith("flagAll", "listFlag", "listFlagOrNull", "urlListFlag", "kindListFlag", "occurrences") + setOf("relay", "also-relay", "kind")
     private val values =
         lists +
             namesReadWith("flag", "requireFlag", "intFlag", "intFlagOrNull", "longFlag", "longFlagOrNull", "doubleFlag", "doubleFlagOrNull", "kindFlag", "timeFlag", "sinceFlag", "untilFlag", "futureFlag")

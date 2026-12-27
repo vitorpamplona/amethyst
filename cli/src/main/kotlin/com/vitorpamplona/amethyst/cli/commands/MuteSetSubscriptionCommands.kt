@@ -37,8 +37,8 @@ import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.SubscribedMute
 /**
  * The `amy muteset` verbs over the account's subscription list: subscriptions, subscribe,
  * unsubscribe. The next version of the list and whether a set applies are decided by commons
- * `MuteSetActions`. A write needs the list's current version: when no relay answers and the store
- * has none, nothing is signed (`no_relay_served`), so an unseen list is never replaced by a new one.
+ * `MuteSetActions`. A write needs the list's current version: when neither the store nor any relay
+ * has it and an outbox relay did not answer, nothing is signed (`no_relay_served`), so an unseen list is never replaced by a new one.
  */
 internal object MuteSetSubscriptionCommands {
     suspend fun subscriptions(
@@ -52,8 +52,8 @@ internal object MuteSetSubscriptionCommands {
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val read = MuteSetSupport.fetchSubscriptionList(ctx, timeoutMs)
-            if (!read.known) return Output.error("no_relay_served", MuteSetSupport.LIST_NOT_KNOWN)
-            val list = read.list
+            if (read.unknown) return read.refuse(LIST_NAME, "no_relay_served")
+            val list = read.latest
             val entries = if (list == null) emptyList() else MuteSetSupport.entries(ctx, list) ?: return decryptFailed()
             val public = list?.publicSubscribedMuteSets().orEmpty().mapTo(HashSet()) { it.address }
             val found = MuteSetSupport.fetchSets(ctx, entries.map { AddressRef(it.address, setOfNotNull(it.relayHint)) }, timeoutMs)
@@ -144,10 +144,12 @@ internal object MuteSetSubscriptionCommands {
         timeoutMs: Long,
     ): Boolean? {
         val read = MuteSetSupport.fetchSubscriptionList(ctx, timeoutMs)
-        if (!read.known) return null
-        val list = read.list ?: return false
+        if (read.unknown) return null
+        val list = read.latest ?: return false
         return MuteSetSupport.entries(ctx, list)?.any { it.address == address }
     }
+
+    private const val LIST_NAME = "mute set subscription list"
 
     private sealed interface Edit {
         class Signed(
@@ -173,8 +175,8 @@ internal object MuteSetSubscriptionCommands {
     ) = listEdit(ctx, timeoutMs) { decryption, list -> MuteSetActions.subscribe(ctx.signer, decryption, list, ref.address, relayHint) }
 
     /**
-     * Reads the account's list and runs [edit] on it. A null list reaches [edit] only when a relay
-     * answered that the account has none.
+     * Reads the account's list and runs [edit] on it. A null list reaches [edit] only when every
+     * outbox relay answered that the account has none.
      */
     private suspend fun listEdit(
         ctx: Context,
@@ -182,9 +184,9 @@ internal object MuteSetSubscriptionCommands {
         edit: suspend (SubscribedMuteSetsListDecryptionCache, SubscribedMuteSetsListEvent?) -> MuteSetSubscriptionResult,
     ): Edit {
         val read = MuteSetSupport.fetchSubscriptionList(ctx, timeoutMs)
-        if (!read.known) return Edit.Failed("no_relay_served", "${MuteSetSupport.LIST_NOT_KNOWN} and the local store holds none; nothing was signed, so a list amy could not see is not replaced")
-        val basedOn = read.list?.id
-        return when (val result = edit(SubscribedMuteSetsListDecryptionCache(ctx.signer), read.list)) {
+        if (read.unknown) return Edit.Failed("no_relay_served", read.whyNotStarted(LIST_NAME))
+        val basedOn = read.latest?.id
+        return when (val result = edit(SubscribedMuteSetsListDecryptionCache(ctx.signer), read.latest)) {
             is MuteSetSubscriptionResult.Signed -> Edit.Signed(result.event, basedOn)
             MuteSetSubscriptionResult.AlreadySubscribed, MuteSetSubscriptionResult.NotSubscribed -> Edit.Unchanged(basedOn)
             is MuteSetSubscriptionResult.Failed -> Edit.Failed("signer_error", result.cause.message ?: result.cause.toString())

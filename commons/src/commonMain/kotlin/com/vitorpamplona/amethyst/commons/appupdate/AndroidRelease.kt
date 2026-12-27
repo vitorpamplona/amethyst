@@ -95,13 +95,19 @@ object AndroidRelease {
     }
 }
 
+/** Release files, or what describes them, that can't be published as they are. */
+class ReleaseFilesException(
+    message: String,
+) : Exception(message)
+
 /** What an APK says about itself, read and signature-checked by `ApkInspector`. */
 data class ApkInfo(
     val packageName: String,
     val versionName: String?,
     val versionCode: Long,
-    val minSdk: Int,
-    val targetSdk: Int,
+    /** Null when the manifest declares none (Android then assumes 1). */
+    val minSdk: Int?,
+    val targetSdk: Int?,
     /** The `lib/<abi>/` folders: empty for an APK without native code. */
     val nativeAbis: List<String>,
     /** SHA-256 of the signing certificate (the newest in a rotation), lowercase hex. */

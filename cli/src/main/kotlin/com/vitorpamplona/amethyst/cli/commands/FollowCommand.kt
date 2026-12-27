@@ -26,9 +26,6 @@ import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.actions.FollowActions
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
-import com.vitorpamplona.quartz.nip01Core.core.HexKey
-import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
 
 /**
@@ -36,7 +33,8 @@ import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
  * account's NIP-02 kind:3 contact list.
  *
  * Both build on the newest kind:3 known (the store's, or what the outbox relays serve
- * now), so follows from another client are preserved, with the app's own
+ * now; with neither, only when every one of them answered: [OwnLists]), so follows from another
+ * client are preserved, with the app's own
  * read-modify-write ([FollowActions], which `Kind3FollowListState` calls): a new
  * follow carries the user's best relay hint, and the list goes to the full outbox
  * the app sends its lists to.
@@ -94,7 +92,9 @@ object FollowCommand {
 
             // The base is the newest list we know: the store's copy or what our outbox serves now
             // (the app builds on its cache, which its live subscription keeps current).
-            val latest = listOfNotNull(fetchLatestContactList(ctx, self, outbox, timeoutSecs * 1000), storedContactList(ctx, self)).maxByOrNull { it.createdAt }
+            val list = OwnLists.read<ContactListEvent>(ctx, ContactListEvent.KIND, timeoutSecs * 1000)
+            if (list.unknown) return list.refuse("contact list (kind 3)")
+            val latest = list.latest
             val previouslyFollowed = latest?.isFollowing(target) ?: false
 
             // The app's follow: Kind3FollowListState builds with FollowActions and the followed
@@ -139,32 +139,5 @@ object FollowCommand {
             )
             return 0
         }
-    }
-
-    /** Our kind:3 as the local store holds it, if any. */
-    private suspend fun storedContactList(
-        ctx: Context,
-        pubKey: HexKey,
-    ): ContactListEvent? = ctx.store.query<ContactListEvent>(Filter(kinds = listOf(ContactListEvent.KIND), authors = listOf(pubKey), limit = 1)).firstOrNull()
-
-    /**
-     * Fetch the freshest kind:3 for [pubKey] from [relays]. Returns null when
-     * no relay surfaces one within the timeout. We never trust the local
-     * store alone for the base event — a stale read here would silently drop
-     * follows the user made from another client.
-     */
-    private suspend fun fetchLatestContactList(
-        ctx: Context,
-        pubKey: HexKey,
-        relays: Set<NormalizedRelayUrl>,
-        timeoutMs: Long,
-    ): ContactListEvent? {
-        if (relays.isEmpty()) return null
-        val filter = Filter(kinds = listOf(ContactListEvent.KIND), authors = listOf(pubKey), limit = 1)
-        val received = ctx.drain(relays.associateWith { listOf(filter) }, timeoutMs)
-        return received
-            .mapNotNull { (_, ev) -> ev as? ContactListEvent }
-            .filter { it.pubKey == pubKey }
-            .maxByOrNull { it.createdAt }
     }
 }

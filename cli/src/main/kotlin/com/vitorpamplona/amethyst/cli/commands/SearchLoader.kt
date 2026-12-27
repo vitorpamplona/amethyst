@@ -64,7 +64,7 @@ internal class SearchLoader(
     ): Found {
         personNamed(query)?.let { user ->
             val outcomes = RelayOutcomes()
-            val found = ProfileLookup.find(NoteSupport.access(ctx, outcomes), user, timeoutMs, relays)
+            val found = ProfileLookup.find(NoteSupport.access(ctx, outcomes::record), user, timeoutMs, relays)
             return Found(listOfNotNull(found.event), found.asked, outcomes)
         }
         val filter = SearchActions.searchProfilesFilter(query, askFor(limit)) ?: return Found(emptyList(), emptySet())
