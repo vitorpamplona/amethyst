@@ -18,6 +18,8 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
+@file:OptIn(ExperimentalWasmJsInterop::class)
+
 package com.vitorpamplona.amethyst.web.napplet
 
 import com.vitorpamplona.amethyst.commons.napplet.HostProfile
@@ -45,6 +47,7 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlin.js.ExperimentalWasmJsInterop
 
 /**
  * [NappletWebEngine] on an `<iframe>` of this page ([SandboxFrame]). The browser gives a page no say in

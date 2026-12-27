@@ -18,6 +18,8 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
+@file:OptIn(ExperimentalWasmJsInterop::class)
+
 package com.vitorpamplona.amethyst.web
 
 import androidx.compose.material3.SnackbarDuration
@@ -70,6 +72,7 @@ import com.vitorpamplona.quartz.nipACWebRtcCalls.tags.CallType
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
 import kotlinx.coroutines.launch
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.AppBottomBar as SharedAppBottomBar
+import kotlin.js.ExperimentalWasmJsInterop
 
 /** The web's [AppPlatform]: the shared bars and maps, a browser tab for web links, and no Tor, which a page can't use. */
 class WebAppPlatform internal constructor(
