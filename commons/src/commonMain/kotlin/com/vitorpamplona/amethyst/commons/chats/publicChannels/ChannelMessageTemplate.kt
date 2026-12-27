@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzRelayDialect
 import com.vitorpamplona.amethyst.commons.model.composer.NewMessageTagger
+import com.vitorpamplona.amethyst.commons.model.composer.withoutPrivateKeys
 import com.vitorpamplona.amethyst.commons.model.emphChat.EphemeralChatChannel
 import com.vitorpamplona.amethyst.commons.model.geohashChat.GeohashChatChannel
 import com.vitorpamplona.amethyst.commons.model.nip28PublicChats.PublicChatChannel
@@ -127,100 +128,103 @@ fun channelMessageTemplate(
         imetas(attachments)
     }
 
-    return when (channel) {
-        is PublicChatChannel -> {
-            val parent = reply?.toEventHint<ChannelMessageEvent>()
-            val channelEvent = channel.event
-            when {
-                parent != null -> {
-                    ChannelMessageEvent.reply(message, parent) {
-                        notify(parent.toPTag())
-                        textTags(geohash)
+    val template: EventTemplate<out Event>? =
+        when (channel) {
+            is PublicChatChannel -> {
+                val parent = reply?.toEventHint<ChannelMessageEvent>()
+                val channelEvent = channel.event
+                when {
+                    parent != null -> {
+                        ChannelMessageEvent.reply(message, parent) {
+                            notify(parent.toPTag())
+                            textTags(geohash)
+                        }
+                    }
+
+                    channelEvent != null -> {
+                        ChannelMessageEvent.message(message, EventHintBundle(channelEvent, relay)) { textTags(geohash) }
+                    }
+
+                    else -> {
+                        ChannelMessageEvent.message(message, ETag(channel.idHex, relay)) { textTags(geohash) }
                     }
                 }
-
-                channelEvent != null -> {
-                    ChannelMessageEvent.message(message, EventHintBundle(channelEvent, relay)) { textTags(geohash) }
-                }
-
-                else -> {
-                    ChannelMessageEvent.message(message, ETag(channel.idHex, relay)) { textTags(geohash) }
-                }
             }
-        }
 
-        is LiveActivitiesChannel -> {
-            val parent = reply?.toEventHint<LiveActivitiesChatMessageEvent>()
-            val activity = channel.info
-            when {
-                parent != null -> {
-                    LiveActivitiesChatMessageEvent.reply(message, parent) {
-                        notify(parent.toPTag())
-                        textTags()
+            is LiveActivitiesChannel -> {
+                val parent = reply?.toEventHint<LiveActivitiesChatMessageEvent>()
+                val activity = channel.info
+                when {
+                    parent != null -> {
+                        LiveActivitiesChatMessageEvent.reply(message, parent) {
+                            notify(parent.toPTag())
+                            textTags()
+                        }
+                    }
+
+                    activity != null -> {
+                        LiveActivitiesChatMessageEvent.message(message, EventHintBundle(activity, relay)) { textTags() }
+                    }
+
+                    else -> {
+                        LiveActivitiesChatMessageEvent.message(message, channel.toATag()) { textTags() }
                     }
                 }
+            }
 
-                activity != null -> {
-                    LiveActivitiesChatMessageEvent.message(message, EventHintBundle(activity, relay)) { textTags() }
-                }
+            is EphemeralChatChannel -> {
+                EphemeralChatEvent.build(message, channel.roomId.relayUrl, channel.roomId.id) { textTags() }
+            }
 
-                else -> {
-                    LiveActivitiesChatMessageEvent.message(message, channel.toATag()) { textTags() }
+            // Bitchat kind 20000, signed and mined with the cell's anonymous identity by the sender.
+            is GeohashChatChannel -> {
+                GeohashChatEvent.build(message, channel.geohash, nickname = nickname, teleported = teleported) {
+                    textTags()
+                    reply?.idHex?.let { add(arrayOf("e", it, "", "reply")) }
                 }
             }
-        }
 
-        is EphemeralChatChannel -> {
-            EphemeralChatEvent.build(message, channel.roomId.relayUrl, channel.roomId.id) { textTags() }
-        }
-
-        // Bitchat kind 20000, signed and mined with the cell's anonymous identity by the sender.
-        is GeohashChatChannel -> {
-            GeohashChatEvent.build(message, channel.geohash, nickname = nickname, teleported = teleported) {
-                textTags()
-                reply?.idHex?.let { add(arrayOf("e", it, "", "reply")) }
-            }
-        }
-
-        is RelayGroupChannel -> {
-            if (BuzzRelayDialect.isBuzz(channel.groupId.relayUrl)) {
-                // Buzz's own kind-9 shape: NIP-10 marked thread tags, the parent's root resolved
-                // when the parent is itself a reply, and a `p` for everyone cited in the body.
-                val threadRoot = reply?.let { it.event?.tags?.buzzThreadRootForReplyTo(it.idHex) ?: it.idHex }
-                BuzzChatMessage.build(
-                    channelId = channel.groupId.id,
-                    // Buzz draws an attachment only where the body links it as `![image](url)`.
-                    content = BuzzImeta.markdownMediaBody(message, attachments),
-                    threadRoot = threadRoot,
-                    replyTo = reply?.idHex,
-                    mentions = mentions.map { it.pubkeyHex },
-                    broadcast = buzzBroadcast,
-                ) { textTags() }
-            } else {
-                // NIP-29: a kind-9 chat scoped by `h`. A reply quotes its parent (`q`, added by
-                // ChatEvent.reply) and notifies its author; everyone else cited in the body gets a `p`.
-                val parent = reply?.toEventHint<ChatEvent>()
-                if (parent != null) {
-                    ChatEvent.reply(message, parent) {
-                        hTag(channel.groupId.id)
-                        previous(channel.previousEventRefs(me))
-                        pTag(parent.toPTag())
-                        pTags(mentions.filter { it.pubkeyHex != parent.event.pubKey }.map { it.toPTag() })
-                        textTags()
-                    }
+            is RelayGroupChannel -> {
+                if (BuzzRelayDialect.isBuzz(channel.groupId.relayUrl)) {
+                    // Buzz's own kind-9 shape: NIP-10 marked thread tags, the parent's root resolved
+                    // when the parent is itself a reply, and a `p` for everyone cited in the body.
+                    val threadRoot = reply?.let { it.event?.tags?.buzzThreadRootForReplyTo(it.idHex) ?: it.idHex }
+                    BuzzChatMessage.build(
+                        channelId = channel.groupId.id,
+                        // Buzz draws an attachment only where the body links it as `![image](url)`.
+                        content = BuzzImeta.markdownMediaBody(message, attachments),
+                        threadRoot = threadRoot,
+                        replyTo = reply?.idHex,
+                        mentions = mentions.map { it.pubkeyHex },
+                        broadcast = buzzBroadcast,
+                    ) { textTags() }
                 } else {
-                    ChatEvent.build(message) {
-                        hTag(channel.groupId.id)
-                        previous(channel.previousEventRefs(me))
-                        pTags(mentions.map { it.toPTag() })
-                        textTags()
+                    // NIP-29: a kind-9 chat scoped by `h`. A reply quotes its parent (`q`, added by
+                    // ChatEvent.reply) and notifies its author; everyone else cited in the body gets a `p`.
+                    val parent = reply?.toEventHint<ChatEvent>()
+                    if (parent != null) {
+                        ChatEvent.reply(message, parent) {
+                            hTag(channel.groupId.id)
+                            previous(channel.previousEventRefs(me))
+                            pTag(parent.toPTag())
+                            pTags(mentions.filter { it.pubkeyHex != parent.event.pubKey }.map { it.toPTag() })
+                            textTags()
+                        }
+                    } else {
+                        ChatEvent.build(message) {
+                            hTag(channel.groupId.id)
+                            previous(channel.previousEventRefs(me))
+                            pTags(mentions.map { it.toPTag() })
+                            textTags()
+                        }
                     }
                 }
             }
-        }
 
-        else -> {
-            null
+            else -> {
+                null
+            }
         }
-    }
+    // The text was tagged; a content warning or a nickname was not.
+    return template?.withoutPrivateKeys()
 }

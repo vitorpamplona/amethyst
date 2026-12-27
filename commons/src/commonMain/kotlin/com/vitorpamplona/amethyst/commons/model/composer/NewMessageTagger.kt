@@ -187,17 +187,7 @@ class NewMessageTagger(
     }
 
     /** The public key of a valid `nsec1…`, as an entity and as text, or null. Says nothing of a bad one: it may be a mistyped key. */
-    private fun publicKeyOf(nsec: String): Pair<Entity, String>? {
-        if (nsec.length != KEY_LENGTH) return null
-        return try {
-            val npub = Nip01Crypto.pubKeyCreate(nsec.bechToBytes()).toNpub()
-            Nip19Parser.uriToRoute(npub)?.let { it.entity to npub }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            null
-        }
-    }
+    private fun publicKeyOf(nsec: String): Pair<Entity, String>? = PrivateKeyText.npubOf(nsec)?.let { npub -> Nip19Parser.uriToRoute(npub)?.let { it.entity to npub } }
 
     /** Markdown code: a run of backticks up to the next run as long, in one paragraph unless it is a fence. */
     private fun codeSpans(text: String): List<IntRange> {

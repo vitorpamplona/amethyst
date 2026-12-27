@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.commons.model.cache.EventCache
 import com.vitorpamplona.amethyst.commons.model.composer.NewMessageTagger
 import com.vitorpamplona.amethyst.commons.model.composer.messageTags
 import com.vitorpamplona.amethyst.commons.model.composer.pTagsWithHints
+import com.vitorpamplona.amethyst.commons.model.composer.withoutPrivateKeys
 import com.vitorpamplona.quartz.experimental.zapPolls.ZapPollEvent
 import com.vitorpamplona.quartz.experimental.zapPolls.closedAt
 import com.vitorpamplona.quartz.experimental.zapPolls.consensusThreshold
@@ -184,12 +185,15 @@ class NotePostBuilder(
     private val dao: Dao = cache,
     private val emojiTags: (String) -> List<EmojiUrlTag> = { emptyList() },
 ) {
-    /** The template for [options], or null when it can't be built (a poll without options, a reply to a note not loaded). */
+    /**
+     * The template for [options], or null when it can't be built (a poll without options, a reply to a
+     * note not loaded). A private key typed or pasted into any of its fields becomes its public key.
+     */
     suspend fun build(options: NotePostOptions): EventTemplate<out Event>? {
         val template = buildNow(options) ?: return null
         val added = addedTags(template.tags, options)
-        if (added.isEmpty() && options.createdAt == null) return template
-        return EventTemplate<Event>(options.createdAt ?: template.createdAt, template.kind, template.tags + added, template.content)
+        if (added.isEmpty() && options.createdAt == null) return template.withoutPrivateKeys()
+        return EventTemplate<Event>(options.createdAt ?: template.createdAt, template.kind, template.tags + added, template.content).withoutPrivateKeys()
     }
 
     /** What [options] adds to a finished template of any kind: the people to notify, then the extra tags. */

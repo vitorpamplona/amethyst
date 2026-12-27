@@ -34,6 +34,8 @@ import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
+import com.vitorpamplona.quartz.nip19Bech32.toNpub
+import com.vitorpamplona.quartz.nip19Bech32.toNsec
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.hTag
 import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
@@ -195,5 +197,36 @@ class NotePostBuilderTest {
             sameAsBuilt(amethystThread, TextNoteEvent.KIND, private = true)
             sameAsBuilt(author.sign(TextNoteEvent.build("in a group") { hTag("room") }), TextNoteEvent.KIND)
             assertEquals(TextNoteEvent.KIND, SlashCommandTarget.ofPost(null).kind)
+        }
+
+    /** A private key pasted into any field, not only the text, is signed as its public key. */
+    @Test
+    fun noFieldCarriesAPrivateKey() =
+        runBlocking<Unit> {
+            val cache = EventCache()
+            val parent = parentIn(cache)
+            val keys = KeyPair()
+            val nsec = keys.privKey!!.toNsec()
+            val npub = keys.pubKey.toNpub()
+            val poll = listOf(NotePollOption("a", "vote $nsec"), NotePollOption("b", "two"))
+            val templates =
+                everyKind(cache, parent) {
+                    copy(
+                        message = "$nsec and https://example.com/$nsec",
+                        subject = "my key $nsec!",
+                        contentWarning = "has $nsec",
+                        poll = this.poll?.let { NotePoll.Choice(poll, null, emptyList()) },
+                        extraTags = listOf(arrayOf("alt", "x", nsec), arrayOf("t", nsec.uppercase())),
+                    )
+                } + assertNotNull(NotePostBuilder(cache).build(NotePostOptions("hi", createdAt = 5, subject = nsec)))
+            templates.forEach { template ->
+                val signed = NostrSignerInternal(KeyPair()).sign(template)
+                assertEquals(false, signed.toJson().contains("nsec1", ignoreCase = true), "kind ${template.kind}: ${signed.toJson()}")
+            }
+            val thread = templates.first { it.kind == 11 }.tags.map { it.toList() }
+            assertEquals(listOf("title", "my key $npub!"), thread.single { it[0] == "title" })
+            assertEquals("has $npub", thread.single { it[0] == "content-warning" }[1])
+            // A code that is no key may be a word about keys: it stays.
+            assertEquals("nsec1 is secret", assertNotNull(NotePostBuilder(cache).build(NotePostOptions("hi", subject = "nsec1 is secret"))).tags.single { it[0] == "subject" }[1])
         }
 }
