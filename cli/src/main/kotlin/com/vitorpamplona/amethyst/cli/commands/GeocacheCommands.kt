@@ -153,8 +153,11 @@ object GeocacheCommands {
         return withListing(dataDir, args, cacheArg, read = true) { ctx, listing, _ ->
             val address = listing.address().toValue()
             val logRelays = listing.logRelays().toSet() + ActionSupport.inboxesOf(ctx, args, listOf(listing.pubKey))
-            val finds = ActionSupport.collect<GeocacheFoundLogEvent>(ctx, args, Filter(kinds = listOf(GeocacheFoundLogEvent.KIND), tags = mapOf("a" to listOf(address))), logRelays)
-            val comments = ActionSupport.collect<CommentEvent>(ctx, args, Filter(kinds = listOf(CommentEvent.KIND), tags = mapOf("A" to listOf(address))), logRelays)
+            val findFilter = Filter(kinds = listOf(GeocacheFoundLogEvent.KIND), tags = mapOf("a" to listOf(address)))
+            val commentFilter = Filter(kinds = listOf(CommentEvent.KIND), tags = mapOf("A" to listOf(address)))
+            ctx.drain((RawEventSupport.queryTargets(ctx, args) + logRelays).associateWith { listOf(findFilter, commentFilter) })
+            val finds = ctx.store.query<GeocacheFoundLogEvent>(findFilter)
+            val comments = ctx.store.query<CommentEvent>(commentFilter)
             val logs = finds.map { findRow(it, listing) } + comments.map { commentRow(it) }
             Output.emit(
                 row(listing) +

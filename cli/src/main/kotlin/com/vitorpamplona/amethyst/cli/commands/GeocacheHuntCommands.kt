@@ -226,6 +226,8 @@ object GeocacheHuntCommands {
             if (ref.address.pubKeyHex != ctx.identity.pubKeyHex) return@use Output.error("not_yours", "you can only change your own hunts")
             val hunt = ActionSupport.load(ctx, ref, args) as? GeocacheCurationListEvent ?: return@use Output.error("not_found", "no hunt at ${ref.address.toValue()}")
             val template = next(hunt) ?: return@use Output.error("no_change", "the hunt already is that way, or that cache is not on it")
+            // As `edit` and the app: a hunt without caches is not shown by any client.
+            if (template.tags.none { it.size > 1 && it[0] == "a" }) return@use Output.error("bad_args", "that is the hunt's last cache: add another first, or delete the hunt")
             ActionSupport.sendLikeTheApp(ctx, template, only) { fields(it) }
         }
     }
