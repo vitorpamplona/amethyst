@@ -79,6 +79,25 @@ the first Marmot group creation may wait on a keychain prompt for `amethyst-desk
 `marmot-pq:<pubkey>`: someone at the Mac has to answer it. iOS simulator builds need
 `CODE_SIGN_IDENTITY="-"` (a `CODE_SIGNING_ALLOWED=NO` build can't read the keychain, -34018).
 
+## Phones
+
+The desktops and `amy` reach the relay as `ws://relay.interop-lab.test:7777` through the lab's
+hosts file. The phones can't read that file:
+
+- **iOS simulator:** it resolves through the Mac, so map the names in `/etc/hosts` once (needs
+  `sudo`; `lab.sh` never edits it and only warns when the line is missing):
+  `echo "<LAN IP> relay.interop-lab.test buzz.interop-lab.test" | sudo tee -a /etc/hosts`.
+  The app then dials the dotted name like the desktops, and a group it joins is listed in its
+  kind 10009 on a host every other device reaches. Update the line if DHCP moves the LAN IP.
+- **Android emulator:** a Google Play image has no root, and its DNS ignores the Mac's
+  `/etc/hosts`, so it reaches the relay on loopback (`adb reverse`). A group joined only there
+  is listed in kind 10009 with a loopback host no other device can use, which real users (who
+  join on a `wss://` URL) never see. Join lab groups from a desktop or iOS first: the phone keeps
+  a reachable host it already finds in the list. A rooted AVD (no Play) can take a hosts entry.
+- **Edge swipes on the simulator:** drive them with an XCUITest. The touches `idb` and the device
+  tools send carry no screen-edge flag, so iOS's back gesture fails on the first touch and a
+  working back swipe looks broken.
+
 ## Running a walk
 
 ```bash
