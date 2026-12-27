@@ -155,6 +155,11 @@ an AOT cache (`scripts/train-amy-aot-cache.sh`, which runs `AotTraining.kt`): th
 word, when a jar's size, time or place in the classpath changes, so anything that touches `lib/` runs
 before the training. `scripts/amy-smoke-test.sh <launcher>` and `scripts/check-amy-aot-cache.sh
 <launcher>` test a finished build; the release runs both on what it publishes.
+The image holds only its own platform's native libraries (`gradle/host-natives.gradle.kts`), with secp256k1 and
+SQLite also unpacked in `lib/native/`: the launchers name that folder in `-Damy.native.dir`, and `NativeLibrary.useUnpacked`
+points the loaders at it, so a command doesn't write them to the temporary folder first. The jvm
+tarball keeps every platform's, in the jars. Its start script (`packaging/launcher/class-archive.sh`) keeps a class-data
+archive per user in `~/.cache/amy` instead of an AOT cache; `AMY_OPTS=-Xshare:auto` turns that off.
 
 **`Context.kt` is the backbone.** Most commands follow this template:
 

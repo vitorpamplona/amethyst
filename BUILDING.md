@@ -492,7 +492,8 @@ membership ($99/yr). The same one certificate signs both artifacts.
 The macOS `amy` tarball is the jlink image (bundled JRE), so signing it means
 codesigning every Mach-O binary in that runtime with hardened-runtime
 entitlements (`cli/packaging/macos/amy.entitlements` — needed so the JVM can
-load the secp256k1 native library it extracts at runtime). A loose `.tar.gz`
+load the native libraries: secp256k1 and SQLite from `lib/native/`, which that signing covers, the others
+extracted from the jars at runtime). A loose `.tar.gz`
 cannot be **stapled** (Apple's `stapler` only handles `.app`/`.dmg`/`.pkg`), so
 Gatekeeper verifies notarization **online** on first run — fine for a CLI.
 Note the Homebrew-core jvm bundle (`amy-<version>-jvm.tar.gz`) is **not** signed:
@@ -719,8 +720,9 @@ bundle** `amy-<version>-jvm.tar.gz` (published by `create-release.yml`) and `dep
 A change to it goes to homebrew-core as a PR (`brew edit amy`, `brew audit --strict amy`,
 `brew install --build-from-source amy`, `brew test amy`) and into the reference copy.
 
-The bundle is ~92 MB and the image tarball, with its own Java and AOT cache, ~148 MB (Linux x64, after
-1.22.2); the release workflow caps every amy asset at 160 MB.
+The bundle is ~92 MB and the image tarball, with its own Java and AOT cache, ~141 MB (Linux x64, after
+1.22.2). The images hold only their own platform's native libraries (`gradle/host-natives.gradle.kts`), the
+bundle every platform's. The release workflow caps every amy asset at 160 MB.
 
 ### Winget (one-time initial submission)
 
