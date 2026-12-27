@@ -44,7 +44,8 @@ object BunkerAppCommands {
     val USAGE_LINES: String =
         """
         |  bunker apps                      the paired clients: trust, overrides, relays, last use
-        |  bunker forget CLIENT             unpair one (it has to connect again)
+        |  bunker forget CLIENT             unpair one and change the pairing secret: it needs the
+        |                                    new `bunker uri` to come back. The others stay paired
         |  bunker trust CLIENT LEVEL        full|reasonable|paranoid; what `bunker --trust` runs by
         |  bunker allow CLIENT OP[,OP…] [--for SECS]   OP: sign_event:1, encrypt, decrypt, decrypt:USER.
         |  bunker deny CLIENT OP[,OP…]      An allow counts under --trust; a deny in every run
@@ -102,6 +103,9 @@ object BunkerAppCommands {
         return edit(dataDir) { state, _ ->
             val app = resolve(state, client)
             state.forgetClient(app.clientPubKey)
+            // It still holds the pairing secret, and nobody is asked when it connects with it again. The
+            // other clients stay: a paired one reconnects by its key.
+            val _ = state.regenerateSecret()
             Output.emit(mapOf("forgotten" to app.clientPubKey, "npub" to NPub.create(app.clientPubKey), "name" to app.info?.name))
             0
         }
@@ -300,7 +304,12 @@ object BunkerAppCommands {
     private suspend fun edit(
         dataDir: DataDir,
         body: suspend (Nip46SignerState, Context) -> Int,
-    ): Int = SignerRunLock.editing(dataDir.bunkerLockFile, "amy bunker").use { withState(dataDir, body) }
+    ): Int =
+        if (dataDir.identityExists()) {
+            SignerRunLock.editing(dataDir.bunkerLockFile, "amy bunker").use { withState(dataDir, body) }
+        } else {
+            withState(dataDir, body)
+        }
 
     private const val MIN_PREFIX = 6
 }
