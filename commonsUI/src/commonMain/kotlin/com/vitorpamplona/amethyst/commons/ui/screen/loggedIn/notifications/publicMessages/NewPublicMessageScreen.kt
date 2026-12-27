@@ -38,7 +38,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment.Companion.CenterVertically
@@ -68,8 +67,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.PostingTopBar
 import com.vitorpamplona.amethyst.commons.ui.note.NoteCompose
 import com.vitorpamplona.amethyst.commons.ui.note.creators.emojiSuggestions.WatchAndLoadMyEmojiList
-import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionsButton
-import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionsSheet
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptions
 import com.vitorpamplona.amethyst.commons.ui.note.creators.previews.DisplayPreviews
 import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerMediaTools
 import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerPostOptionCards
@@ -269,16 +267,8 @@ private fun BottomRowActions(postViewModel: NewPublicMessageViewModel) {
         ComposerMediaTools(postViewModel)
 
         // Zaps, reach and extras are one tap away, in the options sheet.
-        var showOptions by remember { mutableStateOf(false) }
-        ComposerOptionsButton(
-            activeCount = postViewModel.activePostOptionCount(),
-            onClick = { showOptions = true },
-        )
-
-        if (showOptions) {
-            ComposerOptionsSheet(onDismiss = { showOptions = false }) {
-                ComposerPostOptionSheetSections(vm = postViewModel)
-            }
+        ComposerOptions(activeCount = postViewModel.activePostOptionCount()) {
+            ComposerPostOptionSheetSections(vm = postViewModel)
         }
     }
 }

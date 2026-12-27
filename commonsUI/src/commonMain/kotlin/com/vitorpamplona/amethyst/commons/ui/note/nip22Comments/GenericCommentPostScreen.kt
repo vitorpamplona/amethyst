@@ -79,8 +79,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.BaseUserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.NoteCompose
 import com.vitorpamplona.amethyst.commons.ui.note.creators.emojiSuggestions.WatchAndLoadMyEmojiList
 import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionTile
-import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionsButton
-import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionsSheet
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptions
 import com.vitorpamplona.amethyst.commons.ui.note.creators.messagefield.MessageField
 import com.vitorpamplona.amethyst.commons.ui.note.creators.notify.AudienceFlap
 import com.vitorpamplona.amethyst.commons.ui.note.creators.notify.AudienceSheet
@@ -533,26 +532,18 @@ private fun BottomRowActions(
         EmojiPickerButton(postViewModel.emojiSuggestions?.emojiPacks, postViewModel.message)
 
         // Zaps, reach and extras are one tap away, in the options sheet.
-        var showOptions by remember { mutableStateOf(false) }
-        ComposerOptionsButton(
-            activeCount = postViewModel.activePostOptionCount() + (if (powActive) 1 else 0),
-            onClick = { showOptions = true },
-        )
-
-        if (showOptions) {
-            ComposerOptionsSheet(onDismiss = { showOptions = false }) {
-                ComposerPostOptionSheetSections(
-                    vm = postViewModel,
-                    extras = {
-                        ComposerOptionTile(
-                            label = stringRes(Res.string.composer_option_pow),
-                            icon = MaterialSymbols.Manufacturing,
-                            active = powActive,
-                            onToggle = onTogglePow,
-                        )
-                    },
-                )
-            }
+        ComposerOptions(activeCount = postViewModel.activePostOptionCount() + (if (powActive) 1 else 0)) {
+            ComposerPostOptionSheetSections(
+                vm = postViewModel,
+                extras = {
+                    ComposerOptionTile(
+                        label = stringRes(Res.string.composer_option_pow),
+                        icon = MaterialSymbols.Manufacturing,
+                        active = powActive,
+                        onToggle = onTogglePow,
+                    )
+                },
+            )
         }
     }
 }

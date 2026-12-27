@@ -113,8 +113,7 @@ import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.ActionTopBar
 import com.vitorpamplona.amethyst.commons.ui.note.creators.emojiSuggestions.WatchAndLoadMyEmojiList
-import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionsButton
-import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionsSheet
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptions
 import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerSwitchTile
 import com.vitorpamplona.amethyst.commons.ui.note.creators.messagefield.RefocusOn
 import com.vitorpamplona.amethyst.commons.ui.note.creators.messagefield.rememberMediaMarkerField
@@ -605,16 +604,8 @@ private fun MarkdownBottomRowActions(postViewModel: LongFormPostViewModel) {
         ComposerMediaTools(postViewModel)
 
         // Zaps, reach and extras are one tap away, in the options sheet.
-        var showOptions by remember { mutableStateOf(false) }
-        ComposerOptionsButton(
-            activeCount = postViewModel.activePostOptionCount(),
-            onClick = { showOptions = true },
-        )
-
-        if (showOptions) {
-            ComposerOptionsSheet(onDismiss = { showOptions = false }) {
-                ComposerPostOptionSheetSections(vm = postViewModel)
-            }
+        ComposerOptions(activeCount = postViewModel.activePostOptionCount()) {
+            ComposerPostOptionSheetSections(vm = postViewModel)
         }
     }
 }

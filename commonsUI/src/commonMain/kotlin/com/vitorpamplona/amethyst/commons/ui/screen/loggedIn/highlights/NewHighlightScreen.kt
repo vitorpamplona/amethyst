@@ -50,8 +50,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -89,9 +87,8 @@ import com.vitorpamplona.amethyst.commons.ui.note.creators.contentWarning.Conten
 import com.vitorpamplona.amethyst.commons.ui.note.creators.emojiSuggestions.WatchAndLoadMyEmojiList
 import com.vitorpamplona.amethyst.commons.ui.note.creators.expiration.ExpirationOptionCard
 import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionTile
-import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionsButton
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptions
 import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionsSection
-import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionsSheet
 import com.vitorpamplona.amethyst.commons.ui.note.creators.messagefield.MessageField
 import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerToolbar
 import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerToolsFormStartPadding
@@ -245,28 +242,20 @@ fun NewHighlightScreen(
 /** The highlight's options (content warning, expiration), one tap away in the options sheet. */
 @Composable
 private fun HighlightOptionsButton(postViewModel: NewHighlightPostViewModel) {
-    var showOptions by remember { mutableStateOf(false) }
-    ComposerOptionsButton(
-        activeCount = postViewModel.activeOptionCount(),
-        onClick = { showOptions = true },
-    )
-
-    if (showOptions) {
-        ComposerOptionsSheet(onDismiss = { showOptions = false }) {
-            ComposerOptionsSection(stringRes(Res.string.composer_options_section_reach)) {
-                ComposerOptionTile(
-                    label = stringRes(Res.string.content_warning),
-                    icon = MaterialSymbols.VisibilityOff,
-                    active = postViewModel.wantsToMarkAsSensitive,
-                    onToggle = { postViewModel.toggleMarkAsSensitive() },
-                )
-                ComposerOptionTile(
-                    label = stringRes(Res.string.composer_option_expiration),
-                    icon = MaterialSymbols.Timer,
-                    active = postViewModel.wantsExpirationDate,
-                    onToggle = { postViewModel.toggleExpirationDate() },
-                )
-            }
+    ComposerOptions(activeCount = postViewModel.activeOptionCount()) {
+        ComposerOptionsSection(stringRes(Res.string.composer_options_section_reach)) {
+            ComposerOptionTile(
+                label = stringRes(Res.string.content_warning),
+                icon = MaterialSymbols.VisibilityOff,
+                active = postViewModel.wantsToMarkAsSensitive,
+                onToggle = { postViewModel.toggleMarkAsSensitive() },
+            )
+            ComposerOptionTile(
+                label = stringRes(Res.string.composer_option_expiration),
+                icon = MaterialSymbols.Timer,
+                active = postViewModel.wantsExpirationDate,
+                onToggle = { postViewModel.toggleExpirationDate() },
+            )
         }
     }
 }

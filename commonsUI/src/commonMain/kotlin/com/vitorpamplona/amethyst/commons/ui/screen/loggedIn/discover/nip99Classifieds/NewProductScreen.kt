@@ -34,8 +34,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment.Companion.CenterVertically
 import androidx.compose.ui.Modifier
@@ -55,8 +53,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.PublishingTopBar
 import com.vitorpamplona.amethyst.commons.ui.note.BaseUserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.creators.emojiSuggestions.WatchAndLoadMyEmojiList
-import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionsButton
-import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionsSheet
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptions
 import com.vitorpamplona.amethyst.commons.ui.note.creators.messagefield.MessageField
 import com.vitorpamplona.amethyst.commons.ui.note.creators.previews.DisplayPreviews
 import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerMediaTools
@@ -272,16 +269,8 @@ private fun BottomRowActions(postViewModel: NewProductViewModel) {
         ComposerMediaTools(postViewModel)
 
         // Zaps, reach and extras are one tap away, in the options sheet.
-        var showOptions by remember { mutableStateOf(false) }
-        ComposerOptionsButton(
-            activeCount = postViewModel.activePostOptionCount(),
-            onClick = { showOptions = true },
-        )
-
-        if (showOptions) {
-            ComposerOptionsSheet(onDismiss = { showOptions = false }) {
-                ComposerPostOptionSheetSections(vm = postViewModel)
-            }
+        ComposerOptions(activeCount = postViewModel.activePostOptionCount()) {
+            ComposerPostOptionSheetSections(vm = postViewModel)
         }
     }
 }

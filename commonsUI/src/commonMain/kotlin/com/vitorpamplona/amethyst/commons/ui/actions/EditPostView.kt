@@ -81,9 +81,8 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.PostingTopBar
 import com.vitorpamplona.amethyst.commons.ui.note.NoteCompose
 import com.vitorpamplona.amethyst.commons.ui.note.creators.invoice.InvoiceOptionCard
 import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionTile
-import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionsButton
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptions
 import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionsSection
-import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionsSheet
 import com.vitorpamplona.amethyst.commons.ui.note.creators.messagefield.RefocusOn
 import com.vitorpamplona.amethyst.commons.ui.note.creators.messagefield.rememberMediaMarkerField
 import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerMediaTools
@@ -316,22 +315,14 @@ private fun BottomRowActions(postViewModel: EditPostViewModel) {
         ComposerMediaTools(postViewModel)
 
         if (postViewModel.canAddInvoice) {
-            var showOptions by remember { mutableStateOf(false) }
-            ComposerOptionsButton(
-                activeCount = if (postViewModel.wantsInvoice) 1 else 0,
-                onClick = { showOptions = true },
-            )
-
-            if (showOptions) {
-                ComposerOptionsSheet(onDismiss = { showOptions = false }) {
-                    ComposerOptionsSection(stringRes(Res.string.composer_options_section_zaps)) {
-                        ComposerOptionTile(
-                            label = stringRes(Res.string.composer_option_invoice),
-                            icon = MaterialSymbols.CurrencyBitcoin,
-                            active = postViewModel.wantsInvoice,
-                            onToggle = { postViewModel.wantsInvoice = !postViewModel.wantsInvoice },
-                        )
-                    }
+            ComposerOptions(activeCount = if (postViewModel.wantsInvoice) 1 else 0) {
+                ComposerOptionsSection(stringRes(Res.string.composer_options_section_zaps)) {
+                    ComposerOptionTile(
+                        label = stringRes(Res.string.composer_option_invoice),
+                        icon = MaterialSymbols.CurrencyBitcoin,
+                        active = postViewModel.wantsInvoice,
+                        onToggle = { postViewModel.wantsInvoice = !postViewModel.wantsInvoice },
+                    )
                 }
             }
         }

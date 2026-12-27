@@ -121,8 +121,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.NoteCompose
 import com.vitorpamplona.amethyst.commons.ui.note.creators.aihelp.AiWritingHelpPanel
 import com.vitorpamplona.amethyst.commons.ui.note.creators.emojiSuggestions.WatchAndLoadMyEmojiList
 import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionTile
-import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionsButton
-import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionsSheet
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptions
 import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerSwitchTile
 import com.vitorpamplona.amethyst.commons.ui.note.creators.messagefield.MessageField
 import com.vitorpamplona.amethyst.commons.ui.note.creators.notify.AudienceFlap
@@ -769,57 +768,49 @@ private fun BottomRowActions(
                 postViewModel.scheduledForSec != null && canSchedule,
                 postViewModel.wantsPowOptions,
             ).count { it }
-        var showOptions by remember { mutableStateOf(false) }
-        ComposerOptionsButton(
-            activeCount = postViewModel.activePostOptionCount() + ownActive,
-            onClick = { showOptions = true },
-        )
-
-        if (showOptions) {
-            ComposerOptionsSheet(onDismiss = { showOptions = false }) {
-                ComposerPostOptionSheetSections(
-                    vm = postViewModel,
-                    reachExtras = {
-                        // Private wraps are built and sent immediately; scheduling them would
-                        // require wrapping at publish time, so the option is hidden for now. Scheduling also
-                        // bypasses the host-relay pin, so it's hidden for NIP-29 group threads too.
-                        // An anonymous post is signed with a throwaway key when sent, so it can't be scheduled.
-                        // An app that keeps no scheduled posts (iOS) offers no scheduling at all.
-                        if (canSchedule) {
-                            ComposerOptionTile(
-                                label = stringRes(Res.string.schedule_post),
-                                icon = MaterialSymbols.Schedule,
-                                active = postViewModel.scheduledForSec != null,
-                                onToggle = onScheduleClicked,
-                            )
-                        }
-                    },
-                    extras = {
-                        // A group thread's title is required, so the field is always shown for it — no toggle.
-                        if (postViewModel.groupThreadTarget == null) {
-                            ComposerOptionTile(
-                                label = stringRes(Res.string.messages_new_message_subject),
-                                icon = MaterialSymbols.Topic,
-                                active = postViewModel.wantsSubject,
-                                onToggle = { postViewModel.toggleSubject() },
-                            )
-                        }
+        ComposerOptions(activeCount = postViewModel.activePostOptionCount() + ownActive) {
+            ComposerPostOptionSheetSections(
+                vm = postViewModel,
+                reachExtras = {
+                    // Private wraps are built and sent immediately; scheduling them would
+                    // require wrapping at publish time, so the option is hidden for now. Scheduling also
+                    // bypasses the host-relay pin, so it's hidden for NIP-29 group threads too.
+                    // An anonymous post is signed with a throwaway key when sent, so it can't be scheduled.
+                    // An app that keeps no scheduled posts (iOS) offers no scheduling at all.
+                    if (canSchedule) {
                         ComposerOptionTile(
-                            label = stringRes(Res.string.composer_option_pow),
-                            icon = MaterialSymbols.Manufacturing,
-                            active = postViewModel.wantsPowOptions,
-                            onToggle = {
-                                if (postViewModel.wantsPowOptions) {
-                                    postViewModel.powOverride = null
-                                    postViewModel.wantsPowOptions = false
-                                } else {
-                                    postViewModel.wantsPowOptions = true
-                                }
-                            },
+                            label = stringRes(Res.string.schedule_post),
+                            icon = MaterialSymbols.Schedule,
+                            active = postViewModel.scheduledForSec != null,
+                            onToggle = onScheduleClicked,
                         )
-                    },
-                )
-            }
+                    }
+                },
+                extras = {
+                    // A group thread's title is required, so the field is always shown for it — no toggle.
+                    if (postViewModel.groupThreadTarget == null) {
+                        ComposerOptionTile(
+                            label = stringRes(Res.string.messages_new_message_subject),
+                            icon = MaterialSymbols.Topic,
+                            active = postViewModel.wantsSubject,
+                            onToggle = { postViewModel.toggleSubject() },
+                        )
+                    }
+                    ComposerOptionTile(
+                        label = stringRes(Res.string.composer_option_pow),
+                        icon = MaterialSymbols.Manufacturing,
+                        active = postViewModel.wantsPowOptions,
+                        onToggle = {
+                            if (postViewModel.wantsPowOptions) {
+                                postViewModel.powOverride = null
+                                postViewModel.wantsPowOptions = false
+                            } else {
+                                postViewModel.wantsPowOptions = true
+                            }
+                        },
+                    )
+                },
+            )
         }
     }
 }

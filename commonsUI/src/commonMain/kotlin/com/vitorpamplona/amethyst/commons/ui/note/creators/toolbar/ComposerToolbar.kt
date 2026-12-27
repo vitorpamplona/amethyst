@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar
 
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -40,6 +41,9 @@ import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.ui.layouts.LocalScreenLayout
 import com.vitorpamplona.amethyst.commons.ui.layouts.NavigationStyle
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.isComposerDialog
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerInlineOptionsRow
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerInlineOptionsSlot
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.LocalComposerInlineOptionsSlot
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
 import com.vitorpamplona.amethyst.commons.ui.theme.Size10dp
 import com.vitorpamplona.amethyst.commons.ui.theme.Size35dp
@@ -98,37 +102,63 @@ fun ComposerToolbar(
     val inDialog = isComposerDialog()
     val toolTarget = if ((wrapped || inDialog) && LocalAppPlatform.current.hasFinePointer) Dp.Unspecified else touchTarget
 
+    // The options the tools hold (ComposerOptions) draw here, above the tools, where the window has
+    // room to show them inline instead of behind a button.
+    val optionsSlot = remember { ComposerInlineOptionsSlot() }
     val movableTools =
         remember {
             movableContentOf { content: @Composable (Boolean) -> Unit, isWrapped: Boolean, target: Dp ->
-                CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides target) {
+                CompositionLocalProvider(
+                    LocalMinimumInteractiveComponentSize provides target,
+                    LocalComposerInlineOptionsSlot provides optionsSlot,
+                ) {
                     content(isWrapped)
                 }
             }
         }
 
-    if (wrapped) {
-        FlowRow(
-            modifier = modifier.fillMaxWidth().padding(start = startPadding, end = Size10dp),
-            itemVerticalAlignment = CenterVertically,
-        ) {
-            movableTools(tools, true, toolTarget)
-        }
-    } else {
-        val scrollState = rememberScrollState()
-        Row(
-            modifier =
-                modifier
-                    .horizontalScroll(scrollState)
-                    .fillMaxWidth()
-                    // In a dialog the strip is the card's footer: 40 dp leaves its icons about 8 dp
-                    // above the card's bottom edge (11 dp to the glyph), and the start padding
-                    // puts the first one as far from the side.
-                    .height(if (inDialog) 40.dp else 50.dp)
-                    .then(if (inDialog) Modifier.padding(start = 4.dp) else Modifier),
-            verticalAlignment = CenterVertically,
-        ) {
-            movableTools(tools, false, toolTarget)
+    // One column: the inline options (when there are any) above the tools.
+    Column(modifier.fillMaxWidth()) {
+        ComposerInlineOptionsRow(
+            optionsSlot,
+            Modifier.padding(
+                start =
+                    if (wrapped) {
+                        startPadding
+                    } else if (inDialog) {
+                        12.dp
+                    } else {
+                        Size10dp
+                    },
+                end = Size10dp,
+                top = 6.dp,
+                bottom = if (wrapped) 2.dp else 6.dp,
+            ),
+        )
+
+        if (wrapped) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth().padding(start = startPadding, end = Size10dp),
+                itemVerticalAlignment = CenterVertically,
+            ) {
+                movableTools(tools, true, toolTarget)
+            }
+        } else {
+            val scrollState = rememberScrollState()
+            Row(
+                modifier =
+                    Modifier
+                        .horizontalScroll(scrollState)
+                        .fillMaxWidth()
+                        // In a dialog the strip is the card's footer: 40 dp leaves its icons about 8 dp
+                        // above the card's bottom edge (11 dp to the glyph), and the start padding
+                        // puts the first one as far from the side.
+                        .height(if (inDialog) 40.dp else 50.dp)
+                        .then(if (inDialog) Modifier.padding(start = 4.dp) else Modifier),
+                verticalAlignment = CenterVertically,
+            ) {
+                movableTools(tools, false, toolTarget)
+            }
         }
     }
 }
