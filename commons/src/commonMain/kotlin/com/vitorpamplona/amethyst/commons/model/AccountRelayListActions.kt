@@ -74,7 +74,7 @@ fun Account.relaysIn(list: MyRelayList): List<NormalizedRelayUrl> =
 fun Account.listsContaining(relay: NormalizedRelayUrl): Set<MyRelayList> = MyRelayList.entries.filterTo(mutableSetOf()) { relay in relaysIn(it) }
 
 /**
- * Appends [relay] to [list] and publishes the list through the same save its settings screen uses,
+ * Adds [relay] to [list], at its end or, when [first], at its top, and publishes the list through the same save its settings screen uses,
  * so the side effects (republishing account events to new outboxes, key packages to new key
  * package relays) match. Does nothing when the relay is already there or [list] does not
  * [MyRelayList.accepts] it.
@@ -82,6 +82,7 @@ fun Account.listsContaining(relay: NormalizedRelayUrl): Set<MyRelayList> = MyRel
 suspend fun Account.addRelayTo(
     list: MyRelayList,
     relay: NormalizedRelayUrl,
+    first: Boolean = false,
 ) {
     if (!list.accepts(relay)) return
 
@@ -101,7 +102,7 @@ suspend fun Account.addRelayTo(
 
     val current = relaysIn(list)
     if (relay in current) return
-    val updated = current + relay
+    val updated = if (first) listOf(relay) + current else current + relay
 
     when (list) {
         MyRelayList.DM_INBOX -> {

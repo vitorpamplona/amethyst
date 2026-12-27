@@ -116,18 +116,19 @@ suspend fun Account.addPersonalServerTo(
                 changed = true
             }
         }
-        if (changed) sendNip65RelayList(updated)
+        // The server goes first: the lists read in order, and it is the one the user owns.
+        if (changed) sendNip65RelayList(updated.sortedByDescending { it.relayUrl == addresses.inbox })
     }
 
     lists.forEach { list ->
         val relayList = list.relayList
         val relay = list.relay(addresses)
         if (relayList != null && relay != null) {
-            if (!relayList.isNip65()) addRelayTo(relayList, relay)
+            if (!relayList.isNip65()) addRelayTo(relayList, relay, first = true)
         } else {
             val current = blossomServers.flow.value
             if (PersonalServerList.BLOSSOM !in PersonalServerListState.of(addresses, { emptyList() }, current).present) {
-                sendBlossomServersList(current + addresses.blossom)
+                sendBlossomServersList(listOf(addresses.blossom) + current)
             }
         }
     }
@@ -153,7 +154,8 @@ suspend fun Account.removePersonalServerFrom(
                 changed = true
             }
         }
-        if (changed) sendNip65RelayList(updated)
+        // The server goes first: the lists read in order, and it is the one the user owns.
+        if (changed) sendNip65RelayList(updated.sortedByDescending { it.relayUrl == addresses.inbox })
     }
 
     lists.forEach { list ->
