@@ -5485,7 +5485,7 @@
     <string name="quick_action_request_deletion_alert_body_channel">سيطلب Amethyst من جميع من في هذه القناة حذف هذه الرسالة. ينبغي أن تزيلها تطبيقاتهم، لكن لا ضمان بأن يحذف كل عضو نسخته.</string>
     <string name="quick_action_request_deletion_alert_body_private">سيرسل Amethyst طلب حذف مشفّرًا إلى المشاركين في هذه المحادثة. ينبغي أن تزيل تطبيقاتهم الرسالة، لكن لا ضمان بحذف كل النسخ.</string>
     <string name="muted_chat_content_description">إشعارات هذه المحادثة مكتومة</string>
-    <string name="report_dialog_reminder_group">سيرى جميع أعضاء هذه المجموعة هذا البلاغ وأنك أنت من أرسله. ويمكن للمشرفين مراجعته.</string>
+    <string name="report_dialog_reminder_group">يصل بلاغك إلى جميع أعضاء هذه المجموعة مع اسمك. يرى الأعضاء الرسالة موسومة، ويمكن للمشرفين مراجعته.</string>
     <string name="app_definition_categories">الفئات</string>
     <string name="app_definition_related">ذات صلة</string>
     <string name="app_definition_implements">يدعم</string>
@@ -10114,7 +10114,7 @@
     <string name="cordn_info_coordinator_nprofile">رابط المنسّق</string>
     <string name="cordn_info_copy_nprofile">نسخ nprofile المنسّق</string>
     <string name="cordn_info_edit_details">تعديل التفاصيل</string>
-    <string name="cordn_info_egalitarian">لا يوجد مشرفون في هذه المجموعة: يمكن للجميع الإضافة والإزالة وإعادة التسمية، بشكل دائم.</string>
+    <string name="cordn_info_egalitarian">لا يوجد مشرفون في هذه المجموعة: يمكن لأي عضو فيها الإضافة والإزالة وتغيير تفاصيلها، بما في ذلك تعيين مشرفين.</string>
     <string name="cordn_info_epoch">الحقبة (Epoch)</string>
     <string name="cordn_info_gid">معرّف المجموعة</string>
     <string name="cordn_info_has_key_package">يمكن إضافته على هذا المنسّق</string>
@@ -14852,6 +14852,8 @@
     <string name="buzz_invite_join_failed">تعذّر الانضمام: %1$s</string>
     <string name="relay_group_host_unknown_title">مُرحّل المجموعة غير معروف</string>
     <string name="relay_group_host_unknown_description">لم يُرسل: هذه الملاحظة تنتمي إلى مجموعة لا يعرف هذا الجهاز مُرحّلها بعد. افتح المجموعة ثم حاول مرة أخرى.</string>
+    <string name="relay_group_host_refuses_kind_title">مُرحّل المجموعة لا يقبله</string>
+    <string name="relay_group_host_refuses_kind_description">لم يُرسَل: مُرحّل هذه المجموعة لا يقبل أحداثًا من النوع %1$s، مثل إعادة النشر.</string>
     <string name="buzz_channel_field_topic">الموضوع</string>
     <string name="concord_members_timeout_failed">تعذّر إيقاف هذا العضو مؤقتًا أو رفع الإيقاف عنه.</string>
     <string name="concord_nickname_failed">تعذّر تعيين الاسم المستعار.</string>

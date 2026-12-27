@@ -13839,6 +13839,8 @@
     <string name="relay_group_archived_no_posts">Ta kanal je arhiviran, zato ne sprejema novih sporočil.</string>
     <string name="relay_group_host_unknown_title">Rele skupine ni znan</string>
     <string name="relay_group_host_unknown_description">Ni poslano: ta zapis pripada skupini, katere releja ta naprava še ne pozna. Odprite skupino in poskusite znova.</string>
+    <string name="relay_group_host_refuses_kind_title">Rele skupine tega ne sprejme</string>
+    <string name="relay_group_host_refuses_kind_description">Ni poslano: rele te skupine ne sprejema dogodkov vrste %1$s, na primer ponovnih objav.</string>
     <string name="buzz_channel_field_topic">Tema</string>
     <string name="concord_members_timeout_failed">Tega člana ni bilo mogoče začasno utišati ali preklicati utišanja.</string>
     <string name="concord_nickname_failed">Vzdevka ni bilo mogoče nastaviti.</string>

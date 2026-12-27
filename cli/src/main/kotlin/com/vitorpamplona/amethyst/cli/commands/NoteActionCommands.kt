@@ -32,9 +32,11 @@ import com.vitorpamplona.amethyst.commons.actions.notes.NotePostOptions
 import com.vitorpamplona.amethyst.commons.chats.privateDM.send.privateDeletion
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.User
+import com.vitorpamplona.amethyst.commons.model.buzz.BuzzRelayDialect
 import com.vitorpamplona.amethyst.commons.model.composer.quoteMessage
 import com.vitorpamplona.amethyst.commons.model.nip18Reposts.RepostAction
 import com.vitorpamplona.amethyst.commons.model.nip25Reactions.ReactionAction
+import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.GroupHostKinds
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventRef
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.InteractionsLoader
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.LocatedEvent
@@ -56,6 +58,7 @@ import com.vitorpamplona.quartz.nip17Dm.base.NIP17Group
 import com.vitorpamplona.quartz.nip18Reposts.GenericRepostEvent
 import com.vitorpamplona.quartz.nip18Reposts.RepostEvent
 import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
+import com.vitorpamplona.quartz.nip29RelayGroups.groupId
 import com.vitorpamplona.quartz.nip29RelayGroups.isGroupScoped
 import com.vitorpamplona.quartz.nip30CustomEmoji.CustomEmoji
 import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
@@ -274,6 +277,17 @@ object NoteActionCommands {
         // tag and the planner routes it to the group's host alone, as the app does.
         return withTarget(dataDir, args, ref, words = 1) { target ->
             val ctx = target.ctx
+            // The app neither offers nor sends a repost a group's host refuses (Buzz takes no kind
+            // 6/16): the same rule, after reading the hosts' NIP-11, all amy knows of their dialect.
+            if (target.event.isGroupScoped()) {
+                target.notes.cache.relayGroupHostsFor(target.event).ifEmpty { target.note.relays.toSet() }.forEach { host ->
+                    if (!BuzzRelayDialect.isBuzz(host)) BuzzRelayDialect.looksLikeBuzzRelay(host, ctx.relayInfo(host))
+                }
+                if (!NoteSupport.planner(ctx, target.notes, everywhere = false).canRepost(target.note)) {
+                    val kind = GroupHostKinds.repostKindFor(target.event.kind)
+                    return@withTarget Output.error("unsupported", "event ${target.event.id} is in NIP-29 group '${target.event.groupId()}', whose relay does not accept reposts (kind $kind); nothing was published")
+                }
+            }
             target.notes.loadInteractionsOf(ctx.identity.pubKeyHex, target.note, REPOST_KINDS, target.interactionRelays())
             if (target.note.hasBoostedInTheLast5Minutes(ctx.identity.pubKeyHex)) {
                 Output.emit(mapOf("already_reposted" to true, "target" to target.note.idHex))

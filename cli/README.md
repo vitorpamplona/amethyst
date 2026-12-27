@@ -1235,6 +1235,7 @@ Two things shape every verb:
 | `amy cordn send --attach FILE[,FILE…] --blossom URL [--keep-metadata]` | Encrypted attachments, their metadata removed unless `--keep-metadata`. |
 | `amy cordn fetch [--all-coordinators]` | Drain the stream and print it: messages, epoch changes, echoes, and anything undecryptable (reported, not hidden — it is a gap in a conversation). |
 | `amy cordn watch [--timeout SECS]` | The same over a live subscription, for that many seconds (15), printed at the end. It lets other `cordn` commands in every 20 seconds. |
+| `amy cordn live [--gid GID] [--online] [--typing] [--hold MS]` | Say online or typing for `--hold` milliseconds (15000), then offline and stopped, and print who else was. Other `cordn` commands of the account wait until it ends. `live_signals: false` where the coordinator has none: nothing is sent or heard. |
 | `amy cordn messages [--gid GID] [--limit N] [--since CURSOR] [--unread] [--raw]` | A room as it looks now, from what is stored here: edits applied, deletions gone, reactions and pins on their message. `--raw`: every envelope as it was sent. |
 | `amy cordn read [--gid GID] [--cursor N] \| --all` | Mark read. |
 | `amy cordn media get --id MSG --out PATH [--index N]` | Download and decrypt an attachment. |

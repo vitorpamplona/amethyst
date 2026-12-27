@@ -246,7 +246,9 @@ internal fun NewWorkstreamPage(
 
     // The first message: the same composer every chat has, focused, since it is all most workstreams need.
     val composerText = draft.text
-    val attachments = remember { ComposerAttachments() }
+    // Kept with the draft, so the images attached stay when the page leaves and comes back.
+    val attachments = draft.attachments
+    LaunchedEffect(attachments) { attachments.restore() }
     var dropHover by remember { mutableStateOf(false) }
     val dropTarget = rememberImageDropTarget(attachments) { dropHover = it }
     val composerFocus = remember { FocusRequester() }
@@ -631,6 +633,10 @@ internal class NewWorkstreamDraft {
     var worktree by mutableStateOf(true)
     var sentText by mutableStateOf<String?>(null)
 
+    /** The images attached to the first message; saved with the draft as their files. */
+    var attachments = ComposerAttachments()
+        private set
+
     /** The issue or pull request the workstream is for, and the agent's role on it; null for one of the user's own. */
     var item by mutableStateOf<GitWorkItem?>(null)
 
@@ -714,6 +720,7 @@ internal class NewWorkstreamDraft {
         startCommit = null
         startFetchUrls = emptyList()
         prompts = emptyMap()
+        attachments.take()
     }
 
     companion object {
@@ -735,6 +742,7 @@ internal class NewWorkstreamDraft {
                         it.item?.let { item -> Json.encodeToString(GitWorkItem.serializer(), item) },
                         it.startCommit,
                         it.startFetchUrls,
+                        it.attachments.files.map(File::getPath),
                     )
                 },
                 restore = { saved ->
@@ -755,6 +763,8 @@ internal class NewWorkstreamDraft {
                         startCommit = saved.getOrNull(12) as String?
                         @Suppress("UNCHECKED_CAST")
                         startFetchUrls = saved.getOrNull(13) as List<String>? ?: emptyList()
+                        @Suppress("UNCHECKED_CAST")
+                        attachments = ComposerAttachments((saved.getOrNull(14) as List<String>?).orEmpty().map(::File))
                     }
                 },
             )

@@ -12789,6 +12789,8 @@
     <string name="relay_group_archived_no_posts">यह चैनल संग्रहीत है, इसलिए इसमें नए संदेश नहीं भेजे जा सकते।</string>
     <string name="relay_group_host_unknown_title">समूह का पुनःप्रसारक अज्ञात</string>
     <string name="relay_group_host_unknown_description">नहीं भेजा गया: यह नोट ऐसे समूह का है जिसका पुनःप्रसारक यह डिवाइस अभी नहीं जानता। समूह खोलें, फिर दोबारा कोशिश करें।</string>
+    <string name="relay_group_host_refuses_kind_title">समूह का पुनःप्रसारक इसे स्वीकार नहीं करता</string>
+    <string name="relay_group_host_refuses_kind_description">नहीं भेजा गया: इस समूह का पुनःप्रसारक प्रकार %1$s की घटनाएँ, जैसे रीपोस्ट, स्वीकार नहीं करता।</string>
     <string name="buzz_channel_field_topic">विषय</string>
     <string name="concord_members_timeout_failed">इस सदस्य को टाइमआउट नहीं किया जा सका या उसका टाइमआउट हटाया नहीं जा सका।</string>
     <string name="concord_nickname_failed">उपनाम सेट नहीं किया जा सका।</string>

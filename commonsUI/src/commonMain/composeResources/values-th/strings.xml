@@ -4745,7 +4745,7 @@
     <string name="quick_action_request_deletion_alert_body_channel">Amethyst จะขอให้ทุกคนในช่องนี้ลบข้อความนี้ แอปของสมาชิกควรลบข้อความออก แต่ไม่รับประกันว่าสมาชิกทุกคนจะลบสำเนาของตน</string>
     <string name="quick_action_request_deletion_alert_body_private">Amethyst จะส่งคำขอลบแบบเข้ารหัสไปยังผู้ที่อยู่ในการสนทนานี้ แอปของพวกเขาควรลบข้อความออก แต่ไม่รับประกันว่าทุกสำเนาจะถูกลบ</string>
     <string name="muted_chat_content_description">ปิดการแจ้งเตือนของแชทนี้อยู่</string>
-    <string name="report_dialog_reminder_group">ทุกคนในกลุ่มนี้จะเห็นรายงานนี้และเห็นว่าคุณเป็นผู้ส่ง แอดมินตรวจสอบรายงานได้</string>
+    <string name="report_dialog_reminder_group">รายงานของคุณจะส่งถึงทุกคนในกลุ่มนี้พร้อมชื่อของคุณ สมาชิกจะเห็นข้อความถูกทำเครื่องหมาย และแอดมินตรวจสอบรายงานได้</string>
     <string name="app_definition_categories">หมวดหมู่</string>
     <string name="app_definition_related">ที่เกี่ยวข้อง</string>
     <string name="app_definition_implements">รองรับ</string>
@@ -8386,7 +8386,7 @@
     <string name="cordn_info_coordinator_nprofile">ลิงก์ของตัวประสานงาน</string>
     <string name="cordn_info_copy_nprofile">คัดลอก nprofile ของตัวประสานงาน</string>
     <string name="cordn_info_edit_details">แก้ไขรายละเอียด</string>
-    <string name="cordn_info_egalitarian">กลุ่มนี้ไม่มีแอดมิน: ทุกคนเพิ่ม นำออก และเปลี่ยนชื่อได้อย่างถาวร</string>
+    <string name="cordn_info_egalitarian">กลุ่มนี้ไม่มีแอดมิน: ทุกคนในกลุ่มเพิ่ม นำออก และเปลี่ยนรายละเอียดของกลุ่มได้ รวมถึงแต่งตั้งแอดมิน</string>
     <string name="cordn_info_epoch">Epoch</string>
     <string name="cordn_info_gid">ID กลุ่ม</string>
     <string name="cordn_info_has_key_package">เพิ่มบนตัวประสานงานนี้ได้</string>
@@ -12237,6 +12237,8 @@
     <string name="buzz_invite_join_failed">เข้าร่วมไม่สำเร็จ: %1$s</string>
     <string name="relay_group_host_unknown_title">ไม่ทราบรีเลย์ของกลุ่ม</string>
     <string name="relay_group_host_unknown_description">ไม่ได้ส่ง: โน้ตนี้อยู่ในกลุ่มที่อุปกรณ์นี้ยังไม่รู้จักรีเลย์ เปิดกลุ่มแล้วลองอีกครั้ง</string>
+    <string name="relay_group_host_refuses_kind_title">รีเลย์ของกลุ่มไม่รับ</string>
+    <string name="relay_group_host_refuses_kind_description">ไม่ได้ส่ง: รีเลย์ของกลุ่มนี้ไม่รับอีเวนต์ประเภท %1$s เช่น การรีโพสต์</string>
     <string name="buzz_channel_field_topic">หัวข้อ</string>
     <string name="concord_members_timeout_failed">ไม่สามารถพักการใช้งานสมาชิกนี้หรือยกเลิกการพักได้</string>
     <string name="concord_nickname_failed">ไม่สามารถตั้งชื่อเล่นได้</string>

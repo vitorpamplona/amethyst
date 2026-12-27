@@ -4666,7 +4666,7 @@
     <string name="quick_action_request_deletion_alert_body_channel">Amethyst가 이 채널의 모든 사람에게 메시지 삭제를 요청합니다. 상대방의 앱이 메시지를 제거해야 하지만, 모든 멤버의 사본이 삭제된다고 보장할 수는 없습니다.</string>
     <string name="quick_action_request_deletion_alert_body_private">Amethyst가 이 대화에 참여한 사람들에게 암호화된 삭제 요청을 보냅니다. 상대방의 앱이 메시지를 제거해야 하지만, 모든 사본이 삭제된다고 보장할 수는 없습니다.</string>
     <string name="muted_chat_content_description">이 채팅의 알림이 꺼져 있습니다</string>
-    <string name="report_dialog_reminder_group">이 그룹의 모든 사람이 이 신고와 신고자가 나라는 사실을 볼 수 있습니다. 관리자가 검토할 수 있습니다.</string>
+    <string name="report_dialog_reminder_group">신고는 내 이름과 함께 이 그룹의 모든 사람에게 전달됩니다. 멤버에게는 해당 메시지가 신고된 것으로 표시되며, 관리자가 검토할 수 있습니다.</string>
     <string name="app_definition_categories">카테고리</string>
     <string name="app_definition_related">관련 항목</string>
     <string name="app_definition_implements">구현 항목</string>
@@ -8384,7 +8384,7 @@
     <string name="cordn_info_coordinator_nprofile">코디네이터 링크</string>
     <string name="cordn_info_copy_nprofile">코디네이터의 nprofile 복사</string>
     <string name="cordn_info_edit_details">정보 편집</string>
-    <string name="cordn_info_egalitarian">이 그룹에는 관리자가 없습니다. 누구나 영구적으로 추가, 제거, 이름 변경을 할 수 있습니다.</string>
+    <string name="cordn_info_egalitarian">이 그룹에는 관리자가 없습니다. 그룹의 누구나 멤버를 추가하거나 내보내고, 관리자 지정을 포함해 세부 정보를 변경할 수 있습니다.</string>
     <string name="cordn_info_epoch">에포크</string>
     <string name="cordn_info_gid">그룹 ID</string>
     <string name="cordn_info_has_key_package">이 코디네이터에서 추가 가능</string>
@@ -12237,6 +12237,8 @@
     <string name="buzz_invite_join_failed">참여하지 못했습니다: %1$s</string>
     <string name="relay_group_host_unknown_title">그룹 릴레이를 알 수 없음</string>
     <string name="relay_group_host_unknown_description">전송되지 않음: 이 노트는 이 기기가 아직 릴레이를 모르는 그룹에 속해 있습니다. 그룹을 연 다음 다시 시도하세요.</string>
+    <string name="relay_group_host_refuses_kind_title">그룹 릴레이가 받지 않음</string>
+    <string name="relay_group_host_refuses_kind_description">전송되지 않음: 이 그룹의 릴레이는 종류 %1$s의 이벤트(리포스트 등)를 받지 않습니다.</string>
     <string name="buzz_channel_field_topic">주제</string>
     <string name="concord_members_timeout_failed">이 멤버를 타임아웃하거나 타임아웃을 해제할 수 없습니다.</string>
     <string name="concord_nickname_failed">닉네임을 설정할 수 없습니다.</string>

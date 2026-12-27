@@ -114,6 +114,9 @@ object CordnCommands {
         |             [--emoji-media NAME]               the one attachment as :NAME:'s picture
         |  cordn fetch [--all-coordinators]               drain the stream and print it
         |  cordn watch [--timeout SECS]                   hold a live subscription (15)
+        |  cordn live [--gid GID] [--online] [--typing]   say online / typing for --hold MS
+        |             [--hold MS]                         (then offline / stop), print who
+        |                                                 else was online or typing
         |  cordn messages [--gid GID] [--limit N]         a room as it looks now, from what is
         |                 [--since CURSOR] [--unread]     stored here; --raw: every envelope
         |                 [--raw]                         as it was sent
@@ -155,7 +158,7 @@ object CordnCommands {
         route(
             "cordn",
             tail,
-            "cordn <coordinator|keypackage|group|invite|request|requests|welcomes|join|decline|send|fetch|watch|messages|read|media|poll|vote|calendar|rsvp|backup|migrate|ref|exposure>",
+            "cordn <coordinator|keypackage|group|invite|request|requests|welcomes|join|decline|send|fetch|watch|live|messages|read|media|poll|vote|calendar|rsvp|backup|migrate|ref|exposure>",
             help = USAGE,
             routes =
                 mapOf(
@@ -174,6 +177,7 @@ object CordnCommands {
                     "send" to { rest -> CordnMessageCommands.send(dataDir, rest) },
                     "fetch" to { rest -> CordnMessageCommands.fetch(dataDir, rest) },
                     "watch" to { rest -> CordnMessageCommands.watch(dataDir, rest) },
+                    "live" to { rest -> CordnLiveCommands.live(dataDir, rest) },
                     "messages" to { rest -> CordnMessageCommands.messages(dataDir, rest) },
                     "read" to { rest -> CordnMessageCommands.read(dataDir, rest) },
                     "media" to { rest -> CordnMessageCommands.media(dataDir, rest) },
