@@ -68,7 +68,6 @@ import com.vitorpamplona.amethyst.commons.resources.chat_minichat_title
 import com.vitorpamplona.amethyst.commons.resources.chat_send_image_title
 import com.vitorpamplona.amethyst.commons.resources.concord_open_channel
 import com.vitorpamplona.amethyst.commons.resources.reply_here
-import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.SelectFromGallery
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.ThinPaddingTextField
@@ -97,7 +96,6 @@ import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.buzz.threading.buzzThreadRootForReplyTo
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.utils.TimeUtils
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.currentCoroutineContext
@@ -312,8 +310,8 @@ fun MinichatScreen(
                                 )
                             }
                         },
-                        onContentReceived = { uri, mimeType ->
-                            uploadState.load(persistentListOf(SelectedMedia(uri, mimeType)))
+                        onContentReceived = { received ->
+                            uploadState.load(received)
                             // Same encryption choice the gallery button makes below.
                             uploadState.encryptFiles = isConcord
                         },
