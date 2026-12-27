@@ -29,6 +29,7 @@ import com.vitorpamplona.amethyst.commons.model.ParticipantListBuilder
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.cache.filterIntoSet
 import com.vitorpamplona.amethyst.commons.model.isDvmAlive
+import com.vitorpamplona.amethyst.commons.model.isOpenDvm
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.allFollows.AllFollowsByOutboxTopNavFilter
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.allFollows.AllFollowsByProxyTopNavFilter
@@ -94,9 +95,8 @@ open class DiscoverNIP89FeedFilter(
         relays: List<NormalizedRelayUrl>,
     ): Boolean {
         val filterParams = buildFilterParams(account)
-        return noteEvent.appMetaData()?.subscription != true &&
+        return isOpenDvm(noteEvent, targetKind) &&
             filterParams.match(noteEvent, relays) &&
-            noteEvent.includeKind(targetKind) &&
             noteEvent.createdAt > lastAnnounced &&
             LocalCache.isDvmAlive(noteEvent)
     }

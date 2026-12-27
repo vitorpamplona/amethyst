@@ -25,6 +25,10 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.frontpage.FrontPageClock
+import com.vitorpamplona.amethyst.commons.frontpage.FrontPageParams
+import com.vitorpamplona.amethyst.commons.frontpage.devicesPrint
+import com.vitorpamplona.amethyst.commons.frontpage.observerSettingsOnly
+import com.vitorpamplona.amethyst.commons.frontpage.withoutRunner
 import com.vitorpamplona.amethyst.commons.model.nipFBScheduledTasks.ScheduleDeletion
 import com.vitorpamplona.amethyst.commons.model.nipFBScheduledTasks.ScheduleEdit
 import com.vitorpamplona.amethyst.commons.model.nipFBScheduledTasks.ScheduledTaskEdits
@@ -58,6 +62,14 @@ object ScheduleCommands {
         |  schedule pause [D]                  nobody runs it until resumed
         |  schedule resume [D]                 runs again from now on
         |  schedule delete [D]                 NIP-09 deletion of the task's address
+        |  schedule param set NAME VALUE… [--task D]
+        |                                      one option of the task, replacing it. On `observer`:
+        |                                      model ID | key URL [LAST4] | effort deep |
+        |                                      publish yes|no | place NAME LAT LON [us|metric]
+        |  schedule param add NAME VALUE… [--task D]
+        |                                      one more of a repeatable option (another task's)
+        |  schedule param remove NAME [--task D]
+        |  schedule runner clear [D]           your own devices run it again, not a named runner
         |
         |  Reads and writes go to your NIP-65 write relays only; more than half must answer.
         """.trimMargin()
@@ -69,7 +81,7 @@ object ScheduleCommands {
         route(
             "schedule",
             tail,
-            "schedule <list|show|set|pause|resume|delete>",
+            "schedule <list|show|set|pause|resume|delete|param|runner>",
             help = USAGE,
             routes =
                 mapOf(
@@ -79,6 +91,8 @@ object ScheduleCommands {
                     "pause" to { rest -> enable(dataDir, rest, on = false) },
                     "resume" to { rest -> enable(dataDir, rest, on = true) },
                     "delete" to { rest -> delete(dataDir, rest) },
+                    "param" to { rest -> param(dataDir, rest) },
+                    "runner" to { rest -> route("schedule runner", rest, "schedule runner clear [D]", mapOf("clear" to { tail -> clearRunner(dataDir, tail) })) },
                 ),
         )
 
@@ -108,6 +122,10 @@ object ScheduleCommands {
                 "ran" to task.ran,
                 "next_run" to ScheduledTaskEdits.nextRun(task, zone, now),
                 "missed" to zone?.let { task.missedRun(it, now) },
+                "runners" to task.runners,
+                "runner_conflict" to task.hasRunnerConflict,
+                "runs_on_devices" to devicesPrint(task),
+                "params" to task.params.map { mapOf("name" to it.name, "values" to it.values) },
             )
     }
 
@@ -164,7 +182,10 @@ object ScheduleCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        Args(rest).rejectUnknown()
+        Args(rest).run {
+            rejectUnknown()
+            rejectExtraPositionals(0)
+        }
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val relays = ctx.ownWriteRelays()
@@ -184,6 +205,7 @@ object ScheduleCommands {
         val args = Args(rest)
         val dTag = args.positionalOrNull(0) ?: ObserverSchedule.D_TAG
         args.rejectUnknown()
+        args.rejectExtraPositionals(1)
         return withTask(dataDir, dTag, write = false) { editor, relays, _ ->
             val read = editor.readQuorum()
             val event = read.event ?: return@withTask if (read.quorum) Output.error("not_found", "no task $dTag") else noQuorum(relays, "answered")
@@ -204,6 +226,7 @@ object ScheduleCommands {
         val taskName = args.flag("task")
         val paused = args.bool("paused")
         args.rejectUnknown()
+        args.rejectExtraPositionals(1)
         val cron = CronExpression.parse(cronText) ?: return Output.error("bad_args", "not a NIP-FB cron (minute hour day-of-month month day-of-week): $cronText")
         if (zone != null && FrontPageClock.cronZone(zone) == null) return Output.error("bad_args", "not an IANA time zone name: $zone")
         val localZone = FrontPageClock.localZone()
@@ -235,6 +258,7 @@ object ScheduleCommands {
         val args = Args(rest)
         val dTag = args.positionalOrNull(0) ?: ObserverSchedule.D_TAG
         args.rejectUnknown()
+        args.rejectExtraPositionals(1)
         return withTask(dataDir, dTag, write = true) { editor, relays, sent ->
             val now = TimeUtils.now()
             var missing = false
@@ -246,6 +270,74 @@ object ScheduleCommands {
                     task?.withEnabled(on, now)
                 }
             if (missing && outcome == ScheduleEdit.Unchanged) return@withTask Output.error("not_found", "no task $dTag")
+            report(dTag, outcome, sent, relays, now, current)
+        }
+    }
+
+    private suspend fun param(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val verb = rest.firstOrNull()
+        val usage = "schedule param set|add NAME VALUE… [--task D] | schedule param remove NAME [--task D]"
+        if (verb == "--help" || verb == "-h") {
+            System.err.println(usage)
+            return 0
+        }
+        if (verb !in setOf("set", "add", "remove")) return Output.error("bad_args", usage)
+        val args = Args(rest.drop(1).toTypedArray(), valueFlags = setOf("task"))
+        val dTag = args.flag("task") ?: ObserverSchedule.D_TAG
+        args.rejectUnknown()
+        val name = args.positional(0, "name")
+        val values = args.positional.drop(1)
+        if (verb == "remove") {
+            args.rejectExtraPositionals(1)
+        } else if (values.isEmpty()) {
+            return Output.error("bad_args", usage)
+        }
+        return withTask(dataDir, dTag, write = true) { editor, relays, sent ->
+            val now = TimeUtils.now()
+            var missing = false
+            var refused = false
+            var current: ScheduledTask? = null
+            val outcome =
+                editor.edit(now) { task ->
+                    // The app keeps the Observer's settings before there is a schedule; other tasks have none.
+                    val base = task ?: observerSettingsOnly().takeIf { dTag == ObserverSchedule.D_TAG && verb != "remove" }
+                    current = task
+                    missing = base == null
+                    refused = base != null && verb != "remove" && base.task == ObserverSchedule.TASK && (verb == "add" || !FrontPageParams.accepts(name, values))
+                    when {
+                        base == null || refused -> null
+                        verb == "set" -> base.withParam(name, values)
+                        verb == "add" -> base.withAddedParam(name, values)
+                        else -> base.withoutParam(name).takeIf { it != base }
+                    }
+                }
+            // Never the values: a key typed whole would be printed back.
+            if (refused) return@withTask Output.error("bad_args", "the observer doesn't take that `$name`: model ID | key URL [LAST4] | effort deep | publish yes|no | place NAME LAT LON [us|metric], each with `set`")
+            if (missing && outcome == ScheduleEdit.Unchanged) return@withTask Output.error("not_found", "no task $dTag")
+            report(dTag, outcome, sent, relays, now, current)
+        }
+    }
+
+    private suspend fun clearRunner(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val dTag = args.positionalOrNull(0) ?: ObserverSchedule.D_TAG
+        args.rejectUnknown()
+        args.rejectExtraPositionals(1)
+        return withTask(dataDir, dTag, write = true) { editor, relays, sent ->
+            val now = TimeUtils.now()
+            var current: ScheduledTask? = null
+            val outcome =
+                editor.edit(now) { task ->
+                    current = task
+                    withoutRunner(task, now)
+                }
+            if (current == null && outcome == ScheduleEdit.Unchanged) return@withTask Output.error("not_found", "no task $dTag")
             report(dTag, outcome, sent, relays, now, current)
         }
     }
@@ -301,6 +393,7 @@ object ScheduleCommands {
         val args = Args(rest)
         val dTag = args.positionalOrNull(0) ?: ObserverSchedule.D_TAG
         args.rejectUnknown()
+        args.rejectExtraPositionals(1)
         return withTask(dataDir, dTag, write = true) { editor, relays, sent ->
             when (val outcome = editor.delete()) {
                 is ScheduleDeletion.Deleted -> {
