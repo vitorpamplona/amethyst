@@ -41,16 +41,19 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrlOrNull
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.toHttp
+import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
 import com.vitorpamplona.quartz.nip17Dm.settings.DmRelayListEvent
 import com.vitorpamplona.quartz.nip37Drafts.privateOutbox.PrivateOutboxRelayListEvent
 import com.vitorpamplona.quartz.nip50Search.SearchRelayListEvent
+import com.vitorpamplona.quartz.nip51Lists.PrivateTagArrayEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.BlockedRelayListEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.BroadcastRelayListEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.FavoriteRelayListEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.IndexerRelayListEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.ProxyRelayListEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.TrustedRelayListEvent
+import com.vitorpamplona.quartz.nip51Lists.relayLists.tags.relays
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayFacet
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.nip65RelayList.addFacet
@@ -202,6 +205,20 @@ object RelayCommands {
         }
     }
 
+    /**
+     * The public and private relays of the held NIP-51 list of [kind]. Throws when the signer can't
+     * decrypt it (a bunker that timed out or refused): the plain reads say "no private relays" then,
+     * and an edit of that would publish the list without them.
+     */
+    private suspend fun privateRelaysToEdit(
+        ctx: Context,
+        pubKey: HexKey,
+        kind: Int,
+    ): List<NormalizedRelayUrl> {
+        val held = ctx.latestReplaceable(pubKey, kind) as? PrivateTagArrayEvent ?: return emptyList()
+        return (held.tags.relays() + held.decrypt(ctx.signer).relays()).distinct()
+    }
+
     private val FLATS: List<Flat> =
         listOf(
             Flat(
@@ -233,6 +250,7 @@ object RelayCommands {
                 emptySet(),
                 read = { c, pk -> (c.latestReplaceable(pk, SearchRelayListEvent.KIND) as? SearchRelayListEvent)?.relays(c.signer).orEmpty() },
                 build = { c, r, at -> SearchRelayListEvent.create(r, c.signer, createdAt = at) },
+                readToEdit = { c, pk -> privateRelaysToEdit(c, pk, SearchRelayListEvent.KIND) },
                 update = { a, r -> a.searchRelayList.saveRelayList(r) },
             ),
             Flat(
@@ -242,6 +260,7 @@ object RelayCommands {
                 setOf("private-outbox", "private_outbox", "nip37"),
                 read = { c, pk -> (c.latestReplaceable(pk, PrivateOutboxRelayListEvent.KIND) as? PrivateOutboxRelayListEvent)?.relays(c.signer).orEmpty() },
                 build = { c, r, at -> PrivateOutboxRelayListEvent.create(r, c.signer, createdAt = at) },
+                readToEdit = { c, pk -> privateRelaysToEdit(c, pk, PrivateOutboxRelayListEvent.KIND) },
                 update = { a, r -> a.privateStorageRelayList.saveRelayList(r) },
             ),
             Flat(
@@ -251,6 +270,7 @@ object RelayCommands {
                 emptySet(),
                 read = { c, pk -> (c.latestReplaceable(pk, BlockedRelayListEvent.KIND) as? BlockedRelayListEvent)?.relays(c.signer).orEmpty() },
                 build = { c, r, at -> BlockedRelayListEvent.create(r, c.signer, createdAt = at) },
+                readToEdit = { c, pk -> privateRelaysToEdit(c, pk, BlockedRelayListEvent.KIND) },
                 update = { a, r -> a.blockedRelayList.saveRelayList(r) },
             ),
             Flat(
@@ -260,6 +280,7 @@ object RelayCommands {
                 emptySet(),
                 read = { c, pk -> (c.latestReplaceable(pk, TrustedRelayListEvent.KIND) as? TrustedRelayListEvent)?.decryptRelays(c.signer).orEmpty() },
                 build = { c, r, at -> TrustedRelayListEvent.create(r, c.signer, createdAt = at) },
+                readToEdit = { c, pk -> privateRelaysToEdit(c, pk, TrustedRelayListEvent.KIND) },
                 update = { a, r -> a.trustedRelayList.saveRelayList(r) },
             ),
             Flat(
@@ -269,6 +290,7 @@ object RelayCommands {
                 emptySet(),
                 read = { c, pk -> (c.latestReplaceable(pk, ProxyRelayListEvent.KIND) as? ProxyRelayListEvent)?.decryptRelays(c.signer).orEmpty() },
                 build = { c, r, at -> ProxyRelayListEvent.create(r, c.signer, createdAt = at) },
+                readToEdit = { c, pk -> privateRelaysToEdit(c, pk, ProxyRelayListEvent.KIND) },
                 update = { a, r -> a.proxyRelayList.saveRelayList(r) },
             ),
             Flat(
@@ -278,6 +300,7 @@ object RelayCommands {
                 emptySet(),
                 read = { c, pk -> (c.latestReplaceable(pk, IndexerRelayListEvent.KIND) as? IndexerRelayListEvent)?.decryptRelays(c.signer).orEmpty() },
                 build = { c, r, at -> IndexerRelayListEvent.create(r, c.signer, createdAt = at) },
+                readToEdit = { c, pk -> privateRelaysToEdit(c, pk, IndexerRelayListEvent.KIND) },
                 update = { a, r -> a.indexerRelayList.saveRelayList(r) },
             ),
             Flat(
@@ -312,6 +335,7 @@ object RelayCommands {
                 emptySet(),
                 read = { c, pk -> (c.latestReplaceable(pk, BroadcastRelayListEvent.KIND) as? BroadcastRelayListEvent)?.decryptRelays(c.signer).orEmpty() },
                 build = { c, r, at -> BroadcastRelayListEvent.create(r, c.signer, createdAt = at) },
+                readToEdit = { c, pk -> privateRelaysToEdit(c, pk, BroadcastRelayListEvent.KIND) },
                 update = { a, r -> a.broadcastRelayList.saveRelayList(r) },
             ),
             Flat(
@@ -321,6 +345,7 @@ object RelayCommands {
                 setOf("favorites", "relay_feeds"),
                 read = { c, pk -> (c.latestReplaceable(pk, FavoriteRelayListEvent.KIND) as? FavoriteRelayListEvent)?.decryptRelays(c.signer).orEmpty() },
                 build = { c, r, at -> FavoriteRelayListEvent.create(r, c.signer, createdAt = at) },
+                readToEdit = { c, pk -> privateRelaysToEdit(c, pk, FavoriteRelayListEvent.KIND) },
                 update = { a, r -> a.favoriteRelayList.saveRelayList(r) },
             ),
         )
@@ -1007,11 +1032,7 @@ object RelayCommands {
             for (flat in FLATS) {
                 out[flat.jsonKey] = flat.read(ctx, self).map { it.url }
             }
-            out["grasp"] =
-                ctx
-                    .account()
-                    .graspRelayList.flowNoDefaults.value
-                    .map { it.url }
+            out["grasp"] = ctx.graspRelays().map { it.url }
             out["local"] = relaysIn(ctx, RelayRole.LOCAL).map { it.url }
             val drafts = RelayListSync(ctx)
             out["unpublished"] = OWN_LISTS.filter { drafts.isDraft(it.kind) }.map { it.key }
@@ -1127,14 +1148,16 @@ object RelayCommands {
         if (force) found.redo.values.forEach { it(ctx) }
 
         val events = lists.associate { it.key to ctx.latestReplaceable(self, it.kind) }
-        val targets = relays.ifEmpty { ctx.anyRelays() }
+        val own = if (relays.isEmpty()) ctx.anyRelays() else emptySet()
         val eventIds = linkedMapOf<String, String?>()
         val results = linkedMapOf<String, Map<String, Any?>>()
         val failed = mutableListOf<String>()
         val acks = mutableListOf<Pair<String, Map<NormalizedRelayUrl, PublishResult>>>()
+        val sends = events.mapNotNull { (key, event) -> event?.let { key to (it to relays.ifEmpty { own + sync.lookupTargets(it, found.published[it.kind]) }) } }
+        val sent = sends.map { it.first }.zip(ctx.publishAll(sends.map { it.second })).toMap()
         for ((key, event) in events) {
             eventIds[key] = event?.id
-            val ack = event?.let { ctx.publish(it, targets) }.orEmpty()
+            val ack = sent[key].orEmpty()
             results[key] = RawEventSupport.ackFields(ack)
             if (event == null) continue
             acks += event.id to ack
@@ -1158,7 +1181,9 @@ object RelayCommands {
         val added = now.allWriteRelaysNorm().orEmpty().toSet() - before.allWriteRelaysNorm().orEmpty().toSet()
         if (added.isEmpty()) return emptySet()
         val settings = ctx.account().accountSettingsEvents().filter { it.id != now.id && it.kind !in OWN_LISTS.map { l -> l.kind } }
-        return settings.flatMapTo(LinkedHashSet()) { event -> ctx.publish(event, added).filterValues { it.accepted }.keys }
+        return ctx
+            .publishAll(settings.map { it to added })
+            .flatMapTo(LinkedHashSet()) { acks -> acks.filterValues { it.accepted }.keys }
     }
 
     // ------------------------------------------------------------------
@@ -1247,10 +1272,7 @@ object RelayCommands {
             }
 
             RelayRole.LOCAL -> {
-                ctx
-                    .account()
-                    .localRelayList.flow.value
-                    .toList()
+                ctx.localRelays()
             }
 
             else -> {
@@ -1259,43 +1281,69 @@ object RelayCommands {
         }.distinct()
     }
 
-    /** Saves and publishes [lists], refusing where `publish-lists` would. Returns the roles saved. */
+    /**
+     * Makes each of [edits] on its list as published now, then publishes it, refusing where
+     * `publish-lists` would. An edit says what to change rather than what the list becomes: the
+     * caller decided it on the list this machine held, and the published one may be newer.
+     * Returns the roles saved.
+     */
     internal suspend fun saveAndPublish(
         ctx: Context,
-        lists: Map<RelayRole, List<NormalizedRelayUrl>>,
+        edits: Map<RelayRole, RelayListEdit>,
     ): Set<RelayRole> {
         val self = ctx.identity.pubKeyHex
-        val saved = LinkedHashSet<RelayRole>()
         val sync = RelayListSync(ctx)
         val byList =
-            lists.keys.groupBy { role ->
-                when (role) {
-                    RelayRole.OUTBOX, RelayRole.INBOX -> NIP65_LIST
-                    else -> ROLE_NOUNS[role]?.let { flatFor(it)?.own }
+            edits.keys
+                .mapNotNull { role ->
+                    when (role) {
+                        RelayRole.OUTBOX, RelayRole.INBOX -> NIP65_LIST
+                        else -> ROLE_NOUNS[role]?.let { flatFor(it)?.own }
+                    }?.let { it to role }
+                }.groupBy({ it.first.kind }, { it.second })
+        val lists = (listOf(NIP65_LIST) + FLATS.map { it.own }).filter { it.kind in byList }
+        if (lists.isEmpty()) return emptySet()
+
+        val found = sync.refreshForEdit(lists, REFRESH_SECS * 1000)
+        if (!found.answered) return emptySet()
+        // Read before the edits: a relay leaving a list must hear that it did.
+        val before = ctx.anyRelays()
+        val held = lists.associate { it.kind to ctx.latestReplaceable(self, it.kind) }
+
+        val edited =
+            lists.filter { list ->
+                if (list.key in found.unmerged || list.key in found.replaced) return@filter false
+                val roles = byList.getValue(list.kind)
+                try {
+                    if (list.kind == AdvertisedRelayListEvent.KIND) {
+                        // One kind 10002 holds both directions: one publish, so the second never undoes the first.
+                        val outbox = edits[RelayRole.OUTBOX]?.invoke(facetRelays(ctx, self, Facet.OUTBOX))
+                        val inbox = edits[RelayRole.INBOX]?.invoke(facetRelays(ctx, self, Facet.INBOX))
+                        mutateNip65(ctx, self) { infos ->
+                            var next = infos
+                            outbox?.let { next = next.setFacet(it, AdvertisedRelayFacet.WRITE) }
+                            inbox?.let { next = next.setFacet(it, AdvertisedRelayFacet.READ) }
+                            next
+                        }
+                        true
+                    } else {
+                        val flat = FLATS.first { it.kind == list.kind }
+                        val relays = flat.readToEdit(ctx, self)
+                        val next = edits.getValue(roles.single())(relays)
+                        next == relays || saveFlat(ctx, flat, next) != null
+                    }
+                } catch (e: SignerExceptions) {
+                    System.err.println("[relay] the ${list.key} list was left as it is: ${e.message ?: e::class.simpleName}")
+                    false
                 }
             }
-        for ((list, roles) in byList) {
-            if (list == null) continue
-            val found = sync.refreshForEdit(listOf(list), REFRESH_SECS * 1000)
-            if (!found.answered || found.unmerged.isNotEmpty() || found.replaced.isNotEmpty()) continue
-            if (list.kind == AdvertisedRelayListEvent.KIND) {
-                // One kind 10002 holds both directions: one publish, so the second never undoes the first.
-                mutateNip65(ctx, self) { infos ->
-                    var next = infos
-                    lists[RelayRole.OUTBOX]?.let { next = next.setFacet(it, AdvertisedRelayFacet.WRITE) }
-                    lists[RelayRole.INBOX]?.let { next = next.setFacet(it, AdvertisedRelayFacet.READ) }
-                    next
-                }
-            } else {
-                saveFlat(ctx, flatFor(list.key.replace('_', '-'))!!, lists.getValue(roles.single()))
-            }
-            val event = ctx.latestReplaceable(self, list.kind) ?: continue
-            if (ctx.publish(event, ctx.anyRelays()).any { it.value.accepted }) {
-                sync.settled(list.kind)
-                saved += roles
-            }
-        }
-        return saved
+
+        val own = before + ctx.anyRelays()
+        val sends = edited.mapNotNull { list -> ctx.latestReplaceable(self, list.kind)?.let { list to (it to own + sync.lookupTargets(it, held[list.kind])) } }
+        val acks = ctx.publishAll(sends.map { it.second })
+        val published = sends.map { it.first }.filterIndexed { i, _ -> acks[i].any { it.value.accepted } }
+        published.forEach { sync.settled(it.kind) }
+        return published.flatMapTo(LinkedHashSet()) { byList.getValue(it.kind) }
     }
 
     /** The flat bucket each role reads; outbox and inbox come from the NIP-65. */

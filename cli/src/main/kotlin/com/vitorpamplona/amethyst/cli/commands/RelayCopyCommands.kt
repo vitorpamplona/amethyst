@@ -377,11 +377,7 @@ internal object RelayCopyCommands {
             role: RelayRole,
             relay: NormalizedRelayUrl,
             replacing: NormalizedRelayUrl?,
-        ): Boolean {
-            val current = RelayCommands.relaysIn(ctx, role)
-            val next = if (replacing != null && replacing in current) current.map { if (it == replacing) relay else it }.distinct() else (current + relay).distinct()
-            return next == current || role in RelayCommands.saveAndPublish(ctx, mapOf(role to next))
-        }
+        ): Boolean = role in RelayCommands.saveAndPublish(ctx, mapOf(role to RelayListEdit.replacing(relay, replacing)))
     }
 
     // ------------------------------------------------------------------
