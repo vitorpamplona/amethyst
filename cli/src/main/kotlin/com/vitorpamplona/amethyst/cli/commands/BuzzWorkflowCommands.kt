@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.commons.model.buzz.WorkflowRun
 import com.vitorpamplona.amethyst.commons.model.buzz.WorkflowRunAggregator
 import com.vitorpamplona.amethyst.commons.model.buzz.WorkflowRunPayload
 import com.vitorpamplona.amethyst.commons.model.buzz.WorkflowRunState
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.UserInput
 import com.vitorpamplona.quartz.buzz.workflow.ApprovalDenyEvent
 import com.vitorpamplona.quartz.buzz.workflow.ApprovalGrantEvent
 import com.vitorpamplona.quartz.buzz.workflow.BuzzApprovalToken
@@ -43,11 +44,9 @@ import com.vitorpamplona.quartz.buzz.workflow.WorkflowTriggeredEvent
 import com.vitorpamplona.quartz.buzz.workflow.workflowChannel
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
-import com.vitorpamplona.quartz.nip01Core.core.isValid
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
-import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMembersEvent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -366,9 +365,7 @@ object BuzzWorkflowCommands {
         val exec = args.flag("exec") ?: return Output.error("bad_args", "pass --exec CMD (the agent's work step)")
         val channel = args.flag("channel") ?: return Output.error("bad_args", MISSING_CHANNEL_MSG)
         val approverInput = args.flag("approver") ?: return Output.error("bad_args", "pass --approver NPUB (who signs off the gate)")
-        val approver =
-            decodePublicKeyAsHexOrNull(approverInput.trim())?.takeIf { it.isValid() }
-                ?: return Output.error("bad_args", "invalid --approver key: $approverInput")
+        val approver = UserInput.requireKey(approverInput, "--approver")
         val onApprove = args.flag("on-approve") // push + open PR; runs in the worktree after grant
         // The worktree defaults to the current directory: the runner isolates each run in its own
         // git worktree off it, and the common case is "run me inside my checkout." Pass --worktree to
@@ -382,9 +379,8 @@ object BuzzWorkflowCommands {
         val explicitAccept =
             args
                 .listFlagOrNull("accept-from")
-                ?.map {
-                    decodePublicKeyAsHexOrNull(it)?.takeIf { hex -> hex.isValid() } ?: return Output.error("bad_args", "invalid --accept-from key: $it")
-                }?.toSet()
+                ?.map { UserInput.requireKey(it, "--accept-from") }
+                ?.toSet()
         args.rejectUnknown("exec", "channel", "approver", "on-approve", "worktree", "base-ref", "once", "poll", "timeout", "accept-from", "accept-from-channel")
 
         if (!File(worktreeBase).isDirectory) return Output.error("bad_args", "--worktree is not a directory: $worktreeBase")

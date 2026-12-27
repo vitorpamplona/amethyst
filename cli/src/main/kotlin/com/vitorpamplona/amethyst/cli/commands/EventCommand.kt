@@ -28,15 +28,14 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.model.AMETHYST_CLIENT_TAG_NAME
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.TagInput
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.UserInput
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip13Pow.pow
 import com.vitorpamplona.quartz.nip13Pow.tags.PoWTag
-import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
-import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
-import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
 import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.NostrSignerWithClientTag
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.Dispatchers
@@ -85,6 +84,8 @@ object EventCommand {
         |
         |  The event carries exactly the tags you give. To send the event --dry-run showed, pipe
         |  that to `amy publish`: another `amy event` signs another event.
+        |  A code in an e, p, a or q tag becomes the id, key or address it names; --tags is signed
+        |  as it is. -e/-p/-d/-h/-a add nothing when the event names the same already.
         |  --tag repeats; `;` adds entries: --tag 'e=ID;wss://hint;reply'. --tags takes a JSON
         |  array of arrays: '[["t","nostr"]]'. Short flags: -k kind, -c content, -t tag,
         |  --ts/--time created-at, -e/-p/-d/-h/-a VALUE for those tags. TS is unix seconds, a
@@ -112,7 +113,10 @@ object EventCommand {
             }
         // nak's `-a` is an address to tag or the pubkey to sign as; amy signs as the account only.
         val (addresses, authors) = args.flagAll("author").partition { Address.parse(it) != null || it.startsWith("naddr1") }
-        val tags = jsonTags + args.flagAll("tag").map(::parseTag) + addresses.map { arrayOf("a", addressOf(it)) }
+        val typedTags = args.flagAll("tag").map(::parseTag) + addresses.map { arrayOf("a", it) }
+        // A code a person copies becomes what relays index, and a value the tag could never hold fails
+        // here; `--tags` takes any text as it is. Null is a person to look up by name.
+        val decoded = typedTags.map { TagInput.decodeOrNull(it[0], it[1]) }
         val relays = RawEventSupport.targetRelays(args, schemeRequired = true)
         val clientTag = args.bool("client-tag")
         val pow = NotePostFlags.parsePow(args)
@@ -120,18 +124,20 @@ object EventCommand {
         val sending = RawPublish(args)
         val wantPublish = args.bool("publish") || relays.isNotEmpty() || sending.toOutbox
         args.rejectUnknown()
-        if (pow != null && pow.target > 0 && tags.any { it.firstOrNull() == PoWTag.TAG_NAME }) {
+        if (pow != null && pow.target > 0 && (jsonTags + typedTags).any { it.firstOrNull() == PoWTag.TAG_NAME }) {
             throw BadArgs("--pow writes the nonce tag itself: leave out the one in your tags, or --pow to keep it")
         }
 
         Context.open(dataDir).use { ctx ->
             authors.forEach { author ->
-                if (decodePublicKeyAsHexOrNull(author) != ctx.identity.pubKeyHex) {
+                if (UserInput.keyOrNull(author)?.pubKey != ctx.identity.pubKeyHex) {
                     throw BadArgs("--author must be an address to tag or the account's own pubkey: choose who signs with --account")
                 }
             }
             ctx.prepare()
             val signer = if (clientTag) NostrSignerWithClientTag(ctx.baseSigner, AMETHYST_CLIENT_TAG_NAME) else ctx.baseSigner
+            EventTags.codeWarnings(jsonTags).forEach { System.err.println("warning: $it") }
+            val tags = EventTags.merge(jsonTags, typedTags.mapIndexed { i, tag -> arrayOf(tag[0], decoded[i] ?: ctx.requireUserHex(tag[1])) + tag.drop(2) })
             val startedAt = System.nanoTime()
             val template = EventTemplate<Event>(createdAt, kind, tags, content)
             val signed =
@@ -179,8 +185,6 @@ private fun parseTag(raw: String): Array<String> {
     if (name.isEmpty()) throw BadArgs("--tag expects NAME=VALUE, got '$raw'")
     return arrayOf(name) + raw.substringAfter('=').split(';')
 }
-
-private fun addressOf(raw: String): String = (Nip19Parser.uriToRoute(raw)?.entity as? NAddress)?.aTag() ?: raw
 
 /**
  * `--tags`: a JSON array of string arrays. A number or boolean inside a tag reads as its text,

@@ -194,8 +194,8 @@ class Args(
         min: Long,
     ) = if (hasMin) "a number of at least $min" else "a number"
 
-    /** One event kind, 0 to 65535. */
-    fun kindFlag(name: String = "kind"): Int? = parsed(name, KIND) { kindOrNull(it) }
+    /** One event kind, by number (0 to 65535) or by name ([KindInput]). */
+    fun kindFlag(name: String = "kind"): Int? = flag(name)?.let { KindInput.parse(it, "--$name") }
 
     /** Read `--timeout` (seconds) and return milliseconds; anything but a non-negative number is bad_args. */
     fun timeoutMs(defaultSecs: Long): Long = timeoutMsOrNull() ?: (defaultSecs * 1000)
@@ -257,8 +257,8 @@ class Args(
             .filter { it.isNotEmpty() }
             .onEach { if (!HTTP_URL.containsMatchIn(it)) throw BadArgs("--$name expects http(s) URLs, got '$it'") }
 
-    /** [listFlag] as event kinds, 0 to 65535 each. */
-    fun kindListFlag(name: String = "kind"): List<Int> = listFlag(name).map { kindOrNull(it) ?: throw BadArgs("--$name expects $KIND, got '$it'") }
+    /** [listFlag] as event kinds, each a number or a name. */
+    fun kindListFlag(name: String = "kind"): List<Int> = listFlag(name).map { KindInput.parse(it, "--$name") }
 
     // ── Flags without a value ────────────────────────────────────────────
 
@@ -278,6 +278,21 @@ class Args(
             } ?: return false
         if (given.distinct().size > 1) throw BadArgs("--$name was given both ways")
         return given.first()
+    }
+
+    /**
+     * A switch that can carry a number: [bare] for `--name` alone, N for `--name=N`, null without it.
+     * The number needs the `=`, so that `--name WORD` leaves WORD an argument of its own.
+     */
+    fun switchNumber(
+        name: String,
+        bare: Int,
+    ): Int? {
+        consumed.add(name)
+        val uses = occurrences[name] ?: return null
+        if (uses.size > 1) throw BadArgs("--$name was given more than once")
+        val raw = uses.single().value ?: return bare
+        return raw.toIntOrNull()?.takeIf { it > 0 } ?: throw BadArgs("--$name=N expects a number of at least 1, got '$raw'")
     }
 
     // ── Positional arguments ─────────────────────────────────────────────
@@ -366,7 +381,6 @@ class Args(
     private fun shown(word: String): String = if (word.length > SHOWN_CHARS) "${word.take(8)}…" else word
 
     companion object {
-        private const val KIND = "an event kind (0-65535)"
         private const val TIME = "unix seconds, a date (2024-03-01, yesterday) or a span (2h, 3 days ago)"
         private const val SHOWN_CHARS = 40
         private val URL_SEPARATOR = Regex(",(?=\\s*[a-zA-Z][a-zA-Z0-9+.-]*://)")
@@ -374,7 +388,5 @@ class Args(
 
         /** `-k` or `-k=v`. Text with a space in it was quoted, so it was meant as text. */
         private val SHORT_FLAG = Regex("^-[a-zA-Z]\\S*$")
-
-        fun kindOrNull(raw: String): Int? = raw.toIntOrNull()?.takeIf { it in 0..65535 }
     }
 }

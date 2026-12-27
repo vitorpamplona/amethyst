@@ -29,6 +29,7 @@ object ArgNames {
     /** Names every verb reads with [Args.bool]: they never take the token after them. */
     val BOOLEANS: Set<String> =
         setOf(
+            "allow-publish",
             "accept-from-channel",
             "accept-policy",
             "all",
@@ -115,6 +116,7 @@ object ArgNames {
             "published",
             "publishing",
             "raw",
+            "read",
             "read-only",
             "redownload",
             "refresh",
@@ -133,6 +135,7 @@ object ArgNames {
             "up",
             "update",
             "with-edits",
+            "write",
             "yes",
         )
 
@@ -140,7 +143,7 @@ object ArgNames {
      * Names that are a switch in some verbs and take a value in others. Each `Args(...)` that reads
      * one says which with `booleanFlags` or `valueFlags`.
      */
-    val DUAL_USE: Set<String> = setOf("admin-adds", "confirm", "group", "history", "mentionable", "root", "unlisted")
+    val DUAL_USE: Set<String> = setOf("admin-adds", "confirm", "group", "history", "id", "mentionable", "pubkey", "root", "unlisted")
 
     /** Names some verb reads as a list, so a repeat is not an error before that verb has read them. */
     val LISTS: Set<String> =

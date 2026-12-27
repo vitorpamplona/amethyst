@@ -168,4 +168,25 @@ class RawEventTest {
             val wrap = runBlocking { author.sign<Event>(2000, 1059, arrayOf(arrayOf("p", tagged.pubKey)), "hi") }.toJson()
             assertEquals("bad_args", amy("--json", "publish", wrap, "--outbox", "--dry-run").error()["error"].asText())
         }
+
+    @Test
+    fun aShortcutAddsNothingTheEventNamesAlready() =
+        withSharedAmyHome {
+            initAccount()
+            val who = Identity.create()
+            val tags = """[["p","${who.pubKeyHex}","wss://hint.example.com"]]"""
+            val event = event(amyJson("event", "--kind", "1", "--tags", tags, "-p", who.npub, "-d", "x", "-d", "x", "--tag", "t=a", "--tag", "t=a"))
+            assertEquals(listOf(listOf("p", who.pubKeyHex, "wss://hint.example.com"), listOf("d", "x"), listOf("t", "a"), listOf("t", "a")), event.tags.map { it.toList() })
+        }
+
+    @Test
+    fun aCodeInJsonTagsIsSignedAsItIsWithAWarning() =
+        withSharedAmyHome {
+            initAccount()
+            val npub = Identity.create().npub
+            val r = amy("--json", "event", "--kind", "1", "--tags", """[["p","$npub"]]""")
+            assertEquals(npub, event(JsonNode.parse(r.stdoutLines.single())).tags[0][1])
+            assertTrue("relays can't find a p tag" in r.stderr, r.stderr)
+            assertEquals(2, amy("event", "--kind", "1", "-p", "nonsense").exit)
+        }
 }

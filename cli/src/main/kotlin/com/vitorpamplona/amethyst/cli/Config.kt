@@ -315,6 +315,9 @@ class DataDir(
      */
     val dnsCacheFile: File = File(eventsDir.parentFile ?: root, "dns-cache.bin")
 
+    /** Until when each stored relay list may be used without asking for it again ([RelayListChecks]). */
+    val relayListChecksFile: File = File(eventsDir.parentFile ?: root, "relay-list-checks.json")
+
     /**
      * Machine-level operator keys for GrapeRank trusted-assertion publishing,
      * rooted at `~/.amy/operator/` so a single operator master is shared across

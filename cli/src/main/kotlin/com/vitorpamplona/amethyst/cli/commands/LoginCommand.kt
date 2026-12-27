@@ -27,6 +27,7 @@ import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Identity
 import com.vitorpamplona.amethyst.cli.LocalOnly
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.RelaySockets
 import com.vitorpamplona.amethyst.cli.Stdin
 import com.vitorpamplona.amethyst.cli.secrets.KeyPassword
 import com.vitorpamplona.amethyst.cli.secrets.TerminalPrompt
@@ -181,8 +182,8 @@ object LoginCommand {
         timeoutMs: Long,
     ): Identity? {
         if (provisional.bunker == null) return null
-        val okhttp = LocalOnly.httpClientBuilder().socketFactory(TcpNoDelaySocketFactory).build()
-        val client = NostrClient(websocketBuilder = BasicOkHttpWebSocket.Builder { okhttp })
+        val okhttp = RelaySockets.over(LocalOnly.httpClientBuilder().socketFactory(TcpNoDelaySocketFactory).build())
+        val client = RelaySockets.traced(NostrClient(websocketBuilder = BasicOkHttpWebSocket.Builder { okhttp }))
         return try {
             client.connect()
             val result =

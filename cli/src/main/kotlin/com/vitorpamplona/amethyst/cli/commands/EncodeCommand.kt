@@ -22,11 +22,17 @@ package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.BadArgs
+import com.vitorpamplona.amethyst.cli.Context
+import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventLocator
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.NamedUser
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.UserInput
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.core.isAddressable
 import com.vitorpamplona.quartz.nip01Core.core.isReplaceable
-import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyOnlyAsHexOrNull
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
 import com.vitorpamplona.quartz.nip19Bech32.entities.NEvent
 import com.vitorpamplona.quartz.nip19Bech32.entities.NNote
@@ -35,15 +41,10 @@ import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
 import com.vitorpamplona.quartz.nip19Bech32.toNsec
 
 /**
- * `amy encode <type> …` — build a NIP-19 entity from raw parts (nak's
- * `encode`). Local, no network, no account.
- *
- *   encode npub <hex>
- *   encode nsec <hex>
- *   encode note <event-id-hex>
- *   encode nevent <event-id-hex> [--author HEX] [--kind N] [--relay URL[,URL…]]
- *   encode nprofile <pubkey-hex> [--relay URL[,URL…]]
- *   encode naddr --kind N --pubkey HEX --identifier D [--relay URL[,URL…]]
+ * `amy encode …` — build NIP-19 bech32 entities from raw parts (the inverse
+ * of `amy decode`; nak's `encode`). Local and accountless, unless a person is
+ * given by name or `--outbox` asks where an author writes: those two open a
+ * [Context], anonymous when there is no account.
  *
  * Thin assembly only: every encoder lives in quartz's NIP-19 entities; this
  * file parses flags and calls them.
@@ -53,19 +54,24 @@ object EncodeCommand {
         """
         |amy encode — build a NIP-19 entity from raw parts (local, no account)
         |
-        |  encode npub HEX              encode a public key
+        |  encode npub USER             encode a public key
         |  encode nsec HEX              encode a private key
         |  encode note ID               encode an event id
-        |  encode nevent ID [--author HEX] [--kind N] [--relay URL[,URL…]]
-        |  encode nprofile HEX [--relay URL[,URL…]]
-        |  encode naddr [D] --kind N --pubkey HEX [--identifier D] [--relay URL[,URL…]]
+        |  encode nevent ID [--author USER] [--kind K] [--relay URL[,URL…]] [--outbox[=N]]
+        |  encode nprofile USER [--relay URL[,URL…]] [--outbox[=N]]
+        |  encode naddr [D] --kind K --pubkey USER [--identifier D] [--relay URL[,URL…]] [--outbox[=N]]
         |
-        |  --author and --pubkey also take an npub or nprofile. naddr needs an addressable kind
-        |  (30000-39999) and its identifier, `--identifier ''` for an empty one; a replaceable
-        |  kind (0, 3, 10000-19999) has none.
+        |  USER is an npub, nprofile, hex key, name@domain, bare domain, '~/petname' or alias; a
+        |  name is looked up on the network. ID is hex, a note or an nevent, whose own relays,
+        |  author and kind are kept. naddr needs an addressable kind (30000-39999) and its
+        |  identifier, `--identifier ''` for an empty one; a replaceable kind (0, 3, 10000-19999)
+        |  has none. --outbox adds up to N (3 when bare) of the author's own write relays as hints.
         """.trimMargin()
 
-    fun run(rest: Array<String>): Int {
+    suspend fun run(
+        dataDir: () -> DataDir,
+        rest: Array<String>,
+    ): Int {
         if (rest.firstOrNull() == "--help" || rest.firstOrNull() == "-h") {
             return Output.help(USAGE)
         }
@@ -73,45 +79,69 @@ object EncodeCommand {
         val args = Args(rest, sensitive = true)
         val type = args.positional(0, "type")
 
-        return when (type) {
-            "npub" -> {
-                emit("npub", NPub.create(onlyHex(args, "pubkey-hex")))
-            }
+        return Network(dataDir).use { network ->
+            when (type) {
+                "npub" -> {
+                    val user = onlyValue(args, "user")
+                    emit("npub", NPub.create(network.user(user).pubKey))
+                }
 
-            "nsec" -> {
-                emit("nsec", onlyHex(args, "private-key-hex").hexToByteArray().toNsec())
-            }
+                "nsec" -> {
+                    emit("nsec", hex32(onlyValue(args, "private-key-hex")).hexToByteArray().toNsec())
+                }
 
-            "note" -> {
-                emit("note", NNote.create(onlyHex(args, "event-id-hex")))
-            }
+                "note" -> {
+                    emit("note", NNote.create(eventOf(onlyValue(args, "event-id")).id))
+                }
 
-            "nevent" -> {
-                val author = pubkeyFlag(args, "author")
-                val kind = args.kindFlag()
-                val relays = RawEventSupport.relayFlag(args).toList()
-                emit("nevent", NEvent.create(idHex = onlyHex(args, "event-id-hex"), author = author, kind = kind, relays = relays))
-            }
+                "nevent" -> {
+                    nevent(args, network)
+                }
 
-            "nprofile" -> {
-                val relays = RawEventSupport.relayFlag(args).toList()
-                emit("nprofile", NProfile.create(authorPubKeyHex = onlyHex(args, "pubkey-hex"), relays = relays))
-            }
+                "nprofile" -> {
+                    val relays = RawEventSupport.relayFlag(args)
+                    val hints = args.switchNumber("outbox", OUTBOX_HINTS)
+                    val user = network.user(onlyValue(args, "user"))
+                    emit("nprofile", NProfile.create(user.pubKey, (relays + user.relays + network.outbox(user.pubKey, hints, relays + user.relays)).toList()))
+                }
 
-            "naddr" -> {
-                naddr(args)
-            }
+                "naddr" -> {
+                    naddr(args, network)
+                }
 
-            else -> {
-                Output.error("bad_args", "encode $type (expected npub|nsec|note|nevent|nprofile|naddr)")
+                else -> {
+                    Output.error("bad_args", "encode $type (expected npub|nsec|note|nevent|nprofile|naddr)")
+                }
             }
         }
     }
 
-    private fun naddr(args: Args): Int {
+    private suspend fun nevent(
+        args: Args,
+        network: Network,
+    ): Int {
+        val authorTyped = args.flag("author")
+        val kindGiven = args.kindFlag()
+        val relays = RawEventSupport.relayFlag(args)
+        val hints = args.switchNumber("outbox", OUTBOX_HINTS)
+        val event = eventOf(onlyValue(args, "event-id"))
+        val author = authorTyped?.let { network.user(it).pubKey } ?: event.author
+        if (authorTyped != null && event.author != null && author != event.author) throw BadArgs("--author is not the author this nevent names")
+        if (kindGiven != null && event.kind != null && kindGiven != event.kind) throw BadArgs("--kind $kindGiven is not the kind this nevent names (${event.kind})")
+        if (hints != null && author == null) throw BadArgs("--outbox needs to know the author: add --author")
+        val own = relays + event.relays
+        val outbox = if (author == null) emptySet() else network.outbox(author, hints, own)
+        return emit("nevent", NEvent.create(idHex = event.id, author = author, kind = kindGiven ?: event.kind, relays = (own + outbox).toList()))
+    }
+
+    private suspend fun naddr(
+        args: Args,
+        network: Network,
+    ): Int {
         val kind = args.kindFlag() ?: throw BadArgs("missing required flag: --kind")
-        val pubKey = pubkeyFlag(args, "pubkey") ?: throw BadArgs("missing required flag: --pubkey")
-        val relays = RawEventSupport.relayFlag(args).toList()
+        val userTyped = args.flag("pubkey") ?: throw BadArgs("missing required flag: --pubkey")
+        val relays = RawEventSupport.relayFlag(args)
+        val hints = args.switchNumber("outbox", OUTBOX_HINTS)
         val word = args.positionalOrNull(1)
         val flag = args.flag("identifier")
         args.rejectUnknown()
@@ -122,18 +152,34 @@ object EncodeCommand {
             kind.isReplaceable() -> if (!identifier.isNullOrEmpty()) throw BadArgs("kind $kind is replaceable and has no identifier")
             else -> throw BadArgs("naddr needs a replaceable or addressable kind, got $kind")
         }
-        return emit("naddr", NAddress.create(kind = kind, pubKeyHex = pubKey, dTag = identifier.orEmpty(), relays = relays))
+        val user = network.user(userTyped)
+        return emit("naddr", NAddress.create(kind = kind, pubKeyHex = user.pubKey, dTag = identifier.orEmpty(), relays = (relays + network.outbox(user.pubKey, hints, relays)).toList()))
     }
 
     /** The one value of a form that takes just that, once its flags are read. */
-    private fun onlyHex(
+    private fun onlyValue(
         args: Args,
         name: String,
     ): String {
-        val value = hex32(args.positional(1, name))
+        val value = args.positional(1, name)
         args.rejectUnknown()
         return value
     }
+
+    private class EventParts(
+        val id: HexKey,
+        val author: HexKey? = null,
+        val kind: Int? = null,
+        val relays: Set<NormalizedRelayUrl> = emptySet(),
+    )
+
+    private fun eventOf(input: String): EventParts =
+        when (val code = UserInput.codeOrNull(input)) {
+            is NNote -> EventParts(code.hex)
+            is NEvent -> EventParts(code.hex, code.author, code.kind, code.relay.toSet())
+            is NAddress -> throw BadArgs("an naddr names an address, not one event: it has no id")
+            else -> EventParts(hex32(input))
+        }
 
     /** Validate a 64-char hex key/id; bare-hex only — bech32 inputs go through `decode` first. Never echoed: it may be a secret. */
     private fun hex32(value: String): String {
@@ -142,13 +188,37 @@ object EncodeCommand {
         return v
     }
 
-    private fun pubkeyFlag(
-        args: Args,
-        name: String,
-    ): String? =
-        args.flag(name)?.let { raw ->
-            decodePublicKeyOnlyAsHexOrNull(raw.trim()) ?: throw BadArgs("--$name expects an npub, nprofile or 64-char hex")
+    /** The account-free [Context] behind names and `--outbox`, opened by the first of them that needs it. */
+    private class Network(
+        private val dataDir: () -> DataDir,
+    ) : AutoCloseable {
+        private var opened: Context? = null
+
+        private suspend fun context() = opened ?: Context.openOrAnonymous(dataDir()).also { opened = it }
+
+        suspend fun user(input: String): NamedUser = UserInput.keyOrNull(input) ?: context().requireUser(input)
+
+        /** Up to [count] of [author]'s write relays beyond the ones [have]; none without `--outbox`. */
+        suspend fun outbox(
+            author: HexKey,
+            count: Int?,
+            have: Set<NormalizedRelayUrl>,
+        ): Set<NormalizedRelayUrl> {
+            if (count == null) return emptySet()
+            val ctx = context()
+            ctx.prepare()
+            val relays = EventLocator.authorOutbox(NoteSupport.access(ctx), author, OUTBOX_TIMEOUT_MS, hints = have).relays
+            if (relays.isEmpty()) System.err.println("warning: no relay list found for ${NPub.create(author)}, so --outbox adds no hints")
+            return (relays - have).take(count).toSet()
         }
+
+        override fun close() {
+            opened?.close()
+        }
+    }
+
+    private const val OUTBOX_HINTS = 3
+    private const val OUTBOX_TIMEOUT_MS = 8_000L
 
     private fun emit(
         key: String,

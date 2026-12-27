@@ -137,10 +137,11 @@ object SyncCommand {
         val down = args.bool("down") || !up
         val syncDeletions = !args.bool("no-sync-deletions")
         val preAuth = PreAuth.requested(args)
-        val filter = RawEventSupport.buildFilter(args)
+        val input = RawEventSupport.filterInput(args)
         args.rejectUnknown()
 
         Context.openOrAnonymous(dataDir).use { ctx ->
+            val filter = RawEventSupport.buildFilter(ctx, input)
             ctx.prepare()
             val login = PreAuth.run(ctx, preAuth, setOf(relay), timeoutMs)
             val localEvents = ctx.store.query<Event>(filter)

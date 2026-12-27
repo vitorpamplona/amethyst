@@ -28,17 +28,16 @@ import com.vitorpamplona.amethyst.cli.SecureFileIO
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzJobAggregator
 import com.vitorpamplona.amethyst.commons.model.buzz.JobState
 import com.vitorpamplona.amethyst.commons.model.buzz.JobView
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.UserInput
 import com.vitorpamplona.quartz.buzz.jobs.JobAcceptedEvent
 import com.vitorpamplona.quartz.buzz.jobs.JobErrorEvent
 import com.vitorpamplona.quartz.buzz.jobs.JobProgressEvent
 import com.vitorpamplona.quartz.buzz.jobs.JobResultEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
-import com.vitorpamplona.quartz.nip01Core.core.isValid
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
-import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMembersEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMetadataEvent
 import kotlinx.coroutines.CancellationException
@@ -332,10 +331,8 @@ object BuzzAgentCommands {
         val acceptFrom =
             args
                 .listFlagOrNull("accept-from")
-                ?.map {
-                    decodePublicKeyAsHexOrNull(it)?.takeIf { hex -> hex.isValid() }
-                        ?: return Output.error("bad_args", "invalid --accept-from key (npub or 64-char hex): $it")
-                }?.toMutableSet()
+                ?.map { UserInput.requireKey(it, "--accept-from") }
+                ?.toMutableSet()
         args.rejectUnknown(
             "exec",
             "channel",

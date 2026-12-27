@@ -25,14 +25,13 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzAgentRoleGrants
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.UserInput
 import com.vitorpamplona.quartz.buzz.oaAgentRoleGrants.AgentRole
 import com.vitorpamplona.quartz.buzz.oaAgentRoleGrants.AgentRoleGrantEvent
 import com.vitorpamplona.quartz.buzz.oaAgentRoleGrants.AgentRoleGrants
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
-import com.vitorpamplona.quartz.nip01Core.core.isValid
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
 
 /**
  * `amy buzz agent grant|retire|grants` — Buzz agent role grants (kind 30181, NIP-OA §Delegation).
@@ -48,7 +47,7 @@ object BuzzAgentGrantCommands {
 amy buzz agent retire RELAY AGENT GROUP [--role admin|use] retire that grant
 amy buzz agent grants RELAY (--agent P | --group G)     the current grants (with state) on RELAY"""
 
-    private fun pubkeyArg(input: String?): HexKey? = input?.let { decodePublicKeyAsHexOrNull(it.trim())?.takeIf { hex -> hex.isValid() } }
+    private fun pubkeyArg(input: String?): HexKey? = input?.let { UserInput.keyOrNull(it)?.pubKey }
 
     private fun roleArg(args: Args): AgentRole? = AgentRole.parse(args.flag("role", AgentRole.ADMIN.code)?.lowercase())
 

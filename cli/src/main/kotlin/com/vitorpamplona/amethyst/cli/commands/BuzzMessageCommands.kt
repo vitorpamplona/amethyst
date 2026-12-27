@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.model.nip25Reactions.ReactionAction
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.UserInput
 import com.vitorpamplona.quartz.buzz.lmLiveMentions.LiveMentionsDescriptor
 import com.vitorpamplona.quartz.buzz.notifications.MemberAddedNotificationEvent
 import com.vitorpamplona.quartz.buzz.notifications.MemberRemovedNotificationEvent
@@ -40,7 +41,6 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.reqs.SubscriptionListener
 import com.vitorpamplona.quartz.nip01Core.relay.client.single.newSubId
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
 import com.vitorpamplona.quartz.nip29RelayGroups.moderation.GroupDeleteEventEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CompletableDeferred
@@ -245,7 +245,7 @@ object BuzzMessageCommands {
         )
 
     /** `--mention P,P`: null when one is no pubkey. */
-    internal fun mentionsOf(args: Args): List<HexKey>? = args.listFlag("mention").map { decodePublicKeyAsHexOrNull(it) ?: return null }
+    internal fun mentionsOf(args: Args): List<HexKey>? = args.listFlag("mention").map { UserInput.keyOrNull(it)?.pubKey ?: return null }
 
     internal suspend fun fetchById(
         ctx: Context,

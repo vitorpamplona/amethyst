@@ -21,7 +21,6 @@
 package com.vitorpamplona.amethyst.cli
 
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
-import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 
 /**
@@ -40,7 +39,7 @@ object RelayListMisses {
     fun fresh(
         dataDir: DataDir,
         now: Long = TimeUtils.now(),
-    ): Set<HexKey> = load(dataDir).filterValues { now - it < TTL_SECS }.keys
+    ): Set<HexKey> = KeyTimesFile.load(dataDir.relayListMissesFile).filterValues { now - it < TTL_SECS }.keys
 
     /** Records [missing] as missed at [now] and forgets the expired and the [found] ones. */
     fun record(
@@ -49,18 +48,9 @@ object RelayListMisses {
         found: Collection<HexKey>,
         now: Long = TimeUtils.now(),
     ) {
-        val map = load(dataDir).filterValues { now - it < TTL_SECS }.toMutableMap()
+        val map = KeyTimesFile.load(dataDir.relayListMissesFile).filterValues { now - it < TTL_SECS }.toMutableMap()
         found.forEach { map.remove(it) }
         missing.forEach { map[it] = now }
-        runCatching { SecureFileIO.writeTextAtomic(dataDir.relayListMissesFile, CliJson.files.encodeToString<Map<String, Long>>(map)) }
-            .onFailure { Log.w("RelayListMisses", "could not save ${dataDir.relayListMissesFile}", it) }
-    }
-
-    private fun load(dataDir: DataDir): Map<HexKey, Long> {
-        val f = dataDir.relayListMissesFile
-        if (!f.exists()) return emptyMap()
-        return runCatching { CliJson.files.decodeFromString<Map<String, Long>>(f.readText()) }
-            .onFailure { Log.w("RelayListMisses", "ignoring unreadable ${dataDir.relayListMissesFile}", it) }
-            .getOrDefault(emptyMap())
+        KeyTimesFile.save(dataDir.relayListMissesFile, map)
     }
 }
