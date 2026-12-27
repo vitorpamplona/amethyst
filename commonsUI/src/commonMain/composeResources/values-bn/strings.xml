@@ -7049,6 +7049,7 @@
     <string name="desktop_notifications_denied">সিস্টেম Amethyst-এর নোটিফিকেশন ব্লক করেছে। আপনার সিস্টেম সেটিংসে অনুমতি দিন।</string>
     <string name="desktop_notifications_preview">বার্তার লেখা দেখান</string>
     <string name="desktop_notifications_preview_description">শুধু কে বলেছেন তা নয়, কী বলেছেন তাও নোটিফিকেশনে রাখুন।</string>
+    <string name="ios_notifications_description">Amethyst ব্যাকগ্রাউন্ডে চলার সময় উল্লেখ, উত্তর, zap ও বার্তা দেখান। আপনি অ্যাপ ছাড়ার কিছুক্ষণ পরেই iOS এটিকে থামিয়ে দেয়, যদি না কোনো অডিও রুম, কল বা ভিডিও চলতে থাকে।</string>
     <string name="desktop_notification_someone">কেউ</string>
     <string name="desktop_notification_open">খুলুন</string>
     <string name="desktop_notification_zap">⚡ %1$s আপনাকে zap করেছেন</string>

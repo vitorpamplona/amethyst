@@ -7062,6 +7062,7 @@
     <string name="desktop_notifications_denied">Sistem Amethyst'in bildirimlerini engelledi. Sistem ayarlarınızdan izin verin.</string>
     <string name="desktop_notifications_preview">Mesaj metnini göster</string>
     <string name="desktop_notifications_preview_description">Bildirime yalnızca kimin söylediğini değil, ne söylendiğini de ekle.</string>
+    <string name="ios_notifications_description">Amethyst arka planda çalışırken bahsetmeleri, yanıtları, zap'ları ve mesajları göster. Bir oda, arama veya video oynatılmıyorsa iOS, siz uygulamadan çıktıktan kısa süre sonra onu duraklatır.</string>
     <string name="desktop_notification_someone">Biri</string>
     <string name="desktop_notification_open">Aç</string>
     <string name="desktop_notification_zap">⚡ %1$s size zap gönderdi</string>

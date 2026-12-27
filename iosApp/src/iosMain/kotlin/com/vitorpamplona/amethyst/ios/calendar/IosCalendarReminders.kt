@@ -29,11 +29,14 @@ import com.vitorpamplona.amethyst.commons.model.preferences.CALENDAR_REMINDER_LO
 import com.vitorpamplona.amethyst.commons.model.preferences.CALENDAR_REMINDER_SETTINGS_STORE
 import com.vitorpamplona.amethyst.commons.model.preferences.CalendarReminderLogStore
 import com.vitorpamplona.amethyst.commons.model.preferences.CalendarReminderSettingsStore
+import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationClick
+import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationTarget
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.calendar_reminder_body
 import com.vitorpamplona.amethyst.commons.resources.calendar_reminder_default_title
 import com.vitorpamplona.amethyst.commons.ui.loadPluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
+import com.vitorpamplona.amethyst.ios.notifications.IosNotificationClicks
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip52Calendar.appt.day.CalendarDateSlotEvent
 import com.vitorpamplona.quartz.nip52Calendar.appt.time.CalendarTimeSlotEvent
@@ -44,7 +47,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -57,18 +59,10 @@ import platform.Foundation.NSError
 import platform.UserNotifications.UNAuthorizationOptionAlert
 import platform.UserNotifications.UNAuthorizationOptionSound
 import platform.UserNotifications.UNMutableNotificationContent
-import platform.UserNotifications.UNNotification
-import platform.UserNotifications.UNNotificationPresentationOptionBanner
-import platform.UserNotifications.UNNotificationPresentationOptionList
-import platform.UserNotifications.UNNotificationPresentationOptionSound
-import platform.UserNotifications.UNNotificationPresentationOptions
 import platform.UserNotifications.UNNotificationRequest
-import platform.UserNotifications.UNNotificationResponse
 import platform.UserNotifications.UNNotificationSound
 import platform.UserNotifications.UNTimeIntervalNotificationTrigger
 import platform.UserNotifications.UNUserNotificationCenter
-import platform.UserNotifications.UNUserNotificationCenterDelegateProtocol
-import platform.darwin.NSObject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.coroutines.resume
 
@@ -161,7 +155,7 @@ class IosCalendarReminders(
         content.setBody(loadPluralStringRes(Res.plurals.calendar_reminder_body, minutesAway, minutesAway))
         content.setSound(UNNotificationSound.defaultSound())
         content.setThreadIdentifier(THREAD_ID)
-        content.setUserInfo(mapOf<Any?, Any?>(IosNotificationClicks.LINK_KEY to appointment.deepLink))
+        content.setUserInfo(IosNotificationClicks.userInfoOf(NotificationClick(NotificationTarget.Link(appointment.deepLink), account = null)))
         val trigger = UNTimeIntervalNotificationTrigger.triggerWithTimeInterval(inSeconds.coerceAtLeast(1L).toDouble(), repeats = false)
         val request = UNNotificationRequest.requestWithIdentifier(id, content, trigger)
         val error =
@@ -202,45 +196,5 @@ class IosCalendarReminders(
         // iOS keeps 64 pending local notifications per app: the soonest, with room for others.
         private const val MAX_BOOKED = 48
         private const val KEEP_DUE_SECONDS = 60L
-    }
-}
-
-/**
- * Taps on the app's local notifications: the link they carry waits in [pending] for the logged-in
- * shell (`IosAppRoot.NavigationEffects`), which opens it. A notification that comes in while the
- * app is on screen still shows as a banner.
- */
-object IosNotificationClicks {
-    const val LINK_KEY = "link"
-
-    /** The newest tapped link; the shell clears it as it opens it. */
-    val pending = MutableStateFlow<String?>(null)
-
-    // The center holds its delegate weakly.
-    private val delegate = Delegate()
-
-    fun install() {
-        UNUserNotificationCenter.currentNotificationCenter().delegate = delegate
-    }
-
-    private class Delegate :
-        NSObject(),
-        UNUserNotificationCenterDelegateProtocol {
-        override fun userNotificationCenter(
-            center: UNUserNotificationCenter,
-            willPresentNotification: UNNotification,
-            withCompletionHandler: (UNNotificationPresentationOptions) -> Unit,
-        ) {
-            withCompletionHandler(UNNotificationPresentationOptionBanner or UNNotificationPresentationOptionList or UNNotificationPresentationOptionSound)
-        }
-
-        override fun userNotificationCenter(
-            center: UNUserNotificationCenter,
-            didReceiveNotificationResponse: UNNotificationResponse,
-            withCompletionHandler: () -> Unit,
-        ) {
-            (didReceiveNotificationResponse.notification.request.content.userInfo[LINK_KEY] as? String)?.let { pending.value = it }
-            withCompletionHandler()
-        }
     }
 }

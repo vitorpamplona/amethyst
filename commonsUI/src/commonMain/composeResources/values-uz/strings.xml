@@ -7052,6 +7052,7 @@
     <string name="desktop_notifications_denied">Tizim Amethyst bildirishnomalarini blokladi. Ularga tizim sozlamalarida ruxsat bering.</string>
     <string name="desktop_notifications_preview">Xabar matnini ko'rsatish</string>
     <string name="desktop_notifications_preview_description">Bildirishnomada faqat kim yozganini emas, nima yozganini ham ko'rsatish.</string>
+    <string name="ios_notifications_description">Amethyst fonda ishlayotganda eslatishlar, javoblar, zaplar va xabarlarni ko'rsatish. Xona, qo'ng'iroq yoki video ijro etilmayotgan bo'lsa, iOS siz ilovadan chiqqaningizdan so'ng tez orada uni to'xtatib turadi.</string>
     <string name="desktop_notification_someone">Kimdir</string>
     <string name="desktop_notification_open">Ochish</string>
     <string name="desktop_notification_zap">⚡ %1$s sizga zap yubordi</string>

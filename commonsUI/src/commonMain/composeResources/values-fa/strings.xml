@@ -7062,6 +7062,7 @@
     <string name="desktop_notifications_denied">سیستم اعلان\u200Cهای Amethyst را مسدود کرده است. آن\u200Cها را در تنظیمات سیستم مجاز کنید.</string>
     <string name="desktop_notifications_preview">نمایش متن پیام</string>
     <string name="desktop_notifications_preview_description">در اعلان، متن گفته\u200Cشده هم بیاید، نه فقط گویندهٔ آن.</string>
+    <string name="ios_notifications_description">وقتی Amethyst در پس\u200Cزمینه اجرا می\u200Cشود، نام\u200Cبردن\u200Cها، پاسخ\u200Cها، زپ\u200Cها و پیام\u200Cها را نمایش بده. iOS کمی پس از خروج شما برنامه را متوقف می\u200Cکند، مگر اینکه یک اتاق صوتی، تماس یا ویدیو در حال پخش باشد.</string>
     <string name="desktop_notification_someone">کسی</string>
     <string name="desktop_notification_open">باز کردن</string>
     <string name="desktop_notification_zap">⚡ %1$s به شما زپ زد</string>

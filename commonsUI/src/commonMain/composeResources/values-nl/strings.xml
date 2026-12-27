@@ -4534,6 +4534,7 @@
     <string name="desktop_notifications_denied">Het systeem blokkeert meldingen van Amethyst. Sta ze toe in je systeeminstellingen.</string>
     <string name="desktop_notifications_preview">Berichttekst tonen</string>
     <string name="desktop_notifications_preview_description">Toon in de melding wat er gezegd is, niet alleen wie het zei.</string>
+    <string name="ios_notifications_description">Toon vermeldingen, antwoorden, zaps en berichten terwijl Amethyst op de achtergrond draait. iOS pauzeert de app kort nadat je die verlaat, tenzij er een ruimte, gesprek of video wordt afgespeeld.</string>
     <string name="desktop_notification_someone">Iemand</string>
     <string name="desktop_notification_zap">⚡ %1$s heeft je gezapt</string>
     <string name="desktop_notification_zap_amount">⚡ %1$s heeft je %2$s sats gezapt</string>

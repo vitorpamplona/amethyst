@@ -4532,6 +4532,7 @@
     <string name="desktop_notifications_denied">यन्त्र ने Amethyst से सूचनाओं को बाधित किया। आपके यन्त्र स्थापना विकल्पों में उनको अनुमति दें।</string>
     <string name="desktop_notifications_preview">सन्देश लेख दिखाएँ</string>
     <string name="desktop_notifications_preview_description">सूचना में क्या कहा गया उसको भी समाविष्ट करें। केवल किसने कहा अपर्याप्त।</string>
+    <string name="ios_notifications_description">उल्लेख प्रतिवचन ज्साप तथा सन्देशों को दिखाएँ जब Amethyst पृष्ठभूमि में चल रहा हो। आपके बाहर जाने के कुछ ही समय पश्चात iOS क्रमक को रोक देता है यदि उसमें कोई ध्वनि कक्ष दूरभाष अथवा चलचित्र न चल रहा हो।</string>
     <string name="desktop_notification_someone">अमुक व्यक्ति</string>
     <string name="desktop_notification_zap">⚡%1$s ने आपको ज्साप किया</string>
     <string name="desktop_notification_zap_amount">⚡%1$s ने आपको ज्साप किया %2$s साट्स</string>

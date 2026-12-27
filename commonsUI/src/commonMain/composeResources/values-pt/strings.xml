@@ -4506,6 +4506,7 @@
     <string name="desktop_notifications_denied">O sistema bloqueou as notificações do Amethyst. Permita-as nas configurações do sistema.</string>
     <string name="desktop_notifications_preview">Mostrar o texto da mensagem</string>
     <string name="desktop_notifications_preview_description">Incluir o que foi dito na notificação, não apenas quem disse.</string>
+    <string name="ios_notifications_description">Mostrar menções, respostas, zaps e mensagens enquanto o Amethyst roda em segundo plano. O iOS pausa o aplicativo pouco depois que você sai dele, a menos que esteja reproduzindo uma sala, uma chamada ou um vídeo.</string>
     <string name="desktop_notification_someone">Alguém</string>
     <string name="desktop_notification_zap">⚡ %1$s deu um zap em você</string>
     <string name="desktop_notification_zap_amount">⚡ %1$s deu um zap de %2$s sats em você</string>

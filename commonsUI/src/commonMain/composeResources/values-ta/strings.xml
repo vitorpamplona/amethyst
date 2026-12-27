@@ -7062,6 +7062,7 @@
     <string name="desktop_notifications_denied">Amethyst-இன் அறிவிப்புகளைக் கணினி தடுத்துள்ளது. உங்கள் கணினி அமைப்புகளில் அவற்றை அனுமதிக்கவும்.</string>
     <string name="desktop_notifications_preview">செய்தி உரையைக் காட்டு</string>
     <string name="desktop_notifications_preview_description">யார் கூறினார் என்பதை மட்டுமல்ல, என்ன கூறப்பட்டது என்பதையும் அறிவிப்பில் சேர்க்கும்.</string>
+    <string name="ios_notifications_description">Amethyst பின்னணியில் இயங்கும்போது குறிப்பிடல்கள், பதில்கள், zap-கள், செய்திகளைக் காட்டும். ஒலி அறை, அழைப்பு அல்லது காணொளி இயங்காவிட்டால், நீங்கள் செயலியை விட்டு வெளியேறிய சிறிது நேரத்தில் iOS அதை இடைநிறுத்தும்.</string>
     <string name="desktop_notification_someone">ஒருவர்</string>
     <string name="desktop_notification_open">திற</string>
     <string name="desktop_notification_zap">⚡ %1$s உங்களுக்கு zap அனுப்பினார்</string>

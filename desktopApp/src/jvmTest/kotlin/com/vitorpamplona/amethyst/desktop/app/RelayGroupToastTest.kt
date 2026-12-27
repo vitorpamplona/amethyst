@@ -33,7 +33,7 @@ import com.vitorpamplona.amethyst.commons.moderation.notifications.PermissionSta
 import com.vitorpamplona.amethyst.commons.moderation.notifications.SendResult
 import com.vitorpamplona.amethyst.commons.notifications.NotificationMessage
 import com.vitorpamplona.amethyst.commons.notifications.NotificationTopic
-import com.vitorpamplona.amethyst.desktop.ui.notifications.DesktopNotificationAutoDispatcher
+import com.vitorpamplona.amethyst.commons.notifications.SystemNotificationAutoDispatcher
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
@@ -107,7 +107,7 @@ class RelayGroupToastTest {
                 sent.send(firstArg())
                 SendResult.Delivered
             }
-            DesktopNotificationAutoDispatcher(
+            SystemNotificationAutoDispatcher(
                 dispatcher = toasts,
                 settings = settings,
                 myPubKeyHex = me.pubKey,

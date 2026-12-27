@@ -6968,6 +6968,7 @@
     <string name="desktop_notifications_denied">Hệ thống đã chặn thông báo từ Amethyst. Hãy cho phép trong cài đặt hệ thống.</string>
     <string name="desktop_notifications_preview">Hiện nội dung tin nhắn</string>
     <string name="desktop_notifications_preview_description">Đưa cả nội dung vào thông báo, không chỉ người gửi.</string>
+    <string name="ios_notifications_description">Hiện lượt nhắc đến, trả lời, zap và tin nhắn khi Amethyst chạy trong nền. iOS tạm dừng ứng dụng ngay sau khi bạn rời khỏi, trừ khi ứng dụng đang phát một phòng, cuộc gọi hoặc video.</string>
     <string name="desktop_notification_someone">Ai đó</string>
     <string name="desktop_notification_open">Mở</string>
     <string name="desktop_notification_zap">⚡ %1$s đã zap bạn</string>

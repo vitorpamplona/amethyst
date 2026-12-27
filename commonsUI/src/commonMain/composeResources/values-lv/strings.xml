@@ -7276,6 +7276,7 @@
     <string name="desktop_notifications_denied">Sistēma bloķēja Amethyst paziņojumus. Atļaujiet tos sistēmas iestatījumos.</string>
     <string name="desktop_notifications_preview">Rādīt ziņojuma tekstu</string>
     <string name="desktop_notifications_preview_description">Paziņojumā iekļaut arī teikto, ne tikai to, kas to teica.</string>
+    <string name="ios_notifications_description">Rādīt pieminējumus, atbildes, zap un ziņojumus, kamēr Amethyst darbojas fonā. iOS aptur lietotni neilgi pēc tās pamešanas, ja vien tajā neskan istaba, zvans vai video.</string>
     <string name="desktop_notification_someone">Kāds</string>
     <string name="desktop_notification_open">Atvērt</string>
     <string name="desktop_notification_zap">⚡ %1$s nosūtīja jums zap</string>

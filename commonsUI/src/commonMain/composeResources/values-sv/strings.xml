@@ -4505,6 +4505,7 @@
     <string name="desktop_notifications_denied">Systemet blockerade aviseringar från Amethyst. Tillåt dem i systeminställningarna.</string>
     <string name="desktop_notifications_preview">Visa meddelandetext</string>
     <string name="desktop_notifications_preview_description">Ta med vad som sades i aviseringen, inte bara vem som sa det.</string>
+    <string name="ios_notifications_description">Visa omnämnanden, svar, zaps och meddelanden medan Amethyst körs i bakgrunden. iOS pausar appen strax efter att du lämnar den, om den inte spelar upp ett rum, ett samtal eller en video.</string>
     <string name="desktop_notification_someone">Någon</string>
     <string name="desktop_notification_zap">⚡ %1$s zappade dig</string>
     <string name="desktop_notification_zap_amount">⚡ %1$s zappade dig %2$s sats</string>

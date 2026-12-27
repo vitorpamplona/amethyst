@@ -6828,6 +6828,7 @@
     <string name="desktop_notifications_denied">Sistem memblokir notifikasi dari Amethyst. Izinkan di pengaturan sistem Anda.</string>
     <string name="desktop_notifications_preview">Tampilkan teks pesan</string>
     <string name="desktop_notifications_preview_description">Sertakan isi pesan dalam notifikasi, bukan hanya siapa pengirimnya.</string>
+    <string name="ios_notifications_description">Tampilkan sebutan, balasan, zap, dan pesan saat Amethyst berjalan di latar belakang. iOS menjeda aplikasi tak lama setelah Anda meninggalkannya, kecuali jika sedang memutar ruang, panggilan, atau video.</string>
     <string name="desktop_notification_someone">Seseorang</string>
     <string name="desktop_notification_open">Buka</string>
     <string name="desktop_notification_zap">⚡ %1$s men-zap Anda</string>

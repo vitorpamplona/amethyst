@@ -5310,6 +5310,7 @@
     <string name="desktop_notifications_denied">システムが Amethyst の通知をブロックしました。システム設定で許可してください。</string>
     <string name="desktop_notifications_preview">メッセージ本文を表示</string>
     <string name="desktop_notifications_preview_description">送信者だけでなく、内容も通知に含めます。</string>
+    <string name="ios_notifications_description">Amethyst がバックグラウンドで動作している間、メンション、返信、zap、メッセージを表示します。ルーム、通話、動画を再生中でない限り、iOS はアプリを離れるとまもなく一時停止します。</string>
     <string name="desktop_notification_someone">誰か</string>
     <string name="desktop_notification_open">開く</string>
     <string name="desktop_notification_zap">⚡ %1$s があなたに zap しました</string>

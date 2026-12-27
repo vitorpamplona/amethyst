@@ -4691,6 +4691,7 @@
     <string name="desktop_notifications_denied">Systém oznámení z Amethystu zablokoval. Povolte je v nastavení systému.</string>
     <string name="desktop_notifications_preview">Zobrazit text zprávy</string>
     <string name="desktop_notifications_preview_description">Zahrnout do oznámení, co bylo řečeno, nejen kdo to řekl.</string>
+    <string name="ios_notifications_description">Zobrazovat zmínky, odpovědi, zapy a zprávy, když Amethyst běží na pozadí. iOS aplikaci krátce po opuštění pozastaví, pokud v ní nehraje místnost, hovor nebo video.</string>
     <string name="desktop_notification_someone">Někdo</string>
     <string name="desktop_notification_zap">⚡ %1$s vám poslal zap</string>
     <string name="desktop_notification_zap_amount">⚡ %1$s vám poslal zap %2$s satů</string>

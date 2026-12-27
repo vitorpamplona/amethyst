@@ -7984,6 +7984,7 @@
     <string name="desktop_notifications_denied">حظر النظام إشعارات Amethyst. اسمح بها في إعدادات نظامك.</string>
     <string name="desktop_notifications_preview">إظهار نص الرسالة</string>
     <string name="desktop_notifications_preview_description">تضمين ما قيل في الإشعار، وليس فقط من قاله.</string>
+    <string name="ios_notifications_description">عرض الإشارات والردود والـ zaps والرسائل أثناء عمل Amethyst في الخلفية. يوقف iOS التطبيق مؤقتًا بعد مغادرته بقليل، إلا إذا كان يشغّل غرفة صوتية أو مكالمة أو فيديو.</string>
     <string name="desktop_notification_someone">شخص ما</string>
     <string name="desktop_notification_open">فتح</string>
     <string name="desktop_notification_zap">⚡ أرسل إليك %1$s zap</string>

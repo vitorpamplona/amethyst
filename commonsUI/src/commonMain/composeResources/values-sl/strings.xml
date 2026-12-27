@@ -4724,6 +4724,7 @@
     <string name="desktop_notifications_denied">Sistem je blokiral obvestila iz Amethysta. Dovoli jih v sistemskih nastavitvah.</string>
     <string name="desktop_notifications_preview">Prikaži besedilo sporočila</string>
     <string name="desktop_notifications_preview_description">V obvestilo vključi, kaj je bilo povedano, ne le kdo je to povedal.</string>
+    <string name="ios_notifications_description">Prikaži omembe, odgovore, zape in sporočila, ko Amethyst teče v ozadju. iOS aplikacijo ustavi kmalu po tem, ko jo zapustite, razen če se v njej predvaja soba, klic ali video.</string>
     <string name="desktop_notification_someone">Nekdo</string>
     <string name="desktop_notification_zap">⚡ %1$s ti je poslal/a zap</string>
     <string name="desktop_notification_zap_amount">⚡ %1$s ti je poslal/a zap v višini %2$s satov</string>

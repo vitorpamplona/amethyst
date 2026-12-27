@@ -6828,6 +6828,7 @@
     <string name="desktop_notifications_denied">ระบบบล็อกการแจ้งเตือนจาก Amethyst อนุญาตได้ในการตั้งค่าระบบของคุณ</string>
     <string name="desktop_notifications_preview">แสดงเนื้อหาข้อความ</string>
     <string name="desktop_notifications_preview_description">แสดงสิ่งที่พูดในการแจ้งเตือน ไม่ใช่แค่ว่าใครพูด</string>
+    <string name="ios_notifications_description">แสดงการกล่าวถึง การตอบกลับ zap และข้อความขณะที่ Amethyst ทำงานอยู่เบื้องหลัง iOS จะหยุดแอปชั่วคราวไม่นานหลังจากคุณออกจากแอป เว้นแต่กำลังเล่นห้องเสียง การโทร หรือวิดีโอ</string>
     <string name="desktop_notification_someone">มีคน</string>
     <string name="desktop_notification_open">เปิด</string>
     <string name="desktop_notification_zap">⚡ %1$s ส่ง zap ให้คุณ</string>

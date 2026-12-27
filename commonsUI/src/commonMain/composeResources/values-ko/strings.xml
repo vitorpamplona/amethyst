@@ -6815,6 +6815,7 @@
     <string name="desktop_notifications_denied">시스템에서 Amethyst의 알림을 차단했습니다. 시스템 설정에서 허용하세요.</string>
     <string name="desktop_notifications_preview">메시지 내용 표시</string>
     <string name="desktop_notifications_preview_description">알림에 보낸 사람뿐 아니라 메시지 내용도 표시합니다.</string>
+    <string name="ios_notifications_description">Amethyst가 백그라운드에서 실행되는 동안 멘션, 답글, zap, 메시지를 표시합니다. 룸, 통화 또는 동영상을 재생 중이 아니면 iOS는 앱을 나간 직후 앱을 일시 중지합니다.</string>
     <string name="desktop_notification_someone">누군가</string>
     <string name="desktop_notification_open">열기</string>
     <string name="desktop_notification_zap">⚡ %1$s님이 zap을 보냈습니다</string>

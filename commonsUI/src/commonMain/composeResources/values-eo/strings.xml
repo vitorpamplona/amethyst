@@ -7062,6 +7062,7 @@
     <string name="desktop_notifications_denied">La sistemo blokis sciigojn de Amethyst. Permesu ilin en viaj sistemaj agordoj.</string>
     <string name="desktop_notifications_preview">Montri la tekston de mesaĝoj</string>
     <string name="desktop_notifications_preview_description">Inkluzivi en la sciigo tion, kio estis dirita, ne nur kiu diris ĝin.</string>
+    <string name="ios_notifications_description">Montri menciojn, respondojn, zapojn kaj mesaĝojn, dum Amethyst funkcias en la fono. iOS paŭzigas la apon baldaŭ post kiam vi forlasas ĝin, krom se ĝi ludas ĉambron, vokon aŭ videon.</string>
     <string name="desktop_notification_someone">Iu</string>
     <string name="desktop_notification_open">Malfermi</string>
     <string name="desktop_notification_zap">⚡ %1$s zapis vin</string>

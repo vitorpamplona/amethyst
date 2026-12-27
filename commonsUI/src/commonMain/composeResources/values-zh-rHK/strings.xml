@@ -6778,6 +6778,7 @@
     <string name="desktop_notifications_denied">系統封鎖了 Amethyst 的通知。請在系統設定中允許。</string>
     <string name="desktop_notifications_preview">顯示訊息文字</string>
     <string name="desktop_notifications_preview_description">在通知中包含訊息內容，而不只是由誰傳送。</string>
+    <string name="ios_notifications_description">當 Amethyst 在背景執行時，顯示提及、回覆、zap 和訊息。除非正在播放語音房間、通話或影片，否則 iOS 會在您離開應用程式後不久將其暫停。</string>
     <string name="desktop_notification_someone">某人</string>
     <string name="desktop_notification_open">打開</string>
     <string name="desktop_notification_zap">⚡ %1$s 向你 zap</string>

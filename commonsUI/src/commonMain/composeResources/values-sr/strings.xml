@@ -7278,6 +7278,7 @@
     <string name="desktop_notifications_denied">Sistem je blokirao obaveštenja od Amethyst-a. Dozvolite ih u podešavanjima sistema.</string>
     <string name="desktop_notifications_preview">Prikaži tekst poruke</string>
     <string name="desktop_notifications_preview_description">U obaveštenje uključi šta je rečeno, a ne samo ko je rekao.</string>
+    <string name="ios_notifications_description">Prikazuj pominjanja, odgovore, zap-ove i poruke dok Amethyst radi u pozadini. iOS pauzira aplikaciju ubrzo nakon što je napustite, osim ako se u njoj reprodukuje soba, poziv ili video.</string>
     <string name="desktop_notification_someone">Neko</string>
     <string name="desktop_notification_open">Otvori</string>
     <string name="desktop_notification_zap">⚡ %1$s vam šalje zap</string>

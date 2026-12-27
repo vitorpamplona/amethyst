@@ -7043,6 +7043,7 @@
     <string name="desktop_notifications_denied">Το σύστημα απέκλεισε τις ειδοποιήσεις από το Amethyst. Επιτρέψτε τις στις ρυθμίσεις του συστήματός σας.</string>
     <string name="desktop_notifications_preview">Εμφάνιση κειμένου μηνύματος</string>
     <string name="desktop_notifications_preview_description">Η ειδοποίηση περιλαμβάνει και τι ειπώθηκε, όχι μόνο ποιος το είπε.</string>
+    <string name="ios_notifications_description">Εμφάνιση αναφορών, απαντήσεων, zap και μηνυμάτων όσο το Amethyst εκτελείται στο παρασκήνιο. Το iOS θέτει την εφαρμογή σε παύση λίγο αφού βγείτε από αυτήν, εκτός αν παίζει ένα δωμάτιο, μια κλήση ή ένα βίντεο.</string>
     <string name="desktop_notification_someone">Κάποιος</string>
     <string name="desktop_notification_open">Άνοιγμα</string>
     <string name="desktop_notification_zap">⚡ Ο χρήστης %1$s σας έστειλε zap</string>

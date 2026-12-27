@@ -7045,6 +7045,7 @@
     <string name="desktop_notifications_denied">Mfumo umezuia arifa kutoka Amethyst. Ziruhusu kwenye mipangilio ya mfumo wako.</string>
     <string name="desktop_notifications_preview">Onyesha maandishi ya ujumbe</string>
     <string name="desktop_notifications_preview_description">Jumuisha kilichosemwa kwenye arifa, si aliyekisema tu.</string>
+    <string name="ios_notifications_description">Onyesha kutajwa, majibu, zap na ujumbe wakati Amethyst inaendeshwa chinichini. iOS husitisha programu muda mfupi baada ya wewe kuiacha, isipokuwa inapocheza chumba, simu au video.</string>
     <string name="desktop_notification_someone">Mtu fulani</string>
     <string name="desktop_notification_open">Fungua</string>
     <string name="desktop_notification_zap">⚡ %1$s amekutumia zap</string>

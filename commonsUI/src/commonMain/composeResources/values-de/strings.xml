@@ -4505,6 +4505,7 @@
     <string name="desktop_notifications_denied">Das System hat Benachrichtigungen von Amethyst blockiert. Erlaube sie in deinen Systemeinstellungen.</string>
     <string name="desktop_notifications_preview">Nachrichtentext anzeigen</string>
     <string name="desktop_notifications_preview_description">Zeigt in der Benachrichtigung, was gesagt wurde, nicht nur, wer es gesagt hat.</string>
+    <string name="ios_notifications_description">Erwähnungen, Antworten, Zaps und Nachrichten anzeigen, während Amethyst im Hintergrund läuft. iOS hält die App kurz nach dem Verlassen an, außer es läuft ein Raum, ein Anruf oder ein Video.</string>
     <string name="desktop_notification_someone">Jemand</string>
     <string name="desktop_notification_zap">⚡ %1$s hat dich gezappt</string>
     <string name="desktop_notification_zap_amount">⚡ %1$s hat dir %2$s Sats gezappt</string>
