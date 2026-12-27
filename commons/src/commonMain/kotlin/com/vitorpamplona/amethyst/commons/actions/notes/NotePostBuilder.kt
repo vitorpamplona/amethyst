@@ -126,6 +126,8 @@ data class NotePostOptions(
     val zapSplits: List<ZapSplitSetup>? = null,
     val contentWarning: String? = null,
     val expiration: Long? = null,
+    /** The event's time, for a post dated by hand; now without it. */
+    val createdAt: Long? = null,
     /** Uploaded files' `imeta`; those whose URL the text carries go on the event. */
     val attachments: List<IMetaTag> = emptyList(),
     val poll: NotePoll? = null,
@@ -163,6 +165,12 @@ class NotePostBuilder(
 ) {
     /** The template for [options], or null when it can't be built (a poll without options, a reply to a note not loaded). */
     suspend fun build(options: NotePostOptions): EventTemplate<out Event>? {
+        val template = buildNow(options) ?: return null
+        val createdAt = options.createdAt ?: return template
+        return EventTemplate<Event>(createdAt, template.kind, template.tags, template.content)
+    }
+
+    private suspend fun buildNow(options: NotePostOptions): EventTemplate<out Event>? {
         val tagger = NewMessageTagger(options.message, options.audience, options.threadNotes, dao)
         tagger.run()
 
