@@ -20,58 +20,106 @@
  */
 package com.vitorpamplona.amethyst.commons.relayClient.oneshot
 
+import com.vitorpamplona.amethyst.commons.model.BroadcastRelayPlanner
 import com.vitorpamplona.amethyst.commons.relays.dialableReadRelays
 import com.vitorpamplona.amethyst.commons.relays.dialableWriteRelays
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.core.fastForEach
 import com.vitorpamplona.quartz.nip01Core.core.isValid
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.isDialableFromOthers
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** More read relays than this in one person's list are a mistake or a trap: the rest are left out. */
 const val MAX_INBOX_RELAYS_PER_PERSON = 15
 
-/**
- * Where NIP-65 sends [event], signed by anyone: the author's write relays and the read relays of each person
- * in its `p` and `P` tags. Unlike `BroadcastRelayPlanner`, which routes what the logged-in account posts,
- * this needs no account. A list the store lacks is looked up first, at the bootstrap relays and at the
- * hints in the tags. Someone without a list adds nothing.
- */
+/** The relay hints of one event that are asked for relay lists: whoever wrote the event chose them, and amy dials each. */
+const val MAX_HINT_RELAYS = 10
+
+/** [DeliveryRelays] for a single [event]. */
 suspend fun OneShotRelayAccess.deliveryRelaysOf(
     event: Event,
-    timeoutMs: Long = 8_000,
-): Set<NormalizedRelayUrl> {
-    val personTags = event.tags.filter { it.size > 1 && (it[0] == "p" || it[0] == "P") && it[1].isValid() }
-    val tagged = personTags.mapTo(LinkedHashSet()) { it[1] }
-    val hints = personTags.mapNotNull { tag -> tag.getOrNull(2)?.let(RelayUrlNormalizer::normalizeOrNull) }
-    val lists = relayListsOf(tagged + event.pubKey, hints, timeoutMs)
+    timeoutMs: Long = DELIVERY_LOOKUP_MS,
+): Set<NormalizedRelayUrl> = DeliveryRelays(this).of(event, timeoutMs)
 
-    val relays = LinkedHashSet<NormalizedRelayUrl>()
-    lists[event.pubKey]?.dialableWriteRelays()?.let(relays::addAll)
-    tagged.forEach { person -> lists[person]?.dialableReadRelays()?.take(MAX_INBOX_RELAYS_PER_PERSON)?.let(relays::addAll) }
-    return relays
+/**
+ * Where NIP-65 sends an event, signed by anyone: the author's write relays and the read relays of each person
+ * in its `p` and `P` tags, unless the event is a list of people ([BroadcastRelayPlanner.isListOfPeople]).
+ * Unlike the planner, which routes what the logged-in account posts, this needs no account. Someone
+ * without a relay list adds nothing.
+ *
+ * One of these serves a whole run: a list the store lacks is looked up at the bootstrap relays and at the
+ * hint in the person's tag, and nobody is looked up twice at the same relay.
+ */
+class DeliveryRelays(
+    private val access: OneShotRelayAccess,
+) {
+    private val oneAtATime = Mutex()
+
+    /** Where each person whose list was missing has been looked up. */
+    private val askedAt = mutableMapOf<HexKey, MutableSet<NormalizedRelayUrl>>()
+
+    suspend fun of(
+        event: Event,
+        timeoutMs: Long = DELIVERY_LOOKUP_MS,
+    ): Set<NormalizedRelayUrl> {
+        val tagged = if (BroadcastRelayPlanner.isListOfPeople(event)) emptyMap() else hintsByPerson(event)
+        val lists = relayListsOf(tagged.keys + event.pubKey, tagged, timeoutMs)
+
+        val relays = LinkedHashSet<NormalizedRelayUrl>()
+        lists[event.pubKey]?.dialableWriteRelays()?.let(relays::addAll)
+        tagged.keys.forEach { person -> lists[person]?.dialableReadRelays()?.take(MAX_INBOX_RELAYS_PER_PERSON)?.let(relays::addAll) }
+        return relays
+    }
+
+    /** Everyone [event] tags, with the first usable relay hint for them. */
+    private fun hintsByPerson(event: Event): Map<HexKey, NormalizedRelayUrl?> {
+        val hints = LinkedHashMap<HexKey, NormalizedRelayUrl?>()
+        val used = mutableSetOf<NormalizedRelayUrl>()
+        event.tags.fastForEach { tag ->
+            if (tag.size < 2 || (tag[0] != "p" && tag[0] != "P") || !tag[1].isValid() || hints[tag[1]] != null) return@fastForEach
+            val hint = tag.getOrNull(2)?.let(RelayUrlNormalizer::normalizeOrNull)?.takeIf { it.isDialableFromOthers() }
+            hints[tag[1]] = hint?.takeIf { it in used || (used.size < MAX_HINT_RELAYS && used.add(it)) }
+        }
+        return hints
+    }
+
+    private suspend fun relayListsOf(
+        people: Set<HexKey>,
+        hints: Map<HexKey, NormalizedRelayUrl?>,
+        timeoutMs: Long,
+    ): Map<HexKey, AdvertisedRelayListEvent> {
+        val known = storedRelayListsOf(people)
+        val missing = people - known.keys
+        if (missing.isEmpty()) return known
+        // Someone else's lookup may be the same people's: wait for it instead of asking again.
+        oneAtATime.withLock {
+            val asks = mutableMapOf<NormalizedRelayUrl, MutableList<HexKey>>()
+            val bootstrap = access.bootstrapRelays()
+            missing.forEach { person ->
+                val before = askedAt.getOrPut(person) { mutableSetOf() }
+                (bootstrap + listOfNotNull(hints[person])).forEach { if (before.add(it)) asks.getOrPut(it) { mutableListOf() }.add(person) }
+            }
+            if (asks.isNotEmpty()) access.fetch(asks.mapValues { (_, authors) -> authors.chunked(MAX_FILTER_VALUES, ::relayListFilter) }, timeoutMs)
+        }
+        // From the store, not the response: it keeps only the newest list per author.
+        return known + storedRelayListsOf(missing)
+    }
+
+    private suspend fun storedRelayListsOf(people: Set<HexKey>): Map<HexKey, AdvertisedRelayListEvent> =
+        people
+            .chunked(MAX_FILTER_VALUES)
+            .flatMap { access.query(relayListFilter(it)) }
+            .filterIsInstance<AdvertisedRelayListEvent>()
+            .groupBy { it.pubKey }
+            .mapValues { (_, lists) -> lists.maxBy { it.createdAt } }
+
+    private fun relayListFilter(authors: List<HexKey>) = Filter(authors = authors.toList(), kinds = listOf(AdvertisedRelayListEvent.KIND))
 }
 
-private suspend fun OneShotRelayAccess.relayListsOf(
-    people: Set<HexKey>,
-    alsoAsk: List<NormalizedRelayUrl>,
-    timeoutMs: Long,
-): Map<HexKey, AdvertisedRelayListEvent> {
-    val known = storedRelayListsOf(people)
-    val missing = people - known.keys
-    if (missing.isEmpty()) return known
-    val filters = missing.chunked(MAX_FILTER_VALUES) { Filter(authors = it.toList(), kinds = listOf(AdvertisedRelayListEvent.KIND)) }
-    fetch((bootstrapRelays() + alsoAsk).associateWith { filters }, timeoutMs)
-    // From the store, not the response: it keeps only the newest list per author.
-    return known + storedRelayListsOf(missing)
-}
-
-private suspend fun OneShotRelayAccess.storedRelayListsOf(people: Set<HexKey>): Map<HexKey, AdvertisedRelayListEvent> =
-    people
-        .chunked(MAX_FILTER_VALUES)
-        .flatMap { query(Filter(authors = it, kinds = listOf(AdvertisedRelayListEvent.KIND))) }
-        .filterIsInstance<AdvertisedRelayListEvent>()
-        .groupBy { it.pubKey }
-        .mapValues { (_, lists) -> lists.maxBy { it.createdAt } }
+private const val DELIVERY_LOOKUP_MS = 8_000L
