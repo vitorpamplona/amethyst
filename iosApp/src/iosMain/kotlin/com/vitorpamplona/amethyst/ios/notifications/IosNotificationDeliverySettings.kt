@@ -47,7 +47,7 @@ import kotlinx.coroutines.launch
 
 /** The notification settings' delivery section on iOS: the switch, which asks for permission as it goes on, and the preview. */
 @Composable
-fun IosNotificationDeliverySettings(notifications: IosSocialNotifications) {
+internal fun IosNotificationDeliverySettings(notifications: IosSocialNotifications) {
     val enabled by notifications.settings.enabled.collectAsState()
     val preview by notifications.settings.previewInToast.collectAsState()
     val permission by notifications.dispatcher.permission.collectAsState()

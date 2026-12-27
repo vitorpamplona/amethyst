@@ -51,7 +51,7 @@ import kotlinx.coroutines.launch
  * What notifies, and its text, is the desktop's ([SystemNotificationAutoDispatcher] and
  * [SystemNotificationRules]). Private messages say only that one came, never who or what.
  */
-class IosSocialNotifications(
+internal class IosSocialNotifications(
     val settings: NotificationSettings,
     /** The accounts loaded on this phone. Only the one on screen pulls its notifications from relays. */
     private val accounts: StateFlow<Map<HexKey, Account>>,
