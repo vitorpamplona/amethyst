@@ -412,9 +412,11 @@ URL) **or** a raw `http(s)` clone URL. This is the git-object read side of
 
 | Command | What it does |
 |---|---|
-| `amy podcast metadata --title T --image URL --description D [--website URL[,URL]]` | Publish kind:10154 show metadata (replaceable). |
-| `amy podcast publish --title T --description D --audio URL[,URL] [--audio-type MIME] [--image URL] [--content MD]` | Publish a kind:54 episode. |
-| `amy podcast list [USER] [--limit N]` | List a user's show metadata + episodes. |
+| `amy podcast metadata --title T --image URL --description D [--author USER[:ROLE],…] [--website URL[,URL]] [--relay URL[,URL]]` | Publish kind:10154 show metadata (replaceable). `--author` names the people behind the show (`host`, `cohost`, `editor`; repeatable); each confirms it by listing the show in a podcast list of their own. |
+| `amy podcast publish --title T --description D --audio URL[,URL] [--audio-type MIME] [--image URL] [--content MD] [--relay URL[,URL]]` | Publish a kind:54 episode. |
+| `amy podcast list [USER…\|-] [--limit N] [--relay URL[,URL] \| --also-relay URL[,URL]] [--timeout S]` | Shows by these people (default: you): the ones their own key publishes, and those they are an author of (listed in their kind 10064 or 10164, and naming them back), with each show's newest episodes and show notes. An author the show names but who doesn't confirm it is `verified: false`. Read from each show's own NIP-65 relays and the relays in the code; `--relay` reads only there, `--also-relay` there too. |
+| `amy podcast info [USER…\|-]` | The shows without their episodes. |
+| `amy podcast play USER\|NEVENT\|NOTE… [ID-PREFIX] [--player CMD] [--print-url]` | Play a show's newest episode, or the one whose id starts with ID-PREFIX, in mpv, vlc, ffplay or what the system opens it with; `--player` names another, with its arguments, started without a shell. `--print-url` prints the audio URL and starts nothing. Several shows under one person: `ambiguous_podcast`, which lists them. |
 
 ### Podcasts (Podcasting 2.0 / podstr)
 
@@ -426,7 +428,7 @@ events. `--identifier` is accepted as an alias of `--d` everywhere here.
 | `amy podcast20 metadata --title T [--description D] [--author A] [--email E] [--image URL] [--language L] [--categories A,B] [--funding URL,URL] [--website URL] [--copyright C] [--type episodic\|serial] [--explicit] [--complete] [--locked] [--guid G] [--value-json JSON] [--relay URL[,URL…]]` | Publish kind:30078 show metadata (JSON body). `--value-json` is the value-for-value split block. |
 | `amy podcast20 episode --title T --audio URL[,URL] [--d ID] [--audio-type MIME] [--description D] [--image URL] [--duration SECS] [--video URL] [--video-type MIME] [--episode N] [--season N] [--transcript URL] [--chapters URL] [--value-json JSON] [--topic A,B] [--content MARKDOWN] [--pubdate RFC2822] [--relay URL[,URL…]]` | Publish a kind:30054 episode. |
 | `amy podcast20 trailer --title T --url URL [--d ID] [--type MIME] [--length BYTES] [--season N] [--pubdate RFC2822] [--relay URL[,URL…]]` | Publish a kind:30055 trailer. |
-| `amy podcast20 list [USER] [--limit N] [--relay URL[,URL…]]` | List a creator's metadata + episodes + trailers. |
+| `amy podcast20 list [USER] [--limit N] [--relay URL[,URL…] \| --also-relay URL[,URL…]]` | List a creator's metadata, episodes and trailers (N of each), from the creator's own relays. |
 
 `podcast20 metadata` keeps the show's GUID and people from the version it replaces; `podcast20 episode
 --d ID` with an existing ID edits that episode in place (keeps its pubdate, people, soundbites, extra

@@ -1038,11 +1038,14 @@ private fun usageText(): String =
         |
         |Podcasts (NIP-F4):
         |  podcast metadata --title T --image URL        publish kind:10154 show metadata
-        |      --description D [--website URL[,URL]]
+        |      --description D [--website URL[,URL]] [--author USER[:ROLE][,…]]
         |  podcast publish --title T --description D     publish a kind:54 episode
         |      --audio URL[,URL] [--audio-type MIME]
         |      [--image URL] [--content MARKDOWN]
-        |  podcast list [USER] [--limit N]              list a user's metadata + episodes
+        |  podcast list [USER…|-] [--limit N]           shows by these people, with their episodes
+        |  podcast info [USER…|-]                       the shows alone
+        |  podcast play USER|NEVENT [ID-PREFIX]         play an episode in mpv, vlc or ffplay
+        |      [--player CMD] [--print-url]
         |
         |Podcasts (Podcasting 2.0 / podstr):
         |  podcast20 metadata --title T                 publish kind:30078 show metadata (JSON body)
