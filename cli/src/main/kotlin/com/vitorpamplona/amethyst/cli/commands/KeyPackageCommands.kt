@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.model.LatestKeyPackageOwner
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotKeyPackageUpkeep
 import com.vitorpamplona.marmot.RecipientRelayFetcher
 import com.vitorpamplona.marmot.appComponents.AppComponentIds
@@ -48,7 +49,10 @@ object KeyPackageCommands {
         |amy marmot key-package — MLS KeyPackage publication + discovery (MIP-00)
         |
         |  marmot key-package publish                 publish a fresh KeyPackage
+        |  marmot key-package status                  which device gets your invites: this one, another
+        |                                              one, or none (nothing published)
         |  marmot key-package check NPUB              fetch NPUB's KeyPackage from relays
+        |    [--ciphersuite ID]                        the one an invite to a chat on that suite would use
         |  marmot key-package check NPUB --all        every slot's current KeyPackage, each with its 0x8011 key hash
         """.trimMargin()
 
@@ -59,15 +63,54 @@ object KeyPackageCommands {
         route(
             "key-package",
             tail,
-            "key-package <publish|check> …",
+            "key-package <publish|status|check> …",
             mapOf(
-                "publish" to { _ -> publish(dataDir) },
+                "publish" to { rest -> publish(dataDir, rest) },
+                "status" to { rest -> status(dataDir, rest) },
                 "check" to { rest -> check(dataDir, rest) },
             ),
             help = USAGE,
         )
 
-    private suspend fun publish(dataDir: DataDir): Int {
+    /** `key-package status`: the app's "invites go to another device" check, as a read; it publishes nothing. */
+    private suspend fun status(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        args.rejectUnknown()
+        args.rejectExtraPositionals(0)
+        Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            val relays = ctx.keyPackagePublishRelays()
+            if (relays.isEmpty()) return Output.error("no_relays", "configure relays first")
+            val actions = ctx.account().marmot
+            val latest = actions.fetchOwnLatestKeyPackage(relays)
+            Output.emit(
+                mapOf(
+                    "invites_go_to" to
+                        when (actions.ownerOf(latest)) {
+                            LatestKeyPackageOwner.THIS_DEVICE -> "this_device"
+                            LatestKeyPackageOwner.OTHER_DEVICE -> "another_device"
+                            LatestKeyPackageOwner.NONE -> "none"
+                        },
+                    "event_id" to latest?.id,
+                    "created_at" to latest?.createdAt,
+                    "holds_private_keys" to ctx.marmot.hasActiveKeyPackages(),
+                    "relays" to relays.map { it.url },
+                ),
+            )
+            return 0
+        }
+    }
+
+    private suspend fun publish(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        args.rejectUnknown()
+        args.rejectExtraPositionals(0)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             // The app's KeyPackage relays (AccountMarmotActions.keyPackageRelayChoice).
