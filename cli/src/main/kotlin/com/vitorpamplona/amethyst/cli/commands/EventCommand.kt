@@ -47,6 +47,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -85,7 +87,8 @@ object EventCommand {
         |        [--pow BITS [--pow-timeout SECS]]      mine a NIP-13 proof of work first, any kind
         |        [--client-tag]                         add amy's NIP-89 client tag (else never added)
         |        [--outbox]                             also send it to your outbox and to the read
-        |                                                relays of everyone it tags (p, P)
+        |                                                relays of everyone it tags (p, P), unless
+        |                                                it is a list of people (kind 3, a mute list)
         |        [--dry-run | --confirm]                show the event and its relays and send
         |                                                nothing | ask at the terminal first
         |        [--timeout SECS] [--pre-auth]          wait this long for OKs (15) | log in to
@@ -185,15 +188,18 @@ object EventCommand {
             val typed = typedTags.mapIndexed { i, tag -> arrayOf(tag[0], decoded[i] ?: ctx.requireUserHex(tag[1])) + tag.drop(2) }
             val signer = if (clientTag) NostrSignerWithClientTag(ctx.baseSigner, AMETHYST_CLIENT_TAG_NAME) else ctx.baseSigner
 
-            suspend fun one(json: String?): Int {
+            // Several events are sent at once, but signed one after the other: a bunker or a browser asks its user for each.
+            val signing = Mutex()
+
+            // Makes and sends the event, and returns how to report it.
+            suspend fun one(json: String?): suspend () -> Int {
                 val given = json?.let(Rumor::fromJson)
                 val tags = jsonTags + EventTags.additions((given?.tags ?: emptyArray()) + jsonTags, typed)
                 val draft = RawEventActions.merge(given, RawEventActions.Overrides(kind, text, createdAt, tags))
                 if (noSign) {
                     val pubKey = author ?: draft.pubKey ?: ctx.identity.pubKeyHex.takeUnless { ctx.anonymous } ?: throw BadArgs("no author: name one with --author, as there is no account")
                     val unsigned = RawEventActions.unsigned(draft, pubKey)
-                    Output.event(unsigned, mapOf("signed" to false, "published" to false), json = Rumor.toJson(Rumor.create(unsigned)))
-                    return 0
+                    return { report(unsigned, mapOf("signed" to false, "published" to false), Rumor.toJson(Rumor.create(unsigned))) }
                 }
                 val mining = pow != null && pow.target > 0
                 if (mining && draft.tags.any { it.firstOrNull() == PoWTag.TAG_NAME }) {
@@ -204,18 +210,24 @@ object EventCommand {
                 val startedAt = System.nanoTime()
                 val event =
                     untouched
-                        ?: sign(signer, draft, pow, keepCreatedAt = createdAt != null || given?.createdAt != null)
-                        ?: return Output.error("timeout", "pow: did not reach ${pow?.target} bits within ${pow?.timeoutSec}s; nothing was signed")
+                        ?: signing.withLock { sign(signer, draft, pow, keepCreatedAt = createdAt != null || given?.createdAt != null) }
+                        ?: return { Output.error("timeout", "pow: did not reach ${pow?.target} bits within ${pow?.timeoutSec}s; nothing was signed") }
                 val mined = if (pow == null) emptyMap() else mapOf("pow" to event.pow(), "pow_target" to pow.target, "pow_millis" to (System.nanoTime() - startedAt) / 1_000_000)
                 val eventJson = json?.takeIf { untouched != null } ?: event.toJson()
                 if (envelope) {
-                    Output.bare(EventCmd(event, Output.oneLine(eventJson)).toJson())
-                    return 0
+                    return {
+                        Output.bare(EventCmd(event, Output.oneLine(eventJson)).toJson())
+                        0
+                    }
                 }
                 return send(ctx, event, eventJson, relays, wantPublish, sending, mined)
             }
 
-            return if (inputs == null) one(null) else forEachInput(inputs) { one(it) }
+            return when {
+                inputs == null -> one(null)()
+                wantPublish -> sending.forEach(inputs, { kind ?: RawPublish.kindIn(it) }) { one(it) }
+                else -> forEachInput(inputs) { one(it)() }
+            }
         }
     }
 
@@ -236,7 +248,7 @@ object EventCommand {
         }
     }
 
-    /** Prints [event], after sending it to [relays] (or the outbox) when it is to be published. */
+    /** Sends [event] to [relays] (or the outbox) when it is to be published, and returns how to print it. */
     private suspend fun send(
         ctx: Context,
         event: Event,
@@ -245,18 +257,22 @@ object EventCommand {
         publish: Boolean,
         sending: RawPublish,
         mined: Map<String, Any?>,
-    ): Int {
+    ): suspend () -> Int {
         if (sending.dryRun) {
-            Output.event(event, sending.preview(ctx, event, sending.targets(ctx, event, relays)) + mined, json = json)
-            return 0
+            val preview = sending.preview(ctx, event, sending.targets(ctx, event, relays))
+            return { report(event, preview + mined, json) }
         }
-        if (!publish) {
-            Output.event(event, mapOf("published" to false) + EventReferences.field(event, emptyList()) + mined, json = json)
-            return 0
-        }
+        if (!publish) return { report(event, mapOf("published" to false) + EventReferences.field(event, emptyList()) + mined, json) }
         val sent = sending.send(ctx, event, sending.targets(ctx, event, relays))
-        sent.exit?.let { return it }
-        Output.event(event, mapOf("published" to true) + sent.fields + mined, json = json)
+        return { sent.failure() ?: report(event, mapOf("published" to true) + sent.fields + mined, json) }
+    }
+
+    private fun report(
+        event: Event,
+        fields: Map<String, Any?>,
+        json: String,
+    ): Int {
+        Output.event(event, fields, json = json)
         return 0
     }
 }

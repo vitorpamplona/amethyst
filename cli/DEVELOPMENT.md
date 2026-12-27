@@ -136,6 +136,10 @@ cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/
 ├── OneOffKey.kt               # --sec & co: a key for one run, over a temporary account folder
 ├── RelayAuthGate.kt           # whether a NIP-42 challenge is answered before the account loads
 ├── PreAuth.kt                 # --pre-auth
+├── ForEachAhead.kt            # forEachInput for verbs that wait for relays: 4 at once, reported in order
+├── QuietRelays.kt             # the relays that gave this run no answer, left alone for a minute
+├── WithoutKeys.kt             # cuts private keys out of argument errors (BadArgs does it by itself)
+├── OneOffFolder.kt            # the temporary account folder of --sec & co, and what killed runs left
 ├── nip07/                     # --nip07: the page the browser extension signs through
 ├── StoreFactory.kt            # AMY_STORE backend pick: sqlite | fs | memory
 ├── NativeLibrary.kt           # which platforms secp256k1 and SQLite have a build for

@@ -371,6 +371,9 @@ class Context(
                 .also { client.addConnectionListener(it) }
         }
 
+    /** Which relays asked for a login, for `--pre-auth`: it may start after a relay did. */
+    internal val authChallenges = AuthChallenges().also { client.addConnectionListener(it) }
+
     /**
      * What answers AUTH in a run without an account that was asked to log in (`--auth`, `--pre-auth`): a
      * key of its own, made for this run and used for nothing else.

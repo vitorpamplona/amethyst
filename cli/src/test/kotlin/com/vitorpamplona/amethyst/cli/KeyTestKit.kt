@@ -61,6 +61,8 @@ class OpenRelay : AutoCloseable {
     private val relay: KtorRelay = KtorRelay(engine, host = "127.0.0.1", port = 0).start()
     val url: String get() = relay.url
 
+    fun hold(event: Event) = runBlocking { engine.store.insert(event) }
+
     override fun close() {
         relay.stop(gracePeriodMillis = 0, timeoutMillis = 1_000)
         engine.close()
