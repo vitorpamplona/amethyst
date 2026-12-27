@@ -22,6 +22,11 @@ package com.vitorpamplona.amethyst.commons.claudecode
 
 import androidx.compose.runtime.Immutable
 import com.vitorpamplona.amethyst.commons.claudecode.containers.ContainerFolders
+import com.vitorpamplona.amethyst.commons.nip34Git.local.GitOutput
+import com.vitorpamplona.amethyst.commons.nip34Git.local.GitRunner
+import com.vitorpamplona.amethyst.commons.nip34Git.local.GitSafety
+import com.vitorpamplona.amethyst.commons.nip34Git.local.LocalGitObjects
+import com.vitorpamplona.amethyst.commons.nip34Git.local.forgetInheritedGitRepository
 import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
 import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
 import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
@@ -127,6 +132,19 @@ data class GitWorkInfo(
  * and the next session on it, finds them.
  */
 object GitWorkspace {
+    /**
+     * The git the shared [LocalGitObjects] runs: this object's own, so a container workstream's
+     * checkout is read in its container. Its two streams come back as one, as [run] gives them.
+     */
+    internal val runner =
+        GitRunner { dir, args, network, input ->
+            val result = run(dir, listOf("git") + args, timeoutSeconds = network?.timeoutSeconds ?: 60, noLoginWindow = network != null, input = input)
+            GitOutput(result.code, result.output)
+        }
+
+    /** The objects of a branch made in a checkout, for the proposal that carries them. */
+    internal val objects = LocalGitObjects(runner)
+
     suspend fun inspect(dir: File): GitWorkInfo? =
         withContext(Dispatchers.IO) {
             val root = git(dir, "rev-parse", "--show-toplevel")?.trim()?.takeIf { it.isNotEmpty() } ?: return@withContext null
@@ -537,25 +555,13 @@ object GitWorkspace {
      * `host:path` form of ssh), nothing git would read as an option (`-…`) or as a transport
      * helper that runs a program (`ext::`), no spaces or control characters.
      */
-    fun isSafeRemoteUrl(url: String): Boolean {
-        if (url.isEmpty() || url.startsWith("-") || url.contains("::")) return false
-        if (url.any { it.isWhitespace() || it.isISOControl() }) return false
-        val lower = url.lowercase()
-        if (SAFE_SCHEMES.any { lower.startsWith(it) }) return true
-        // scp-like ssh: [user@]host:path, where the host has no slash.
-        val colon = url.indexOf(':')
-        return colon > 0 && !url.substring(0, colon).contains('/')
-    }
+    fun isSafeRemoteUrl(url: String): Boolean = GitSafety.isSafeRemoteUrl(url)
 
     /** A full commit id, as events name commits: 40 (SHA-1) or 64 (SHA-256) hex digits. */
-    fun isCommitId(value: String): Boolean = COMMIT_ID.matches(value)
+    fun isCommitId(value: String): Boolean = GitSafety.isCommitId(value)
 
     /** A branch name from an event that is safe in a refspec: no option, no `..`, no odd characters. */
-    fun isSafeBranchName(value: String): Boolean = value.isNotEmpty() && !value.startsWith("-") && !value.contains("..") && BRANCH_NAME.matches(value)
-
-    private val SAFE_SCHEMES = listOf("https://", "http://", "git://", "ssh://", "file://")
-    private val COMMIT_ID = Regex("^[0-9a-f]{40}([0-9a-f]{24})?$")
-    private val BRANCH_NAME = Regex("^[A-Za-z0-9._/-]+$")
+    fun isSafeBranchName(value: String): Boolean = GitSafety.isSafeBranchName(value)
 
     const val KEY_REPO = "nostr-repo"
     const val KEY_ISSUE = "nostr-issue"
@@ -568,29 +574,5 @@ object GitWorkspace {
     private val SHORTSTAT_DEL = Regex("(\\d+) deletions?")
 }
 
-/**
- * Drops the variables that tell git which repository to use: `git rev-parse --local-env-vars`
- * less the config ones, which carry the user's own settings. A process started from a git hook,
- * or from a shell inside one, inherits GIT_DIR and GIT_INDEX_FILE, and those win over the
- * directory git runs in: a `git init` or `git commit` meant for that directory lands in the
- * other repository instead.
- */
-internal fun MutableMap<String, String>.forgetInheritedRepository() {
-    REPOSITORY_GIT_ENV.forEach { remove(it) }
-}
-
-private val REPOSITORY_GIT_ENV =
-    listOf(
-        "GIT_ALTERNATE_OBJECT_DIRECTORIES",
-        "GIT_OBJECT_DIRECTORY",
-        "GIT_DIR",
-        "GIT_WORK_TREE",
-        "GIT_IMPLICIT_WORK_TREE",
-        "GIT_GRAFT_FILE",
-        "GIT_INDEX_FILE",
-        "GIT_NO_REPLACE_OBJECTS",
-        "GIT_REPLACE_REF_BASE",
-        "GIT_PREFIX",
-        "GIT_SHALLOW_FILE",
-        "GIT_COMMON_DIR",
-    )
+/** Git works on the directory it is given, whatever repository the app was started in. */
+internal fun MutableMap<String, String>.forgetInheritedRepository() = forgetInheritedGitRepository()
