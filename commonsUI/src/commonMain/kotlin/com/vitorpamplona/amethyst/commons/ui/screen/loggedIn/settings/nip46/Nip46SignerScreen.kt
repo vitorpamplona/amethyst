@@ -184,7 +184,8 @@ fun Nip46SignerScreen(
     LaunchedEffect(enabled, secret, relays) {
         bunkerUri = if (enabled && writeable && relays.isNotEmpty()) signer.bunkerUri() else null
     }
-    LaunchedEffect(enabled, refreshKey) {
+    // The log too: an app that paired or was forgotten while this is open changes the count.
+    LaunchedEffect(enabled, refreshKey, activity) {
         connectedCount =
             account.signerPermissionLedger.store
                 .allPolicies()
