@@ -68,7 +68,11 @@ class BunkerStateTest {
 
             fun relays(vararg argv: String): Set<String> {
                 val bunker = rig.start("bunker", *argv)
-                return bunker.json()["relays"].map { it.asText() }.toSet().also { bunker.interrupt() }
+                return bunker
+                    .json()["relays"]
+                    .map { it.asText() }
+                    .toSet()
+                    .also { bunker.interrupt() }
             }
             assertEquals(setOf(one, two), relays(one, "--relay", two))
             assertEquals(setOf(one, inbox), relays(one, "--with-inbox"))

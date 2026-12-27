@@ -20,11 +20,11 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
-import com.vitorpamplona.amethyst.cli.withoutKeys
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.withoutKeys
 import com.vitorpamplona.amethyst.commons.nip34Git.create.NewGitRepository
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
@@ -178,7 +178,8 @@ object GitInitCommand {
     ): String? =
         try {
             val proc =
-                ProcessBuilder(listOf("git", *gitArgs)).withoutKeys()
+                ProcessBuilder(listOf("git", *gitArgs))
+                    .withoutKeys()
                     .directory(repoDir)
                     .redirectError(ProcessBuilder.Redirect.DISCARD)
                     .start()

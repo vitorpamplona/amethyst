@@ -108,9 +108,15 @@ class BunkerRelays(
     ) {
         if (relay.url !in relays) return
         when (msg) {
-            is NoticeMessage -> log("${relay.url.url} says: ${BunkerLog.printable(msg.message, 200)}")
+            is NoticeMessage -> {
+                log("${relay.url.url} says: ${BunkerLog.printable(msg.message, 200)}")
+            }
+
             // A login asked for is given, and the answer sent again.
-            is OkMessage -> if (!msg.success && !BunkerRelayAuth.isAuthRefusal(msg)) log("${relay.url.url} refused an answer: ${BunkerLog.printable(msg.message, 200)}")
+            is OkMessage -> {
+                if (!msg.success && !BunkerRelayAuth.isAuthRefusal(msg)) log("${relay.url.url} refused an answer: ${BunkerLog.printable(msg.message, 200)}")
+            }
+
             else -> {}
         }
     }

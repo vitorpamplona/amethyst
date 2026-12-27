@@ -64,7 +64,14 @@ object ClientKeyFlag {
         source: String,
     ): KeyPair {
         val key = raw.trim()
-        val hex = if (HEX_KEY.matches(key)) key.lowercase() else if (key.startsWith("nsec1")) decodePrivateKeyAsHexOrNull(key) else null
+        val hex =
+            if (HEX_KEY.matches(key)) {
+                key.lowercase()
+            } else if (key.startsWith("nsec1")) {
+                decodePrivateKeyAsHexOrNull(key)
+            } else {
+                null
+            }
         return hex?.takeIf { it.any { digit -> digit != '0' } }?.let { runCatching { KeyPair(privKey = it.hexToByteArray()) }.getOrNull() }
             ?: throw BadArgs("$source expects a private key (nsec or 64 hex characters)")
     }

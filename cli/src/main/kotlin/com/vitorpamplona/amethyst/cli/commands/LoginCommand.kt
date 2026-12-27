@@ -22,12 +22,11 @@ package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.BadArgs
-import com.vitorpamplona.amethyst.cli.PendingLogin
-import com.vitorpamplona.quartz.nip46RemoteSigner.NostrConnectURI
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Identity
 import com.vitorpamplona.amethyst.cli.LocalOnly
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.PendingLogin
 import com.vitorpamplona.amethyst.commons.account.LoginKeyParser
 import com.vitorpamplona.amethyst.commons.account.ParsedLogin
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.Nip05Client
@@ -35,6 +34,7 @@ import com.vitorpamplona.quartz.nip05DnsIdentifiers.Nip05Id
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.OkHttpNip05Fetcher
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.resolveUserHexOrNull
 import com.vitorpamplona.quartz.nip19Bech32.Bech32Transcription
+import com.vitorpamplona.quartz.nip46RemoteSigner.NostrConnectURI
 import kotlin.coroutines.cancellation.CancellationException
 
 /**

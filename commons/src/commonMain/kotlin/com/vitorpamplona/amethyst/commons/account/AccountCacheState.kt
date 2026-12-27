@@ -24,7 +24,9 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46ClientStore
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrSignerPermissionStore
+import com.vitorpamplona.amethyst.commons.domain.nip46.FollowSignerRelaysUseCase
 import com.vitorpamplona.amethyst.commons.domain.nip46.RemoteSignerAuthPrompts
+import com.vitorpamplona.amethyst.commons.domain.nip46.SignerRelaysAnswer
 import com.vitorpamplona.amethyst.commons.localSigner.LocalSignerPort
 import com.vitorpamplona.amethyst.commons.localSigner.LocalSignerSession
 import com.vitorpamplona.amethyst.commons.model.AMETHYST_CLIENT_TAG_NAME
@@ -46,6 +48,7 @@ import com.vitorpamplona.amethyst.commons.model.preferences.ConcordInboxStateSto
 import com.vitorpamplona.amethyst.commons.model.preferences.DrssListenRateStore
 import com.vitorpamplona.amethyst.commons.model.preferences.NowPlayingSettingsStore
 import com.vitorpamplona.amethyst.commons.relayClient.assemblers.CashuMintDirectoryFilterAssembler
+import com.vitorpamplona.amethyst.commons.relayClient.auth.ClientKeyAuth
 import com.vitorpamplona.amethyst.commons.relayClient.nip47WalletConnect.NWCPaymentFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayauth.DataStoreRelayAuthPermissionStore
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
@@ -56,9 +59,6 @@ import com.vitorpamplona.amethyst.commons.util.platformFileSystem
 import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.cordn.client.CordnBlobCipher
 import com.vitorpamplona.marmot.appComponents.accountIdentityProof.AccountPqSeedStore
-import com.vitorpamplona.amethyst.commons.domain.nip46.FollowSignerRelaysUseCase
-import com.vitorpamplona.amethyst.commons.domain.nip46.SignerRelaysAnswer
-import com.vitorpamplona.amethyst.commons.relayClient.auth.ClientKeyAuth
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey

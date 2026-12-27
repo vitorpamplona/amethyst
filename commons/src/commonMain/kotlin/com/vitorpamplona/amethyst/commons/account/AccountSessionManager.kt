@@ -35,8 +35,8 @@ import com.vitorpamplona.amethyst.commons.localSigner.LocalSignerSession
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
-import com.vitorpamplona.amethyst.commons.tor.SignerRelayRouting
 import com.vitorpamplona.amethyst.commons.relayClient.auth.ClientKeyAuth
+import com.vitorpamplona.amethyst.commons.tor.SignerRelayRouting
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey

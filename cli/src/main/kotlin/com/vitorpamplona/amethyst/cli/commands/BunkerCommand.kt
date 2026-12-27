@@ -20,11 +20,13 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
+import com.vitorpamplona.amethyst.cli.ArgNames
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.closingOnInterrupt
 import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46RunGate
 import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46SignerState
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -37,20 +39,18 @@ import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerRequestConnect
 import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerResponse
 import com.vitorpamplona.quartz.nip46RemoteSigner.NostrConnectEvent
 import com.vitorpamplona.quartz.nip46RemoteSigner.NostrConnectURI
-import com.vitorpamplona.quartz.nip5fSocketSigner.UnixSocketListener
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.cancelChildren
-import kotlinx.coroutines.flow.dropWhile
-import com.vitorpamplona.amethyst.cli.ArgNames
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
 import com.vitorpamplona.quartz.nip46RemoteSigner.server.BunkerRequestProcessor
 import com.vitorpamplona.quartz.nip46RemoteSigner.server.Nip46ConnectDecision
 import com.vitorpamplona.quartz.nip46RemoteSigner.server.Nip46RequestAuthorizer
 import com.vitorpamplona.quartz.nip46RemoteSigner.server.NostrConnectSignerService
-import kotlinx.coroutines.CancellationException
+import com.vitorpamplona.quartz.nip5fSocketSigner.UnixSocketListener
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
 
@@ -207,8 +207,7 @@ object BunkerCommand {
         }
     }
 
-    private fun alreadyRunning() =
-        Output.error("already_running", "a bunker of this account is already running; pair an app with it through its address (`amy bunker uri`) or `amy bunker connect URI`")
+    private fun alreadyRunning() = Output.error("already_running", "a bunker of this account is already running; pair an app with it through its address (`amy bunker uri`) or `amy bunker connect URI`")
 
     /** Runs [body] on an account that holds its key, and closes it on an interrupt too. */
     private suspend fun hosting(
@@ -288,7 +287,15 @@ object BunkerCommand {
     ): Int {
         val args = Args(rest)
         val all = args.bool("all")
-        val keys = if (all) emptyList() else args.positional.flatMap { it.split(',') }.map { it.trim() }.filter { it.isNotEmpty() }
+        val keys =
+            if (all) {
+                emptyList()
+            } else {
+                args.positional
+                    .flatMap { it.split(',') }
+                    .map { it.trim() }
+                    .filter { it.isNotEmpty() }
+            }
         args.rejectUnknown()
         if (!all && keys.isEmpty()) throw BadArgs("forget needs a client's pubkey (see `amy bunker clients`) or --all")
         val clients = keys.map(BunkerRunOptions::clientKey)
@@ -392,21 +399,21 @@ object BunkerCommand {
         reach.use {
             if (!reach.await()) return reach.unreachable().print()
             // Percent-encoded per the spec/nak convention (relay=wss%3A%2F%2F…).
-        val uri = NostrConnectURI.buildBunker(self, relays, secret)
-        Output.emit(
-            mapOf(
-                "bunker_uri" to uri,
-                "pubkey" to self,
-                "relays" to relays.map { it.url },
-                "secret" to secret,
-            ) + reach.json(),
-        )
-        System.err.println("[bunker] listening as ${self.take(8)}… on ${relays.size} relay(s); paste the bunker:// uri into `amy login`")
+            val uri = NostrConnectURI.buildBunker(self, relays, secret)
+            Output.emit(
+                mapOf(
+                    "bunker_uri" to uri,
+                    "pubkey" to self,
+                    "relays" to relays.map { it.url },
+                    "secret" to secret,
+                ) + reach.json(),
+            )
+            System.err.println("[bunker] listening as ${self.take(8)}… on ${relays.size} relay(s); paste the bunker:// uri into `amy login`")
 
-        val authorizer = buildAuthorizer(args, secret)
-        logPolicy(args)
-        serve(ctx, relays, authorizer, timeoutMs)
-        return 0
+            val authorizer = buildAuthorizer(args, secret)
+            logPolicy(args)
+            serve(ctx, relays, authorizer, timeoutMs)
+            return 0
         }
     }
 
@@ -530,27 +537,27 @@ object BunkerCommand {
         val reach = BunkerRelays(ctx.client, offer.relays)
         reach.use {
             if (!reach.await()) return reach.unreachable().print()
-        // Send the connect ACK (result == secret) to the client.
-        val ack = BunkerResponse(newSubId(), offer.secret, null)
-        val reply = NostrConnectEvent.create(ack, offer.clientPubkey, ctx.baseSigner)
-        ctx.client.publish(reply, offer.relays)
-        Output.emit(
-            mapOf(
-                "connected_to" to offer.clientPubkey,
-                "pubkey" to ctx.identity.pubKeyHex,
-                "relays" to offer.relays.map { it.url },
-                "requested_perms" to offer.perms,
-            ) + reach.json(),
-        )
-        System.err.println("[bunker] acked nostrconnect from ${offer.clientPubkey.take(8)}…; now servicing requests")
-        // Surface what the client asked for; whether it's honored depends on this bunker's own
-        // --perms/--interactive gate (below), not on the client's self-declared `perms`.
-        offer.perms?.let { System.err.println("[bunker] client requested perms: $it") }
+            // Send the connect ACK (result == secret) to the client.
+            val ack = BunkerResponse(newSubId(), offer.secret, null)
+            val reply = NostrConnectEvent.create(ack, offer.clientPubkey, ctx.baseSigner)
+            ctx.client.publish(reply, offer.relays)
+            Output.emit(
+                mapOf(
+                    "connected_to" to offer.clientPubkey,
+                    "pubkey" to ctx.identity.pubKeyHex,
+                    "relays" to offer.relays.map { it.url },
+                    "requested_perms" to offer.perms,
+                ) + reach.json(),
+            )
+            System.err.println("[bunker] acked nostrconnect from ${offer.clientPubkey.take(8)}…; now servicing requests")
+            // Surface what the client asked for; whether it's honored depends on this bunker's own
+            // --perms/--interactive gate (below), not on the client's self-declared `perms`.
+            offer.perms?.let { System.err.println("[bunker] client requested perms: $it") }
 
-        val authorizer = buildAuthorizer(args, offer.secret)
-        logPolicy(args)
-        serve(ctx, offer.relays, authorizer, timeoutMs)
-        return 0
+            val authorizer = buildAuthorizer(args, offer.secret)
+            logPolicy(args)
+            serve(ctx, offer.relays, authorizer, timeoutMs)
+            return 0
         }
     }
 

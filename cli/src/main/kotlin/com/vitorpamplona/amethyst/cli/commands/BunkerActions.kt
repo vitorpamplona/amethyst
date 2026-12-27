@@ -117,26 +117,36 @@ class BunkerActions(
         // Before the pairing is kept: an app that can't be answered is not paired.
         if (!reach.await()) return reach.unreachable()
         return when (val result = state.connectViaNostrConnect(uri)) {
-                is Nip46SignerState.ConnectResult.Connected -> {
-                    BunkerSocket.Reply.ok(
-                        mapOf(
-                            "connected_to" to offer.clientPubkey,
-                            "pubkey" to ctx.identity.pubKeyHex,
-                            "relays" to offer.relays.map { it.url },
-                            "requested_perms" to offer.perms,
-                        ) + reach.json(),
-                    )
-                }
+            is Nip46SignerState.ConnectResult.Connected -> {
+                BunkerSocket.Reply.ok(
+                    mapOf(
+                        "connected_to" to offer.clientPubkey,
+                        "pubkey" to ctx.identity.pubKeyHex,
+                        "relays" to offer.relays.map { it.url },
+                        "requested_perms" to offer.perms,
+                    ) + reach.json(),
+                )
+            }
 
-                Nip46SignerState.ConnectResult.Declined -> BunkerSocket.Reply.failed("declined", "the connection was declined")
+            Nip46SignerState.ConnectResult.Declined -> {
+                BunkerSocket.Reply.failed("declined", "the connection was declined")
+            }
 
-                Nip46SignerState.ConnectResult.InvalidUri -> BunkerSocket.Reply.failed("bad_args", "not a valid nostrconnect:// uri")
+            Nip46SignerState.ConnectResult.InvalidUri -> {
+                BunkerSocket.Reply.failed("bad_args", "not a valid nostrconnect:// uri")
+            }
 
-                Nip46SignerState.ConnectResult.NoRelays -> BunkerSocket.Reply.failed("bad_args", "nostrconnect uri carries no relay")
+            Nip46SignerState.ConnectResult.NoRelays -> {
+                BunkerSocket.Reply.failed("bad_args", "nostrconnect uri carries no relay")
+            }
 
-                Nip46SignerState.ConnectResult.NotWriteable -> BunkerSocket.Reply.failed("read_only", "this account cannot sign")
+            Nip46SignerState.ConnectResult.NotWriteable -> {
+                BunkerSocket.Reply.failed("read_only", "this account cannot sign")
+            }
 
-                is Nip46SignerState.ConnectResult.Failed -> BunkerSocket.Reply.failed("signer_error", "the pairing failed: ${result.reason}")
+            is Nip46SignerState.ConnectResult.Failed -> {
+                BunkerSocket.Reply.failed("signer_error", "the pairing failed: ${result.reason}")
+            }
         }
     }
 
