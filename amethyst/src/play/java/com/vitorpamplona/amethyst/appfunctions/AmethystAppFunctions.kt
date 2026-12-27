@@ -4240,45 +4240,11 @@ abstract class AmethystAppFunctions : AppFunctionService() {
         }
 
     /**
-     * Updates the server to the newest release the app knows (server_status says whether there is one).
-     * The server keeps a copy of its databases and goes back by itself if the new release doesn't answer.
-     */
-    @AppFunctionDeclaration(isDescribedByKDoc = true)
-    suspend fun serverUpdate(): AssistantToolResult = AssistantToolBridge.call("server_update")
-
-    /**
-     * Restarts the server's machine through its host, gracefully; it is offline for a minute or two. For a
-     * server that stopped answering, or one waiting for a restart after a security update. Needs this
-     * device to be signed in to the host.
-     */
-    @AppFunctionDeclaration(isDescribedByKDoc = true)
-    suspend fun serverRestart(): AssistantToolResult = AssistantToolBridge.call("server_restart")
-
-    /**
      * Lists the server's snapshots at its host, with their ids and sizes. Needs this device to be signed
      * in to the host.
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     suspend fun serverSnapshots(): AssistantToolResult = AssistantToolBridge.call("server_snapshots")
-
-    /**
-     * Takes a snapshot of the server's whole disk at its host, a restore point before a risky change. It
-     * takes minutes, and the host bills it every month until it is deleted. Needs this device to be signed
-     * in to the host.
-     */
-    @AppFunctionDeclaration(isDescribedByKDoc = true)
-    suspend fun serverSnapshot(): AssistantToolResult = AssistantToolBridge.call("server_snapshot")
-
-    /**
-     * Deletes one of the server's snapshots and its monthly bill; it can't be brought back.
-     *
-     * @param id The snapshot's id, from server_snapshots.
-     */
-    @AppFunctionDeclaration(isDescribedByKDoc = true)
-    suspend fun serverDeleteSnapshot(id: String): AssistantToolResult =
-        AssistantToolBridge.call("server_delete_snapshot") {
-            put("id", id)
-        }
 
     /**
      * The sizes the server can move to at its host, in its region, with their price. Most hosts keep the
@@ -4293,83 +4259,6 @@ abstract class AmethystAppFunctions : AppFunctionService() {
         AssistantToolBridge.call("server_sizes") {
             storageGb?.let { put("storage_gb", it) }
         }
-
-    /**
-     * Grows the storage volume the server keeps its data on, while it runs; it never shrinks back, and the
-     * host bills the bigger size monthly. Only for a server on a volume (server_status says). Price it
-     * first with server_sizes and storage_gb. Needs this device to be signed in to the host.
-     *
-     * @param sizeGb The new size in GB, more than now, up to 1000.
-     */
-    @AppFunctionDeclaration(isDescribedByKDoc = true)
-    suspend fun serverGrowStorage(sizeGb: Long): AssistantToolResult =
-        AssistantToolBridge.call("server_grow_storage") {
-            put("size_gb", sizeGb)
-        }
-
-    /**
-     * The user's own domain for the server, instead of its IP: set (gives the server the name; the user
-     * then points an A record at the IP at their registrar), use (moves the lists and the file server to
-     * the name once it answers as the server; nothing changes before), remove (back to the IP).
-     * server_checkup says whether a domain waits.
-     *
-     * @param action The action. One of: set, use, remove.
-     * @param domain For set: the name, like relay.example.com. Optional.
-     */
-    @AppFunctionDeclaration(isDescribedByKDoc = true)
-    suspend fun serverDomain(
-        action: String,
-        domain: String? = null,
-    ): AssistantToolResult =
-        AssistantToolBridge.call("server_domain") {
-            put("action", action)
-            domain?.let { put("domain", it) }
-        }
-
-    /**
-     * Hides one of the server alerts the app shows on top of the notifications, until it happens again.
-     * Only once the user saw it and says it is handled.
-     *
-     * @param kind The kind. One of: memory, cpu, crashed, disk, unreachable, update_failed, transfer.
-     */
-    @AppFunctionDeclaration(isDescribedByKDoc = true)
-    suspend fun serverDismissAlert(kind: String): AssistantToolResult =
-        AssistantToolBridge.call("server_dismiss_alert") {
-            put("kind", kind)
-        }
-
-    /**
-     * Moves the server to another size (more or less memory and processors): the host shuts it down,
-     * changes it and starts it, a few minutes offline, and bills the new price from then on. Use an id
-     * from server_sizes.
-     *
-     * @param plan The size's id, from server_sizes.
-     */
-    @AppFunctionDeclaration(isDescribedByKDoc = true)
-    suspend fun serverResize(plan: String): AssistantToolResult =
-        AssistantToolBridge.call("server_resize") {
-            put("plan", plan)
-        }
-
-    /**
-     * Adds the server's addresses to the user's lists, keeping what is there: home (where posts go), inbox
-     * (where others reach them), dm, private (what only they read) and blossom (their media server).
-     *
-     * @param lists The lists.
-     */
-    @AppFunctionDeclaration(isDescribedByKDoc = true)
-    suspend fun serverAddToLists(lists: List<String>): AssistantToolResult =
-        AssistantToolBridge.call("server_add_to_lists") {
-            putStrings("lists", lists)
-        }
-
-    /**
-     * Deletes every private conversation from people outside the user's web of trust (New Requests), from
-     * the relays that hold it: the server's DM relay accepts everyone, so spam lands there. Nothing is
-     * deleted while the network isn't fully loaded. Can't be undone.
-     */
-    @AppFunctionDeclaration(isDescribedByKDoc = true)
-    suspend fun serverDeleteStrangerMessages(): AssistantToolResult = AssistantToolBridge.call("server_delete_stranger_messages")
     // endregion
 
     companion object {

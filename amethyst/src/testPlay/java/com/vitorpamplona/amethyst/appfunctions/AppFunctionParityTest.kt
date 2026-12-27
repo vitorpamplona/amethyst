@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.appfunctions
 
 import com.vitorpamplona.agents.HostTool
 import com.vitorpamplona.amethyst.commons.claudecode.AssistantTools
+import com.vitorpamplona.amethyst.commons.claudecode.ServerToolServer
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -104,6 +105,18 @@ class AppFunctionParityTest {
             normalize(expected),
             normalize(text.substring(range)),
         )
+    }
+
+    /**
+     * The server tools the assistant asks about every time (a resize, more storage, deleting
+     * strangers' messages): an App Function has no approval card, so Gemini gets none of them.
+     */
+    @Test
+    fun noAppFunctionRunsAServerToolThatAlwaysAsks() {
+        val called = Regex("""AssistantToolBridge\.call\("([a-z_]+)"""").findAll(text()).map { it.groupValues[1] }.toSet()
+        val exposed = ServerToolServer.ALWAYS_ASK intersect called
+        assertTrue("App Functions run server tools that need the user's approval: $exposed", exposed.isEmpty())
+        assertTrue(ServerToolServer.ALWAYS_ASK.all { it in AppFunctionParity.SKIPPED })
     }
 
     private fun generatedTools() = tools.filter { it.name !in AppFunctionParity.COVERED && it.name !in AppFunctionParity.SKIPPED }

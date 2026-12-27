@@ -85,7 +85,9 @@ class AssistantToolResult(
  * registers it with the call and nest bridges, which belong to the screen's own.
  *
  * The assistant asks the user on a card before a tool that signs, pays or sends; an App Function
- * has no card, so it runs straight away, as the hand-written ones do. An external NIP-55 signer
+ * has no card, so it runs straight away, as the hand-written ones do. The exception is the tools
+ * that change or bill the user's own server ([ServerToolServer.ALWAYS_ASK]): they have no App
+ * Function and are refused here, so they only run after a yes on the assistant's card. An external NIP-55 signer
  * (Amber) can't show its approval from a background dispatch, so those tools refuse with it.
  */
 object AssistantToolBridge {
@@ -126,6 +128,11 @@ object AssistantToolBridge {
             )
         }
         val server = serversFor(account)[tool] ?: return AssistantToolResult("Amethyst has no tool named $tool.", isError = true)
+        // The server's resize, storage, restart, domain and delete tools wait for the user's yes on a
+        // card in the assistant; an App Function has none, so Gemini sends the user there.
+        if (server is ServerToolServer && server.alwaysAsks(tool)) {
+            return AssistantToolResult("This changes or bills the user's own server, so it needs their approval: open Amethyst's assistant, or Settings > Your own server, to do it.", isError = true)
+        }
         idle?.cancel()
         idle =
             idleScope.launch {
