@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.gitRepo.dal.repositoryCoordinateSet
 import com.vitorpamplona.amethyst.commons.nip34Git.create.NewGitRepository
+import com.vitorpamplona.amethyst.commons.nip34Git.repository.GitPublicUrls
 import com.vitorpamplona.amethyst.commons.nip34Git.repository.repositoryRelays
 import com.vitorpamplona.amethyst.commons.nip34Git.settings.GitRepositorySettings
 import com.vitorpamplona.amethyst.commons.nip34Git.state.GitRepositoryRefs
@@ -77,6 +78,7 @@ object GitRepositoryCommands {
         args.rejectUnknown()
         args.rejectExtraPositionals(0)
         requireGrasps(grasps)
+        requirePublicUrls(clones + webs)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -117,6 +119,12 @@ object GitRepositoryCommands {
     /** A GRASP server that isn't one would be dropped from the announcement without a word. */
     internal fun requireGrasps(grasps: List<String>) = grasps.forEach { require(NewGitRepository.isValidGraspServer(it)) { "not a GRASP server: $it" } }
 
+    /** Refuses a URL with a login in it: the announcement would give it to everyone. */
+    internal fun requirePublicUrls(urls: List<String>) =
+        urls.firstOrNull(GitPublicUrls::hasCredentials)?.let {
+            throw IllegalArgumentException("a URL to publish carries a user name or password: pass it as ${GitPublicUrls.withoutCredentials(it)}")
+        }
+
     /**
      * `amy git update REPO …` — your announcement with the given fields replaced and everything else
      * kept, over the newest version the relays have: the app's repository settings ([GitRepositorySettings]).
@@ -140,6 +148,7 @@ object GitRepositoryCommands {
         args.rejectUnknown("relay")
         args.rejectExtraPositionals(1)
         require(name == null || name.isNotBlank()) { "--name can't be empty" }
+        requirePublicUrls(clones.orEmpty() + webs.orEmpty())
         val editsMaintainers = maintainers != null || addMaintainers.isNotEmpty() || removeMaintainers.isNotEmpty()
         val editsAnnouncement = editsMaintainers || listOf(name, description, clones, webs, relays, hashtags).any { it != null }
         if (!editsAnnouncement && defaultBranch == null) {

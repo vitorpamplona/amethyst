@@ -25,6 +25,8 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.nip34Git.create.NewGitRepository
+import com.vitorpamplona.amethyst.commons.nip34Git.local.LocalCommands
+import com.vitorpamplona.amethyst.commons.nip34Git.repository.GitPublicUrls
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
 import com.vitorpamplona.quartz.nip34Git.state.GitRepositoryStateEvent
@@ -71,10 +73,17 @@ object GitInitCommand {
         args.rejectUnknown()
         args.rejectExtraPositionals(0)
         GitRepositoryCommands.requireGrasps(grasps)
+        GitRepositoryCommands.requirePublicUrls(clones + webs)
 
         val toplevel = git(repoDir, "rev-parse", "--show-toplevel")?.let { File(it) }
         val derivedName = toplevel?.name
-        val originUrl = git(repoDir, "remote", "get-url", "origin")?.let(::normalizeCloneUrl)
+        val originUrl =
+            git(repoDir, "remote", "get-url", "origin")?.let { origin ->
+                // Before anything else reads it: what is announced is public.
+                val public = GitPublicUrls.withoutCredentials(origin)
+                if (public != origin && clones.isEmpty()) System.err.println("[git init] the login in the origin URL is left out of the announcement: $public")
+                normalizeCloneUrl(public)
+            }
         // The earliest-unique-commit is the repo's mainline (first-parent) root
         // commit — the cross-fork identity every NIP-34 client must agree on. A
         // SHALLOW clone cannot know its true root (`rev-list --max-parents=0`
@@ -196,6 +205,7 @@ object GitInitCommand {
             val proc =
                 ProcessBuilder(listOf("git", *gitArgs))
                     .directory(repoDir)
+                    .apply { LocalCommands.forgetInheritedRepository(environment()) }
                     .redirectError(ProcessBuilder.Redirect.DISCARD)
                     .start()
             // Drain stdout on a side thread and bound the wait: a wedged git (a

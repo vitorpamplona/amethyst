@@ -96,4 +96,21 @@ class GitRepositorySettingsTest {
         assertTrue(GitRepositorySettings.isUnchanged(saved, save(saved, "Repo")))
         assertTrue(!GitRepositorySettings.isUnchanged(saved, save(saved, "Other")))
     }
+
+    @Test
+    fun aLoginInAUrlIsNotAnnounced() {
+        val template =
+            GitRepositorySettings.edit(
+                previous,
+                name = "Repo",
+                description = "",
+                webUrls = "https://SECRET@host/r",
+                cloneUrls = "https://user:SECRET@host/r.git",
+                relays = "wss://relay.one",
+                maintainers = "",
+                topics = emptyList(),
+            )
+        assertTrue(template.tags.none { tag -> tag.any { "SECRET" in it } })
+        assertTrue(template.tags.any { it[0] == "clone" && "https://host/r.git" in it })
+    }
 }

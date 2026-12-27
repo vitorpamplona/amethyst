@@ -64,11 +64,6 @@ object LocalCommands {
             } catch (e: IOException) {
                 return Result(-1, e.message ?: "${command.first()} could not run")
             }
-        try {
-            process.outputStream.use { stdin -> input?.let { stdin.write(it.toByteArray()) } }
-        } catch (e: IOException) {
-            // The command ended without reading it all: its exit code says what happened.
-        }
         val output = StringBuilder()
         val reader =
             Thread({
@@ -88,6 +83,22 @@ object LocalCommands {
                 isDaemon = true
                 start()
             }
+        // Written on a thread of its own too: a command answers while it reads, and with both pipes
+        // full each side would wait for the other, past any timeout.
+        if (input == null) {
+            closeQuietly(process)
+        } else {
+            Thread({
+                try {
+                    process.outputStream.use { it.write(input.toByteArray()) }
+                } catch (e: IOException) {
+                    // The command ended without reading it all: its exit code says what happened.
+                }
+            }, "git-input").apply {
+                isDaemon = true
+                start()
+            }
+        }
         val finished =
             try {
                 process.waitFor(timeoutSeconds, TimeUnit.SECONDS)
@@ -103,6 +114,14 @@ object LocalCommands {
         }
         reader.join(5_000)
         return Result(process.exitValue(), synchronized(output) { output.toString() })
+    }
+
+    private fun closeQuietly(process: Process) {
+        try {
+            process.outputStream.close()
+        } catch (e: IOException) {
+            // The command ended already.
+        }
     }
 
     /**

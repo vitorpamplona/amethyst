@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.nip34Git.create
 
+import com.vitorpamplona.amethyst.commons.nip34Git.repository.GitPublicUrls
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
@@ -36,6 +37,7 @@ import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
  *    after any other clone URLs, and its relay (`wss://<server>`) before any other
  *    relays, so the first GRASP server is the first relay hint;
  *  - relays are written as ngit writes them, without the bare trailing slash;
+ *  - a login in a clone or web URL is left out ([GitPublicUrls]);
  *  - the author is the implicit maintainer, so a `maintainers` tag lists only co-maintainers given;
  *  - hashtags are lowercased without a leading `#`.
  *
@@ -92,8 +94,8 @@ object NewGitRepository {
         return GitRepositoryEvent.build(
             name = draft.name.trim(),
             description = draft.description.trim().ifBlank { null },
-            webUrls = draft.webUrls.distinct(),
-            cloneUrls = (draft.cloneUrls + graspClones).distinct(),
+            webUrls = draft.webUrls.map(GitPublicUrls::withoutCredentials).distinct(),
+            cloneUrls = (draft.cloneUrls.map(GitPublicUrls::withoutCredentials) + graspClones).distinct(),
             relays = (graspRelays + extraRelays).distinctBy { RelayUrlNormalizer.normalizeOrNull(it) ?: it },
             maintainers = draft.maintainers.distinct(),
             hashtags =

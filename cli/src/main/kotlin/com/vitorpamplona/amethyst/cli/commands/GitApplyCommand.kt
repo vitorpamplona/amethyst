@@ -25,12 +25,11 @@ import com.vitorpamplona.amethyst.cli.CliFailure
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.nip34Git.local.SystemGit
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
 import java.io.File
-import java.util.concurrent.TimeUnit
-import kotlin.concurrent.thread
 
 /**
  * `amy git apply PATCH_ID` — fetch a NIP-34 kind:1617 patch and apply it to the
@@ -81,10 +80,15 @@ object GitApplyCommand {
                 } else {
                     "am" to arrayOf("am", "--")
                 }
-            val (code, output) = runGit(repoDir, content, *gitArgs)
-            if (code != 0) {
+            // Someone's own unfinished `git am` would make this one fail, and its abort would undo theirs.
+            if (mode == "am" && amInProgress(repoDir)) {
+                return Output.error("am_in_progress", "a git am or rebase is in progress in $repoDir; finish it (git am --continue) or drop it (git am --abort) first", extra = mapOf("patch_id" to patch.id))
+            }
+            val result = SystemGit.run(repoDir, listOf("git", *gitArgs), GIT_TIMEOUT_SEC, input = content)
+            val output = result.output
+            if (result.code != 0) {
                 // Leave the tree clean on a failed `git am` so a retry isn't blocked.
-                if (mode == "am") runGit(repoDir, null, "am", "--abort")
+                if (mode == "am" && amInProgress(repoDir)) SystemGit.git(repoDir, "am", "--abort")
                 return Output.error(
                     "apply_failed",
                     "git $mode failed for patch ${patch.id}",
@@ -127,48 +131,6 @@ object GitApplyCommand {
         return if (content.startsWith("From ")) content else "From ${patch.commit() ?: "0".repeat(40)} Mon Sep 17 00:00:00 2001\n$content"
     }
 
-    /** Run `git <args>` in [repoDir], optionally feeding [input] on stdin; returns (exitCode, merged stdout+stderr). */
-    private fun runGit(
-        repoDir: File,
-        input: String?,
-        vararg gitArgs: String,
-    ): Pair<Int, String> {
-        var writer: Thread? = null
-        var reader: Thread? = null
-        return try {
-            val proc =
-                ProcessBuilder(listOf("git", *gitArgs))
-                    .directory(repoDir)
-                    .redirectErrorStream(true)
-                    .start()
-            // Feed stdin AND drain stdout on side threads: a large patch (bigger than
-            // the OS pipe buffer) would otherwise deadlock, and reading on this thread
-            // would block an unbounded wait. The patch was decoded as UTF-8, so write
-            // it back as UTF-8 (not the JVM default charset, which would corrupt
-            // non-ASCII filenames/messages).
-            writer =
-                if (input != null) {
-                    thread(name = "git-stdin") { val _ = runCatching { proc.outputStream.use { it.write(input.toByteArray(Charsets.UTF_8)) } } }
-                } else {
-                    proc.outputStream.close()
-                    null
-                }
-            val sb = StringBuilder()
-            reader = thread(name = "git-out") { val _ = runCatching { sb.append(proc.inputStream.readBytes().decodeToString()) } }
-            if (!proc.waitFor(GIT_TIMEOUT_SEC, TimeUnit.SECONDS)) {
-                proc.destroyForcibly()
-                124 to "git timed out after ${GIT_TIMEOUT_SEC}s"
-            } else {
-                reader.join()
-                proc.exitValue() to sb.toString()
-            }
-        } catch (e: Exception) {
-            1 to (e.message ?: "could not run git (is it installed and is this a git repo?)")
-        } finally {
-            // Always join so the non-daemon side threads can't outlive the call (e.g.
-            // under the in-process test harness, which doesn't exitProcess).
-            writer?.join(1_000)
-            reader?.join(1_000)
-        }
-    }
+    /** Whether a `git am`, or a rebase that applies patches, is stopped halfway in [repoDir]: git keeps its place there. */
+    private fun amInProgress(repoDir: File): Boolean = SystemGit.git(repoDir, "rev-parse", "--git-path", "rebase-apply")?.trim()?.let { repoDir.resolve(it).exists() } ?: false
 }

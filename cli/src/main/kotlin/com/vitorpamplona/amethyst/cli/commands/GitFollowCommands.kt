@@ -126,7 +126,7 @@ object GitFollowCommands {
             val list = latestList(ctx, user, args)
             val private = if (user == ctx.identity.pubKeyHex) privateOf(ctx, list) else null
             val entries = list?.publicRepositories().orEmpty().map { it to false } + private.orEmpty().map { it to true }
-            val announcements = announcementsOf(ctx, entries.map { it.first }, args)
+            val announcements = announcementsOf(ctx, list?.publicRepositories().orEmpty(), private.orEmpty(), args)
             Output.emit(
                 mapOf(
                     "pubkey" to user,
@@ -158,15 +158,44 @@ object GitFollowCommands {
         list: GitRepositoryListEvent?,
     ): List<AddressBookmark>? = if (ctx.anonymous) null else list?.privateRepositories(ctx.signer)
 
+    /**
+     * The announcements [public] and [private] bookmarks name. A private one says whom this account
+     * follows in secret, so it is asked only of the relay it was saved with, the ones a stored copy
+     * names, and `--relay`: every other relay is asked for the public ones alone.
+     */
     private suspend fun announcementsOf(
         ctx: Context,
-        bookmarks: List<AddressBookmark>,
+        public: List<AddressBookmark>,
+        private: List<AddressBookmark>,
         args: Args,
     ): Map<Address, GitRepositoryEvent> {
-        val addresses = bookmarks.map { it.address }.filter { it.kind == GitRepositoryEvent.KIND }.distinct()
-        if (addresses.isEmpty()) return emptyMap()
-        val filters = addresses.chunked(VALUES_PER_FILTER).map { some -> Filter(kinds = listOf(GitRepositoryEvent.KIND), authors = some.map { it.pubKeyHex }.distinct(), tags = mapOf("d" to some.map { it.dTag }.distinct())) }
-        ctx.drain((RawEventSupport.queryTargets(ctx, args) + bookmarks.mapNotNull { it.relayHint }).associateWith { filters }, READ_IDLE_MS)
+        val shared = public.map { it.address }.toSet()
+        val secret = private.filter { it.address !in shared }
+        val stored = newestAnnouncements(ctx, announcementFilters(secret.map { it.address }))
+        val flag = RawEventSupport.relayFlag(args)
+
+        val wanted = HashMap<NormalizedRelayUrl, MutableSet<Address>>()
+        (RawEventSupport.queryTargets(ctx, args) + public.mapNotNull { it.relayHint }).forEach { wanted.getOrPut(it) { LinkedHashSet() }.addAll(shared) }
+        secret.forEach { bookmark ->
+            (flag + listOfNotNull(bookmark.relayHint) + stored[bookmark.address]?.repositoryRelays().orEmpty())
+                .forEach { wanted.getOrPut(it) { LinkedHashSet() }.add(bookmark.address) }
+        }
+        ctx.drain(wanted.mapValues { (_, addresses) -> announcementFilters(addresses) }.filterValues { it.isNotEmpty() }, READ_IDLE_MS)
+        return newestAnnouncements(ctx, announcementFilters(shared + secret.map { it.address }))
+    }
+
+    private fun announcementFilters(addresses: Collection<Address>): List<Filter> =
+        addresses
+            .filter { it.kind == GitRepositoryEvent.KIND }
+            .distinct()
+            .chunked(VALUES_PER_FILTER)
+            .map { some -> Filter(kinds = listOf(GitRepositoryEvent.KIND), authors = some.map { it.pubKeyHex }.distinct(), tags = mapOf("d" to some.map { it.dTag }.distinct())) }
+
+    private suspend fun newestAnnouncements(
+        ctx: Context,
+        filters: List<Filter>,
+    ): Map<Address, GitRepositoryEvent> {
+        if (filters.isEmpty()) return emptyMap()
         return ctx.store
             .query<GitRepositoryEvent>(filters)
             .groupBy { it.address() }
@@ -338,10 +367,21 @@ object GitFollowCommands {
         val mine = filterMyGitRepositories(me, outbox, inbox, grasps, null)
         ctx.drain(mine.groupBy({ it.relay }, { it.filter }), READ_IDLE_MS)
         val list = latestList(ctx, me, args)
-        val followed = announcementsOf(ctx, list?.publicRepositories().orEmpty() + privateOf(ctx, list).orEmpty(), args).values
+        val secret = privateOf(ctx, list).orEmpty()
+        val followed = announcementsOf(ctx, list?.publicRepositories().orEmpty(), secret, args).values
+        val secretAddresses =
+            secret.mapTo(HashSet()) { it.address } -
+                list
+                    ?.publicRepositories()
+                    .orEmpty()
+                    .map { it.address }
+                    .toSet()
         val watched = (ctx.store.query<GitRepositoryEvent>(mine.map { it.filter }) + followed).distinctBy { it.address() }
 
         // Each repository's items, and the announcements that decide who maintains it, from its own relays.
+        // A repository that is private, or followed in secret, is named to its own relays alone.
+        val (hidden, open) = watched.partition { it.isPrivate() || it.address() in secretAddresses }
+        val homes = open.associate { it.address() to it.repositoryRelays() + outbox } + hidden.associate { it.address() to it.repositoryRelays() + flag }
         val wanted = HashMap<NormalizedRelayUrl, MutableList<Filter>>()
         watched.forEach { repo ->
             val filters =
@@ -349,17 +389,29 @@ object GitFollowCommands {
                     Filter(kinds = listOf(GitRepositoryEvent.KIND), tags = mapOf("d" to listOf(repo.dTag()))),
                     Filter(kinds = RepositoryItemKinds, tags = mapOf("a" to repositoryCoordinates(repo)), limit = ITEMS_PER_REPOSITORY),
                 )
-            (repo.repositoryRelays() + if (repo.isPrivate()) emptySet() else outbox).forEach { wanted.getOrPut(it) { ArrayList() }.addAll(filters) }
+            homes.getValue(repo.address()).forEach { wanted.getOrPut(it) { ArrayList() }.addAll(filters) }
         }
         // And what this account wrote, or was named on, anywhere.
         val personal = listOf(Filter(kinds = RepositoryItemKinds, authors = listOf(me), limit = ITEMS_PER_REPOSITORY), Filter(kinds = RepositoryItemKinds, tags = mapOf("p" to listOf(me)), limit = ITEMS_PER_REPOSITORY))
         (outbox + inbox).forEach { wanted.getOrPut(it) { ArrayList() }.addAll(personal) }
-        ctx.drain(wanted, READ_IDLE_MS)
+        val delivered = ctx.drain(wanted, READ_IDLE_MS)
 
         val filters = wanted.values.flatten().distinct()
         val found = ctx.store.query<Event>(filters)
         val items = found.filter { it.kind in RepositoryItemKinds }
-        val related = GitReadCommands.loadRelated(ctx, wanted.keys, items.map { it.id }).values.flatten()
+        // Each relay is asked only about the items it has shown it holds, or whose repository lives there.
+        val ids = items.mapTo(HashSet()) { it.id }
+        val asked = HashMap<NormalizedRelayUrl, MutableSet<HexKey>>()
+        delivered.forEach { (relay, event) -> if (event.id in ids) asked.getOrPut(relay) { HashSet() }.add(event.id) }
+        val homesOf = HashMap<String, Set<NormalizedRelayUrl>>()
+        open.forEach { repo -> repositoryCoordinates(repo).forEach { homesOf[it] = homesOf[it].orEmpty() + homes.getValue(repo.address()) } }
+        // Last, in place of what an open announcement naming the same coordinate said.
+        hidden.forEach { repo -> repositoryCoordinates(repo).forEach { homesOf[it] = homes.getValue(repo.address()) } }
+        items.forEach { item ->
+            val repository = GitSupport.repositoryOf(item) ?: return@forEach
+            (homesOf[repository.toTag()] ?: listOfNotNull(repository.relay)).forEach { asked.getOrPut(it) { HashSet() }.add(item.id) }
+        }
+        val related = GitReadCommands.loadRelated(ctx, asked, ids).values.flatten()
 
         val cache = EventCache()
         // Oldest first, so an answer finds what it answers.

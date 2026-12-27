@@ -52,6 +52,9 @@ object GitReadCommands {
     /** Idle timeout for the list reads — tighter than `drainAllPages`' 30s default so a dead relay can't stall a list. */
     private const val READ_TIMEOUT_MS = 12_000L
 
+    /** For filters read from the store: the shared builder names a relay beside each. */
+    private val NO_RELAY = NormalizedRelayUrl("")
+
     /** Ids per filter: many relays cap a tag filter's values around 100. */
     private const val IDS_PER_FILTER = 100
 
@@ -165,19 +168,32 @@ object GitReadCommands {
         relays: Set<NormalizedRelayUrl>,
         itemIds: List<HexKey>,
     ): Map<HexKey, List<Event>> {
-        if (itemIds.isEmpty()) return emptyMap()
         val ids = itemIds.toSet()
-        val filters =
-            relays.firstOrNull()?.let { relay -> filterRepositoryItemEssentials(relay, ids, null).map { it.filter } }.orEmpty() +
-                ids.chunked(IDS_PER_FILTER).flatMap {
-                    listOf(
-                        Filter(kinds = RepositoryCiKinds, tags = mapOf("E" to it)),
-                        Filter(kinds = listOf(GitPatchEvent.KIND, GitPullRequestEvent.KIND), tags = mapOf("e" to it)),
-                    )
-                }
-        ctx.drainAllPages(relays.associateWith { filters }, idleTimeoutMs = READ_TIMEOUT_MS)
-        return GitItemDetails.relatedByItem(ctx.store.query<Event>(filters), ids)
+        return loadRelated(ctx, relays.associateWith { ids }, ids)
     }
+
+    /** [loadRelated] asking each relay only about [wanted]'s ids for it: an id of a private repository names it. */
+    internal suspend fun loadRelated(
+        ctx: Context,
+        wanted: Map<NormalizedRelayUrl, Set<HexKey>>,
+        itemIds: Set<HexKey>,
+    ): Map<HexKey, List<Event>> {
+        if (itemIds.isEmpty()) return emptyMap()
+        ctx.drainAllPages(wanted.filterValues { it.isNotEmpty() }.mapValues { (relay, ids) -> relatedFilters(relay, ids) }, idleTimeoutMs = READ_TIMEOUT_MS)
+        return GitItemDetails.relatedByItem(ctx.store.query<Event>(relatedFilters(NO_RELAY, itemIds)), itemIds)
+    }
+
+    private fun relatedFilters(
+        relay: NormalizedRelayUrl,
+        ids: Set<HexKey>,
+    ): List<Filter> =
+        filterRepositoryItemEssentials(relay, ids, null).map { it.filter } +
+            ids.chunked(IDS_PER_FILTER).flatMap {
+                listOf(
+                    Filter(kinds = RepositoryCiKinds, tags = mapOf("E" to it)),
+                    Filter(kinds = listOf(GitPatchEvent.KIND, GitPullRequestEvent.KIND), tags = mapOf("e" to it)),
+                )
+            }
 
     private suspend fun storedIds(
         ctx: Context,
