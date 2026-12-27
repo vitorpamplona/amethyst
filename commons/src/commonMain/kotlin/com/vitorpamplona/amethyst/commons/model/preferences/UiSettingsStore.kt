@@ -34,8 +34,16 @@ import com.vitorpamplona.amethyst.commons.model.BooleanType
 import com.vitorpamplona.amethyst.commons.model.ChatLayoutType
 import com.vitorpamplona.amethyst.commons.model.ConnectivityType
 import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_COLORS_ENABLED
+import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_FAB_ENABLED
+import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_FOCUSED_HIGHLIGHT_ENABLED
 import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_LEVEL_COLORS
 import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_LINE_GAP_DP
+import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_OP_BADGE_ENABLED
+import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_OWN_HIGHLIGHT_ENABLED
+import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_PIN_SELF_CHAIN_ENABLED
+import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_TP_BADGE_ENABLED
+import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_UNREAD_DOTS_ENABLED
+import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_YOU_BADGE_ENABLED
 import com.vitorpamplona.amethyst.commons.model.FeatureSetType
 import com.vitorpamplona.amethyst.commons.model.FontFamilyType
 import com.vitorpamplona.amethyst.commons.model.FontSizeType
@@ -159,6 +167,28 @@ class UiSettingsStore(
         val UI_THREAD_COLORS_ENABLED = booleanPreferencesKey("ui.thread_colors_enabled")
         val UI_THREAD_LINE_GAP_DP = intPreferencesKey("ui.thread_line_gap_dp")
         val UI_THREAD_LEVEL_COLORS = stringPreferencesKey("ui.thread_level_colors")
+        val UI_THREAD_OP_BADGE_ENABLED = booleanPreferencesKey("ui.thread_op_badge_enabled")
+        val UI_THREAD_TP_BADGE_ENABLED = booleanPreferencesKey("ui.thread_tp_badge_enabled")
+        val UI_THREAD_YOU_BADGE_ENABLED = booleanPreferencesKey("ui.thread_you_badge_enabled")
+        val UI_THREAD_OWN_HIGHLIGHT_ENABLED = booleanPreferencesKey("ui.thread_own_highlight_enabled")
+        val UI_THREAD_FOCUSED_HIGHLIGHT_ENABLED = booleanPreferencesKey("ui.thread_focused_highlight_enabled")
+        val UI_THREAD_UNREAD_DOTS_ENABLED = booleanPreferencesKey("ui.thread_unread_dots_enabled")
+        val UI_THREAD_FAB_ENABLED = booleanPreferencesKey("ui.thread_fab_enabled")
+        val UI_THREAD_PIN_SELF_CHAIN_ENABLED = booleanPreferencesKey("ui.thread_pin_self_chain_enabled")
+        val UI_THREAD_OP_BADGE_COLOR = stringPreferencesKey("ui.thread_op_badge_color")
+        val UI_THREAD_TP_BADGE_COLOR = stringPreferencesKey("ui.thread_tp_badge_color")
+        val UI_THREAD_YOU_BADGE_COLOR = stringPreferencesKey("ui.thread_you_badge_color")
+        val UI_THREAD_OWN_HIGHLIGHT_COLOR = stringPreferencesKey("ui.thread_own_highlight_color")
+        val UI_THREAD_FOCUSED_POST_COLOR = stringPreferencesKey("ui.thread_focused_post_color")
+
+        private fun decodeOptionalThreadColor(raw: String?): ThreadLevelColor? = raw?.trim()?.let { name -> ThreadLevelColor.entries.firstOrNull { it.name == name } }
+
+        private fun MutablePreferences.putOptionalThreadColor(
+            key: Preferences.Key<String>,
+            value: ThreadLevelColor?,
+        ) {
+            if (value != null) this[key] = value.name else remove(key)
+        }
 
         internal fun decodeThreadLevelColors(raw: String?): List<ThreadLevelColor> {
             if (raw.isNullOrBlank()) return DEFAULT_THREAD_LEVEL_COLORS
@@ -243,6 +273,19 @@ class UiSettingsStore(
                     (preferences[UI_THREAD_LINE_GAP_DP] ?: DEFAULT_THREAD_LINE_GAP_DP)
                         .coerceIn(MIN_THREAD_LINE_GAP_DP, MAX_THREAD_LINE_GAP_DP),
                 threadLevelColors = decodeThreadLevelColors(preferences[UI_THREAD_LEVEL_COLORS]),
+                threadOpBadgeEnabled = preferences[UI_THREAD_OP_BADGE_ENABLED] ?: DEFAULT_THREAD_OP_BADGE_ENABLED,
+                threadTpBadgeEnabled = preferences[UI_THREAD_TP_BADGE_ENABLED] ?: DEFAULT_THREAD_TP_BADGE_ENABLED,
+                threadYouBadgeEnabled = preferences[UI_THREAD_YOU_BADGE_ENABLED] ?: DEFAULT_THREAD_YOU_BADGE_ENABLED,
+                threadOwnHighlightEnabled = preferences[UI_THREAD_OWN_HIGHLIGHT_ENABLED] ?: DEFAULT_THREAD_OWN_HIGHLIGHT_ENABLED,
+                threadFocusedHighlightEnabled = preferences[UI_THREAD_FOCUSED_HIGHLIGHT_ENABLED] ?: DEFAULT_THREAD_FOCUSED_HIGHLIGHT_ENABLED,
+                threadUnreadDotsEnabled = preferences[UI_THREAD_UNREAD_DOTS_ENABLED] ?: DEFAULT_THREAD_UNREAD_DOTS_ENABLED,
+                threadFabEnabled = preferences[UI_THREAD_FAB_ENABLED] ?: DEFAULT_THREAD_FAB_ENABLED,
+                threadPinSelfChainEnabled = preferences[UI_THREAD_PIN_SELF_CHAIN_ENABLED] ?: DEFAULT_THREAD_PIN_SELF_CHAIN_ENABLED,
+                threadOpBadgeColor = decodeOptionalThreadColor(preferences[UI_THREAD_OP_BADGE_COLOR]),
+                threadTpBadgeColor = decodeOptionalThreadColor(preferences[UI_THREAD_TP_BADGE_COLOR]),
+                threadYouBadgeColor = decodeOptionalThreadColor(preferences[UI_THREAD_YOU_BADGE_COLOR]),
+                threadOwnHighlightColor = decodeOptionalThreadColor(preferences[UI_THREAD_OWN_HIGHLIGHT_COLOR]),
+                threadFocusedPostColor = decodeOptionalThreadColor(preferences[UI_THREAD_FOCUSED_POST_COLOR]),
             )
         }
 
@@ -296,6 +339,19 @@ class UiSettingsStore(
             preferences[UI_THREAD_COLORS_ENABLED] = sharedSettings.threadColorsEnabled
             preferences[UI_THREAD_LINE_GAP_DP] = sharedSettings.threadLineGapDp
             preferences[UI_THREAD_LEVEL_COLORS] = sharedSettings.threadLevelColors.joinToString(",") { it.name }
+            preferences[UI_THREAD_OP_BADGE_ENABLED] = sharedSettings.threadOpBadgeEnabled
+            preferences[UI_THREAD_TP_BADGE_ENABLED] = sharedSettings.threadTpBadgeEnabled
+            preferences[UI_THREAD_YOU_BADGE_ENABLED] = sharedSettings.threadYouBadgeEnabled
+            preferences[UI_THREAD_OWN_HIGHLIGHT_ENABLED] = sharedSettings.threadOwnHighlightEnabled
+            preferences[UI_THREAD_FOCUSED_HIGHLIGHT_ENABLED] = sharedSettings.threadFocusedHighlightEnabled
+            preferences[UI_THREAD_UNREAD_DOTS_ENABLED] = sharedSettings.threadUnreadDotsEnabled
+            preferences[UI_THREAD_FAB_ENABLED] = sharedSettings.threadFabEnabled
+            preferences[UI_THREAD_PIN_SELF_CHAIN_ENABLED] = sharedSettings.threadPinSelfChainEnabled
+            preferences.putOptionalThreadColor(UI_THREAD_OP_BADGE_COLOR, sharedSettings.threadOpBadgeColor)
+            preferences.putOptionalThreadColor(UI_THREAD_TP_BADGE_COLOR, sharedSettings.threadTpBadgeColor)
+            preferences.putOptionalThreadColor(UI_THREAD_YOU_BADGE_COLOR, sharedSettings.threadYouBadgeColor)
+            preferences.putOptionalThreadColor(UI_THREAD_OWN_HIGHLIGHT_COLOR, sharedSettings.threadOwnHighlightColor)
+            preferences.putOptionalThreadColor(UI_THREAD_FOCUSED_POST_COLOR, sharedSettings.threadFocusedPostColor)
         }
 
         /**

@@ -69,6 +69,19 @@ class UiSettingsFlow(
     val threadColorsEnabled: MutableStateFlow<Boolean> = MutableStateFlow(DEFAULT_THREAD_COLORS_ENABLED),
     val threadLineGapDp: MutableStateFlow<Int> = MutableStateFlow(DEFAULT_THREAD_LINE_GAP_DP),
     val threadLevelColors: MutableStateFlow<List<ThreadLevelColor>> = MutableStateFlow(DEFAULT_THREAD_LEVEL_COLORS),
+    val threadOpBadgeEnabled: MutableStateFlow<Boolean> = MutableStateFlow(DEFAULT_THREAD_OP_BADGE_ENABLED),
+    val threadTpBadgeEnabled: MutableStateFlow<Boolean> = MutableStateFlow(DEFAULT_THREAD_TP_BADGE_ENABLED),
+    val threadYouBadgeEnabled: MutableStateFlow<Boolean> = MutableStateFlow(DEFAULT_THREAD_YOU_BADGE_ENABLED),
+    val threadOwnHighlightEnabled: MutableStateFlow<Boolean> = MutableStateFlow(DEFAULT_THREAD_OWN_HIGHLIGHT_ENABLED),
+    val threadFocusedHighlightEnabled: MutableStateFlow<Boolean> = MutableStateFlow(DEFAULT_THREAD_FOCUSED_HIGHLIGHT_ENABLED),
+    val threadUnreadDotsEnabled: MutableStateFlow<Boolean> = MutableStateFlow(DEFAULT_THREAD_UNREAD_DOTS_ENABLED),
+    val threadFabEnabled: MutableStateFlow<Boolean> = MutableStateFlow(DEFAULT_THREAD_FAB_ENABLED),
+    val threadPinSelfChainEnabled: MutableStateFlow<Boolean> = MutableStateFlow(DEFAULT_THREAD_PIN_SELF_CHAIN_ENABLED),
+    val threadOpBadgeColor: MutableStateFlow<ThreadLevelColor?> = MutableStateFlow(null),
+    val threadTpBadgeColor: MutableStateFlow<ThreadLevelColor?> = MutableStateFlow(null),
+    val threadYouBadgeColor: MutableStateFlow<ThreadLevelColor?> = MutableStateFlow(null),
+    val threadOwnHighlightColor: MutableStateFlow<ThreadLevelColor?> = MutableStateFlow(null),
+    val threadFocusedPostColor: MutableStateFlow<ThreadLevelColor?> = MutableStateFlow(null),
 ) {
     val listOfFlows: List<Flow<Any?>> =
         listOf<Flow<Any?>>(
@@ -113,6 +126,19 @@ class UiSettingsFlow(
             threadColorsEnabled,
             threadLineGapDp,
             threadLevelColors,
+            threadOpBadgeEnabled,
+            threadTpBadgeEnabled,
+            threadYouBadgeEnabled,
+            threadOwnHighlightEnabled,
+            threadFocusedHighlightEnabled,
+            threadUnreadDotsEnabled,
+            threadFabEnabled,
+            threadPinSelfChainEnabled,
+            threadOpBadgeColor,
+            threadTpBadgeColor,
+            threadYouBadgeColor,
+            threadOwnHighlightColor,
+            threadFocusedPostColor,
         )
 
     // emits at every change in any of the propertyes.
@@ -161,6 +187,19 @@ class UiSettingsFlow(
                 flows[38] as Boolean,
                 flows[39] as Int,
                 flows[40] as List<ThreadLevelColor>,
+                flows[41] as Boolean,
+                flows[42] as Boolean,
+                flows[43] as Boolean,
+                flows[44] as Boolean,
+                flows[45] as Boolean,
+                flows[46] as Boolean,
+                flows[47] as Boolean,
+                flows[48] as Boolean,
+                flows[49] as ThreadLevelColor?,
+                flows[50] as ThreadLevelColor?,
+                flows[51] as ThreadLevelColor?,
+                flows[52] as ThreadLevelColor?,
+                flows[53] as ThreadLevelColor?,
             )
         }
 
@@ -207,6 +246,19 @@ class UiSettingsFlow(
             threadColorsEnabled.value,
             threadLineGapDp.value,
             threadLevelColors.value,
+            threadOpBadgeEnabled.value,
+            threadTpBadgeEnabled.value,
+            threadYouBadgeEnabled.value,
+            threadOwnHighlightEnabled.value,
+            threadFocusedHighlightEnabled.value,
+            threadUnreadDotsEnabled.value,
+            threadFabEnabled.value,
+            threadPinSelfChainEnabled.value,
+            threadOpBadgeColor.value,
+            threadTpBadgeColor.value,
+            threadYouBadgeColor.value,
+            threadOwnHighlightColor.value,
+            threadFocusedPostColor.value,
         )
 
     fun update(torSettings: UiSettings): Boolean {
@@ -376,6 +428,58 @@ class UiSettingsFlow(
             threadLevelColors.tryEmit(torSettings.threadLevelColors)
             any = true
         }
+        if (threadOpBadgeEnabled.value != torSettings.threadOpBadgeEnabled) {
+            threadOpBadgeEnabled.tryEmit(torSettings.threadOpBadgeEnabled)
+            any = true
+        }
+        if (threadTpBadgeEnabled.value != torSettings.threadTpBadgeEnabled) {
+            threadTpBadgeEnabled.tryEmit(torSettings.threadTpBadgeEnabled)
+            any = true
+        }
+        if (threadYouBadgeEnabled.value != torSettings.threadYouBadgeEnabled) {
+            threadYouBadgeEnabled.tryEmit(torSettings.threadYouBadgeEnabled)
+            any = true
+        }
+        if (threadOwnHighlightEnabled.value != torSettings.threadOwnHighlightEnabled) {
+            threadOwnHighlightEnabled.tryEmit(torSettings.threadOwnHighlightEnabled)
+            any = true
+        }
+        if (threadFocusedHighlightEnabled.value != torSettings.threadFocusedHighlightEnabled) {
+            threadFocusedHighlightEnabled.tryEmit(torSettings.threadFocusedHighlightEnabled)
+            any = true
+        }
+        if (threadUnreadDotsEnabled.value != torSettings.threadUnreadDotsEnabled) {
+            threadUnreadDotsEnabled.tryEmit(torSettings.threadUnreadDotsEnabled)
+            any = true
+        }
+        if (threadFabEnabled.value != torSettings.threadFabEnabled) {
+            threadFabEnabled.tryEmit(torSettings.threadFabEnabled)
+            any = true
+        }
+        if (threadPinSelfChainEnabled.value != torSettings.threadPinSelfChainEnabled) {
+            threadPinSelfChainEnabled.tryEmit(torSettings.threadPinSelfChainEnabled)
+            any = true
+        }
+        if (threadOpBadgeColor.value != torSettings.threadOpBadgeColor) {
+            threadOpBadgeColor.tryEmit(torSettings.threadOpBadgeColor)
+            any = true
+        }
+        if (threadTpBadgeColor.value != torSettings.threadTpBadgeColor) {
+            threadTpBadgeColor.tryEmit(torSettings.threadTpBadgeColor)
+            any = true
+        }
+        if (threadYouBadgeColor.value != torSettings.threadYouBadgeColor) {
+            threadYouBadgeColor.tryEmit(torSettings.threadYouBadgeColor)
+            any = true
+        }
+        if (threadOwnHighlightColor.value != torSettings.threadOwnHighlightColor) {
+            threadOwnHighlightColor.tryEmit(torSettings.threadOwnHighlightColor)
+            any = true
+        }
+        if (threadFocusedPostColor.value != torSettings.threadFocusedPostColor) {
+            threadFocusedPostColor.tryEmit(torSettings.threadFocusedPostColor)
+            any = true
+        }
 
         return any
     }
@@ -442,6 +546,19 @@ class UiSettingsFlow(
                 MutableStateFlow(uiSettings.threadColorsEnabled),
                 MutableStateFlow(uiSettings.threadLineGapDp),
                 MutableStateFlow(uiSettings.threadLevelColors),
+                MutableStateFlow(uiSettings.threadOpBadgeEnabled),
+                MutableStateFlow(uiSettings.threadTpBadgeEnabled),
+                MutableStateFlow(uiSettings.threadYouBadgeEnabled),
+                MutableStateFlow(uiSettings.threadOwnHighlightEnabled),
+                MutableStateFlow(uiSettings.threadFocusedHighlightEnabled),
+                MutableStateFlow(uiSettings.threadUnreadDotsEnabled),
+                MutableStateFlow(uiSettings.threadFabEnabled),
+                MutableStateFlow(uiSettings.threadPinSelfChainEnabled),
+                MutableStateFlow(uiSettings.threadOpBadgeColor),
+                MutableStateFlow(uiSettings.threadTpBadgeColor),
+                MutableStateFlow(uiSettings.threadYouBadgeColor),
+                MutableStateFlow(uiSettings.threadOwnHighlightColor),
+                MutableStateFlow(uiSettings.threadFocusedPostColor),
             )
     }
 }
