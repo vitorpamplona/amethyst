@@ -409,6 +409,10 @@ class PersonalServerHosting(
      * except that it has no host account here, so it can be forgotten but not destroyed.
      */
     suspend fun connect(address: String) {
+        // A server picked for a move is rented, and one rented here stays on record until destroyed:
+        // connecting another would drop it, and its bill, from every device.
+        if (_moving.value != null) return run { _step.value = Step.PickProvider(providers) }
+        secrets.deployment(owner)?.takeIf { it.isManaged }?.let { return resume(it) }
         val host = hostOf(address) ?: return run { _step.value = Step.Connect(error = ConnectError.BAD_ADDRESS) }
         _step.value = Step.Connect(checking = true)
         val deployment =
@@ -444,6 +448,8 @@ class PersonalServerHosting(
 
     /** Out of a sign-in or connect: back to the server when there is one, else to the host list. */
     suspend fun back() {
+        // Inside a move's host picking: back to its host list, still moving.
+        if (_moving.value != null) return run { _step.value = Step.PickProvider(providers) }
         val saved = secrets.deployment(owner)
         if (saved == null) _step.value = Step.PickProvider(providers) else resume(saved)
     }

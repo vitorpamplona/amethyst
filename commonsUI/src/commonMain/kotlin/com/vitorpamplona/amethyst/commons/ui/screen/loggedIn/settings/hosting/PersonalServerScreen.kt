@@ -351,7 +351,7 @@ fun PersonalServerScreen(
                 is Step.PickProvider -> {
                     LaunchedEffect(s) { hosting.compareHosts() }
                     val offers by hosting.offers.collectAsState()
-                    PickProvider(s.providers, offers, onConnect = { hosting.startConnect() }) { scope.launch { hosting.pickProvider(it) } }
+                    PickProvider(s.providers, offers, onConnect = if (moving == null) ({ hosting.startConnect() }) else null) { scope.launch { hosting.pickProvider(it) } }
                 }
 
                 is Step.Connect -> {
@@ -491,7 +491,8 @@ internal fun PickProvider(
     providers: List<HostingProvider>,
     /** The hosts this device is signed in to, each with its pick: they go first, to compare. */
     offers: List<PersonalServerHosting.HostOffer>,
-    onConnect: () -> Unit,
+    /** Null while picking a host for a move: connecting another server would drop the rented one. */
+    onConnect: (() -> Unit)?,
     onPick: (HostingProvider) -> Unit,
 ) {
     Column(
@@ -529,13 +530,15 @@ internal fun PickProvider(
             }
         }
     }
-    HostingCard {
-        HostingRow(
-            MaterialSymbols.Link,
-            stringRes(Res.string.hosting_connect_existing),
-            stringRes(Res.string.hosting_connect_existing_desc),
-            onClick = onConnect,
-        ) { Chevron() }
+    if (onConnect != null) {
+        HostingCard {
+            HostingRow(
+                MaterialSymbols.Link,
+                stringRes(Res.string.hosting_connect_existing),
+                stringRes(Res.string.hosting_connect_existing_desc),
+                onClick = onConnect,
+            ) { Chevron() }
+        }
     }
 }
 

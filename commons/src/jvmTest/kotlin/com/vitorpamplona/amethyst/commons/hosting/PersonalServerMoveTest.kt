@@ -159,10 +159,14 @@ class PersonalServerMoveTest {
         }
     }
 
-    private class Lists : PersonalServerAccountLists {
+    /** The account's lists, held by one server at a time; [failOnce] adds the new one, then fails to drop the old. */
+    private class Lists(
+        var failOnce: Boolean = false,
+    ) : PersonalServerAccountLists {
         val moves = mutableListOf<Pair<String, String>>()
+        val holders = mutableSetOf("203.0.113.7")
 
-        override fun holding(addresses: PersonalServerAddresses) = emptySet<PersonalServerList>()
+        override fun holding(addresses: PersonalServerAddresses) = if (addresses.host in holders) PersonalServerList.entries.toSet() else emptySet()
 
         override suspend fun join(addresses: PersonalServerAddresses) = PersonalServerJoin(emptySet(), null)
 
@@ -177,6 +181,12 @@ class PersonalServerMoveTest {
             to: PersonalServerAddresses,
         ): Set<PersonalServerList> {
             moves += from.host to to.host
+            holders += to.host
+            if (failOnce) {
+                failOnce = false
+                throw IllegalStateException("the relays refused the list")
+            }
+            holders -= from.host
             return PersonalServerList.entries.toSet()
         }
     }
@@ -315,5 +325,25 @@ class PersonalServerMoveTest {
             assertNull(back.deployment.movingFrom)
             assertEquals("1", HostingSecrets(vault).deployment(owner)?.machineId)
             assertTrue(lists.moves.isEmpty(), "the lists never left the old server")
+        }
+
+    @Test
+    fun connectingWhilePickingAMoveLeavesTheRentedServerAlone() =
+        runTest {
+            val vault = InMemoryVault()
+            val hosting = hostingWith(Account(), Servers(), Lists(), vault)
+            hosting.load()
+            hosting.startMove()
+            hosting.startConnect()
+            hosting.connect("203.0.113.9")
+            // The rented server is still the one on record, on this device and the relays.
+            assertEquals("1", HostingSecrets(vault).deployment(owner)?.machineId)
+            assertEquals("203.0.113.7", hosting.moving.value?.host)
+
+            // Back from a step of the move goes back to its host list, still moving.
+            hosting.startConnect()
+            hosting.back()
+            assertIs<PersonalServerHosting.Step.PickProvider>(hosting.step.value)
+            assertEquals("203.0.113.7", hosting.moving.value?.host)
         }
 }
