@@ -30,6 +30,7 @@ import com.vitorpamplona.amethyst.commons.notices.ActionFailed
 import com.vitorpamplona.amethyst.commons.notices.Bolt12OfferNotice
 import com.vitorpamplona.amethyst.commons.notices.CashuMeltNotice
 import com.vitorpamplona.amethyst.commons.notices.CashuRedeemNotice
+import com.vitorpamplona.amethyst.commons.notices.CashuUnsavedEcash
 import com.vitorpamplona.amethyst.commons.notices.ClinkDebitFailed
 import com.vitorpamplona.amethyst.commons.notices.ConcordNotice
 import com.vitorpamplona.amethyst.commons.notices.EmojiListNotice
@@ -79,6 +80,7 @@ import com.vitorpamplona.amethyst.commons.resources.cashu_recover_from_seed_hint
 import com.vitorpamplona.amethyst.commons.resources.cashu_sats
 import com.vitorpamplona.amethyst.commons.resources.cashu_sats_lost
 import com.vitorpamplona.amethyst.commons.resources.cashu_sats_returned
+import com.vitorpamplona.amethyst.commons.resources.cashu_settings_restore_title
 import com.vitorpamplona.amethyst.commons.resources.cashu_successful_redemption
 import com.vitorpamplona.amethyst.commons.resources.cashu_successful_redemption_explainer
 import com.vitorpamplona.amethyst.commons.resources.cashu_unsafe_mint_url
@@ -551,6 +553,16 @@ fun UserNotice.text(): NoticeText =
 
         is CashuMeltNotice -> {
             NoticeText(failureTitle(Res.string.error_dialog_pay_invoice_error), txt())
+        }
+
+        is CashuUnsavedEcash -> {
+            NoticeText(
+                Res.string.cashu_settings_restore_title,
+                NoticeTxt.Sentences(
+                    listOfNotNull(recoverFromSeedHint(satsByMint.values.sum())) +
+                        satsByMint.map { (mint, sats) -> raw("\n$mint: $sats") },
+                ),
+            )
         }
 
         NoWalletFound -> {

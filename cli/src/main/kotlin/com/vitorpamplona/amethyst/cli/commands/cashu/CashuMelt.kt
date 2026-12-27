@@ -163,9 +163,12 @@ internal object CashuMelt {
         } catch (e: MeltNotPaidException) {
             Refused("payment_failed", describe(e))
         } catch (e: Exception) {
-            Refused("mint_unreachable", describe(e))
+            Refused(codeOf(e), describe(e))
         }
     }
+
+    /** What a verb that asks a mint reports for [e]: a file of ours that doesn't read is not the mint's doing. */
+    fun codeOf(e: Throwable): String = (e as? CliFailure)?.code ?: "mint_unreachable"
 
     fun describe(e: Throwable): String = e.message ?: e::class.simpleName ?: "error"
 }

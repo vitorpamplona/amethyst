@@ -35,10 +35,10 @@ import com.vitorpamplona.amethyst.commons.notices.CashuRedeemNotice
 import com.vitorpamplona.amethyst.commons.notices.InvoiceNotice
 import com.vitorpamplona.amethyst.commons.notices.describe
 import com.vitorpamplona.amethyst.commons.service.cashu.melt.MeltProcessor
+import com.vitorpamplona.amethyst.commons.service.http.SendOnceMintTransport
 import com.vitorpamplona.amethyst.commons.service.lnurl.LightningInvoiceResolver
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.CashuMintOperations
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.MintHttpClient
-import com.vitorpamplona.quartz.nip60Cashu.mintApi.OkHttpMintTransport
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.ProofState
 import com.vitorpamplona.quartz.nip60Cashu.p2pk.P2PK
 import com.vitorpamplona.quartz.nip60Cashu.token.CashuToken
@@ -88,7 +88,7 @@ internal object CashuTokenCommands {
                 try {
                     // The token names the mint, not the user: the private-address block stays on,
                     // unless this run may only reach private addresses anyway.
-                    tokens.map { CashuMintOperations(MintHttpClient(it.mint, userConfigured = LocalOnly.enabled, transport = OkHttpMintTransport { okhttp })).checkStates(it.proofs) }
+                    tokens.map { CashuMintOperations(MintHttpClient(it.mint, userConfigured = LocalOnly.enabled, transport = SendOnceMintTransport { okhttp })).checkStates(it.proofs) }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -151,7 +151,7 @@ internal object CashuTokenCommands {
                     .toSet() + if (LocalOnly.enabled) setOf(token.mint) else emptySet()
             val plan =
                 try {
-                    processor.plan(token, address, OkHttpMintTransport { ctx.okhttp }, ctx.lnurlTransport(), knownWalletMints = ownMints)
+                    processor.plan(token, address, SendOnceMintTransport { ctx.okhttp }, ctx.lnurlTransport(), knownWalletMints = ownMints)
                 } catch (e: LightningInvoiceResolver.LightningAddressError) {
                     return Output.error("quote_failed", describe(e))
                 }

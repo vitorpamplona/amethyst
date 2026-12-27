@@ -196,7 +196,7 @@ object CashuSendCommands {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Output.error("mint_unreachable", describe(e))
+                Output.error(CashuMelt.codeOf(e), describe(e))
             }
         }
     }
@@ -328,7 +328,7 @@ object CashuSendCommands {
                 if (e.notice.sent) undelivered(ctx, salvage + mapOf("recipient_pubkey" to recipient, "mint_url" to mint))?.let { return it }
                 Output.error(if (e.notice.sent) "paid_unrecorded" else "payment_failed", describe(e), salvage)
             } catch (e: Exception) {
-                Output.error("mint_unreachable", describe(e))
+                Output.error(CashuMelt.codeOf(e), describe(e))
             }
         }
     }
@@ -366,7 +366,10 @@ object CashuSendCommands {
         lockedSpend(
             lockFile = CashuSpendLock.fileFor(dataDir),
             mintLock = { inner -> spender.withSpendLock(mint) { inner() } },
-            readEntries = { ctx.cashuSnapshot().tokenEntries },
+            readEntries = {
+                CashuSpendLock.requireReadable(dataDir)
+                ctx.cashuSnapshot().tokenEntries
+            },
             block = block,
         )
 

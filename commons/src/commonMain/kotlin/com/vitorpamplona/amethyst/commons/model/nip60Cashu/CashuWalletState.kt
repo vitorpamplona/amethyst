@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.model.nip60Cashu
 
 import com.vitorpamplona.amethyst.commons.cashu.CashuSpender
+import com.vitorpamplona.amethyst.commons.cashu.CashuUnsavedClaims
 import com.vitorpamplona.amethyst.commons.cashu.CashuWalletReader
 import com.vitorpamplona.amethyst.commons.cashu.MeltFunding
 import com.vitorpamplona.amethyst.commons.cashu.MeltPlanner
@@ -31,6 +32,7 @@ import com.vitorpamplona.amethyst.commons.cashu.ops.CounterSettlement
 import com.vitorpamplona.amethyst.commons.cashu.ops.MeltCompleted
 import com.vitorpamplona.amethyst.commons.cashu.ops.MeltNotPaidException
 import com.vitorpamplona.amethyst.commons.cashu.ops.NutzapSent
+import com.vitorpamplona.amethyst.commons.cashu.ops.RecoverableProofs
 import com.vitorpamplona.amethyst.commons.cashu.ops.RestoreOutcome
 import com.vitorpamplona.amethyst.commons.cashu.ops.SendTokenCompleted
 import com.vitorpamplona.amethyst.commons.cashu.ops.TokenEntry
@@ -43,6 +45,8 @@ import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.localPrivKeyOrNull
 import com.vitorpamplona.amethyst.commons.notices.CashuMeltNotice
 import com.vitorpamplona.amethyst.commons.notices.CashuMeltOutcome
+import com.vitorpamplona.amethyst.commons.notices.CashuUnsavedEcash
+import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.amethyst.commons.relayClient.assemblers.cashuProofBackfillFilters
 import com.vitorpamplona.quartz.lightning.LnInvoiceUtil
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -174,6 +178,7 @@ class CashuWalletState(
             isCashuCounterSettled = { keysetId -> settings.isCashuCounterSettled(keysetId) },
             markCashuCounterSettled = { keysetId -> settings.markCashuCounterSettled(keysetId) },
             rememberMint = ::rememberMint,
+            unsaved = CashuUnsavedClaims(settings.cashuCounters),
         )
 
     /** Mints recorded this session, so a spend costs no store read for a mint already on the list. */
@@ -1176,13 +1181,15 @@ class CashuWalletState(
      * but with the P2PK key gone any unredeemed inbound nutzaps and any
      * remaining balance may become unrecoverable. The UI must warn first.
      *
+     * Refused with a [CashuUnsavedEcash] while only this wallet's key gets some ecash back.
+     *
      * No-op when no wallet is loaded. Clears local indexes + backups inline so
      * the wallet screen drops straight to its empty/create state.
      */
     suspend fun deleteWallet() {
         check(started) { NOT_STARTED_MESSAGE }
         val wallet = walletEventInternal ?: return
-        ops.deleteWallet(wallet, nutzapInfoEventInternal)
+        givingUpKey { ops.deleteWallet(wallet, nutzapInfoEventInternal) }
 
         walletEventInternal = null
         _walletEvent.value = null
@@ -1203,25 +1210,47 @@ class CashuWalletState(
      *
      * [manualPrivkeyHex] null/blank → generate a fresh random key; otherwise
      * adopt the supplied hex key (e.g. importing a backup).
+     *
+     * Refused with a [CashuUnsavedEcash] while only the current key gets some ecash back.
      */
     suspend fun recreateNutzapKey(manualPrivkeyHex: String? = null) {
         check(started) { NOT_STARTED_MESSAGE }
         val currentMints = _mints.value
         require(currentMints.isNotEmpty()) { "Wallet has no mints to re-publish" }
-        ops.publishWalletEvents(
-            mints = currentMints,
-            p2pkPrivkeyHex = manualPrivkeyHex?.takeIf { it.isNotBlank() },
-            // Advertise our NIP-65 inbox relays as the nutzap relays (NIP-65
-            // outbox model): senders publish kind:9321 where we read inbound
-            // events. We listen on a wider set (inbox + DM + these tags), but
-            // the kind:10019 default copies the inbox relay list, not outbox.
-            nutzapRelays = inboxRelaysFlow.value.toList(),
-            currentWallet = walletEventInternal,
-            currentInfo = nutzapInfoEventInternal,
+        givingUpKey(newKey = manualPrivkeyHex) {
+            val created =
+                ops.publishWalletEvents(
+                    mints = currentMints,
+                    p2pkPrivkeyHex = manualPrivkeyHex?.takeIf { it.isNotBlank() },
+                    // Advertise our NIP-65 inbox relays as the nutzap relays (NIP-65
+                    // outbox model): senders publish kind:9321 where we read inbound
+                    // events. We listen on a wider set (inbox + DM + these tags), but
+                    // the kind:10019 default copies the inbox relay list, not outbox.
+                    nutzapRelays = inboxRelaysFlow.value.toList(),
+                    currentWallet = walletEventInternal,
+                    currentInfo = nutzapInfoEventInternal,
+                )
+            // Drops the NUT-13 seed of the old key now rather than when the event comes back
+            // round: what is minted in between would come from a seed no wallet event has.
+            applyEvents(listOf(created.walletEvent))
+        }
+    }
+
+    /**
+     * Runs [change], which gives up the wallet's key for [newKey], unless a mint may have signed ecash
+     * that is not saved: the key is then the only way to it ([CashuUnsavedClaims]).
+     */
+    private suspend fun givingUpKey(
+        newKey: String? = null,
+        change: suspend () -> Unit,
+    ) {
+        if (newKey != null && newKey.equals(walletPrivkeyHex(), ignoreCase = true)) return change()
+        // Redeemed and recorded, by this or another device: nothing is owed for these.
+        ops.unsaved.drop(historyEvents.asMap().values.flatMap { history -> history.redeemedReferences().map { it.eventId } })
+        ops.unsaved.changeKey(
+            refusal = { owed -> UserNoticeException(CashuUnsavedEcash(owed.groupBy { it.mint }.mapValues { (_, claims) -> claims.sumOf { it.amount ?: 0L } })) },
+            change = change,
         )
-        // The NUT-13 seed (derived from the P2PK key) is invalidated by
-        // applyEvents when the new kind:17375 round-trips in, so it re-derives
-        // from the rotated key. No need to reset it here.
     }
 
     // ============================================================
@@ -1451,8 +1480,12 @@ class CashuWalletState(
                     .mapTo(HashSet()) { it.secret }
             val outcome =
                 runCatchingCancellable {
-                    val recoverable = ops.scanRecoverableProofs(mint, seed, existingSecrets = existingSecrets)
-                    val published = ops.publishRecoveredProofs(recoverable)
+                    val scan: suspend () -> Pair<RecoverableProofs, RestoreOutcome> = {
+                        val found = ops.scanRecoverableProofs(mint, seed, existingSecrets = existingSecrets)
+                        found to ops.publishRecoveredProofs(found)
+                    }
+                    // The wallet's own key: what was unsaved there is back.
+                    val (recoverable, published) = if (bumpCounter) ops.unsaved.restoring(mint, { it.second.missedNothing }, scan) else scan()
                     if (bumpCounter) {
                         // Advance past EVERY slot the mint signed, even when all
                         // recovered proofs were already spent (recoverable.proofs
@@ -1502,13 +1535,19 @@ class CashuWalletState(
         check(started) { NOT_STARTED_MESSAGE }
         val config = decryptDiscoveredWallet(wallet)
         if (config != null && config.mints.isNotEmpty()) {
-            ops.publishWalletEvents(
-                mints = config.mints,
-                p2pkPrivkeyHex = config.privkeyHex,
-                nutzapRelays = inboxRelaysFlow.value.toList(),
-                currentWallet = walletEventInternal,
-                currentInfo = nutzapInfoEventInternal,
-            )
+            val adopt: suspend () -> Unit = {
+                val created =
+                    ops.publishWalletEvents(
+                        mints = config.mints,
+                        p2pkPrivkeyHex = config.privkeyHex,
+                        nutzapRelays = inboxRelaysFlow.value.toList(),
+                        currentWallet = walletEventInternal,
+                        currentInfo = nutzapInfoEventInternal,
+                    )
+                applyEvents(listOf(created.walletEvent))
+            }
+            // With no wallet in place there is no key to give up, and this one may be what unsaved ecash waits for.
+            if (walletEventInternal == null) adopt() else givingUpKey(config.privkeyHex, adopt)
         } else {
             // Couldn't decrypt (shouldn't happen for a wallet the wizard
             // surfaced as valid) — fall back to rebroadcasting the raw event so

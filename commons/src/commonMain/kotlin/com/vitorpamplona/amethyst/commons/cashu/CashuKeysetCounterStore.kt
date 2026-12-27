@@ -33,10 +33,12 @@ package com.vitorpamplona.amethyst.commons.cashu
  * - Android backs this with `AccountSettings` / `CashuPreferences`.
  * - `amy` backs this with `~/.amy/<account>/cashu.json`.
  *
+ * It also keeps the [CashuUnsavedClaim]s, which belong to the same wallet and need the same durability.
+ *
  * `CashuWalletOps` consumes the two operations as plain function references
  * ([peek] / [reserve]); this interface gives both hosts one named contract.
  */
-interface CashuKeysetCounterStore {
+interface CashuKeysetCounterStore : CashuUnsavedClaimStore {
     /** The next counter for [keysetId] without advancing it (0 if unseen). */
     suspend fun peek(keysetId: String): Long
 
@@ -101,7 +103,9 @@ interface CashuKeysetCounterStore {
  * the mint answers `outputs already signed` and strands the wallet. Failing at the
  * first reservation is recoverable; silently handing out slot 0 again is not.
  */
-object UnavailableCashuKeysetCounterStore : CashuKeysetCounterStore {
+object UnavailableCashuKeysetCounterStore :
+    CashuKeysetCounterStore,
+    CashuUnsavedClaimStore by NoCashuUnsavedClaimStore {
     private fun fail(): Nothing = error("No durable NUT-13 counter store is wired for this account; refusing to reuse counters.")
 
     override suspend fun peek(keysetId: String): Long = fail()

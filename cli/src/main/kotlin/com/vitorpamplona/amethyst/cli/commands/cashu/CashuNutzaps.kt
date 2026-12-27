@@ -25,7 +25,7 @@ import com.vitorpamplona.amethyst.cli.CliFailure
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
-import com.vitorpamplona.amethyst.cli.stores.CashuUnsavedClaims
+import com.vitorpamplona.amethyst.commons.cashu.CashuUnsavedClaim
 import com.vitorpamplona.amethyst.commons.cashu.CashuWalletReader
 import com.vitorpamplona.amethyst.commons.cashu.ops.NutzapRedemption
 import com.vitorpamplona.amethyst.commons.cashu.ops.normalizeMintUrl
@@ -54,7 +54,7 @@ internal object CashuNutzaps {
     private fun walletMints(snap: CashuWalletReader.WalletSnapshot): List<String> = snap.mints + (snap.nutzapInfoEvent?.mints()?.map { it.mintUrl } ?: emptyList())
 
     /**
-     * Claims the pending nutzaps, every mint's in one swap, noting in [com.vitorpamplona.amethyst.cli.CashuContext.unsaved] those whose
+     * Claims the pending nutzaps, every mint's in one swap, which notes in [com.vitorpamplona.amethyst.cli.CashuContext.unsaved] those whose
      * proofs may not have been saved. Throws [CliFailure] without a wallet to claim into.
      */
     suspend fun sweep(
@@ -78,54 +78,15 @@ internal object CashuNutzaps {
         // Already-redeemed nutzaps would fail their whole batch at the mint ("already spent"):
         // [pending] drops them first, the same way the app's auto-redeem does.
         val pending = pending(snap, mint)
-        val accepted = walletMints(snap).mapTo(HashSet()) { normalizeMintUrl(it) }
-        val unsaved = ctx.cashu.unsaved
-        unsaved.drop(redeemedIds(snap))
-        val new = unsaved.begin(claims(pending.filter { nutzap -> nutzap.mintUrl()?.let { normalizeMintUrl(it) } in accepted }))
-        val result = ctx.cashuOps().redeemNutzaps(pending, privkey, walletMints(snap), identityKey)
-        settle(unsaved, new, result)
-        return result
-    }
-
-    private fun claims(nutzaps: List<NutzapEvent>): Map<String, CashuUnsavedClaims.Claim> = nutzaps.associate { it.id to CashuUnsavedClaims.Claim(normalizeMintUrl(it.mintUrl().orEmpty()), claimedAmount(it), "nutzap") }
-
-    /**
-     * Drops from [unsaved] what [result] saved, and of the claims [new] to this run what the mint did
-     * not carry out. An older one stays even when the mint now calls it spent: that is what a claim
-     * whose proofs were lost looks like.
-     */
-    internal fun settle(
-        unsaved: CashuUnsavedClaims,
-        new: Set<String>,
-        result: NutzapRedemption,
-    ) {
-        val saved = result.redeemed.flatMap { swap -> swap.nutzaps.map { it.id } }
-        val untouched =
-            (result.unredeemable.keys + result.belowFee + result.failed.filterValues { CashuUnsavedClaims.notMade(it) }.keys)
-                .map { it.id }
-                .filter { it in new }
-        unsaved.drop(saved + untouched)
-        unsaved.put(claims(result.notSaved.flatMap { it.nutzaps }))
+        ctx.cashu.unsaved.drop(redeemedIds(snap))
+        return ctx.cashuOps().redeemNutzaps(pending, privkey, walletMints(snap), identityKey)
     }
 
     /** The claims noted in [com.vitorpamplona.amethyst.cli.CashuContext.unsaved], for a refusal's fields. */
-    fun unsavedFields(ctx: Context): List<Map<String, Any?>> =
+    suspend fun unsavedFields(ctx: Context): List<Map<String, Any?>> =
         ctx.cashu.unsaved
             .all()
             .map { (id, claim) -> mapOf("id" to id, "kind" to claim.kind, "mint_url" to claim.mint, "amount_sats" to claim.amount) }
-
-    /**
-     * Refuses to give up the wallet's key while its seed may be the only way to some ecash. Hold the
-     * spend lock across this and the change, so no claim starts under the old key in between.
-     */
-    fun requireNoneUnsaved(ctx: Context) {
-        val mints =
-            ctx.cashu.unsaved
-                .all()
-                .values
-                .mapTo(LinkedHashSet()) { it.mint }
-        if (mints.isNotEmpty()) throw UnsavedClaimsException(mints)
-    }
 
     /** The swaps [result] made; each covers all of one mint's nutzaps, so an entry can name several. */
     fun redeemed(result: NutzapRedemption): List<Map<String, Any?>> =
@@ -212,10 +173,15 @@ internal object CashuNutzaps {
     }
 }
 
-/** Claims at [mints] may have left proofs that only the wallet's current key restores. */
+/** Only the wallet's current key restores what [owed] may have left at the mints, so it is not given up. */
 internal class UnsavedClaimsException(
-    val mints: Set<String>,
+    owed: Collection<CashuUnsavedClaim>,
 ) : RuntimeException(
-        "ecash claimed at ${mints.joinToString()} was not saved, and only the current key can restore it; nothing was changed. " +
-            "Run ${mints.joinToString(" and ") { "`amy cashu maintenance restore $it`" }}, then try again",
+        owed.groupBy { it.mint }.let { byMint ->
+            "nothing was changed: ecash the mint may have issued to this wallet was never saved, and without the current key it is lost for good. " +
+                "At stake: ${byMint.entries.joinToString { (mint, claims) -> "${atMost(claims)} at $mint" }}. " +
+                "Run ${byMint.keys.joinToString(" and ") { "`amy cashu maintenance restore $it`" }}, then try again"
+        },
     )
+
+private fun atMost(claims: List<CashuUnsavedClaim>): String = if (claims.any { it.amount == null }) "an unknown amount" else "up to ${claims.sumOf { it.amount ?: 0L }} sats"

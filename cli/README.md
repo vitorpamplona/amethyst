@@ -719,8 +719,8 @@ amy's on-relay events match the app's. NUT-13 counters persist in
 | `amy cashu wallet show [--sync]` | P2PK pubkey, mints, nutzap relays, balance, per-mint balances, ecash at mints the wallet doesn't list, proof/history/pending counts. `--sync` pulls from the relays first. |
 | `amy cashu wallet export-key` | Decrypt and print the wallet's P2PK private key. |
 | `amy cashu wallet stop-nutzaps` / `start-nutzaps [--relay r1,r2]` | Withdraw the nutzap advertisement (wallet and ecash stay) / advertise it again. |
-| `amy cashu wallet rotate-key [--privkey HEX] --yes` | A new or imported P2PK key, same mints. Claims pending nutzaps first and changes nothing when one could not be claimed, or when ecash claimed by this or an earlier run was not saved (`nutzaps_unredeemed`, with `unsaved`): only the current key restores that, so it refuses until `maintenance restore` has run for the mint. Nor does it change anything when a relay you take nutzaps on did not answer (`nutzaps_unknown`, with `unanswered_relays`), or when no relay took the new wallet (`rejected`/`timeout`). `old_key_advertised`: the key changed but no relay took the kind:10019, so run `start-nutzaps`. |
-| `amy cashu wallet destroy --yes` | Withdraw the nutzap advertisement and NIP-09 delete the wallet (leaves token events — the ecash still lives at the mint). Refused like `rotate-key` while claimed ecash is not saved (`nutzaps_unredeemed`). |
+| `amy cashu wallet rotate-key [--privkey HEX] --yes` | A new or imported P2PK key, same mints. Claims pending nutzaps first and changes nothing when one could not be claimed, or when ecash a mint issued to this wallet, in this or an earlier run (a claim, a token received, the change of a `send` or `move`), was not saved (`nutzaps_unredeemed`; the detail lists the sats at each mint): only the current key restores that, so it refuses until `maintenance restore` has run for the mint. Nor does it change anything when a relay you take nutzaps on did not answer (`nutzaps_unknown`, with `unanswered_relays`), or when no relay took the new wallet (`rejected`/`timeout`). `old_key_advertised`: the key changed but no relay took the kind:10019, so run `start-nutzaps`. |
+| `amy cashu wallet destroy --yes` | Withdraw the nutzap advertisement and NIP-09 delete the wallet (leaves token events — the ecash still lives at the mint). Refused like `rotate-key` while ecash is not saved (`nutzaps_unredeemed`). |
 | `amy cashu sync [--scrub]` | Page every NIP-60/61 event off the relays (your own from the outbox, nutzaps from your NIP-65 read and DM relays and the ones your kind:10019 names) into the local store, then report the balance and the proof/history counts. Every other `cashu` read projects the store and never touches the network, so this is what fills it — run it first on a machine that didn't create the wallet. `--scrub` then drops the proofs their mint calls spent. |
 | `amy cashu balance [--mint URL] [--sync]` | Spendable balance from the local store (optionally one mint). `--sync` pages from the relays first. |
 | `amy cashu history [--limit N] [--since TS] [--until TS] [--sync]` | The kind:7376 records, newest first: direction, amount, unit, token references, nutzap senders. |
@@ -740,7 +740,7 @@ amy's on-relay events match the app's. NUT-13 counters persist in
 | `amy cashu token show TOKEN [--check]` | Mint, amount, memo and P2PK lock of a cashuA/cashuB; `--check` asks the mint whether it was spent. No account needed. |
 | `amy cashu token redeem TOKEN [--to LUD16] [--dry-run]` | Melt a token to a lightning address (your profile's by default), without a wallet. |
 | `amy cashu maintenance scrub [--mint URL]` | NUT-07 + NIP-09 prune of spent proofs. |
-| `amy cashu maintenance restore MINT_URL\|--all` | NUT-09 restore unspent proofs from the wallet seed; `--all` asks every mint the wallet lists, holds ecash at or ever used here. A scan that missed no keyset settles the unsaved claims that hold back `rotate-key` and `destroy`. |
+| `amy cashu maintenance restore MINT_URL\|--all` | NUT-09 restore unspent proofs from the wallet seed; `--all` asks every mint the wallet lists, holds ecash at or ever used here. A scan that missed nothing, with no payment still pending at the mint, settles the unsaved ecash that holds back `rotate-key` and `destroy`. |
 | `amy cashu maintenance migrate-keysets [--mint URL]` | Consolidate proofs onto each mint's active keyset. |
 | `amy cashu mint-rec show [--author NPUB]` / `add URL [--dtag X] [--review T]` / `remove EVENT_ID\|URL` | NIP-87 mint recommendations (kind:38000), keyed by the mint's announcement when one is found. |
 
@@ -1672,13 +1672,16 @@ matches that:
 │   ├── aliases.json           # local name → npub map
 │   ├── relay-list-misses.json # follows with no relay list, not asked again for 24 h
 │   ├── cashu.json             # NIP-60 NUT-13 counters
-│   ├── cashu-unsaved.json     # ecash claims whose proofs may not have been saved
+│   ├── cashu-unsaved.json     # ecash a mint may have issued that was not saved
 │   ├── concord.json           # Concord community secrets
 │   ├── concord-invites.json   # declined Concord Direct Invite wrap ids
 │   └── marmot/                # MLS state per group
 └── bob/
     └── …
 ```
+
+The same goes for `cashu.json`, `cashu-unsaved.json`, `nwc.json` and `debits.json`: read as empty,
+the first would have the wallet use its secrets twice.
 
 **Account selection** when you don't pass `--account`:
 

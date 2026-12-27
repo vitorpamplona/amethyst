@@ -20,9 +20,13 @@
  */
 package com.vitorpamplona.amethyst.commons.cashu.ops
 
+import com.vitorpamplona.amethyst.commons.cashu.CashuUnsavedClaim
+import com.vitorpamplona.amethyst.commons.cashu.CashuUnsavedClaims
+import com.vitorpamplona.amethyst.commons.cashu.NoCashuUnsavedClaimStore
 import com.vitorpamplona.amethyst.commons.notices.CashuMeltNotice
 import com.vitorpamplona.amethyst.commons.notices.CashuMeltOutcome
 import com.vitorpamplona.amethyst.commons.notices.NutzapNotice
+import com.vitorpamplona.crypto.sha2.sha256
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
@@ -174,14 +178,18 @@ class CashuWalletOps(
         publish(it)
         true
     },
+    /** What a mint may have signed that is not saved: noted by every operation here that has a mint sign. */
+    val unsaved: CashuUnsavedClaims = CashuUnsavedClaims(NoCashuUnsavedClaimStore),
 ) {
+    private val notingTransport = unsaved.noting(mintTransport)
+
     private val opsCache = ConcurrentMap<String, CashuMintOperations>()
 
     private fun ops(mintUrl: String): CashuMintOperations =
         opsCache.getOrPut(mintUrl.trimEnd('/')) {
             // userConfigured: these are the mints of the user's own NIP-60 wallet,
             // added deliberately, so a self-hosted mint on the LAN stays usable.
-            CashuMintOperations(MintHttpClient(mintUrl, userConfigured = true, transport = mintTransport), secretFactory)
+            CashuMintOperations(MintHttpClient(mintUrl, userConfigured = true, transport = notingTransport), secretFactory)
         }
 
     /**
@@ -420,8 +428,15 @@ class CashuWalletOps(
         mintUrl: String,
         quoteEvent: CashuMintQuoteEvent,
         amountSats: Long,
+    ): MintCompleted = unsaved.track { mintFromLightning(mintUrl, quoteEvent, amountSats) }
+
+    private suspend fun mintFromLightning(
+        mintUrl: String,
+        quoteEvent: CashuMintQuoteEvent,
+        amountSats: Long,
     ): MintCompleted {
         seedWarmer()
+        unsaved.stake(quoteEvent.id, CashuUnsavedClaim(normalizeMintUrl(mintUrl), amountSats, "mint_quote"))
         // NUT-20: pull both the quote id and the persisted signing privkey
         // out of the kind:7374 in one decrypt. Legacy quote events stored
         // only the quote id (string), so signingPrivkey is null in that
@@ -667,6 +682,21 @@ class CashuWalletOps(
         mintUrl: String,
         quote: MeltQuoteBolt11ResponseDto,
         available: List<TokenEntry>,
+    ): MeltCompleted =
+        unsaved.track {
+            try {
+                melt(mintUrl, quote, available)
+            } catch (e: MeltUnconfirmedException) {
+                // Should it be paid after all, the refund of the fee reserve is only at the mint.
+                unsaved.leaves(e.failure.unrecordedSats.takeIf { it > 0L } ?: quote.feeReserve)
+                throw e
+            }
+        }
+
+    private suspend fun melt(
+        mintUrl: String,
+        quote: MeltQuoteBolt11ResponseDto,
+        available: List<TokenEntry>,
     ): MeltCompleted {
         seedWarmer()
         if (available.isEmpty()) throw MeltNotPaidException(CashuMeltNotice.CannotFund(heldSats = 0L, neededSats = quote.amount + quote.feeReserve))
@@ -689,6 +719,8 @@ class CashuWalletOps(
             // is untouched and the caller may retry the payment elsewhere.
             throw MeltNotPaidException(CashuMeltNotice.CannotFund(heldSats = total, neededSats = target))
         }
+
+        unsaved.stake(claimId(spendingProofs), CashuUnsavedClaim(normalizeMintUrl(mintUrl), total, "melt"))
 
         // If the selected proofs overshoot, swap them down to (target) first.
         var inputs = spendingProofs
@@ -865,6 +897,8 @@ class CashuWalletOps(
         // melt end unpaid, only "Recover from seed" brings it back, so the notice says so.
         fun unconfirmed(unrecordedSats: Long) = MeltUnconfirmedException(CashuMeltNotice.Unconfirmed(describeMintError(cause), unrecordedSats), cause)
         if (!spentViaPreSwap) {
+            // Declined, the sources are untouched, and still in the wallet.
+            if (declined) unsaved.leaves(0L)
             return if (declined) MeltNotPaidException(CashuMeltNotice.Refused(describeMintError(cause)), cause) else unconfirmed(0L)
         }
         val sendSideSats = inputs.sumOf { it.amount }
@@ -969,6 +1003,7 @@ class CashuWalletOps(
         }.onFailure {
             Log.w("CashuWalletOps", "salvageAbortedSpend: could not record the aborted spend in history", it)
         }
+        unsaved.leaves(if (changeRecovered) 0L else pendingChange.sumOf { it.amount })
         return SalvageOutcome(
             changeRecovered = changeRecovered,
             recoveredSats = recoveredSats,
@@ -986,6 +1021,13 @@ class CashuWalletOps(
         amountSats: Long,
         available: List<TokenEntry>,
         memo: String? = null,
+    ): SendTokenCompleted = unsaved.track { mintToken(mintUrl, amountSats, available, memo) }
+
+    private suspend fun mintToken(
+        mintUrl: String,
+        amountSats: Long,
+        available: List<TokenEntry>,
+        memo: String?,
     ): SendTokenCompleted {
         if (amountSats <= 0) throw IllegalArgumentException("Amount must be positive")
         // First op of a session can be this one: the seed has to be warm
@@ -994,7 +1036,10 @@ class CashuWalletOps(
         val (selected, totalSelected) = selectProofsCovering(available, amountSats)
         if (totalSelected < amountSats) throw IllegalStateException("Insufficient balance for $mintUrl")
 
-        val swap = withFreshOutputs(mintUrl) { it.swap(selected.flatMap { it.content.proofs }, targetSplit = amountSats) }
+        val inputs = selected.flatMap { it.content.proofs }
+        // All of it: the token too is lost with this call, unless it returns.
+        unsaved.stake(claimId(inputs), CashuUnsavedClaim(normalizeMintUrl(mintUrl), totalSelected, "send_token"))
+        val swap = withFreshOutputs(mintUrl) { it.swap(inputs, targetSplit = amountSats) }
 
         val tokenString = V4Encoder.encode(mintUrl, swap.send, memo = memo)
 
@@ -1064,6 +1109,15 @@ class CashuWalletOps(
          * signature, so such a token surfaces as [P2PKUnredeemableException].
          */
         identityPrivkeyHex: String? = null,
+    ): RedeemCompleted = unsaved.track { swapToken(cashuToken, proofs, mintUrl, nutzapEventId, walletP2pkPrivkeyHex, identityPrivkeyHex) }
+
+    private suspend fun swapToken(
+        cashuToken: String,
+        proofs: List<CashuProof>,
+        mintUrl: String,
+        nutzapEventId: String?,
+        walletP2pkPrivkeyHex: String?,
+        identityPrivkeyHex: String?,
     ): RedeemCompleted {
         if (proofs.isEmpty()) throw IllegalArgumentException("Token has no proofs")
         // The swap blinds our own outputs: they come from the seed, so warm it first.
@@ -1073,6 +1127,7 @@ class CashuWalletOps(
         // no keys (e.g. CLI callers) — a locked token then throws a clear
         // P2PKUnredeemableException instead of an unsigned swap.
         val signingKeys = p2pkKeyIndex(walletP2pkPrivkeyHex, identityPrivkeyHex)
+        unsaved.stake(nutzapEventId ?: claimId(proofs), CashuUnsavedClaim(normalizeMintUrl(mintUrl), proofs.sumOf { it.amount }, "token"))
         val swap = withFreshOutputs(mintUrl) { it.redeemToken(proofs) { lockXOnly -> signingKeys[lockXOnly] } }
         val total = swap.keep.sumOf { it.amount }
 
@@ -1126,16 +1181,36 @@ class CashuWalletOps(
         onProgress: ((Float) -> Unit)? = null,
         /** The relays of the recipient's kind:10019, where NIP-61 has senders publish. */
         recipientRelays: List<NormalizedRelayUrl> = emptyList(),
+    ): NutzapSent =
+        unsaved.track {
+            swapAndSendNutzap(mintUrl, amountSats, recipientPubKey, recipientP2pkPubkeyHex, zappedEvent, message, available, onProgress, recipientRelays)
+        }
+
+    private suspend fun swapAndSendNutzap(
+        mintUrl: String,
+        amountSats: Long,
+        recipientPubKey: HexKey,
+        recipientP2pkPubkeyHex: String,
+        zappedEvent: EventHintBundle<out Event>?,
+        message: String,
+        available: List<TokenEntry>,
+        onProgress: ((Float) -> Unit)?,
+        recipientRelays: List<NormalizedRelayUrl>,
     ): NutzapSent {
         if (amountSats <= 0) throw IllegalArgumentException("Amount must be positive")
         seedWarmer()
         val (selected, totalSelected) = selectProofsCovering(available, amountSats)
         if (totalSelected < amountSats) throw IllegalStateException("Insufficient balance for $mintUrl")
 
+        val inputs = selected.flatMap { it.content.proofs }
+        // Only the change: what goes to the recipient is locked to their key, no restore of ours opens it.
+        if (totalSelected > amountSats) {
+            unsaved.stake(claimId(inputs), CashuUnsavedClaim(normalizeMintUrl(mintUrl), totalSelected - amountSats, "send_nutzap"))
+        }
         val swap =
             withFreshOutputs(mintUrl) {
                 it.swapToLocked(
-                    proofs = selected.flatMap { it.content.proofs },
+                    proofs = inputs,
                     recipientP2pkPubkeyHex = recipientP2pkPubkeyHex,
                     targetSplit = amountSats,
                 )
@@ -1438,9 +1513,10 @@ class CashuWalletOps(
         result: NutzapRedemptionBuilder,
         checkSpentOnRefusal: Boolean = true,
     ) {
+        val claims = unsaved.Attempt(batch.associate { it.nutzap.id to CashuUnsavedClaim(mintUrl, it.proofs.sumOf { proof -> proof.amount }, "nutzap") })
         val swap =
             try {
-                swapNutzaps(mintUrl, batch, signingKeys, result) ?: return
+                claims.asking { swapNutzaps(mintUrl, batch, signingKeys, result) } ?: return
             } catch (e: SwapFeeExceedsInputsException) {
                 // The fee takes everything even with the whole batch together. Nothing was spent;
                 // these only become redeemable alongside nutzaps that haven't arrived yet.
@@ -1464,9 +1540,12 @@ class CashuWalletOps(
         // only get "already spent": report it, and leave the proofs to NUT-13 restore.
         try {
             result.redeemed += publishRedeemed(mintUrl, batch, swap)
+            claims.close(null)
         } catch (e: CancellationException) {
+            claims.close(e)
             throw e
         } catch (e: Exception) {
+            claims.close(e)
             result.notSaved += SwappedNotSaved(batch.map { it.nutzap }, mintUrl, swap.keep.sumOf { it.amount }, e)
         }
     }
@@ -1689,6 +1768,12 @@ class CashuWalletOps(
         mintUrl: String,
         entries: List<TokenEntry>,
         activeKeysetId: String,
+    ): MigrationResult = unsaved.track { migrate(mintUrl, entries, activeKeysetId) }
+
+    private suspend fun migrate(
+        mintUrl: String,
+        entries: List<TokenEntry>,
+        activeKeysetId: String,
     ): MigrationResult {
         if (entries.isEmpty()) return MigrationResult(amountMigrated = 0L, proofsMigrated = 0)
         seedWarmer()
@@ -1699,6 +1784,7 @@ class CashuWalletOps(
         if (allProofs.all { it.id == activeKeysetId }) {
             return MigrationResult(amountMigrated = 0L, proofsMigrated = 0)
         }
+        unsaved.stake(claimId(allProofs), CashuUnsavedClaim(normalizeMintUrl(mintUrl), allProofs.sumOf { it.amount }, "migrate"))
         val swap = withFreshOutputs(mintUrl) { it.swap(allProofs, targetSplit = null) }
         val migratedTotal = swap.keep.sumOf { it.amount }
 
@@ -1877,7 +1963,8 @@ class CashuWalletOps(
             recovered.filter { proof ->
                 stateMap[proof.secret] == ProofState.UNSPENT && proof.secret !in existingSecrets
             }
-        return RecoverableProofs(mintUrl, activeKeysetId, unspent, activeNextCounter, activeKeysetError, unscanned)
+        val anyPending = recovered.any { stateMap[it.secret] == ProofState.PENDING }
+        return RecoverableProofs(mintUrl, activeKeysetId, unspent, activeNextCounter, activeKeysetError, unscanned, anyPending)
     }
 
     /**
@@ -1904,6 +1991,7 @@ class CashuWalletOps(
                 tokenEvent = null,
                 activeKeysetError = recoverable.activeKeysetError,
                 unscannedKeysets = recoverable.unscannedKeysets,
+                anyPending = recoverable.anyPending,
             )
         }
 
@@ -1937,6 +2025,7 @@ class CashuWalletOps(
             tokenEvent = tokenEvent,
             activeKeysetError = recoverable.activeKeysetError,
             unscannedKeysets = recoverable.unscannedKeysets,
+            anyPending = recoverable.anyPending,
         )
     }
 
@@ -1953,13 +2042,18 @@ class CashuWalletOps(
      * doesn't republish duplicates and inflate the balance.
      *
      * Idempotent — re-running after a successful restore returns 0.
+     *
+     * [seed] is the wallet's own: a scan that missed nothing settles the [unsaved] claims at the mint.
      */
     suspend fun restoreFromMint(
         mintUrl: String,
         seed: ByteArray,
         startCounter: Long = 0L,
         existingSecrets: Set<String> = emptySet(),
-    ): RestoreOutcome = publishRecoveredProofs(scanRecoverableProofs(mintUrl, seed, startCounter, existingSecrets))
+    ): RestoreOutcome =
+        unsaved.restoring(mintUrl, missedNothing = { it.missedNothing }) {
+            publishRecoveredProofs(scanRecoverableProofs(mintUrl, seed, startCounter, existingSecrets))
+        }
 
     /**
      * [restoreFromMint], then bump the persisted NUT-13 counter past every
@@ -2137,6 +2231,8 @@ data class RecoverableProofs(
     val activeKeysetError: Throwable? = null,
     /** The keysets, the active one included, whose scan failed: [proofs] says nothing about them. */
     val unscannedKeysets: Set<String> = emptySet(),
+    /** Some of the wallet's proofs are in a melt the mint has not decided: it may give them back, or a refund. */
+    val anyPending: Boolean = false,
 ) {
     val amountSats: Long get() = proofs.sumOf { it.amount }
     val isEmpty: Boolean get() = proofs.isEmpty()
@@ -2153,7 +2249,12 @@ data class RestoreOutcome(
     val activeKeysetError: Throwable? = null,
     /** See [RecoverableProofs.unscannedKeysets]. */
     val unscannedKeysets: Set<String> = emptySet(),
-)
+    /** See [RecoverableProofs.anyPending]. */
+    val anyPending: Boolean = false,
+) {
+    /** Nothing the mint signed for the seed is left to find there, now or later. */
+    val missedNothing: Boolean get() = unscannedKeysets.isEmpty() && !anyPending
+}
 
 /** What [CashuWalletOps.settleCounter] did with the counter of one keyset, [keysetId]. */
 sealed class CounterSettlement {
@@ -2187,6 +2288,16 @@ sealed class CounterSettlement {
         val unheldSats: Long,
     ) : CounterSettlement()
 }
+
+/** Names a spend or a claim of [proofs] in [CashuWalletOps.unsaved]: the same proofs tried again are the same claim. */
+private fun claimId(proofs: List<CashuProof>): String =
+    sha256(
+        proofs
+            .map { it.secret }
+            .sorted()
+            .joinToString("\n")
+            .encodeToByteArray(),
+    ).toHexKey()
 
 /** Drop the leading parity byte if present so two pubkeys can be compared. */
 private fun String.lastHex64(): String = if (length == 66) substring(2) else this

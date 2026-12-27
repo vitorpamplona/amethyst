@@ -21,22 +21,20 @@
 package com.vitorpamplona.amethyst.cli.commands.cashu
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.CliFailure
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.commands.InvoiceInfo
 import com.vitorpamplona.amethyst.cli.commands.route
-import com.vitorpamplona.amethyst.cli.stores.CashuUnsavedClaims
 import com.vitorpamplona.amethyst.commons.cashu.CashuWalletReader
 import com.vitorpamplona.amethyst.commons.cashu.ops.isMintQuoteGone
 import com.vitorpamplona.amethyst.commons.cashu.ops.requireP2pkRedeemable
-import com.vitorpamplona.crypto.sha2.sha256
 import com.vitorpamplona.quartz.lightning.LnInvoiceUtil
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip60Cashu.p2pk.P2PKUnredeemableException
 import com.vitorpamplona.quartz.nip60Cashu.p2pk.anyP2pkLocked
 import com.vitorpamplona.quartz.nip60Cashu.quote.CashuMintQuoteEvent
-import com.vitorpamplona.quartz.nip60Cashu.token.CashuToken
 import com.vitorpamplona.quartz.nip60Cashu.token.CashuTokenB64Parser
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
 import kotlinx.coroutines.CancellationException
@@ -161,9 +159,7 @@ object CashuReceiveCommands {
                 val amount = LnInvoiceUtil.getAmountInSats(status.request).toLong()
                 val done =
                     CashuSpendLock.withLock(dataDir) {
-                        ctx.cashu.unsaved.track(quoteEvent.id, CashuUnsavedClaims.Claim(mint, amount, "mint_quote")) {
-                            ctx.cashuOps().completeMintFromLightning(mint, quoteEvent, amount)
-                        }
+                        ctx.cashuOps().completeMintFromLightning(mint, quoteEvent, amount)
                     }
                 Output.emit(
                     mapOf(
@@ -177,7 +173,7 @@ object CashuReceiveCommands {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (!e.isMintQuoteGone()) return Output.error("mint_unreachable", describe(e))
+                if (!e.isMintQuoteGone()) return Output.error(CashuMelt.codeOf(e), describe(e))
                 // It expired, or was issued before and its deletion didn't land: drop it, as the app does.
                 ctx.cashuOps().cancelMintQuote(quoteEvent)
                 Output.error("mint_quote_gone", "$mint no longer knows this quote; it was dropped", mapOf("quote_id" to quoteId))
@@ -300,15 +296,13 @@ object CashuReceiveCommands {
                 for (t in parsed) {
                     val redeemed =
                         CashuSpendLock.withLock(dataDir) {
-                            ctx.cashu.unsaved.track(tokenId(t), CashuUnsavedClaims.Claim(t.mint, t.totalAmount, "token")) {
-                                ctx.cashuOps().redeemToken(
-                                    cashuToken = raw,
-                                    proofs = t.proofs,
-                                    mintUrl = t.mint,
-                                    walletP2pkPrivkeyHex = walletKey,
-                                    identityPrivkeyHex = identityKey,
-                                )
-                            }
+                            ctx.cashuOps().redeemToken(
+                                cashuToken = raw,
+                                proofs = t.proofs,
+                                mintUrl = t.mint,
+                                walletP2pkPrivkeyHex = walletKey,
+                                identityPrivkeyHex = identityKey,
+                            )
                         }
                     total += redeemed.amount
                     lastTokenEventId = redeemed.tokenEvent.id
@@ -326,6 +320,8 @@ object CashuReceiveCommands {
                 0
             } catch (e: P2PKUnredeemableException) {
                 Output.error("p2pk_locked", "token is P2PK-locked to a key this wallet can't sign for (${e.lockPubKeyHex})")
+            } catch (e: CliFailure) {
+                throw e
             } catch (e: Exception) {
                 Output.error("mint_proofs_spent", describe(e))
             }
@@ -347,16 +343,6 @@ object CashuReceiveCommands {
         }
         return 0
     }
-
-    /** The same for a token however often it is redeemed, and nothing of its secrets. */
-    private fun tokenId(token: CashuToken): String =
-        sha256(
-            token.proofs
-                .map { it.secret }
-                .sorted()
-                .joinToString("\n")
-                .encodeToByteArray(),
-        ).toHexKey()
 
     private const val POLL_MS = 3_000L
 

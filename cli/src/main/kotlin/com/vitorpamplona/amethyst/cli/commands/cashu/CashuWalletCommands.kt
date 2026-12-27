@@ -221,8 +221,7 @@ object CashuWalletCommands {
             // kind:17375; leaves token events (the ecash still lives at the mint).
             try {
                 CashuSpendLock.withLock(dataDir) {
-                    CashuNutzaps.requireNoneUnsaved(ctx)
-                    ctx.cashuOps().deleteWallet(wallet, storedInfo(ctx))
+                    ctx.cashu.unsaved.changeKey(::UnsavedClaimsException) { ctx.cashuOps().deleteWallet(wallet, storedInfo(ctx)) }
                 }
             } catch (e: UnsavedClaimsException) {
                 return unsaved(ctx, e)
@@ -253,7 +252,7 @@ object CashuWalletCommands {
         changed: Map<String, Any?> = emptyMap(),
     ): Int = RawEventSupport.publishGuard(ctx.cashu.walletAck, e.event.id, mapOf("kind" to e.event.kind) + changed) ?: Output.error("rejected", e.message, changed)
 
-    private fun unsaved(
+    private suspend fun unsaved(
         ctx: Context,
         e: UnsavedClaimsException,
         fields: Map<String, Any?> = emptyMap(),
@@ -428,8 +427,7 @@ object CashuWalletCommands {
             val wallet =
                 try {
                     CashuSpendLock.withLock(dataDir) {
-                        CashuNutzaps.requireNoneUnsaved(ctx)
-                        ops.publishWallet(now.mints, key, now.event)
+                        ctx.cashu.unsaved.changeKey(::UnsavedClaimsException) { ops.publishWallet(now.mints, key, now.event) }
                     }
                 } catch (e: UnsavedClaimsException) {
                     return unsaved(ctx, e, mapOf("redeemed" to CashuNutzaps.redeemed(swept), "skipped" to CashuNutzaps.skipped(swept)))

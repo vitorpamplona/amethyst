@@ -33,6 +33,7 @@ import com.vitorpamplona.amethyst.commons.cashu.ops.requireP2pkRedeemable
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.nip60Cashu.CashuWalletState
 import com.vitorpamplona.amethyst.commons.notices.CashuMeltNotice
+import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
 import com.vitorpamplona.quartz.lightning.LnInvoiceUtil
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.MeltQuoteBolt11ResponseDto
@@ -415,9 +416,12 @@ class CashuWalletViewModel : ViewModel() {
     fun deleteWallet(onDone: () -> Unit = {}) {
         val vm = accountViewModel ?: return
         vm.launchSigner {
-            runCatching { state.deleteWallet() }
-                .onFailure { Log.w("CashuWallet", "deleteWallet failed: ${describeMintError(it)}", it) }
+            val refused =
+                runCatching { state.deleteWallet() }
+                    .onFailure { Log.w("CashuWallet", "deleteWallet failed: ${describeMintError(it)}", it) }
+                    .exceptionOrNull() as? UserNoticeException
             onDone()
+            if (refused != null) throw refused
         }
     }
 
@@ -425,7 +429,8 @@ class CashuWalletViewModel : ViewModel() {
      * Rotate the wallet's NIP-61 P2PK key (Danger Zone). [manualPrivkey] null
      * generates a fresh key; a non-blank hex string imports it. [onResult]
      * reports null on success or an error message on failure so the dialog can
-     * surface a bad key paste instead of silently dismissing.
+     * surface a bad key paste instead of silently dismissing. Null too for a refusal
+     * that is reported as a notice of its own.
      */
     fun recreateNutzapKey(
         manualPrivkey: String? = null,
@@ -437,6 +442,9 @@ class CashuWalletViewModel : ViewModel() {
                 try {
                     state.recreateNutzapKey(manualPrivkey)
                     null
+                } catch (e: UserNoticeException) {
+                    onResult(null)
+                    throw e
                 } catch (e: Exception) {
                     Log.w("CashuWallet", "recreateNutzapKey failed: ${describeMintError(e)}", e)
                     describeMintError(e)

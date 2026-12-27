@@ -81,6 +81,9 @@ internal object CashuMoveCommand {
                         },
                         onQuote = { quote = it },
                         onFundsMoved = { paid = true },
+                        issue = { started ->
+                            CashuSpendLock.withLock(dataDir) { ctx.cashuOps().completeMintFromLightning(to, started.quoteEvent, sats) }
+                        },
                     )
                 Output.emit(target + mapOf("moved_sats" to done.movedSats, "fee_reserve_sats" to done.feeSats, "quote_id" to quote?.mintQuote?.quote))
                 0
@@ -106,7 +109,7 @@ internal object CashuMoveCommand {
                     when {
                         e is MeltNotPaidException -> "payment_failed"
                         e is IllegalStateException -> "insufficient_funds"
-                        else -> "mint_unreachable"
+                        else -> CashuMelt.codeOf(e)
                     }
                 Output.error(code, CashuMelt.describe(e), target)
             }

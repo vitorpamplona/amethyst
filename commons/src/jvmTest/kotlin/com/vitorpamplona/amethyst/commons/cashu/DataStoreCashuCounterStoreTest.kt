@@ -295,6 +295,45 @@ class DataStoreCashuCounterStoreTest {
             secondScope.release()
         }
 
+    @Test
+    fun unsavedClaimsSurviveARestart() =
+        runTest {
+            val file = File(folder.root, "claims.preferences_pb")
+            val claim = CashuUnsavedClaim("https://a.example", 5, "melt")
+            val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+            DataStoreCashuCounterStore(raw(file, scope)).editUnsavedClaims { it + ("a" to claim) }
+            scope.release()
+
+            val reopened = DataStoreCashuCounterStore(raw(file))
+            assertEquals(mapOf("a" to claim), reopened.unsavedClaims())
+            reopened.editUnsavedClaims { it - "a" }
+            assertTrue(reopened.unsavedClaims().isEmpty())
+        }
+
+    /** Read as empty, a damaged file would hand out every secret again and say nothing is owed. */
+    @Test
+    fun aDamagedFileIsRefusedAndLeftAsItIs() =
+        runTest {
+            val file = File(folder.root, "damaged.preferences_pb")
+            val damaged = byteArrayOf(10, 127, 1, 2, 3)
+            file.writeBytes(damaged)
+            val store = DataStoreCashuCounterStore(raw(file))
+
+            val asked =
+                listOf<suspend () -> Any?>(
+                    { store.peek("keyset1") },
+                    { store.reserve("keyset1", 1) },
+                    { store.isSettled("keyset1") },
+                    { store.markSettled("keyset1") },
+                    { store.seedIfMissing("keyset1", 3) },
+                    { store.knownMints() },
+                    { store.unsavedClaims() },
+                    { store.editUnsavedClaims { it } },
+                )
+            asked.forEachIndexed { i, ask -> assertTrue("call $i must refuse", runCatching { ask() }.isFailure) }
+            assertTrue(damaged.contentEquals(file.readBytes()))
+        }
+
     /** A host that wired no store must fail loudly rather than answer 0. */
     @Test
     fun theUnavailableStoreRefusesToAnswer() =

@@ -339,7 +339,7 @@ contract.
   `mint_quote_gone`, `nutzap_locked_to_wrong_key`, `invoice_failed`,
   `exists` (`wallet create` over a wallet), `already_paid` (`receive cancel` of
   a paid invoice), `nutzaps_unredeemed` (`rotate-key` with nutzaps it could not
-  claim; it and `destroy` with claimed ecash not saved, until `maintenance restore`), `move_unfinished` (one mint paid, the other has not issued yet:
+  claim; it and `destroy` with ecash a mint issued not saved, until `maintenance restore`), `move_unfinished` (one mint paid, the other has not issued yet:
   finish with `receive complete`, do not move again).
   `send ln` tells a melt's outcome apart: `payment_failed` (not paid, safe to
   pay another way), `payment_unconfirmed` (may still pay: do not pay again; exit 124) and
@@ -554,7 +554,7 @@ events.
 │   ├── aliases.json                     # local name → npub map (init writes a self-entry)
 │   ├── relay-list-misses.json           # follows no relay held a kind:10002 for, skipped for 24 h
 │   ├── cashu.json                       # NIP-60 NUT-13 counters: {"keyset_counters":{"<id>":<long>}}
-│   ├── cashu-unsaved.json               # claims not known to be saved: {"claims":{"<id>":{mint,amount,kind}}}
+│   ├── cashu-unsaved.json               # ecash not known to be saved: {"claims":{"<id>":{mint,amount,kind}}}
 │   ├── concord.json                     # Concord community secrets (ConcordStore)
 │   ├── app/                             # the apps' AppGraph for this account (`ctx.account()`, AmyGraph.kt):
 │   │   ├── datastore/                   #   settings records, roster, shared settings (DataStore)
