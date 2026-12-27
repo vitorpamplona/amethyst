@@ -34,6 +34,7 @@ import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
+import com.vitorpamplona.quartz.nip01Core.tags.people.taggedUserIds
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip23LongContent.LongFormContentEvent
@@ -50,7 +51,7 @@ import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
 
 /**
- * `amy draft <save|list|show|publish|delete>`: the account's NIP-37 drafts of any kind, encrypted
+ * `amy draft <save|edit|list|show|publish|delete>`: the account's NIP-37 drafts of any kind, encrypted
  * to itself and kept on its private storage relays (kind 10013), as the app's composers save them
  * and its Drafts screen lists them. Built by commons' [DraftTemplates].
  */
@@ -61,10 +62,13 @@ object DraftCommands {
         |
         |  draft save TEXT|- [--tag TAG] [composer flags]   save a note; TAG replaces that draft.
         |                                                   Every composer flag of `notes post` works
+        |  draft edit TAG [TEXT|-] [composer flags]         new text and flags for a note's draft; what it
+        |                                                   answers and the flags not given stay
         |  draft list [--kind K,…] [--limit N]              every draft, newest first
         |  draft show TAG                                   one draft, decrypted
         |  draft publish TAG [--at WHEN] [--pow BITS]       publish it as it is, then remove the draft
         |  draft delete TAG… --yes                          remove drafts
+        |  draft delete --all --yes                         remove every draft
         |
         |`notes reply|quote|fork|comment|message` take --draft [--draft-tag TAG] to save instead of send;
         |`article draft` saves an article. A draft made with --private or --anonymous publishes that way.
@@ -92,9 +96,10 @@ object DraftCommands {
         route(
             "draft",
             tail,
-            "draft <save|list|show|publish|delete>",
+            "draft <save|edit|list|show|publish|delete>",
             mapOf(
                 "save" to { rest -> save(dataDir, rest) },
+                "edit" to { rest -> edit(dataDir, rest) },
                 "list" to { rest -> list(dataDir, rest) },
                 "show" to { rest -> show(dataDir, rest) },
                 "publish" to { rest -> publish(dataDir, rest) },
@@ -223,6 +228,38 @@ object DraftCommands {
         }
     }
 
+    private suspend fun edit(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val usage = "draft edit TAG [TEXT|-] [composer flags]"
+        val tag = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
+        val flags = NotePostFlags.parse(args)
+        if (flags.pow != null) return Output.error("bad_args", "a draft is not mined: pass --pow to `draft publish`")
+        val typed = ActionSupport.text(args, 1)
+        val relays = RawEventSupport.relayFlag(args)
+        args.rejectUnknown()
+        args.rejectExtraPositionals(2)
+        if (typed != null && typed.isBlank() && flags.attachments.isEmpty()) return Output.error("bad_args", "draft text must not be blank")
+        Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            val draft = load(ctx, relays, tag, mustAsk = true).firstOrNull() ?: return Output.error("not_found", "no draft '$tag' (see `amy draft list`)")
+            val rumor = draft.rumor ?: return Output.error("unreadable", "the draft '$tag' can't be decrypted")
+            if (rumor.kind !in EDITABLE) {
+                val how = if (rumor.kind == LongFormContentEvent.KIND) "`article draft --draft-tag $tag` edits it" else "only a note's draft is edited here"
+                return Output.error("bad_args", "the draft '$tag' is of kind ${rumor.kind}: $how")
+            }
+            val delivery = NoteDelivery.of(NoteDelivery.modeOf(rumor), to = rumor.taggedUserIds())
+            val notes = OneShotNoteCache(NoteSupport.access(ctx))
+            // The same text through the same composer tells which of the draft's tags came from it.
+            val before = if (rumor.content.isBlank()) emptyArray() else delivery.compose(ctx, notes, NotePostFlags.parse(Args(emptyArray())), rumor.content).tags
+            val after = delivery.compose(ctx, notes, flags, typed ?: rumor.content)
+            val tags = DraftTemplates.retagged(rumor, before, after.tags, after.content)
+            return save(ctx, tag, EventTemplate<Event>(TimeUtils.now(), rumor.kind, tags, after.content), relays + draft.seenOn, mapOf("content" to after.content, "sends" to delivery.mode.name.lowercase()))
+        }
+    }
+
     private suspend fun list(
         dataDir: DataDir,
         rest: Array<String>,
@@ -342,14 +379,17 @@ object DraftCommands {
     ): Int {
         val args = Args(rest)
         val tags = args.positional.distinct()
-        if (tags.isEmpty()) return Output.error("bad_args", "draft delete TAG… --yes")
+        val all = args.bool("all")
+        if (all && tags.isNotEmpty()) return Output.error("bad_args", "name the drafts or pass --all, not both")
+        if (tags.isEmpty() && !all) return Output.error("bad_args", "draft delete TAG… --yes")
         val yes = args.bool("yes")
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        if (!yes) return Output.error("bad_args", "this removes ${tags.size} draft${if (tags.size > 1) "s" else ""} for good; pass --yes")
+        if (!yes) return Output.error("bad_args", "this removes ${if (all) "every draft" else "${tags.size} draft${if (tags.size > 1) "s" else ""}"} for good; pass --yes")
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val drafts = tags.map { one(ctx, relays, it) }
+            val drafts = if (all) load(ctx, relays, mustAsk = true) else tags.map { one(ctx, relays, it) }
+            if (drafts.isEmpty()) return Output.error("no_change", "there are no drafts")
             val (gone, kept) = drafts.partition { remove(ctx, it, relays) }
             if (gone.isEmpty()) return Output.error("rejected", "no relay took the deletion of ${kept.joinToString { it.tag }}")
             Output.emit(mapOf("deleted" to gone.map { it.tag }, "count" to gone.size, "failed" to kept.map { it.tag }))
@@ -357,6 +397,8 @@ object DraftCommands {
         }
     }
 
+    /** Drafts of plain text, which [edit] can write again. */
+    private val EDITABLE = setOf(TextNoteEvent.KIND, CommentEvent.KIND, PollEvent.KIND, ZapPollEvent.KIND, PublicMessageEvent.KIND)
     private const val PREVIEW = 280
     private val LINKS = setOf("e", "E", "q")
 }

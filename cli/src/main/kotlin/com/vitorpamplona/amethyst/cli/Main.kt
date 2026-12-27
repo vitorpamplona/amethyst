@@ -999,7 +999,7 @@ private fun printUsage() {
         |  notes react EVENT [--content +|-|EMOJI]     NIP-25 reaction (default +); `unreact` undoes it
         |  notes repost EVENT                          NIP-18 repost (kind:6 / kind:16); `unrepost`
         |  notes broadcast EVENT                       send an event again, as it is
-        |  draft save|list|show|publish|delete         NIP-37 private drafts of any kind
+        |  draft save|edit|list|show|publish|delete    NIP-37 private drafts of any kind
         |  ots stamp|list|upgrade|verify               NIP-03 OpenTimestamps attestations
         |  delete EVENT… [--relay URL]                 NIP-09 deletion of your own events
         |                                              (also `notes delete`)

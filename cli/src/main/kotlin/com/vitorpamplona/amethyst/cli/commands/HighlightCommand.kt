@@ -39,17 +39,32 @@ import com.vitorpamplona.quartz.nip84Highlights.parse.SharedHighlightParser
 object HighlightCommand {
     const val USAGE =
         "highlight QUOTE (--url URL | --event NOTE | --article ADDR) [--comment TEXT] [--context TEXT] [--prefix P] [--suffix S] [--author USER] [--pow BITS] [--relay URL]" +
-            " | highlight 'https://…#:~:text=…' [--comment TEXT] | highlight list [USER] [--limit N] | highlight delete ID… --yes"
+            " | highlight 'https://…#:~:text=…' [--comment TEXT] | highlight list [USER] [--url URL | --article ADDR | --event NOTE] [--limit N] | highlight delete ID… --yes"
 
     suspend fun run(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int =
         when (rest.firstOrNull()) {
-            "list" -> LongformSupport.list(dataDir, rest.drop(1).toTypedArray(), "highlight", listOf(HighlightEvent.KIND))
+            "list" -> LongformSupport.list(dataDir, rest.drop(1).toTypedArray(), "highlight", listOf(HighlightEvent.KIND), ::about)
             "delete" -> LongformSupport.delete(dataDir, rest.drop(1).toTypedArray(), "highlight", HighlightEvent.KIND)
             else -> highlight(dataDir, rest)
         }
+
+    /** The source `highlight list` is narrowed to. */
+    private fun about(args: Args): Map<String, List<String>>? {
+        val url = args.flag("url")
+        val article = args.flag("article")
+        val event = args.flag("event")
+        require(listOf("url", "article", "event").none { it in args.booleans }) { USAGE }
+        require(listOfNotNull(url, article, event).size <= 1) { "name the source once: --url, --event or --article" }
+        return when {
+            url != null -> mapOf("r" to listOf(url))
+            article != null -> mapOf("a" to listOf(ActionSupport.address(article)?.address?.toValue() ?: throw IllegalArgumentException("--article is an naddr1… or <kind>:<pubkey>:<d>")))
+            event != null -> mapOf("e" to listOf(GitSupport.resolveEventId(event) ?: throw IllegalArgumentException("--event is a note/nevent/64-hex id")))
+            else -> null
+        }
+    }
 
     private suspend fun highlight(
         dataDir: DataDir,

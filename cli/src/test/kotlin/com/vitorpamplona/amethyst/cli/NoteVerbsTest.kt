@@ -76,6 +76,10 @@ class NoteVerbsTest {
             arrayOf("draft", "save"),
             arrayOf("draft", "show"),
             arrayOf("draft", "delete", "tag"),
+            arrayOf("draft", "delete", "--all"),
+            arrayOf("draft", "delete", "tag", "--all", "--yes"),
+            arrayOf("draft", "edit"),
+            arrayOf("draft", "edit", "tag", "text", "--pow", "8"),
             arrayOf("ots", "stamp"),
             arrayOf("ots", "verify", "not-an-event"),
             arrayOf("edit", id),
@@ -95,6 +99,8 @@ class NoteVerbsTest {
             arrayOf("highlight", "a quote"),
             arrayOf("highlight", "a quote", "--event", "30023:$id:post"),
             arrayOf("highlight", "delete", id),
+            arrayOf("highlight", "list", "--url", "https://a.example", "--event", id),
+            arrayOf("highlight", "list", "--article", "nope"),
         )) {
             val r = amy(*argv)
             assertEquals(2, r.exit, "amy ${argv.joinToString(" ")} → ${r.stderr}")

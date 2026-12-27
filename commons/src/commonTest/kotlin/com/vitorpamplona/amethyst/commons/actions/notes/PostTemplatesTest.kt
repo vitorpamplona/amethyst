@@ -29,6 +29,7 @@ import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip37Drafts.DraftWrapEvent
+import com.vitorpamplona.quartz.nip59Giftwrap.rumors.RumorAssembler
 import com.vitorpamplona.quartz.nipA4PublicMessages.tags.ReceiverTag
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -114,4 +115,28 @@ class PostTemplatesTest {
             assertTrue(deleted.emptied.content.isEmpty())
             assertTrue(deleted.request.tags.any { it.size > 1 && it[0] == "a" && it[1] == "${DraftWrapEvent.KIND}:${signer.pubKey}:tag" })
         }
+
+    private fun edited(
+        old: Array<Array<String>>,
+        before: Array<Array<String>>,
+        after: Array<Array<String>>,
+        content: String,
+    ): List<List<String>> {
+        val draft = RumorAssembler.assembleRumor(friend, EventTemplate<TextNoteEvent>(1, 1, old, "old"))
+        return DraftTemplates.retagged(draft, before, after, content).map { it.toList() }
+    }
+
+    @Test
+    fun anEditedDraftSwapsWhatItsTextBroughtAndKeepsTheRest() {
+        val old = arrayOf(arrayOf("t", "old"), arrayOf("p", friend), arrayOf("content-warning", "x"), arrayOf("g", "u4"), arrayOf("imeta", "url https://a.example/1.jpg"))
+        val tags = edited(old, arrayOf(arrayOf("t", "old"), arrayOf("p", friend)), arrayOf(arrayOf("t", "new"), arrayOf("content-warning", "y")), "#new")
+        assertEquals(listOf(listOf("g", "u4"), listOf("t", "new"), listOf("content-warning", "y")), tags)
+    }
+
+    @Test
+    fun anEditedReplyKeepsItsThreadAndPeople() {
+        val thread = arrayOf(arrayOf("e", "4".repeat(64), "", "root"), arrayOf("p", friend))
+        val tags = edited(thread, arrayOf(arrayOf("p", friend)), arrayOf(arrayOf("p", friend, "wss://r.example"), arrayOf("p", stranger)), "hi")
+        assertEquals(thread.map { it.toList() } + listOf(listOf("p", stranger)), tags)
+    }
 }

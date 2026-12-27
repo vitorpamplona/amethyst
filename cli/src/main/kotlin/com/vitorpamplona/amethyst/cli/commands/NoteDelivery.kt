@@ -367,9 +367,10 @@ class NoteDelivery private constructor(
         fun of(
             mode: Mode,
             at: Long? = null,
+            to: List<HexKey> = emptyList(),
         ): NoteDelivery {
             require(at == null || mode == Mode.PUBLIC) { "--at is for public posts" }
-            return NoteDelivery(if (at != null) Mode.SCHEDULED else mode, emptyList(), at, null)
+            return NoteDelivery(if (at != null) Mode.SCHEDULED else mode, if (mode == Mode.PRIVATE) to else emptyList(), at, null)
         }
 
         /**
