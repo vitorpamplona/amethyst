@@ -46,6 +46,7 @@ import com.vitorpamplona.amethyst.commons.model.nip51Lists.indexerRelays.Indexer
 import com.vitorpamplona.amethyst.commons.relayClient.auth.BackgroundAuths
 import com.vitorpamplona.amethyst.commons.relayClient.auth.ScreenAuthAccount
 import com.vitorpamplona.amethyst.commons.relayClient.auth.UserAuthChoice
+import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthPolicy
 import com.vitorpamplona.amethyst.commons.relays.dialableRelays
 import com.vitorpamplona.amethyst.commons.relays.dialableWriteRelays
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
@@ -58,6 +59,7 @@ import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageRelayListEvent
 import com.vitorpamplona.quartz.marmot.mip03GroupMessages.GroupEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.crypto.verify
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.relay.client.NostrClient
@@ -187,7 +189,9 @@ class Context(
     private val dnsStore =
         SurgeDnsStore(dataDir.dnsCacheFile, surgeDns).also {
             // Best-effort warm start (~25KB read); a corrupt/missing blob just means a cold cache.
-            val _ = runCatching { it.load() }
+            if (!dataDir.storeInMemory) {
+                val _ = runCatching { it.load() }
+            }
         }
 
     // Internal (not private) so [CashuContext] can reuse the shared instance
@@ -282,7 +286,7 @@ class Context(
                 // self-encryption/decryption (Concord list, private NIP-51 lists) uses the right peer.
                 it.bindUserPubkey(identity.pubKeyHex)
             }
-        } ?: NostrSignerInternal(identity.keyPair())
+        } ?: identity.browser ?: NostrSignerInternal(identity.keyPair())
 
     /** The bunker account's remote signer, or null for a local key. */
     val remoteSigner: NostrSignerRemote? get() = baseSigner as? NostrSignerRemote
@@ -293,7 +297,7 @@ class Context(
     /**
      * The account's signer, as the apps sign: [baseSigner] with the NIP-89 client tag
      * (`["client","Amethyst"]`) while the account's synced client-tag setting is on (`amy settings
-     * set client-tag on|off`). The loaded [account] decides; before it is loaded, the value the last
+     * set client-tag on|off`, or for this machine alone with `--local`). The loaded [account] decides; before it is loaded, the value the last
      * run that loaded it saw ([AmyLocalSettings.clientTagMirror]), else the app's default, on.
      */
     val signer: NostrSigner =
@@ -303,10 +307,15 @@ class Context(
             disabled = { !clientTagEnabled() },
         )
 
-    private val clientTagMirror: Boolean? by lazy { if (anonymous) null else AmyLocalSettings(dataDir).clientTagMirror }
+    private val localSettings: AmyLocalSettings? by lazy { if (anonymous) null else AmyLocalSettings(dataDir) }
+
+    private val clientTagMirror: Boolean? get() = localSettings?.clientTagMirror
+
+    /** This machine's own client-tag switch (`settings set client-tag … --local`), over the account's; null follows it. */
+    val clientTagLocal: Boolean? get() = localSettings?.clientTagLocal
 
     private fun clientTagEnabled(): Boolean =
-        accountValue
+        clientTagLocal ?: accountValue
             ?.settings
             ?.syncedSettings
             ?.security
@@ -363,10 +372,10 @@ class Context(
         secrets: List<ByteArray>,
     ) = concordAuth.register(relays, secrets)
 
-    /** The bunker account's AUTH answers; null for a local key. See [BunkerRelayAuth]. */
+    /** The AUTH answers of a bunker or a browser extension, where each may be a prompt; null for a local key. See [BunkerRelayAuth]. */
     private val bunkerAuth: BunkerRelayAuth? =
-        remoteSigner?.let { remote ->
-            BunkerRelayAuth(timeoutMs = REMOTE_AUTH_TIMEOUT_MS, signerRelays = { remote.relays }) { template -> remote.sign(template) }
+        (remoteSigner ?: identity.browser)?.let { remote ->
+            BunkerRelayAuth(timeoutMs = REMOTE_AUTH_TIMEOUT_MS, signerRelays = { remoteSigner?.relays.orEmpty() }) { template -> remote.sign(template) }
                 .also { client.addConnectionListener(it) }
         }
 
@@ -380,7 +389,8 @@ class Context(
 
     /**
      * [remote]'s relay asks for a login: the client key answers at once, or the signer could never be
-     * asked anything. The account's own AUTH follows only if the relay still refuses it something.
+     * asked anything. It names nobody, so a saved `relay-auth-policy never` does not hold it back. The
+     * account's own AUTH follows only where that allows it, and if the relay still refuses something.
      */
     private suspend fun signInToSignerRelay(
         remote: NostrSignerRemote,
@@ -389,13 +399,45 @@ class Context(
     ): List<RelayAuthEvent> {
         val asClient = remote.signer.sign<RelayAuthEvent>(template)
         bunkerAuth?.signedInAsClient(relay, asClient.id)
+        if (!authGate.allows(relay)) return listOf(asClient)
         val asAccount = backgroundAuths.signed(identity.pubKeyHex, relay, template) { bunkerAuth?.answer(relay, template, interactive = true)?.firstOrNull() }
         return listOfNotNull(asClient, asAccount)
     }
 
     /**
+     * What answers AUTH in a run without an account that was asked to log in (`--auth`, `--pre-auth`): a
+     * key of its own, made for this run and used for nothing else.
+     */
+    private val anonymousAuth: NostrSigner? = if (anonymous && RunOptions.auth == RelayAuthPolicy.ALWAYS) NostrSignerInternal(KeyPair()) else null
+
+    /** Whether this run may tell a relay who it is; asked before every AUTH that no loaded [account] answers. */
+    private val authGate =
+        RelayAuthGate(
+            runPolicy = RunOptions.auth,
+            ask = { localSettings?.relayAuthAsk != AmyLocalSettings.DENY },
+            saved = {
+                accountValue?.let { return@RelayAuthGate savedRelayAuthOf(it) }
+                localSettings?.let { local ->
+                    // An account from before amy kept the copy: read its saved policy once, and keep it.
+                    local.relayAuthMirror ?: AmyPlatformFactories.savedRelayAuth(dataDir, identity)?.also { local.setRelayAuthMirror(it) }
+                }
+            },
+        )
+
+    private suspend fun savedRelayAuthOf(account: Account) = SavedRelayAuth(account.settings.defaultRelayAuthPolicy.value, account.relayAuthPermissions.allDecisions())
+
+    /**
+     * Whether an AUTH that names the account may go to [relay]: `--auth` / `--no-auth`, else the
+     * account's own NIP-42 settings. For a client of its own (a bulk sync); [client] asks by itself.
+     */
+    suspend fun mayAuthenticate(relay: NormalizedRelayUrl): Boolean = authGate.allows(relay)
+
+    /** `--pre-auth`: a bunker account signs in when [relays] challenge it, instead of when they first refuse something. */
+    fun signOnFirstChallenge(relays: Set<NormalizedRelayUrl>) = relays.forEach { bunkerAuth?.refusedUntilAuth(it) }
+
+    /**
      * NIP-42 responder: answers a relay's AUTH challenge by signing with the
-     * account key, so auth-gated relays serve our reads instead of CLOSing the
+     * account key, where the user's settings allow it ([authGate]), so auth-gated relays serve our reads instead of CLOSing the
      * subscription. Constructing it registers its own listener on [client].
      * A local key signs every challenge. A NIP-46 bunker account goes through
      * [bunkerAuth], which signs only for relays that refused us until we sign
@@ -403,12 +445,13 @@ class Context(
      * serve only the account that AUTHs, but each bunker signature is a round
      * trip and maybe a prompt. Any Concord stream keys registered via
      * [registerConcordStreamKeys] for the challenging relay are signed alongside
-     * the account AUTH.
+     * the account AUTH; they name no user, so only `--no-auth` holds them back.
      */
     private val relayAuth: RelayAuthenticator =
         RelayAuthenticator(
             client = client,
-            signWithAllLoggedInUsers = { relay, template, interactive ->
+            signWithAllLoggedInUsers = signAll@{ relay, template, interactive ->
+                if (RunOptions.auth == RelayAuthPolicy.NEVER) return@signAll emptyList()
                 // Once a verb loaded the account, the graph's AuthCoordinator answers for it, through
                 // the account's RelayAuthPermissionLedger (its policy, per-relay overrides, grants).
                 val remote = remoteSigner?.takeIf { relay in it.relays }
@@ -416,7 +459,8 @@ class Context(
                     when {
                         accountValue != null -> emptyList()
                         remote != null -> signInToSignerRelay(remote, relay, template)
-                        else -> bunkerAuth?.answer(relay, template, interactive) ?: runCatching { listOf(signer.sign(template)) }.getOrElse { emptyList() }
+                        !authGate.allows(relay) -> emptyList()
+                        else -> bunkerAuth?.answer(relay, template, interactive) ?: runCatching { listOf((anonymousAuth ?: signer).sign(template)) }.getOrElse { emptyList() }
                     }
                 accountAuth + concordAuth.signAuths(relay, template)
             },
@@ -489,6 +533,7 @@ class Context(
         // The base signer: the accounts cache wraps it for the client tag, as for the apps.
         val account = graph.accountsCache.loadAccount(baseSigner, settings)
         account.marmotManager?.let { configureMarmot(it) }
+        graph.authCoordinator.runPolicy = RunOptions.auth
         graph.authCoordinator.subscribe(ScreenAuthAccount(account))
         answerAuthPrompts(account)
 
@@ -761,6 +806,8 @@ class Context(
      */
     private suspend fun askToSwitchRelays(remote: NostrSignerRemote) {
         val bunker = identity.bunker ?: return
+        // A one-off key's address is the user's to keep, and says where the signer is.
+        if (dataDir.oneOff != null) return
         val now = TimeUtils.now()
         val checkedAt = bunker.relaysCheckedAt
         if (checkedAt != null && now - checkedAt < SWITCH_RELAYS_INTERVAL_SECONDS) return
@@ -1599,13 +1646,18 @@ class Context(
                     val tag = account.settings.syncedSettings.security.addClientTag.value
                     if (tag != clientTagMirror) AmyLocalSettings(dataDir).set(AmyLocalSettings.CLIENT_TAG_MIRROR, tag.toString())
                 }
+                writeOnClose("the relay-auth settings", ACCOUNT_SETTLE_TIMEOUT_MS) {
+                    val local = AmyLocalSettings(dataDir)
+                    val auth = savedRelayAuthOf(account)
+                    if (auth != local.relayAuthMirror) local.setRelayAuthMirror(auth)
+                }
                 closeStep("stop the relay-auth coordinator") { graph.authCoordinator.destroy() }
                 closeStep("unload the account") { graph.accountsCache.removeAccount(account.pubKey) }
             }
             closeStep("cancel the background work") { graphScope.cancel() }
             // Persist the DNS cache (shared dir, account-independent) so the next run's
             // connection storm starts with every known host pre-resolved.
-            closeStep("save the DNS cache") { dnsStore.save() }
+            if (!dataDir.storeInMemory) closeStep("save the DNS cache") { dnsStore.save() }
             remoteSigner?.let { closeStep("close the remote signer's subscription") { it.closeSubscription() } }
         } finally {
             closeStep("close the relay client") { client.close() }

@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.cli
 
+import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthPolicy
+
 /**
  * The options that belong to amy itself (`--json`, `--account NAME`, …), taken out of argv before a
  * command sees it. They may stand anywhere before a `--`, so `amy whoami --json` works.
@@ -35,6 +37,19 @@ class GlobalArgs private constructor(
     val passphraseFile: String?,
     val verbose: Boolean,
     val mode: Output.Mode,
+    /** `--auth` or `--no-auth` ([RunOptions.auth]); null when neither was given. */
+    val auth: RelayAuthPolicy?,
+    /** The key of this run alone, by the option that named it ([OneOffKey]). */
+    val sec: String?,
+    val secFile: String?,
+    val promptSec: Boolean,
+    val nip07: Boolean,
+    val noOpen: Boolean,
+    val passwordFile: String?,
+    /** The key this run is to the remote signer of a `bunker://` key ([com.vitorpamplona.amethyst.cli.commands.ClientKeyFlag]). */
+    val connectAs: String?,
+    val connectAsFile: String?,
+    val dataDir: String?,
     /** The command and its arguments, `--` and what follows included. */
     val command: List<String>,
     /** `--help`, `-h` or a leading `help` asked for usage. */
@@ -52,6 +67,17 @@ class GlobalArgs private constructor(
         JSON("--json", false),
         JSONL("--jsonl", false),
         VERBOSE("--verbose", false),
+        AUTH("--auth", false),
+        NO_AUTH("--no-auth", false),
+        SEC("--sec", true),
+        SEC_FILE("--sec-file", true),
+        PROMPT_SEC("--prompt-sec", false),
+        NIP07("--nip07", false),
+        NO_OPEN("--no-open", false),
+        PASSWORD_FILE("--password-file", true),
+        CONNECT_AS("--connect-as", true),
+        CONNECT_AS_FILE("--connect-as-file", true),
+        DATA_DIR("--data-dir", true),
     }
 
     private class Parser(
@@ -84,7 +110,7 @@ class GlobalArgs private constructor(
                 }
                 val option = Option.entries.firstOrNull { token == it.long || token.startsWith(it.long + "=") }
                 when {
-                    option != null -> {
+                    option != null && !isTheVerbsOwn(option) -> {
                         take(option, token)
                     }
 
@@ -106,6 +132,10 @@ class GlobalArgs private constructor(
                     }
                 }
             }
+            if (command.firstOrNull() == "serve" && values.remove(Option.AUTH) != null) command.add(1, "--auth")
+            val auth = switch(Option.AUTH)
+            val noAuth = switch(Option.NO_AUTH)
+            if (auth && noAuth) fail("--auth and --no-auth can't be used together")
             val json = switch(Option.JSON)
             val jsonl = switch(Option.JSONL)
             val account = values[Option.ACCOUNT]
@@ -121,11 +151,34 @@ class GlobalArgs private constructor(
                         json -> Output.Mode.JSON
                         else -> Output.Mode.TEXT
                     },
+                auth =
+                    when {
+                        noAuth -> RelayAuthPolicy.NEVER
+                        auth -> RelayAuthPolicy.ALWAYS
+                        else -> null
+                    },
+                sec = values[Option.SEC],
+                secFile = values[Option.SEC_FILE],
+                promptSec = switch(Option.PROMPT_SEC),
+                nip07 = switch(Option.NIP07),
+                noOpen = switch(Option.NO_OPEN),
+                passwordFile = values[Option.PASSWORD_FILE],
+                connectAs = values[Option.CONNECT_AS],
+                connectAsFile = values[Option.CONNECT_AS_FILE],
+                dataDir = values[Option.DATA_DIR],
                 command = command,
                 help = help,
                 error = error,
             )
         }
+
+        /** `serve --auth` is the relay's: whom it serves, not how amy logs in. `login --connect-as` is part of what it saves. */
+        private fun isTheVerbsOwn(option: Option): Boolean =
+            when (command.firstOrNull()) {
+                "serve" -> option == Option.AUTH
+                "login" -> option == Option.CONNECT_AS || option == Option.CONNECT_AS_FILE
+                else -> false
+            }
 
         private fun take(
             option: Option,

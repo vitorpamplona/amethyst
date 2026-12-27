@@ -43,7 +43,15 @@ object PublishCommand {
         |
         |  publish [EVENT-JSON] [--relay URL[,URL…]]   broadcast a pre-made signed event (verified
         |                                                first; reads stdin when the arg is omitted/`-`;
-        |                                                targets default to the account's outbox)
+        |                                                targets default to the account's outbox);
+        |                                                amy's own {"event": …} results work too
+        |       [--outbox]                            also to the author's write relays and the read
+        |                                                relays of everyone it tags (p, P); instead of
+        |                                                the account's outbox when no --relay is given
+        |       [--dry-run | --confirm]                show the relays and send nothing | ask at
+        |                                                the terminal first
+        |       [--timeout SECS] [--pre-auth]          wait this long for OKs (15) | log in to
+        |                                                the relays (NIP-42) before sending
         |  publish --file PATH --relay URL             stream a file of events, one JSON per line (.gz
         |       [--in-flight N] [--skip N] [--take N]  read gzipped; `-` is stdin) with N awaiting their
         |       [--no-verify] [--progress SECS]        OK at once (default 512); prints counts by OK
@@ -57,11 +65,13 @@ object PublishCommand {
         if (rest.firstOrNull() == "--help" || rest.firstOrNull() == "-h") {
             return Output.help(USAGE)
         }
-        val args = Args(rest)
+        val args = Args(rest, booleanFlags = setOf("confirm"))
         if (args.flag("file") != null) return PublishFileCommand.run(dataDir, args)
         args.positionalOrNull(0)
+        val sending = RawPublish(args)
+        val relays = RawEventSupport.relayFlag(args)
         RawEventSupport.rejectUnknown(args)
-        val json = RawEventSupport.readArgOrStdin(args, "event JSON")
+        val json = RawEventSupport.eventJsonOf(RawEventSupport.readArgOrStdin(args, "event JSON"))
         if (json.isEmpty()) return Output.error("bad_args", "no event JSON on the argument or stdin")
 
         val event =
@@ -76,18 +86,15 @@ object PublishCommand {
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            val targets = RawEventSupport.publishTargets(ctx, args)
-            if (targets.isEmpty()) {
-                return Output.error("no_relays", "no outbox relays configured; pass --relay or run `amy relay add`")
+            val targets = sending.targets(ctx, event, relays)
+            val fields = mapOf("event_id" to event.id, "kind" to event.kind)
+            if (sending.dryRun) {
+                Output.emit(fields + sending.preview(ctx, targets))
+                return 0
             }
-            val ack = ctx.publish(event, targets)
-            RawEventSupport.publishGuard(ack, event.id)?.let { return it }
-            Output.emit(
-                mapOf(
-                    "event_id" to event.id,
-                    "kind" to event.kind,
-                ) + RawEventSupport.ackFields(ack),
-            )
+            val sent = sending.send(ctx, event, targets)
+            sent.exit?.let { return it }
+            Output.emit(fields + sent.fields)
             return 0
         }
     }

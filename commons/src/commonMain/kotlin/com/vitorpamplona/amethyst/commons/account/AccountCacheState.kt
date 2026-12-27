@@ -51,6 +51,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.assemblers.CashuMintDirect
 import com.vitorpamplona.amethyst.commons.relayClient.auth.ClientKeyAuth
 import com.vitorpamplona.amethyst.commons.relayClient.nip47WalletConnect.NWCPaymentFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayauth.DataStoreRelayAuthPermissionStore
+import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthDecision
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
 import com.vitorpamplona.amethyst.commons.service.pow.PoWPublishQueue
 import com.vitorpamplona.amethyst.commons.tor.MoneyOpRelayRouting
@@ -183,6 +184,11 @@ class AccountCacheState(
     val marmotCiphersuites: List<Int>? = null,
     /** The computer's NIP-5F socket, for accounts that log in with a local signer; null where there is none. */
     val localSignerPort: LocalSignerPort? = null,
+    /**
+     * Overrides each account's synced client-tag setting on this device, or null to follow it.
+     * Only amy has such a local switch (`settings set client-tag off --local`).
+     */
+    val clientTagOverride: () -> Boolean? = { null },
     /** Handed to every [Account] it builds ([Account.eagerBackgroundWork]); true in the apps. */
     val eagerBackgroundWork: Boolean = true,
     private val fileSystem: FileSystem = platformFileSystem,
@@ -191,11 +197,6 @@ class AccountCacheState(
 
     /** Guards [loadAccount]'s check-then-create so concurrent callers can't build twin Accounts. */
     private val loadLock = KmpLock()
-
-    private fun storesFor(accountDir: Path): AppPreferenceStores =
-        accountStoreHolders.getOrCreate(accountDir.toString()) {
-            AppPreferenceStores(rootFilesDir = { accountDir })
-        }
 
     override fun loadedAccount(pubkey: HexKey): Account? = accounts.value[pubkey]
 
@@ -446,7 +447,7 @@ class AccountCacheState(
             NostrSignerWithClientTag(
                 inner = meterSigner(signer),
                 clientName = CLIENT_TAG_NAME,
-                disabled = { !accountSettings.syncedSettings.security.addClientTag.value },
+                disabled = { !(clientTagOverride() ?: accountSettings.syncedSettings.security.addClientTag.value) },
             )
 
         val accountDir = accountsRootDir() / signer.pubKey
@@ -590,6 +591,21 @@ class AccountCacheState(
          * the same files again.
          */
         private val accountStoreHolders = LargeCache<String, AppPreferenceStores>()
+
+        private fun storesFor(accountDir: Path): AppPreferenceStores =
+            accountStoreHolders.getOrCreate(accountDir.toString()) {
+                AppPreferenceStores(rootFilesDir = { accountDir })
+            }
+
+        /**
+         * The per-relay NIP-42 answers saved in [accountDir], for a caller that must honour them
+         * without building the account. Reads the store the account itself uses, and creates none.
+         */
+        suspend fun savedRelayAuthDecisions(accountDir: Path): Map<String, RelayAuthDecision> =
+            storesFor(accountDir)
+                .getDataStoreIfExists(DataStoreRelayAuthPermissionStore.FILE_NAME)
+                ?.let { DataStoreRelayAuthPermissionStore(it).allDecisions() }
+                .orEmpty()
     }
 }
 

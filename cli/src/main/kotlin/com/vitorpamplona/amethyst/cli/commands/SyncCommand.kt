@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.cli.commands
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.PreAuth
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.DeletionSettleResult
@@ -114,7 +115,9 @@ object SyncCommand {
         |                                               same as fetch/subscribe; empty filter
         |                                               reconciles the whole store. Deletions
         |                                               propagate by default (--no-sync-deletions
-        |                                               disables).
+        |                                               disables). --pre-auth logs in to the
+        |                                               relay (NIP-42) first: one that requires
+        |                                               a login refuses the reconcile without it.
         """.trimMargin()
 
     suspend fun run(
@@ -133,11 +136,13 @@ object SyncCommand {
         val up = args.bool("up")
         val down = args.bool("down") || !up
         val syncDeletions = !args.bool("no-sync-deletions")
+        val preAuth = PreAuth.requested(args)
         val filter = RawEventSupport.buildFilter(args)
         args.rejectUnknown()
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
+            val login = PreAuth.run(ctx, preAuth, setOf(relay), timeoutMs)
             val localEvents = ctx.store.query<Event>(filter)
             val localById = localEvents.associateBy { it.id }
             val localEntries = localEvents.map { IdAndTime(it.createdAt, it.id) }
@@ -181,7 +186,10 @@ object SyncCommand {
                         }
                     }
                 } catch (e: NegentropySyncException) {
-                    return Output.error("sync_error", e.message ?: "negentropy sync failed")
+                    val said = e.message ?: "negentropy sync failed"
+                    // A reconcile a relay refuses is not asked again after a login, so say how to log in first.
+                    val hint = if (!preAuth && "auth-required" in said) " (--pre-auth logs in to the relay first)" else ""
+                    return Output.error("sync_error", said + hint, login)
                 }
 
             // ── Pass 2+: deletion settle. The reusable quartz accessory re-reconciles
@@ -218,7 +226,7 @@ object SyncCommand {
                     "deletions_sent_up" to deletions.sentUp,
                     "deletions_applied_down" to deletions.appliedDown,
                     "deletion_rounds" to deletions.rounds,
-                ),
+                ) + login,
             )
             return 0
         }

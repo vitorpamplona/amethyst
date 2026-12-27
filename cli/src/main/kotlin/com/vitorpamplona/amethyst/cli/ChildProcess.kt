@@ -22,5 +22,5 @@ package com.vitorpamplona.amethyst.cli
 
 import com.vitorpamplona.amethyst.cli.commands.ClientKeyFlag
 
-/** Keeps amy's own key out of the environment of a program it starts: none of them needs it. */
-fun ProcessBuilder.withoutKeys(): ProcessBuilder = apply { environment().remove(ClientKeyFlag.ENV) }
+/** Keeps amy's own keys, and the password of one, out of the environment of a program it starts: none of them needs it. */
+fun ProcessBuilder.withoutKeys(): ProcessBuilder = apply { environment().keys.removeAll(setOf(ClientKeyFlag.ENV, Env.SECRET_KEY, Env.KEY_PASSWORD)) }

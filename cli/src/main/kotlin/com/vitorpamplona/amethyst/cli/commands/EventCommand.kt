@@ -27,15 +27,26 @@ import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.model.AMETHYST_CLIENT_TAG_NAME
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
+import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
+import com.vitorpamplona.quartz.nip13Pow.pow
+import com.vitorpamplona.quartz.nip13Pow.tags.PoWTag
 import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
 import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
 import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
+import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.NostrSignerWithClientTag
 import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * `amy event` — build and sign an arbitrary Nostr event (nak's `event`).
@@ -43,6 +54,9 @@ import kotlinx.serialization.json.JsonPrimitive
  * Signs with the active account. By default it only prints the signed event
  * (no relay traffic). Pass `--publish` to broadcast to the account's outbox,
  * or name relays (`--relay URL` or plain `wss://…` arguments), which implies publishing.
+ *
+ * It signs exactly what it is given: the account's NIP-89 client tag, which the app-level verbs add,
+ * goes on only with `--client-tag`.
  *
  * Tags come from `--tag NAME=VALUE` (nak's `-t`, `;` between further entries), the `-e`/`-p`/`-d`/`-h`/`-a`
  * shortcuts, and `--tags` with a JSON array of arrays for anything else, e.g.
@@ -60,7 +74,17 @@ object EventCommand {
         |        [--tag NAME=VALUE]… [--tags JSON]      or relays (--relay, or plain wss://…
         |        [--created-at TS] [--publish]          arguments) to broadcast it.
         |        [--relay URL[,URL…]] [wss://RELAY…]
+        |        [--pow BITS [--pow-timeout SECS]]     mine a NIP-13 proof of work first, any kind
+        |        [--client-tag]                        add amy's NIP-89 client tag (else never added)
+        |        [--outbox]                            also send it to your outbox and to the read
+        |                                              relays of everyone it tags (p, P)
+        |        [--dry-run | --confirm]               show the event and its relays and send
+        |                                              nothing | ask at the terminal first
+        |        [--timeout SECS] [--pre-auth]         wait this long for OKs (15) | log in to
+        |                                              the relays (NIP-42) before sending
         |
+        |  The event carries exactly the tags you give. To send the event --dry-run showed, pipe
+        |  that to `amy publish`: another `amy event` signs another event.
         |  --tag repeats; `;` adds entries: --tag 'e=ID;wss://hint;reply'. --tags takes a JSON
         |  array of arrays: '[["t","nostr"]]'. Short flags: -k kind, -c content, -t tag,
         |  --ts/--time created-at, -e/-p/-d/-h/-a VALUE for those tags. TS is unix seconds, a
@@ -74,7 +98,7 @@ object EventCommand {
         if (rest.firstOrNull() == "--help") {
             return Output.help(USAGE)
         }
-        val args = Args(rest, aliases = ArgNames.EVENT_ALIASES)
+        val args = Args(rest, booleanFlags = setOf("confirm"), aliases = ArgNames.EVENT_ALIASES)
         val kind = args.kindFlag() ?: throw BadArgs("event requires --kind N")
         val content = args.flag("content", "") ?: ""
         val createdAt = args.timeFlag("created-at") ?: TimeUtils.now()
@@ -90,8 +114,15 @@ object EventCommand {
         val (addresses, authors) = args.flagAll("author").partition { Address.parse(it) != null || it.startsWith("naddr1") }
         val tags = jsonTags + args.flagAll("tag").map(::parseTag) + addresses.map { arrayOf("a", addressOf(it)) }
         val relays = RawEventSupport.targetRelays(args, schemeRequired = true)
-        val wantPublish = args.bool("publish") || relays.isNotEmpty()
+        val clientTag = args.bool("client-tag")
+        val pow = NotePostFlags.parsePow(args)
+        val keepCreatedAt = args.given("created-at")
+        val sending = RawPublish(args)
+        val wantPublish = args.bool("publish") || relays.isNotEmpty() || sending.toOutbox
         args.rejectUnknown()
+        if (pow != null && pow.target > 0 && tags.any { it.firstOrNull() == PoWTag.TAG_NAME }) {
+            throw BadArgs("--pow writes the nonce tag itself: leave out the one in your tags, or --pow to keep it")
+        }
 
         Context.open(dataDir).use { ctx ->
             authors.forEach { author ->
@@ -100,21 +131,44 @@ object EventCommand {
                 }
             }
             ctx.prepare()
-            val signed: Event = ctx.signer.sign(createdAt, kind, tags, content)
+            val signer = if (clientTag) NostrSignerWithClientTag(ctx.baseSigner, AMETHYST_CLIENT_TAG_NAME) else ctx.baseSigner
+            val startedAt = System.nanoTime()
+            val template = EventTemplate<Event>(createdAt, kind, tags, content)
+            val signed =
+                sign(signer, template, pow, keepCreatedAt)
+                    ?: return Output.error("timeout", "pow: did not reach ${pow?.target} bits within ${pow?.timeoutSec}s; nothing was signed")
+            val mined = if (pow == null) emptyMap() else mapOf("pow" to signed.pow(), "pow_target" to pow.target, "pow_millis" to (System.nanoTime() - startedAt) / 1_000_000)
 
+            if (sending.dryRun) {
+                Output.event(signed, sending.preview(ctx, sending.targets(ctx, signed, relays)) + mined)
+                return 0
+            }
             if (!wantPublish) {
-                Output.event(signed, mapOf("published" to false))
+                Output.event(signed, mapOf("published" to false) + mined)
                 return 0
             }
 
-            val targets = relays.ifEmpty { ctx.outboxRelays() }
-            if (targets.isEmpty()) {
-                return Output.error("no_relays", "no outbox relays configured; pass --relay or run `amy relay add`")
-            }
-            val ack = ctx.publish(signed, targets)
-            RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
-            Output.event(signed, mapOf("published" to true) + RawEventSupport.ackFields(ack))
+            val sent = sending.send(ctx, signed, sending.targets(ctx, signed, relays))
+            sent.exit?.let { return it }
+            Output.event(signed, mapOf("published" to true) + sent.fields + mined)
             return 0
+        }
+    }
+
+    /** Signs [template], mined at [pow] first; null when `--pow-timeout` ran out. */
+    private suspend fun sign(
+        signer: NostrSigner,
+        template: EventTemplate<Event>,
+        pow: NotePostFlags.Pow?,
+        keepCreatedAt: Boolean,
+    ): Event? {
+        if (pow == null) return signer.sign(template)
+        return try {
+            withContext(Dispatchers.Default) { NotePostFlags.rawPowSigner(signer, pow, template.kind, keepCreatedAt).sign(template) }
+        } catch (e: CancellationException) {
+            // The miner's own deadline; a run that was cancelled itself stays cancelled.
+            currentCoroutineContext().ensureActive()
+            null
         }
     }
 }

@@ -64,6 +64,7 @@ import com.vitorpamplona.amethyst.cli.commands.GroupCommands
 import com.vitorpamplona.amethyst.cli.commands.HighlightCommand
 import com.vitorpamplona.amethyst.cli.commands.InitCommands
 import com.vitorpamplona.amethyst.cli.commands.KeyCommands
+import com.vitorpamplona.amethyst.cli.commands.KeyExport
 import com.vitorpamplona.amethyst.cli.commands.KeyPackageCommands
 import com.vitorpamplona.amethyst.cli.commands.KindCommand
 import com.vitorpamplona.amethyst.cli.commands.ListCommands
@@ -139,7 +140,7 @@ import kotlin.system.exitProcess
  * `subscribe`, …). The layout is intentionally extensible — new verbs
  * slot in as top-level subcommands.
  *
- * Usage: amy --data-dir PATH SUBCOMMAND ARGS
+ * Usage: amy [GLOBAL FLAGS] SUBCOMMAND ARGS
  *
  * Exit codes:
  *   0 — success
@@ -184,6 +185,7 @@ fun runCli(argv: Array<String>): Int {
 
     // Set before dispatch so even argument-parsing errors honour --json.
     Output.reset(globals.mode)
+    RunOptions.reset(globals)
     val code =
         try {
             globals.error?.let { throw it }
@@ -223,6 +225,24 @@ private const val HELP_FLAG = "--help"
 /** The commands with a `--jsonl` form: their result is events, and each has an [Output.event] or a stream. */
 private val JSONL_COMMANDS = setOf("event", "fetch", "subscribe")
 
+/** The commands that never answer a relay's NIP-42 challenge, so `--auth` / `--no-auth` would say nothing there. */
+private val NO_AUTH_VERBS = setOf("use", "status", "whoami", "init", "store", "decode", "encode", "verify", "key", "filter", "nip", "kind", "sno", "cyberspace", "namecoin", "encrypt", "decrypt")
+
+/** The commands that work on their arguments alone: no account, no relays, no `~/.amy`. */
+private val STATELESS_VERBS = setOf("decode", "encode", "verify", "key", "filter", "nip", "kind", "sno", "cyberspace", "namecoin")
+
+/** `family verb` pairs that are as stateless as [STATELESS_VERBS], in families that are not. */
+private val STATELESS_SUBVERBS = setOf("relay info", "cashu mint", "offer info", "debit info")
+
+/** `key export` and its alias are the `key` verbs about an account's key. */
+private val KEY_EXPORT = setOf("key export", "key default")
+
+/** Whether [command] runs with an account, and so can run with a one-off key instead. */
+private fun usesAccount(command: List<String>): Boolean {
+    val pair = command.take(2).joinToString(" ")
+    return pair in KEY_EXPORT || (command.first() !in STATELESS_VERBS && pair !in STATELESS_SUBVERBS)
+}
+
 private suspend fun dispatch(globals: GlobalArgs): Int {
     // `amy help CMD` is `amy CMD --help`.
     val asksHelp = globals.help || globals.command.firstOrNull() == "help"
@@ -247,6 +267,25 @@ private suspend fun dispatch(globals: GlobalArgs): Int {
         throw BadArgs("--jsonl prints bare events, which `$head` has none of (${JSONL_COMMANDS.joinToString(", ")}); use --json")
     }
 
+    if (globals.auth != null && !asksHelp && head in NO_AUTH_VERBS) throw BadArgs("--auth and --no-auth are for commands that use relays, and `$head` logs in to none")
+
+    if (asksHelp) return dispatch(globals, command, tail, asksHelp = true, oneOff = null)
+    val oneOff = OneOffKey.open(globals, command, usesAccount(command))
+    // A flag nothing reads is a mistake, and this one may mean the password never got where it was meant to.
+    if (globals.passwordFile != null && oneOff == null && head != "key" && head != "login") throw BadArgs("--password-file is the password of an ncryptsec, and this command was given none")
+    if (globals.noOpen && !globals.nip07 && globals.sec != "nip07") throw BadArgs("--no-open goes with --nip07")
+    return if (oneOff == null) dispatch(globals, command, tail, asksHelp = false, oneOff = null) else oneOff.use { dispatch(globals, command, tail, asksHelp = false, oneOff = it) }
+}
+
+private suspend fun dispatch(
+    globals: GlobalArgs,
+    command: List<String>,
+    tail: Array<String>,
+    asksHelp: Boolean,
+    oneOff: OneOffKey?,
+): Int {
+    val head = command.first()
+
     // `use` operates on `<root>/current` directly and must work even
     // when account auto-pick would fail (the whole point of `use` is to
     // resolve "multiple accounts, ambiguous" cases) — so it skips
@@ -260,7 +299,7 @@ private suspend fun dispatch(globals: GlobalArgs): Int {
     // accounts exist (zero, one, or many), so it dispatches before account
     // resolution rather than through the single-account DataDir path.
     if (head == "status") {
-        return StatusCommand.run(tail)
+        return StatusCommand.run(tail, oneOff)
     }
 
     // Stateless local primitives (nak-style army-knife verbs). They operate
@@ -270,7 +309,7 @@ private suspend fun dispatch(globals: GlobalArgs): Int {
         "decode" -> return DecodeCommand.run(tail)
         "encode" -> return EncodeCommand.run(tail)
         "verify" -> return VerifyCommand.run(tail)
-        "key" -> return KeyCommands.dispatch(tail)
+        "key" -> if (!usesAccount(command) || asksHelp) return KeyCommands.dispatch(tail)
         "filter" -> return FilterCommand.run(tail)
         "nip" -> return NipCommand.run(tail)
         "kind" -> return KindCommand.run(tail)
@@ -312,6 +351,8 @@ private suspend fun dispatch(globals: GlobalArgs): Int {
             // Usage needs no account, and several accounts must not make it an error.
             asksHelp -> DataDir.resolveOptional(accountFlag = null, secrets = secrets)
 
+            oneOff != null -> oneOff.dataDir(secrets)
+
             head in STRICT_ACCOUNT_VERBS -> DataDir.resolve(accountFlag = globals.account, secrets = secrets)
 
             else -> DataDir.resolveOptional(accountFlag = globals.account, secrets = secrets)
@@ -335,7 +376,11 @@ private suspend fun dispatch(globals: GlobalArgs): Int {
         }
 
         "whoami" -> {
-            InitCommands.whoami(dataDir, tail)
+            InitCommands.whoami(dataDir, tail, oneOff)
+        }
+
+        "key" -> {
+            KeyExport.run(dataDir, tail.drop(1).toTypedArray())
         }
 
         "relay" -> {
@@ -746,7 +791,9 @@ private fun usageText(): String =
         |amy — Amethyst command-line interface
         |
         |Usage:
-        |  amy [--account ACCOUNT]
+        |  amy [--account ACCOUNT] [--data-dir DIR]
+        |      [--sec KEY | --sec-file PATH | --prompt-sec | --nip07 [--no-open]]
+        |      [--password-file PATH] [--auth|--no-auth]
         |      [--secret-backend auto|keychain|ncryptsec|plaintext]
         |      [--passphrase-file PATH]
         |      [--json|--jsonl]
@@ -772,6 +819,8 @@ private fun usageText(): String =
         |       ANONYMOUSLY — they query relays and the shared store with no
         |       account, they just can't sign. Signing verbs error here:
         |       disambiguate with --account or `amy use`.
+        |
+        |  --data-dir DIR, else ${'$'}AMY_HOME, replaces ~/.amy itself.
         |
         |  Test harnesses isolate by overriding ${'$'}HOME for the amy
         |  subprocess (`HOME=/tmp/run.123 amy --account alice ...`).
@@ -801,6 +850,20 @@ private fun usageText(): String =
         |  (2h, "3 days ago"); a date in --until is the end of that day.
         |  After `--` everything is text. `amy help CMD` is `amy CMD --help`.
         |
+        |One-off key (instead of an account, never saved):
+        |  --sec-file PATH, --prompt-sec or ${'$'}AMY_SECRET_KEY give an nsec, a hex private key, an
+        |  ncryptsec or a bunker:// address (amy is the same client to it every run; --connect-as
+        |  or --connect-as-file KEY makes it another). --sec KEY does too, but shows in `ps`; it also
+        |  takes `ephemeral` (a new key) and `machine` (this machine's key: any of its users can
+        |  work it out). --nip07 signs with a browser extension. The password of an ncryptsec:
+        |  --password-file PATH, ${'$'}AMY_KEY_PASSWORD, or a prompt.
+        |
+        |Logging in to relays (NIP-42):
+        |  A relay that asks who you are is answered as `settings set relay-auth-policy` says.
+        |  --no-auth answers none in this run; --auth answers all, without an account with a
+        |  throwaway key. fetch, subscribe, count, sync, publish and event take --pre-auth, to log
+        |  in before the first request.
+        |
         |Private-key storage:
         |  Default (`auto`) uses the OS keychain when one is available
         |  (macOS `security`, or Linux `secret-tool` on a session D-Bus)
@@ -829,8 +892,11 @@ private fun usageText(): String =
         |  pow bench                    hash rate + expected seconds at 16/20/24/28 bits
         |  key generate                 mint a fresh keypair (nsec + npub + hex)
         |  key public NSEC|HEX          derive the public key from a secret key
-        |  key encrypt NSEC|HEX --password X    NIP-49 encrypt to ncryptsec1…
-        |  key decrypt NCRYPTSEC --password X   NIP-49 decrypt back to a secret key
+        |  key encrypt NSEC|HEX [--logn N]      NIP-49 encrypt to ncryptsec1… (asks for the password)
+        |  key decrypt NCRYPTSEC        NIP-49 decrypt back to a secret key
+        |  key validate NPUB|HEX        whether a public key is a point on the curve
+        |  key expand HEX               left-pad a short hex key to 64 digits
+        |  key export [--ncryptsec]     the active account's own private key (needs an account)
         |  filter [--kind …] [--author …]   assemble + print a NIP-01 filter JSON from the
         |         [--id …] [--tag …] …        same flags fetch/subscribe use (no query sent)
         |  nip N                        show a NIP (repo first, then a Nostr wiki/long-form fallback)
@@ -845,9 +911,10 @@ private fun usageText(): String =
         |  namecoin servers             print the default ElectrumX server list
         |
         |Identity:
-        |  init [--nsec NSEC]           create or import a bare identity (no defaults published)
+        |  init [--nsec NSEC|HEX]       create or import a bare identity (no defaults published)
         |  create [--name NAME]            provision a full Amethyst-style account + publish bootstrap events
-        |  login KEY [--password X]     import (nsec|ncryptsec|mnemonic|npub|nprofile|hex|nip05|bunker://)
+        |  login KEY                    import (nsec|ncryptsec|mnemonic|npub|nprofile|hex|nip05|bunker://);
+        |                                a private key is safer from --key-file PATH, --key-stdin or --prompt
         |  whoami                       print current identity
         |  logoff [--yes] [--keep-events]   log off: delete this account's key, per-account state,
         |                                and its events in the shared store (--keep-events skips the
@@ -950,6 +1017,8 @@ private fun usageText(): String =
         |        [--tags JSON] [--created-at TS]        account. Prints the signed event; add --publish
         |        [--publish] [--relay URL[,URL…]]       (or --relay) to broadcast. --tags takes a JSON
         |                                                array-of-arrays, e.g. '[["t","nostr"]]'.
+        |        [--pow BITS] [--client-tag]             mine it first | add amy's client tag
+        |        [--dry-run|--confirm] [--timeout SECS]  show, or ask, before sending (publish too)
         |  publish [EVENT-JSON] [--relay URL[,URL…]]   broadcast a pre-made signed event (verified
         |                                                first; reads stdin when the arg is omitted/`-`)
         |
@@ -971,10 +1040,10 @@ private fun usageText(): String =
         |  encrypt --to USER [TEXT] [--nip04]           NIP-44 (default) or NIP-04 encrypt. Reads
         |                                                stdin when TEXT is omitted or `-`.
         |  decrypt --from USER [CIPHERTEXT] [--nip04]   inverse of encrypt.
-        |  gift wrap --to USER [EVENT-JSON]             NIP-59: seal + wrap a signed inner event for
+        |  gift wrap --to USER [EVENT-JSON]             NIP-59: seal + wrap an event, signed or not, for
         |         [--relay URL[,URL…]]                   USER (add --relay to broadcast the wrap).
         |  gift unwrap [GIFTWRAP-JSON]                  decrypt + unseal a kind:1059 wrap addressed
-        |                                                to the active account.
+        |         [--allow-unverified]                  to the active account; a forged seal exits 1.
         |
         |Blossom blobs (NIP-B7 / BUD-01/02/04):
         |  blossom upload --server URL FILE             upload a file (authed); prints the blob URL.

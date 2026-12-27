@@ -38,6 +38,7 @@ import kotlinx.coroutines.channels.Channel
 class BunkerLog(
     private val state: Nip46SignerState,
     private val full: Boolean,
+    private val onPaired: (HexKey) -> Unit = {},
 ) : Nip46RequestListener {
     private class Serviced(
         val request: BunkerRequest,
@@ -81,7 +82,10 @@ class BunkerLog(
         if (connect != null && serviced.error == null) {
             val isNew = serviced.client !in names
             names[serviced.client] = connect.clientMetadata?.name ?: names[serviced.client]
-            if (isNew) System.err.println("[bunker] paired with ${who(serviced.client)}")
+            if (isNew) {
+                System.err.println("[bunker] paired with ${who(serviced.client)}")
+                onPaired(serviced.client)
+            }
         }
         System.err.println("[bunker] ${printable(method)}${kind?.let { " kind:$it" }.orEmpty()} from ${who(serviced.client)} -> ${serviced.error?.let { printable(it) } ?: "ok"}")
         if (!full) return

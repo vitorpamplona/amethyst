@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
+import com.vitorpamplona.amethyst.cli.Env
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
@@ -43,13 +44,16 @@ object ClientKeyFlag {
     )
 
     /** `--connect-as`, then `--connect-as-file`, then [ENV]; null with none of them. Never echoes the key. */
-    fun read(args: Args): ClientKey? {
-        val inline = args.flag("connect-as")
-        val file = args.flag("connect-as-file")
+    fun read(args: Args): ClientKey? = read(args.flag("connect-as"), args.flag("connect-as-file"))
+
+    fun read(
+        inline: String?,
+        file: String?,
+    ): ClientKey? {
         if (inline != null && file != null) throw BadArgs("give --connect-as or --connect-as-file, not both")
         if (inline != null) return ClientKey(parse(inline, "--connect-as"), explicit = true)
         if (file != null) return ClientKey(parse(readFile(file), "--connect-as-file"), explicit = true)
-        return System.getenv(ENV)?.takeIf { it.isNotBlank() }?.let { ClientKey(parse(it, ENV), explicit = false) }
+        return Env[ENV]?.let { ClientKey(parse(it, ENV), explicit = false) }
     }
 
     private fun readFile(path: String): String =

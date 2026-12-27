@@ -46,6 +46,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.concurrent.Volatile
 
 class ScreenAuthAccount(
     val account: Account,
@@ -57,6 +58,14 @@ class AuthCoordinator(
     private val scope: CoroutineScope,
     val promptBus: RelayAuthPromptBus = RelayAuthPromptBus(),
 ) : ClientKeyAuth {
+    /**
+     * Answers every challenge this way instead of by each account's own settings: a command-line
+     * run's `--auth` ([RelayAuthPolicy.ALWAYS]) or `--no-auth` ([RelayAuthPolicy.NEVER], which holds
+     * back the Concord stream-key AUTHs too). Null, as in the apps, follows the settings.
+     */
+    @Volatile
+    var runPolicy: RelayAuthPolicy? = null
+
     private val authWithAccounts = ListWithUniqueSetCache<ScreenAuthAccount, Account> { it.account }
 
     private class LoginKey(
@@ -76,7 +85,9 @@ class AuthCoordinator(
         RelayAuthenticator(
             client,
             scope,
-            signWithAllLoggedInUsers = { relayUrl, authTemplate, interactive ->
+            signWithAllLoggedInUsers = signAll@{ relayUrl, authTemplate, interactive ->
+                if (runPolicy == RelayAuthPolicy.NEVER) return@signAll emptyList()
+
                 // Concord plane traffic is gated behind NIP-42 as the derived *stream key*, not the
                 // user: a relay serves a plane's kind-1059 wraps only to a connection authenticated
                 // as that stream key. These AUTHs expose no user identity (ephemeral derived keys)
@@ -139,7 +150,7 @@ class AuthCoordinator(
                     if (onlySignerTraffic && !firstParty && (signsThroughHere || account.nip46Signer.transportKeyOn(relayUrl) != null)) return@forEachAccount
 
                     val approve =
-                        when (account.relayAuthLedger.decide(context, firstParty)) {
+                        when (if (runPolicy == RelayAuthPolicy.ALWAYS) RelayAuthVerdict.ALLOW else account.relayAuthLedger.decide(context, firstParty)) {
                             RelayAuthVerdict.ALLOW -> {
                                 true
                             }

@@ -53,11 +53,14 @@ What every caller — user, script, agent, CI — can rely on:
   - `141` — nobody reads stdout any more (`amy subscribe | head -1`); no
     error is printed, as for any program SIGPIPE ends
 - **No interactive prompts** — passwords, names, keys are all flags — with
-  exactly two deliberate, opt-in exceptions: the ncryptsec secret-backend
-  passphrase falls back to a TTY prompt when neither `--passphrase-file`
-  nor `$AMY_PASSPHRASE` is set, and `bunker --interactive` prompts y/N per
-  signing request (it errors with `no_tty` without a terminal). Neither
-  can trigger in a correctly-configured script.
+  a few deliberate exceptions. A secret nobody gave falls back to a hidden
+  prompt: the storage passphrase (`--passphrase-file`, `$AMY_PASSPHRASE`)
+  and an ncryptsec's password (`--password-file`, `$AMY_KEY_PASSWORD`).
+  And flags that ask for a prompt get one: `--prompt-sec`, `login --prompt`,
+  `--confirm`, `bunker --interactive`. Without a terminal each is an error,
+  so none can hang a correctly-configured script. Ask through
+  `secrets/TerminalPrompt.kt`: it writes to stderr and reads `/dev/tty`
+  when stdin or stdout is a pipe.
 - **`~/.amy/` is the whole world.** Per-account dirs hold identity,
   cursors, MLS state, and aliases at `~/.amy/<account>/`; every observed
   Nostr event lands in the shared store under `~/.amy/shared/` (a SQLite
@@ -125,7 +128,14 @@ cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/
 │                              #   syncIncoming: marmot-kmp's MarmotSyncPolicy
 │                              #   for Welcomes, the account's GroupEventHandler
 │                              #   catch-up for kind:445
-├── StoreFactory.kt            # AMY_STORE backend pick: sqlite | fs
+├── Env.kt                     # the variables that pick key, folder and store (test seam)
+├── RunOptions.kt              # this run's --auth/--no-auth, --data-dir, --password-file
+├── OneOffKey.kt               # --sec & co: a key for one run, over a temporary account folder
+├── SignerClientKeys.kt        # the client key kept per remote signer for --sec bunker://
+├── RelayAuthGate.kt           # whether a NIP-42 challenge is answered before the account loads
+├── PreAuth.kt                 # --pre-auth
+├── nip07/                     # --nip07: the page the browser extension signs through
+├── StoreFactory.kt            # AMY_STORE backend pick: sqlite | fs | memory
 ├── StoreStats.kt              # shared store-size reporting (status, store stat)
 ├── OperatorKeys.kt            # ~/.amy/operator/ GrapeRank operator keys
 ├── RelayDiagnostics.kt        # per-relay OK/REJECT stderr traces
@@ -535,7 +545,8 @@ ctx.keyPackageRelaysOf(pubKey)   // latest kind:10051 (MIP-00 KP relays)
 ctx.cachedRelayListsOf(pubKey)   // RecipientRelayFetcher.Lists from cache
 ```
 
-**Two backends, one interface.** `StoreFactory.kt` picks the backend from
+**Two backends, one interface** (and `AMY_STORE=memory`, the SQLite one with
+no file). `StoreFactory.kt` picks the backend from
 the `AMY_STORE` environment variable; both implement quartz's
 `IEventStore`, so every command works unchanged either way:
 
@@ -661,7 +672,7 @@ broadcasts those events to upstream relays. There is no `relays.json`.
   you need something from there, move it to `commons/` first.
 - Never introduce a blocking prompt (`readLine()`, interactive
   password input). Take it as a flag. The only sanctioned exceptions
-  are the two opt-in TTY paths listed under the public contract
-  (ncryptsec passphrase fallback, `bunker --interactive`).
+  are the TTY paths listed under the public contract, all through
+  `TerminalPrompt`.
 - Keep each command file small. Past ~200 lines, split — the Marmot
   `group` verbs are already a cautionary tale.

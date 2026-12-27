@@ -20,6 +20,10 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
+import com.vitorpamplona.quartz.nip46RemoteSigner.NostrConnectURI
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.amethyst.cli.SignerClientKeys
+import com.vitorpamplona.amethyst.cli.RemoteSignerException
 import com.vitorpamplona.amethyst.cli.AmyPlatformFactories
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Identity
@@ -75,22 +79,9 @@ object BunkerLogin {
         val clientPubkey = identity.clientKeyPair().pubKey.toHexKey()
         PendingLogin.save(dataDir, PendingLogin.of(identity.bunker!!, clientPubkey, storedKey))
 
-        val http = LocalOnly.httpClientBuilder().socketFactory(TcpNoDelaySocketFactory).build()
-        val client = NostrClient(websocketBuilder = BasicOkHttpWebSocket.Builder { http })
         val user =
             try {
-                client.connect()
-                val result =
-                    BunkerLoginUseCase.execute(
-                        bunkerUri = uri,
-                        ephemeralSigner = NostrSignerInternal(identity.clientKeyPair()),
-                        client = client,
-                        clientMetadata = AmyPlatformFactories.CLIENT_METADATA,
-                        onAuthUrl = { url -> System.err.println("[nip46] authorize this request in a browser, then it will continue:\n  $url") },
-                        answerTimeoutMs = timeoutMs,
-                    )
-                result.signer.closeSubscription()
-                result.pubKeyHex.lowercase()
+                askForAccount(uri, identity.clientKeyPair(), timeoutMs)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SignerRelaysUnreachableException) {
@@ -108,8 +99,6 @@ object BunkerLogin {
                         "run the same `amy login` again to finish with it, or `amy login --discard-pending` to forget it",
                     mapOf("client_pubkey" to clientPubkey, "pending_login" to true),
                 )
-            } finally {
-                client.close()
             }
 
         val account = identity.copy(pubKeyHex = user, npub = user.hexToByteArray().toNpub())
@@ -127,5 +116,56 @@ object BunkerLogin {
             ),
         )
         return 0
+    }
+
+    /**
+     * The account behind [uri] for one run (`--sec bunker://…`), which saves nothing but the client key:
+     * [clientKey], or the one kept for this signer ([SignerClientKeys]).
+     */
+    suspend fun forOneRun(
+        uri: String,
+        clientKey: KeyPair?,
+        timeoutMs: Long,
+    ): Identity {
+        val signer = requireNotNull(NostrConnectURI.parseBunker(uri)) { "not a bunker:// address with the signer's key" }.remoteSignerPubKey.lowercase()
+        val identity = Identity.fromBunkerUri(uri, clientKey ?: SignerClientKeys.load(DataDir.DEFAULT_ROOT, signer))
+        val clientPubkey = identity.clientKeyPair().pubKey.toHexKey()
+        val user =
+            try {
+                askForAccount(uri, identity.clientKeyPair(), timeoutMs)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: SignerRelaysUnreachableException) {
+                throw RemoteSignerException(e.message ?: "the bunker's relays can't be reached", clientPubkey)
+            } catch (e: Exception) {
+                throw RemoteSignerException("the bunker did not say which account it signs for: ${e.message}. It knows this client as $clientPubkey", clientPubkey)
+            }
+        return identity.copy(pubKeyHex = user, npub = user.hexToByteArray().toNpub())
+    }
+
+    /** Pairs with the signer at [uri] as [clientKey] and asks whose key it holds. */
+    private suspend fun askForAccount(
+        uri: String,
+        clientKey: KeyPair,
+        timeoutMs: Long,
+    ): HexKey {
+        val http = LocalOnly.httpClientBuilder().socketFactory(TcpNoDelaySocketFactory).build()
+        val client = NostrClient(websocketBuilder = BasicOkHttpWebSocket.Builder { http })
+        try {
+            client.connect()
+            val result =
+                BunkerLoginUseCase.execute(
+                    bunkerUri = uri,
+                    ephemeralSigner = NostrSignerInternal(clientKey),
+                    client = client,
+                    clientMetadata = AmyPlatformFactories.CLIENT_METADATA,
+                    onAuthUrl = { url -> System.err.println("[nip46] authorize this request in a browser, then it will continue:\n  $url") },
+                    answerTimeoutMs = timeoutMs,
+                )
+            result.signer.closeSubscription()
+            return result.pubKeyHex.lowercase()
+        } finally {
+            client.close()
+        }
     }
 }

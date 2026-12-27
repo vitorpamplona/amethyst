@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.cli.commands
 import com.vitorpamplona.amethyst.cli.ArgNames
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.BadArgs
+import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.Stdin
@@ -36,6 +37,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip19Bech32.decodeEventIdAsHexOrNull
 import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
 import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
+import kotlinx.serialization.json.JsonObject
 
 /**
  * Shared helpers for the nak-style raw-event verbs (`event`, `publish`,
@@ -57,6 +59,12 @@ object RawEventSupport {
             "-" -> Stdin.readText()
             else -> arg
         }.trim()
+
+    /** The event in [json]: itself, or what an `{"event": {…}}` result of amy's holds. */
+    fun eventJsonOf(json: String): String {
+        val envelope = (CliJson.parseOrNull(json) as? JsonObject)?.takeIf { "kind" !in it }
+        return (envelope?.get("event") as? JsonObject)?.toString() ?: json
+    }
 
     /** Every `--relay` value (`--relay A --relay B`, `--relay A,B`), normalized; one that is no relay url is a `bad_args` failure. */
     fun relayFlag(

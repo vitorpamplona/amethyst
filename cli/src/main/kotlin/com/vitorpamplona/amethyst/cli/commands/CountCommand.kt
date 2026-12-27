@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.cli.commands
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.PreAuth
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.count
 
 /**
@@ -46,6 +47,7 @@ object CountCommand {
         |         [--since TS] [--until TS] [--limit N]  --author/--id accept npub/nevent/note/hex.
         |         [--search TEXT] [--relay URL[,URL…]]   `total` is the per-relay max (counts can't
         |         [--timeout SECS] [RELAY…]              be deduplicated across relays).
+        |         [--pre-auth]                           log in to the relays (NIP-42) first.
         """.trimMargin()
 
     suspend fun run(
@@ -59,6 +61,7 @@ object CountCommand {
         val timeoutMs = args.timeoutMs(15)
         val filter = RawEventSupport.buildFilter(args)
         val named = RawEventSupport.targetRelays(args)
+        val preAuth = PreAuth.requested(args)
         args.rejectUnknown()
 
         Context.openOrAnonymous(dataDir).use { ctx ->
@@ -66,6 +69,7 @@ object CountCommand {
             val relays = RawEventSupport.queryTargets(ctx, named)
             if (relays.isEmpty()) return Output.error("no_relays", "no relays available; pass --relay or run `amy relay add`")
 
+            val login = PreAuth.run(ctx, preAuth, relays, timeoutMs)
             val results = ctx.client.count(relays.associateWith { listOf(filter) }, timeoutMs)
 
             Output.emit(
@@ -81,7 +85,7 @@ object CountCommand {
                                 "approximate" to res.approximate,
                             )
                         },
-                ),
+                ) + login,
             )
             return 0
         }

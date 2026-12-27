@@ -31,7 +31,7 @@ class BunkerRunOptions(
     val oneTime: Boolean,
     val logRequests: Boolean,
     val qrCode: Boolean,
-    private val clients: Set<HexKey>,
+    val clients: Set<HexKey>,
     private val secrets: Set<String>,
 ) {
     /** The first flag that only the account's own bunker understands, for `--dev-transport-self` to refuse. */

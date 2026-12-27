@@ -90,18 +90,18 @@ class BunkerRig : AutoCloseable {
         return url.url
     }
 
-    /** Starts `amy --json --account [account] [argv]`. */
+    /** Starts `amy --json --account [account] [argv]`; with no account, [argv] or [env] says who signs. */
     fun start(
         vararg argv: String,
-        account: String = "alice",
+        account: String? = "alice",
         env: Map<String, String> = emptyMap(),
         keptIn: String = "plaintext",
-    ) = AmyProcess(home, "--json", "--secret-backend", keptIn, "--account", account, *argv, env = env).also { processes += it }
+    ) = AmyProcess(home, "--json", "--secret-backend", keptIn, *(if (account == null) emptyArray() else arrayOf("--account", account)), *argv, env = env).also { processes += it }
 
     /** Runs a verb that ends by itself, successfully, and returns its JSON. */
     fun run(
         vararg argv: String,
-        account: String = "alice",
+        account: String? = "alice",
         env: Map<String, String> = emptyMap(),
     ): JsonNode {
         val process = start(*argv, account = account, env = env)
