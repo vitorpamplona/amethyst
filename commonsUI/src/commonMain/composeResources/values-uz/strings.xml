@@ -4408,4 +4408,6 @@
     <string name="media_failed_not_for_pages">%1$s veb-ilovalarga fayllarini koʻrsatishga ruxsat bermaydi</string>
     <string name="media_failed_not_for_pages_detail">Uni baribir yangi varaqda ochish mumkin</string>
     <string name="routstr_err_not_for_pages">Bu tugun veb-ilovalardan foydalanishga ruxsat bermaydi. Telefon va kompyuter ilovalari undan foydalana oladi.</string>
+    <string name="wot_ask_download_title">Ishonch tarmog‘ingiz yuklab olinsinmi?</string>
+    <string name="wot_ask_download_body">Hajmi o‘nlab MB, bu brauzer esa mobil internetdan foydalanayotganingizni aniqlay olmaydi.</string>
 </resources>

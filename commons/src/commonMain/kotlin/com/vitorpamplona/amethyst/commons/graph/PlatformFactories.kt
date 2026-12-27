@@ -214,6 +214,9 @@ interface PlatformFactories {
     /** False on a metered network: background Web of Trust downloads wait. */
     fun canDownloadLargeFiles(): Boolean
 
+    /** True where the platform can't tell whether the network is metered: the user is then asked first. */
+    fun asksBeforeLargeDownloads(): Boolean = false
+
     /** Anything else the front end does with each account it builds. */
     fun onAccountCreated(account: Account)
 

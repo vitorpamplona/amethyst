@@ -4401,4 +4401,6 @@
     <string name="media_failed_not_for_pages">%1$s ei anna verkkosovellusten näyttää tiedostojaan</string>
     <string name="media_failed_not_for_pages_detail">Sen voi silti avata uudessa välilehdessä</string>
     <string name="routstr_err_not_for_pages">Tämä solmu ei salli käyttöä verkkosovelluksista. Puhelin- ja työpöytäsovellukset voivat käyttää sitä.</string>
+    <string name="wot_ask_download_title">Ladataanko luottamusverkkosi?</string>
+    <string name="wot_ask_download_body">Se on kymmeniä megatavuja, eikä tämä selain tiedä, käytätkö mobiilidataa.</string>
 </resources>

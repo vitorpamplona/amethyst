@@ -4567,4 +4567,6 @@
     <string name="media_failed_not_for_pages">%1$s neļauj tīmekļa lietotnēm rādīt savus failus</string>
     <string name="media_failed_not_for_pages_detail">To joprojām var atvērt jaunā cilnē</string>
     <string name="routstr_err_not_for_pages">Šis mezgls neļauj to izmantot tīmekļa lietotnēs. Tālruņa un datora lietotnes to var izmantot.</string>
+    <string name="wot_ask_download_title">Vai lejupielādēt jūsu uzticības tīklu?</string>
+    <string name="wot_ask_download_body">Tas aizņem vairākus desmitus MB, un šī pārlūkprogramma nevar noteikt, vai izmantojat mobilos datus.</string>
 </resources>

@@ -4313,4 +4313,6 @@
     <string name="media_failed_not_for_pages">%1$s không cho phép ứng dụng web hiển thị tệp của mình</string>
     <string name="media_failed_not_for_pages_detail">Vẫn có thể mở trong thẻ mới</string>
     <string name="routstr_err_not_for_pages">Nút này không cho phép ứng dụng web sử dụng. Ứng dụng trên điện thoại và máy tính thì dùng được.</string>
+    <string name="wot_ask_download_title">Tải mạng lưới tin cậy của bạn?</string>
+    <string name="wot_ask_download_body">Dung lượng hàng chục MB và trình duyệt này không biết bạn có đang dùng dữ liệu di động hay không.</string>
 </resources>

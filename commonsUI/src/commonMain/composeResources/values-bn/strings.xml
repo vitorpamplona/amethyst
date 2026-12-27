@@ -4419,4 +4419,6 @@
     <string name="media_failed_not_for_pages">%1$s ওয়েব অ্যাপকে তার ফাইল দেখাতে দেয় না</string>
     <string name="media_failed_not_for_pages_detail">তবু এটি নতুন ট্যাবে খোলা যেতে পারে</string>
     <string name="routstr_err_not_for_pages">এই নোড ওয়েব অ্যাপকে এটি ব্যবহার করতে দেয় না। ফোন ও ডেস্কটপ অ্যাপ পারে।</string>
+    <string name="wot_ask_download_title">আপনার বিশ্বাসের জাল ডাউনলোড করবেন?</string>
+    <string name="wot_ask_download_body">এটি কয়েক দশ MB, আর আপনি মোবাইল ডেটায় আছেন কি না তা এই ব্রাউজার বলতে পারে না।</string>
 </resources>

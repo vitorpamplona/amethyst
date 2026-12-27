@@ -4250,4 +4250,6 @@
     <string name="media_failed_not_for_pages">%1$s에서 웹 앱의 파일 표시를 허용하지 않습니다</string>
     <string name="media_failed_not_for_pages_detail">새 탭에서는 열 수 있습니다</string>
     <string name="routstr_err_not_for_pages">이 노드는 웹 앱에서의 사용을 허용하지 않습니다. 휴대폰 앱과 데스크톱 앱에서는 사용할 수 있습니다.</string>
+    <string name="wot_ask_download_title">신뢰망을 다운로드할까요?</string>
+    <string name="wot_ask_download_body">수십 MB이며, 이 브라우저는 모바일 데이터 사용 여부를 알 수 없습니다.</string>
 </resources>

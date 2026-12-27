@@ -96,6 +96,9 @@ internal fun isMeteredConnection(): Boolean =
         })()""",
     )
 
+/** Whether the browser tells pages about the connection at all; Safari and Firefox don't. */
+internal fun describesConnection(): Boolean = js("!!globalThis.navigator.connection")
+
 /** Share of the page's memory limit in use, or a negative number where the browser does not say (all but Chromium). */
 internal fun memoryLimitUsage(): Double =
     js(

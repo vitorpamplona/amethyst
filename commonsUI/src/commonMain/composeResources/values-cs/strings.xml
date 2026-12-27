@@ -13854,4 +13854,6 @@
     <string name="marmot_pq_status_locked">Vaše klíče jsou uzamčené, takže se neodesílají žádné pozvánky ani aktualizace skupin. Zkuste to znovu a zadejte heslo.</string>
     <string name="marmot_pq_create">Vytvořit klíč</string>
     <string name="web_call_blocked">Prohlížeč tomuto webu nedovoluje používat mikrofon nebo kameru. Povolte je pro tento web v jeho nastavení a zkuste to znovu.</string>
+    <string name="wot_ask_download_title">Stáhnout váš Web of Trust?</string>
+    <string name="wot_ask_download_body">Má desítky MB a tento prohlížeč nepozná, zda používáte mobilní data.</string>
 </resources>

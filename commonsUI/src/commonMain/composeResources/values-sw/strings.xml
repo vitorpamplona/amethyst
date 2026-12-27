@@ -4401,4 +4401,6 @@
     <string name="media_failed_not_for_pages">%1$s hairuhusu programu za wavuti kuonyesha faili zake</string>
     <string name="media_failed_not_for_pages_detail">Bado inaweza kufunguliwa katika kichupo kipya</string>
     <string name="routstr_err_not_for_pages">Nodi hii hairuhusu programu za wavuti kuitumia. Programu za simu na za kompyuta zinaweza.</string>
+    <string name="wot_ask_download_title">Upakue mtandao wako wa uaminifu?</string>
+    <string name="wot_ask_download_body">Ni makumi ya MB, na kivinjari hiki hakiwezi kujua kama unatumia data ya simu.</string>
 </resources>

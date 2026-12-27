@@ -4382,4 +4382,6 @@
     <string name="media_failed_not_for_pages">%1$s non permette alle app web di mostrare i suoi file</string>
     <string name="media_failed_not_for_pages_detail">Si può comunque aprire in una nuova scheda</string>
     <string name="routstr_err_not_for_pages">Questo nodo non permette l'uso dalle app web. Le app per telefono e desktop possono usarlo.</string>
+    <string name="wot_ask_download_title">Scaricare la tua rete di fiducia?</string>
+    <string name="wot_ask_download_body">Sono decine di MB e questo browser non può sapere se usi i dati mobili.</string>
 </resources>

@@ -4362,4 +4362,6 @@
     <string name="media_failed_not_for_pages">Το %1$s δεν επιτρέπει σε εφαρμογές ιστού να εμφανίζουν τα αρχεία του</string>
     <string name="media_failed_not_for_pages_detail">Μπορεί να ανοίξει σε νέα καρτέλα</string>
     <string name="routstr_err_not_for_pages">Αυτός ο κόμβος δεν επιτρέπει τη χρήση από εφαρμογές ιστού. Οι εφαρμογές για κινητό και υπολογιστή μπορούν να τον χρησιμοποιήσουν.</string>
+    <string name="wot_ask_download_title">Λήψη του ιστού εμπιστοσύνης σας;</string>
+    <string name="wot_ask_download_body">Είναι δεκάδες MB και αυτό το πρόγραμμα περιήγησης δεν γνωρίζει αν χρησιμοποιείτε δεδομένα κινητής.</string>
 </resources>

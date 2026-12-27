@@ -1094,7 +1094,7 @@ class AppModules(
     // and every enqueue raises the shortService shield so backgrounding
     // doesn't freeze a miner.
     val powJobStore by lazy {
-        PoWJobStore(File(appContext.filesDir, PoWJobStore.FILE_NAME), applicationIOScope)
+        PoWJobStore(appContext.filesDir.toOkioPath() / PoWJobStore.FILE_NAME, applicationIOScope)
     }
 
     val powPublishQueue by lazy {
@@ -1649,9 +1649,7 @@ class AppModules(
         // accounts, whose pending posts must not stay stranded on disk).
         // Idempotent (the queue dedupes by job id), so re-emissions are safe.
         applicationIOScope.launch {
-            accountsCache.accounts.collect { loaded ->
-                loaded.values.forEach { powJobRestorer.restore(it) }
-            }
+            powJobRestorer.restoreAsAccountsLoad(accountsCache.accounts)
         }
 
         // Evict the BlossomServerResolver URL cache whenever either local-cache

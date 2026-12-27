@@ -153,6 +153,8 @@ class AccountCacheState(
     val sideClientBuilder: (() -> INostrClient)?,
     /** False on a metered network: background Web of Trust downloads then wait. */
     val canDownloadLargeFiles: () -> Boolean,
+    /** True where nothing tells whether the network is metered: that download then asks. */
+    val asksBeforeLargeDownloads: () -> Boolean = { false },
     /**
      * Where each account's post-quantum (ML-DSA-44) seed lives: the platform's secure key storage
      * (`SecureAccountPqSeedStore.over(keyStorage)`). Every front end passes one, so the identity is on
@@ -503,6 +505,7 @@ class AccountCacheState(
             trustNetworkDir = accountDir / "wot",
             sideClientBuilder = sideClientBuilder,
             canDownloadLargeFiles = canDownloadLargeFiles,
+            asksBeforeLargeDownloads = asksBeforeLargeDownloads,
             mlsGroupStateStore = stores.mlsGroupStateStore,
             marmotMessageStore = stores.marmotMessageStore,
             marmotKeyPackageStore = stores.marmotKeyPackageStore,

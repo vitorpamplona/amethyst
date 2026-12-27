@@ -4495,4 +4495,6 @@
     <string name="media_failed_not_for_pages">%1$s தன் கோப்புகளை இணையச் செயலிகள் காட்ட அனுமதிப்பதில்லை</string>
     <string name="media_failed_not_for_pages_detail">புதிய தாவலில் இதைத் திறக்க முடியும்</string>
     <string name="routstr_err_not_for_pages">இந்த முனை இணையச் செயலிகள் தன்னைப் பயன்படுத்த அனுமதிப்பதில்லை. கைபேசி மற்றும் கணினிச் செயலிகளால் பயன்படுத்த முடியும்.</string>
+    <string name="wot_ask_download_title">உங்கள் நம்பிக்கை வலையைப் பதிவிறக்கவா?</string>
+    <string name="wot_ask_download_body">இது பத்துகள் கணக்கான MB; நீங்கள் மொபைல் டேட்டாவில் இருக்கிறீர்களா என்பதை இந்த உலாவியால் அறிய முடியாது.</string>
 </resources>

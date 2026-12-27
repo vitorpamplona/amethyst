@@ -5030,4 +5030,6 @@
     <string name="media_failed_not_for_pages">لا يسمح %1$s لتطبيقات الويب بعرض ملفاته</string>
     <string name="media_failed_not_for_pages_detail">لا يزال بالإمكان فتحه في علامة تبويب جديدة</string>
     <string name="routstr_err_not_for_pages">لا تسمح هذه العقدة لتطبيقات الويب باستخدامها. يمكن لتطبيقي الهاتف وسطح المكتب ذلك.</string>
+    <string name="wot_ask_download_title">هل تريد تنزيل شبكة الثقة؟</string>
+    <string name="wot_ask_download_body">حجمها عشرات الميغابايت، ولا يستطيع هذا المتصفح معرفة ما إذا كنت تستخدم بيانات الهاتف.</string>
 </resources>

@@ -4495,4 +4495,6 @@
     <string name="media_failed_not_for_pages">%1$s, web uygulamalarının dosyalarını göstermesine izin vermiyor</string>
     <string name="media_failed_not_for_pages_detail">Yine de yeni sekmede açılabilir</string>
     <string name="routstr_err_not_for_pages">Bu düğüm web uygulamalarından kullanıma izin vermiyor. Telefon ve masaüstü uygulamaları kullanabilir.</string>
+    <string name="wot_ask_download_title">Güven ağınız indirilsin mi?</string>
+    <string name="wot_ask_download_body">Onlarca MB boyutunda ve bu tarayıcı mobil veri kullanıp kullanmadığınızı bilemiyor.</string>
 </resources>

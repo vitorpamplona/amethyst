@@ -11236,4 +11236,6 @@
     <string name="marmot_pq_status_locked">您的密钥已锁定,因此不会发送任何邀请或群组更新。请重试并输入密码。</string>
     <string name="marmot_pq_create">创建密钥</string>
     <string name="web_call_blocked">浏览器不允许此网站使用麦克风或摄像头。请在浏览器设置中允许此网站使用，然后重试。</string>
+    <string name="wot_ask_download_title">下载你的信任网络？</string>
+    <string name="wot_ask_download_body">大小为数十 MB，而此浏览器无法判断你是否在使用移动数据。</string>
 </resources>

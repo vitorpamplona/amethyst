@@ -83,7 +83,9 @@ import com.vitorpamplona.amethyst.commons.service.http.KtorNip05Fetcher
 import com.vitorpamplona.amethyst.commons.service.http.KtorWebSocket
 import com.vitorpamplona.amethyst.commons.service.http.RoleBasedKtorClients
 import com.vitorpamplona.amethyst.commons.service.http.browserHttpClient
+import com.vitorpamplona.amethyst.commons.service.pow.PoWJobStore
 import com.vitorpamplona.amethyst.commons.service.pow.PoWPublishQueue
+import com.vitorpamplona.amethyst.commons.service.pow.PowJobRestorer
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
 import com.vitorpamplona.amethyst.commons.service.upload.blossom.BlossomMirrorQueue
 import com.vitorpamplona.amethyst.commons.service.upload.blossom.bud10.BlossomUriResolver
@@ -383,6 +385,8 @@ class WebAppModules private constructor(
 
             override fun canDownloadLargeFiles() = !connectivity.isMeteredOrMobileNow()
 
+            override fun asksBeforeLargeDownloads() = !describesConnection()
+
             override fun onAccountCreated(account: Account) {}
         }
 
@@ -421,7 +425,12 @@ class WebAppModules private constructor(
     // expose it, which hides scheduling in the composer, and WebAppRoot withdraws the screen.
     val scheduledPostStore = ScheduledPostStore(filesPath / "scheduled_posts.json")
 
-    val powPublishQueue by lazy { PoWPublishQueue(scope = applicationIOScope, maxConcurrent = 1, minerThreads = 1) }
+    // Posts still mining when the page closes go on at the next visit.
+    private val powJobStore = PoWJobStore(filesPath / PoWJobStore.FILE_NAME, applicationIOScope)
+
+    val powPublishQueue by lazy { PoWPublishQueue(scope = applicationIOScope, maxConcurrent = 1, minerThreads = 1, persistence = powJobStore) }
+
+    private val powJobRestorer by lazy { PowJobRestorer(powPublishQueue, powJobStore, scheduledPostStore) }
 
     val blossomMirrorQueue by lazy { BlossomMirrorQueue(scope = applicationIOScope, clientFor = { blossom }) }
 
@@ -492,6 +501,10 @@ class WebAppModules private constructor(
 
     val routstr = webRoutstr(this).also { it.start(accountsCache.accounts) }
 
+    init {
+        applicationIOScope.launch { powJobRestorer.restoreAsAccountsLoad(accountsCache.accounts) }
+    }
+
     // Web of Trust: keeps the active account's network index up to date while the tab is shown, as iOS does.
     init {
         applicationIOScope.launch {
@@ -507,6 +520,7 @@ class WebAppModules private constructor(
 
         override suspend fun onAccountRemoved(pubkey: HexKey) {
             powPublishQueue.cancelForOwner(pubkey)
+            powJobStore.removeForAccount(pubkey)
             routstr.forget(pubkey)
             nappletHost.removeAccount(pubkey)
             notifications.dispatcher.dismiss(NotificationDismissal.OfAccount(pubkey))

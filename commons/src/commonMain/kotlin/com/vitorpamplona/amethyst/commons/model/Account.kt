@@ -647,6 +647,8 @@ class Account(
     sideClientBuilder: (() -> INostrClient)? = null,
     /** False on a metered network: background trust network downloads then wait. */
     canDownloadLargeFiles: () -> Boolean = { true },
+    /** True where nothing tells whether the network is metered: the trust network's download then asks. */
+    asksBeforeLargeDownloads: () -> Boolean = { false },
     relayAuthPermissionStore: RelayAuthPermissionStore = InMemoryRelayAuthPermissionStore(),
     signerPermissionStore: NostrSignerPermissionStore = InMemoryNostrSignerPermissionStore(),
     /** Puts the relays a payment talks to under the money-operations Tor preference. */
@@ -1133,6 +1135,7 @@ class Account(
             source = sideClientBuilder?.let { RelayTrustNetworkSource(it) { client, authScope -> authenticateSideClient(client, authScope) } },
             scope = scope,
             canDownloadLarge = canDownloadLargeFiles,
+            asksBeforeDownload = asksBeforeLargeDownloads,
         )
 
     /**

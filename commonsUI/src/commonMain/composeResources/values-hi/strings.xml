@@ -11681,4 +11681,6 @@
     <string name="marmot_pq_status_locked">आपकी कुंजियाँ लॉक हैं, इसलिए कोई आमंत्रण या समूह अपडेट नहीं भेजा जा रहा है। फिर से कोशिश करें और अपना पासवर्ड डालें।</string>
     <string name="marmot_pq_create">कुंजी बनाएँ</string>
     <string name="web_call_blocked">ब्राउज़र इस साइट को माइक्रोफ़ोन या कैमरा इस्तेमाल नहीं करने दे रहा। उसकी सेटिंग में इस साइट के लिए अनुमति दें, फिर दोबारा कोशिश करें।</string>
+    <string name="wot_ask_download_title">अपना विश्वासजाल अवरोहित करें?</string>
+    <string name="wot_ask_download_body">यह दसियों MB का है, और यह ब्राउज़र नहीं बता सकता कि आप मोबाइल डेटा पर हैं या नहीं।</string>
 </resources>

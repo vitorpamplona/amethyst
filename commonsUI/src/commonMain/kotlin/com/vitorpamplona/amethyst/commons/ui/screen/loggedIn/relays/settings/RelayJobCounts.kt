@@ -20,7 +20,6 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.settings
 
-import com.vitorpamplona.amethyst.commons.util.IO
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,6 +40,7 @@ import com.vitorpamplona.amethyst.commons.resources.keypackages
 import com.vitorpamplona.amethyst.commons.resources.profiles
 import com.vitorpamplona.amethyst.commons.resources.relay_settings_lower2
 import com.vitorpamplona.amethyst.commons.resources.searchable_events
+import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageEvent
 import com.vitorpamplona.quartz.nip01Core.core.HexKey

@@ -97,7 +97,9 @@ import com.vitorpamplona.amethyst.commons.service.http.SocketException
 import com.vitorpamplona.amethyst.commons.service.http.SocketTimeoutException
 import com.vitorpamplona.amethyst.commons.service.http.UnknownHostException
 import com.vitorpamplona.amethyst.commons.service.http.darwinHttpClient
+import com.vitorpamplona.amethyst.commons.service.pow.PoWJobStore
 import com.vitorpamplona.amethyst.commons.service.pow.PoWPublishQueue
+import com.vitorpamplona.amethyst.commons.service.pow.PowJobRestorer
 import com.vitorpamplona.amethyst.commons.service.pow.platformMinerWorkers
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
 import com.vitorpamplona.amethyst.commons.service.upload.blossom.BlossomMirrorQueue
@@ -744,9 +746,14 @@ class IosAppModules(
     // IosAppRoot withdraws the scheduled-posts screen. Nothing publishes from it.
     val scheduledPostStore = ScheduledPostStore(filesPath / "scheduled_posts.json")
 
+    // Posts still mining when iOS ends the app go on at the next launch.
+    private val powJobStore by lazy { PoWJobStore(filesPath / PoWJobStore.FILE_NAME, applicationIOScope) }
+
     val powPublishQueue by lazy {
-        PoWPublishQueue(scope = applicationIOScope, maxConcurrent = 1, minerThreads = platformMinerWorkers())
+        PoWPublishQueue(scope = applicationIOScope, maxConcurrent = 1, minerThreads = platformMinerWorkers(), persistence = powJobStore)
     }
+
+    private val powJobRestorer by lazy { PowJobRestorer(powPublishQueue, powJobStore, scheduledPostStore) }
 
     val blossomMirrorQueue by lazy {
         BlossomMirrorQueue(scope = applicationIOScope, clientFor = { blossom })
@@ -794,6 +801,10 @@ class IosAppModules(
     // Built here, once every piece the graph's platform object reads for it is set.
     val accountsCache: AccountCacheState = graph.accountsCache
 
+    init {
+        applicationIOScope.launch { powJobRestorer.restoreAsAccountsLoad(accountsCache.accounts) }
+    }
+
     val sessionManager: AccountSessionManager = graph.sessionManager
 
     // Web of Trust: as on Android, bring the active account's network index up to date when the app
@@ -827,6 +838,7 @@ class IosAppModules(
 
         override suspend fun onAccountRemoved(pubkey: HexKey) {
             powPublishQueue.cancelForOwner(pubkey)
+            powJobStore.removeForAccount(pubkey)
             IosNotificationSubjects.dismiss(NotificationDismissal.OfAccount(pubkey))
             FileCopyCheckpoints.ofAccount(filesPath, pubkey).clear()
             if (nappletHostLazy.isInitialized()) {

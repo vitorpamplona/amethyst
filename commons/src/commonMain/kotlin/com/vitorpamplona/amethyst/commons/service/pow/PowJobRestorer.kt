@@ -23,15 +23,16 @@ package com.vitorpamplona.amethyst.commons.service.pow
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPost
 import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPostStore
-import com.vitorpamplona.amethyst.commons.service.pow.PersistedPoWJob
-import com.vitorpamplona.amethyst.commons.service.pow.PoWJobStore
-import com.vitorpamplona.amethyst.commons.service.pow.PoWPublishQueue
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip17Dm.NIP17Factory
 import com.vitorpamplona.quartz.utils.Log
-import java.util.UUID
+import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.coroutines.flow.Flow
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
 /**
  * Re-enqueues the mining jobs checkpointed by [PoWJobStore] when an account
@@ -44,6 +45,9 @@ class PowJobRestorer(
     private val store: PoWJobStore,
     private val scheduledPostStore: ScheduledPostStore,
 ) {
+    /** Restores each of [accounts] as it loads, for as long as this is collected. */
+    suspend fun restoreAsAccountsLoad(accounts: Flow<Map<HexKey, Account>>) = accounts.collect { loaded -> loaded.values.forEach { restore(it) } }
+
     suspend fun restore(account: Account) {
         val records = store.listFor(account.signer.pubKey)
         if (records.isEmpty()) return
@@ -125,6 +129,7 @@ class PowJobRestorer(
         )
     }
 
+    @OptIn(ExperimentalUuidApi::class)
     private suspend fun replay(
         account: Account,
         record: PersistedPoWJob,
@@ -160,13 +165,13 @@ class PowJobRestorer(
                 val (event, relays, extraList) = account.createPostEvent(mined, extras)
                 scheduledPostStore.add(
                     ScheduledPost(
-                        id = UUID.randomUUID().toString(),
+                        id = Uuid.random().toString(),
                         accountPubkey = event.pubKey,
                         signedEventJson = event.toJson(),
                         relayUrls = relays.map { it.url },
                         extraEventsJson = extraList.map { it.toJson() },
                         publishAtSec = publishAtSec,
-                        createdAtSec = System.currentTimeMillis() / 1000,
+                        createdAtSec = TimeUtils.now(),
                     ),
                 )
             }

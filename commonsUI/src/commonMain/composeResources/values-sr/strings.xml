@@ -4547,4 +4547,6 @@
     <string name="media_failed_not_for_pages">%1$s не дозвољава веб апликацијама да приказују његове датотеке</string>
     <string name="media_failed_not_for_pages_detail">И даље се може отворити у новој картици</string>
     <string name="routstr_err_not_for_pages">Овај чвор не дозвољава коришћење из веб апликација. Апликације за телефон и рачунар могу да га користе.</string>
+    <string name="wot_ask_download_title">Преузети вашу мрежу поверења?</string>
+    <string name="wot_ask_download_body">То је неколико десетина MB, а овај прегледач не може да утврди да ли користите мобилне податке.</string>
 </resources>

@@ -635,7 +635,7 @@ class DesktopAppModules(
     /** The OS timer that relaunches the app headless to publish while it is closed. */
     val osScheduler by lazy { OsScheduler(OsScheduler.resolveAppLaunchCommand() ?: emptyList()) }
 
-    val powJobStore by lazy { PoWJobStore(File(filesDir, PoWJobStore.FILE_NAME), applicationIOScope) }
+    val powJobStore by lazy { PoWJobStore(filesPath / PoWJobStore.FILE_NAME, applicationIOScope) }
 
     /**
      * Where mining jobs are checkpointed and resumed from: only in the primary copy (see
@@ -999,11 +999,7 @@ class DesktopAppModules(
         // Resumes PoW mining jobs checkpointed before the last exit, for every loaded account.
         // Idempotent (the queue dedupes by job id), so re-emissions are safe.
         powJobRestorer?.let { restorer ->
-            applicationIOScope.launch {
-                accountsCache.accounts.collect { loaded ->
-                    loaded.values.forEach { restorer.restore(it) }
-                }
-            }
+            applicationIOScope.launch { restorer.restoreAsAccountsLoad(accountsCache.accounts) }
         }
 
         // Dials the logged-in account's relays as soon as it loads, while the window is still

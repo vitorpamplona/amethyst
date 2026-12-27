@@ -4340,4 +4340,6 @@
     <string name="media_failed_not_for_pages">%1$s ไม่อนุญาตให้เว็บแอปแสดงไฟล์ของตน</string>
     <string name="media_failed_not_for_pages_detail">ยังเปิดในแท็บใหม่ได้</string>
     <string name="routstr_err_not_for_pages">โหนดนี้ไม่อนุญาตให้เว็บแอปใช้งาน แต่แอปบนโทรศัพท์และเดสก์ท็อปใช้ได้</string>
+    <string name="wot_ask_download_title">ดาวน์โหลดเครือข่ายความไว้วางใจของคุณไหม</string>
+    <string name="wot_ask_download_body">มีขนาดหลายสิบ MB และเบราว์เซอร์นี้ไม่รู้ว่าคุณใช้เน็ตมือถืออยู่หรือไม่</string>
 </resources>

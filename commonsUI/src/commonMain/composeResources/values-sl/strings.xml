@@ -12647,4 +12647,6 @@
     <string name="marmot_pq_status_locked">Vaši ključi so zaklenjeni, zato se vabila in posodobitve skupin ne pošiljajo. Poskusite znova in vnesite geslo.</string>
     <string name="marmot_pq_create">Ustvari ključ</string>
     <string name="web_call_blocked">Brskalnik temu spletnemu mestu ne dovoli uporabe mikrofona ali kamere. Dovoli ju v njegovih nastavitvah za to spletno mesto in poskusi znova.</string>
+    <string name="wot_ask_download_title">Želite prenesti svoj splet zaupanja?</string>
+    <string name="wot_ask_download_body">Obsega več deset MB, ta brskalnik pa ne more ugotoviti, ali uporabljate mobilne podatke.</string>
 </resources>

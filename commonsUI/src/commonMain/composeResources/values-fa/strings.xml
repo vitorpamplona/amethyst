@@ -4495,4 +4495,6 @@
     <string name="media_failed_not_for_pages">%1$s اجازه نمی‌دهد برنامه‌های وب فایل‌هایش را نشان دهند</string>
     <string name="media_failed_not_for_pages_detail">همچنان می‌توان آن را در زبانه‌ای تازه باز کرد</string>
     <string name="routstr_err_not_for_pages">این گره اجازه نمی‌دهد برنامه‌های وب از آن استفاده کنند. برنامه‌های تلفن و رایانه می‌توانند.</string>
+    <string name="wot_ask_download_title">شبکهٔ اعتماد شما بارگیری شود؟</string>
+    <string name="wot_ask_download_body">حجم آن ده‌ها مگابایت است و این مرورگر نمی‌داند از دادهٔ همراه استفاده می‌کنید یا نه.</string>
 </resources>

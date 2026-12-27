@@ -4269,4 +4269,6 @@
     <string name="media_failed_not_for_pages">%1$s 不允許網頁應用程式顯示其檔案</string>
     <string name="media_failed_not_for_pages_detail">仍可在新分頁中開啟</string>
     <string name="routstr_err_not_for_pages">此節點不允許網頁應用程式使用。手機和桌面應用程式可以使用。</string>
+    <string name="wot_ask_download_title">下載你的信任網路？</string>
+    <string name="wot_ask_download_body">大小為數十 MB，而此瀏覽器無法判斷你是否正在使用行動數據。</string>
 </resources>

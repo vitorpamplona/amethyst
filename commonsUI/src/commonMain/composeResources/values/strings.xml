@@ -12944,4 +12944,6 @@
     <string name="marmot_pq_status_locked">Your keys are locked, so no invites or group updates are sent. Try again and enter your password.</string>
     <string name="marmot_pq_create">Create key</string>
     <string name="web_call_blocked">The browser does not let this site use the microphone or the camera. Allow them in its settings for this site, then try again.</string>
+    <string name="wot_ask_download_title">Download your Web of Trust?</string>
+    <string name="wot_ask_download_body">It's tens of MB, and this browser can't tell if you're on mobile data.</string>
 </resources>

@@ -12811,4 +12811,6 @@
     <string name="marmot_pq_status_locked">Suas chaves estão bloqueadas, então nenhum convite ou atualização de grupo é enviado. Tente de novo e digite sua senha.</string>
     <string name="marmot_pq_create">Criar chave</string>
     <string name="web_call_blocked">O navegador não deixa este site usar o microfone ou a câmera. Permita-os nas configurações dele para este site e tente de novo.</string>
+    <string name="wot_ask_download_title">Baixar sua Rede de confiança?</string>
+    <string name="wot_ask_download_body">São dezenas de MB, e este navegador não consegue saber se você está usando dados móveis.</string>
 </resources>

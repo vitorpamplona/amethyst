@@ -11199,4 +11199,6 @@
     <string name="marmot_pq_status_locked">鍵がロックされているため、招待やグループの更新は送信されません。もう一度試して、パスワードを入力してください。</string>
     <string name="marmot_pq_create">鍵を作成</string>
     <string name="web_call_blocked">ブラウザがこのサイトにマイクやカメラの使用を許可していません。ブラウザの設定でこのサイトに許可してから、もう一度お試しください。</string>
+    <string name="wot_ask_download_title">Web of Trust をダウンロードしますか？</string>
+    <string name="wot_ask_download_body">数十 MB あります。このブラウザーでは、モバイルデータ通信中かどうかを判別できません。</string>
 </resources>

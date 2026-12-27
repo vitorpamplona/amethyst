@@ -4495,4 +4495,6 @@
     <string name="media_failed_not_for_pages">%1$s ne permesas al retaplikaĵoj montri siajn dosierojn</string>
     <string name="media_failed_not_for_pages_detail">Ĝi tamen povas malfermiĝi en nova langeto</string>
     <string name="routstr_err_not_for_pages">Ĉi tiu nodo ne permesas uzon el retaplikaĵoj. La aplikaĵoj por telefono kaj komputilo povas uzi ĝin.</string>
+    <string name="wot_ask_download_title">Ĉu elŝuti vian reton de fido?</string>
+    <string name="wot_ask_download_body">Ĝi estas dekoj da MB, kaj ĉi tiu retumilo ne scias, ĉu vi uzas poŝtelefonajn datumojn.</string>
 </resources>

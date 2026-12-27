@@ -12647,4 +12647,6 @@
     <string name="marmot_pq_status_locked">Twoje klucze są zablokowane, więc żadne zaproszenia ani aktualizacje grup nie są wysyłane. Spróbuj ponownie i wpisz hasło.</string>
     <string name="marmot_pq_create">Utwórz klucz</string>
     <string name="web_call_blocked">Przeglądarka nie pozwala tej witrynie używać mikrofonu ani kamery. Zezwól na nie w jej ustawieniach dla tej witryny i spróbuj ponownie.</string>
+    <string name="wot_ask_download_title">Pobrać Twoją sieć zaufania?</string>
+    <string name="wot_ask_download_body">To dziesiątki MB, a ta przeglądarka nie potrafi sprawdzić, czy używasz danych komórkowych.</string>
 </resources>

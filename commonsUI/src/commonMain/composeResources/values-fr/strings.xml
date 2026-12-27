@@ -11692,4 +11692,6 @@
     <string name="marmot_pq_status_locked">Vos clés sont verrouillées : aucune invitation ni mise à jour de groupe n'est envoyée. Réessayez et saisissez votre mot de passe.</string>
     <string name="marmot_pq_create">Créer une clé</string>
     <string name="web_call_blocked">Le navigateur ne laisse pas ce site utiliser le micro ou la caméra. Autorisez-les dans ses paramètres pour ce site, puis réessayez.</string>
+    <string name="wot_ask_download_title">Télécharger votre Web of Trust ?</string>
+    <string name="wot_ask_download_body">Il pèse des dizaines de Mo, et ce navigateur ne sait pas si vous utilisez des données mobiles.</string>
 </resources>

@@ -11909,4 +11909,6 @@
     <string name="marmot_pq_status_locked">Tus claves están bloqueadas, así que no se envían invitaciones ni actualizaciones de grupo. Inténtalo de nuevo y escribe tu contraseña.</string>
     <string name="marmot_pq_create">Crear clave</string>
     <string name="web_call_blocked">El navegador no deja que este sitio use el micrófono o la cámara. Permítelos en sus ajustes para este sitio e inténtalo de nuevo.</string>
+    <string name="wot_ask_download_title">¿Descargar tu red de confianza?</string>
+    <string name="wot_ask_download_body">Son decenas de MB y este navegador no puede saber si usas datos móviles.</string>
 </resources>

@@ -12841,4 +12841,6 @@
     <string name="marmot_pq_status_locked">Deine Schlüssel sind gesperrt, daher werden keine Einladungen oder Gruppenaktualisierungen gesendet. Versuche es erneut und gib dein Passwort ein.</string>
     <string name="marmot_pq_create">Schlüssel erstellen</string>
     <string name="web_call_blocked">Der Browser lässt diese Website das Mikrofon oder die Kamera nicht verwenden. Erlaube sie in seinen Einstellungen für diese Website und versuche es erneut.</string>
+    <string name="wot_ask_download_title">Dein Web of Trust herunterladen?</string>
+    <string name="wot_ask_download_body">Es sind mehrere Dutzend MB, und dieser Browser erkennt nicht, ob du mobile Daten nutzt.</string>
 </resources>

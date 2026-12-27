@@ -4805,4 +4805,6 @@
     <string name="media_failed_not_for_pages">%1$s не дозволяє вебзастосункам показувати свої файли</string>
     <string name="media_failed_not_for_pages_detail">Його все ще можна відкрити в новій вкладці</string>
     <string name="routstr_err_not_for_pages">Цей вузол не дозволяє доступ із вебзастосунків. Застосунки для телефона й комп'ютера можуть ним користуватися.</string>
+    <string name="wot_ask_download_title">Завантажити вашу мережу довіри?</string>
+    <string name="wot_ask_download_body">Це десятки МБ, а цей браузер не може визначити, чи користуєтеся ви мобільним інтернетом.</string>
 </resources>

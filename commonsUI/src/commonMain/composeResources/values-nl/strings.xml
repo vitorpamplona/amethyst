@@ -11681,4 +11681,6 @@
     <string name="marmot_pq_status_locked">Je sleutels zijn vergrendeld, dus er worden geen uitnodigingen of groepsupdates verstuurd. Probeer het opnieuw en voer je wachtwoord in.</string>
     <string name="marmot_pq_create">Sleutel maken</string>
     <string name="web_call_blocked">De browser laat deze site de microfoon of camera niet gebruiken. Sta ze toe in de instellingen voor deze site en probeer het opnieuw.</string>
+    <string name="wot_ask_download_title">Je Web of Trust downloaden?</string>
+    <string name="wot_ask_download_body">Het is tientallen MB en deze browser weet niet of je mobiele data gebruikt.</string>
 </resources>

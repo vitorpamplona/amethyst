@@ -11681,4 +11681,6 @@
     <string name="marmot_pq_status_locked">A kulcsaid zárolva vannak, ezért nem küldünk meghívókat és csoportfrissítéseket. Próbáld újra, és írd be a jelszavadat.</string>
     <string name="marmot_pq_create">Kulcs létrehozása</string>
     <string name="web_call_blocked">A böngésző nem engedi, hogy ez a webhely használja a mikrofont vagy a kamerát. Engedélyezze őket a beállításaiban ehhez a webhelyhez, majd próbálja újra.</string>
+    <string name="wot_ask_download_title">Letölti a bizalmi hálózatát?</string>
+    <string name="wot_ask_download_body">Több tíz MB, és ez a böngésző nem tudja megállapítani, hogy mobiladatot használ-e.</string>
 </resources>

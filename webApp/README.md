@@ -69,6 +69,8 @@ browser's console.
   the first stream. It reads the playlist and segments itself, so it needs a server with CORS headers;
   without them the browser's own HLS has a try where there is one (Chrome). Safari always plays HLS
   itself, without a choice of quality.
+- **Mobile data.** Only Chromium says something about the connection. Elsewhere the trust network's
+  first download (tens of MB) asks (`asksBeforeLargeDownloads`); its small updates don't.
 - **Fallback fonts** (emoji, CJK, other scripts) are the site's own files. Compose's default is
   Google's servers, which would see every reader's address. `:webApp:downloadFallbackFonts` fetches
   them at build time and checks them against `fallback-fonts.sha256`; when a Compose upgrade changes

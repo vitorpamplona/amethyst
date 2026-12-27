@@ -212,6 +212,7 @@ class AppGraph(
                 remoteSignerMetadata = platform.remoteSignerMetadata,
                 sideClientBuilder = platform.sideClientBuilder,
                 canDownloadLargeFiles = platform::canDownloadLargeFiles,
+                asksBeforeLargeDownloads = platform::asksBeforeLargeDownloads,
                 marmotPqSeedStore = platform.marmotPqSeedStore,
                 marmotHistoryBlobs = platform.marmotHistoryBlobs,
                 remoteSignerAuthPrompts = remoteSignerAuthPrompts,

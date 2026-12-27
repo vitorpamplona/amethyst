@@ -4340,4 +4340,6 @@
     <string name="media_failed_not_for_pages">%1$s tidak mengizinkan aplikasi web menampilkan filenya</string>
     <string name="media_failed_not_for_pages_detail">Masih dapat dibuka di tab baru</string>
     <string name="routstr_err_not_for_pages">Node ini tidak mengizinkan penggunaan dari aplikasi web. Aplikasi ponsel dan desktop bisa memakainya.</string>
+    <string name="wot_ask_download_title">Unduh jaringan kepercayaan Anda?</string>
+    <string name="wot_ask_download_body">Ukurannya puluhan MB, dan peramban ini tidak tahu apakah Anda memakai data seluler.</string>
 </resources>

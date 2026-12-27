@@ -20,7 +20,11 @@
  */
 package com.vitorpamplona.amethyst.commons.service.pow
 
+import com.vitorpamplona.amethyst.commons.util.IO
+import com.vitorpamplona.amethyst.commons.util.platformFileSystem
+import com.vitorpamplona.amethyst.commons.util.restrictFileToOwner
 import com.vitorpamplona.quartz.utils.Log
+import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -29,7 +33,9 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import java.io.File
+import okio.FileSystem
+import okio.Path
+import okio.Path.Companion.toPath
 
 /**
  * On-disk checkpoint of pending PoW mining jobs so posts survive process
@@ -40,8 +46,9 @@ import java.io.File
  * onto a single-lane dispatcher so writes land in call order.
  */
 class PoWJobStore(
-    private val storageFile: File,
+    private val storageFile: Path,
     scope: CoroutineScope,
+    private val fileSystem: FileSystem = platformFileSystem,
 ) : PoWJobPersistence {
     /**
      * `encodeDefaults = true` so this writes the same bytes Jackson did — kotlinx
@@ -108,8 +115,8 @@ class PoWJobStore(
         if (loaded) return
         jobs =
             try {
-                if (storageFile.exists() && storageFile.length() > 0) {
-                    json.decodeFromString<PoWJobsFile>(storageFile.readText()).jobs.toMutableList()
+                if ((fileSystem.metadataOrNull(storageFile)?.size ?: 0) > 0) {
+                    json.decodeFromString<PoWJobsFile>(fileSystem.read(storageFile) { readUtf8() }).jobs.toMutableList()
                 } else {
                     mutableListOf()
                 }
@@ -118,27 +125,25 @@ class PoWJobStore(
                 mutableListOf()
             }
         loaded = true
-        val cutoff = System.currentTimeMillis() / 1000 - MAX_AGE_SEC
+        val cutoff = TimeUtils.now() - MAX_AGE_SEC
         if (jobs.removeAll { it.createdAtSec in 1 until cutoff }) persist()
     }
 
     private fun persist() {
-        storageFile.parentFile?.mkdirs()
-        val tmp = File(storageFile.parentFile, storageFile.name + ".tmp")
+        val tmp = "$storageFile.tmp".toPath()
         try {
-            tmp.writeText(json.encodeToString(PoWJobsFile(version = 1, jobs = jobs.toList())))
-            if (!tmp.renameTo(storageFile)) {
-                if (!storageFile.delete() || !tmp.renameTo(storageFile)) {
-                    Log.e(TAG) { "Failed to rename $tmp to $storageFile" }
-                    if (!tmp.delete()) {
-                        Log.w(TAG) { "Failed to clean up temp file $tmp" }
-                    }
-                }
-            }
+            storageFile.parent?.let { fileSystem.createDirectories(it) }
+            fileSystem.write(tmp) { writeUtf8(json.encodeToString(PoWJobsFile(version = 1, jobs = jobs.toList()))) }
+            // Unpublished posts and the account's pubkey: not for other users of the machine.
+            if (fileSystem === platformFileSystem) restrictFileToOwner(tmp, TAG)
+            // Replaces an existing target, including on Windows.
+            fileSystem.atomicMove(tmp, storageFile)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to persist pending PoW jobs to $storageFile", e)
-            if (!tmp.delete()) {
-                Log.w(TAG) { "Failed to clean up temp file $tmp after persist exception" }
+            try {
+                fileSystem.delete(tmp)
+            } catch (cleanupError: Exception) {
+                Log.w(TAG, "Failed to clean up temp file $tmp after persist exception", cleanupError)
             }
         }
     }

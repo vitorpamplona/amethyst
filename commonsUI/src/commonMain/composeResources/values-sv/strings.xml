@@ -12802,4 +12802,6 @@
     <string name="marmot_pq_status_locked">Dina nycklar är låsta, så inga inbjudningar eller gruppuppdateringar skickas. Försök igen och ange ditt lösenord.</string>
     <string name="marmot_pq_create">Skapa nyckel</string>
     <string name="web_call_blocked">Webbläsaren låter inte den här webbplatsen använda mikrofonen eller kameran. Tillåt dem i dess inställningar för den här webbplatsen och försök igen.</string>
+    <string name="wot_ask_download_title">Ladda ner ditt förtroendenät?</string>
+    <string name="wot_ask_download_body">Det är tiotals MB, och den här webbläsaren kan inte avgöra om du använder mobildata.</string>
 </resources>
