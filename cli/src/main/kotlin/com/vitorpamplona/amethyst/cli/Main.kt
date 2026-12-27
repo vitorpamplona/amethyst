@@ -227,9 +227,9 @@ private fun run(
         } catch (e: BadArgs) {
             Output.error("bad_args", e.message, mapOf("did_you_mean" to e.didYouMean))
         } catch (e: NoAccountException) {
-            Output.error("no_account", e.message, mapOf("did_you_mean" to e.didYouMean))
+            Output.error("no_account", e.message?.let(::withoutKeys), mapOf("did_you_mean" to e.didYouMean))
         } catch (e: IllegalArgumentException) {
-            Output.error("bad_args", e.message)
+            Output.error("bad_args", e.message?.let(::withoutKeys))
         } catch (e: AwaitTimeout) {
             Output.error("timeout", e.message)
         } catch (e: UnsupportedPlatform) {
@@ -332,10 +332,11 @@ private suspend fun dispatch(globals: GlobalArgs): Int {
     if (globals.auth != null && !asksHelp && head in NO_AUTH_VERBS) throw BadArgs("--auth and --no-auth are for commands that use relays, and `$head` logs in to none")
 
     if (asksHelp) return dispatch(globals, command, tail, asksHelp = true, oneOff = null)
+    OneOffFolder.sweep()
     val oneOff = OneOffKey.open(globals, command, usesAccount(command))
     // A flag nothing reads is a mistake, and this one may mean the password never got where it was meant to.
     if (globals.passwordFile != null && oneOff == null && head != "key" && head != "login") throw BadArgs("--password-file is the password of an ncryptsec, and this command was given none")
-    if (globals.noOpen && !globals.nip07 && globals.sec != "nip07") throw BadArgs("--no-open goes with --nip07")
+    if (globals.noOpen && oneOff?.namesBrowser != true) throw BadArgs("--no-open goes with --nip07")
     return if (oneOff == null) dispatch(globals, command, tail, asksHelp = false, oneOff = null) else oneOff.use { dispatch(globals, command, tail, asksHelp = false, oneOff = it) }
 }
 
@@ -793,7 +794,7 @@ private suspend fun dispatch(
 
         else -> {
             val close = closest(head, VERBS)
-            val code = Output.error("bad_args", "unknown subcommand: $head" + (close?.let { " (did you mean $it?)" } ?: ""), mapOf("did_you_mean" to close))
+            val code = Output.error("bad_args", "unknown subcommand: ${withoutKeys(head)}" + (close?.let { " (did you mean $it?)" } ?: ""), mapOf("did_you_mean" to close))
             printVerbList()
             code
         }

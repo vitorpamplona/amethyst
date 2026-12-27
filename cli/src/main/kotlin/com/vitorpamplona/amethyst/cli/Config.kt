@@ -231,8 +231,14 @@ class DataDir(
     /** `<root>` itself, where what belongs to the machine and not to one account is kept. */
     private val amyHome: File = root.parentFile ?: root,
     /** The key of this run alone ([OneOffKey]): [root] is a temporary folder then, and no identity is ever written to it. */
-    val oneOff: Identity? = null,
+    private val oneOffKey: Lazy<Identity>? = null,
 ) {
+    /** Whether this run has a key of its own. Unlike [oneOff], asking opens no browser and prompts for no password. */
+    val isOneOff: Boolean get() = oneOffKey != null
+
+    /** That key. The first read may ask the user, a browser or a bunker for it. */
+    val oneOff: Identity? get() = oneOffKey?.value
+
     val identityFile = File(root, IDENTITY_FILE_NAME)
     val stateFile = File(root, "state.json")
     val aliasesFile = File(root, "aliases.json")
@@ -352,14 +358,12 @@ class DataDir(
      * for "does an identity exist?" / "what's the npub?" checks that must
      * not pop a keychain prompt or ask for a passphrase.
      */
-    fun loadIdentityFileOrNull(): IdentityFile? =
-        when {
-            oneOff != null -> IdentityFile(oneOff.pubKeyHex, oneOff.npub, bunker = oneOff.bunker?.let { BunkerFile(it.remotePubkey, it.relays) })
-            identityFile.exists() -> CliJson.sparseFiles.decodeFromString<IdentityFile>(identityFile.readText())
-            else -> null
-        }
+    fun loadIdentityFileOrNull(): IdentityFile? {
+        oneOff?.let { key -> return IdentityFile(key.pubKeyHex, key.npub, bunker = key.bunker?.let { BunkerFile(it.remotePubkey, it.relays) }) }
+        return if (identityFile.exists()) CliJson.sparseFiles.decodeFromString<IdentityFile>(identityFile.readText()) else null
+    }
 
-    fun identityExists(): Boolean = oneOff != null || identityFile.exists()
+    fun identityExists(): Boolean = isOneOff || identityFile.exists()
 
     /**
      * Makes the shared folder [dir] ready to write. Where that can't be done, a run without an account
@@ -376,7 +380,7 @@ class DataDir(
                 e::class.simpleName
             }
         val asked = Env[StoreFactory.ENV] != null
-        check(!asked && (!hasAccount || oneOff != null)) {
+        check(!asked && (!hasAccount || isOneOff)) {
             "amy can't write to its folder ${dir.path} ($problem): fix its permissions, or name another with --data-dir or ${Env.HOME}" + if (hasAccount) "" else ", or run with ${StoreFactory.ENV}=memory"
         }
         System.err.println("warning: amy can't write to ${dir.path} ($problem): this run keeps its events in memory and saves nothing")
@@ -391,7 +395,7 @@ class DataDir(
      * [saveIdentity] on the next explicit save, not eagerly on load.
      */
     fun loadIdentityOrNull(): Identity? {
-        if (oneOff != null) return oneOff
+        oneOff?.let { return it }
         val file = loadIdentityFileOrNull() ?: return null
         // Bunker (NIP-46) account: `secret` holds the local transport key, and
         // `bunker` records the remote signer. The account has no user privkey.
@@ -422,7 +426,7 @@ class DataDir(
      * to disk. Read-only identities persist `secret: null`.
      */
     fun saveIdentity(id: Identity) {
-        check(oneOff == null) { "a one-off key is never saved" }
+        check(!isOneOff) { "a one-off key is never saved" }
         if (id.bunker != null) {
             // Persist the local transport key under its own pubkey; record the
             // remote signer connection alongside it.
@@ -452,7 +456,7 @@ class DataDir(
         relays: List<String>,
         checkedAt: Long,
     ) {
-        if (oneOff != null) return
+        if (isOneOff) return
         val file = loadIdentityFileOrNull() ?: return
         val bunker = file.bunker ?: return
         val updated = file.copy(bunker = bunker.copy(relays = relays, relaysCheckedAt = checkedAt))
@@ -606,7 +610,7 @@ class DataDir(
         /** The [DataDir] of a run with a [OneOffKey]: [folder] stands in for the account's, everything shared is the real one. */
         fun forOneOff(
             folder: File,
-            identity: Identity,
+            identity: Lazy<Identity>,
             secrets: SecretStore,
         ): DataDir =
             DataDir(
@@ -615,7 +619,7 @@ class DataDir(
                 accountName = "one-off",
                 secrets = secrets,
                 amyHome = DEFAULT_ROOT,
-                oneOff = identity,
+                oneOffKey = identity,
             )
 
         /** Result of [pickAccountOptional]: an account [name], or null plus a [detail] reason. */

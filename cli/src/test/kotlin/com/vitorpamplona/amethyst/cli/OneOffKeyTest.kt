@@ -122,6 +122,29 @@ class OneOffKeyTest {
             assertFalse(amyJson("status").has("one_off_key"))
         }
 
+    /** Each of these would stop to ask: for a password, in a browser, or at a bunker that never answers. */
+    @Test
+    fun aRunThatNeedsNoKeyAsksForNone() =
+        withSharedAmyHome {
+            var asked = 0
+            TerminalPrompt.answers = { _, _ -> "wrong".also { asked++ } }
+            val keys = listOf(Nip49().encrypt(secretHex, "right", 4), "nip07", "bunker://${key.pubKeyHex}?relay=ws://127.0.0.1:1")
+            val runs = listOf(listOf("status") to 0, listOf("store", "stat") to 0, listOf("evnt") to 2, listOf("event", "--kind", "1", "--no-such-flag") to 2)
+            for (given in keys) {
+                for ((command, exit) in runs) {
+                    val byVariable = withEnv(Env.SECRET_KEY to given) { amy("--json", *command.toTypedArray()) }
+                    val byOption = amy("--json", *command.toTypedArray(), "--sec", given)
+                    for (r in listOf(byVariable, byOption)) {
+                        assertEquals(exit, r.exit, "$command: ${r.stderr}")
+                        assertFalse("[nip07]" in r.stderr, "$command: ${r.stderr}")
+                    }
+                }
+            }
+            assertEquals(0, asked)
+            withEnv(Env.SECRET_KEY to "nip07") { assertEquals(0, amy("--no-open", "store", "stat").exit, "--no-open goes with the variable too") }
+            assertEquals("bunker", amyJson("status", "--sec", keys.last())["one_off_key"]["signer"].asText())
+        }
+
     @Test
     fun ephemeralIsNewEachRunAndMachineIsNot() =
         withSharedAmyHome {
@@ -146,7 +169,7 @@ class OneOffKeyTest {
             try {
                 val secrets = SecretStore.from("plaintext", passphraseFile = null)
                 val account = DataDir.resolve("me", secrets).operatorKeys().masterPubKey()
-                val oneOff = DataDir.forOneOff(File(files, "account").apply { mkdirs() }, key, secrets).operatorKeys().masterPubKey()
+                val oneOff = DataDir.forOneOff(File(files, "account").apply { mkdirs() }, lazyOf(key), secrets).operatorKeys().masterPubKey()
                 assertEquals(account, oneOff)
             } finally {
                 System.clearProperty("amy.home")

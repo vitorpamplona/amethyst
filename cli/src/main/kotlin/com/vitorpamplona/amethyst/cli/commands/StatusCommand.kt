@@ -65,7 +65,8 @@ object StatusCommand {
         """
         |amy status — who is signed in and what each account has saved
         |locally. Read-only: no keychain prompt, no network. Takes no
-        |arguments; with a one-off key (--sec, …) it also names that. For event-store size and backend, see `amy store stat`.
+        |arguments; with a one-off key (--sec, …) it also names that, as far
+        |as it can without asking you, a browser or a bunker. For event-store size and backend, see `amy store stat`.
         """.trimMargin()
 
     suspend fun run(
@@ -89,9 +90,9 @@ object StatusCommand {
                 val _ = runCatching { store?.close() }
             }
 
-        val key = oneOff?.let { mapOf("one_off_key" to it.describe()) }.orEmpty()
-        Output.emit(overview.toJson() + key) { color ->
-            val signing = oneOff?.let { "This run signs with a one-off key: ${it.identity.npub} (${it.signerKind()})\n\n" }.orEmpty()
+        val key = oneOff?.describeWithoutAsking()
+        Output.emit(overview.toJson() + key?.let { mapOf("one_off_key" to it) }.orEmpty()) { color ->
+            val signing = key?.let { "This run signs with a one-off key: ${it["npub"] ?: "asked for when a command needs it"} (${it["signer"] ?: "typed in"})\n\n" }.orEmpty()
             signing + StatusText.render(overview, color)
         }
         return 0
