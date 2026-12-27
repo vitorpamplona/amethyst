@@ -21,12 +21,14 @@
 package com.vitorpamplona.amethyst.commons.domain.nip46
 
 import com.vitorpamplona.crypto.random.SecureRandom
+import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.OptimizedJsonMapper
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
-import com.vitorpamplona.quartz.nip01Core.relay.client.reqs.StaticSubscription
+import com.vitorpamplona.quartz.nip01Core.relay.client.reqs.SubscriptionListener
+import com.vitorpamplona.quartz.nip01Core.relay.client.single.newSubId
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
@@ -43,6 +45,11 @@ import com.vitorpamplona.quartz.nip46RemoteSigner.signer.NostrSignerRemote
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -55,6 +62,9 @@ object NostrConnectLoginUseCase {
      * replace an existing connection, and two minutes ran out on that path. Cancel ends it sooner.
      */
     const val NOSTRCONNECT_TIMEOUT_MS = 300_000L
+
+    /** How long the code waits for a relay to say it is listening before it is shown anyway. */
+    private const val EOSE_TIMEOUT_MS = 5_000L
 
     data class NostrConnectUri(
         val uri: String,
@@ -113,6 +123,13 @@ object NostrConnectLoginUseCase {
         connectTimeoutMs: Long = NOSTRCONNECT_TIMEOUT_MS,
         /** Also told of each `auth_url` page, for a caller that shows it its own way (the CLI prints it). */
         onAuthUrl: ((String) -> Unit)? = null,
+        /**
+         * Told once, with the relays that serve it, when the code can be shown: a relay is listening
+         * for the answer by then. Kind 24133 is ephemeral, so a signer that answers a code shown
+         * earlier answers nobody. [connectTimeoutMs] counts from here, and with no relay reached this
+         * is never called and the login fails with [SignerRelaysUnreachableException].
+         */
+        onListening: ((Set<NormalizedRelayUrl>) -> Unit)? = null,
     ): BunkerLoginResult {
         val connectData =
             waitForConnectRequest(
@@ -122,6 +139,7 @@ object NostrConnectLoginUseCase {
                 expectedSecret = uriData.secret,
                 client = client,
                 timeoutMs = connectTimeoutMs,
+                onListening = onListening,
             )
 
         if (connectData.requestId != null) {
@@ -164,29 +182,46 @@ object NostrConnectLoginUseCase {
         expectedSecret: String,
         client: INostrClient,
         timeoutMs: Long,
+        onListening: ((Set<NormalizedRelayUrl>) -> Unit)?,
     ): ConnectRequestData {
         // Every event for the code's key, in order: the first one is not necessarily the signer's.
         val events = Channel<NostrConnectEvent>(Channel.UNLIMITED)
 
-        // DynamicSubscription would also resume after a reconnect: a behaviour change for this login.
-        @Suppress("DEPRECATION")
-        val subscription =
-            StaticSubscription(
-                client,
-                relays.associateWith {
-                    listOf(
-                        Filter(
-                            kinds = listOf(NostrConnectEvent.KIND),
-                            tags = mapOf("p" to listOf(ephemeralPubKey)),
-                            since = TimeUtils.now() - 60,
-                        ),
-                    )
-                },
-            ) { event ->
-                if (event is NostrConnectEvent) events.trySend(event)
-            }
+        // The relays that answered the subscription's REQ, so they are listening.
+        val listening = MutableStateFlow<Set<NormalizedRelayUrl>>(emptySet())
+
+        val subId = newSubId()
+        client.subscribe(
+            subId,
+            relays.associateWith {
+                listOf(
+                    Filter(
+                        kinds = listOf(NostrConnectEvent.KIND),
+                        tags = mapOf("p" to listOf(ephemeralPubKey)),
+                        since = TimeUtils.now() - 60,
+                    ),
+                )
+            },
+            object : SubscriptionListener {
+                override suspend fun onEvent(
+                    event: Event,
+                    isLive: Boolean,
+                    relay: NormalizedRelayUrl,
+                    forFilters: List<Filter>?,
+                ) {
+                    if (event is NostrConnectEvent) events.trySend(event)
+                }
+
+                override fun onEose(
+                    relay: NormalizedRelayUrl,
+                    forFilters: List<Filter>?,
+                ) = listening.update { it + relay }
+            },
+        )
 
         try {
+            if (onListening != null) onListening(awaitListening(relays, listening, client))
+
             // Not withTimeout: its TimeoutCancellationException reads as a cancellation to
             // callers, so the login screen would never show that the wait ended.
             return withTimeoutOrNull(timeoutMs) {
@@ -196,9 +231,27 @@ object NostrConnectLoginUseCase {
                 null
             } ?: throw Exception("No signer answered the connection request in time")
         } finally {
-            subscription.close()
+            client.unsubscribe(subId)
             events.close()
         }
+    }
+
+    /**
+     * The [relays] the code's subscription is live on, once there is one. An EOSE proves it; a relay
+     * that is connected but sent none in [EOSE_TIMEOUT_MS] is taken at its word, since some never do.
+     */
+    private suspend fun awaitListening(
+        relays: Set<NormalizedRelayUrl>,
+        listening: StateFlow<Set<NormalizedRelayUrl>>,
+        client: INostrClient,
+    ): Set<NormalizedRelayUrl> {
+        withTimeoutOrNull(EOSE_TIMEOUT_MS) { listening.first { it.isNotEmpty() } }?.let { return it }
+        val connected =
+            withTimeoutOrNull(BunkerLoginUseCase.RELAY_CONNECT_TIMEOUT_MS - EOSE_TIMEOUT_MS) {
+                combine(listening, client.connectedRelaysFlow()) { live, open -> live + (open intersect relays) }.first { it.isNotEmpty() }
+            } ?: throw SignerRelaysUnreachableException(relays)
+        Log.w(TAG) { "No relay confirmed the code's subscription; a signer that answers at once may be missed" }
+        return connected
     }
 
     /**

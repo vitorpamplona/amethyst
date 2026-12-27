@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.cli.LocalOnly
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65RelaySet
 import com.vitorpamplona.amethyst.commons.domain.nip46.NostrConnectLoginUseCase
+import com.vitorpamplona.amethyst.commons.domain.nip46.SignerRelaysUnreachableException
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.client.NostrClient
@@ -99,10 +100,6 @@ object NostrConnect {
                 perms = perms,
             )
 
-        // Surface the offer immediately so the human/harness can paste it.
-        System.err.println("[nostrconnect] paste this into your signer within ${timeoutMs / 1000}s:")
-        System.err.println(code.uri)
-
         val okhttp = LocalOnly.httpClientBuilder().socketFactory(TcpNoDelaySocketFactory).build()
         val client = NostrClient(websocketBuilder = BasicOkHttpWebSocket.Builder { okhttp })
         try {
@@ -117,9 +114,16 @@ object NostrConnect {
                         client = client,
                         connectTimeoutMs = timeoutMs,
                         onAuthUrl = { url -> System.err.println("[nip46] authorize this request in a browser, then it will continue:\n  $url") },
+                        // Shown once a relay listens for the answer: a signer that answers at once is heard.
+                        onListening = {
+                            System.err.println("[nostrconnect] paste this into your signer within ${timeoutMs / 1000}s:")
+                            System.err.println(code.uri)
+                        },
                     )
                 } catch (e: CancellationException) {
                     throw e
+                } catch (e: SignerRelaysUnreachableException) {
+                    return Output.error("relays_unreachable", "could not reach any relay of the offer, so it was not shown: ${relays.joinToString { it.url }}")
                 } catch (e: SignerExceptions) {
                     return Output.error("signer_error", "the signer connected but did not say which account it signs for: ${e.message}")
                 } catch (e: Exception) {

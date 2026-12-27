@@ -85,10 +85,20 @@ object Nip05SignerLoginUseCase {
     ): Nip05Login {
         val code = NostrConnectLoginUseCase.generateUri(transport, signer.relays.map { it.url }, clientMetadata)
         val page = NostrConnectURI.fillNostrConnectUrl(template, code.uri)
-        authPrompts?.report(page)
-        onAuthUrl?.invoke(page)
         try {
-            val result = NostrConnectLoginUseCase.awaitAndLogin(code, client, authPrompts, connectTimeoutMs, onAuthUrl)
+            val result =
+                NostrConnectLoginUseCase.awaitAndLogin(
+                    uriData = code,
+                    client = client,
+                    authPrompts = authPrompts,
+                    connectTimeoutMs = connectTimeoutMs,
+                    onAuthUrl = onAuthUrl,
+                    // The page hands the signer our code: one that answers before we listen is not heard.
+                    onListening = {
+                        authPrompts?.report(page)
+                        onAuthUrl?.invoke(page)
+                    },
+                )
             return Nip05Login(result, NostrConnectURI.buildBunker(result.signer.remotePubkey, code.relays, secret = null))
         } finally {
             authPrompts?.settled(page)

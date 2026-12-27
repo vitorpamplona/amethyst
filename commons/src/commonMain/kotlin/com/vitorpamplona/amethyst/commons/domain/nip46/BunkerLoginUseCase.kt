@@ -80,7 +80,7 @@ object BunkerLoginUseCase {
                 client.connectedRelaysFlow().first { connected ->
                     remoteSigner.relays.any { it in connected }
                 }
-            } ?: throw Exception("Could not reach the signer's relays: ${remoteSigner.relays.joinToString { it.url }}")
+            } ?: throw SignerRelaysUnreachableException(remoteSigner.relays)
 
             val pubKey =
                 withTimeoutOrNull(budgetMs(Long.MAX_VALUE)) {

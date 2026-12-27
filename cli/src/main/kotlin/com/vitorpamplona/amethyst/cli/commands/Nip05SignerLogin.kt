@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.cli.Identity
 import com.vitorpamplona.amethyst.cli.LocalOnly
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.domain.nip46.Nip05SignerLoginUseCase
+import com.vitorpamplona.amethyst.commons.domain.nip46.SignerRelaysUnreachableException
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.client.NostrClient
@@ -66,6 +67,8 @@ object Nip05SignerLogin {
                     throw e
                 } catch (e: Nip05SignerLoginUseCase.SignerMismatchException) {
                     return Output.error("signer_error", "the signer for $address signs for ${e.actual}, not the address's ${e.expected}; nothing was saved")
+                } catch (e: SignerRelaysUnreachableException) {
+                    return Output.error("relays_unreachable", "could not reach any relay of the signer for $address: ${e.relays.joinToString { it.url }}")
                 } catch (e: SignerExceptions) {
                     return Output.error("signer_error", "the signer for $address did not complete the login: ${e.message}")
                 } catch (e: Exception) {

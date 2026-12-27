@@ -386,7 +386,8 @@ contract.
   `bad_account`, `signer_error`, `decrypt_failed`.
 - **Relay routing:** `no_relays`, `no_dm_relays`, `nip17_off` (`dm send`: the
   account's synced NIP-17 switch is off), `no_inbox_relays`,
-  `no_servers`, `servers_unreachable`, `relay_error`, `sync_error`,
+  `no_servers`, `servers_unreachable`, `relays_unreachable` (`bunker`, `login
+  --nostrconnect`: none of the relays to be reached on could be connected), `relay_error`, `sync_error`,
   `no_relay_served` (`fetch`: every queried relay CLOSED the REQ, refused it for
   auth, could not be reached, or stayed silent past `--timeout`, and
   nothing arrived; payload carries `relay_errors`), `incomplete` (`fetch
