@@ -98,6 +98,19 @@ fun EmojiPackCard(
 
             Spacer(Modifier.height(10.dp))
 
+            // The title gets the card's whole width; the cover, the byline and the action share the
+            // row below. Beside a cover and the action, a 160dp card left the title ~60dp and broke
+            // one-word names ("thenoisevandalism", "pack-9cad40da6a2e") mid-word.
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+
+            Spacer(Modifier.height(6.dp))
+
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -106,19 +119,12 @@ fun EmojiPackCard(
                     AsyncImage(
                         model = coverImage,
                         contentDescription = null,
-                        modifier = Modifier.size(32.dp).clip(CellShape),
+                        modifier = Modifier.size(28.dp).clip(CellShape),
                         contentScale = ContentScale.Crop,
                     )
                 }
 
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
                     if (!author.isNullOrBlank()) {
                         Text(
                             text = stringRes(Res.string.my_emoji_list_by_author, author),

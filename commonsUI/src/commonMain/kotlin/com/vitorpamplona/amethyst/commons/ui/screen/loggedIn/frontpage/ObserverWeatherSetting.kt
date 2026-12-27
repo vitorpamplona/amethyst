@@ -31,12 +31,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -70,6 +71,11 @@ import com.vitorpamplona.amethyst.commons.resources.front_page_weather_search_hi
 import com.vitorpamplona.amethyst.commons.resources.front_page_weather_title
 import com.vitorpamplona.amethyst.commons.resources.front_page_weather_turn_off
 import com.vitorpamplona.amethyst.commons.resources.save
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormRadioRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -151,14 +157,15 @@ private fun WeatherPlaceDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(stringRes(Res.string.front_page_weather_title)) },
         text = {
-            Column(Modifier.keyboardVerticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
+            Column(Modifier.keyboardVerticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(FormFieldSpacing)) {
+                FormTextField(
                     value = query,
                     onValueChange = { query = it },
-                    singleLine = true,
-                    label = { Text(stringRes(Res.string.front_page_weather_search_hint)) },
+                    placeholder = stringRes(Res.string.front_page_weather_search_hint),
+                    leadingIcon = MaterialSymbols.LocationOn,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { runSearch() }),
                     trailingIcon = {
@@ -168,27 +175,30 @@ private fun WeatherPlaceDialog(
                             IconButton(onClick = ::runSearch) { Icon(MaterialSymbols.Search, contentDescription = stringRes(Res.string.front_page_weather_search)) }
                         }
                     },
-                    modifier = Modifier.fillMaxWidth(),
                 )
                 results?.let { found ->
                     if (found.isEmpty()) {
-                        Text(stringRes(Res.string.front_page_weather_none_found), style = MaterialTheme.typography.bodySmall)
-                    }
-                    found.take(6).forEach { place ->
                         Text(
-                            place.name,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = if (place == chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .clickable { chosen = place }
-                                    .padding(vertical = 8.dp),
+                            stringRes(Res.string.front_page_weather_none_found),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 4.dp),
                         )
+                    } else {
+                        FormCard(Modifier.selectableGroup()) {
+                            found.take(6).forEachIndexed { index, place ->
+                                if (index > 0) FormDivider()
+                                FormRadioRow(
+                                    title = place.name,
+                                    selected = place == chosen,
+                                    onClick = { chosen = place },
+                                )
+                            }
+                        }
                     }
                 }
                 chosen?.let { place ->
-                    Text(place.name, style = MaterialTheme.typography.titleSmall)
+                    Text(place.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(horizontal = 4.dp))
                     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                         listOf(false, true).forEachIndexed { index, fahrenheit ->
                             SegmentedButton(
@@ -201,11 +211,16 @@ private fun WeatherPlaceDialog(
                         }
                     }
                 }
-                Text(stringRes(Res.string.front_page_weather_private), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    stringRes(Res.string.front_page_weather_private),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
             }
         },
         confirmButton = {
-            TextButton(onClick = { onDone(chosen) }, enabled = chosen != null) { Text(stringRes(Res.string.save)) }
+            Button(onClick = { onDone(chosen) }, enabled = chosen != null) { Text(stringRes(Res.string.save)) }
         },
         dismissButton = {
             Row {

@@ -26,7 +26,7 @@ Background: `commons/plans/2026-09-27-one-ui-android-desktop.md`,
 | `app/Legacy*Import.kt` | One-time import of the retired legacy app's accounts, deck, feeds, privacy lock. |
 | `platform/PlatformInfo.kt` | `PlatformInfo.current` / `host`, `isMacOS`, `isWindows`, `isLinux`, `isGnome`, `isKde`. |
 | `platform/SavedWindowBounds.kt` | Window position/size persisted to `window-bounds.properties`. |
-| `platform/WaylandDisplay.kt`, `platform/AppWindow.kt` | Native Wayland: `WLToolkit` picked in `main()` on a Wayland session (`AMETHYST_X11=1` or the "Draw through XWayland" setting, `display.properties`, opts out); `AppWindow` is Compose's `Window` elsewhere and a Swing-drawn frame there. Open new top-level windows with `AppWindow`, never `Window`/`ComposeDialog`. |
+| `platform/WaylandDisplay.kt`, `platform/AppWindow.kt` | Native Wayland: `WLToolkit` picked in `main()` on a Wayland session (`AMETHYST_X11=1` or the "Draw through XWayland" setting, `display.properties`, opts out); `AppWindow` is Compose's `Window` elsewhere and a Swing-drawn frame there, on the GPU with our Skiko (BUILDING.md, "Our Skiko on Linux"). Open new top-level windows with `AppWindow`, never `Window`/`ComposeDialog`. |
 | `platform/DesktopUiScale.kt` | X11 at a fractional scale (`Xft.dpi` 120 = 125%, `AMETHYST_SCALE` by hand): AWT draws whole scales only, so `AppWindow` raises Compose's density by the rest. `LocalDensity` is then not AWT's scale: convert AWT window/event coordinates with `awtPixelScale(component)`, and size AWT windows in AWT units. |
 | `account/`, `tor/`, `network/`, `service/`, `ui/media/` | Account storage, Tor, HTTP, scheduled posts, video/audio players. |
 | `update/` | Self-update: `InstallChannel` (how this copy was installed: DMG, Homebrew, MSI, zip, AppImage, tarball, .deb/.rpm, Flatpak), `DesktopUpdateInstaller` + `UpdateHelperScripts` (stage, then swap after quit), `UpdateDownloader` (SHA-256 checked). The checker is commons `appupdate`; dev runs need `-Damethyst.update.devCheck=true`. |
@@ -109,6 +109,19 @@ Read the screenshots with the image-reading tool. Details: `tools/desktop-run/RE
   fallback), no native video player ("Can't play this video"). Those are the environment, not your
   change. `run-headless.sh logs` lists exceptions first.
 - Never `pkill -f AmethystDesktopKt` from a tool shell: it matches the shell itself. Use `stop`.
+
+Off-screen windows (`AMETHYST_OFFSCREEN=1`, used by interop runs; README "Off-screen windows and
+interop runs", driver `cli/tests/lab/offscreen.sh`):
+- No wheel event reaches them, so nothing scrolls: start them tall (`AMETHYST_MAC_BOUNDS="40 60 1380 5200"`).
+- `/type` takes the text as the POST body; `/pointer` taps use the full-resolution `/frame` pixels.
+- A local library goes in as `ORG_GRADLE_PROJECT_<name>Dir=<abs path>`; the app log must show the
+  included build's task (`:marmot-kmp:marmot:compileKotlinJvm`), else the published one ran.
+- macOS: a keychain prompt for `amethyst-desktop` / `marmot-pq:<pubkey>` blocks Marmot group
+  creation until a human answers it.
+- A link tap opens the system browser, which `--local-only` doesn't cover: don't tap links there.
+- iOS simulator builds for such runs: `CODE_SIGN_IDENTITY="-"`; `CODE_SIGNING_ALLOWED=NO` can't
+  read the keychain (`-34018`).
+- Interop desktops always start `--local-only`, never with a public npub (`cli/tests/README.md`).
 
 For a check that must keep passing, write a Compose UI test (`createComposeRule()`, see
 `desktopApp/src/jvmTest/.../desktop/ui/BlockInteractionsUiTest.kt`); CI runs them under

@@ -34,6 +34,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.metadat
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.nip01Notifications.AccountNotificationsEoseFromInboxRelaysManager
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.nip01Notifications.AccountNotificationsHistoryEoseManager
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.nip47WalletConnect.NwcNotificationsEoseManager
+import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.nip59GiftWraps.AccountEphemeralWrapsEoseManager
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.nip59GiftWraps.AccountGiftWrapsEoseManager
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.nip59GiftWraps.AccountGiftWrapsHistoryEoseManager
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.nip60Cashu.CashuWalletEoseManager
@@ -144,6 +145,8 @@ class AccountFilterAssembler(
             // The mute sets each account subscribes to, from their curators' relays.
             SubscribedMuteSetsEoseManager(client, ::preferredKeys),
             giftWraps,
+            // Ephemeral wraps (21059: disposable DMs, calls), in a REQ of its own: see filterGiftWrapsToPubkey.
+            AccountEphemeralWrapsEoseManager(client, ::preferredKeys),
             giftWrapsHistory,
             AccountDraftsEoseManager(client, ::preferredKeys),
             notifications,

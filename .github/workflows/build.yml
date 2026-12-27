@@ -24,6 +24,9 @@ jobs:
       - name: Orphaned translations (no locale string may outlive its default key)
         run: tools/agent-hooks/orphan_strings_check.py
 
+      - name: Missing translations (every language has every string)
+        run: tools/agent-hooks/missing_translations_check.py
+
       - name: Locale layout (a regional file holds only its differences from the base language)
         run: tools/agent-hooks/locale_layout_check.py
 
@@ -404,6 +407,8 @@ jobs:
     # other: in one invocation Gradle compiles :commons for the device beside :commonsUI for the
     # simulator, two Kotlin/Native compiles in the same 4 GB daemon, and a cold-cache run ran out of
     # heap that way (PR #4938, 2026-11-30). One at a time is slower, so the limit is higher.
+    # By 2026-12-27 :commonsUI alone ran out of 4 GB on main and on PRs, so the heap is 6 GB, what
+    # build-ios-app compiles the same module with on the same 7 GB runners.
     runs-on: macos-latest
     timeout-minutes: 75
     steps:
@@ -440,14 +445,14 @@ jobs:
       - name: Test CommonsUI on iOS
         run: |
           ./gradlew \
-            -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8" \
+            -Dorg.gradle.jvmargs="-Xmx6g -Dfile.encoding=UTF-8" \
             :commonsUI:iosSimulatorArm64Test
 
       # After the simulator tests, so its native compiles never share the daemon with theirs.
       - name: Compile CommonsUI tests for iOS devices
         run: |
           ./gradlew \
-            -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8" \
+            -Dorg.gradle.jvmargs="-Xmx6g -Dfile.encoding=UTF-8" \
             :commonsUI:compileTestKotlinIosArm64
 
       - name: CommonsUI iOS Test Report

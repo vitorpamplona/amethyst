@@ -94,6 +94,7 @@ fun FavoriteAlgoFeedToggle(
                 contentDescription = stringRes(Res.string.remove_dvm_from_favorites),
                 modifier = iconSizeModifier,
                 tint = MaterialTheme.colorScheme.primary,
+                filled = true,
             )
         } else {
             Icon(

@@ -46,15 +46,16 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.webxdc_card_kind
 import com.vitorpamplona.amethyst.commons.resources.webxdc_start
 import com.vitorpamplona.amethyst.commons.resources.webxdc_unverified
+import com.vitorpamplona.amethyst.commons.ui.components.isRemoteMediaHeld
 import com.vitorpamplona.amethyst.commons.ui.platform.InlineWebxdcSurface
 import com.vitorpamplona.amethyst.commons.ui.platform.rememberAppLauncher
 import com.vitorpamplona.amethyst.commons.ui.platform.runsNappletsInline
+import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.util.countToHumanReadableBytes
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
 import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
 import com.vitorpamplona.quartz.nip19Bech32.entities.NEvent
-import org.jetbrains.compose.resources.stringResource
 
 /**
  * A webxdc app attached to a post ([postUri], the post's `nostr:` URI, written by [author] when the
@@ -82,7 +83,7 @@ fun WebxdcCard(
     val launcher = rememberAppLauncher()
     val uriHandler = LocalUriHandler.current
     val title = app.title ?: remember(app.url) { app.url.substringBefore('?').substringAfterLast('/') }
-    val unverified = stringResource(Res.string.webxdc_unverified)
+    val unverified = stringRes(Res.string.webxdc_unverified)
     val details =
         remember(app, unverified) {
             listOfNotNull(app.sizeBytes?.let(::countToHumanReadableBytes), unverified.takeIf { app.hash == null })
@@ -101,6 +102,7 @@ fun WebxdcCard(
             null
         }
     val inline = runsNappletsInline
+    val icon = app.image.takeUnless { isRemoteMediaHeld() }
 
     Column(
         modifier =
@@ -113,13 +115,13 @@ fun WebxdcCard(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            AppIcon(app.image, title)
+            AppIcon(icon, title)
 
             Spacer(Modifier.width(12.dp))
 
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = stringResource(Res.string.webxdc_card_kind).uppercase(),
+                    text = stringRes(Res.string.webxdc_card_kind).uppercase(),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,
@@ -144,7 +146,7 @@ fun WebxdcCard(
             stageKey?.let { InlineStopButton(it) }
             start?.let {
                 Spacer(Modifier.width(8.dp))
-                FilledTonalButton(onClick = it) { Text(stringResource(Res.string.webxdc_start)) }
+                FilledTonalButton(onClick = it) { Text(stringRes(Res.string.webxdc_start)) }
             }
         }
 
@@ -153,7 +155,7 @@ fun WebxdcCard(
             InlineNappletStage(
                 coordinate = stageKey,
                 title = title,
-                icon = app.image,
+                icon = icon,
             ) { instanceId, onStatus, modifier ->
                 InlineWebxdcSurface(app, postId, poster, instanceId, onStatus, modifier)
             }

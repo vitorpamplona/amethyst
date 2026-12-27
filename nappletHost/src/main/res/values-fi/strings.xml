@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="napplet_invalid">Virheellinen nApplet.</string>
+    <string name="napplet_webview_too_old">Tämän laitteen WebView on liian vanha nApplettien turvalliseen suorittamiseen.</string>
+    <string name="napplet_action_published">”%1$s” julkaisi julkaisun puolestasi</string>
+    <string name="napplet_action_uploaded">”%1$s” latasi tiedoston palvelimelle</string>
+    <string name="napplet_action_paid">”%1$s” teki maksun</string>
+    <string name="napplet_unavailable_title">Kohdetta ”%1$s” ei voitu ladata</string>
+    <string name="napplet_unavailable_subtitle">Julkaisijan palvelimet voivat olla poissa käytöstä, tai sinulla ei ole yhteyttä. Voit yrittää uudelleen.</string>
+    <string name="napplet_unavailable_retry">Yritä uudelleen</string>
+    <string name="napplet_console_load_error">Lataus epäonnistui (%1$d): %2$s</string>
+    <string name="napplet_console_http_error">HTTP %1$d %2$s</string>
+    <string name="napplet_route_blocked">Ei ladattu: Tor ei ole vielä käytettävissä tälle sivulle. Yritä hetken kuluttua uudelleen.</string>
+</resources>

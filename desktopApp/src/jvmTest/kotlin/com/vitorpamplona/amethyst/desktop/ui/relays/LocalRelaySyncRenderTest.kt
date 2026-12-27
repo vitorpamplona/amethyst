@@ -60,7 +60,7 @@ class LocalRelaySyncRenderTest {
     private val local = url("ws://127.0.0.1:4869")
     private val outbox = listOf("wss://relay.damus.io", "wss://nos.lol", "wss://relay.primal.net", "wss://relay.mostr.pub", "wss://relay.nos.social", "wss://nostr.wine").map(::url)
     private val inbox = listOf("wss://relay.damus.io", "wss://relay.primal.net", "wss://nostr.bitcoiner.social").map(::url)
-    private val dm = listOf("wss://auth.nostr1.com", "wss://inbox.nostr.wine").map(::url)
+    private val dm = listOf("wss://auth.example.com", "wss://inbox.nostr.wine").map(::url)
     private val plan = mapOf(Source.OUTBOX to outbox.toSet(), Source.INBOX to inbox.toSet(), Source.DM to dm.toSet())
     private val now = TimeUtils.now()
 

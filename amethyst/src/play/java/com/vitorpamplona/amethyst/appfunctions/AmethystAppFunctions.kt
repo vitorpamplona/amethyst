@@ -34,6 +34,7 @@ import com.vitorpamplona.amethyst.commons.actions.SearchActions
 import com.vitorpamplona.amethyst.commons.chats.privateDM.send.dmMessageTemplate
 import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65RelaySet
 import com.vitorpamplona.amethyst.commons.home.dal.HomeNewThreadFeedFilter
+import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.chats.ChatFeedType
 import com.vitorpamplona.amethyst.commons.model.composer.NewMessageTagger
 import com.vitorpamplona.amethyst.commons.model.payments.describe
@@ -1213,6 +1214,15 @@ abstract class AmethystAppFunctions : AppFunctionService() {
         if (!account.chatFeedToggles.isEnabled(ChatFeedType.NIP17)) throw AppFunctionNotSupportedException("NIP-17 is turned off in Messages settings")
         verifyExpectedRecipient(account, recipientPub, expectedDisplayName, requireFollow)
 
+        // No screen may be showing them: hold them, or the relay lists fetched can be gone by the send.
+        return account.cache.holding(account.cache.load(setOf(recipientPub))) { fetchRelaysAndSendDm(account, recipientPub, body) }
+    }
+
+    private suspend fun fetchRelaysAndSendDm(
+        account: Account,
+        recipientPub: HexKey,
+        body: String,
+    ): SendDmResult {
         val client = Amethyst.instance.client.taggedAs(SubPurpose.RELAY_LISTS, ASSISTANT)
         // Fetch the recipient's kind:10050 / 10051 / 10002 fresh: the cache may be stale for users we
         // rarely interact with. What arrives lands in the cache (CacheClientConnector), where the
@@ -2109,13 +2119,48 @@ abstract class AmethystAppFunctions : AppFunctionService() {
 
     /**
      * Starts a relay sync: downloads the user's events from every relay the app knows and sends them to
-     * the user's own relays. Takes minutes.
+     * the user's own relays. Takes minutes, or hours for everything a busy account has. Limit it with
+     * last_days, or since and until, when the user names dates; without any of them it covers the dates
+     * picked on the Relay Sync screen (all of them, unless the user changed it). It replaces an unfinished
+     * sync: to go on with that one, use resume_relay_sync.
+     *
+     * @param lastDays Only events of the last this many days. Optional.
+     * @param since Only events since this ISO date or date-time, such as 2026-01-31. Optional.
+     * @param until Only events until this ISO date (the whole day) or date-time. Optional.
+     * @param allTime Every event, whatever dates the Relay Sync screen has. Optional.
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
-    suspend fun startRelaySync(): AssistantToolResult = AssistantToolBridge.call("start_relay_sync")
+    suspend fun startRelaySync(
+        lastDays: Long? = null,
+        since: String? = null,
+        until: String? = null,
+        allTime: Boolean? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("start_relay_sync") {
+            lastDays?.let { put("last_days", it) }
+            since?.let { put("since", it) }
+            until?.let { put("until", it) }
+            allTime?.let { put("all_time", it) }
+        }
 
     /**
-     * Reports the relay sync's progress or result.
+     * Goes on with the relay sync that was stopped, cut short or left incomplete, also before the app was
+     * last closed, from where it left off.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun resumeRelaySync(): AssistantToolResult = AssistantToolBridge.call("resume_relay_sync")
+
+    /**
+     * Stops the relay sync that is running. What it copied stays, and resume_relay_sync goes on from
+     * there.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun stopRelaySync(): AssistantToolResult = AssistantToolBridge.call("stop_relay_sync")
+
+    /**
+     * Reports the relay sync's progress or result, and what went wrong: which of the user's relays refused
+     * events and the reason each gave (payment required, blocked, rate-limited), which stopped answering,
+     * which relays quit early or couldn't be reached, and whether an unfinished sync can be resumed.
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     suspend fun relaySyncStatus(): AssistantToolResult = AssistantToolBridge.call("relay_sync_status")
@@ -4017,6 +4062,77 @@ abstract class AmethystAppFunctions : AppFunctionService() {
     suspend fun relaySessions(): AssistantToolResult = AssistantToolBridge.call("relay_sessions")
 
     /**
+     * Everything the app knows right now about one relay in its own pool, for diagnosing it: connected or
+     * not, ping, connection attempts, bytes and errors this session; the subscriptions (REQ with filters)
+     * and counts the app has open on it; the events still waiting for its OK; and the last 100 things the
+     * relay told the app, with their times: NOTICEs, CLOSED and OK-false reasons, connection errors, spam.
+     * Says whether the relay is watched (relay_watch).
+     *
+     * @param relay The relay's address (wss://...).
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun relayDiagnostics(relay: String): AssistantToolResult =
+        AssistantToolBridge.call("relay_diagnostics") {
+            put("relay", relay)
+        }
+
+    /**
+     * Starts recording every frame the app's own pool exchanges with one relay while the user uses the
+     * app: each REQ, CLOSE, COUNT, EVENT, AUTH, NEG frame it sends and each EVENT, EOSE, CLOSED, OK,
+     * NOTICE, AUTH the relay answers, plus connects, drops and failures. It only listens: the app behaves
+     * as it would unwatched. Events are cut to id, kind and author unless `full_events`. Read with
+     * relay_watch_read; stop with relay_watch_stop. At most 6 relays at once. It keeps recording while the
+     * user goes to other screens; it stops when they stop it, on a new conversation, and by itself after
+     * 15 min with no relay_watch_read. Unlike relay_open, this is the app's real traffic, not your own
+     * socket.
+     *
+     * @param relay The relay's address (wss://...).
+     * @param fullEvents Keep whole events (content, tags, sig); default false. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun relayWatch(
+        relay: String,
+        fullEvents: Boolean? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("relay_watch") {
+            put("relay", relay)
+            fullEvents?.let { put("full_events", it) }
+        }
+
+    /**
+     * Returns the frames a watched relay exchanged with the app since the last read, oldest first, each
+     * with its time since the watch began (→ the app sent, ← the relay sent, • the connection), and a
+     * tally by verb. Waits up to `wait_ms` when nothing is new.
+     *
+     * @param relay The watched relay; may be left out when only one is watched. Optional.
+     * @param waitMs Default 3000, at most 30000. Optional.
+     * @param maxFrames Default 200. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun relayWatchRead(
+        relay: String? = null,
+        waitMs: Long? = null,
+        maxFrames: Long? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("relay_watch_read") {
+            relay?.let { put("relay", it) }
+            waitMs?.let { put("wait_ms", it) }
+            maxFrames?.let { put("max_frames", it) }
+        }
+
+    /**
+     * Stops watching a relay ("all" stops every watch), returning its frames still unread. The recording
+     * is dropped.
+     *
+     * @param relay The watched relay, or "all". Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun relayWatchStop(relay: String? = null): AssistantToolResult =
+        AssistantToolBridge.call("relay_watch_stop") {
+            relay?.let { put("relay", it) }
+        }
+
+    /**
      * Lists the blobs a user has on Blossom media servers (BUD-02 /list): hash, size, type, upload time,
      * link, and on how many of the servers each one is. The user's own blobs on their own servers when
      * left out.
@@ -4258,6 +4374,99 @@ abstract class AmethystAppFunctions : AppFunctionService() {
     suspend fun serverSizes(storageGb: Long? = null): AssistantToolResult =
         AssistantToolBridge.call("server_sizes") {
             storageGb?.let { put("storage_gb", it) }
+        }
+
+    /**
+     * Finds files and folders in Amethyst's source (or quartz's) by words of their path, at the version
+     * this app runs: "RelayStats", "nip42 auth", "relayClient diagnostics". Every word must be in the
+     * path.
+     *
+     * @param query Words of the path.
+     * @param repo amethyst: the app (default); quartz: the Nostr protocol library it builds on. One of:
+     *   amethyst, quartz. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun sourceFind(
+        query: String,
+        repo: String? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("source_find") {
+            put("query", query)
+            repo?.let { put("repo", it) }
+        }
+
+    /**
+     * Lists a folder of Amethyst's source (or quartz's) at the version this app runs: its subfolders and
+     * files with sizes. Without `path`, the repository's root.
+     *
+     * @param path A folder from the repository's root. Optional.
+     * @param repo amethyst: the app (default); quartz: the Nostr protocol library it builds on. One of:
+     *   amethyst, quartz. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun sourceList(
+        path: String? = null,
+        repo: String? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("source_list") {
+            path?.let { put("path", it) }
+            repo?.let { put("repo", it) }
+        }
+
+    /**
+     * Reads a file of Amethyst's source (or quartz's) at the version this app runs, with line numbers, 300
+     * lines at a time by default (at most 1000). Cite what you find as path:line.
+     *
+     * @param path The file's path from the repository's root.
+     * @param repo amethyst: the app (default); quartz: the Nostr protocol library it builds on. One of:
+     *   amethyst, quartz. Optional.
+     * @param fromLine First line, from 1. Optional.
+     * @param toLine Last line. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun sourceRead(
+        path: String,
+        repo: String? = null,
+        fromLine: Long? = null,
+        toLine: Long? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("source_read") {
+            put("path", path)
+            repo?.let { put("repo", it) }
+            fromLine?.let { put("from_line", it) }
+            toLine?.let { put("to_line", it) }
+        }
+
+    /**
+     * Searches the text files under one folder (or one file) of Amethyst's source (or quartz's) at the
+     * version this app runs for a text, or a regex with `regex`, and returns each matching line as
+     * path:line: text. Case-insensitive unless `case_sensitive`. It reads up to 300 files, so give the
+     * narrowest folder that holds what you look for.
+     *
+     * @param pattern The pattern.
+     * @param path The folder or file to search, from the repository's root.
+     * @param repo amethyst: the app (default); quartz: the Nostr protocol library it builds on. One of:
+     *   amethyst, quartz. Optional.
+     * @param regex The regex. Optional.
+     * @param caseSensitive The case sensitive. Optional.
+     * @param maxMatches Default 80, at most 400. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun sourceGrep(
+        pattern: String,
+        path: String,
+        repo: String? = null,
+        regex: Boolean? = null,
+        caseSensitive: Boolean? = null,
+        maxMatches: Long? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("source_grep") {
+            put("pattern", pattern)
+            put("path", path)
+            repo?.let { put("repo", it) }
+            regex?.let { put("regex", it) }
+            caseSensitive?.let { put("case_sensitive", it) }
+            maxMatches?.let { put("max_matches", it) }
         }
     // endregion
 

@@ -134,7 +134,8 @@ import org.jetbrains.compose.resources.StringResource
 
 /**
  * Assembles the full settings catalog. Not composable: actions close over [nav],
- * [uriHandler], and [onResetMarmot]; conditional rows are included via [hasPrivateKey], and a row
+ * [uriHandler], and [onResetMarmot]; conditional rows are included via [hasPrivateKey] (the key is
+ * on this device) and [canSign] (any signer: a local key, a bunker, a signer app), and a row
  * whose screen this front end doesn't have ([canOpen] false: Resource usage on desktop) is left out.
  * A null [onResetMarmot] drops that row, for a menu with no confirmation dialog to show.
  * The blank-query render of this catalog must match the legacy hardcoded screen.
@@ -143,6 +144,7 @@ fun buildSettingsCatalog(
     nav: INav,
     uriHandler: UriHandler,
     hasPrivateKey: Boolean,
+    canSign: Boolean,
     legal: SettingsCategory?,
     onResetMarmot: (() -> Unit)?,
     canOpen: (Route) -> Boolean = { true },
@@ -259,7 +261,7 @@ fun buildSettingsCatalog(
                             ) { nav.nav(Route.AccountBackup) },
                         )
                     }
-                    if (hasPrivateKey) {
+                    if (canSign) {
                         add(
                             SettingsEntry(
                                 titleRes = Res.string.request_to_vanish,

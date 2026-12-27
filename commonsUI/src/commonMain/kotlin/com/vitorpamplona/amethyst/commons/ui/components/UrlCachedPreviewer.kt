@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.ui.components
 import androidx.collection.LruCache
 import androidx.compose.runtime.Stable
 import androidx.lifecycle.viewModelScope
+import com.vitorpamplona.amethyst.commons.account.startup.LocalOnlyNetwork
 import com.vitorpamplona.amethyst.commons.preview.UrlPreview
 import com.vitorpamplona.amethyst.commons.preview.UrlPreviewTransport
 import com.vitorpamplona.amethyst.commons.preview.urlPreviewTransport
@@ -88,6 +89,8 @@ object UrlCachedPreviewer {
         transport: UrlPreviewTransport,
     ): UrlPreviewState {
         var result: UrlPreviewState = UrlPreviewState.Empty
+        // A local-only run asks no public host for a preview: the link shows without a card.
+        if (!LocalOnlyNetwork.allowsUrl(url)) return result
         UrlPreview().fetch(
             url,
             transport,

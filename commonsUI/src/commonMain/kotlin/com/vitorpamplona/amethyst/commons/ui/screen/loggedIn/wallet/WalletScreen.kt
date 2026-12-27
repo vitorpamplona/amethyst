@@ -46,13 +46,13 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -79,6 +79,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
@@ -89,6 +90,7 @@ import androidx.compose.ui.unit.sp
 import com.vitorpamplona.amethyst.commons.clink.ui.ClinkBudgetDialog
 import com.vitorpamplona.amethyst.commons.icons.brand.PaymentBrandIcons
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcBackupFormat
@@ -150,6 +152,12 @@ import com.vitorpamplona.amethyst.commons.resources.wallet_sats
 import com.vitorpamplona.amethyst.commons.resources.wallet_send
 import com.vitorpamplona.amethyst.commons.resources.wallet_settings
 import com.vitorpamplona.amethyst.commons.ui.components.AdaptiveModal
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormCheckboxRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormControlRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
+import com.vitorpamplona.amethyst.commons.ui.components.FormDividerIconIndent
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
@@ -662,50 +670,30 @@ private fun NwcBackupSection(
         )
     }
 
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-    ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringRes(Res.string.wallet_backup_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f),
-                )
-                if (backupBusy) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp,
-                    )
+    FormCard(modifier = modifier) {
+        BackupToggleRow(
+            subtitle = stringRes(Res.string.wallet_backup_caption),
+            icon = MaterialSymbols.CloudSync,
+            checked = backupEnabled,
+            busy = backupBusy,
+            onCheckedChange = { enable ->
+                if (enable) {
+                    showEnableDialog = true
                 } else {
-                    Switch(
-                        checked = backupEnabled,
-                        onCheckedChange = { enable ->
-                            if (enable) {
-                                showEnableDialog = true
-                            } else {
-                                walletViewModel.setBackupEnabled(false)
-                            }
-                        },
-                    )
+                    walletViewModel.setBackupEnabled(false)
                 }
-            }
-            Text(
-                text = stringRes(Res.string.wallet_backup_caption),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            },
+        )
+        Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
             backupMessage?.let { message ->
                 Text(
                     text = message,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(bottom = 8.dp),
                 )
             }
-            Spacer(modifier = Modifier.height(8.dp))
-            Button(
+            FilledTonalButton(
                 onClick = {
                     walletViewModel.fetchBackupForRestore { backup ->
                         if (backup == null) {
@@ -722,7 +710,7 @@ private fun NwcBackupSection(
                         .height(48.dp),
                 shape = RoundedCornerShape(12.dp),
             ) {
-                Text(stringRes(Res.string.wallet_backup_restore), style = MaterialTheme.typography.bodySmall)
+                Text(stringRes(Res.string.wallet_backup_restore))
             }
 
             TextButton(
@@ -1175,65 +1163,37 @@ private fun WalletSettingsSheet(
             HorizontalDivider()
             Spacer(modifier = Modifier.height(16.dp))
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringRes(Res.string.wallet_backup_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .size(8.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        if (walletInfo.isBackedUp) {
-                                            Color(0xFF34D399)
-                                        } else {
-                                            MaterialTheme.colorScheme.outline
-                                        },
-                                    ),
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text =
-                                stringRes(
-                                    if (walletInfo.isBackedUp) {
-                                        Res.string.wallet_backup_status_on
-                                    } else {
-                                        Res.string.wallet_backup_status_off
-                                    },
-                                ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                if (backupBusy) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp,
-                    )
-                } else {
-                    Switch(
-                        checked = backupEnabled,
-                        onCheckedChange = { enable ->
-                            if (enable) {
-                                showEnableDialog = true
+            // The status shows in the row itself: its icon and subtitle say whether this wallet is
+            // on the relays; the switch is the account-wide setting.
+            FormCard {
+                BackupToggleRow(
+                    subtitle =
+                        stringRes(
+                            if (walletInfo.isBackedUp) {
+                                Res.string.wallet_backup_status_on
                             } else {
-                                walletViewModel.setBackupEnabled(false)
-                            }
-                        },
-                    )
-                }
+                                Res.string.wallet_backup_status_off
+                            },
+                        ),
+                    icon = if (walletInfo.isBackedUp) MaterialSymbols.CloudSync else MaterialSymbols.CloudOff,
+                    checked = backupEnabled,
+                    busy = backupBusy,
+                    onCheckedChange = { enable ->
+                        if (enable) {
+                            showEnableDialog = true
+                        } else {
+                            walletViewModel.setBackupEnabled(false)
+                        }
+                    },
+                )
             }
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(8.dp))
+            // The safety note stays in full: key safety and spending limits both matter here.
             Text(
                 text = stringRes(Res.string.wallet_backup_disclaimer),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp),
             )
             backupMessage?.let { message ->
                 Spacer(modifier = Modifier.height(4.dp))
@@ -1323,6 +1283,35 @@ private fun WalletSettingsSheet(
     }
 }
 
+/**
+ * The backup on/off row: the whole row toggles, and a spinner stands in for the switch while a
+ * backup change is in flight.
+ */
+@Composable
+private fun BackupToggleRow(
+    subtitle: String?,
+    icon: MaterialSymbol,
+    checked: Boolean,
+    busy: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    FormControlRow(
+        title = stringRes(Res.string.wallet_backup_title),
+        subtitle = subtitle,
+        icon = icon,
+        modifier = Modifier.toggleable(value = checked, enabled = !busy, role = Role.Switch, onValueChange = onCheckedChange),
+    ) {
+        if (busy) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(20.dp),
+                strokeWidth = 2.dp,
+            )
+        } else {
+            Switch(checked = checked, onCheckedChange = null)
+        }
+    }
+}
+
 @Composable
 internal fun BackupEnableDialog(
     onConfirm: () -> Unit,
@@ -1360,45 +1349,40 @@ internal fun RestoreFoundDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        // The card's fill is surfaceContainer, so the dialog sits a step lower.
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(stringRes(Res.string.wallet_backup_restore_title)) },
         text = {
-            Column(modifier = Modifier.keyboardVerticalScroll(rememberScrollState())) {
+            Column(
+                modifier = Modifier.keyboardVerticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
+            ) {
                 Text(pluralStringRes(Res.plurals.wallet_backup_restore_found, backup.wallets.size, backup.wallets.size))
-                Spacer(modifier = Modifier.height(8.dp))
-                backup.wallets.forEach { candidate ->
-                    val checked = candidate in selected
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier =
-                            if (choosable) {
-                                Modifier
-                                    .fillMaxWidth()
-                                    .clickable { selected = if (checked) selected - candidate else selected + candidate }
-                            } else {
-                                Modifier.fillMaxWidth()
-                            },
-                    ) {
+                FormCard {
+                    backup.wallets.forEachIndexed { index, candidate ->
+                        if (index > 0) FormDivider(startIndent = FormDividerIconIndent)
+                        val title = candidate.wallet.uri.lud16 ?: candidate.wallet.name
+                        val subtitle =
+                            stringRes(
+                                Res.string.wallet_backup_saved_by,
+                                NwcBackupFormat.appName(candidate.dTag),
+                                formatDateTime(candidate.savedAt * 1000L, DateTimeStyle.MEDIUM, DateTimeStyle.SHORT),
+                            )
                         if (choosable) {
-                            Checkbox(
-                                checked = checked,
+                            FormCheckboxRow(
+                                title = title,
+                                subtitle = subtitle,
+                                icon = MaterialSymbols.AccountBalanceWallet,
+                                checked = candidate in selected,
                                 onCheckedChange = { selected = if (it) selected + candidate else selected - candidate },
                             )
-                        }
-                        Column(modifier = Modifier.padding(vertical = 4.dp)) {
-                            Text(
-                                text = candidate.wallet.uri.lud16 ?: candidate.wallet.name,
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                            Text(
-                                text =
-                                    stringRes(
-                                        Res.string.wallet_backup_saved_by,
-                                        NwcBackupFormat.appName(candidate.dTag),
-                                        formatDateTime(candidate.savedAt * 1000L, DateTimeStyle.MEDIUM, DateTimeStyle.SHORT),
-                                    ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                        } else {
+                            // A single wallet has nothing to pick: the row only says what comes back.
+                            FormControlRow(
+                                title = title,
+                                subtitle = subtitle,
+                                icon = MaterialSymbols.AccountBalanceWallet,
+                            ) {}
                         }
                     }
                 }

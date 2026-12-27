@@ -36,12 +36,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -60,6 +62,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalLocaleList
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
@@ -90,6 +93,7 @@ import com.vitorpamplona.amethyst.commons.resources.poll_submit
 import com.vitorpamplona.amethyst.commons.resources.poll_unsupported
 import com.vitorpamplona.amethyst.commons.resources.poll_view_results
 import com.vitorpamplona.amethyst.commons.resources.poll_vote
+import com.vitorpamplona.amethyst.commons.resources.poll_withdraw_vote
 import com.vitorpamplona.amethyst.commons.ui.components.SensitivityWarning
 import com.vitorpamplona.amethyst.commons.ui.components.TranslatableRichTextViewer
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
@@ -118,6 +122,7 @@ import com.vitorpamplona.quartz.nip88Polls.poll.PollEvent
 import com.vitorpamplona.quartz.nip88Polls.poll.tags.PollType
 import com.vitorpamplona.quartz.nip88Polls.response.PollResponseEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
@@ -281,9 +286,35 @@ class PollCard(
     val authorMayVote: Boolean = false,
     /** The options the reader's counted vote picks, to start a vote change from. */
     val mySelection: () -> Set<String> = { emptySet() },
+    /** The clock, in seconds, that [hasEnded] reads. Tests pass their own. */
+    val nowSeconds: () -> Long = { TimeUtils.now() },
 ) {
-    fun hasEnded() = endsAt != null && endsAt < TimeUtils.now()
+    fun hasEnded() = endsAt != null && endsAt < nowSeconds()
 }
+
+/**
+ * Whether [card]'s poll has closed, and true from the moment it does: a card already on screen
+ * at the deadline recomposes then, so it stops offering to vote, change or withdraw. A poll
+ * without a deadline, or one already closed, starts no timer.
+ */
+@Composable
+fun rememberPollHasEnded(card: PollCard): Boolean {
+    var ended by remember(card) { mutableStateOf(card.hasEnded()) }
+    val endsAt = card.endsAt
+    if (endsAt != null && !ended) {
+        LaunchedEffect(card, endsAt) {
+            // hasEnded() is strict (endsAt < now), so wake a second past the deadline; a wake-up
+            // that comes early (a clock that moved, a device that slept) waits out the rest.
+            while (!card.hasEnded()) {
+                delay(((endsAt + 1 - card.nowSeconds()) * 1000).coerceAtLeast(MIN_POLL_END_RECHECK_MS))
+            }
+            ended = true
+        }
+    }
+    return ended
+}
+
+private const val MIN_POLL_END_RECHECK_MS = 250L
 
 @Stable
 class PollItemCard(
@@ -348,6 +379,8 @@ fun RenderPollCard(
         voteInFlight = pendingVote != null,
         // The poll's room, when it has one, carries the vote; otherwise it is a public response.
         onRespond = { responses -> accountViewModel.respondToPoll(pollNote, responses) },
+        // Only a room that reads withdrawals (a Marmot group, as MDK does) offers to take a vote back.
+        onWithdraw = if (accountViewModel.canWithdrawPollVote(pollNote)) ({ accountViewModel.withdrawPollVote(pollNote) }) else null,
         onViewResults = { accountViewModel.markPollResultsViewed(event.id, event.endsAt()) },
         hasViewedResults = { accountViewModel.hasViewedPollResults(event.id) },
         resultContent = galleryUser,
@@ -362,6 +395,8 @@ fun RenderPollCard(
     noteId: String = "",
     voteInFlight: Boolean = false,
     onRespond: (Set<String>) -> Unit,
+    /** Takes the reader's vote back, offered while changing it; null where votes cannot be withdrawn. */
+    onWithdraw: (() -> Unit)? = null,
     onViewResults: () -> Unit = {},
     hasViewedResults: () -> Boolean = { false },
     resultContent: @Composable RowScope.(user: User) -> Unit,
@@ -374,21 +409,38 @@ fun RenderPollCard(
         onRespond(it)
     }
     val canVote = !card.isMyPoll || card.authorMayVote
+    val hasEnded = rememberPollHasEnded(card)
     // NIP-88 counts a voter's latest response, so an open poll lets anyone who may vote change theirs.
-    val startVote: (() -> Unit)? = if (canVote && !card.hasEnded()) ({ changingVote = true }) else null
+    val startVote: (() -> Unit)? = if (canVote && !hasEnded) ({ changingVote = true }) else null
 
     Column(
         verticalArrangement = SpacedBy5dp,
     ) {
-        if (changingVote) {
+        // A vote half changed when the poll closes can no longer be sent: back to the results.
+        if (changingVote && !hasEnded) {
             RenderOptions(card, labelContent, respond, initial = card.mySelection())
-            // Keeping the vote as it is must not take casting another one.
-            Text(
-                text = stringRes(Res.string.cancel),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.clickable { changingVote = false }.padding(vertical = 4.dp),
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                // Keeping the vote as it is must not take casting another one.
+                Text(
+                    text = stringRes(Res.string.cancel),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.clickable { changingVote = false }.padding(vertical = 4.dp),
+                )
+                if (onWithdraw != null && card.haveIVoted()) {
+                    Text(
+                        text = stringRes(Res.string.poll_withdraw_vote),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier =
+                            Modifier
+                                .clickable {
+                                    changingVote = false
+                                    onWithdraw()
+                                }.padding(vertical = 4.dp),
+                    )
+                }
+            }
         } else if (!canVote) {
             RenderResults(card, resultContent, footerContent, labelContent)
         } else {
@@ -400,7 +452,7 @@ fun RenderPollCard(
                 val haveIVoted by card.haveIVotedFlow.collectAsStateWithLifecycle(haveIVoted)
                 if (haveIVoted) {
                     RenderResults(card, resultContent, footerContent, labelContent, startVote, hasVoted = true)
-                } else if (card.hasEnded() || hasViewedResults()) {
+                } else if (hasEnded || hasViewedResults()) {
                     RenderResults(card, resultContent, footerContent, labelContent, startVote, hasVoted = false)
                 } else {
                     var viewingResults by remember { mutableStateOf(false) }
@@ -493,14 +545,23 @@ private fun ColumnScope.RenderMultiChoiceOptions(
         }
 
     card.options.forEach { option ->
+        val checked = option.code in multichoice
+        // The whole option toggles, as its checkbox does; a ticked one gets a primary outline.
         Box(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .clip(SmallishBorder)
-                    .border(1.dp, MaterialTheme.colorScheme.grayText, SmallishBorder)
-                    .clickable {
-                        multichoice += option.code
+                    .border(
+                        width = 1.dp,
+                        color = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.grayText,
+                        shape = SmallishBorder,
+                    ).toggleable(value = checked, role = Role.Checkbox) { isChecked ->
+                        if (isChecked) {
+                            multichoice += option.code
+                        } else {
+                            multichoice -= option.code
+                        }
                     },
         ) {
             Row(
@@ -508,14 +569,10 @@ private fun ColumnScope.RenderMultiChoiceOptions(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Checkbox(
-                    checked = option.code in multichoice,
-                    onCheckedChange = { checked ->
-                        if (checked) {
-                            multichoice += option.code
-                        } else {
-                            multichoice -= option.code
-                        }
-                    },
+                    checked = checked,
+                    onCheckedChange = null,
+                    // A null onCheckedChange drops the 48dp touch size; keep the row as tall as before.
+                    modifier = Modifier.padding(14.dp),
                 )
 
                 Column(

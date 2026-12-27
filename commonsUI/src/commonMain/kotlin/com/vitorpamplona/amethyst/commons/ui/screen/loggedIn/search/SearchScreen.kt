@@ -180,6 +180,7 @@ fun SearchScreen(
 ) {
     val appStores = LocalAppServices.current.appStores
     val namecoinResolver = LocalAppServices.current.namecoinResolver
+    val namecoinSettings = LocalAppServices.current.namecoinSettings.settings
     val historyStorage = remember { appStores.searchHistoryStorage() }
     val searchBarViewModel: SearchBarViewModel =
         rememberViewModel(
@@ -191,6 +192,7 @@ fun SearchScreen(
                     accountViewModel.account,
                     accountViewModel.nip05ClientBuilder(),
                     namecoinResolver,
+                    namecoinSettings,
                     historyStorage,
                     initialQuery,
                 ),
@@ -639,8 +641,12 @@ private fun SearchTextField(
         // second, thinner people search living only in the search field would answer `from:` with
         // less than `@` answers in a post.
         val userSuggestions =
-            remember(accountViewModel) {
-                UserSuggestionState(accountViewModel.account, accountViewModel.nip05ClientBuilder())
+            remember(accountViewModel, searchBarViewModel) {
+                UserSuggestionState(
+                    accountViewModel.account,
+                    accountViewModel.nip05ClientBuilder(),
+                    namecoinEnabled = searchBarViewModel.namecoinEnabled,
+                )
             }
 
         // The rooms the reader can actually reach, for the `group:` picker and for naming the
@@ -665,6 +671,7 @@ private fun SearchTextField(
                     .map { channel ->
                         GroupCandidate(
                             id = channel.groupId.id,
+                            relayUrl = channel.groupId.relayUrl.url,
                             name = channel.toBestDisplayName(),
                             subtitle = channel.groupId.relayUrl.displayUrl(),
                             // The same id on two relays is two rooms, and a `#h` filter cannot tell them apart.

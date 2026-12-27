@@ -56,6 +56,7 @@ import com.vitorpamplona.amethyst.commons.ui.platform.DisplayServerChoice
 import com.vitorpamplona.amethyst.commons.ui.platform.InlineNappletStatus
 import com.vitorpamplona.amethyst.commons.ui.platform.Toaster
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord.rememberDecryptedConcordImageModel
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.claudecode.codingAgentScreenTitle
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.ScanOutcome
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -291,6 +292,7 @@ class DesktopAppPlatform(
 
     @Composable
     override fun platformScreenTitle(route: Route): String? {
+        codingAgentScreenTitle(route)?.let { return it }
         val host = nappletHost ?: return null
         return when (route) {
             is Route.WebPage -> {

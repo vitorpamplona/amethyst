@@ -28,17 +28,14 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -51,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
@@ -58,6 +56,7 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.my_fitness_unit_kcal
 import com.vitorpamplona.amethyst.commons.resources.new_workout
 import com.vitorpamplona.amethyst.commons.resources.workout_calories
 import com.vitorpamplona.amethyst.commons.resources.workout_distance
@@ -67,9 +66,12 @@ import com.vitorpamplona.amethyst.commons.resources.workout_minutes
 import com.vitorpamplona.amethyst.commons.resources.workout_notes
 import com.vitorpamplona.amethyst.commons.resources.workout_seconds
 import com.vitorpamplona.amethyst.commons.resources.workout_title
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.PlatformBackHandler
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
-import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -78,6 +80,7 @@ import com.vitorpamplona.amethyst.commons.ui.platform.DetectedWorkoutCarousel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.workouts.labelRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.workouts.symbol
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.experimental.fitness.workout.tags.DistanceTag
 import com.vitorpamplona.quartz.experimental.fitness.workout.tags.ExerciseType
@@ -127,91 +130,98 @@ fun NewWorkoutScreen(
     }
 }
 
+/**
+ * The workout form: a recorded workout to start from, the activity (hero + chips), its title,
+ * then the numbers (duration, distance with its unit, calories) and free notes.
+ */
 @Composable
 private fun NewWorkoutBody(
     postViewModel: NewWorkoutViewModel,
     accountViewModel: AccountViewModel,
 ) {
-    Column(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .keyboardVerticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        // Tap a recent Health Connect workout to pre-load the form.
-        DetectedWorkoutCarousel(
-            accountViewModel = accountViewModel,
-            onPick = { postViewModel.applyPrefill(it) },
-        )
-
-        WorkoutHero(postViewModel.exercise)
-
-        ExerciseTypeSelector(postViewModel.exercise) { postViewModel.exercise = it }
-
-        SpellCheckedOutlinedTextField(
-            value = postViewModel.title,
-            onValueChange = { postViewModel.title = it },
-            label = { Text(stringRes(Res.string.workout_title)) },
-            leadingIcon = { FieldIcon(MaterialSymbols.Edit) },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-        )
-
-        SectionLabel(MaterialSymbols.Schedule, stringRes(Res.string.workout_duration))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            NumberField(postViewModel.hours, { postViewModel.hours = it }, stringRes(Res.string.workout_hours), Modifier.weight(1f))
-            NumberField(postViewModel.minutes, { postViewModel.minutes = it }, stringRes(Res.string.workout_minutes), Modifier.weight(1f))
-            NumberField(postViewModel.seconds, { postViewModel.seconds = it }, stringRes(Res.string.workout_seconds), Modifier.weight(1f))
-        }
-
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            OutlinedTextField(
-                value = postViewModel.distance,
-                onValueChange = { postViewModel.distance = it },
-                label = { Text(stringRes(Res.string.workout_distance)) },
-                leadingIcon = { FieldIcon(MaterialSymbols.DirectionsRun) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                modifier = Modifier.weight(1f),
-                singleLine = true,
+    FormScreenColumn {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Tap a recent Health Connect workout to pre-load the form.
+            DetectedWorkoutCarousel(
+                accountViewModel = accountViewModel,
+                onPick = { postViewModel.applyPrefill(it) },
             )
 
-            SingleChoiceSegmentedButtonRow {
-                val units = listOf(DistanceTag.KILOMETERS, DistanceTag.MILES)
-                units.forEachIndexed { index, unit ->
-                    SegmentedButton(
-                        selected = postViewModel.distanceUnit == unit,
-                        onClick = { postViewModel.distanceUnit = unit },
-                        shape = SegmentedButtonDefaults.itemShape(index = index, count = units.size),
-                    ) {
-                        Text(unit)
-                    }
-                }
+            WorkoutHero(postViewModel.exercise)
+
+            ExerciseTypeSelector(postViewModel.exercise) { postViewModel.exercise = it }
+        }
+
+        FormSection {
+            LabeledField(Res.string.workout_title) {
+                FormProseField(
+                    value = postViewModel.title,
+                    onValueChange = { postViewModel.title = it },
+                    minLines = 1,
+                    maxLines = 1,
+                )
             }
         }
 
-        OutlinedTextField(
-            value = postViewModel.calories,
-            onValueChange = { postViewModel.calories = it },
-            label = { Text(stringRes(Res.string.workout_calories)) },
-            leadingIcon = { FieldIcon(MaterialSymbols.LocalFireDepartment) },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-        )
+        FormSection {
+            LabeledField(Res.string.workout_duration) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    DurationPart(postViewModel.hours, { postViewModel.hours = it }, stringRes(Res.string.workout_hours), Modifier.weight(1f))
+                    DurationPart(postViewModel.minutes, { postViewModel.minutes = it }, stringRes(Res.string.workout_minutes), Modifier.weight(1f))
+                    DurationPart(postViewModel.seconds, { postViewModel.seconds = it }, stringRes(Res.string.workout_seconds), Modifier.weight(1f))
+                }
+            }
 
-        SpellCheckedOutlinedTextField(
-            value = postViewModel.notes,
-            onValueChange = { postViewModel.notes = it },
-            label = { Text(stringRes(Res.string.workout_notes)) },
-            leadingIcon = { FieldIcon(MaterialSymbols.EditNote) },
-            modifier = Modifier.fillMaxWidth(),
-            minLines = 3,
-        )
+            LabeledField(Res.string.workout_distance) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    FormTextField(
+                        value = postViewModel.distance,
+                        onValueChange = { postViewModel.distance = it },
+                        placeholder = "0.0",
+                        leadingIcon = MaterialSymbols.DirectionsRun,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.weight(1f),
+                    )
+
+                    SingleChoiceSegmentedButtonRow {
+                        val units = listOf(DistanceTag.KILOMETERS, DistanceTag.MILES)
+                        units.forEachIndexed { index, unit ->
+                            SegmentedButton(
+                                selected = postViewModel.distanceUnit == unit,
+                                onClick = { postViewModel.distanceUnit = unit },
+                                shape = SegmentedButtonDefaults.itemShape(index = index, count = units.size),
+                            ) {
+                                Text(unit)
+                            }
+                        }
+                    }
+                }
+            }
+
+            LabeledField(Res.string.workout_calories) {
+                FormTextField(
+                    value = postViewModel.calories,
+                    onValueChange = { postViewModel.calories = it },
+                    placeholder = "0",
+                    leadingIcon = MaterialSymbols.LocalFireDepartment,
+                    suffix = stringRes(Res.string.my_fitness_unit_kcal),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+            }
+        }
+
+        FormSection {
+            LabeledField(Res.string.workout_notes) {
+                FormProseField(
+                    value = postViewModel.notes,
+                    onValueChange = { postViewModel.notes = it },
+                    minLines = 3,
+                )
+            }
+        }
     }
 }
 
@@ -272,20 +282,6 @@ private fun ExerciseTypeSelector(
 }
 
 @Composable
-private fun SectionLabel(
-    symbol: MaterialSymbol,
-    label: String,
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        FieldIcon(symbol, size = 18.dp, tint = MaterialTheme.colorScheme.primary)
-        Text(text = label, style = MaterialTheme.typography.titleSmall)
-    }
-}
-
-@Composable
 private fun FieldIcon(
     symbol: MaterialSymbol,
     size: Dp = 20.dp,
@@ -299,19 +295,26 @@ private fun FieldIcon(
     )
 }
 
+/** One number of the duration (hours, minutes or seconds) with its unit named under it. */
 @Composable
-private fun NumberField(
+private fun DurationPart(
     value: String,
     onValueChange: (String) -> Unit,
-    label: String,
+    unit: String,
     modifier: Modifier = Modifier,
 ) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        label = { Text(label) },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        modifier = modifier,
-        singleLine = true,
-    )
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        FormTextField(
+            value = value,
+            onValueChange = onValueChange,
+            placeholder = "0",
+            textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        )
+        Text(
+            text = unit,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.grayText,
+        )
+    }
 }

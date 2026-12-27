@@ -66,6 +66,12 @@ abstract class FlowProgressForegroundService<T> : Service() {
     protected val scope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
     private var watchJob: Job? = null
 
+    /**
+     * The last start handled. Stopping by it leaves the service up when another start is on its way:
+     * a plain stopSelf() would kill it before its startForeground, which Android answers with a crash.
+     */
+    private var lastStartId = 0
+
     /** The Android 14+ `ServiceInfo.FOREGROUND_SERVICE_TYPE_*` this service runs as. */
     protected abstract val fgsType: Int
     protected abstract val channelId: String
@@ -195,6 +201,7 @@ abstract class FlowProgressForegroundService<T> : Service() {
         flags: Int,
         startId: Int,
     ): Int {
+        lastStartId = startId
         // Android's contract: every onStartCommand after startForegroundService must call
         // startForeground promptly, even on the stop path.
         runCatching { startForegroundCompat(state().value) }
@@ -207,7 +214,7 @@ abstract class FlowProgressForegroundService<T> : Service() {
         if (intent?.action == cancelAction) {
             cancelAll()
             stopForeground(STOP_FOREGROUND_REMOVE)
-            stopSelf()
+            stopSelf(startId)
             return START_NOT_STICKY
         }
 
@@ -273,7 +280,7 @@ abstract class FlowProgressForegroundService<T> : Service() {
                             delay(grace)
                         }
                         stopForeground(STOP_FOREGROUND_REMOVE)
-                        stopSelf()
+                        stopSelf(lastStartId)
                     } else {
                         updateNotification(value)
                     }

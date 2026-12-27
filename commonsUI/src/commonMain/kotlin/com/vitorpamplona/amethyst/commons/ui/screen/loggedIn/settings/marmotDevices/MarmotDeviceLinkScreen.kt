@@ -23,17 +23,18 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.marmotDev
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -45,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -102,7 +104,10 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_link_waiting_answer
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_waiting_other
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_waiting_request
 import com.vitorpamplona.amethyst.commons.resources.try_again
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
@@ -156,7 +161,7 @@ fun MarmotDeviceLinkScreen(
             },
             onRetry = viewModel::start,
             onDone = { nav.popBack() },
-            modifier = Modifier.padding(padding),
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding).imePaddingSafe(),
             onPostQuantumSettings = { nav.nav(Route.MarmotPqIdentitySettings) },
         )
     }
@@ -290,13 +295,14 @@ private fun Compare(
     SasCodeGrid(state.code, Modifier.widthIn(max = 420.dp).fillMaxWidth())
 
     if (role == DeviceLinkRole.EXISTING_DEVICE) {
-        OutlinedTextField(
-            value = label,
-            onValueChange = { label = it },
-            label = { Text(stringRes(Res.string.marmot_link_label)) },
-            singleLine = true,
-            modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth(),
-        )
+        LabeledField(Res.string.marmot_link_label, Modifier.widthIn(max = 420.dp).fillMaxWidth()) {
+            FormTextField(
+                value = label,
+                onValueChange = { label = it },
+                leadingIcon = MaterialSymbols.PhonelinkLock,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+            )
+        }
     }
     if (!state.canConfirm) {
         Text(stringRes(Res.string.marmot_link_wait_to_confirm), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

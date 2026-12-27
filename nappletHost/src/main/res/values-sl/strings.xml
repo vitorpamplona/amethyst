@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="napplet_invalid">Neveljaven nApplet.</string>
+    <string name="napplet_webview_too_old">WebView v tej napravi je prestar za varno izvajanje nAppletov.</string>
+    <string name="napplet_action_published">»%1$s« je v tvojem imenu objavil zapis</string>
+    <string name="napplet_action_uploaded">»%1$s« je naložil datoteko</string>
+    <string name="napplet_action_paid">»%1$s« je izvedel plačilo</string>
+    <string name="napplet_unavailable_title">Ni bilo mogoče naložiti »%1$s«</string>
+    <string name="napplet_unavailable_subtitle">Strežniki izdajatelja morda niso dosegljivi ali pa nimaš povezave. Lahko poskusiš znova.</string>
+    <string name="napplet_unavailable_retry">Poskusi ponovno</string>
+    <string name="napplet_console_load_error">Nalaganje ni uspelo (%1$d): %2$s</string>
+    <string name="napplet_console_http_error">HTTP %1$d %2$s</string>
+    <string name="napplet_route_blocked">Ni naloženo: Tor za to stran še ni na voljo. Čez trenutek poskusi znova.</string>
+</resources>

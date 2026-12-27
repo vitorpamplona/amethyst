@@ -28,6 +28,7 @@ import coil3.SingletonImageLoader
 import com.vitorpamplona.amethyst.commons.model.navigation.NavBarItem
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.NavBarCatalog
 import com.vitorpamplona.amethyst.desktop.app.DesktopNavigator
+import com.vitorpamplona.amethyst.desktop.platform.FramePrefetchScheduler
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -69,8 +70,9 @@ import kotlin.system.exitProcess
  * own wheel handling and smooth scrolling, as a user's do; nothing reaches into the feed's state.
  * Per frame it records when the frame started ([withFrameNanos]) and how long the UI thread ran
  * since the previous one, timed by an [EventQueue] that wraps every event it dispatches: AWT's
- * event dispatch thread is where Compose composes, lays out and draws. Per pass it also records the
- * garbage collections and JIT compilation that ran, the two costs a JVM adds over native code.
+ * event dispatch thread is where Compose composes, lays out and draws. What of it composed cards
+ * ahead of the scroll ([FramePrefetchScheduler]) is a column of its own. Per pass it also records
+ * the garbage collections and JIT compilation that ran, the two costs a JVM adds over native code.
  *
  * After each pass it saves the window as `after-<pass>.png`, to check that the feed moved and did
  * not run out.
@@ -219,7 +221,7 @@ object ScrollBenchmark {
         Toolkit.getDefaultToolkit().systemEventQueue.push(queue)
 
         val stats = mutableListOf<PassStats>()
-        val frames = StringBuilder("pass\tframe\tstart_ms\tinterval_ms\tbusy_ms\n")
+        val frames = StringBuilder("pass\tframe\tstart_ms\tinterval_ms\tbusy_ms\tprefetch_ms\n")
         // The image memory cache after each pass: how full it is, and what it holds.
         val cacheLog = StringBuilder("pass\tsize_bytes\tmax_bytes\tentries\n")
         cacheLog.append("start\t").append(memoryCacheState()).append('\n')
@@ -238,7 +240,7 @@ object ScrollBenchmark {
             withContext(Dispatchers.IO) { capture(bounds, File(config.outDir, "after-$name.png")) }
             val start = pass.intervalsMs.runningFold(0.0) { at, gap -> at + gap }
             pass.intervalsMs.forEachIndexed { i, gap ->
-                frames.append("$name\t${i + 1}\t${ms(start[i + 1])}\t${ms(gap)}\t${ms(pass.busyMs[i])}\n")
+                frames.append("$name\t${i + 1}\t${ms(start[i + 1])}\t${ms(gap)}\t${ms(pass.busyMs[i])}\t${ms(pass.prefetchMs[i])}\n")
             }
             Log.i(TAG) { "Pass $name: ${pass.row().zip(PassStats.HEADER).joinToString(" ") { (v, k) -> "$k=$v" }}" }
         }
@@ -265,6 +267,7 @@ object ScrollBenchmark {
         coroutineScope {
             val starts = LongArrayList()
             val busy = LongArrayList()
+            val prefetch = LongArrayList()
             val gcBefore = gcTotals()
             val jitBefore = jitMillis()
             ImageLoadStats.reset(name)
@@ -273,12 +276,15 @@ object ScrollBenchmark {
             val recorder =
                 launch {
                     queue.busyNanos.set(0)
+                    var prefetched = FramePrefetchScheduler.spentNanos
                     // Awaiting every frame keeps the clock ticking while the pass runs, so a frame
                     // that is late shows as a long gap rather than as no frame at all.
                     while (isActive && recording) {
                         withFrameNanos {
                             starts.add(System.nanoTime())
                             busy.add(queue.busyNanos.getAndSet(0))
+                            prefetch.add(FramePrefetchScheduler.spentNanos - prefetched)
+                            prefetched = FramePrefetchScheduler.spentNanos
                         }
                     }
                 }
@@ -299,6 +305,7 @@ object ScrollBenchmark {
                 gcMs = gcAfter.second - gcBefore.second,
                 jitMs = jitMillis() - jitBefore,
                 images = ImageLoadStats.snapshot(),
+                prefetchNanos = prefetch.toArray(),
             )
         }
 

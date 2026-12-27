@@ -329,6 +329,7 @@ private fun NestFeedCard(
                 SensitivityWarning(
                     note = baseNote,
                     accountViewModel = accountViewModel,
+                    canRehide = false,
                 ) {
                     ObserveAndRenderSpace(addressableNote, accountViewModel, nav)
                 }

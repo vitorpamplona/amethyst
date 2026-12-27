@@ -102,6 +102,7 @@ import com.vitorpamplona.amethyst.commons.resources.git_repo_settings_name
 import com.vitorpamplona.amethyst.commons.ui.components.ChipsInputField
 import com.vitorpamplona.amethyst.commons.ui.components.CommandLine
 import com.vitorpamplona.amethyst.commons.ui.components.FormFieldShape
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
 import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
@@ -115,7 +116,6 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.CreatingTopBar
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
-import org.jetbrains.compose.resources.StringResource
 
 private val PreviewShape = RoundedCornerShape(24.dp)
 private val InsetShape = RoundedCornerShape(12.dp)
@@ -278,31 +278,6 @@ private fun TopicPill(topic: String) {
 // ---------------------------------------------------------------------------
 // Sections
 // ---------------------------------------------------------------------------
-
-@Composable
-private fun FormSection(
-    title: StringResource,
-    subtitle: StringResource? = null,
-    content: @Composable () -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = stringRes(title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
-            if (subtitle != null) {
-                Text(
-                    text = stringRes(subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.grayText,
-                )
-            }
-        }
-        content()
-    }
-}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

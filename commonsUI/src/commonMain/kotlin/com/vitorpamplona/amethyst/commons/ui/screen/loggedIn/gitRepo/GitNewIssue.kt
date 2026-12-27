@@ -21,7 +21,6 @@
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.gitRepo
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,14 +38,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -72,9 +72,7 @@ import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.EmptyTagList
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.nip34Git.title.GitItemTitles
-import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitCardShape
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitShape
-import com.vitorpamplona.amethyst.commons.nip34Git.ui.gitCard
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.gitMetaStyle
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.gitPalette
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.observeGitRepositoryActivity
@@ -92,10 +90,15 @@ import com.vitorpamplona.amethyst.commons.resources.git_new_issue_title
 import com.vitorpamplona.amethyst.commons.resources.git_new_issue_write
 import com.vitorpamplona.amethyst.commons.service.upload.ui.StrippingFailureDialog
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.SelectFromGallery
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldShape
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenPadding
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormSectionSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.OutlinedThinPaddingTextField
 import com.vitorpamplona.amethyst.commons.ui.components.RichTextViewer
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.layouts.DisappearingScaffold
@@ -116,7 +119,6 @@ import com.vitorpamplona.amethyst.commons.ui.text.MentionPreservingInputTransfor
 import com.vitorpamplona.amethyst.commons.ui.text.onUiThread
 import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
-import com.vitorpamplona.amethyst.commons.ui.theme.subtleBorder
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip34Git.issue.GitIssueEvent
@@ -135,7 +137,7 @@ fun GitNewIssueScreen(
 
 /**
  * Full-screen "New issue" composer, laid out as a forge's: the title on its own, the description in
- * a bordered box with Write / Preview tabs and the attach buttons in its header, and labels picked
+ * a tonal box with Write / Preview tabs and the attach buttons in its header, and labels picked
  * from the ones the repository already uses (or typed). On submit it builds a NIP-34 issue
  * addressed to [repoNote], signs it with the account signer and broadcasts it, then returns to
  * the issues list.
@@ -202,25 +204,26 @@ private fun GitNewIssueForm(
                     .fillMaxSize()
                     .keyboardVerticalScroll(rememberScrollState())
                     .padding(LocalDisappearingScaffoldPadding.current)
-                    .padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                    .padding(FormScreenPadding),
+            verticalArrangement = Arrangement.spacedBy(FormSectionSpacing),
         ) {
-            SpellCheckedOutlinedTextField(
-                value = viewModel.subject,
-                onValueChange = { viewModel.subject = it },
-                placeholder = { Text(stringRes(Res.string.git_new_issue_subject), style = MaterialTheme.typography.titleMedium) },
-                textStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                singleLine = true,
-                shape = GitCardShape,
-                colors = gitFieldColors(),
-                modifier = Modifier.fillMaxWidth(),
-            )
+            // What the issue is: its title, then the description with its attachments.
+            FormSection {
+                FormProseField(
+                    value = viewModel.subject,
+                    onValueChange = { viewModel.subject = it },
+                    placeholder = stringRes(Res.string.git_new_issue_subject),
+                    minLines = 1,
+                    maxLines = 1,
+                    textStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                )
 
-            DescriptionBox(viewModel, accountViewModel, nav)
+                DescriptionBox(viewModel, accountViewModel, nav)
 
-            AttachedMediaFailureBanner(viewModel.media.inOrder())
+                AttachedMediaFailureBanner(viewModel.media.inOrder())
 
-            AttachedMediaStudioDialogs(viewModel.media, viewModel.mediaUploadTracker.isUploading, accountViewModel)
+                AttachedMediaStudioDialogs(viewModel.media, viewModel.mediaUploadTracker.isUploading, accountViewModel)
+            }
 
             LabelPicker(repoNote, viewModel)
         }
@@ -229,7 +232,10 @@ private fun GitNewIssueForm(
     StrippingFailureDialog(viewModel.strippingFailureConfirmation)
 }
 
-/** The description in a bordered box: Write / Preview tabs, the attach buttons, then the text or its rendering. */
+/**
+ * The description in a tonal box in the form fields' fill: Write / Preview tabs and the attach
+ * buttons in its header, then the text or its rendering.
+ */
 @Composable
 private fun DescriptionBox(
     viewModel: GitNewIssueViewModel,
@@ -238,12 +244,16 @@ private fun DescriptionBox(
 ) {
     var preview by rememberSaveable { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxWidth().gitCard()) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(FormFieldShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
         Row(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.03f))
                     .padding(start = 6.dp, end = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -265,14 +275,14 @@ private fun DescriptionBox(
                 viewModel.uploadDrawing(drawing, alt, accountViewModel.toastManager::toast, accountViewModel.mediaUploader)
             }
         }
-        HorizontalDivider(thickness = DividerThickness, color = MaterialTheme.colorScheme.subtleBorder)
+        HorizontalDivider(thickness = DividerThickness, color = MaterialTheme.colorScheme.outlineVariant)
 
         if (preview) {
             Box(Modifier.fillMaxWidth().heightIn(min = 168.dp).padding(14.dp)) {
                 if (viewModel.body.text.isBlank()) {
                     Text(stringRes(Res.string.git_new_issue_nothing_to_preview), style = gitMetaStyle())
                 } else {
-                    val background = MaterialTheme.colorScheme.background
+                    val background = MaterialTheme.colorScheme.surfaceContainerHigh
                     val backgroundColor = remember { mutableStateOf(background) }
                     RichTextViewer(
                         content = AttachedMediaState.stripMarkers(viewModel.body.text.toString()),
@@ -303,7 +313,7 @@ private fun DescriptionBox(
                 spellCheck = true,
                 placeholder = { Text(stringRes(Res.string.git_new_issue_body_hint)) },
                 minLines = 8,
-                colors = gitFieldColors(borderless = true),
+                colors = borderlessFieldColors(),
                 modifier = Modifier.fillMaxWidth().focusRequester(bodyFocus),
             )
         }
@@ -373,35 +383,33 @@ private fun LabelPicker(
         typed = ""
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringRes(Res.string.git_new_issue_labels), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+    FormSection(Res.string.git_new_issue_labels) {
         val shown = (known + selected).distinct()
         if (shown.isNotEmpty()) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 shown.forEach { label ->
                     val on = label in selected
                     LabelToggle(label, on) { setLabels(if (on) selected - label else selected + label) }
                 }
             }
         }
-        OutlinedTextField(
+        FormTextField(
             value = typed,
             onValueChange = { typed = it },
-            placeholder = { Text(stringRes(Res.string.git_new_issue_labels_hint), style = MaterialTheme.typography.bodyMedium) },
-            textStyle = MaterialTheme.typography.bodyMedium,
-            singleLine = true,
-            shape = GitCardShape,
-            colors = gitFieldColors(),
+            placeholder = stringRes(Res.string.git_new_issue_labels_hint),
+            leadingIcon = MaterialSymbols.AutoMirrored.Label,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { addTyped() }),
-            trailingIcon = {
+            trailingIcon =
                 if (typed.isNotBlank()) {
-                    IconButton(onClick = { addTyped() }) {
-                        Icon(MaterialSymbols.Add, contentDescription = stringRes(Res.string.git_new_issue_add_label), modifier = Modifier.size(18.dp))
+                    {
+                        IconButton(onClick = { addTyped() }) {
+                            Icon(MaterialSymbols.Add, contentDescription = stringRes(Res.string.git_new_issue_add_label), tint = MaterialTheme.colorScheme.primary)
+                        }
                     }
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
+                } else {
+                    null
+                },
         )
     }
 }
@@ -412,27 +420,21 @@ private fun LabelToggle(
     on: Boolean,
     onClick: () -> Unit,
 ) {
-    val tint = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-    Row(
-        modifier =
-            Modifier
-                .clip(GitShape)
-                .border(1.dp, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.subtleBorder, GitShape)
-                .background(if (on) MaterialTheme.colorScheme.primary.copy(alpha = 0.10f) else Color.Transparent)
-                .clickable(onClick = onClick)
-                .padding(horizontal = 10.dp, vertical = 5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        if (on) Icon(MaterialSymbols.Check, contentDescription = null, modifier = Modifier.size(14.dp), tint = tint)
-        Text(label, style = MaterialTheme.typography.labelLarge, color = tint, maxLines = 1)
-    }
+    FilterChip(
+        selected = on,
+        onClick = onClick,
+        label = { Text(label, maxLines = 1) },
+        leadingIcon = if (on) ({ Icon(MaterialSymbols.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }) else null,
+        shape = RoundedCornerShape(50),
+    )
 }
 
-/** Outlined fields in the git screens' quiet border; [borderless] for one inside a bordered box. */
+/** For a field inside the tonal description box: no fill or border of its own. */
 @Composable
-private fun gitFieldColors(borderless: Boolean = false) =
+private fun borderlessFieldColors() =
     OutlinedTextFieldDefaults.colors(
-        unfocusedBorderColor = if (borderless) Color.Transparent else MaterialTheme.colorScheme.subtleBorder,
-        focusedBorderColor = if (borderless) Color.Transparent else MaterialTheme.colorScheme.primary,
+        unfocusedBorderColor = Color.Transparent,
+        focusedBorderColor = Color.Transparent,
+        unfocusedContainerColor = Color.Transparent,
+        focusedContainerColor = Color.Transparent,
     )

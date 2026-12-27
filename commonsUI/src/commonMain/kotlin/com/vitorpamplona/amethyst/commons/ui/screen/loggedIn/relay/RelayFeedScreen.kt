@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.profile.ui.FollowButton
 import com.vitorpamplona.amethyst.commons.profile.ui.UnfollowButton
@@ -44,6 +45,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relay.datasource.Re
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.displayUrl
 
 @Composable
 fun RelayFeedScreen(
@@ -95,7 +97,7 @@ fun RelayFeedScreen(
         topBar = {
             TopBarExtensibleWithBackButton(
                 title = {
-                    Text(normalizedUrl.url, modifier = Modifier.weight(1f))
+                    Text(normalizedUrl.displayUrl(), modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     RelayFeedActionOptions(normalizedUrl, accountViewModel)
                 },
                 nav = nav,

@@ -222,6 +222,8 @@
     <string name="napplet_cap_fs">Archivos</string>
     <string name="napplet_cap_common">Acciones sociales</string>
     <string name="napplet_cap_intent">Abrir otras apps</string>
+    <string name="event_sync_title">Sincronización de relés</string>
+    <string name="event_sync_cancel">Cancelar</string>
     <string name="relay_move_channel_name">Mudar de relé</string>
     <string name="relay_move_channel_description">Puedes salir de esta pantalla. La copia sigue en marcha.</string>
     <string name="relay_move_notification_copying">Copiando a %1$s</string>

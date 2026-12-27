@@ -20,7 +20,6 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.connectedApps.consent
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -34,8 +33,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -44,7 +43,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -71,7 +69,6 @@ import com.vitorpamplona.amethyst.commons.connectedApps.signers.SignerOpGrant
 import com.vitorpamplona.amethyst.commons.favorites.FavoriteApp
 import com.vitorpamplona.amethyst.commons.favorites.FavoriteAppIcon
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
-import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
@@ -110,6 +107,11 @@ import com.vitorpamplona.amethyst.commons.resources.nip46_signer_batch_select_no
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_batch_signing_as
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_batch_title
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_messages_with
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
+import com.vitorpamplona.amethyst.commons.ui.components.FormDividerIconIndent
+import com.vitorpamplona.amethyst.commons.ui.components.FormRadioRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormSwitchRow
 import com.vitorpamplona.amethyst.commons.ui.components.LocalReadOnlyPreview
 import com.vitorpamplona.amethyst.commons.ui.components.RobohashFallbackAsyncImage
 import com.vitorpamplona.amethyst.commons.ui.components.ShowFullTextCache
@@ -592,15 +594,12 @@ fun BatchedConsentCard(
             }
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Switch(checked = rememberChoice, onCheckedChange = { rememberChoice = it })
-            Text(
-                stringRes(Res.string.nip46_signer_batch_remember),
-                style = MaterialTheme.typography.bodyMedium,
+        // A whole-row switch: the label is part of the target, not a caption beside a small knob.
+        FormCard(Modifier.padding(horizontal = 24.dp, vertical = 4.dp)) {
+            FormSwitchRow(
+                title = stringRes(Res.string.nip46_signer_batch_remember),
+                checked = rememberChoice,
+                onCheckedChange = { rememberChoice = it },
             )
         }
 
@@ -736,30 +735,30 @@ fun SignerConnectCard(
         )
         Spacer(Modifier.height(8.dp))
 
-        // Trust level options
-        Column(
-            modifier = Modifier.padding(horizontal = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            PolicyOption(
+        // Trust level options: one card of radio rows, each row selectable as a whole, in
+        // the same look as the form kit's other choice lists.
+        FormCard(Modifier.padding(horizontal = 24.dp).selectableGroup()) {
+            FormRadioRow(
+                title = stringRes(Res.string.napplet_policy_full_trust),
+                subtitle = stringRes(Res.string.napplet_policy_full_trust_desc),
+                icon = MaterialSymbols.LockOpen,
                 selected = selected == AppSignerPolicy.FULL_TRUST,
-                symbol = MaterialSymbols.LockOpen,
-                label = stringRes(Res.string.napplet_policy_full_trust),
-                description = stringRes(Res.string.napplet_policy_full_trust_desc),
                 onClick = { selected = AppSignerPolicy.FULL_TRUST },
             )
-            PolicyOption(
+            FormDivider(FormDividerIconIndent)
+            FormRadioRow(
+                title = stringRes(Res.string.napplet_policy_reasonable),
+                subtitle = stringRes(Res.string.napplet_policy_reasonable_desc),
+                icon = MaterialSymbols.Shield,
                 selected = selected == AppSignerPolicy.REASONABLE,
-                symbol = MaterialSymbols.Shield,
-                label = stringRes(Res.string.napplet_policy_reasonable),
-                description = stringRes(Res.string.napplet_policy_reasonable_desc),
                 onClick = { selected = AppSignerPolicy.REASONABLE },
             )
-            PolicyOption(
+            FormDivider(FormDividerIconIndent)
+            FormRadioRow(
+                title = stringRes(Res.string.napplet_policy_paranoid),
+                subtitle = stringRes(Res.string.napplet_policy_paranoid_desc),
+                icon = MaterialSymbols.Lock,
                 selected = selected == AppSignerPolicy.PARANOID,
-                symbol = MaterialSymbols.Lock,
-                label = stringRes(Res.string.napplet_policy_paranoid),
-                description = stringRes(Res.string.napplet_policy_paranoid_desc),
                 onClick = { selected = AppSignerPolicy.PARANOID },
             )
         }
@@ -789,52 +788,6 @@ fun SignerConnectCard(
                 stringRes(Res.string.napplet_connect_block, info.appletTitle),
                 style = MaterialTheme.typography.bodyMedium,
             )
-        }
-    }
-}
-
-@Composable
-private fun PolicyOption(
-    selected: Boolean,
-    symbol: MaterialSymbol,
-    label: String,
-    description: String,
-    onClick: () -> Unit,
-) {
-    val borderColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
-    val bgColor = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.2f) else MaterialTheme.colorScheme.surface
-
-    Surface(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .border(width = if (selected) 2.dp else 1.dp, color = borderColor, shape = RoundedCornerShape(12.dp))
-                .clickable(onClick = onClick),
-        shape = RoundedCornerShape(12.dp),
-        color = bgColor,
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Icon(
-                symbol = symbol,
-                contentDescription = null,
-                tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(26.dp),
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(label, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-                Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            if (selected) {
-                Icon(
-                    symbol = MaterialSymbols.Check,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            }
         }
     }
 }

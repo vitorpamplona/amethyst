@@ -32,6 +32,7 @@ import com.vitorpamplona.amethyst.commons.resources.today
 import com.vitorpamplona.amethyst.commons.resources.yesterday
 import com.vitorpamplona.amethyst.commons.ui.note.calendarYearAndDay
 import com.vitorpamplona.amethyst.commons.ui.note.chatDayLabelWith
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.LocalChatTitleResolver
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -56,7 +57,10 @@ fun NewDateOrSubjectDivisor(
     // The oldest loaded message has nothing to rename from.
     if (previous == null) return
 
-    val newSubject = remember(previous, note) { subjectChangeOf(previous.event, note.event) }
+    // In a room whose subjects are post titles (a Concord forum), a new subject is the next post's
+    // title, not a rename: the bubble already shows it.
+    val subjectsAreTitles = LocalChatTitleResolver.current != null
+    val newSubject = remember(previous, note, subjectsAreTitles) { subjectChangeOf(previous.event, note.event, subjectsAreTitles) }
     if (newSubject != null) {
         val author = note.author
         val text =
@@ -110,12 +114,15 @@ fun chatDayKey(timeSeconds: Long): Int = calendarYearAndDay(timeSeconds * 1000)
 /**
  * The subject [newer] sets, or null when it sets none or repeats the one [older] already carried.
  * Some clients tag every message of a named group with its subject; without the repeat check each
- * of those would announce a rename.
+ * of those would announce a rename. Where [subjectsAreTitles] (a Concord forum, CORD-03 §3), each
+ * post carries its own title in `subject`, so no subject is a rename.
  */
 fun subjectChangeOf(
     older: Event?,
     newer: Event?,
+    subjectsAreTitles: Boolean = false,
 ): String? {
+    if (subjectsAreTitles) return null
     val subject = newer?.subject()?.trim()?.ifBlank { null } ?: return null
     return if (older?.subject()?.trim() == subject) null else subject
 }

@@ -2,4 +2,30 @@
 <resources>
     <string name="browser_address_hint">Buscar o introducir dirección</string>
     <string name="napplet_untitled">NApplet sin título</string>
+    <string name="browser_file_chooser_title">Elige un archivo</string>
+    <string name="browser_file_chooser_unavailable">No hay ninguna app para elegir un archivo</string>
+    <string name="browser_link_copied">Enlace copiado</string>
+    <string name="browser_no_other_browser">No hay otro navegador instalado</string>
+    <string name="browser_download_started">Descargando %1$s…</string>
+    <string name="browser_download_saved">%1$s se guardó en Descargas</string>
+    <string name="browser_download_failed">No se pudo descargar %1$s</string>
+    <string name="browser_share_chooser">Compartir</string>
+    <string name="browser_site_data_cleared">Datos del sitio borrados</string>
+    <string name="browser_fullscreen_notice">%1$s está en pantalla completa. Desliza desde un borde o presiona Atrás para salir.</string>
+    <string name="browser_permission_camera">Usar tu cámara</string>
+    <string name="browser_permission_microphone">Usar tu micrófono</string>
+    <string name="browser_permission_location">Conocer tu ubicación aproximada</string>
+    <string name="browser_permission_system_denied">Amethyst no tiene el permiso de Android para esto. Permítelo en los ajustes del sistema.</string>
+    <string name="browser_permission_ask">Preguntar</string>
+    <string name="browser_permission_allowed">Permitido</string>
+    <string name="browser_permission_blocked">Bloqueado</string>
+    <string name="browser_permission_section">Permisos del sitio</string>
+    <string name="browser_ctx_open_new_window">Abrir en una ventana nueva</string>
+    <string name="browser_ctx_copy_link">Copiar dirección del enlace</string>
+    <string name="browser_ctx_share_link">Compartir enlace</string>
+    <string name="browser_ctx_download_image">Descargar imagen</string>
+    <string name="browser_ctx_copy_image_link">Copiar dirección de la imagen</string>
+    <string name="browser_home_shortcut_unsupported">Tu launcher no admite accesos directos</string>
+    <string name="browser_renderer_gone">Esta página dejó de funcionar</string>
+    <string name="browser_renderer_gone_reload">Recargar</string>
 </resources>

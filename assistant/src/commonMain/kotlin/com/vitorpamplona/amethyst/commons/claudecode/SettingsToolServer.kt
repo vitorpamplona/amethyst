@@ -198,7 +198,7 @@ class SettingsToolServer(
                 "The user may cite people and notes as nostr: references (npub, nprofile, note, nevent, naddr): pass them as they are to the tools that take a person or a note, which decode them. " +
                 "Reads return a page of results: summarize from them, cite notes by their note1 id, and ask before reading many " +
                 "more pages, since every note read is sent to the model. " +
-                "You have no files, shell or web here: only the amethyst-* tools. " +
+                "You have no shell or web here: only the amethyst-* tools, and the file tools these instructions name, if any. " +
                 "Look settings up with search_settings and get_setting before answering; never guess what a setting does. " +
                 "Explain in plain words, in the user's language, without jargon. Propose one change at a time and say why. " +
                 "When you name a person, a note or an article, write its reference with nostr: in front (nostr:npub1…, nostr:note1…, " +

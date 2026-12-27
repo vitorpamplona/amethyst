@@ -22,16 +22,22 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.communities.newCom
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -43,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -55,7 +62,6 @@ import com.vitorpamplona.amethyst.commons.resources.new_community_rules_banned_a
 import com.vitorpamplona.amethyst.commons.resources.new_community_rules_banned_hint
 import com.vitorpamplona.amethyst.commons.resources.new_community_rules_banned_placeholder
 import com.vitorpamplona.amethyst.commons.resources.new_community_rules_banned_section
-import com.vitorpamplona.amethyst.commons.resources.new_community_rules_hint
 import com.vitorpamplona.amethyst.commons.resources.new_community_rules_kind_add
 import com.vitorpamplona.amethyst.commons.resources.new_community_rules_kind_comment
 import com.vitorpamplona.amethyst.commons.resources.new_community_rules_kind_custom_label
@@ -64,7 +70,7 @@ import com.vitorpamplona.amethyst.commons.resources.new_community_rules_kind_pic
 import com.vitorpamplona.amethyst.commons.resources.new_community_rules_kind_short_text
 import com.vitorpamplona.amethyst.commons.resources.new_community_rules_kind_short_video
 import com.vitorpamplona.amethyst.commons.resources.new_community_rules_kind_video
-import com.vitorpamplona.amethyst.commons.resources.new_community_rules_kinds_hint
+import com.vitorpamplona.amethyst.commons.resources.new_community_rules_kinds_edit_hint
 import com.vitorpamplona.amethyst.commons.resources.new_community_rules_kinds_section
 import com.vitorpamplona.amethyst.commons.resources.new_community_rules_limits_max_bytes
 import com.vitorpamplona.amethyst.commons.resources.new_community_rules_limits_max_per_day
@@ -79,27 +85,38 @@ import com.vitorpamplona.amethyst.commons.resources.new_community_rules_wot_hint
 import com.vitorpamplona.amethyst.commons.resources.new_community_rules_wot_root
 import com.vitorpamplona.amethyst.commons.resources.new_community_rules_wot_section
 import com.vitorpamplona.amethyst.commons.resources.remove
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.Nip05OrPubkeyLine
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.ShowUserSuggestionList
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.UserSuggestionState
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.SuggestionListDefaultHeightPage
+import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
 import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
 import org.jetbrains.compose.resources.StringResource
 
+private val KindChipShape = RoundedCornerShape(50)
+
 /**
- * NIP-9B structured-rules editor section embedded in the community form.
+ * NIP-9B structured-rules editor, the body of the community form's "Verifiable rules" section
+ * (whose subtitle explains what the rules do). Four blocks: allowed kinds, banned users, a
+ * web-of-trust gate and a global size cap.
  *
  * The whole section is opt-in: when no chip is selected and no other field is
  * filled, [NewCommunityModel.publish] won't emit a `kind:34551` event and the
  * community continues to behave like any pre-9A NIP-72 community. The freeform
- * `rules: String` text on `kind:34550` is still rendered above this section by
+ * `rules: String` text on `kind:34550` is still edited above this section by
  * [CommunityFormScreen].
  */
 @Composable
@@ -108,18 +125,10 @@ internal fun CommunityRulesEditorSection(
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = stringRes(Res.string.new_community_rules_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
-        AllowedKindsBlock(model = model)
-        BannedUsersBlock(model = model, accountViewModel = accountViewModel, nav = nav)
-        WotGateBlock(model = model)
-        MaxEventSizeField(model = model)
-    }
+    AllowedKindsBlock(model = model)
+    BannedUsersBlock(model = model, accountViewModel = accountViewModel, nav = nav)
+    WotGateBlock(model = model)
+    MaxEventSizeField(model = model)
 }
 
 // --- Allowed kinds -----------------------------------------------------------------------------
@@ -142,76 +151,81 @@ private val KNOWN_KINDS =
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AllowedKindsBlock(model: NewCommunityModel) {
-    SectionLabel(Res.string.new_community_rules_kinds_section)
-
-    Text(
-        text = stringRes(Res.string.new_community_rules_kinds_hint),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-
     val current = model.kindRules.toList()
     var editingKind by remember { mutableStateOf<Int?>(null) }
 
-    androidx.compose.foundation.layout.FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+    RulesBlock(
+        title = Res.string.new_community_rules_kinds_section,
+        hint = stringRes(Res.string.new_community_rules_kinds_edit_hint),
     ) {
-        KNOWN_KINDS.forEach { known ->
-            val selected = current.any { it.kind == known.kind }
-            FilterChip(
-                selected = selected,
-                onClick = {
-                    if (selected) {
-                        model.removeKindRule(known.kind)
-                    } else {
-                        model.addKindRule(KindRuleDraft(kind = known.kind))
-                    }
-                },
-                label = { Text(stringRes(known.labelRes), style = MaterialTheme.typography.labelMedium) },
-                trailingIcon =
-                    if (selected) {
-                        {
-                            IconButton(onClick = { editingKind = known.kind }) {
-                                Icon(
-                                    symbol = MaterialSymbols.Edit,
-                                    contentDescription =
-                                        stringRes(Res.string.new_community_rules_limits_title, known.kind),
-                                )
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            KNOWN_KINDS.forEach { known ->
+                val selected = current.any { it.kind == known.kind }
+                FilterChip(
+                    selected = selected,
+                    onClick = {
+                        if (selected) {
+                            model.removeKindRule(known.kind)
+                        } else {
+                            model.addKindRule(KindRuleDraft(kind = known.kind))
+                        }
+                    },
+                    label = { Text(stringRes(known.labelRes), style = MaterialTheme.typography.labelMedium) },
+                    leadingIcon =
+                        if (selected) {
+                            { Icon(MaterialSymbols.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                        } else {
+                            null
+                        },
+                    trailingIcon =
+                        if (selected) {
+                            {
+                                IconButton(onClick = { editingKind = known.kind }) {
+                                    Icon(
+                                        symbol = MaterialSymbols.Edit,
+                                        contentDescription =
+                                            stringRes(Res.string.new_community_rules_limits_title, known.kind),
+                                    )
+                                }
                             }
-                        }
-                    } else {
-                        null
-                    },
-            )
-        }
-
-        // Custom kinds the user has added that aren't in KNOWN_KINDS.
-        current
-            .filter { rule -> KNOWN_KINDS.none { it.kind == rule.kind } }
-            .forEach { rule ->
-                AssistChip(
-                    onClick = { editingKind = rule.kind },
-                    label = {
-                        Text(
-                            stringRes(Res.string.new_community_rules_kind_custom_label) + " " + rule.kind,
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                    },
-                    trailingIcon = {
-                        IconButton(onClick = { model.removeKindRule(rule.kind) }) {
-                            Icon(
-                                symbol = MaterialSymbols.Close,
-                                contentDescription = stringRes(Res.string.remove),
-                            )
-                        }
-                    },
+                        } else {
+                            null
+                        },
+                    shape = KindChipShape,
                 )
             }
-    }
 
-    CustomKindAddRow(model = model)
+            // Custom kinds the user has added that aren't in KNOWN_KINDS.
+            current
+                .filter { rule -> KNOWN_KINDS.none { it.kind == rule.kind } }
+                .forEach { rule ->
+                    AssistChip(
+                        onClick = { editingKind = rule.kind },
+                        label = {
+                            Text(
+                                stringRes(Res.string.new_community_rules_kind_custom_label) + " " + rule.kind,
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        },
+                        trailingIcon = {
+                            IconButton(onClick = { model.removeKindRule(rule.kind) }) {
+                                Icon(
+                                    symbol = MaterialSymbols.Close,
+                                    contentDescription = stringRes(Res.string.remove),
+                                )
+                            }
+                        },
+                        shape = KindChipShape,
+                    )
+                }
+        }
+
+        CustomKindAddField(model = model)
+    }
 
     val toEdit = editingKind
     if (toEdit != null) {
@@ -231,35 +245,36 @@ private fun AllowedKindsBlock(model: NewCommunityModel) {
     }
 }
 
+/** Adds a kind that has no chip: digits only, (+) or the keyboard's Done adds it. */
 @Composable
-private fun CustomKindAddRow(model: NewCommunityModel) {
+private fun CustomKindAddField(model: NewCommunityModel) {
     var raw by remember { mutableStateOf("") }
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        OutlinedTextField(
-            value = raw,
-            onValueChange = { input -> raw = input.filter { it.isDigit() } },
-            label = { Text(stringRes(Res.string.new_community_rules_kind_custom_label)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.weight(1f),
-        )
-        TextButton(
-            onClick = {
-                val parsed = raw.toIntOrNull()
-                if (parsed != null && parsed >= 0) {
-                    model.addKindRule(KindRuleDraft(kind = parsed))
-                    raw = ""
-                }
-            },
-            enabled = raw.toIntOrNull()?.let { it >= 0 } == true,
-        ) {
-            Text(stringRes(Res.string.new_community_rules_kind_add))
+    val canAdd = raw.toIntOrNull()?.let { it >= 0 } == true
+    val add = {
+        val parsed = raw.toIntOrNull()
+        if (parsed != null && parsed >= 0) {
+            model.addKindRule(KindRuleDraft(kind = parsed))
+            raw = ""
         }
     }
+
+    FormTextField(
+        value = raw,
+        onValueChange = { input -> raw = input.filter { it.isDigit() } },
+        placeholder = stringRes(Res.string.new_community_rules_kind_custom_label),
+        leadingIcon = MaterialSymbols.Numbers,
+        trailingIcon = {
+            IconButton(onClick = add, enabled = canAdd) {
+                Icon(
+                    symbol = MaterialSymbols.Add,
+                    contentDescription = stringRes(Res.string.new_community_rules_kind_add),
+                    tint = if (canAdd) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.grayText,
+                )
+            }
+        },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { add() }),
+    )
 }
 
 @Composable
@@ -273,34 +288,34 @@ private fun KindRuleLimitsDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(stringRes(Res.string.new_community_rules_limits_title, rule.kind)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = maxBytes,
-                    onValueChange = { input -> maxBytes = input.filter { it.isDigit() } },
-                    label = { Text(stringRes(Res.string.new_community_rules_limits_max_bytes)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = maxPerDay,
-                    onValueChange = { input -> maxPerDay = input.filter { it.isDigit() } },
-                    label = { Text(stringRes(Res.string.new_community_rules_limits_max_per_day)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Text(
-                    text = stringRes(Res.string.new_community_rules_limits_unlimited),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            Column(
+                modifier = Modifier.keyboardVerticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
+            ) {
+                LabeledField(Res.string.new_community_rules_limits_max_bytes) {
+                    FormTextField(
+                        value = maxBytes,
+                        onValueChange = { input -> maxBytes = input.filter { it.isDigit() } },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+                    )
+                }
+                LabeledField(
+                    label = Res.string.new_community_rules_limits_max_per_day,
+                    helper = stringRes(Res.string.new_community_rules_limits_unlimited),
+                ) {
+                    FormTextField(
+                        value = maxPerDay,
+                        onValueChange = { input -> maxPerDay = input.filter { it.isDigit() } },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                    )
+                }
             }
         },
         confirmButton = {
-            TextButton(
+            Button(
                 onClick = {
                     onSave(
                         rule.copy(
@@ -323,20 +338,15 @@ private fun KindRuleLimitsDialog(
 
 // --- Banned users ------------------------------------------------------------------------------
 
+/** Lines a divider up with the name, past the 36dp picture and the row's 16 + 12dp insets. */
+private val PersonDividerIndent = 64.dp
+
 @Composable
 private fun BannedUsersBlock(
     model: NewCommunityModel,
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
-    SectionLabel(Res.string.new_community_rules_banned_section)
-
-    Text(
-        text = stringRes(Res.string.new_community_rules_banned_hint),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-
     var search by remember { mutableStateOf("") }
 
     val userSuggestions =
@@ -348,19 +358,29 @@ private fun BannedUsersBlock(
         onDispose { userSuggestions.reset() }
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        model.bannedPubkeys.toList().forEach { entry ->
-            val cachedUser = remember(entry.pubkey) { accountViewModel.account.cache.getUserIfExists(entry.pubkey) }
-            BannedPubkeyRow(
-                pubkeyHex = entry.pubkey,
-                user = cachedUser,
-                accountViewModel = accountViewModel,
-                nav = nav,
-                onRemove = { model.removeBannedPubkey(entry.pubkey) },
-            )
+    RulesBlock(
+        title = Res.string.new_community_rules_banned_section,
+        hint = stringRes(Res.string.new_community_rules_banned_hint),
+    ) {
+        val banned = model.bannedPubkeys.toList()
+        if (banned.isNotEmpty()) {
+            FormCard {
+                banned.forEachIndexed { index, entry ->
+                    if (index > 0) FormDivider(startIndent = PersonDividerIndent)
+                    val cachedUser = remember(entry.pubkey) { accountViewModel.account.cache.getUserIfExists(entry.pubkey) }
+                    BannedPubkeyRow(
+                        pubkeyHex = entry.pubkey,
+                        user = cachedUser,
+                        accountViewModel = accountViewModel,
+                        nav = nav,
+                        onRemove = { model.removeBannedPubkey(entry.pubkey) },
+                    )
+                }
+            }
         }
 
-        OutlinedTextField(
+        val addBanned = stringRes(Res.string.new_community_rules_banned_add)
+        FormTextField(
             value = search,
             onValueChange = {
                 search = it
@@ -370,10 +390,11 @@ private fun BannedUsersBlock(
                     userSuggestions.reset()
                 }
             },
-            label = { Text(stringRes(Res.string.new_community_rules_banned_add)) },
-            placeholder = { Text(stringRes(Res.string.new_community_rules_banned_placeholder)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
+            placeholder = stringRes(Res.string.new_community_rules_banned_placeholder),
+            leadingContent = {
+                Icon(symbol = MaterialSymbols.Block, contentDescription = addBanned, modifier = Modifier.size(20.dp))
+            },
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
         )
 
         if (search.length > 1) {
@@ -400,7 +421,7 @@ private fun BannedPubkeyRow(
     onRemove: () -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         UserPicture(
@@ -433,27 +454,28 @@ private fun shortenHex(hex: String): String = if (hex.length <= 16) hex else hex
 
 @Composable
 private fun WotGateBlock(model: NewCommunityModel) {
-    SectionLabel(Res.string.new_community_rules_wot_section)
-
-    Text(
-        text = stringRes(Res.string.new_community_rules_wot_hint),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        model.wotGates.toList().forEach { gate ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = shortenHex(gate.rootPubkey) + "  \u00b7  " + gate.depth,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f),
-                )
-                IconButton(onClick = { model.removeWotGate(gate) }) {
-                    Icon(symbol = MaterialSymbols.Close, contentDescription = stringRes(Res.string.remove))
+    RulesBlock(
+        title = Res.string.new_community_rules_wot_section,
+        hint = stringRes(Res.string.new_community_rules_wot_hint),
+    ) {
+        val gates = model.wotGates.toList()
+        if (gates.isNotEmpty()) {
+            FormCard {
+                gates.forEachIndexed { index, gate ->
+                    if (index > 0) FormDivider()
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = shortenHex(gate.rootPubkey) + "  \u00b7  " + gate.depth,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f),
+                        )
+                        IconButton(onClick = { model.removeWotGate(gate) }) {
+                            Icon(symbol = MaterialSymbols.Close, contentDescription = stringRes(Res.string.remove))
+                        }
+                    }
                 }
             }
         }
@@ -461,42 +483,43 @@ private fun WotGateBlock(model: NewCommunityModel) {
         var rootRaw by remember { mutableStateOf("") }
         var depthRaw by remember { mutableStateOf("") }
 
+        FormTextField(
+            value = rootRaw,
+            onValueChange = { rootRaw = it },
+            placeholder = stringRes(Res.string.new_community_rules_wot_root),
+            leadingIcon = MaterialSymbols.Person,
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next),
+        )
+
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            OutlinedTextField(
-                value = rootRaw,
-                onValueChange = { rootRaw = it },
-                label = { Text(stringRes(Res.string.new_community_rules_wot_root)) },
-                singleLine = true,
-                modifier = Modifier.weight(2f),
-            )
-            OutlinedTextField(
+            FormTextField(
                 value = depthRaw,
                 onValueChange = { input -> depthRaw = input.filter { it.isDigit() } },
-                label = { Text(stringRes(Res.string.new_community_rules_wot_depth)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                placeholder = stringRes(Res.string.new_community_rules_wot_depth),
+                leadingIcon = MaterialSymbols.Numbers,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                 modifier = Modifier.weight(1f),
             )
-        }
 
-        TextButton(
-            onClick = {
-                val depth = depthRaw.toIntOrNull()?.takeIf { it > 0 } ?: return@TextButton
-                val hex = parsePubkeyToHex(rootRaw.trim()) ?: return@TextButton
-                model.addWotGate(WotGateDraft(rootPubkey = hex, depth = depth))
-                rootRaw = ""
-                depthRaw = ""
-            },
-            enabled =
-                rootRaw.trim().isNotEmpty() &&
-                    depthRaw.toIntOrNull()?.let { it > 0 } == true &&
-                    parsePubkeyToHex(rootRaw.trim()) != null,
-        ) {
-            Text(stringRes(Res.string.new_community_rules_wot_add))
+            FilledTonalButton(
+                onClick = {
+                    val depth = depthRaw.toIntOrNull()?.takeIf { it > 0 } ?: return@FilledTonalButton
+                    val hex = parsePubkeyToHex(rootRaw.trim()) ?: return@FilledTonalButton
+                    model.addWotGate(WotGateDraft(rootPubkey = hex, depth = depth))
+                    rootRaw = ""
+                    depthRaw = ""
+                },
+                enabled =
+                    rootRaw.trim().isNotEmpty() &&
+                        depthRaw.toIntOrNull()?.let { it > 0 } == true &&
+                        parsePubkeyToHex(rootRaw.trim()) != null,
+            ) {
+                Text(stringRes(Res.string.new_community_rules_wot_add))
+            }
         }
     }
 }
@@ -518,38 +541,54 @@ internal fun parsePubkeyToHex(input: String): HexKey? {
 
 @Composable
 private fun MaxEventSizeField(model: NewCommunityModel) {
-    SectionLabel(Res.string.new_community_rules_max_event_size_section)
-
-    Text(
-        text = stringRes(Res.string.new_community_rules_max_event_size_hint),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-
     val current = model.maxEventSize
     var raw by remember(current) { mutableStateOf(current?.toString().orEmpty()) }
 
-    OutlinedTextField(
-        value = raw,
-        onValueChange = { input ->
-            val cleaned = input.filter { it.isDigit() }
-            raw = cleaned
-            model.maxEventSize = cleaned.toIntOrNull()?.takeIf { it > 0 }
-        },
-        label = { Text(stringRes(Res.string.new_community_rules_limits_max_bytes)) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        modifier = Modifier.fillMaxWidth(),
-    )
+    RulesBlock(
+        title = Res.string.new_community_rules_max_event_size_section,
+        hint = stringRes(Res.string.new_community_rules_max_event_size_hint),
+    ) {
+        FormTextField(
+            value = raw,
+            onValueChange = { input ->
+                val cleaned = input.filter { it.isDigit() }
+                raw = cleaned
+                model.maxEventSize = cleaned.toIntOrNull()?.takeIf { it > 0 }
+            },
+            placeholder = "65536",
+            leadingIcon = MaterialSymbols.Storage,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        )
+    }
 }
 
 // --- Helpers ----------------------------------------------------------------------------------
 
+/** One rule: a short title and a one-line gray [hint] over its controls, 8dp apart. */
 @Composable
-private fun SectionLabel(resourceId: StringResource) {
-    Text(
-        text = stringRes(resourceId),
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.SemiBold,
-    )
+private fun RulesBlock(
+    title: StringResource,
+    hint: String?,
+    content: @Composable () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(
+            modifier = Modifier.padding(horizontal = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = stringRes(title),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+            )
+            if (hint != null) {
+                Text(
+                    text = hint,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.grayText,
+                )
+            }
+        }
+        content()
+    }
 }

@@ -20,49 +20,44 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.home.nip75Goals
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.Alignment.Companion.CenterVertically
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.input.TextFieldValue
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.goal_amount_label
 import com.vitorpamplona.amethyst.commons.resources.goal_amount_placeholder
 import com.vitorpamplona.amethyst.commons.resources.goal_description_label
 import com.vitorpamplona.amethyst.commons.resources.goal_description_placeholder
-import com.vitorpamplona.amethyst.commons.resources.goal_image_label
 import com.vitorpamplona.amethyst.commons.resources.goal_image_placeholder
 import com.vitorpamplona.amethyst.commons.resources.goal_set_deadline
 import com.vitorpamplona.amethyst.commons.resources.goal_summary_label
 import com.vitorpamplona.amethyst.commons.resources.goal_summary_placeholder
-import com.vitorpamplona.amethyst.commons.resources.goal_website_label
 import com.vitorpamplona.amethyst.commons.resources.goal_website_placeholder
 import com.vitorpamplona.amethyst.commons.resources.new_goal
+import com.vitorpamplona.amethyst.commons.resources.sats
+import com.vitorpamplona.amethyst.commons.resources.send_payment_amount
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormSwitchRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.PlatformBackHandler
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
-import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.PublishingTopBar
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.calendars.formatLongDate
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 
@@ -128,82 +123,75 @@ fun NewGoalScreen(
     }
 }
 
+/**
+ * A NIP-75 zap goal: what it is for and how many sats, a one-line summary for previews, then the
+ * optional picture and website (their icons say what they are) and the deadline switch.
+ */
 @Composable
 private fun NewGoalBody(goalViewModel: NewGoalViewModel) {
-    val scrollState = rememberScrollState()
+    FormScreenColumn {
+        FormSection {
+            LabeledField(Res.string.goal_description_label) {
+                FormProseField(
+                    value = goalViewModel.description,
+                    onValueChange = { goalViewModel.description = it },
+                    placeholder = stringRes(Res.string.goal_description_placeholder),
+                    minLines = 3,
+                    maxLines = 6,
+                )
+            }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .keyboardVerticalScroll(scrollState)
-            .padding(16.dp),
-    ) {
-        SpellCheckedOutlinedTextField(
-            value = goalViewModel.description,
-            onValueChange = { goalViewModel.description = it },
-            label = { Text(stringRes(Res.string.goal_description_label)) },
-            placeholder = { Text(stringRes(Res.string.goal_description_placeholder)) },
-            modifier = Modifier.fillMaxWidth(),
-            minLines = 3,
-            maxLines = 6,
-        )
+            LabeledField(Res.string.send_payment_amount) {
+                FormTextField(
+                    value = goalViewModel.amount.text,
+                    onValueChange = { goalViewModel.amount = TextFieldValue(it) },
+                    placeholder = stringRes(Res.string.goal_amount_placeholder),
+                    leadingIcon = MaterialSymbols.Bolt,
+                    suffix = stringRes(Res.string.sats),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+            }
 
-        Spacer(modifier = Modifier.height(12.dp))
+            LabeledField(
+                label = Res.string.goal_summary_label,
+                helper = stringRes(Res.string.goal_summary_placeholder),
+            ) {
+                FormProseField(
+                    value = goalViewModel.summary,
+                    onValueChange = { goalViewModel.summary = it },
+                    minLines = 1,
+                    maxLines = 1,
+                )
+            }
+        }
 
-        OutlinedTextField(
-            value = goalViewModel.amount,
-            onValueChange = { goalViewModel.amount = it },
-            label = { Text(stringRes(Res.string.goal_amount_label)) },
-            placeholder = { Text(stringRes(Res.string.goal_amount_placeholder)) },
-            modifier = Modifier.fillMaxWidth(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            singleLine = true,
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        SpellCheckedOutlinedTextField(
-            value = goalViewModel.summary,
-            onValueChange = { goalViewModel.summary = it },
-            label = { Text(stringRes(Res.string.goal_summary_label)) },
-            placeholder = { Text(stringRes(Res.string.goal_summary_placeholder)) },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        OutlinedTextField(
-            value = goalViewModel.imageUrl,
-            onValueChange = { goalViewModel.imageUrl = it },
-            label = { Text(stringRes(Res.string.goal_image_label)) },
-            placeholder = { Text(stringRes(Res.string.goal_image_placeholder)) },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        OutlinedTextField(
-            value = goalViewModel.websiteUrl,
-            onValueChange = { goalViewModel.websiteUrl = it },
-            label = { Text(stringRes(Res.string.goal_website_label)) },
-            placeholder = { Text(stringRes(Res.string.goal_website_placeholder)) },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Row(verticalAlignment = CenterVertically) {
-            Checkbox(
-                checked = goalViewModel.wantsDeadline,
-                onCheckedChange = { goalViewModel.wantsDeadline = it },
+        FormSection {
+            FormTextField(
+                value = goalViewModel.imageUrl.text,
+                onValueChange = { goalViewModel.imageUrl = TextFieldValue(it) },
+                placeholder = stringRes(Res.string.goal_image_placeholder),
+                leadingIcon = MaterialSymbols.Image,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, keyboardType = KeyboardType.Uri),
             )
-            Text(
-                text = stringRes(Res.string.goal_set_deadline),
-                style = MaterialTheme.typography.bodyMedium,
+
+            FormTextField(
+                value = goalViewModel.websiteUrl.text,
+                onValueChange = { goalViewModel.websiteUrl = TextFieldValue(it) },
+                placeholder = stringRes(Res.string.goal_website_placeholder),
+                leadingIcon = MaterialSymbols.Language,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, keyboardType = KeyboardType.Uri),
             )
+
+            FormCard {
+                FormSwitchRow(
+                    title = stringRes(Res.string.goal_set_deadline),
+                    // The goal closes a week from now; say when, once it is on.
+                    subtitle = if (goalViewModel.wantsDeadline) formatLongDate(goalViewModel.deadlineTimestamp) else null,
+                    icon = MaterialSymbols.Schedule,
+                    checked = goalViewModel.wantsDeadline,
+                    onCheckedChange = { goalViewModel.wantsDeadline = it },
+                )
+            }
         }
     }
 }

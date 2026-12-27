@@ -78,6 +78,9 @@ import com.vitorpamplona.amethyst.commons.relays.move.MoveStep
 import com.vitorpamplona.amethyst.commons.relays.move.RelayMove
 import com.vitorpamplona.amethyst.commons.relays.move.RelayMoveState
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.event_sync_missed_relay
+import com.vitorpamplona.amethyst.commons.resources.event_sync_unfinished_sources
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_failure_offline
 import com.vitorpamplona.amethyst.commons.resources.relay_monitor_ms
 import com.vitorpamplona.amethyst.commons.resources.relay_move_before_title
 import com.vitorpamplona.amethyst.commons.resources.relay_move_change_destination
@@ -674,7 +677,7 @@ private fun VerifyStep(
             .orEmpty()
     val missing = holds.sumOf { it.missing }
     val verifying = state.step == MoveStep.VERIFYING
-    val good = missing == 0 && state.refused == 0
+    val good = missing == 0 && state.refused == 0 && state.isCopyComplete
     val status =
         when {
             verifying -> CheckStatus.RUNNING
@@ -688,6 +691,9 @@ private fun VerifyStep(
             when {
                 verifying -> stringRes(Res.string.relay_move_check_running, name)
                 missing > 0 -> pluralStringRes(Res.plurals.relay_move_missing, missing, name, grouped(missing))
+                state.isOffline -> stringRes(Res.string.relay_checkup_failure_offline)
+                state.isDestinationBehind -> stringRes(Res.string.event_sync_missed_relay, name)
+                state.unfinishedSources > 0 -> pluralStringRes(Res.plurals.event_sync_unfinished_sources, state.unfinishedSources, state.unfinishedSources)
                 else -> stringRes(Res.string.relay_move_has_everything, name)
             },
         subtitle =

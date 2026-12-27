@@ -222,6 +222,8 @@
     <string name="napplet_cap_fs">Fichiers</string>
     <string name="napplet_cap_common">Actions sociales</string>
     <string name="napplet_cap_intent">Ouvrir d’autres applications</string>
+    <string name="event_sync_title">Sync relay</string>
+    <string name="event_sync_cancel">Annuler</string>
     <string name="relay_move_channel_name">Déplacer un relais</string>
     <string name="relay_move_channel_description">Vous pouvez quitter cet écran. La copie continue.</string>
     <string name="relay_move_notification_copying">Copie vers %1$s</string>

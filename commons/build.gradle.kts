@@ -306,6 +306,8 @@ kotlin {
 tasks.withType<Test>().configureEach {
     if (name == "jvmTest") {
         jvmArgs("-Djava.awt.headless=true")
+        // Opt-in gate for PopularNoteIngestBenchmark: `-PingestBench=1`.
+        (project.findProperty("ingestBench") as? String)?.let { systemProperty("ingestBench", it) }
         // ~550 test classes in one JVM made this suite the critical path of a pre-push run after
         // any :commons edit (165 s). Two forks: 116-129 s, peaking at 1.2 GB for both, green on
         // every run. The tests bind port 0, so forks don't collide on ports. They do share

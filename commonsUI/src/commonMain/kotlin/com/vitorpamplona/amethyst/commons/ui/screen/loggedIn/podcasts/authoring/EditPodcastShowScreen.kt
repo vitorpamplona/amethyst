@@ -20,35 +20,32 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.podcasts.authoring
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.podcast_edit_show
 import com.vitorpamplona.amethyst.commons.resources.podcast_publishing_banner
+import com.vitorpamplona.amethyst.commons.resources.podcast_section_about
+import com.vitorpamplona.amethyst.commons.resources.podcast_section_links
 import com.vitorpamplona.amethyst.commons.resources.podcast_show_author_label
 import com.vitorpamplona.amethyst.commons.resources.podcast_show_categories_label
 import com.vitorpamplona.amethyst.commons.resources.podcast_show_categories_placeholder
@@ -67,13 +64,24 @@ import com.vitorpamplona.amethyst.commons.resources.podcast_show_locked
 import com.vitorpamplona.amethyst.commons.resources.podcast_show_title_label
 import com.vitorpamplona.amethyst.commons.resources.podcast_show_title_placeholder
 import com.vitorpamplona.amethyst.commons.resources.podcast_show_type_episodic
+import com.vitorpamplona.amethyst.commons.resources.podcast_show_type_episodic_hint
 import com.vitorpamplona.amethyst.commons.resources.podcast_show_type_label
 import com.vitorpamplona.amethyst.commons.resources.podcast_show_type_serial
+import com.vitorpamplona.amethyst.commons.resources.podcast_show_type_serial_hint
 import com.vitorpamplona.amethyst.commons.resources.podcast_show_website_label
+import com.vitorpamplona.amethyst.commons.resources.settings
 import com.vitorpamplona.amethyst.commons.service.upload.ui.StrippingFailureDialog
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.GallerySelectSingle
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
-import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
+import com.vitorpamplona.amethyst.commons.ui.components.FormDividerIconIndent
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormRadioRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormSwitchRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -87,8 +95,10 @@ import org.jetbrains.compose.resources.StringResource
 
 /**
  * Editor for the creator's Podcasting-2.0 show metadata (`kind:30078`, `d="podcast-metadata"`).
- * There is one show per account, so this is always create-or-edit of the same event. Cover upload
- * plus the channel fields; explicit / complete / locked as switches; episodic vs serial as a toggle.
+ * There is one show per account, so this is always create-or-edit of the same event. The cover on
+ * top, then About (title, description, author, categories, language, copyright), Links (website,
+ * email, funding), the show type as radio rows, the explicit / complete / locked switches in one
+ * card, and the value-for-value split.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -128,108 +138,134 @@ fun EditPodcastShowScreen(
             )
         },
     ) { pad ->
-        Column(
+        Surface(
             modifier =
                 Modifier
                     .padding(pad)
                     .consumeWindowInsets(pad)
-                    .imePaddingSafe()
-                    .padding(horizontal = 16.dp)
-                    .keyboardVerticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .imePaddingSafe(),
         ) {
-            if (isBusy) UploadInProgressBanner(Res.string.podcast_publishing_banner)
+            FormScreenColumn {
+                if (isBusy) UploadInProgressBanner(Res.string.podcast_publishing_banner)
 
-            CoverImagePicker(
-                cover = vm.coverMedia.value,
-                existingUrl = vm.coverUrl.value,
-                onPick = { wantsToPickCover = true },
-                onDelete = { vm.clearPickedCover() },
-                accountViewModel = accountViewModel,
-                enabled = !isBusy,
-                ctaRes = Res.string.podcast_show_cover_cta,
-                hintRes = Res.string.podcast_show_cover_hint,
-            )
-
-            Field(vm.title, Res.string.podcast_show_title_label, Res.string.podcast_show_title_placeholder, isError = vm.title.value.isBlank())
-
-            SpellCheckedOutlinedTextField(
-                value = vm.description.value,
-                onValueChange = { vm.description.value = it },
-                label = { Text(stringRes(Res.string.podcast_show_description_label)) },
-                modifier = Modifier.fillMaxWidth(),
-                minLines = 4,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            )
-
-            Field(vm.author, Res.string.podcast_show_author_label, null, capitalization = KeyboardCapitalization.Words)
-            Field(vm.email, Res.string.podcast_show_email_label, null, keyboardType = KeyboardType.Email)
-            Field(vm.website, Res.string.podcast_show_website_label, null, keyboardType = KeyboardType.Uri)
-            Field(vm.categories, Res.string.podcast_show_categories_label, Res.string.podcast_show_categories_placeholder)
-            Field(vm.funding, Res.string.podcast_show_funding_label, Res.string.podcast_show_funding_placeholder, keyboardType = KeyboardType.Uri)
-            Field(vm.language, Res.string.podcast_show_language_label, Res.string.podcast_show_language_placeholder)
-            Field(vm.copyright, Res.string.podcast_show_copyright_label, null)
-
-            // Episodic vs serial.
-            Text(
-                text = stringRes(Res.string.podcast_show_type_label),
-                style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.padding(top = 4.dp),
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = vm.type.value == "episodic" || vm.type.value.isBlank(),
-                    onClick = { vm.type.value = "episodic" },
-                    label = { Text(stringRes(Res.string.podcast_show_type_episodic)) },
+                CoverImagePicker(
+                    cover = vm.coverMedia.value,
+                    existingUrl = vm.coverUrl.value,
+                    onPick = { wantsToPickCover = true },
+                    onDelete = { vm.clearPickedCover() },
+                    accountViewModel = accountViewModel,
+                    enabled = !isBusy,
+                    ctaRes = Res.string.podcast_show_cover_cta,
+                    hintRes = Res.string.podcast_show_cover_hint,
                 )
-                FilterChip(
-                    selected = vm.type.value == "serial",
-                    onClick = { vm.type.value = "serial" },
-                    label = { Text(stringRes(Res.string.podcast_show_type_serial)) },
-                )
+
+                FormSection(Res.string.podcast_section_about) {
+                    LabeledField(Res.string.podcast_show_title_label) {
+                        FormProseField(
+                            value = vm.title.value,
+                            onValueChange = { vm.title.value = it },
+                            placeholder = stringRes(Res.string.podcast_show_title_placeholder),
+                            minLines = 1,
+                            maxLines = 1,
+                            isError = vm.title.value.isBlank(),
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
+                        )
+                    }
+
+                    LabeledField(Res.string.podcast_show_description_label) {
+                        FormProseField(
+                            value = vm.description.value,
+                            onValueChange = { vm.description.value = it },
+                            minLines = 4,
+                        )
+                    }
+
+                    Field(vm.author, Res.string.podcast_show_author_label, MaterialSymbols.Person, capitalization = KeyboardCapitalization.Words)
+                    Field(vm.categories, Res.string.podcast_show_categories_label, MaterialSymbols.Tag, Res.string.podcast_show_categories_placeholder)
+                    Field(vm.language, Res.string.podcast_show_language_label, MaterialSymbols.Translate, Res.string.podcast_show_language_placeholder, capitalization = KeyboardCapitalization.None)
+                    Field(vm.copyright, Res.string.podcast_show_copyright_label, null)
+                }
+
+                FormSection(Res.string.podcast_section_links) {
+                    Field(vm.website, Res.string.podcast_show_website_label, MaterialSymbols.Public, placeholder = null, keyboardType = KeyboardType.Uri)
+                    Field(vm.email, Res.string.podcast_show_email_label, MaterialSymbols.Mail, placeholder = null, keyboardType = KeyboardType.Email)
+                    Field(vm.funding, Res.string.podcast_show_funding_label, MaterialSymbols.Bolt, Res.string.podcast_show_funding_placeholder, keyboardType = KeyboardType.Uri)
+                }
+
+                FormSection(Res.string.podcast_show_type_label) {
+                    // Episodic vs serial; a blank type reads as episodic, the spec's default.
+                    val serial = vm.type.value == "serial"
+                    FormCard {
+                        Column(Modifier.selectableGroup()) {
+                            FormRadioRow(
+                                title = stringRes(Res.string.podcast_show_type_episodic),
+                                subtitle = stringRes(Res.string.podcast_show_type_episodic_hint),
+                                selected = vm.type.value == "episodic" || vm.type.value.isBlank(),
+                                onClick = { vm.type.value = "episodic" },
+                            )
+                            FormDivider()
+                            FormRadioRow(
+                                title = stringRes(Res.string.podcast_show_type_serial),
+                                subtitle = stringRes(Res.string.podcast_show_type_serial_hint),
+                                selected = serial,
+                                onClick = { vm.type.value = "serial" },
+                            )
+                        }
+                    }
+                }
+
+                FormSection(Res.string.settings) {
+                    FormCard {
+                        FormSwitchRow(
+                            title = stringRes(Res.string.podcast_show_explicit),
+                            checked = vm.explicit.value,
+                            onCheckedChange = { vm.explicit.value = it },
+                            icon = MaterialSymbols.Warning,
+                        )
+                        FormDivider(FormDividerIconIndent)
+                        FormSwitchRow(
+                            title = stringRes(Res.string.podcast_show_complete),
+                            checked = vm.complete.value,
+                            onCheckedChange = { vm.complete.value = it },
+                            icon = MaterialSymbols.DoneAll,
+                        )
+                        FormDivider(FormDividerIconIndent)
+                        FormSwitchRow(
+                            title = stringRes(Res.string.podcast_show_locked),
+                            checked = vm.locked.value,
+                            onCheckedChange = { vm.locked.value = it },
+                            icon = MaterialSymbols.Lock,
+                        )
+                    }
+                }
+
+                V4VSplitEditor(vm.splitEditor, accountViewModel)
             }
-
-            SwitchRow(stringRes(Res.string.podcast_show_explicit), vm.explicit.value) { vm.explicit.value = it }
-            SwitchRow(stringRes(Res.string.podcast_show_complete), vm.complete.value) { vm.complete.value = it }
-            SwitchRow(stringRes(Res.string.podcast_show_locked), vm.locked.value) { vm.locked.value = it }
-
-            V4VSplitEditor(vm.splitEditor, accountViewModel)
         }
     }
 }
 
 @Composable
 private fun Field(
-    state: androidx.compose.runtime.MutableState<String>,
+    state: MutableState<String>,
     labelRes: StringResource,
-    placeholderRes: StringResource?,
-    isError: Boolean = false,
+    icon: MaterialSymbol?,
+    placeholder: StringResource? = null,
     capitalization: KeyboardCapitalization = KeyboardCapitalization.Sentences,
     keyboardType: KeyboardType = KeyboardType.Text,
 ) {
-    OutlinedTextField(
-        value = state.value,
-        onValueChange = { state.value = it },
-        label = { Text(stringRes(labelRes)) },
-        placeholder = placeholderRes?.let { { Text(stringRes(it)) } },
-        modifier = Modifier.fillMaxWidth(),
-        singleLine = true,
-        isError = isError,
-        keyboardOptions = KeyboardOptions(capitalization = capitalization, keyboardType = keyboardType),
-    )
-}
-
-@Composable
-private fun SwitchRow(
-    label: String,
-    checked: Boolean,
-    onChange: (Boolean) -> Unit,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(text = label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = onChange)
+    LabeledField(labelRes) {
+        FormTextField(
+            value = state.value,
+            onValueChange = { state.value = it },
+            placeholder = placeholder?.let { stringRes(it) },
+            leadingIcon = icon,
+            keyboardOptions =
+                KeyboardOptions(
+                    capitalization = if (keyboardType == KeyboardType.Text) capitalization else KeyboardCapitalization.None,
+                    keyboardType = keyboardType,
+                    imeAction = ImeAction.Next,
+                ),
+        )
     }
 }

@@ -65,6 +65,8 @@ import com.vitorpamplona.amethyst.commons.resources.cyberspace_bag_unknown_kind
 import com.vitorpamplona.amethyst.commons.resources.cyberspace_bag_unsigned
 import com.vitorpamplona.amethyst.commons.ui.note.SnoObjectCard
 import com.vitorpamplona.amethyst.commons.ui.note.SnoObjectUnreadableCard
+import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
+import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.ui.theme.replyModifier
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -78,8 +80,6 @@ import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.pluralStringResource
-import org.jetbrains.compose.resources.stringResource
 
 /**
  * Entry for a region bag (`CYBERSPACE_V2.md` §7.6, kind 33330) — content
@@ -123,7 +123,7 @@ fun RenderCyberspaceBag(
 
     Column(MaterialTheme.colorScheme.replyModifier.padding(10.dp)) {
         Text(
-            text = stringResource(Res.string.cyberspace_bag_title),
+            text = stringRes(Res.string.cyberspace_bag_title),
             style = MaterialTheme.typography.titleMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -133,18 +133,18 @@ fun RenderCyberspaceBag(
             text =
                 when (quote) {
                     is BagSweepQuote.Hidden -> {
-                        stringResource(Res.string.cyberspace_bag_no_hint)
+                        stringRes(Res.string.cyberspace_bag_no_hint)
                     }
 
                     is BagSweepQuote.OutOfReach -> {
-                        stringResource(Res.string.cyberspace_bag_out_of_reach, quote.gapBits)
+                        stringRes(Res.string.cyberspace_bag_out_of_reach, quote.gapBits)
                     }
 
                     is BagSweepQuote.Searchable -> {
                         if (quote.destination) {
-                            stringResource(Res.string.cyberspace_bag_destination)
+                            stringRes(Res.string.cyberspace_bag_destination)
                         } else {
-                            stringResource(Res.string.cyberspace_bag_box, quote.candidates.toString())
+                            stringRes(Res.string.cyberspace_bag_box, quote.candidates.toString())
                         }
                     }
                 },
@@ -178,7 +178,7 @@ fun RenderCyberspaceBag(
             }
 
             is BagSweepState.NotFound -> {
-                Footnote(stringResource(Res.string.cyberspace_bag_not_found))
+                Footnote(stringRes(Res.string.cyberspace_bag_not_found))
             }
 
             is BagSweepState.OutOfReach -> {
@@ -199,17 +199,17 @@ private fun Sweeper(
 ) {
     when (state) {
         null -> {
-            TextButton(onClick = onStart) { Text(stringResource(Res.string.cyberspace_bag_search)) }
+            TextButton(onClick = onStart) { Text(stringRes(Res.string.cyberspace_bag_search)) }
         }
 
         is BagSweepState.Measuring -> {
-            Progress(null, stringResource(Res.string.cyberspace_bag_measuring), onCancel)
+            Progress(null, stringRes(Res.string.cyberspace_bag_measuring), onCancel)
         }
 
         is BagSweepState.Running -> {
             Progress(
                 fraction = if (state.candidates > 0) state.examined.toFloat() / state.candidates else null,
-                label = stringResource(Res.string.cyberspace_bag_progress, state.examined.toString(), state.candidates.toString()),
+                label = stringRes(Res.string.cyberspace_bag_progress, state.examined.toString(), state.candidates.toString()),
                 onCancel = onCancel,
             )
         }
@@ -242,7 +242,7 @@ private fun Progress(
             }
         }
         Spacer(Modifier.width(8.dp))
-        TextButton(onClick = onCancel) { Text(stringResource(Res.string.cyberspace_bag_cancel)) }
+        TextButton(onClick = onCancel) { Text(stringRes(Res.string.cyberspace_bag_cancel)) }
     }
 }
 
@@ -260,16 +260,16 @@ private fun Contents(
 ) {
     when (contents) {
         null -> {
-            Footnote(stringResource(Res.string.cyberspace_bag_damaged))
+            Footnote(stringRes(Res.string.cyberspace_bag_damaged))
         }
 
         is CyberspaceBagContents.Opaque -> {
-            Footnote(asText(contents.bytes) ?: pluralStringResource(Res.plurals.cyberspace_bag_opaque, contents.bytes.size, contents.bytes.size))
+            Footnote(asText(contents.bytes) ?: pluralStringRes(Res.plurals.cyberspace_bag_opaque, contents.bytes.size, contents.bytes.size))
         }
 
         is CyberspaceBagContents.Items -> {
             if (contents.items.isEmpty() && contents.dropped == 0) {
-                Footnote(stringResource(Res.string.cyberspace_bag_empty))
+                Footnote(stringRes(Res.string.cyberspace_bag_empty))
             }
             contents.items.forEach { item ->
                 Spacer(Modifier.height(6.dp))
@@ -279,7 +279,7 @@ private fun Contents(
             // still worth saying that something was thrown away.
             if (contents.dropped > 0) {
                 Spacer(Modifier.height(6.dp))
-                Footnote(pluralStringResource(Res.plurals.cyberspace_bag_dropped, contents.dropped, contents.dropped))
+                Footnote(pluralStringRes(Res.plurals.cyberspace_bag_dropped, contents.dropped, contents.dropped))
             }
         }
     }
@@ -318,14 +318,14 @@ private fun Item(
         // §7.6: "a reader that does not understand an item's kind skips it and
         // renders the rest". Named rather than silent, so the count adds up.
         else -> {
-            Footnote(stringResource(Res.string.cyberspace_bag_unknown_kind, event.kind))
+            Footnote(stringRes(Res.string.cyberspace_bag_unknown_kind, event.kind))
         }
     }
 
     // §7.6: an item without a `sig` is allowed, "its `pubkey` is then a claim,
     // and readers MUST NOT present it as verified". Placement still belongs to
     // the bag's author either way, which is why this only disclaims authorship.
-    if (!item.verified) Footnote(stringResource(Res.string.cyberspace_bag_unsigned))
+    if (!item.verified) Footnote(stringRes(Res.string.cyberspace_bag_unsigned))
 }
 
 /** A small grey line: this card's only other voice. */
@@ -344,9 +344,9 @@ private fun outOfReach(estimateMillis: Long): String {
     val minutes = estimateMillis / 60_000L
     return if (minutes >= MINUTES_PER_HOUR) {
         val hours = (minutes / MINUTES_PER_HOUR).toInt()
-        pluralStringResource(Res.plurals.cyberspace_bag_too_slow_hours, hours, hours)
+        pluralStringRes(Res.plurals.cyberspace_bag_too_slow_hours, hours, hours)
     } else {
-        pluralStringResource(Res.plurals.cyberspace_bag_too_slow_minutes, minutes.toInt(), minutes.toInt())
+        pluralStringRes(Res.plurals.cyberspace_bag_too_slow_minutes, minutes.toInt(), minutes.toInt())
     }
 }
 

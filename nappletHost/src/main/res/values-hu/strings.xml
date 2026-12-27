@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="napplet_invalid">Érvénytelen nKisalkalmazás.</string>
+    <string name="napplet_webview_too_old">Az eszköz WebView összetevője túl régi az nKisalkalmazások biztonságos futtatásához.</string>
+    <string name="napplet_action_published">„%1$s” közzétett egy bejegyzést az Ön nevében</string>
+    <string name="napplet_action_uploaded">„%1$s” feltöltött egy fájlt</string>
+    <string name="napplet_action_paid">„%1$s” végrehajtott egy fizetést</string>
+    <string name="napplet_unavailable_title">Nem sikerült betölteni: „%1$s”</string>
+    <string name="napplet_unavailable_subtitle">Lehet, hogy a közzétevő kiszolgálói nem érhetők el, vagy Ön nincs csatlakozva. Próbálja újra.</string>
+    <string name="napplet_unavailable_retry">Próbálja újra</string>
+    <string name="napplet_console_load_error">Sikertelen betöltés (%1$d): %2$s</string>
+    <string name="napplet_console_http_error">HTTP %1$d %2$s</string>
+    <string name="napplet_route_blocked">Nincs betöltve: a Tor még nem érhető el ehhez az oldalhoz. Próbálja újra egy kis idő múlva.</string>
+</resources>

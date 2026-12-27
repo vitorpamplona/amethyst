@@ -217,10 +217,20 @@ class AuthCoordinator(
 
             UserAuthChoice.ALWAYS_ALLOW_EVERYWHERE -> {
                 // No per-relay decision is stored: the policy already answers this relay, and an
-                // exception on top of it would survive a later switch back to "decide per relay". The UI
-                // has normally applied this already (see [applyPolicyEverywhere]); repeating it is free.
-                applyPolicyEverywhere(account.pubKey, RelayAuthPolicy.ALWAYS)
-                true
+                // exception on top of it would survive a later switch back to "decide per relay".
+                //
+                // The UI has already set the policy of the account the user answered for (see
+                // AccountSessionManager.alwaysLogInToRelays). So NEVER here is an account that chose
+                // it while this prompt waited behind that one, and "all accounts" spares those.
+                //
+                // On [account] itself, never looked up among the watched ones: a notification's
+                // window or an account switch can stop watching it before the answer comes.
+                if (account.settings.defaultRelayAuthPolicy.value == RelayAuthPolicy.NEVER) {
+                    false
+                } else {
+                    account.changeDefaultRelayAuthPolicy(RelayAuthPolicy.ALWAYS)
+                    true
+                }
             }
 
             UserAuthChoice.BLOCK -> {
@@ -229,7 +239,7 @@ class AuthCoordinator(
             }
 
             UserAuthChoice.NEVER_ALLOW_EVERYWHERE -> {
-                applyPolicyEverywhere(account.pubKey, RelayAuthPolicy.NEVER)
+                account.changeDefaultRelayAuthPolicy(RelayAuthPolicy.NEVER)
                 false
             }
 
@@ -237,32 +247,6 @@ class AuthCoordinator(
                 false
             }
         }
-
-    /**
-     * Sets [askingAccount]'s top-level NIP-42 policy — the "Always, all relays" / "Never, all relays"
-     * answers. Public because the *prompt* calls it the moment the user confirms, instead of relying
-     * on the answer reaching the suspended challenge above: that answer window is 60s from the dialog
-     * appearing (see [RelayAuthPromptBus]), and a user who spends it reading the confirmation would
-     * otherwise have their setting silently dropped along with the expired prompt. The relay's own
-     * AUTH is the only thing worth losing to a timeout; a setting is not, and the next challenge —
-     * seconds later, on reconnect — is answered by the policy this wrote.
-     *
-     * Goes through [Account.changeDefaultRelayAuthPolicy] rather than the settings object because
-     * that is what pairs [RelayAuthPolicy.NEVER] with dropping this run's session grants, which
-     * outrank the policy and would otherwise keep authenticating the relays just answered "log in".
-     *
-     * Takes a pubkey rather than an [Account] because the prompt names the account whose npub is at
-     * stake, which on a multi-account device is not the one the screen is showing. Unknown pubkeys
-     * (an account logged out while its prompt was up) are a no-op.
-     */
-    fun applyPolicyEverywhere(
-        askingAccount: HexKey,
-        policy: RelayAuthPolicy,
-    ) {
-        authWithAccounts.distinctValues().forEach { screen ->
-            if (screen.account.pubKey == askingAccount) screen.account.changeDefaultRelayAuthPolicy(policy)
-        }
-    }
 
     /**
      * The joined Concord community whose plane [planeAddress] is, across every watched account, or

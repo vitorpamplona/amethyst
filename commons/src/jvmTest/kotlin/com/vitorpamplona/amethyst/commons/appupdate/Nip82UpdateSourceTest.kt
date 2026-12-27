@@ -28,6 +28,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
+import java.net.InetAddress
 import java.net.ServerSocket
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
@@ -40,7 +41,7 @@ class Nip82UpdateSourceTest {
     @Test
     fun noRelayAnsweringIsAFailureNotAnEmptyAnswer() =
         runBlocking<Unit> {
-            val closedPort = ServerSocket(0).use { it.localPort }
+            val closedPort = ServerSocket(0, 50, InetAddress.getLoopbackAddress()).use { it.localPort }
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
             try {
                 val client = NostrClient(BasicOkHttpWebSocket.Builder { OkHttpClient() }, parentScope = scope)

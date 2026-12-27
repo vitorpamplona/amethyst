@@ -46,10 +46,14 @@
 #      relays (slow-ok-relay.mjs) whose OK comes late: relay4 after Armada's send window and its
 #      retry, so the row's inbox-miss notice shows, then clears (Armada 6a62142c, 6eb2cd1d);
 #      relay5 inside amy's 15 s wait, so amy's send to an Armada inbox there counts the late OK
+#   l  Timeouts and nicknames both ways (CORD-04 §8, §10): a running Timeout silences its target's
+#      own nickname and refuses its posts and self-naming, and both come back at expiry with no new
+#      event; an early lift; a moderator's nickname; forum titles (CORD-03 §3) both ways and the
+#      256-byte limit refusing the send (fresh communities)
 #
 # Usage:
 #   ARMADA_DIR=/path/to/armada cli/tests/concord/armada-interop.sh [--port N] [--keep]
-#            [--only a,b,c,g,h,i,j,k]
+#            [--only a,b,c,g,h,i,j,k,l]
 # Env:  NODE_DIR (dir holding node ≥ 22; default: node on PATH, else /opt/node22/bin)
 #       ARMADA_EXPECT_VECTORS / ARMADA_VECTOR_COMMIT (set by tools/interop-ci/suites/concord.sh on
 #       the pinned channel: fail unless quartz's Armada vectors come from the pinned commit)
@@ -70,7 +74,7 @@ AMY_BIN="${AMY_BIN:-$REPO_ROOT/cli/build/install/amy/bin/amy}"
 RELAY_PORT="${RELAY_PORT:-7781}"
 DRIVER_BASE_PORT="${DRIVER_BASE_PORT:-7790}"
 KEEP=0
-ONLY="a,b,c,d,e,f,g,h,i,j,k"
+ONLY="a,b,c,d,e,f,g,h,i,j,k,l"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -1254,8 +1258,8 @@ scenario_h() {
   check $? h35-amy-keeps-banned-mods-channel "amy Q and Armada Y still list #p-annex after P's ban (amy Q: $names)" "amy Q: $names $(err_of); Armada Y: $(printf '%s' "$out" | jq -c '[.channels[]?.name] // .error' 2>/dev/null)"
 
   # --- what Armada does that amy (quartz + commons) has no path for: recorded, not run ---
-  result h40-timeouts gap "Guestbook Timeouts (kind 3314, CORD-04 §8) are spec-defined and Armada writes them; quartz folds the MODERATE_MEMBERS bit but no Timeout events, so a timed-out member's posts are not collapsed (not built this round)"
-  result h41-nicknames gap "Nicknames (kind 3315, CORD-04 §10) are spec-defined and Armada writes them; quartz has the CHANGE/MANAGE_NICKNAMES bits, no events (not built this round)"
+  # Timeouts and Nicknames themselves run both ways in scenario l; one reader rule is still amy's gap.
+  result h40-timeout-collapse gap "amy's concord read shows a timed-out member's posts inside the Timeout's window (CORD-04 §8 collapses them; Armada does): amy refuses its own posts while timed out (l4) but folds no collapse into read"
   result h42-community-pause gap "Armada-only: a community pause rides vsk 12, which the spec reserves (examples.md §6: 5 and 12 are reserved), so amy writes no wire format for it; Armada collapses posts during one, amy shows them"
   result h44-polls-calendar-zaps gap "Armada-only: polls (1068/1018), calendar events (31922/31923/31925) and channel zaps on the Chat Plane are in no CORD document; amy reads them as unknown kinds"
   result h45-approval-gate gap "Armada-only: the welcome Channel approval gate (useApprovalGate) is in no CORD document"
@@ -1658,6 +1662,116 @@ scenario_k() {
   check $? k9-amy-counts-late-inbox-ok "amy's send counts relay5's late OK as delivered, and Armada X reads it" "amy rc=$rc $(printf '%s' "$sent" | jq -c '[.recipients[]?|{pubkey:.pubkey[0:8],relays_tried,published_to,rejected_by}]' 2>/dev/null | head -c 400) ($(err_of)); Armada rc=$arc"
 }
 
+# =============================================================================
+# l. Timeouts, nicknames and forum titles (CORD-04 §8, §10; CORD-03 §3), fresh communities
+# =============================================================================
+# The app's rules are amy's here: a timed-out member may not post or name themselves, a
+# running Timeout silences its target's own Nickname and it comes back when the Timeout ends
+# with no new event (the refold the app's members screen and chat do on a clock), and an
+# over-long title refuses the send. Armada's side is useMemberStanding and its forum composer.
+scenario_l() {
+  banner "l. timeouts, nicknames, forum titles"
+  local out rc url L M until wait_s
+  out=$(arm X create '{"name":"Armada Lantern"}'); rc=$?
+  L=$(printf '%s' "$out" | jq -r '.communityId // empty')
+  check $rc l0-armada-create "community ${L:0:12}" "create failed: $out"
+  [[ -n "$L" ]] || return
+  url=$(arm X link "{\"cid\":\"$L\"}" | jq -r '.url // empty')
+  amy_as Q concord join "$url" >/dev/null || warn "amy Q could not join L: $(err_of)"
+
+  # --- nickname folding, both ways ---
+  out=$(amy_as Q concord nick "$L" "Q Nick L"); rc=$?
+  out=$(arm X standing "{\"cid\":\"$L\",\"nick\":{\"${HEX[Q]}\":\"Q Nick L\"}}")
+  [[ $rc -eq 0 && "$(printf '%s' "$out" | jq -r .holds)" == true ]]
+  check $? l1-amy-nickname-to-armada "Armada X shows amy Q as 'Q Nick L'" "amy rc=$rc ($(err_of)); Armada: $(printf '%s' "$out" | jq -c .nicknames 2>/dev/null)"
+  arm X nickname "{\"cid\":\"$L\",\"nick\":\"X Nick L\"}" >/dev/null
+  out=$(amy_until Q ".nicknames[\"${HEX[X]}\"] == \"X Nick L\"" 10 concord members "$L"); rc=$?
+  check $rc l2-armada-nickname-to-amy "amy Q reads Armada X as 'X Nick L'" "amy Q nicknames: $(printf '%s' "$out" | jq -c .nicknames 2>/dev/null) $(err_of)"
+
+  # --- Armada times amy out: amy is silenced, refused, and comes back at expiry with no new event ---
+  wait_s=45
+  arm X timeout "{\"cid\":\"$L\",\"target\":\"${HEX[Q]}\",\"seconds\":$wait_s}" >/dev/null
+  out=$(amy_until Q "[.timeouts[]? | select(.member==\"${HEX[Q]}\" and .running)] | length == 1" 10 concord members "$L"); rc=$?
+  until=$(printf '%s' "$out" | jq -r "[.timeouts[]? | select(.member==\"${HEX[Q]}\")][0].until // 0")
+  [[ $rc -eq 0 && "$(printf '%s' "$out" | jq -r ".nicknames[\"${HEX[Q]}\"] // \"\"")" == "" ]]
+  check $? l3-armada-timeout-silences-amy "amy Q reads its Timeout until $until, its own nickname silenced" "amy Q: $(printf '%s' "$out" | jq -c '{timeouts, nicknames}' 2>/dev/null) $(err_of)"
+  out=$(amy_as Q concord send "$L" general "l4 amy while timed out"); rc=$?
+  [[ $rc -ne 0 ]] && amy_err_has timed_out
+  check $? l4-amy-refuses-post-while-timed-out "amy Q: $(err_of | head -c 160)" "amy Q posted while timed out (rc=$rc): $(printf '%s' "$out" | head -c 200)"
+  out=$(amy_as Q concord nick "$L" "Q Sneaky"); rc=$?
+  [[ $rc -ne 0 ]] && amy_err_has timed_out
+  check $? l5-amy-refuses-own-nickname-while-timed-out "amy Q: $(err_of | head -c 160)" "amy Q named itself while timed out (rc=$rc): $(printf '%s' "$out" | head -c 200)"
+  out=$(arm X standing "{\"cid\":\"$L\",\"running\":\"${HEX[Q]}\",\"nick\":{\"${HEX[Q]}\":\"\"}}")
+  [[ "$(printf '%s' "$out" | jq -r .holds)" == true ]]
+  check $? l6-armada-shows-amy-timed-out "Armada X: Q timed out, nickname silenced" "Armada X: $(printf '%s' "$out" | jq -c '{timeouts, nicknames}' 2>/dev/null)"
+  local left=$(( until - $(date +%s) + 2 ))
+  [[ $left -gt 0 ]] && { info "waiting ${left}s for Q's Timeout to end"; sleep "$left"; }
+  # Nothing new is published: the expiry alone must bring the name back and lift the refusal.
+  out=$(amy_as Q concord members "$L"); rc=$?
+  [[ $rc -eq 0 && "$(printf '%s' "$out" | jq -r "[.timeouts[]? | select(.member==\"${HEX[Q]}\")][0].running")" == false \
+     && "$(printf '%s' "$out" | jq -r ".nicknames[\"${HEX[Q]}\"] // \"\"")" == "Q Nick L" ]]
+  check $? l7-amy-timeout-expires-and-nickname-refolds "amy Q: Timeout ended, 'Q Nick L' back with no new event" "amy Q: $(printf '%s' "$out" | jq -c '{timeouts, nicknames}' 2>/dev/null) $(err_of)"
+  out=$(arm X standing "{\"cid\":\"$L\",\"notRunning\":\"${HEX[Q]}\",\"nick\":{\"${HEX[Q]}\":\"Q Nick L\"}}")
+  [[ "$(printf '%s' "$out" | jq -r .holds)" == true ]]
+  check $? l8-armada-timeout-expires-and-nickname-refolds "Armada X: Q's Timeout ended, 'Q Nick L' back" "Armada X: $(printf '%s' "$out" | jq -c '{timeouts, nicknames}' 2>/dev/null)"
+  out=$(amy_as Q concord send "$L" general "l9 amy after the timeout"); rc=$?
+  local ar; ar=$(arm X read "{\"cid\":\"$L\",\"ch\":\"general\",\"wait\":[\"l9 amy after the timeout\"]}"); local arc=$?
+  [[ $rc -eq 0 && $arc -eq 0 && "$(printf '%s' "$ar" | jq -r '[.messages[]|select(.content=="l9 amy after the timeout")|.silenced][0]')" == false ]]
+  check $? l9-amy-posts-after-timeout "Armada X shows Q's post, not collapsed" "amy rc=$rc ($(err_of)); Armada rc=$arc $(printf '%s' "$ar" | jq -c '[.messages[]?|{content,silenced}]' 2>/dev/null | head -c 300)"
+  # A moderator's (here the owner's) name for a member beats the member's own.
+  arm X nickname "{\"cid\":\"$L\",\"target\":\"${HEX[Q]}\",\"nick\":\"Q ModNick\"}" >/dev/null
+  out=$(amy_until Q ".nicknames[\"${HEX[Q]}\"] == \"Q ModNick\"" 10 concord members "$L"); rc=$?
+  check $rc l10-armada-moderator-nickname-to-amy "amy Q reads the owner's name for it, 'Q ModNick'" "amy Q nicknames: $(printf '%s' "$out" | jq -c .nicknames 2>/dev/null) $(err_of)"
+
+  # --- forum titles (CORD-03 §3), both ways, and the 256-byte limit ---
+  out=$(amy_as Q concord send "$L" general "l11 amy titled body" --title "L amy title"); rc=$?
+  ar=$(arm X read "{\"cid\":\"$L\",\"ch\":\"general\",\"wait\":[\"l11 amy titled body\"]}"); arc=$?
+  [[ $rc -eq 0 && $arc -eq 0 && "$(printf '%s' "$ar" | jq -r '[.messages[]|select(.content=="l11 amy titled body")|.title][0]')" == "L amy title" ]]
+  check $? l11-amy-forum-title-to-armada "Armada X reads the title 'L amy title'" "amy rc=$rc ($(err_of)); Armada: $(printf '%s' "$ar" | jq -c '[.messages[]?|{content,title}]' 2>/dev/null | head -c 300)"
+  arm X send "{\"cid\":\"$L\",\"ch\":\"general\",\"text\":\"l12 armada titled body\",\"title\":\"L armada title\"}" >/dev/null
+  out=$(amy_until Q '.messages|map(.content)|index("l12 armada titled body")' 10 concord read "$L" general); rc=$?
+  [[ $rc -eq 0 && "$(printf '%s' "$out" | jq -r '[.messages[]|select(.content=="l12 armada titled body")|.title][0]')" == "L armada title" ]]
+  check $? l12-armada-forum-title-to-amy "amy Q reads the title 'L armada title'" "amy Q: $(printf '%s' "$out" | jq -c '[.messages[]?|{content,title}]' 2>/dev/null | head -c 300)"
+  # 129 × "é" is 258 UTF-8 bytes: over the limit, so nothing goes out; 128 × "é" (256 B) still fits.
+  local long fits; long=$(printf 'é%.0s' $(seq 129)); fits=$(printf 'é%.0s' $(seq 128))
+  out=$(amy_as Q concord send "$L" general "l13 over-long title body" --title "$long"); rc=$?
+  local frc; amy_as Q concord send "$L" general "l13 fitting title body" --title "$fits" >/dev/null; frc=$?
+  ar=$(arm X read "{\"cid\":\"$L\",\"ch\":\"general\",\"wait\":[\"l13 fitting title body\"],\"absent\":[\"l13 over-long title body\"]}"); arc=$?
+  [[ $rc -eq 2 && $frc -eq 0 && $arc -eq 0 && "$(printf '%s' "$ar" | jq -r '.leaked|length')" == 0 ]]
+  check $? l13-amy-refuses-over-long-title "amy refused 258 B (rc=$rc), sent 256 B; Armada never saw the refused body" "over-long rc=$rc ($(err_of)), fitting rc=$frc; Armada rc=$arc leaked $(printf '%s' "$ar" | jq -c .leaked 2>/dev/null)"
+
+  # --- amy moderates Armada: a Timeout Armada enforces on itself, and an early lift ---
+  out=$(amy_as P concord create --name "Amy Lantern" --relay "$RELAY_URL"); rc=$?
+  M=$(printf '%s' "$out" | jq -r '.community_id // empty')
+  [[ -n "$M" ]] || { result l14-amy-create fail "create failed: $(err_of)"; return; }
+  # A link, not a Direct Invite: it works on a loopback-only host too (see the RELAY_IP note).
+  url=$(amy_as P concord invite "$M" | jq -r '.url // .link // empty')
+  arm Y join "{\"url\":\"$url\"}" >/dev/null || warn "Armada Y could not join M"
+  amy_until P "(.members|index(\"${HEX[Y]}\")) != null" 15 concord members "$M" >/dev/null || warn "amy P never saw Y join M"
+  out=$(amy_as P concord timeout "$M" "${HEX[Y]}" --for 600); rc=$?
+  local yr; yr=$(arm Y standing "{\"cid\":\"$M\",\"running\":\"${HEX[Y]}\"}")
+  [[ $rc -eq 0 && "$(printf '%s' "$yr" | jq -r .holds)" == true ]]
+  check $? l14-amy-timeout-to-armada "Armada Y reads itself timed out by amy P" "amy rc=$rc ($(err_of)); Armada Y: $(printf '%s' "$yr" | jq -c .timeouts 2>/dev/null)"
+  out=$(arm Y send "{\"cid\":\"$M\",\"ch\":\"general\",\"text\":\"l15 armada while timed out\"}"); rc=$?
+  [[ $rc -ne 0 && "$(printf '%s' "$out" | jq -r '.error // empty')" == *"timed out"* ]]
+  check $? l15-armada-refuses-post-while-timed-out "Armada Y: $(printf '%s' "$out" | jq -r '.error // empty' 2>/dev/null | head -c 120)" "Armada Y posted while timed out (rc=$rc): $(printf '%s' "$out" | head -c 200)"
+  amy_as P concord timeout "$M" "${HEX[Y]}" --lift >/dev/null; rc=$?
+  yr=$(arm Y standing "{\"cid\":\"$M\",\"notRunning\":\"${HEX[Y]}\"}")
+  [[ $rc -eq 0 && "$(printf '%s' "$yr" | jq -r .holds)" == true ]]
+  check $? l16-amy-lifts-timeout-early "Armada Y: the Timeout no longer runs" "amy rc=$rc ($(err_of)); Armada Y: $(printf '%s' "$yr" | jq -c .timeouts 2>/dev/null)"
+  arm Y send "{\"cid\":\"$M\",\"ch\":\"general\",\"text\":\"l17 armada after the lift\"}" >/dev/null; arc=$?
+  out=$(amy_until P '.messages|map(.content)|index("l17 armada after the lift")' 10 concord read "$M" general); rc=$?
+  check $(( rc | arc )) l17-armada-posts-after-lift "amy P reads Y's post after the lift" "Armada rc=$arc; amy P: $(printf '%s' "$out" | jq -c '[.messages[]?.content]' 2>/dev/null | head -c 300)"
+  amy_as P concord nick "$M" "Y Named By P" --member "${HEX[Y]}" >/dev/null; rc=$?
+  yr=$(arm Y standing "{\"cid\":\"$M\",\"nick\":{\"${HEX[Y]}\":\"Y Named By P\"}}")
+  [[ $rc -eq 0 && "$(printf '%s' "$yr" | jq -r .holds)" == true ]]
+  check $? l18-amy-moderator-nickname-to-armada "Armada Y shows itself as 'Y Named By P'" "amy rc=$rc ($(err_of)); Armada Y: $(printf '%s' "$yr" | jq -c .nicknames 2>/dev/null)"
+  # Moderation both ways: a plain member is refused, as the app refuses it.
+  out=$(amy_as Q concord timeout "$L" "${HEX[X]}" --for 60); rc=$?
+  [[ $rc -ne 0 ]] && amy_err_has forbidden
+  check $? l19-amy-refuses-timeout-without-the-bit "amy Q: $(err_of | head -c 160)" "amy Q timed the owner out (rc=$rc)"
+}
+
 want a && scenario_a
 want b && scenario_b
 want c && scenario_c
@@ -1669,6 +1783,7 @@ want h && scenario_h
 want i && scenario_i
 want j && scenario_j
 want k && scenario_k
+want l && scenario_l
 
 # Every Armada service stayed up (a crashed one silently stops syncing, so any later check
 # could pass or fail for the wrong reason).

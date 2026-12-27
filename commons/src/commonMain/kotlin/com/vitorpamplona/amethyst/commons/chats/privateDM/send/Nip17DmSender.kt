@@ -20,8 +20,11 @@
  */
 package com.vitorpamplona.amethyst.commons.chats.privateDM.send
 
+import com.vitorpamplona.amethyst.commons.model.refuseSecretKey
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
+import com.vitorpamplona.quartz.nip01Core.tags.people.taggedUserIds
 import com.vitorpamplona.quartz.nip13Pow.miner.PoWMiner
 import com.vitorpamplona.quartz.nip17Dm.NIP17Factory
 import com.vitorpamplona.quartz.nip17Dm.files.ChatMessageEncryptedFileHeaderEvent
@@ -71,6 +74,16 @@ interface Nip17SendPort {
         onSent: suspend () -> Unit,
     ): Boolean = false
 
+    /**
+     * Runs [block], a whole send, with [people] and what was loaded about them kept in memory: the
+     * wraps are routed by their relay lists only after the signer has answered. amy's cache already
+     * keeps everyone it loads.
+     */
+    suspend fun <T> holding(
+        people: Set<HexKey>,
+        block: suspend () -> T,
+    ): T = block()
+
     /** Publishes [result]'s wraps, each to the relays [com.vitorpamplona.amethyst.commons.model.nip17Dms.Nip17WrapRelays] picks for its recipient. */
     suspend fun deliver(result: NIP17Factory.Result)
 
@@ -96,9 +109,16 @@ class Nip17DmSender(
     suspend fun sendMessage(
         template: EventTemplate<ChatMessageEvent>,
         onSent: suspend () -> Unit = {},
+    ): NIP17Factory.Result? = port.holding(template.tags.taggedUserIds().toSet()) { sendHeldMessage(template, onSent) }
+
+    private suspend fun sendHeldMessage(
+        template: EventTemplate<ChatMessageEvent>,
+        onSent: suspend () -> Unit,
     ): NIP17Factory.Result? {
         if (!port.nip17Enabled()) return null
         val signer = port.signer
+        // The seals encrypt it, so signing them would not notice a private key in the text.
+        signer.refuseSecretKey(template)
         // The message shown is the rumor that is wrapped: recipients open it under the same id, and
         // no signer call is spent on it (a rumor travels unsigned).
         val rumor = RumorAssembler.assembleRumor(signer, template)
@@ -125,9 +145,12 @@ class Nip17DmSender(
     }
 
     /** [sendMessage] for an encrypted file header (kind 15), signed as the app has always sent it. */
-    suspend fun sendFile(template: EventTemplate<ChatMessageEncryptedFileHeaderEvent>): NIP17Factory.Result? {
+    suspend fun sendFile(template: EventTemplate<ChatMessageEncryptedFileHeaderEvent>): NIP17Factory.Result? = port.holding(template.tags.taggedUserIds().toSet()) { sendHeldFile(template) }
+
+    private suspend fun sendHeldFile(template: EventTemplate<ChatMessageEncryptedFileHeaderEvent>): NIP17Factory.Result? {
         if (!port.nip17Enabled()) return null
         val signer = port.signer
+        signer.refuseSecretKey(template)
         val difficulty = port.wrapPowDifficulty()
         val result =
             if (difficulty != null) {

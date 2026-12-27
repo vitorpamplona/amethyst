@@ -20,16 +20,13 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.marmotGroup
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,24 +35,31 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.description
+import com.vitorpamplona.amethyst.commons.resources.form_optional
 import com.vitorpamplona.amethyst.commons.resources.marmot_avatar_url
 import com.vitorpamplona.amethyst.commons.resources.marmot_avatar_url_footer
 import com.vitorpamplona.amethyst.commons.resources.marmot_avatar_url_placeholder
+import com.vitorpamplona.amethyst.commons.resources.marmot_edit_group_info
 import com.vitorpamplona.amethyst.commons.resources.marmot_edit_info_footer
 import com.vitorpamplona.amethyst.commons.resources.marmot_failed_to_update
-import com.vitorpamplona.amethyst.commons.resources.marmot_group_description_placeholder
 import com.vitorpamplona.amethyst.commons.resources.marmot_group_info_updated
 import com.vitorpamplona.amethyst.commons.resources.marmot_group_name
-import com.vitorpamplona.amethyst.commons.resources.marmot_group_name_placeholder
 import com.vitorpamplona.amethyst.commons.resources.marmot_legacy_group_no_avatar_url
 import com.vitorpamplona.amethyst.commons.resources.save
 import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
-import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.rememberLongNotice
 import com.vitorpamplona.amethyst.commons.ui.components.rememberShortNotice
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
@@ -64,6 +68,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.ActionTopBar
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.marmotGroup.send.uploadMarmotGroupIcon
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.marmot.client.MarmotGroupIconChange
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -111,6 +116,7 @@ fun EditGroupInfoScreen(
         topBar = {
             ActionTopBar(
                 postRes = Res.string.save,
+                titleRes = Res.string.marmot_edit_group_info,
                 onCancel = { nav.popBack() },
                 onPost = {
                     isSaving = true
@@ -160,103 +166,102 @@ fun EditGroupInfoScreen(
             )
         },
     ) { padding ->
-        Column(
+        Surface(
             modifier =
                 Modifier
                     .padding(padding)
                     .consumeWindowInsets(padding)
-                    .imePaddingSafe()
-                    // Same reason as CreateGroupScreen: name + description +
-                    // avatar-url + footer is taller than what is left once the
-                    // IME is up, so the padding alone would clip the lower
-                    // fields with no way to reach them.
-                    .keyboardVerticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
+                    .imePaddingSafe(),
         ) {
-            Spacer(modifier = Modifier.height(8.dp))
-
-            MarmotGroupIconEditor(
-                groupId = nostrGroupId,
-                existingImage = currentImage,
-                pickedMedia = pickedIcon,
-                removeRequested = removeIcon,
-                enabled = !isSaving,
-                accountViewModel = accountViewModel,
-                onPick = {
-                    pickedIcon = it
-                    removeIcon = false
-                },
-                onRemove = {
-                    pickedIcon = null
-                    removeIcon = true
-                },
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text(stringRes(Res.string.marmot_group_name)) },
-                placeholder = { Text(stringRes(Res.string.marmot_group_name_placeholder)) },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                enabled = !isSaving,
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            SpellCheckedOutlinedTextField(
-                value = description,
-                onValueChange = { description = it },
-                label = { Text(stringRes(Res.string.description)) },
-                placeholder = { Text(stringRes(Res.string.marmot_group_description_placeholder)) },
-                modifier = Modifier.fillMaxWidth(),
-                minLines = 3,
-                maxLines = 5,
-                enabled = !isSaving,
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // The plain-https avatar carrier. It wins over the uploaded
-            // Blossom image while it is set, and clearing it falls the group
-            // back to that image — so the two fields are not alternatives to
-            // choose between, they stack.
-            //
-            // A legacy group has no carrier for `0x8007` at all, and cannot be
-            // upgraded to one, so the field is replaced by the reason rather
-            // than shown and then rejected on save. The uploaded image above
-            // still works there, which is what makes this a missing option
-            // rather than a missing feature.
-            if (isCurrentProfile) {
-                OutlinedTextField(
-                    value = avatarUrl,
-                    onValueChange = { avatarUrl = it },
-                    label = { Text(stringRes(Res.string.marmot_avatar_url)) },
-                    placeholder = { Text(stringRes(Res.string.marmot_avatar_url_placeholder)) },
-                    supportingText = { Text(stringRes(Res.string.marmot_avatar_url_footer)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
+            // Same reason as CreateGroupScreen: name + description + avatar-url + footer is
+            // taller than what is left once the IME is up, so the padding alone would clip the
+            // lower fields with no way to reach them. FormScreenColumn scrolls.
+            FormScreenColumn {
+                MarmotGroupIconEditor(
+                    groupId = nostrGroupId,
+                    existingImage = currentImage,
+                    pickedMedia = pickedIcon,
+                    removeRequested = removeIcon,
                     enabled = !isSaving,
+                    accountViewModel = accountViewModel,
+                    onPick = {
+                        pickedIcon = it
+                        removeIcon = false
+                    },
+                    onRemove = {
+                        pickedIcon = null
+                        removeIcon = true
+                    },
                 )
-            } else {
+
+                FormSection {
+                    LabeledField(Res.string.marmot_group_name) {
+                        FormTextField(
+                            value = name,
+                            onValueChange = { name = it },
+                            enabled = !isSaving,
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
+                        )
+                    }
+
+                    LabeledField(Res.string.description) {
+                        FormProseField(
+                            value = description,
+                            onValueChange = { description = it },
+                            placeholder = stringRes(Res.string.form_optional),
+                            minLines = 3,
+                            maxLines = 5,
+                            enabled = !isSaving,
+                        )
+                    }
+
+                    // The plain-https avatar carrier. It wins over the uploaded
+                    // Blossom image while it is set, and clearing it falls the group
+                    // back to that image — so the two fields are not alternatives to
+                    // choose between, they stack.
+                    //
+                    // A legacy group has no carrier for `0x8007` at all, and cannot be
+                    // upgraded to one, so the field is replaced by the reason rather
+                    // than shown and then rejected on save. The uploaded image above
+                    // still works there, which is what makes this a missing option
+                    // rather than a missing feature.
+                    if (isCurrentProfile) {
+                        LabeledField(
+                            label = Res.string.marmot_avatar_url,
+                            helper = stringRes(Res.string.marmot_avatar_url_footer),
+                        ) {
+                            FormTextField(
+                                value = avatarUrl,
+                                onValueChange = { avatarUrl = it },
+                                placeholder = stringRes(Res.string.marmot_avatar_url_placeholder),
+                                leadingIcon = MaterialSymbols.Link,
+                                enabled = !isSaving,
+                                keyboardOptions =
+                                    KeyboardOptions(
+                                        capitalization = KeyboardCapitalization.None,
+                                        autoCorrectEnabled = false,
+                                        keyboardType = KeyboardType.Uri,
+                                        imeAction = ImeAction.Done,
+                                    ),
+                            )
+                        }
+                    } else {
+                        Text(
+                            text = stringRes(Res.string.marmot_legacy_group_no_avatar_url),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.grayText,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                        )
+                    }
+                }
+
                 Text(
-                    text = stringRes(Res.string.marmot_legacy_group_no_avatar_url),
+                    text = stringRes(Res.string.marmot_edit_info_footer),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.grayText,
+                    modifier = Modifier.padding(horizontal = 4.dp),
                 )
             }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = stringRes(Res.string.marmot_edit_info_footer),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 16.dp),
-            )
         }
     }
 }

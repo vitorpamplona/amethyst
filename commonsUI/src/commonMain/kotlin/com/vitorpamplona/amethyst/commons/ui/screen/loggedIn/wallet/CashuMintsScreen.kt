@@ -20,28 +20,27 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -57,9 +56,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.hashtags.Cashu
+import com.vitorpamplona.amethyst.commons.hashtags.CustomHashTagIcons
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
@@ -80,8 +83,14 @@ import com.vitorpamplona.amethyst.commons.resources.cashu_wallet_autosaves
 import com.vitorpamplona.amethyst.commons.resources.cashu_wallet_saving
 import com.vitorpamplona.amethyst.commons.resources.wallet_add_cashu_title
 import com.vitorpamplona.amethyst.commons.resources.wallet_edit_cashu_title
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
+import com.vitorpamplona.amethyst.commons.ui.components.FormDividerIconIndent
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
-import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -159,147 +168,137 @@ fun CashuMintsScreen(
             )
         },
     ) { padding ->
-        Column(
+        FormScreenColumn(
             modifier =
                 Modifier
-                    .fillMaxSize()
                     .padding(padding)
                     .consumeWindowInsets(padding)
-                    .imePaddingSafe()
-                    .keyboardVerticalScroll(rememberScrollState())
-                    .padding(16.dp),
+                    .imePaddingSafe(),
         ) {
-            Text(
-                text = stringRes(Res.string.cashu_mints),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-
             val verifications by viewModel.mintVerifications.collectAsState()
-            mints.forEachIndexed { index, mint ->
-                val verifyState = verifications[mint.trim().trimEnd('/')]
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                ) {
-                    Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = mint,
-                                modifier = Modifier.weight(1f),
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                            OutlinedButton(
-                                onClick = { viewModel.verifyMint(mint) },
-                                enabled = verifyState !is MintPingState.Pinging,
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                                modifier = Modifier.height(32.dp),
-                            ) {
-                                if (verifyState is MintPingState.Pinging) {
-                                    CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
-                                } else {
-                                    Text(
-                                        stringRes(Res.string.cashu_verify),
-                                        style = MaterialTheme.typography.labelMedium,
-                                    )
-                                }
-                            }
-                            IconButton(onClick = {
-                                mints.removeAt(index)
-                                viewModel.publishMints(mints.toList())
-                            }) {
-                                Icon(
-                                    symbol = MaterialSymbols.Delete,
-                                    contentDescription = stringRes(Res.string.cashu_remove_mint),
-                                    modifier = Modifier.size(18.dp),
-                                    tint = MaterialTheme.colorScheme.error,
-                                )
-                            }
-                        }
-                        when (val vs = verifyState) {
-                            is MintPingState.Ok -> {
-                                Text(
-                                    text =
-                                        if (vs.name.isNullOrBlank()) {
-                                            stringRes(Res.string.cashu_mint_reachable)
-                                        } else {
-                                            stringRes(Res.string.cashu_mint_reachable_named, vs.name)
-                                        },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(bottom = 4.dp),
-                                )
-                            }
+            val pingState by viewModel.mintPingState.collectAsState()
 
-                            is MintPingState.Failed -> {
-                                Text(
-                                    text = stringRes(Res.string.cashu_mint_unreachable, vs.message),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.padding(bottom = 4.dp),
-                                )
-                            }
-
-                            else -> {}
-                        }
-                    }
+            val addTypedMint = {
+                val trimmed = mintInput.trim().trimEnd('/')
+                if (trimmed.isNotEmpty() && trimmed !in mints) {
+                    mints.add(trimmed)
+                    mintInput = ""
+                    viewModel.resetMintPing()
+                    viewModel.publishMints(mints.toList())
                 }
-                Spacer(modifier = Modifier.height(4.dp))
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            val pingState by viewModel.mintPingState.collectAsState()
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
+            // No Save button: the wallet's kind:17375 + kind:10019 are
+            // published the moment the first mint is added and re-published on
+            // every later add/remove (see CashuWalletViewModel.publishMints).
+            // The subtitle tells the user the screen auto-saves and that the
+            // nutzap key is generated for them — the old explicit key picker is
+            // gone; advanced key rotation lives in the settings Danger Zone.
+            FormSection(
+                title = stringRes(Res.string.cashu_mints),
+                subtitle = stringRes(Res.string.cashu_wallet_autosaves),
             ) {
-                OutlinedTextField(
-                    value = mintInput,
-                    onValueChange = {
-                        mintInput = it
-                        viewModel.resetMintPing()
-                    },
-                    label = { Text(stringRes(Res.string.cashu_mint_url)) },
-                    placeholder = {
-                        Text(
-                            "https://mint.example.com",
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                OutlinedButton(
-                    onClick = { viewModel.pingMint(mintInput.trim().trimEnd('/')) },
-                    enabled = mintInput.isNotBlank() && pingState !is MintPingState.Pinging,
-                ) {
-                    if (pingState is MintPingState.Pinging) {
-                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                    } else {
-                        Text(stringRes(Res.string.cashu_verify))
+                if (mints.isNotEmpty()) {
+                    FormCard {
+                        mints.forEachIndexed { index, mint ->
+                            if (index > 0) FormDivider(FormDividerIconIndent)
+                            MintListRow(
+                                mint = mint,
+                                verifyState = verifications[mint.trim().trimEnd('/')],
+                                onVerify = { viewModel.verifyMint(mint) },
+                                onRemove = {
+                                    mints.removeAt(index)
+                                    viewModel.publishMints(mints.toList())
+                                },
+                            )
+                        }
                     }
                 }
-                Spacer(modifier = Modifier.width(4.dp))
-                OutlinedButton(
-                    onClick = {
-                        val trimmed = mintInput.trim().trimEnd('/')
-                        if (trimmed.isNotEmpty() && trimmed !in mints) {
-                            mints.add(trimmed)
-                            mintInput = ""
-                            viewModel.resetMintPing()
-                            viewModel.publishMints(mints.toList())
+
+                val pingHelper =
+                    when (val ps = pingState) {
+                        is MintPingState.Ok -> {
+                            if (ps.name.isNullOrBlank()) {
+                                stringRes(Res.string.cashu_mint_reachable)
+                            } else {
+                                stringRes(Res.string.cashu_mint_reachable_named, ps.name)
+                            }
                         }
-                    },
-                    enabled = mintInput.isNotBlank(),
+
+                        is MintPingState.Failed -> {
+                            stringRes(Res.string.cashu_mint_unreachable, ps.message)
+                        }
+
+                        else -> {
+                            null
+                        }
+                    }
+
+                LabeledField(
+                    label = Res.string.cashu_mint_url,
+                    helper = pingHelper,
+                    isError = pingState is MintPingState.Failed,
                 ) {
-                    Icon(
-                        MaterialSymbols.Add,
-                        contentDescription = stringRes(Res.string.cashu_add_mint),
-                        modifier = Modifier.size(18.dp),
+                    FormTextField(
+                        value = mintInput,
+                        onValueChange = {
+                            mintInput = it
+                            viewModel.resetMintPing()
+                        },
+                        placeholder = "https://mint.example.com",
+                        leadingIcon = MaterialSymbols.Link,
+                        isError = pingState is MintPingState.Failed,
+                        keyboardOptions =
+                            KeyboardOptions(
+                                autoCorrectEnabled = false,
+                                keyboardType = KeyboardType.Uri,
+                                imeAction = ImeAction.Done,
+                            ),
+                        keyboardActions = KeyboardActions(onDone = { addTypedMint() }),
+                    )
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = { viewModel.pingMint(mintInput.trim().trimEnd('/')) },
+                        enabled = mintInput.isNotBlank() && pingState !is MintPingState.Pinging,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        if (pingState is MintPingState.Pinging) {
+                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                        } else {
+                            Text(stringRes(Res.string.cashu_verify))
+                        }
+                    }
+                    Button(
+                        onClick = addTypedMint,
+                        enabled = mintInput.isNotBlank(),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(MaterialSymbols.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(stringRes(Res.string.cashu_add_mint))
+                    }
+                }
+
+                if (createState is CashuWalletCreateState.Saving) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringRes(Res.string.cashu_wallet_saving),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+
+                val err = (createState as? CashuWalletCreateState.Error)?.message
+                if (err != null) {
+                    Text(
+                        text = err,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
                     )
                 }
             }
@@ -330,9 +329,8 @@ fun CashuMintsScreen(
                 }
             }
             if (suggestions.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text =
+                FormSection(
+                    title =
                         stringRes(
                             if (mintInput.isBlank()) {
                                 Res.string.cashu_mint_popular_header
@@ -340,105 +338,146 @@ fun CashuMintsScreen(
                                 Res.string.cashu_mint_matches_header
                             },
                         ),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                MintSuggestionList(
-                    suggestions = suggestions,
-                    accountViewModel = accountViewModel,
-                    nav = nav,
-                    verifications = verifications,
-                    onVerify = { url -> viewModel.verifyMint(url) },
-                    onAdd = { entry ->
-                        val trimmed = entry.url.trim().trimEnd('/')
-                        if (trimmed.isNotEmpty() && trimmed !in mints) {
-                            mints.add(trimmed)
-                            viewModel.resetMintPing()
-                            viewModel.publishMints(mints.toList())
-                        }
-                    },
-                )
-            }
-
-            when (val ps = pingState) {
-                is MintPingState.Ok -> {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text =
-                            if (ps.name.isNullOrBlank()) {
-                                stringRes(Res.string.cashu_mint_reachable)
-                            } else {
-                                stringRes(Res.string.cashu_mint_reachable_named, ps.name)
-                            },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
+                ) {
+                    MintSuggestionList(
+                        suggestions = suggestions,
+                        accountViewModel = accountViewModel,
+                        nav = nav,
+                        verifications = verifications,
+                        onVerify = { url -> viewModel.verifyMint(url) },
+                        onAdd = { entry ->
+                            val trimmed = entry.url.trim().trimEnd('/')
+                            if (trimmed.isNotEmpty() && trimmed !in mints) {
+                                mints.add(trimmed)
+                                viewModel.resetMintPing()
+                                viewModel.publishMints(mints.toList())
+                            }
+                        },
                     )
                 }
-
-                is MintPingState.Failed -> {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = stringRes(Res.string.cashu_mint_unreachable, ps.message),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-
-                else -> {}
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // No Save button: the wallet's kind:17375 + kind:10019 are
-            // published the moment the first mint is added and re-published on
-            // every later add/remove (see CashuWalletViewModel.publishMints).
-            // This line tells the user the screen auto-saves and that the
-            // nutzap key is generated for them — the old explicit key picker is
-            // gone; advanced key rotation lives in the settings Danger Zone.
-            Text(
-                text = stringRes(Res.string.cashu_wallet_autosaves),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            if (createState is CashuWalletCreateState.Saving) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringRes(Res.string.cashu_wallet_saving),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-
-            val err = (createState as? CashuWalletCreateState.Error)?.message
-            if (err != null) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = err,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
-                )
             }
         }
     }
 }
 
 /**
- * Mint directory autocomplete rendered inline under the mint input.
+ * One of the wallet's mints: Cashu tile, URL, a small Verify button and a
+ * remove button; the last verify result shows under the URL.
+ */
+@Composable
+private fun MintListRow(
+    mint: String,
+    verifyState: MintPingState?,
+    onVerify: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = CustomHashTagIcons.Cashu,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+        }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = mint,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            MintVerifyResult(verifyState)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            VerifyButton(verifyState = verifyState, onVerify = onVerify)
+            IconButton(onClick = onRemove) {
+                Icon(
+                    symbol = MaterialSymbols.Delete,
+                    contentDescription = stringRes(Res.string.cashu_remove_mint),
+                    modifier = Modifier.size(20.dp),
+                    tint = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+    }
+}
+
+/** The compact "Verify" button, a spinner while the ping runs. */
+@Composable
+private fun VerifyButton(
+    verifyState: MintPingState?,
+    onVerify: () -> Unit,
+) {
+    OutlinedButton(
+        onClick = onVerify,
+        enabled = verifyState !is MintPingState.Pinging,
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+        modifier = Modifier.height(32.dp),
+    ) {
+        if (verifyState is MintPingState.Pinging) {
+            CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+        } else {
+            Text(
+                stringRes(Res.string.cashu_verify),
+                style = MaterialTheme.typography.labelMedium,
+            )
+        }
+    }
+}
+
+/** "✓ Mint name" in primary, or the unreachable reason in red; nothing before a check. */
+@Composable
+private fun MintVerifyResult(
+    verifyState: MintPingState?,
+    modifier: Modifier = Modifier,
+) {
+    when (verifyState) {
+        is MintPingState.Ok -> {
+            Text(
+                text =
+                    if (verifyState.name.isNullOrBlank()) {
+                        stringRes(Res.string.cashu_mint_reachable)
+                    } else {
+                        stringRes(Res.string.cashu_mint_reachable_named, verifyState.name)
+                    },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = modifier,
+            )
+        }
+
+        is MintPingState.Failed -> {
+            Text(
+                text = stringRes(Res.string.cashu_mint_unreachable, verifyState.message),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = modifier,
+            )
+        }
+
+        else -> {}
+    }
+}
+
+/**
+ * Mint directory autocomplete rendered under the mint input.
  * Each row uses [MintDirectoryRow] so the user sees follower avatars
  * and recommendation counts the same way they would in a dedicated
  * picker. Each row carries a small Verify button (to check the mint is
  * reachable) and, to its right, a `+` button that adds the mint straight
  * to the wallet's mint list. The verify result renders under the row.
- *
- * Rows are visually separated by an outlined surface and divider so
- * a long list reads as discrete entries instead of merging into a
- * single coloured block.
  */
 @Composable
 private fun MintSuggestionList(
@@ -449,75 +488,32 @@ private fun MintSuggestionList(
     onVerify: (String) -> Unit,
     onAdd: (CashuMintDirectoryEntry) -> Unit,
 ) {
-    OutlinedCard(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp),
-        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface),
-    ) {
-        Column {
-            suggestions.forEachIndexed { index, entry ->
-                if (index > 0) {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                }
-                val verifyState = verifications[entry.url.trim().trimEnd('/')]
-                Column {
-                    MintDirectoryRow(
-                        entry = entry,
-                        accountViewModel = accountViewModel,
-                        nav = nav,
-                    ) {
-                        OutlinedButton(
-                            onClick = { onVerify(entry.url) },
-                            enabled = verifyState !is MintPingState.Pinging,
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                            modifier = Modifier.height(32.dp),
-                        ) {
-                            if (verifyState is MintPingState.Pinging) {
-                                CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
-                            } else {
-                                Text(
-                                    stringRes(Res.string.cashu_verify),
-                                    style = MaterialTheme.typography.labelMedium,
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.width(4.dp))
-                        IconButton(onClick = { onAdd(entry) }) {
-                            Icon(
-                                symbol = MaterialSymbols.Add,
-                                contentDescription = stringRes(Res.string.cashu_add_mint),
-                                modifier = Modifier.size(20.dp),
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                    }
-                    when (val vs = verifyState) {
-                        is MintPingState.Ok -> {
-                            Text(
-                                text =
-                                    if (vs.name.isNullOrBlank()) {
-                                        stringRes(Res.string.cashu_mint_reachable)
-                                    } else {
-                                        stringRes(Res.string.cashu_mint_reachable_named, vs.name)
-                                    },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
-                            )
-                        }
-
-                        is MintPingState.Failed -> {
-                            Text(
-                                text = stringRes(Res.string.cashu_mint_unreachable, vs.message),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
-                            )
-                        }
-
-                        else -> {}
+    FormCard {
+        suggestions.forEachIndexed { index, entry ->
+            if (index > 0) FormDivider()
+            val verifyState = verifications[entry.url.trim().trimEnd('/')]
+            Column {
+                MintDirectoryRow(
+                    entry = entry,
+                    accountViewModel = accountViewModel,
+                    nav = nav,
+                    modifier = Modifier.padding(start = 4.dp),
+                ) {
+                    VerifyButton(verifyState = verifyState, onVerify = { onVerify(entry.url) })
+                    Spacer(modifier = Modifier.width(4.dp))
+                    IconButton(onClick = { onAdd(entry) }) {
+                        Icon(
+                            symbol = MaterialSymbols.Add,
+                            contentDescription = stringRes(Res.string.cashu_add_mint),
+                            modifier = Modifier.size(20.dp),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
                     }
                 }
+                MintVerifyResult(
+                    verifyState = verifyState,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
+                )
             }
         }
     }

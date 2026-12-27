@@ -39,13 +39,14 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
-import com.vitorpamplona.amethyst.commons.service.uploads.MediaUri
+import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.ui.actions.MediaMarkerChips
 import com.vitorpamplona.amethyst.commons.ui.components.ThinPaddingTextField
 import com.vitorpamplona.amethyst.commons.ui.note.creators.messagefield.IMessageField
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.text.MentionPreservingInputTransformation
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
@@ -55,7 +56,7 @@ fun MessageField(
     placeholder: StringResource,
     viewModel: IMessageField,
     requestFocus: Boolean = true,
-    onContentReceived: ((MediaUri, String?) -> Unit)? = null,
+    onContentReceived: ((ImmutableList<SelectedMedia>) -> Unit)? = null,
     onFocused: (() -> Unit)? = null,
     mediaChips: MediaMarkerChips? = null,
     mediaBlocks: MediaBlocks? = null,

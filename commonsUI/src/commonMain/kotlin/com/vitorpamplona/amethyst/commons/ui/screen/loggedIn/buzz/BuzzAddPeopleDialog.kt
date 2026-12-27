@@ -20,15 +20,14 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.buzz
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -49,6 +48,7 @@ import com.vitorpamplona.amethyst.commons.resources.buzz_add_people_hint
 import com.vitorpamplona.amethyst.commons.resources.buzz_import_added
 import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.relay_group_add_member
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.ShowUserSuggestionList
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.UserSuggestionState
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -92,22 +92,17 @@ fun BuzzAddPeopleDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(title) },
         text = {
-            Column {
-                OutlinedTextField(
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FormTextField(
                     value = query,
                     onValueChange = { query = it },
-                    modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
-                    singleLine = true,
-                    leadingIcon = {
-                        Icon(
-                            symbol = MaterialSymbols.Search,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    },
-                    label = { Text(stringRes(Res.string.buzz_add_people_hint)) },
+                    modifier = Modifier.focusRequester(focusRequester),
+                    leadingIcon = MaterialSymbols.Search,
+                    placeholder = stringRes(Res.string.buzz_add_people_hint),
+                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                 )
 
                 // The typeahead needs a couple of characters before a relay search is worth firing;

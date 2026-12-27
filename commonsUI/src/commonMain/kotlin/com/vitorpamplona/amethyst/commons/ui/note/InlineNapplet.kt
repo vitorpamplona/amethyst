@@ -72,6 +72,7 @@ import com.vitorpamplona.amethyst.commons.resources.retry
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.platform.InlineNappletStatus
 import com.vitorpamplona.amethyst.commons.ui.platform.InlineNappletSurface
+import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.quartz.nip5dNapplets.NappletManifest
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -80,7 +81,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
-import org.jetbrains.compose.resources.stringResource
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
@@ -220,7 +220,7 @@ internal fun InlineStopButton(coordinate: String) {
     val running by remember(coordinate) { InlineNappletRuns.runs(coordinate) }.collectAsState(false)
     if (!running) return
     IconButton(onClick = { InlineNappletRuns.stopApp(coordinate) }) {
-        Icon(MaterialSymbols.Stop, contentDescription = stringResource(Res.string.napplet_inline_stop), modifier = Modifier.size(20.dp))
+        Icon(MaterialSymbols.Stop, contentDescription = stringRes(Res.string.napplet_inline_stop), modifier = Modifier.size(20.dp))
     }
 }
 
@@ -259,11 +259,11 @@ private fun LiveRun(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    stringResource(Res.string.napplet_inline_failed, title),
+                    stringRes(Res.string.napplet_inline_failed, title),
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
                 )
-                TextButton(onClick = onRetry) { Text(stringResource(Res.string.retry)) }
+                TextButton(onClick = onRetry) { Text(stringRes(Res.string.retry)) }
             }
         }
 
@@ -281,7 +281,7 @@ private fun AskNotice(
     DisposableEffect(instanceId) { onDispose { NappletInlineAsks.shared.forget(instanceId) } }
     if (!asked) return
     Text(
-        stringResource(Res.string.napplet_inline_needs_you, title),
+        stringRes(Res.string.napplet_inline_needs_you, title),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSecondaryContainer,
         modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondaryContainer).padding(horizontal = 12.dp, vertical = 8.dp),
@@ -305,7 +305,7 @@ private fun Poster(
             FilledTonalButton(onClick = onRun) {
                 Icon(MaterialSymbols.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(stringResource(Res.string.napplet_inline_run))
+                Text(stringRes(Res.string.napplet_inline_run))
             }
         }
     }

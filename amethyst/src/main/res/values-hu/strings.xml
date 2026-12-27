@@ -222,6 +222,8 @@
     <string name="napplet_cap_fs">Fájlok</string>
     <string name="napplet_cap_common">Közösségi műveletek</string>
     <string name="napplet_cap_intent">Más alkalmazások megnyitása</string>
+    <string name="event_sync_title">Átjátszószinkronizálás</string>
+    <string name="event_sync_cancel">Mégse</string>
     <string name="relay_move_channel_name">Átjátszó áthelyezése</string>
     <string name="relay_move_channel_description">Elhagyhatja ezt a képernyőt. A másolás folytatódik.</string>
     <string name="relay_move_notification_copying">Másolás ide: %1$s</string>

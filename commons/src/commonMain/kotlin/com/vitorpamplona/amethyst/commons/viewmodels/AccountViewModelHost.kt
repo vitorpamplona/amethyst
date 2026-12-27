@@ -22,6 +22,8 @@ package com.vitorpamplona.amethyst.commons.viewmodels
 
 import com.vitorpamplona.amethyst.commons.audio.AnonymizedResult
 import com.vitorpamplona.amethyst.commons.model.location.DeviceLocation
+import com.vitorpamplona.amethyst.commons.relays.eventsync.CopyCheckpoints
+import com.vitorpamplona.amethyst.commons.relays.eventsync.EventSync
 import com.vitorpamplona.amethyst.commons.relays.health.RelayHealthStore
 import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPostStore
 import com.vitorpamplona.amethyst.commons.service.ai.WritingAssistant
@@ -97,6 +99,12 @@ interface AccountViewModelHost {
      * (see `DrawingBackgroundStore`). Null where the platform keeps none.
      */
     val drawingBackgroundsDir: Path? get() = null
+
+    /** Where this account's Relay Sync keeps how far it got; null keeps it only while the app runs. */
+    fun relaySyncCheckpoints(pubKey: HexKey): CopyCheckpoints? = null
+
+    /** [sync] started running, on a screen or without one: keep the process working until it is over. */
+    fun keepRelaySyncAlive(sync: EventSync) = Unit
 
     /**
      * Whether [anonymizeVoice] works here. The composers hide the voice presets where it does not,

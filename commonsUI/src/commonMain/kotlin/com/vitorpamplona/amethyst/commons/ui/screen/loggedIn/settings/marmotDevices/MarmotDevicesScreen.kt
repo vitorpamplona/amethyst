@@ -30,9 +30,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -46,6 +47,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -82,7 +85,6 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_devices_remaining_cha
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_remove_body
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_remove_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_rename
-import com.vitorpamplona.amethyst.commons.resources.marmot_devices_rename_label
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_rename_save
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_rename_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_restart_off
@@ -114,6 +116,7 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_devices_work_unreadab
 import com.vitorpamplona.amethyst.commons.resources.marmot_sign_in_mine
 import com.vitorpamplona.amethyst.commons.resources.marmot_sign_in_not_me
 import com.vitorpamplona.amethyst.commons.resources.remove
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -368,19 +371,27 @@ private fun RenameDeviceDialog(
     onSave: (String) -> Unit,
 ) {
     var label by remember(device.slot) { mutableStateOf(device.label) }
+    val canSave = label.trim() != device.label
     AlertDialog(
         onDismissRequest = onDismiss,
+        // surfaceContainerHigh is the field's own fill, so the dialog sits a step lower.
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(stringRes(Res.string.marmot_devices_rename_title)) },
         text = {
-            OutlinedTextField(
+            // The dialog's title already says what the field is; the placeholder
+            // shows the name the roster falls back to when this one is cleared.
+            FormTextField(
                 value = label,
-                onValueChange = { label = it.take(MAX_LABEL_CHARS) },
-                label = { Text(stringRes(Res.string.marmot_devices_rename_label)) },
-                singleLine = true,
+                onValueChange = { label = it },
+                placeholder = deviceName(device.copy(label = "")),
+                leadingIcon = MaterialSymbols.PhonelinkLock,
+                maxLength = MAX_LABEL_CHARS,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { if (canSave) onSave(label.trim()) }),
             )
         },
         confirmButton = {
-            TextButton(onClick = { onSave(label.trim()) }, enabled = label.trim() != device.label) { Text(stringRes(Res.string.marmot_devices_rename_save)) }
+            TextButton(onClick = { onSave(label.trim()) }, enabled = canSave) { Text(stringRes(Res.string.marmot_devices_rename_save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringRes(Res.string.cancel)) } },
     )

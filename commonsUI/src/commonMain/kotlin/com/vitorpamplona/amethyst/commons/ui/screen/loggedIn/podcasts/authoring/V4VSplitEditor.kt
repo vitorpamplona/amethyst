@@ -20,21 +20,16 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.podcasts.authoring
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,8 +39,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
@@ -57,20 +52,21 @@ import com.vitorpamplona.amethyst.commons.resources.podcast_value_add_address
 import com.vitorpamplona.amethyst.commons.resources.podcast_value_editor_hint
 import com.vitorpamplona.amethyst.commons.resources.podcast_value_fee
 import com.vitorpamplona.amethyst.commons.resources.podcast_value_for_value
-import com.vitorpamplona.amethyst.commons.resources.podcast_value_lnaddress
 import com.vitorpamplona.amethyst.commons.resources.podcast_value_lnaddress_hint
-import com.vitorpamplona.amethyst.commons.resources.podcast_value_node_pubkey
 import com.vitorpamplona.amethyst.commons.resources.podcast_value_node_pubkey_hint
 import com.vitorpamplona.amethyst.commons.resources.podcast_value_recipient_name
 import com.vitorpamplona.amethyst.commons.resources.podcast_value_remove_recipient
-import com.vitorpamplona.amethyst.commons.resources.podcast_value_search_user
 import com.vitorpamplona.amethyst.commons.resources.podcast_value_search_user_hint
 import com.vitorpamplona.amethyst.commons.resources.podcast_value_split_percent
 import com.vitorpamplona.amethyst.commons.resources.podcast_value_type_lnaddress
 import com.vitorpamplona.amethyst.commons.resources.podcast_value_type_node
 import com.vitorpamplona.amethyst.commons.resources.podcast_value_user_no_lnaddress
 import com.vitorpamplona.amethyst.commons.resources.podcast_value_weight
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.note.BaseUserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.UsernameDisplay
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.ShowUserSuggestionList
@@ -82,11 +78,12 @@ import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 
 /**
- * Editor for a Podcasting-2.0 value-for-value split. Recipients are added the Amethyst-native way —
- * search for a Nostr user and they're rendered with avatar + name, their lightning address resolved
- * automatically — with a manual "add address" fallback for raw lightning addresses or node keysend
- * destinations. Each recipient's share of incoming sats is shown live as a percentage of the total
- * weight. Drives a [V4VSplitEditorState]; the owning composer reads [V4VSplitEditorState.toPodcastValue].
+ * Editor for a Podcasting-2.0 value-for-value split, as a form section. Recipients are added the
+ * Amethyst-native way — search for a Nostr user and they're rendered with avatar + name, their
+ * lightning address resolved automatically — with a manual "add address" fallback for raw lightning
+ * addresses or node keysend destinations. Each recipient is a tonal card showing its live share of
+ * incoming sats as a percentage of the total weight. Drives a [V4VSplitEditorState]; the owning
+ * composer reads [V4VSplitEditorState.toPodcastValue].
  */
 @Composable
 fun V4VSplitEditor(
@@ -98,38 +95,10 @@ fun V4VSplitEditor(
         remember { UserSuggestionState(accountViewModel.account, accountViewModel.nip05ClientBuilder()) }
     var search by remember { mutableStateOf("") }
 
-    Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-                .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+    FormSection(
+        title = stringRes(Res.string.podcast_value_for_value),
+        subtitle = if (state.recipients.isEmpty()) stringRes(Res.string.podcast_value_editor_hint) else null,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(
-                symbol = MaterialSymbols.Bolt,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-                tint = MaterialTheme.colorScheme.primary,
-            )
-            Text(
-                text = stringRes(Res.string.podcast_value_for_value),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
-
-        if (state.recipients.isEmpty()) {
-            Text(
-                text = stringRes(Res.string.podcast_value_editor_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.grayText,
-            )
-        }
-
         state.recipients.forEach { draft ->
             if (draft.user.value != null) {
                 UserRecipientCard(draft, total, accountViewModel, onRemove = { state.remove(draft) })
@@ -138,87 +107,96 @@ fun V4VSplitEditor(
             }
         }
 
-        // Search a Nostr user to add (resolves their lightning address). Beautiful path.
-        OutlinedTextField(
-            value = search,
-            onValueChange = { newValue ->
-                search = newValue
-                if (newValue.length > 2) userSuggestions.processCurrentWord(newValue) else userSuggestions.reset()
-            },
-            label = { Text(stringRes(Res.string.podcast_value_search_user)) },
-            placeholder = { Text(stringRes(Res.string.podcast_value_search_user_hint)) },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-        )
-
-        if (search.length > 2) {
-            ShowUserSuggestionList(
-                userSuggestions = userSuggestions,
-                onSelect = { user ->
-                    val added = state.addUser(user)
-                    if (!added) {
-                        accountViewModel.toastManager.toast(
-                            Res.string.podcast_value_for_value,
-                            Res.string.podcast_value_user_no_lnaddress,
-                        )
-                    }
-                    search = ""
-                    userSuggestions.reset()
+        // Search a Nostr user to add (resolves their lightning address). The main path.
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FormTextField(
+                value = search,
+                onValueChange = { newValue ->
+                    search = newValue
+                    if (newValue.length > 2) userSuggestions.processCurrentWord(newValue) else userSuggestions.reset()
                 },
-                accountViewModel = accountViewModel,
-                modifier = SuggestionListDefaultHeightPage,
+                placeholder = stringRes(Res.string.podcast_value_search_user_hint),
+                leadingIcon = MaterialSymbols.PersonAdd,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
             )
-        }
 
-        // Fallback for raw destinations (a node pubkey for keysend, or a non-Nostr lightning address).
-        TextButton(onClick = { state.addManual() }, modifier = Modifier.fillMaxWidth()) {
-            Icon(symbol = MaterialSymbols.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-            Text(text = stringRes(Res.string.podcast_value_add_address), modifier = Modifier.padding(start = 6.dp))
+            if (search.length > 2) {
+                ShowUserSuggestionList(
+                    userSuggestions = userSuggestions,
+                    onSelect = { user ->
+                        val added = state.addUser(user)
+                        if (!added) {
+                            accountViewModel.toastManager.toast(
+                                Res.string.podcast_value_for_value,
+                                Res.string.podcast_value_user_no_lnaddress,
+                            )
+                        }
+                        search = ""
+                        userSuggestions.reset()
+                    },
+                    accountViewModel = accountViewModel,
+                    modifier = SuggestionListDefaultHeightPage,
+                )
+            }
+
+            // Fallback for raw destinations (a node pubkey for keysend, or a non-Nostr lightning address).
+            TextButton(onClick = { state.addManual() }) {
+                Icon(symbol = MaterialSymbols.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(text = stringRes(Res.string.podcast_value_add_address), modifier = Modifier.padding(start = 6.dp))
+            }
         }
     }
 }
 
-@Composable
-private fun RecipientShell(
-    total: Int,
+private fun sharePercent(
     draft: RecipientDraft,
-    onRemove: () -> Unit,
-    content: @Composable RowScope.() -> Unit,
-) {
+    total: Int,
+): Pair<Int, Int> {
     val weight =
         draft.split.value
             .trim()
             .toIntOrNull() ?: 0
     val percent = if (total > 0 && weight > 0) weight * 100 / total else 0
+    return weight to percent
+}
 
-    Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(10.dp))
-                .background(MaterialTheme.colorScheme.surface)
-                .padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            content()
-            Text(
-                text = stringRes(Res.string.podcast_value_split_percent, percent),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            IconButton(onClick = onRemove) {
-                Icon(
-                    symbol = MaterialSymbols.Delete,
-                    contentDescription = stringRes(Res.string.podcast_value_remove_recipient),
-                    modifier = Modifier.size(20.dp),
-                    tint = MaterialTheme.colorScheme.error,
+/** A recipient's tonal card: [header] (who), then its share, a remove button and the weight / fee row. */
+@Composable
+private fun RecipientCard(
+    draft: RecipientDraft,
+    total: Int,
+    onRemove: () -> Unit,
+    header: @Composable RowScope.() -> Unit,
+    body: @Composable () -> Unit = {},
+) {
+    val (weight, percent) = sharePercent(draft, total)
+    FormCard {
+        Column(
+            modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                header()
+                Text(
+                    text = stringRes(Res.string.podcast_value_split_percent, percent),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
                 )
+                IconButton(onClick = onRemove) {
+                    Icon(
+                        symbol = MaterialSymbols.Delete,
+                        contentDescription = stringRes(Res.string.podcast_value_remove_recipient),
+                        modifier = Modifier.size(20.dp),
+                        tint = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
+            Column(Modifier.padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                body()
+                WeightAndFeeRow(draft, weight)
             }
         }
-
-        WeightAndFeeRow(draft, weight)
     }
 }
 
@@ -230,20 +208,19 @@ private fun UserRecipientCard(
     onRemove: () -> Unit,
 ) {
     val user = draft.user.value ?: return
-    RecipientShell(total, draft, onRemove) {
+    RecipientCard(draft, total, onRemove, header = {
         BaseUserPicture(user, Size40dp, accountViewModel = accountViewModel)
-        Spacer(modifier = Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
             UsernameDisplay(user, accountViewModel = accountViewModel)
             val lud = user.lnAddress()
             Text(
                 text = lud ?: stringRes(Res.string.podcast_value_user_no_lnaddress),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.grayText,
+                color = if (lud == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.grayText,
                 maxLines = 1,
             )
         }
-    }
+    })
 }
 
 @Composable
@@ -254,73 +231,44 @@ private fun ManualRecipientCard(
 ) {
     val isNode by draft.isNode
 
-    Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(10.dp))
-                .background(MaterialTheme.colorScheme.surface)
-                .padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        val weight =
-            draft.split.value
-                .trim()
-                .toIntOrNull() ?: 0
-        val percent = if (total > 0 && weight > 0) weight * 100 / total else 0
-
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = stringRes(Res.string.podcast_value_split_percent, percent),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.weight(1f),
-            )
-            IconButton(onClick = onRemove) {
-                Icon(
-                    symbol = MaterialSymbols.Delete,
-                    contentDescription = stringRes(Res.string.podcast_value_remove_recipient),
-                    modifier = Modifier.size(20.dp),
-                    tint = MaterialTheme.colorScheme.error,
-                )
-            }
-        }
-
-        OutlinedTextField(
-            value = draft.name.value,
-            onValueChange = { draft.name.value = it },
-            label = { Text(stringRes(Res.string.podcast_value_recipient_name)) },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-        )
-
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    RecipientCard(draft, total, onRemove, header = {
+        // Lightning address vs node keysend: the type picks which address the field below takes.
+        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(
                 selected = !isNode,
                 onClick = { draft.isNode.value = false },
                 label = { Text(stringRes(Res.string.podcast_value_type_lnaddress)) },
+                shape = RoundedCornerShape(50),
             )
             FilterChip(
                 selected = isNode,
                 onClick = { draft.isNode.value = true },
                 label = { Text(stringRes(Res.string.podcast_value_type_node)) },
+                shape = RoundedCornerShape(50),
             )
         }
-
-        OutlinedTextField(
+    }) {
+        FormTextField(
             value = draft.address.value,
             onValueChange = { draft.address.value = it },
-            label = { Text(if (isNode) stringRes(Res.string.podcast_value_node_pubkey) else stringRes(Res.string.podcast_value_lnaddress)) },
-            placeholder = {
-                Text(if (isNode) stringRes(Res.string.podcast_value_node_pubkey_hint) else stringRes(Res.string.podcast_value_lnaddress_hint))
-            },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
+            placeholder = stringRes(if (isNode) Res.string.podcast_value_node_pubkey_hint else Res.string.podcast_value_lnaddress_hint),
+            leadingIcon = if (isNode) MaterialSymbols.Dns else MaterialSymbols.Bolt,
             isError = draft.address.value.isBlank(),
+            keyboardOptions =
+                KeyboardOptions(
+                    capitalization = KeyboardCapitalization.None,
+                    autoCorrectEnabled = false,
+                    keyboardType = if (isNode) KeyboardType.Ascii else KeyboardType.Email,
+                ),
         )
 
-        WeightAndFeeRow(draft, weight)
+        FormTextField(
+            value = draft.name.value,
+            onValueChange = { draft.name.value = it },
+            placeholder = stringRes(Res.string.podcast_value_recipient_name),
+            leadingIcon = MaterialSymbols.Person,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+        )
     }
 }
 
@@ -329,20 +277,23 @@ private fun WeightAndFeeRow(
     draft: RecipientDraft,
     weight: Int,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(
-            value = draft.split.value,
-            onValueChange = { input -> draft.split.value = input.filter { it.isDigit() } },
-            label = { Text(stringRes(Res.string.podcast_value_weight)) },
-            modifier = Modifier.weight(1f),
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            isError = weight <= 0,
-        )
+    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        LabeledField(Res.string.podcast_value_weight, modifier = Modifier.weight(1f)) {
+            FormTextField(
+                value = draft.split.value,
+                onValueChange = { input -> draft.split.value = input.filter { it.isDigit() } },
+                placeholder = "50",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                isError = weight <= 0,
+            )
+        }
         FilterChip(
             selected = draft.fee.value,
             onClick = { draft.fee.value = !draft.fee.value },
             label = { Text(stringRes(Res.string.podcast_value_fee)) },
+            leadingIcon = if (draft.fee.value) ({ Icon(MaterialSymbols.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }) else null,
+            shape = RoundedCornerShape(50),
+            modifier = Modifier.padding(bottom = 12.dp),
         )
     }
 }

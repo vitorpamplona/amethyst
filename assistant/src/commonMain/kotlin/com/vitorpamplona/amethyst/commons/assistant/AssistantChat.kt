@@ -164,6 +164,8 @@ class AssistantChat(
     private val scope: CoroutineScope,
     /** The notes a tool's result names, to keep with its row ([AssistantItem.ToolCall.notes]). */
     private val notesOf: (tool: String, result: String) -> List<Note> = { _, _ -> emptyList() },
+    /** What else ends with the conversation, such as the relay watches it started. */
+    private val onStartOver: () -> Unit = {},
 ) {
     private val _state = MutableStateFlow(AssistantChatState())
     val state: StateFlow<AssistantChatState> = _state.asStateFlow()
@@ -458,6 +460,7 @@ class AssistantChat(
 
     /** Ends this conversation; the next message starts a new one. */
     fun startOver() {
+        onStartOver()
         scope.launch {
             lock.withLock {
                 events?.cancel()

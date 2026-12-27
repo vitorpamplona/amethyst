@@ -39,7 +39,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -51,9 +50,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
@@ -69,7 +67,11 @@ import com.vitorpamplona.amethyst.commons.resources.music_playlist_create_action
 import com.vitorpamplona.amethyst.commons.resources.music_playlist_new_title_placeholder
 import com.vitorpamplona.amethyst.commons.resources.music_playlist_track_count_short
 import com.vitorpamplona.amethyst.commons.resources.music_playlist_untitled
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormCheckboxRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
+import com.vitorpamplona.amethyst.commons.ui.components.FormDividerIconIndent
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
@@ -78,7 +80,6 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackBu
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonColumn
-import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.mockAccountViewModel
 
@@ -90,7 +91,7 @@ import com.vitorpamplona.amethyst.commons.viewmodels.mockAccountViewModel
  *
  * Layout:
  *   - inline "create new playlist" row at the top (name field + Create button)
- *   - LazyColumn of compact rows: check icon + title + track count
+ *   - a tonal card listing the playlists: title + track count + checkbox
  *   - tap-anywhere-on-row toggles membership
  *   - bottom link: "Manage all playlists" → opens the dedicated playlists feed
  */
@@ -122,9 +123,7 @@ fun AddToMusicPlaylistSheet(
                     .imePaddingSafe(),
         ) {
             CreatePlaylistRow(vm = vm, accountViewModel = accountViewModel)
-            HorizontalDivider()
             PlaylistPickerBody(vm = vm, accountViewModel = accountViewModel)
-            HorizontalDivider()
             ManageAllPlaylistsLink(nav = nav)
         }
     }
@@ -136,6 +135,16 @@ private fun CreatePlaylistRow(
     accountViewModel: AccountViewModel,
 ) {
     var name by rememberSaveable { mutableStateOf("") }
+    val canCreate = name.trim().isNotBlank() && !vm.isWorking.value
+
+    fun create() {
+        val trimmed = name.trim()
+        if (trimmed.isNotBlank()) {
+            accountViewModel.launchSigner {
+                if (vm.createWithTrack(trimmed) != null) name = ""
+            }
+        }
+    }
 
     Row(
         modifier =
@@ -143,27 +152,19 @@ private fun CreatePlaylistRow(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        SpellCheckedOutlinedTextField(
+        FormProseField(
             value = name,
             onValueChange = { name = it },
-            placeholder = { Text(stringRes(Res.string.music_playlist_new_title_placeholder)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+            placeholder = stringRes(Res.string.music_playlist_new_title_placeholder),
+            minLines = 1,
+            maxLines = 1,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+            onImeAction = { if (canCreate) create() },
             modifier = Modifier.weight(1f),
         )
-        Spacer(Modifier.width(8.dp))
-        Button(
-            onClick = {
-                val trimmed = name.trim()
-                if (trimmed.isNotBlank()) {
-                    accountViewModel.launchSigner {
-                        if (vm.createWithTrack(trimmed) != null) name = ""
-                    }
-                }
-            },
-            enabled = name.trim().isNotBlank() && !vm.isWorking.value,
-        ) {
+        Button(onClick = { create() }, enabled = canCreate) {
             Text(stringRes(Res.string.music_playlist_create_action))
         }
     }
@@ -186,72 +187,44 @@ private fun ColumnScope.PlaylistPickerBody(
         return
     }
 
-    LazyColumn(
-        state = rememberLazyListState(),
-        modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
-    ) {
-        itemsIndexed(
-            items = playlists,
-            key = { _, item -> item.address.toValue() },
-        ) { _, summary ->
-            PlaylistPickerRow(
-                summary = summary,
-                onToggle = {
-                    accountViewModel.launchSigner {
-                        vm.toggle(summary.address)
-                    }
-                },
-            )
+    // One tonal card holding the list; it shrinks to its rows and scrolls past the screen.
+    FormCard(Modifier.padding(horizontal = 16.dp).weight(1f, fill = false)) {
+        LazyColumn(
+            state = rememberLazyListState(),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            itemsIndexed(
+                items = playlists,
+                key = { _, item -> item.address.toValue() },
+            ) { index, summary ->
+                if (index > 0) FormDivider(FormDividerIconIndent)
+                PlaylistPickerRow(
+                    summary = summary,
+                    onToggle = {
+                        accountViewModel.launchSigner {
+                            vm.toggle(summary.address)
+                        }
+                    },
+                )
+            }
         }
     }
 }
 
+/** A playlist to tick: the whole row toggles whether the track is in it. */
 @Composable
 private fun PlaylistPickerRow(
     summary: OwnedPlaylistSummary,
     onToggle: () -> Unit,
 ) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onToggle)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // Check / plus icon swaps based on membership — the only state cue we need here, since
-        // playlists don't have the public/private split that justified the bookmark UI.
-        Icon(
-            symbol =
-                if (summary.containsTrack) {
-                    MaterialSymbols.CheckCircle
-                } else {
-                    MaterialSymbols.AutoMirrored.PlaylistAdd
-                },
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(24.dp),
-        )
-        Spacer(Modifier.width(12.dp))
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(
-                text = summary.title.ifBlank { stringRes(Res.string.music_playlist_untitled) },
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = if (summary.containsTrack) FontWeight.SemiBold else FontWeight.Normal,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            val count = summary.trackCount
-            Text(
-                text = pluralStringRes(Res.plurals.music_playlist_track_count_short, count, count),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.grayText,
-            )
-        }
-    }
+    val count = summary.trackCount
+    FormCheckboxRow(
+        title = summary.title.ifBlank { stringRes(Res.string.music_playlist_untitled) },
+        subtitle = pluralStringRes(Res.plurals.music_playlist_track_count_short, count, count),
+        checked = summary.containsTrack,
+        onCheckedChange = { onToggle() },
+        icon = MaterialSymbols.AutoMirrored.PlaylistAdd,
+    )
 }
 
 @Composable

@@ -37,6 +37,9 @@ Via Magpie (`gradle/magpie.lock`); `-P<name>Dir=../<repo>` builds a local checko
 | quic-kmp (`quic`) | QUIC v1/v2 client and server, TLS 1.3, HTTP/3, QPACK, WebTransport (JVM, Android) | `quicKmpDir` |
 | kiko-kmp (`kiko`) | The 128x128 fantasy-console cart runtime (Lua dialect, graphics, sound, `.p8.png`) behind the note cart player. No Nostr, stdlib only | `kikoKmpDir` |
 
+The Linux desktop also runs a fork of JetBrains' Skiko (`BUILDING.md`, "Our Skiko on Linux"): a Compose bump may
+need a new release of it, and the Linux build says so.
+
 Dependencies: crypto-kmp ← quartz, mls-kmp, quic-kmp; quartz + mls-kmp ← marmot-kmp, cordn-kmp
 (never each other); quic-kmp ← `nestsClient`; kiko-kmp ← `commons` (the cart player).
 Quartz depends on no MLS.
@@ -86,6 +89,7 @@ CLI. Talk to relays only through the repo-built `amy`, never `nak` or a
 script: it runs the app's relay client (`amy-expert`, "Relay checks"). If a
 claim is checkable in under a minute, check it before stating it — write
 the failing case first, watch it fail, then explain.
+Interop testing against other apps lives in `cli/tests/` and stays local-only (`cli/tests/README.md`).
 
 ### One experience on Android, iOS and Desktop: build and test all three
 
@@ -270,7 +274,8 @@ later.
   anti-patterns: `amethyst/src/main/res/AGENTS.md` "Plural rules".
 - **MANDATORY: translate every new or reworded English string into every existing
   locale** in the same change (each `values-*` of the catalog, each CLDR plural category):
-  `find-missing-translations`, "New keys". Crowdin is retired; no one fills gaps later.
+  `find-missing-translations`, "New keys". Crowdin is retired; no one fills gaps later, and
+  `tools/agent-hooks/missing_translations_check.py` fails a push or CI run that leaves one.
 - Format arguments must be positional (`%1$s`, `%2$d`) — compose-resources does
   not format bare `%s`/`%d`.
 - Escaping is not Android's: write `'` and `"` bare (no `\'`), and never wrap a
@@ -286,6 +291,9 @@ Most of those are *copies* of a key that also lives in `commonsUI`. See
 `commons/plans/2026-09-22-strings-to-compose-resources.md` ("the
 synchronous-platform tier"). If you think a new string belongs in that tier,
 say why in the PR.
+
+On iOS the permission prompts are the same case: English in `iosApp/xcode/project.yml`
+(`NS…UsageDescription`), translations in `iosApp/xcode/Amethyst/<language>.lproj/InfoPlist.strings`.
 
 To move keys that already landed in Android `res/`, use
 `tools/strings-migrate/migrate.py <keys…>` (moves every locale byte-for-byte),
@@ -322,8 +330,9 @@ then repoint `R.string.x` → `Res.string.x`.
 - The git pre-push hook (`.git-hooks/pre-push`) runs the tests, then Android lint
   (`:amethyst:lintPlayDebug`); compiler warnings fail it (`-PwarningsAsErrors=false`
   locally). With `PREPUSH_KMP_METADATA=1` it also compiles shared code like CI's
-  `lint` job, catching JVM-only APIs in `commonMain`/`skikoMain`. Run `./gradlew
-  installGitHook` once per clone: each worktree runs its own `.git-hooks/`. Before
+  `lint` job, catching JVM-only APIs in `commonMain`/`skikoMain`. It builds with two
+  Gradle workers; `PREPUSH_MAX_WORKERS=5` is faster on a machine with memory to spare. Run
+  `./gradlew installGitHook` once per clone: each worktree runs its own `.git-hooks/`. Before
   `ngit send` or any merge run `PREPUSH_KMP_METADATA=1 bash .git-hooks/pre-push` by
   hand. Merge only when the PR's CI is green. See the `ngit-pr` skill.
 - Never open a PR (GitHub or nostr proposal) on your own. Open one only when

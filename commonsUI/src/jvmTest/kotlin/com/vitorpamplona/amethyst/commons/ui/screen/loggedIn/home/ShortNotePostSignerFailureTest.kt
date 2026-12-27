@@ -74,6 +74,7 @@ import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip17Dm.NIP17Factory
 import com.vitorpamplona.quartz.nip19Bech32.entities.NNote
 import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
+import com.vitorpamplona.quartz.nip19Bech32.toNsec
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip37Drafts.DraftWrapEvent
 import com.vitorpamplona.quartz.nip57Zaps.PrivateZapEvent
@@ -366,6 +367,24 @@ class ShortNotePostSignerFailureTest {
             assertTrue(postViewModel.message.text.startsWith("look at"), "the text stays")
             val toast = assertIs<NoticeToastMsg>(accountViewModel.toastManager.toasts.value, "the user must be told")
             assertEquals(NoteActionNotice.CitesPrivateNote, toast.notice)
+        }
+
+    @Test
+    fun aNoteWithASecretKeyIsRefusedAndKeptAndNeverSavedAsADraft() =
+        runTest {
+            val text = "look, my key: ${KeyPair().privKey!!.toNsec()}."
+            postViewModel.message.setTextAndPlaceCursorAtEnd(text)
+
+            postViewModel.sendDraftSync()
+            assertTrue(postViewModel.tryStartPosting())
+            assertFalse(postViewModel.sendPostSync(), "a secret key must not be posted")
+
+            assertEquals(0, bunker.signedCount(TextNoteEvent.KIND))
+            assertEquals(0, bunker.signedCount(DraftWrapEvent.KIND), "a draft goes to relays too")
+            assertEquals(text, postViewModel.message.text.toString(), "the text stays")
+            assertFalse(postViewModel.isPosting)
+            val toast = assertIs<NoticeToastMsg>(accountViewModel.toastManager.toasts.value, "the user must be told")
+            assertEquals(NoteActionNotice.ContainsSecretKey, toast.notice)
         }
 
     @Test

@@ -48,6 +48,7 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_create_pr
 import com.vitorpamplona.amethyst.commons.resources.claude_code_pull_requests
 import com.vitorpamplona.amethyst.commons.resources.devices_title
 import com.vitorpamplona.amethyst.commons.resources.event_kind_title
+import com.vitorpamplona.amethyst.commons.resources.event_sync_title
 import com.vitorpamplona.amethyst.commons.resources.git_changes_title
 import com.vitorpamplona.amethyst.commons.resources.hosting_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_title
@@ -58,11 +59,16 @@ import com.vitorpamplona.amethyst.commons.resources.nip46_signer_manage_apps
 import com.vitorpamplona.amethyst.commons.resources.nip_catalog_title
 import com.vitorpamplona.amethyst.commons.resources.nip_number
 import com.vitorpamplona.amethyst.commons.resources.quiet_follows_title
+import com.vitorpamplona.amethyst.commons.resources.relay_settings_connected_now
+import com.vitorpamplona.amethyst.commons.resources.relay_setup
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.NavBarCatalog
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.settings.nameRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityState
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.displayUrl
 import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
 import com.vitorpamplona.quartz.nip5aStaticWebsites.NamedSiteEvent
 import com.vitorpamplona.quartz.nip5aStaticWebsites.RootSiteEvent
@@ -134,6 +140,22 @@ fun routeTitle(
             concordCommunityName(route.communityId, accountViewModel)?.let { return it.take(MAX_TITLE) }
         }
 
+        is Route.EditRelays -> {
+            return stringRes(Res.string.relay_setup)
+        }
+
+        is Route.RelayJobSettings -> {
+            return stringRes(route.job.nameRes())
+        }
+
+        is Route.RelayDetails -> {
+            return (RelayUrlNormalizer.normalizeOrNull(route.url)?.displayUrl() ?: route.url).take(MAX_TITLE)
+        }
+
+        is Route.ConnectedRelays -> {
+            return stringRes(Res.string.relay_settings_connected_now)
+        }
+
         is Route.Hashtag -> {
             return "#${route.hashtag}"
         }
@@ -202,9 +224,13 @@ fun routeTitle(
             return stringRes(Res.string.amethyst_assistant)
         }
 
-        // Short enough for a tab: "Agentic Coding changes" was cut to "Agentic Coding chan…".
+        // Which changes, where the platform knows the session ("Changes in amethyst · Fix tabs"),
+        // else short enough for a tab: "Agentic Coding changes" was cut to "Agentic Coding chan…".
         is Route.ClaudeCodeChanges -> {
-            return stringRes(Res.string.claude_code_changes)
+            return LocalAppPlatform.current
+                .platformScreenTitle(route)
+                ?.takeIf { it.isNotBlank() }
+                ?.take(MAX_TITLE) ?: stringRes(Res.string.claude_code_changes)
         }
 
         is Route.ClaudeCodePullRequests -> {
@@ -213,6 +239,11 @@ fun routeTitle(
 
         is Route.Devices -> {
             return stringRes(Res.string.devices_title)
+        }
+
+        // The screen's own title; spelled out, its name read "Event sync".
+        is Route.EventSync -> {
+            return stringRes(Res.string.event_sync_title)
         }
 
         // Spelled out, its name read "Git changes".

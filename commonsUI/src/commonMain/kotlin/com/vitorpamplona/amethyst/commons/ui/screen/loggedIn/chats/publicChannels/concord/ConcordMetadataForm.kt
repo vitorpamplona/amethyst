@@ -35,10 +35,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
@@ -54,6 +53,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -71,9 +72,13 @@ import com.vitorpamplona.amethyst.commons.resources.concord_edit_banner_hint
 import com.vitorpamplona.amethyst.commons.resources.concord_name_budget
 import com.vitorpamplona.amethyst.commons.resources.failed_to_upload_media_no_details
 import com.vitorpamplona.amethyst.commons.resources.remove
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldShape
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.RobohashFallbackAsyncImage
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
 import com.vitorpamplona.amethyst.commons.ui.components.rememberLongNotice
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
@@ -116,7 +121,7 @@ fun ConcordMetadataFields(
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         banner?.let { ConcordBannerHero(banner = it, accountViewModel = accountViewModel) }
@@ -128,23 +133,31 @@ fun ConcordMetadataFields(
             accountViewModel = accountViewModel,
         )
 
-        OutlinedTextField(
-            value = name.value,
-            onValueChange = { name.value = it },
+        val nameFits = concordNameFits(name.value)
+        LabeledField(
+            label = Res.string.concord_create_name,
             modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            label = { Text(stringRes(Res.string.concord_create_name)) },
-            isError = !concordNameFits(name.value),
-            supportingText = { ConcordNameBudget(name.value) },
-        )
-        SpellCheckedOutlinedTextField(
-            value = about.value,
-            onValueChange = { about.value = it },
+            isError = !nameFits,
+            counter = concordNameBudget(name.value),
+        ) {
+            FormTextField(
+                value = name.value,
+                onValueChange = { name.value = it },
+                isError = !nameFits,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
+            )
+        }
+        LabeledField(
+            label = Res.string.concord_create_about,
             modifier = Modifier.fillMaxWidth(),
-            minLines = 2,
-            maxLines = 5,
-            label = { Text(stringRes(Res.string.concord_create_about)) },
-        )
+        ) {
+            FormProseField(
+                value = about.value,
+                onValueChange = { about.value = it },
+                minLines = 2,
+                maxLines = 5,
+            )
+        }
     }
 }
 
@@ -154,14 +167,12 @@ fun ConcordMetadataFields(
  */
 fun concordNameFits(name: String): Boolean = ConcordLimits.nameFits(name.trim())
 
-/** A text field's `used / 64` byte counter for a Concord name, in the error color once over the cap. */
+/**
+ * A Concord name's `used / 64` byte counter, for a [LabeledField]'s `counter` (which turns it red
+ * with the field's `isError` once the name is over the cap).
+ */
 @Composable
-fun ConcordNameBudget(name: String) {
-    Text(
-        stringRes(Res.string.concord_name_budget, ConcordLimits.utf8Size(name.trim()), ConcordLimits.NAME_MAX_BYTES),
-        color = if (concordNameFits(name)) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
-    )
-}
+fun concordNameBudget(name: String): String = stringRes(Res.string.concord_name_budget, ConcordLimits.utf8Size(name.trim()), ConcordLimits.NAME_MAX_BYTES)
 
 /**
  * The circular community-icon hero: shows the current (decrypted) icon over a stable robohash
@@ -280,8 +291,8 @@ private fun ConcordBannerHero(
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(3f)
-                .clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .clip(FormFieldShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 .clickable(enabled = !uploading) { picking = true },
         contentAlignment = Alignment.Center,
     ) {

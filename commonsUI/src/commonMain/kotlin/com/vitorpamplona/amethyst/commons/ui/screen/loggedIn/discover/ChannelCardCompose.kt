@@ -172,6 +172,7 @@ fun InnerCardRow(
         SensitivityWarning(
             note = baseNote,
             accountViewModel = accountViewModel,
+            canRehide = false,
         ) {
             RenderNoteRow(
                 baseNote,
@@ -192,6 +193,7 @@ fun InnerCardBox(
         SensitivityWarning(
             note = baseNote,
             accountViewModel = accountViewModel,
+            canRehide = false,
         ) {
             RenderClassifiedsThumb(baseNote, accountViewModel, nav)
         }

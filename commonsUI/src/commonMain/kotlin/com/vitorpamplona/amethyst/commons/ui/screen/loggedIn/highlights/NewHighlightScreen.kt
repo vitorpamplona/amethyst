@@ -40,10 +40,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -55,12 +55,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
-import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.nip30CustomEmojis.ui.ShowEmojiSuggestionList
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -69,6 +70,8 @@ import com.vitorpamplona.amethyst.commons.resources.new_highlight_note_placehold
 import com.vitorpamplona.amethyst.commons.resources.new_highlight_passage_placeholder
 import com.vitorpamplona.amethyst.commons.resources.new_highlight_source_label
 import com.vitorpamplona.amethyst.commons.resources.new_highlight_title
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
@@ -154,7 +157,7 @@ fun NewHighlightScreen(
                         .fillMaxWidth()
                         .keyboardVerticalScroll(rememberScrollState())
                         .padding(horizontal = 20.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 HighlightEditorCard(
                     passage = postViewModel.quote,
@@ -174,35 +177,25 @@ fun NewHighlightScreen(
                         nav = nav,
                     )
                 } else {
-                    IconField(
-                        symbol = MaterialSymbols.Link,
-                        value = postViewModel.url,
-                        onValueChange = { postViewModel.url = it },
-                        label = stringRes(Res.string.new_highlight_source_label),
-                        placeholder = "https://example.com/article",
-                        singleLine = true,
-                    )
+                    LabeledField(Res.string.new_highlight_source_label) {
+                        FormTextField(
+                            value = postViewModel.url,
+                            onValueChange = { postViewModel.url = it },
+                            placeholder = "https://example.com/article",
+                            leadingIcon = MaterialSymbols.Link,
+                            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
+                        )
+                    }
                 }
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        symbol = MaterialSymbols.EditNote,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = stringRes(Res.string.new_highlight_note_label),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                // The annotation keeps the short-note composer (mentions, emoji, previews).
+                LabeledField(Res.string.new_highlight_note_label) {
+                    MessageField(
+                        placeholder = Res.string.new_highlight_note_placeholder,
+                        viewModel = postViewModel,
+                        requestFocus = false,
                     )
                 }
-                MessageField(
-                    placeholder = Res.string.new_highlight_note_placeholder,
-                    viewModel = postViewModel,
-                    requestFocus = false,
-                )
             }
 
             postViewModel.userSuggestions?.let {
@@ -307,30 +300,4 @@ private fun HighlightEditorCard(
             }
         }
     }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun IconField(
-    symbol: MaterialSymbol,
-    value: String,
-    onValueChange: (String) -> Unit,
-    label: String,
-    placeholder: String,
-    singleLine: Boolean,
-    minLines: Int = 1,
-) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        modifier = Modifier.fillMaxWidth(),
-        label = { Text(label) },
-        placeholder = { Text(placeholder) },
-        leadingIcon = {
-            Icon(symbol = symbol, contentDescription = null, modifier = Modifier.size(20.dp))
-        },
-        singleLine = singleLine,
-        minLines = minLines,
-        shape = RoundedCornerShape(16.dp),
-    )
 }

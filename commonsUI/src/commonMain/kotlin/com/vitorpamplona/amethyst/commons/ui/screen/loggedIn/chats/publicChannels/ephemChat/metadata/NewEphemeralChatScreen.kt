@@ -20,25 +20,27 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.ephemChat.metadata
 
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.navigation.routeFor
 import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeFor
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -47,18 +49,18 @@ import com.vitorpamplona.amethyst.commons.resources.group_relay
 import com.vitorpamplona.amethyst.commons.resources.my_awesome_group
 import com.vitorpamplona.amethyst.commons.resources.relay_chat
 import com.vitorpamplona.amethyst.commons.resources.relay_chat_explainer
-import com.vitorpamplona.amethyst.commons.resources.relay_chat_title
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldShape
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
+import com.vitorpamplona.amethyst.commons.ui.components.formFieldColors
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.CreatingTopBar
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.SettingsCategory
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.DoubleVertSpacer
-import com.vitorpamplona.amethyst.commons.ui.theme.SettingsCategoryFirstModifier
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonColumn
-import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.mockAccountViewModel
 
@@ -117,72 +119,70 @@ private fun ChannelMetadataScaffold(
             )
         },
     ) { pad ->
-        LazyColumn(
-            Modifier
-                .fillMaxSize()
-                .padding(
-                    start = 10.dp,
-                    end = 10.dp,
-                    top = pad.calculateTopPadding(),
-                    bottom = pad.calculateBottomPadding(),
-                ).consumeWindowInsets(pad)
-                .imePaddingSafe(),
+        Surface(
+            modifier =
+                Modifier
+                    .padding(pad)
+                    .consumeWindowInsets(pad)
+                    .imePaddingSafe(),
         ) {
-            item {
-                SettingsCategory(
-                    Res.string.relay_chat_title,
-                    Res.string.relay_chat_explainer,
-                    SettingsCategoryFirstModifier,
-                )
-
-                RelayUrl(postViewModel)
-
-                Spacer(modifier = DoubleVertSpacer)
-
-                ChannelName(postViewModel)
+            FormScreenColumn {
+                FormSection {
+                    RelayUrl(postViewModel)
+                    ChannelName(postViewModel)
+                }
             }
         }
     }
 }
 
+// Both fields hold a TextFieldValue (the view model's), which FormTextField does not take, so they
+// are OutlinedTextFields dressed in the form kit's shape and colors.
+
 @Composable
 private fun ChannelName(postViewModel: NewEphemeralChatMetaViewModel) {
-    OutlinedTextField(
-        label = { Text(text = stringRes(Res.string.channel_name)) },
-        modifier = Modifier.fillMaxWidth(),
-        value = postViewModel.channelName.value,
-        onValueChange = { postViewModel.channelName.value = it },
-        placeholder = {
-            Text(
-                text = stringRes(Res.string.my_awesome_group),
-                color = MaterialTheme.colorScheme.placeholderText,
-            )
-        },
-        keyboardOptions =
-            KeyboardOptions.Default.copy(
-                capitalization = KeyboardCapitalization.Sentences,
-            ),
-        textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
-    )
+    val textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content)
+    LabeledField(Res.string.channel_name) {
+        OutlinedTextField(
+            value = postViewModel.channelName.value,
+            onValueChange = { postViewModel.channelName.value = it },
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text(stringRes(Res.string.my_awesome_group), style = textStyle) },
+            singleLine = true,
+            shape = FormFieldShape,
+            colors = formFieldColors(),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+            textStyle = textStyle,
+        )
+    }
 }
 
 @Composable
 private fun RelayUrl(postViewModel: NewEphemeralChatMetaViewModel) {
-    OutlinedTextField(
-        label = { Text(text = stringRes(Res.string.group_relay)) },
-        modifier = Modifier.fillMaxWidth(),
-        value = postViewModel.relayUrl.value,
-        onValueChange = { postViewModel.relayUrl.value = it },
-        placeholder = {
-            Text(
-                text = "nos.lol",
-                color = MaterialTheme.colorScheme.placeholderText,
-            )
-        },
-        keyboardOptions =
-            KeyboardOptions.Default.copy(
-                capitalization = KeyboardCapitalization.Sentences,
-            ),
-        textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
-    )
+    val textStyle = MaterialTheme.typography.bodyLarge
+    // The long "what is a relay chat" paragraph lives behind the label's info icon: the room is
+    // defined by its home relay, so this is the field it explains.
+    LabeledField(
+        label = Res.string.group_relay,
+        info = stringRes(Res.string.relay_chat_explainer),
+    ) {
+        OutlinedTextField(
+            value = postViewModel.relayUrl.value,
+            onValueChange = { postViewModel.relayUrl.value = it },
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text("nos.lol", style = textStyle) },
+            leadingIcon = { Icon(MaterialSymbols.Dns, contentDescription = null, modifier = Modifier.size(20.dp)) },
+            singleLine = true,
+            shape = FormFieldShape,
+            colors = formFieldColors(),
+            keyboardOptions =
+                KeyboardOptions(
+                    capitalization = KeyboardCapitalization.None,
+                    autoCorrectEnabled = false,
+                    keyboardType = KeyboardType.Uri,
+                    imeAction = ImeAction.Next,
+                ),
+            textStyle = textStyle,
+        )
+    }
 }

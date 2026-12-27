@@ -21,12 +21,8 @@
 package com.vitorpamplona.amethyst.service.notifications
 
 import android.content.Context
-import android.graphics.drawable.BitmapDrawable
 import android.os.PowerManager
 import android.os.SystemClock
-import coil3.asDrawable
-import coil3.request.ImageRequest
-import coil3.request.allowHardware
 import com.vitorpamplona.amethyst.Amethyst
 import com.vitorpamplona.amethyst.LocalPreferences
 import com.vitorpamplona.amethyst.commons.frontpage.AssistantPaper
@@ -38,6 +34,7 @@ import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallManager
 import com.vitorpamplona.amethyst.commons.notifications.NotificationDraft
 import com.vitorpamplona.amethyst.commons.notifications.composers.ChessNotificationComposer
 import com.vitorpamplona.amethyst.commons.notifications.composers.MentionNotificationComposer
+import com.vitorpamplona.amethyst.commons.notifications.composers.RelayGroupNotificationComposer
 import com.vitorpamplona.amethyst.commons.notifications.composers.StandardNotificationComposer
 import com.vitorpamplona.amethyst.commons.notifications.dal.NotificationFeedFilter
 import com.vitorpamplona.amethyst.commons.relayClient.auth.ScreenAuthAccount
@@ -61,7 +58,6 @@ import com.vitorpamplona.quartz.experimental.notifications.wake.WakeUpEvent
 import com.vitorpamplona.quartz.marmot.mip02Welcome.WelcomeEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
-import com.vitorpamplona.quartz.nip01Core.tags.people.isTaggedUser
 import com.vitorpamplona.quartz.nip04Dm.messages.EncryptedDmEvent
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKeyable
@@ -80,16 +76,12 @@ import com.vitorpamplona.quartz.nipACWebRtcCalls.events.CallOfferEvent
 import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.cancellation.CancellationException
@@ -140,8 +132,8 @@ class EventNotificationConsumer(
     /**
      * Entry point for notification-relevant events arriving into [LocalCache]
      * from any source (FCM push, UnifiedPush, Pokey, active relay subscriptions,
-     * NotificationRelayService). Matches the event to a logged-in account by its
-     * `p` tags and dispatches to [dispatchForAccount].
+     * NotificationRelayService). Matches the event to the logged-in accounts it is
+     * for ([NotificationDispatcher.isForUser]) and dispatches to [dispatchForAccount].
      */
     suspend fun consumeFromCache(event: Event) =
         withWakeLock {
@@ -160,13 +152,7 @@ class EventNotificationConsumer(
                 if (!savedAccount.hasPrivKey && !savedAccount.loggedInWithExternalSigner) return@forEach
 
                 val accountHex = npubToHexOrNull(savedAccount.npub) ?: return@forEach
-                if (matchingNote != null) {
-                    val taggedOrPublicChatReply =
-                        event.isTaggedUser(accountHex) ||
-                            NotificationFeedFilter.isNotifiablePublicChatReply(matchingNote, accountHex)
-                    if (!taggedOrPublicChatReply) return@forEach
-                    if (!NotificationFeedFilter.tagsAnEventByUser(matchingNote, accountHex)) return@forEach
-                }
+                if (matchingNote != null && !NotificationDispatcher.isForUser(event, matchingNote, accountHex)) return@forEach
 
                 val accountSettings = LocalPreferences.loadAccountConfigFromEncryptedStorage(savedAccount.npub) ?: return@forEach
                 try {
@@ -252,11 +238,10 @@ class EventNotificationConsumer(
 
             is ChatMessageEncryptedFileHeaderEvent -> DirectMessageNotification.notify(applicationContext, account, event)
 
-            // Buzz DM messages (participant-routed; the predicate already scoped
-            // these kinds to Buzz DMs addressed to me).
-            is StreamMessageV2Event -> BuzzDmNotification.notify(applicationContext, account, event)
+            // NIP-29 relay-group messages for me (the predicate already scoped them).
+            is StreamMessageV2Event -> notifyRelayGroupMessage(event, account)
 
-            is ChatEvent -> BuzzDmNotification.notify(applicationContext, account, event)
+            is ChatEvent -> notifyRelayGroupMessage(event, account)
 
             is TextNoteEvent -> notifyTextNote(event, account)
 
@@ -281,6 +266,18 @@ class EventNotificationConsumer(
 
     // Reply-vs-mention decisions are source-kind-specific, so they stay in the
     // dispatcher; the actual rendering is in ReplyNotification / MentionNotificationComposer.
+
+    private suspend fun notifyRelayGroupMessage(
+        event: Event,
+        account: Account,
+    ) {
+        val note = LocalCache.getNoteIfExists(event.id) ?: return
+        if (NotificationFeedFilter.buzzDmChannelForMe(note, account.signer.pubKey) != null) {
+            BuzzDmNotification.notify(applicationContext, account, event)
+        } else {
+            post(account, RelayGroupNotificationComposer.compose(account, event, hideText = privateMessagesLocked()))
+        }
+    }
 
     private suspend fun notifyTextNote(
         event: TextNoteEvent,
@@ -459,25 +456,7 @@ class EventNotificationConsumer(
         val callerName = callerUser.toBestDisplayName()
 
         val callerBitmap =
-            callerUser.profilePicture()?.let { pictureUrl ->
-                withContext(Dispatchers.IO) {
-                    try {
-                        val request =
-                            ImageRequest
-                                .Builder(applicationContext)
-                                .data(pictureUrl)
-                                .allowHardware(false)
-                                .build()
-                        // The app's loader, whose image client follows the Tor setting; a fresh
-                        // ImageLoader would fetch the caller's avatar directly, from this device's IP.
-                        val result = Amethyst.instance.imageLoader().execute(request)
-                        (result.image?.asDrawable(applicationContext.resources) as? BitmapDrawable)?.bitmap
-                    } catch (_: Exception) {
-                        currentCoroutineContext().ensureActive()
-                        null
-                    }
-                }
-            }
+            callerUser.profilePicture()?.let { NotificationBitmaps.loadAvatar(it, applicationContext) }
 
         CallNotifier.send(
             callerName = callerName,

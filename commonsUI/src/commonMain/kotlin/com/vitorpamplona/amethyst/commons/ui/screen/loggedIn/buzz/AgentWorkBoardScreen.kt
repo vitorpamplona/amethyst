@@ -46,6 +46,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -61,7 +62,6 @@ import androidx.compose.material3.SheetState
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -124,9 +124,14 @@ import com.vitorpamplona.amethyst.commons.resources.buzz_workflow_view_pr
 import com.vitorpamplona.amethyst.commons.resources.buzz_workflow_waiting_for_approval
 import com.vitorpamplona.amethyst.commons.resources.buzz_workflow_waiting_on
 import com.vitorpamplona.amethyst.commons.resources.cancel
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormSwitchRow
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.note.LoadUser
@@ -551,36 +556,39 @@ private fun NewTaskSheet(
     var task by remember { mutableStateOf("") }
     var requireApproval by remember { mutableStateOf(true) }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        // Insets before the scroll, so its viewport ends above the keyboard: on a short phone
+        // (landscape) the field and the button scroll instead of being cut off. imePaddingSafe,
+        // not imePadding (see SafeImeInsets).
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .imePaddingSafe()
+                    .keyboardVerticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
             Text(stringRes(Res.string.agent_work_new_task), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text(
-                stringRes(Res.string.agent_work_compose_description),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            SpellCheckedOutlinedTextField(
-                value = task,
-                onValueChange = { task = it },
-                label = { Text(stringRes(Res.string.buzz_workflow_task_label)) },
-                modifier = Modifier.fillMaxWidth(),
-                minLines = 3,
-            )
-            Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(14.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(stringRes(Res.string.agent_work_require_approval), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                        Text(
-                            if (requireApproval) stringRes(Res.string.agent_work_require_approval_on) else stringRes(Res.string.agent_work_require_approval_off),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Switch(checked = requireApproval, onCheckedChange = { requireApproval = it })
-                }
+            // The prompt is the label; who sees the task moves under the field as its helper line.
+            LabeledField(
+                label = Res.string.buzz_workflow_task_label,
+                helper = stringRes(Res.string.agent_work_compose_description),
+            ) {
+                FormProseField(
+                    value = task,
+                    onValueChange = { task = it },
+                    minLines = 3,
+                )
+            }
+            FormCard {
+                FormSwitchRow(
+                    title = stringRes(Res.string.agent_work_require_approval),
+                    subtitle = if (requireApproval) stringRes(Res.string.agent_work_require_approval_on) else stringRes(Res.string.agent_work_require_approval_off),
+                    checked = requireApproval,
+                    onCheckedChange = { requireApproval = it },
+                    icon = MaterialSymbols.Gavel,
+                )
             }
             Button(onClick = { onSubmit(task.trim(), requireApproval) }, enabled = task.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
                 Icon(symbol = if (requireApproval) MaterialSymbols.Gavel else MaterialSymbols.Bolt, contentDescription = null, modifier = Modifier.size(18.dp))

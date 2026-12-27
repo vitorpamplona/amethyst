@@ -40,13 +40,10 @@
     <string name="secret_add_to_text">Добавить в публикацию</string>
     <string name="my_awesome_group">Моя замечательная группа</string>
     <string name="picture_url">URL изображения</string>
-    <string name="optional_picture_url">URL изображения (необязательно)</string>
     <string name="about_us">О нас… </string>
     <string name="add_a_relay">Добавить relay</string>
-    <string name="my_name">Моё имя @tag</string>
     <string name="welcome">Добро пожаловать, Ostrich!</string>
     <string name="username">Имя пользователя</string>
-    <string name="website_url">URL веб-сайта</string>
     <string name="stale_relay_hint_label">Исходные relay могут устареть</string>
     <string name="upload_image">Загрузить изображение</string>
     <string name="take_a_picture">Сделать снимок</string>
@@ -120,7 +117,6 @@
     <string name="custom_zaps_add_a_message_example">Спасибо за всю вашу работу!</string>
     <string name="lightning_create_and_add_invoice">Создать и добавить</string>
     <string name="zap_type">Тип Zap</string>
-    <string name="zap_type_explainer">Тип Zap для всех вариантов</string>
     <string name="zap_type_public_explainer">Все могут видеть транзакцию и сообщение</string>
     <string name="zap_type_private_explainer">Отправитель и получатель видят друг друга и могут читать сообщение</string>
     <string name="zap_type_anonymous_explainer">Получатель и общественность не знают, кто отправил платёж</string>

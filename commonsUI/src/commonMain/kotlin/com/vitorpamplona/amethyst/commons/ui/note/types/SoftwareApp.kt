@@ -75,6 +75,7 @@ import com.vitorpamplona.amethyst.commons.resources.nip82_platform_with_cpus
 import com.vitorpamplona.amethyst.commons.resources.nip82_repository_label
 import com.vitorpamplona.amethyst.commons.resources.nip82_version_label
 import com.vitorpamplona.amethyst.commons.richtext.MediaUrlImage
+import com.vitorpamplona.amethyst.commons.softwareapps.SoftwareAppTexts
 import com.vitorpamplona.amethyst.commons.softwareapps.SoftwareAssetDownloads
 import com.vitorpamplona.amethyst.commons.softwareapps.SoftwareOs
 import com.vitorpamplona.amethyst.commons.softwareapps.SoftwarePlatforms
@@ -129,7 +130,7 @@ fun RenderSoftwareApplication(
     val icon = remember(event) { event.icon() }
     val name = remember(event) { event.name() ?: event.appId().orEmpty() }
     val summary = remember(event) { event.summary() }
-    val description = remember(event) { event.content.trim() }
+    val description = remember(event) { SoftwareAppTexts.description(event) }
     val images = remember(event) { event.images() }
 
     val latestVersion by produceLatestReleaseVersion(event)
@@ -415,19 +416,21 @@ fun AppLinksColumn(
     repository: String?,
     gitRepository: Address? = null,
     nav: INav? = null,
+    /** More web links (an app's `r` tags beyond its website), each on its own row. */
+    otherLinks: List<String> = emptyList(),
 ) {
     val webRepository = repository?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
     val inAppRepository = gitRepository?.takeIf { webRepository == null && nav != null }
     val externalRepository = repository.takeIf { inAppRepository == null }
-    if (website == null && externalRepository == null && inAppRepository == null) return
+    if (website == null && externalRepository == null && inAppRepository == null && otherLinks.isEmpty()) return
 
     val uri = LocalUriHandler.current
     Column {
-        website?.let {
+        (listOfNotNull(website) + otherLinks).forEach {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 LinkIcon(Size16Modifier, MaterialTheme.colorScheme.placeholderText)
                 ClickableTextPrimary(
-                    text = it.removePrefix("https://").removePrefix("http://"),
+                    text = displayLink(it),
                     onClick = { val _ = runCatching { uri.openUri(it) } },
                     modifier = Modifier.padding(start = 5.dp),
                 )
@@ -580,7 +583,7 @@ internal fun formatBytes(bytes: Long): String {
 internal fun AppCardDetails(event: SoftwareApplicationEvent) {
     val oses = remember(event) { SoftwarePlatforms.osesOfPlatforms(event.platforms()) }
     val license = remember(event) { event.license() }
-    val link = remember(event) { (event.url() ?: event.repository())?.let(::displayLink) }
+    val link = remember(event) { (SoftwareAppTexts.website(event) ?: event.repository())?.let(::displayLink) }
     val appId = remember(event) { event.appId().takeIf { it.isNotBlank() && it != event.name() } }
 
     if (oses.isEmpty() && license == null && link == null && appId == null) return

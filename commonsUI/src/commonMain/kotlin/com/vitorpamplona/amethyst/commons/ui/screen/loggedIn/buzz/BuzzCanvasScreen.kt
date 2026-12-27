@@ -20,8 +20,10 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.buzz
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -63,11 +65,13 @@ import com.vitorpamplona.amethyst.commons.resources.buzz_canvas_save
 import com.vitorpamplona.amethyst.commons.resources.buzz_canvas_save_failed
 import com.vitorpamplona.amethyst.commons.resources.buzz_canvas_title
 import com.vitorpamplona.amethyst.commons.resources.cancel
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenPadding
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.PlatformBackHandler
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
 import com.vitorpamplona.amethyst.commons.ui.components.TranslatableRichTextViewer
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarExtensibleWithBackButton
@@ -317,20 +321,39 @@ private fun CanvasEditor(
             }
         },
     ) { padding ->
-        Box(Modifier.padding(padding).fillMaxSize().padding(16.dp)) {
-            SpellCheckedOutlinedTextField(
+        // The editor fills the page as one tonal sheet; a save error sits under it instead of
+        // over the last lines of the draft.
+        Column(
+            modifier =
+                Modifier
+                    .padding(padding)
+                    .consumeWindowInsets(padding)
+                    .imePaddingSafe()
+                    .fillMaxSize()
+                    .padding(FormScreenPadding),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            FormProseField(
                 value = text,
                 onValueChange = {
                     text = it
                     error = null
                 },
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.weight(1f),
+                placeholder = stringRes(Res.string.buzz_canvas_body_label),
+                minLines = 3,
+                maxLines = Int.MAX_VALUE,
+                isError = error != null,
                 enabled = !saving,
-                label = { Text(stringRes(Res.string.buzz_canvas_body_label)) },
             )
             error?.let {
-                SelectionContainer(Modifier.align(Alignment.BottomStart)) {
-                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                SelectionContainer {
+                    Text(
+                        text = it,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
                 }
             }
         }

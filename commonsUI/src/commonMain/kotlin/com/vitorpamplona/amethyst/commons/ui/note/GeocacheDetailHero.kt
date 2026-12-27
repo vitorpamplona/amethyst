@@ -46,7 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.geocache_unnamed
-import org.jetbrains.compose.resources.stringResource
+import com.vitorpamplona.amethyst.commons.ui.stringRes
 
 /**
  * The banner a cache's own page opens with.
@@ -149,7 +149,7 @@ fun GeocacheDetailHero(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
                     Text(text = emoji, style = MaterialTheme.typography.titleLarge)
                     Text(
-                        text = name.ifEmpty { stringResource(Res.string.geocache_unnamed) },
+                        text = name.ifEmpty { stringRes(Res.string.geocache_unnamed) },
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
                         color = Color.White,

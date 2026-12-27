@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.ui.richtext
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -59,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.vitorpamplona.amethyst.commons.model.ImmutableListOfLists
+import com.vitorpamplona.amethyst.commons.ui.components.HoldRemoteMedia
 import com.vitorpamplona.quartz.nip30CustomEmoji.CustomEmoji
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
@@ -156,21 +158,19 @@ private fun ImmutableList<CustomEmoji.Renderable>.buildInlineContent(
 
 /**
  * An emoji's image; one that fails to load leaves a faint tile in its place, so the sentence does
- * not read as if a word were missing.
+ * not read as if a word were missing. The same tile stands for one that is held back, until tapped.
  */
 @Composable
 private fun InlineEmojiImage(
     url: String,
     modifier: Modifier,
+) = HoldRemoteMedia(
+    key = url,
+    placeholder = { onLoad -> EmojiTile(modifier.clickable(onClick = onLoad)) },
 ) {
     var failed by remember(url) { mutableStateOf(false) }
     if (failed) {
-        Box(
-            modifier
-                .padding(2.dp)
-                .clip(EmojiTileShape)
-                .background(LocalContentColor.current.copy(alpha = 0.15f)),
-        )
+        EmojiTile(modifier)
     } else {
         AsyncImage(
             model = url,
@@ -180,6 +180,15 @@ private fun InlineEmojiImage(
         )
     }
 }
+
+@Composable
+private fun EmojiTile(modifier: Modifier) =
+    Box(
+        modifier
+            .padding(2.dp)
+            .clip(EmojiTileShape)
+            .background(LocalContentColor.current.copy(alpha = 0.15f)),
+    )
 
 private val EmojiTileShape = RoundedCornerShape(4.dp)
 

@@ -24,6 +24,7 @@ import com.vitorpamplona.geode.KtorRelay
 import com.vitorpamplona.geode.OptionalSignInPolicy
 import com.vitorpamplona.geode.RelayEngine
 import com.vitorpamplona.geode.StoreFactory
+import com.vitorpamplona.geode.StoreMaintenance
 import com.vitorpamplona.geode.blossom.BlossomServer
 import com.vitorpamplona.geode.blossom.FileBlobStore
 import com.vitorpamplona.geode.blossom.OwnerBlossomPolicy
@@ -73,6 +74,7 @@ import kotlinx.serialization.json.JsonObject
 import okhttp3.OkHttpClient
 import java.io.File
 import java.net.URI
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * One person's server ([StaticConfig.PersonalSection]): three relays on one port, each with its
@@ -108,6 +110,9 @@ class PersonalServer(
     transferHttp: OkHttpClient? = null,
 ) : AutoCloseable {
     private val section = config.personal
+
+    /** How often expired events (NIP-40) are deleted from each store; 0 = never. */
+    private val expirationSweepSeconds = config.database.expiration_sweep_seconds
 
     /** This server's own key: NIP-11 `self`, and who it signs in as when it copies another server. */
     val relayKey: KeyPair = section.data_dir?.let { RelayIdentity.loadOrCreate(File(it, RELAY_KEY_FILE)) } ?: KeyPair()
@@ -151,7 +156,8 @@ class PersonalServer(
         config.copy(
             database = config.database.copy(file = null, readers = config.database.readers ?: PERSONAL_READERS),
         )
-    private val pragmas = config.database.extraPragmas(config.database.cache_size_kib ?: PERSONAL_CACHE_KIB)
+
+    private val pragmas = config.database.personalPragmas()
 
     private fun store(
         name: String,
@@ -332,6 +338,12 @@ class PersonalServer(
     fun status(): JsonObject = PersonalStatus.of(startedAt, section.data_dir?.let(::File), trust, trustWorker.header(), puller?.cursors(), updates?.status(), relayKey.pubKey.toHexKey(), transfer.status(), health.latest, domain.current, section.domain_ask_port != null)
 
     fun start() {
+        // Expired events (NIP-40) are served until a sweep deletes them, as in a plain geode.
+        expirationSweepSeconds.takeIf { it > 0 }?.let { secs ->
+            listOf(inbox, dm, private).forEach { engine ->
+                StoreMaintenance.every(secs.seconds, "deleting expired events", scope) { engine.store.deleteExpiredEvents() }
+            }
+        }
         health.start(scope)
         trustWorker.start(scope)
         paymentsWorker.start(scope)
@@ -403,3 +415,13 @@ internal val NOT_OFFERED =
         Nip86Method.DISALLOW_KIND,
         Nip86Method.LIST_DISALLOWED_KINDS,
     )
+
+/**
+ * A personal server's `[database]` pragmas. The owner's DMs and private notes have no copy
+ * elsewhere, so a power cut or a host crash must not cost the file: `synchronous` is at least
+ * NORMAL here, whatever a plain relay's default is. Unless the operator sets one, the page cache is
+ * [PERSONAL_CACHE_KIB] per connection.
+ */
+internal fun StaticConfig.DatabaseSection.personalPragmas(): List<String> =
+    copy(synchronous = synchronous.takeUnless { it.trim().equals("OFF", ignoreCase = true) } ?: "NORMAL")
+        .extraPragmas(cache_size_kib ?: PERSONAL_CACHE_KIB)

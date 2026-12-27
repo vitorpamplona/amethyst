@@ -35,11 +35,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,57 +44,36 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.followSets.PeopleList
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.follow_set_copy_action_btn_label
-import com.vitorpamplona.amethyst.commons.resources.follow_set_copy_desc_label
 import com.vitorpamplona.amethyst.commons.resources.follow_set_copy_dialog_title
-import com.vitorpamplona.amethyst.commons.resources.follow_set_copy_indicator_description
-import com.vitorpamplona.amethyst.commons.resources.follow_set_copy_name_label
-import com.vitorpamplona.amethyst.commons.resources.follow_set_current_desc_label
-import com.vitorpamplona.amethyst.commons.resources.follow_set_desc_modify_btn_label
-import com.vitorpamplona.amethyst.commons.resources.follow_set_desc_modify_label
 import com.vitorpamplona.amethyst.commons.resources.follow_set_edit_list_metadata
-import com.vitorpamplona.amethyst.commons.resources.follow_set_empty_desc_label
 import com.vitorpamplona.amethyst.commons.resources.follow_set_empty_label2
 import com.vitorpamplona.amethyst.commons.resources.follow_set_icon_description
-import com.vitorpamplona.amethyst.commons.resources.follow_set_rename_btn_label
-import com.vitorpamplona.amethyst.commons.resources.follow_set_rename_dialog_indicator_first_part
-import com.vitorpamplona.amethyst.commons.resources.follow_set_rename_dialog_indicator_second_part
 import com.vitorpamplona.amethyst.commons.resources.list_management_dialog_title
 import com.vitorpamplona.amethyst.commons.resources.nip51_bookmark_count_people
 import com.vitorpamplona.amethyst.commons.resources.quick_action_delete
 import com.vitorpamplona.amethyst.commons.resources.quiet_follows_private
 import com.vitorpamplona.amethyst.commons.resources.quiet_follows_public
-import com.vitorpamplona.amethyst.commons.resources.rename
 import com.vitorpamplona.amethyst.commons.ui.components.ClickableBox
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionDialog
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionRow
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionSection
 import com.vitorpamplona.amethyst.commons.ui.components.RobohashFallbackAsyncImage
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedTextField
 import com.vitorpamplona.amethyst.commons.ui.note.ObserveAndDrawInnerUserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.VerticalDotsIcon
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.LocalDisplaySettings
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.DoubleVertSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.Font10SP
 import com.vitorpamplona.amethyst.commons.ui.theme.Size10Modifier
-import com.vitorpamplona.amethyst.commons.ui.theme.Size5dp
 import com.vitorpamplona.amethyst.commons.ui.theme.SpacedBy2dp
 import com.vitorpamplona.amethyst.commons.ui.theme.SpacedBy5dp
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -145,6 +121,8 @@ fun PeopleListItem(
             }
         }
         PeopleListOptionsButton(
+            listName = peopleList.title,
+            listDescription = peopleList.description,
             onListEditMetadata = onEditMetadata,
             onListCloneCreate = onClone,
             onListDelete = onDelete,
@@ -306,6 +284,8 @@ fun DisplayParticipantNumberAndStatus(
 @Composable
 private fun PeopleListOptionsButton(
     modifier: Modifier = Modifier,
+    listName: String,
+    listDescription: String?,
     onListEditMetadata: () -> Unit,
     onListCloneCreate: (optionalName: String?, optionalDec: String?) -> Unit,
     onListDelete: () -> Unit,
@@ -319,6 +299,8 @@ private fun PeopleListOptionsButton(
     }
 
     ListOptionsMenu(
+        listName = listName,
+        listDescription = listDescription,
         isExpanded = isMenuOpen.value,
         onListEditMetadata = onListEditMetadata,
         onListClone = onListCloneCreate,
@@ -329,6 +311,8 @@ private fun PeopleListOptionsButton(
 
 @Composable
 private fun ListOptionsMenu(
+    listName: String,
+    listDescription: String?,
     isExpanded: Boolean,
     onListEditMetadata: () -> Unit,
     onListClone: (optionalNewName: String?, optionalNewDesc: String?) -> Unit,
@@ -364,213 +348,16 @@ private fun ListOptionsMenu(
     }
 
     if (isCopyDialogOpen.value) {
-        ListCloneDialog(
-            optionalNewName = optionalCloneName.value,
-            optionalNewDesc = optionalCloneDescription.value,
-            onCloneNameChange = {
-                optionalCloneName.value = it
-            },
-            onCloneDescChange = {
-                optionalCloneDescription.value = it
-            },
-            onCloneCreate = { _, _ ->
-                onListClone(optionalCloneName.value, optionalCloneDescription.value)
-            },
+        CloneListDialog(
+            title = Res.string.follow_set_copy_dialog_title,
+            currentName = listName,
+            currentDescription = listDescription,
+            newName = optionalCloneName.value,
+            newDescription = optionalCloneDescription.value,
+            onNameChange = { optionalCloneName.value = it },
+            onDescriptionChange = { optionalCloneDescription.value = it },
+            onClone = { onListClone(optionalCloneName.value, optionalCloneDescription.value) },
             onDismiss = { isCopyDialogOpen.value = false },
         )
     }
-}
-
-@Composable
-private fun ListRenameDialog(
-    modifier: Modifier = Modifier,
-    currentName: String,
-    newName: String,
-    onStringRenameChange: (String) -> Unit,
-    onDismissDialog: () -> Unit,
-    onListRename: (String) -> Unit,
-) {
-    val renameIndicator =
-        buildAnnotatedString {
-            append(stringRes(Res.string.follow_set_rename_dialog_indicator_first_part) + " ")
-            withStyle(
-                SpanStyle(
-                    fontWeight = FontWeight.Bold,
-                    fontStyle = FontStyle.Normal,
-                    fontSize = 15.sp,
-                ),
-            ) {
-                append("\"" + currentName + "\"")
-            }
-            append(" " + stringRes(Res.string.follow_set_rename_dialog_indicator_second_part))
-        }
-
-    AlertDialog(
-        onDismissRequest = onDismissDialog,
-        title = {
-            Text(text = stringRes(Res.string.follow_set_rename_btn_label))
-        },
-        text = {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(Size5dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = renameIndicator,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Light,
-                    fontStyle = FontStyle.Italic,
-                )
-                TextField(
-                    value = newName,
-                    onValueChange = onStringRenameChange,
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    onListRename(newName)
-                    onDismissDialog()
-                },
-            ) { Text(text = stringRes(Res.string.rename)) }
-        },
-        dismissButton = {
-            Button(onClick = onDismissDialog) { Text(text = stringRes(Res.string.cancel)) }
-        },
-    )
-}
-
-@Composable
-private fun ListModifyDescriptionDialog(
-    modifier: Modifier = Modifier,
-    currentDescription: String?,
-    onDismissDialog: () -> Unit,
-    onModifyDescription: (String) -> Unit,
-) {
-    val updatedDescription = remember { mutableStateOf("") }
-
-    val modifyIndicatorLabel =
-        if (currentDescription == null) {
-            stringRes(Res.string.follow_set_empty_desc_label)
-        } else {
-            buildAnnotatedString {
-                append(stringRes(Res.string.follow_set_current_desc_label) + " ")
-                withStyle(
-                    SpanStyle(
-                        fontWeight = FontWeight.Bold,
-                        fontStyle = FontStyle.Normal,
-                        fontSize = 15.sp,
-                    ),
-                ) {
-                    append("\"" + currentDescription + "\"")
-                }
-            }.text
-        }
-
-    AlertDialog(
-        onDismissRequest = onDismissDialog,
-        title = {
-            Text(text = stringRes(Res.string.follow_set_desc_modify_label))
-        },
-        text = {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(Size5dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = modifyIndicatorLabel,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Light,
-                    fontStyle = FontStyle.Italic,
-                )
-                SpellCheckedTextField(
-                    value = updatedDescription.value,
-                    onValueChange = { updatedDescription.value = it },
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    onModifyDescription(updatedDescription.value)
-                    onDismissDialog()
-                },
-            ) { Text(text = stringRes(Res.string.follow_set_desc_modify_btn_label)) }
-        },
-        dismissButton = {
-            Button(onClick = onDismissDialog) { Text(text = stringRes(Res.string.cancel)) }
-        },
-    )
-}
-
-@Composable
-private fun ListCloneDialog(
-    modifier: Modifier = Modifier,
-    optionalNewName: String?,
-    optionalNewDesc: String?,
-    onCloneNameChange: (String?) -> Unit,
-    onCloneDescChange: (String?) -> Unit,
-    onCloneCreate: (customName: String?, customDescription: String?) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = stringRes(Res.string.follow_set_copy_dialog_title),
-                )
-            }
-        },
-        text = {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(Size5dp),
-            ) {
-                Text(
-                    text = stringRes(Res.string.follow_set_copy_indicator_description),
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Light,
-                    fontStyle = FontStyle.Italic,
-                )
-                // For the set clone name
-                TextField(
-                    value = optionalNewName ?: "",
-                    onValueChange = onCloneNameChange,
-                    label = {
-                        Text(text = stringRes(Res.string.follow_set_copy_name_label))
-                    },
-                )
-                Spacer(modifier = DoubleVertSpacer)
-                // For the set clone description
-                SpellCheckedTextField(
-                    value = optionalNewDesc ?: "",
-                    onValueChange = onCloneDescChange,
-                    label = {
-                        Text(text = stringRes(Res.string.follow_set_copy_desc_label))
-                    },
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    onCloneCreate(optionalNewName, optionalNewDesc)
-                    onDismiss()
-                },
-            ) {
-                Text(stringRes(Res.string.follow_set_copy_action_btn_label))
-            }
-        },
-        dismissButton = {
-            Button(
-                onClick = onDismiss,
-            ) {
-                Text(stringRes(Res.string.cancel))
-            }
-        },
-    )
 }

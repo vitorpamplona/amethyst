@@ -25,17 +25,23 @@ import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip59Giftwrap.wraps.EphemeralGiftWrapEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 
+/**
+ * Gift wraps to [pubkey]: kind 1059 alone, unless [kinds] says otherwise.
+ *
+ * Don't add another kind to the same REQ, not even in a second filter. relay.nostr.com sends its NIP-42
+ * challenge only when everything a REQ asks for is private to its recipient; next to kind 21059 it left
+ * the wraps out and answered a plain EOSE, so we never logged in and the inbox looked empty.
+ */
 fun filterGiftWrapsToPubkey(
     relay: NormalizedRelayUrl,
     pubkey: HexKey?,
     since: Long?,
     until: Long? = null,
     limit: Int? = null,
-    kinds: List<Int> = listOf(GiftWrapEvent.KIND, EphemeralGiftWrapEvent.KIND),
+    kinds: List<Int> = listOf(GiftWrapEvent.KIND),
     purpose: SubPurpose = SubPurpose.DIRECT_MESSAGES,
     purposeDetail: String? = null,
 ): List<RelayBasedFilter> {

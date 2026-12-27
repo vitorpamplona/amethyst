@@ -35,6 +35,8 @@ import com.vitorpamplona.amethyst.commons.account.AccountSessionHooks
 import com.vitorpamplona.amethyst.commons.account.AccountSessionManager
 import com.vitorpamplona.amethyst.commons.account.AccountState
 import com.vitorpamplona.amethyst.commons.account.EncryptedFileAccountStores
+import com.vitorpamplona.amethyst.commons.account.startup.LocalOnlyNetwork
+import com.vitorpamplona.amethyst.commons.account.startup.StartupAccountRunner
 import com.vitorpamplona.amethyst.commons.assistant.AssistantRuntime
 import com.vitorpamplona.amethyst.commons.browser.BrowserHistoryRegistry
 import com.vitorpamplona.amethyst.commons.browser.BrowserIconRegistry
@@ -90,6 +92,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.Account
 import com.vitorpamplona.amethyst.commons.relayClient.speedLogger.RelaySpeedLogger
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.UntaggedFilterWarningClient
 import com.vitorpamplona.amethyst.commons.relayClient.user.UserFinderQueryState
+import com.vitorpamplona.amethyst.commons.relays.eventsync.FileCopyCheckpoints
 import com.vitorpamplona.amethyst.commons.relays.health.TorCircuitHealthTracker
 import com.vitorpamplona.amethyst.commons.relays.nip11RelayInfo.Nip11CachedRetriever
 import com.vitorpamplona.amethyst.commons.richtext.CachedRichTextParser
@@ -98,6 +101,7 @@ import com.vitorpamplona.amethyst.commons.routstr.DataStoreRoutstrPurchaseStore
 import com.vitorpamplona.amethyst.commons.routstr.RoutstrService
 import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPostStore
 import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPostWorkGate
+import com.vitorpamplona.amethyst.commons.service.AppForeground
 import com.vitorpamplona.amethyst.commons.service.UsageCounter
 import com.vitorpamplona.amethyst.commons.service.call.CallSessionBridge
 import com.vitorpamplona.amethyst.commons.service.connectivity.ConnectivityStatus
@@ -166,6 +170,7 @@ import com.vitorpamplona.amethyst.service.frontpage.FrontPagePrintingForegroundS
 import com.vitorpamplona.amethyst.service.images.ImageCacheFactory
 import com.vitorpamplona.amethyst.service.images.ImageLoaderSetup
 import com.vitorpamplona.amethyst.service.images.ThumbnailDiskCache
+import com.vitorpamplona.amethyst.service.localRelays.LocalRelaySyncWorkGate
 import com.vitorpamplona.amethyst.service.localRelays.LocalRelaySyncWorker
 import com.vitorpamplona.amethyst.service.location.LocationState
 import com.vitorpamplona.amethyst.service.notifications.AlwaysOnNotificationServiceManager
@@ -246,6 +251,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onCompletion
@@ -271,6 +277,14 @@ class AppModules(
         }
 
     val applicationIOScope = CoroutineScope(Dispatchers.IO + SupervisorJob() + exceptionHandler)
+
+    /**
+     * Debug builds only: a test run's local relays and local-only flag, kept from the launch intent
+     * that set them (see [DebugStartup]). Applied here, before any relay or HTTP client below exists,
+     * so a local-only run never reaches another host, nor starts Tor.
+     */
+    val debugStartup: DebugStartup? = if (isDebug) DebugStartup(appContext.filesDir) else null
+    private val debugStartupOptions = debugStartup?.applySaved()
 
     /**
      * Mints and caches BUD-01 read-auth tokens for auth-gated Blossom hosts.
@@ -356,7 +370,11 @@ class AppModules(
     private val torPrefsDeferred =
         applicationIOScope.async {
             val prefs = TorSettingsStore.torPreferences(sharedSettingsStore) ?: TorSettings()
-            TorSettingsStore(prefs, sharedSettingsStore, applicationIOScope)
+            // A local-only test run keeps Tor off (Arti dials the Tor network by itself), for this
+            // process only: the saved setting keeps the user's choice.
+            TorSettingsStore(prefs, sharedSettingsStore, applicationIOScope).also {
+                if (LocalOnlyNetwork.forcesTorOff) it.forceTorOffInMemory()
+            }
         }
 
     // Blocking load of UI Preferences to avoid theme/language blinking
@@ -773,9 +791,8 @@ class AppModules(
             // ignoreRetryDelays=true) the instant Tor flips to Active.
             // A session bypass ("continue without Tor") drops the SOCKS port, so the Tor client
             // above falls back to a direct one: let those relays dial, or they never connect.
-            canDial = { url ->
-                !torEvaluatorFlow.shouldUseTorForRelay(url) || torManager.isTorReady() || torManager.sessionBypass.value
-            },
+            // A local-only test run (DebugStartup) dials only its local relays.
+            canDial = { url -> LocalOnlyNetwork.allowsRelay(url) && torManager.canDialRelay(viaTor = torEvaluatorFlow.shouldUseTorForRelay(url)) },
         )
 
     // Caches all events in Memory
@@ -873,6 +890,9 @@ class AppModules(
 
             // NIP-5F is a desktop socket.
             override val localSignerPort: LocalSignerPort? = null
+
+            // A main-process activity started: cordn says online and typing only then.
+            override val appForeground get() = AppForeground.of(foregroundTracker.isForeground)
 
             // Long device-group histories go through the account's Blossom servers, on the app's HTTP routes.
             override val marmotHistoryBlobs: (Account) -> MarmotHistoryBlobs? = { account -> marmotHistoryBlobsOf(account, roleBasedHttpClientBuilder) }
@@ -1078,8 +1098,9 @@ class AppModules(
     }
 
     // Per-relay cold-start census: connection outcome by cause, REQ/EOSE/CLOSED accounting,
-    // and which relays actually carried the boot (tag: BootRelayDiag).
-    val bootDiagnostics = if (isDebug) BootRelayDiagnostics(client) else null
+    // and which relays actually carried the boot (tag: BootRelayDiag). Benchmark builds keep it:
+    // it is the boot narrative those runs are read by, and it costs a few atomic counters per relay.
+    val bootDiagnostics = if (isDebug || isBenchmark) BootRelayDiagnostics(client) else null
 
     // Coordinates all subscriptions for the Nostr Client
     val sources: RelaySubscriptionsCoordinator get() = graph.sources
@@ -1193,6 +1214,7 @@ class AppModules(
             frontPageScheduler.forget(pubkey)
             frontPagePrinters.forget(pubkey)
             routstr.forget(pubkey)
+            FileCopyCheckpoints.ofAccount(appContext.filesDir.toOkioPath(), pubkey).clear()
         }
 
         override fun cashuCountersFor(npub: String) = CashuPreferences.forAccount(npub)
@@ -1503,6 +1525,11 @@ class AppModules(
             sessionManager.loginWithDefaultAccountIfLoggedOff()
         }
 
+        // A debug test run's saved local relays go to every account that logs in.
+        debugStartupOptions?.let { options ->
+            debugStartup?.keepLocalRelaysAdded(StartupAccountRunner(options, sessionManager, applicationIOScope, transientAccount = false, openSavedAccount = {}))
+        }
+
         // One-time hygiene: remove per-account directories (MLS/Marmot stores) left behind
         // by accounts that are no longer saved — account deletion historically didn't clean
         // them up, so they leaked disk across every add/remove.
@@ -1575,8 +1602,17 @@ class AppModules(
         // Daily Web of Trust upkeep (Wi-Fi only) for accounts that only get push notifications.
         TrustNetworkSyncWorker.schedule(appContext)
 
-        // Every few hours, catch the accounts' local relays up with their own relays.
-        LocalRelaySyncWorker.schedule(appContext)
+        // Every few hours, catch the accounts' local relays up with their own relays: enqueued only
+        // while some saved account has a local relay, so everyone else is not woken every 6h.
+        LocalRelaySyncWorkGate(
+            savedAccounts = LocalPreferences.accountsFlow(),
+            allSavedAccounts = { LocalPreferences.allSavedAccounts() },
+            loadedAccounts = accountsCache.accounts,
+            hasLocalRelayServers = { LocalPreferences.hasLocalRelayServers(it) },
+            scope = applicationIOScope,
+            onLocalRelays = { LocalRelaySyncWorker.schedule(appContext) },
+            onNoLocalRelays = { LocalRelaySyncWorker.cancel(appContext) },
+        ).start()
 
         // "Starting soon" reminders for NIP-52 appointments the user RSVP'd to as
         // ACCEPTED. The 15-min periodic scanner is only scheduled while it can
@@ -1710,7 +1746,11 @@ class AppModules(
         // ui state, robohash) while still landing the warmup well before a typical user can
         // scroll to and tap a video. The previous 10 s delay was long enough that a fast user
         // (or a deep link) could lose the lazy { } race and trigger main-thread init.
+        // Waits for the first time an activity is started: a background start (FCM push, a
+        // worker, boot, the always-on service) never plays a feed video, so it would pay the
+        // index walk for nothing. Background playback still builds it lazily when it needs it.
         applicationIOScope.launch {
+            foregroundTracker.isForeground.first { it }
             delay(1_500)
             videoCache
         }

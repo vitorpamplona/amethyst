@@ -168,7 +168,7 @@ class RelayFinderRenderTest {
             replacing = relay("wss://relay.example.net"),
             candidates =
                 persistentListOf(
-                    candidate("wss://auth.nostr1.com", RoleFit.GREAT, followsUsing = 3, inMyList = true),
+                    candidate("wss://auth.example.com", RoleFit.GREAT, followsUsing = 3, inMyList = true),
                     candidate("wss://inbox.nostr.wine", RoleFit.GREAT, followsUsing = 48, paid = true, result = wineResult, info = wineInfo),
                     candidate("wss://relay.0xchat.com", RoleFit.GOOD, followsUsing = 21, testing = true),
                     candidate("wss://relay.damus.io", RoleFit.POOR, followsUsing = 2, failing = listOf(FitCriterion.AUTH_TO_READ), result = wineResult.copy(relay = relay("wss://relay.damus.io"))),

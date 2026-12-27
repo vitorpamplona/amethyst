@@ -21,26 +21,22 @@
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.customFeeds
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -48,12 +44,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.feeds.custom.FeedBuilderState
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -82,8 +82,13 @@ import com.vitorpamplona.amethyst.commons.resources.custom_feeds_relays
 import com.vitorpamplona.amethyst.commons.resources.custom_feeds_relays_explainer
 import com.vitorpamplona.amethyst.commons.resources.custom_feeds_remove
 import com.vitorpamplona.amethyst.commons.resources.custom_feeds_search_people
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.PlatformBackHandler
-import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.SavingTopBar
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
@@ -91,6 +96,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.ShowU
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.UserSuggestionState
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.SuggestionListDefaultHeightPage
+import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrlOrNull
@@ -106,6 +112,8 @@ import com.vitorpamplona.quartz.nip71Video.VideoNormalEvent
 import com.vitorpamplona.quartz.nip71Video.VideoShortEvent
 import com.vitorpamplona.quartz.nip84Highlights.HighlightEvent
 import org.jetbrains.compose.resources.StringResource
+
+private val ChipShape = RoundedCornerShape(50)
 
 // Room for a family or flag emoji (several code points joined), never half of a surrogate pair.
 private const val MAX_EMOJI_CODE_POINTS = 8
@@ -164,95 +172,115 @@ fun EditCustomFeedScreen(
             )
         },
     ) { padding ->
-        Column(
+        Surface(
             modifier =
                 Modifier
-                    .fillMaxSize()
                     .padding(padding)
                     .consumeWindowInsets(padding)
-                    .keyboardVerticalScroll(rememberScrollState())
-                    .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                    .imePaddingSafe(),
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = state.emoji,
-                    onValueChange = { state.emoji = it.takeCodePoints(MAX_EMOJI_CODE_POINTS) },
-                    label = { Text(stringRes(Res.string.custom_feeds_emoji)) },
-                    singleLine = true,
-                    modifier = Modifier.width(96.dp),
-                )
-                OutlinedTextField(
-                    value = state.name,
-                    onValueChange = { state.name = it },
-                    label = { Text(stringRes(Res.string.custom_feeds_name)) },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f),
-                )
-            }
+            FormScreenColumn {
+                FormSection {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        LabeledField(Res.string.custom_feeds_emoji, modifier = Modifier.width(88.dp)) {
+                            FormTextField(
+                                value = state.emoji,
+                                onValueChange = { state.emoji = it.takeCodePoints(MAX_EMOJI_CODE_POINTS) },
+                                textStyle = MaterialTheme.typography.bodyLarge.merge(TextStyle(textAlign = TextAlign.Center)),
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                            )
+                        }
+                        LabeledField(Res.string.custom_feeds_name, modifier = Modifier.weight(1f)) {
+                            FormTextField(
+                                value = state.name,
+                                onValueChange = { state.name = it },
+                                keyboardOptions =
+                                    KeyboardOptions(
+                                        capitalization = KeyboardCapitalization.Sentences,
+                                        imeAction = ImeAction.Next,
+                                    ),
+                            )
+                        }
+                    }
 
-            if (!state.isValid) {
-                Text(
-                    stringRes(Res.string.custom_feeds_invalid),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
-            Section(Res.string.custom_feeds_authors, Res.string.custom_feeds_authors_explainer) {
-                PeoplePicker(state.authors, accountViewModel, nav)
-            }
-
-            Section(Res.string.custom_feeds_hashtags, Res.string.custom_feeds_hashtags_explainer) {
-                WordList(state.hashtags, prefix = "#", normalize = {
-                    it
-                        .trim()
-                        .removePrefix("#")
-                        .lowercase()
-                        .ifBlank { null }
-                })
-            }
-
-            Section(Res.string.custom_feeds_kinds, Res.string.custom_feeds_kinds_explainer) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    kindPresets.forEach { (label, kinds) ->
-                        val selected = kinds.all { it in state.kinds }
-                        FilterChip(
-                            selected = selected,
-                            onClick = { if (selected) state.kinds.removeAll(kinds) else state.kinds.addAll(kinds.filterNot { it in state.kinds }) },
-                            label = { Text(stringRes(label)) },
+                    if (!state.isValid) {
+                        Text(
+                            stringRes(Res.string.custom_feeds_invalid),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.grayText,
+                            modifier = Modifier.padding(horizontal = 4.dp),
                         )
                     }
                 }
-            }
 
-            Section(Res.string.custom_feeds_relays, Res.string.custom_feeds_relays_explainer) {
-                WordList(state.relays, normalize = { it.trim().normalizeRelayUrlOrNull()?.url })
-            }
+                FormSection(Res.string.custom_feeds_authors, Res.string.custom_feeds_authors_explainer) {
+                    PeoplePicker(state.authors, accountViewModel, nav)
+                }
 
-            Section(Res.string.custom_feeds_exclude_authors, null) {
-                PeoplePicker(state.excludeAuthors, accountViewModel, nav)
-            }
+                FormSection(Res.string.custom_feeds_hashtags, Res.string.custom_feeds_hashtags_explainer) {
+                    WordList(
+                        items = state.hashtags,
+                        leadingIcon = MaterialSymbols.Tag,
+                        chipPrefix = "#",
+                        placeholder = "nostr",
+                        keyboardType = KeyboardType.Text,
+                        normalize = {
+                            it
+                                .trim()
+                                .removePrefix("#")
+                                .lowercase()
+                                .ifBlank { null }
+                        },
+                    )
+                }
 
-            Section(Res.string.custom_feeds_exclude_keywords, null) {
-                WordList(state.excludeKeywords, normalize = { it.trim().ifBlank { null } })
+                FormSection(Res.string.custom_feeds_kinds, Res.string.custom_feeds_kinds_explainer) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        kindPresets.forEach { (label, kinds) ->
+                            val selected = kinds.all { it in state.kinds }
+                            FilterChip(
+                                selected = selected,
+                                onClick = { if (selected) state.kinds.removeAll(kinds) else state.kinds.addAll(kinds.filterNot { it in state.kinds }) },
+                                label = { Text(stringRes(label)) },
+                                leadingIcon =
+                                    if (selected) {
+                                        { Icon(MaterialSymbols.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                                    } else {
+                                        null
+                                    },
+                                shape = ChipShape,
+                            )
+                        }
+                    }
+                }
+
+                FormSection(Res.string.custom_feeds_relays, Res.string.custom_feeds_relays_explainer) {
+                    WordList(
+                        items = state.relays,
+                        leadingIcon = MaterialSymbols.Dns,
+                        placeholder = "wss://",
+                        keyboardType = KeyboardType.Uri,
+                        normalize = { it.trim().normalizeRelayUrlOrNull()?.url },
+                    )
+                }
+
+                FormSection(Res.string.custom_feeds_exclude_authors) {
+                    PeoplePicker(state.excludeAuthors, accountViewModel, nav)
+                }
+
+                FormSection(Res.string.custom_feeds_exclude_keywords) {
+                    WordList(
+                        items = state.excludeKeywords,
+                        leadingIcon = MaterialSymbols.Block,
+                        keyboardType = KeyboardType.Text,
+                        normalize = { it.trim().ifBlank { null } },
+                    )
+                }
             }
         }
-    }
-}
-
-@Composable
-private fun Section(
-    title: StringResource,
-    explainer: StringResource?,
-    content: @Composable () -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(stringRes(title), style = MaterialTheme.typography.titleMedium)
-        explainer?.let {
-            Text(stringRes(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        content()
     }
 }
 
@@ -261,8 +289,11 @@ private fun Section(
 @Composable
 private fun WordList(
     items: SnapshotStateList<String>,
-    prefix: String = "",
+    leadingIcon: MaterialSymbol,
+    keyboardType: KeyboardType,
     normalize: (String) -> String?,
+    chipPrefix: String = "",
+    placeholder: String? = null,
 ) {
     var input by remember { mutableStateOf("") }
     val add = {
@@ -271,31 +302,48 @@ private fun WordList(
     }
 
     if (items.isNotEmpty()) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
             items.toList().forEach { item ->
                 InputChip(
                     selected = false,
                     onClick = { items.remove(item) },
-                    label = { Text(prefix + item) },
+                    label = { Text(chipPrefix + item) },
                     trailingIcon = {
                         Icon(MaterialSymbols.Close, contentDescription = stringRes(Res.string.custom_feeds_remove), modifier = Modifier.size(16.dp))
                     },
+                    shape = ChipShape,
                 )
             }
         }
     }
 
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(
-            value = input,
-            onValueChange = { input = it },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { add() }),
-            modifier = Modifier.weight(1f),
-        )
-        TextButton(onClick = add, enabled = normalize(input) != null) { Text(stringRes(Res.string.add)) }
-    }
+    val canAdd = normalize(input) != null
+    FormTextField(
+        value = input,
+        onValueChange = { input = it },
+        placeholder = placeholder,
+        leadingIcon = leadingIcon,
+        trailingIcon = {
+            IconButton(onClick = add, enabled = canAdd) {
+                Icon(
+                    MaterialSymbols.Add,
+                    contentDescription = stringRes(Res.string.add),
+                    tint = if (canAdd) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.grayText,
+                )
+            }
+        },
+        keyboardOptions =
+            KeyboardOptions(
+                keyboardType = keyboardType,
+                capitalization = KeyboardCapitalization.None,
+                autoCorrectEnabled = false,
+                imeAction = ImeAction.Done,
+            ),
+        keyboardActions = KeyboardActions(onDone = { add() }),
+    )
 }
 
 /** People chosen by searching names, NIP-05 addresses or npubs, shown as removable chips. */
@@ -311,7 +359,10 @@ private fun PeoplePicker(
     DisposableEffect(Unit) { onDispose { suggestions.reset() } }
 
     if (selected.isNotEmpty()) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
             selected.toList().forEach { hex ->
                 val user = remember(hex) { accountViewModel.checkGetOrCreateUser(hex) }
                 InputChip(
@@ -322,20 +373,21 @@ private fun PeoplePicker(
                     trailingIcon = {
                         Icon(MaterialSymbols.Close, contentDescription = stringRes(Res.string.custom_feeds_remove), modifier = Modifier.size(16.dp))
                     },
+                    shape = ChipShape,
                 )
             }
         }
     }
 
-    OutlinedTextField(
+    FormTextField(
         value = input,
         onValueChange = {
             input = it
             if (it.length > 2) suggestions.processCurrentWord(it) else suggestions.reset()
         },
-        placeholder = { Text(stringRes(Res.string.custom_feeds_search_people)) },
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
+        placeholder = stringRes(Res.string.custom_feeds_search_people),
+        leadingIcon = MaterialSymbols.Search,
+        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
     )
 
     if (input.length > 2) {

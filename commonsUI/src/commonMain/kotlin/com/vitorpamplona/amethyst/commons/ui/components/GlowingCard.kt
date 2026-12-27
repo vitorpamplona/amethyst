@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
@@ -48,6 +49,10 @@ import androidx.compose.ui.unit.sp
 private val GLOW_BRUSH = Brush.sweepGradient(colors = listOf(Color.Cyan, Color.Magenta, Color.Yellow))
 private val DASH_INTERVALS = floatArrayOf(10f, 10f)
 
+private object StillPhase : State<Float> {
+    override val value = 0f
+}
+
 @Composable
 fun AnimatedBorderTextCornerRadius(
     text: String,
@@ -56,17 +61,21 @@ fun AnimatedBorderTextCornerRadius(
     textAlign: TextAlign? = null,
     fontSize: TextUnit = 12.sp,
 ) {
-    val infiniteTransition = rememberInfiniteTransition()
-    val animatedFloatRestart =
-        infiniteTransition.animateFloat(
-            initialValue = 0f,
-            targetValue = 100f,
-            animationSpec =
-                infiniteRepeatable(
-                    animation = tween(5000, easing = LinearEasing),
-                    repeatMode = RepeatMode.Restart,
-                ),
-        )
+    // Performance mode (LocalAnimationsEnabled off) draws the border still: no frame per tick.
+    val phase: State<Float> =
+        if (LocalAnimationsEnabled.current) {
+            rememberInfiniteTransition().animateFloat(
+                initialValue = 0f,
+                targetValue = 100f,
+                animationSpec =
+                    infiniteRepeatable(
+                        animation = tween(5000, easing = LinearEasing),
+                        repeatMode = RepeatMode.Restart,
+                    ),
+            )
+        } else {
+            StillPhase
+        }
 
     Text(
         text = text,
@@ -86,7 +95,7 @@ fun AnimatedBorderTextCornerRadius(
                                     width = strokeWidth,
                                     cap = StrokeCap.Round,
                                     join = StrokeJoin.Round,
-                                    pathEffect = PathEffect.dashPathEffect(DASH_INTERVALS, animatedFloatRestart.value),
+                                    pathEffect = PathEffect.dashPathEffect(DASH_INTERVALS, phase.value),
                                 ),
                             cornerRadius = cornerRadius,
                         )

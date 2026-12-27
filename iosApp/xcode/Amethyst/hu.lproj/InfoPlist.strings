@@ -1,0 +1,6 @@
+/* iOS permission prompts. The English is in xcode/project.yml. */
+NSPhotoLibraryAddUsageDescription = "Az Amethyst a kiválasztott képeket és videókat az Ön fotótárába menti.";
+NSMicrophoneUsageDescription = "Az Amethyst a mikrofont hang- és videohívásokhoz, a hangszobákban való beszédhez (amikor Ön a színpadon van), az elküldeni kívánt hangüzenetek, hangjegyzetek és videók rögzítéséhez, valamint azokhoz a webhelyekhez használja, amelyeknek Ön ezt az alkalmazáson belüli böngészőben engedélyezi.";
+NSFaceIDUsageDescription = "Az Amethyst a Face ID-t az alkalmazás feloldásához és a titkos kulcs megjelenítése előtt használja, ha Ön ezt bekapcsolja.";
+NSCameraUsageDescription = "Az Amethyst a kamerát videohívásokhoz, közzétenni kívánt fotó vagy videó készítésekor, QR-kód beolvasásakor vagy egy alkalmazásban, illetve webhelyen történő fájlválasztáskor, valamint azokhoz a webhelyekhez használja, amelyeknek Ön ezt az alkalmazáson belüli böngészőben engedélyezi.";
+NSLocationWhenInUseUsageDescription = "Az Amethyst az Ön hozzávetőleges helyzetét a(z) „Közelemben” hírfolyamhoz, a helyalapú csevegésekhez, a bejegyzésekben megjelölt helyekhez, valamint azokhoz a webhelyekhez használja, amelyeknek Ön ezt az alkalmazáson belüli böngészőben engedélyezi.";

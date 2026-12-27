@@ -22,27 +22,34 @@ package com.vitorpamplona.amethyst.commons.nip51Lists.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cancel
+import com.vitorpamplona.amethyst.commons.resources.follow_set_copy_action_btn_label
+import com.vitorpamplona.amethyst.commons.resources.follow_set_copy_desc_label
+import com.vitorpamplona.amethyst.commons.resources.follow_set_copy_name_label
 import com.vitorpamplona.amethyst.commons.resources.follow_set_creation_action_btn_label
 import com.vitorpamplona.amethyst.commons.resources.follow_set_creation_desc_label
 import com.vitorpamplona.amethyst.commons.resources.follow_set_creation_dialog_title
 import com.vitorpamplona.amethyst.commons.resources.follow_set_creation_name_label
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedTextField
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.DoubleVertSpacer
 import org.jetbrains.compose.resources.StringResource
 
 @Composable
@@ -58,40 +65,32 @@ fun NewPeopleListCreationDialog(
     AlertDialog(
         modifier = modifier,
         onDismissRequest = onDismiss,
-        title = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = stringRes(title),
-                )
-            }
-        },
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        title = { Text(text = stringRes(title)) },
         text = {
             Column(
-                verticalArrangement = Arrangement.spacedBy(5.dp),
+                modifier = Modifier.keyboardVerticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
             ) {
-                // For the new list name
-                TextField(
-                    value = newListName.value,
-                    onValueChange = { newListName.value = it },
-                    label = {
-                        Text(text = stringRes(Res.string.follow_set_creation_name_label))
-                    },
-                )
-                Spacer(modifier = DoubleVertSpacer)
-                // For the set description
-                SpellCheckedTextField(
-                    value =
-                        (
-                            if (newListDescription.value != null) newListDescription.value else ""
-                        ).toString(),
-                    onValueChange = { newListDescription.value = it },
-                    label = {
-                        Text(text = stringRes(Res.string.follow_set_creation_desc_label))
-                    },
-                )
+                LabeledField(Res.string.follow_set_creation_name_label) {
+                    FormTextField(
+                        value = newListName.value,
+                        onValueChange = { newListName.value = it },
+                        keyboardOptions =
+                            KeyboardOptions(
+                                capitalization = KeyboardCapitalization.Sentences,
+                                imeAction = ImeAction.Next,
+                            ),
+                    )
+                }
+                LabeledField(Res.string.follow_set_creation_desc_label) {
+                    FormProseField(
+                        value = newListDescription.value ?: "",
+                        onValueChange = { newListDescription.value = it },
+                        minLines = 2,
+                        maxLines = 4,
+                    )
+                }
             }
         },
         confirmButton = {
@@ -105,9 +104,73 @@ fun NewPeopleListCreationDialog(
             }
         },
         dismissButton = {
-            Button(
-                onClick = onDismiss,
+            TextButton(onClick = onDismiss) {
+                Text(stringRes(Res.string.cancel))
+            }
+        },
+    )
+}
+
+/**
+ * Copies a list (people or bookmarks) under a new name and description. Each field shows what
+ * the copy keeps when it is left untouched: [currentName] and [currentDescription].
+ */
+@Composable
+internal fun CloneListDialog(
+    title: StringResource,
+    currentName: String,
+    currentDescription: String?,
+    newName: String?,
+    newDescription: String?,
+    onNameChange: (String?) -> Unit,
+    onDescriptionChange: (String?) -> Unit,
+    onClone: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        title = { Text(text = stringRes(title)) },
+        text = {
+            Column(
+                modifier = Modifier.keyboardVerticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
             ) {
+                LabeledField(Res.string.follow_set_copy_name_label) {
+                    FormTextField(
+                        value = newName ?: "",
+                        onValueChange = onNameChange,
+                        placeholder = currentName.ifBlank { null },
+                        keyboardOptions =
+                            KeyboardOptions(
+                                capitalization = KeyboardCapitalization.Sentences,
+                                imeAction = ImeAction.Next,
+                            ),
+                    )
+                }
+                LabeledField(Res.string.follow_set_copy_desc_label) {
+                    FormProseField(
+                        value = newDescription ?: "",
+                        onValueChange = onDescriptionChange,
+                        placeholder = currentDescription?.ifBlank { null },
+                        minLines = 2,
+                        maxLines = 4,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    onClone()
+                    onDismiss()
+                },
+            ) {
+                Text(stringRes(Res.string.follow_set_copy_action_btn_label))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
                 Text(stringRes(Res.string.cancel))
             }
         },

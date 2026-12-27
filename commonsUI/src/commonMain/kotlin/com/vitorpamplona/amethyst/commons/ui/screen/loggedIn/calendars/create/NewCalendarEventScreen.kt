@@ -21,22 +21,18 @@
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.calendars.create
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -48,8 +44,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.calendars.create.NewCalendarEventViewModel
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
@@ -59,7 +56,6 @@ import com.vitorpamplona.amethyst.commons.resources.calendar_event_all_day
 import com.vitorpamplona.amethyst.commons.resources.calendar_event_all_day_locked
 import com.vitorpamplona.amethyst.commons.resources.calendar_event_end
 import com.vitorpamplona.amethyst.commons.resources.calendar_event_end_before_start
-import com.vitorpamplona.amethyst.commons.resources.calendar_event_hashtags
 import com.vitorpamplona.amethyst.commons.resources.calendar_event_image
 import com.vitorpamplona.amethyst.commons.resources.calendar_event_image_upload_failed
 import com.vitorpamplona.amethyst.commons.resources.calendar_event_image_upload_failed_body
@@ -74,13 +70,20 @@ import com.vitorpamplona.amethyst.commons.resources.calendar_event_start
 import com.vitorpamplona.amethyst.commons.resources.calendar_event_summary
 import com.vitorpamplona.amethyst.commons.resources.calendar_event_title
 import com.vitorpamplona.amethyst.commons.resources.edit_calendar_event
+import com.vitorpamplona.amethyst.commons.resources.feed_group_hashtags
 import com.vitorpamplona.amethyst.commons.resources.new_calendar_event
 import com.vitorpamplona.amethyst.commons.resources.publish
 import com.vitorpamplona.amethyst.commons.resources.save
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.GallerySelectSingle
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormSwitchRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
-import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -90,13 +93,16 @@ import com.vitorpamplona.amethyst.commons.ui.note.LoadUser
 import com.vitorpamplona.amethyst.commons.ui.note.UsernameDisplay
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.ShowUserSuggestionList
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.UserSuggestionState
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.calendars.create.CalendarDateTimePickerButton
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.Size30dp
 import com.vitorpamplona.amethyst.commons.ui.theme.SuggestionListDefaultHeightChat
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import kotlinx.coroutines.launch
 
+/**
+ * Creates or edits a NIP-52 appointment, in four groups: the title; when (all-day switch, start,
+ * end); the details (location, summary, cover image, hashtags); and the participants.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NewCalendarEventScreen(
@@ -131,144 +137,122 @@ fun NewCalendarEventScreen(
             )
         },
     ) { pad ->
-        Column(
+        Surface(
             modifier =
                 Modifier
-                    .padding(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = pad.calculateTopPadding(),
-                        bottom = pad.calculateBottomPadding(),
-                    ).consumeWindowInsets(pad)
-                    .imePaddingSafe()
-                    .keyboardVerticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .padding(pad)
+                    .consumeWindowInsets(pad)
+                    .imePaddingSafe(),
         ) {
-            AllDayToggleRow(vm)
+            FormScreenColumn {
+                FormSection {
+                    LabeledField(
+                        label = Res.string.calendar_event_title,
+                        // "Title and start are required.": a quiet hint until both are in.
+                        helper = if (!vm.isValid()) stringRes(Res.string.calendar_event_invalid) else null,
+                    ) {
+                        FormProseField(
+                            value = vm.title.value,
+                            onValueChange = { vm.title.value = it },
+                            minLines = 1,
+                            maxLines = 1,
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                        )
+                    }
+                }
 
-            SpellCheckedOutlinedTextField(
-                value = vm.title.value,
-                onValueChange = { vm.title.value = it },
-                label = { Text(stringRes(Res.string.calendar_event_title)) },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                WhenSection(vm)
+
+                FormSection {
+                    LabeledField(Res.string.calendar_event_location) {
+                        FormTextField(
+                            value = vm.location.value,
+                            onValueChange = { vm.location.value = it },
+                            leadingIcon = MaterialSymbols.LocationOn,
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                        )
+                    }
+
+                    LabeledField(Res.string.calendar_event_summary) {
+                        FormProseField(
+                            value = vm.summary.value,
+                            onValueChange = { vm.summary.value = it },
+                            minLines = 3,
+                        )
+                    }
+
+                    ImageField(vm = vm, accountViewModel = accountViewModel)
+
+                    LabeledField(Res.string.feed_group_hashtags) {
+                        FormTextField(
+                            value = vm.hashtags.value,
+                            onValueChange = { vm.hashtags.value = it },
+                            // Stored comma-separated; the example shows the shape.
+                            placeholder = "nostr, meetup",
+                            leadingIcon = MaterialSymbols.Tag,
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
+                        )
+                    }
+                }
+
+                ParticipantsSection(vm = vm, accountViewModel = accountViewModel)
+            }
+        }
+    }
+}
+
+@Composable
+private fun WhenSection(vm: NewCalendarEventViewModel) {
+    val isAllDay by vm.isAllDay
+
+    FormSection {
+        FormCard {
+            FormSwitchRow(
+                title = stringRes(Res.string.calendar_event_all_day),
+                // Toggling all-day mid-edit would mean a different event kind (31922 vs 31923)
+                // and a different addressable, leaving the original event live as a stale copy.
+                // The user can delete the appointment and re-create if they want to change kind.
+                subtitle = if (vm.isEditing) stringRes(Res.string.calendar_event_all_day_locked) else null,
+                icon = MaterialSymbols.Schedule,
+                checked = isAllDay,
+                onCheckedChange = { vm.isAllDay.value = it },
+                enabled = !vm.isEditing,
             )
+        }
 
-            val isAllDay by vm.isAllDay
-            FieldLabel(stringRes(Res.string.calendar_event_start))
+        LabeledField(Res.string.calendar_event_start) {
             CalendarDateTimePickerButton(
                 unixSeconds = vm.startSeconds.value,
                 placeholder = stringRes(Res.string.calendar_event_pick_date),
                 includeTime = !isAllDay,
                 onChange = { vm.startSeconds.value = it },
             )
+        }
 
-            FieldLabel(stringRes(Res.string.calendar_event_end))
+        val endBeforeStart = !vm.isEndAfterStart()
+        LabeledField(
+            label = Res.string.calendar_event_end,
+            helper = if (endBeforeStart) stringRes(Res.string.calendar_event_end_before_start) else null,
+            isError = endBeforeStart,
+        ) {
             CalendarDateTimePickerButton(
                 unixSeconds = vm.endSeconds.value,
                 placeholder = stringRes(Res.string.calendar_event_pick_date),
                 includeTime = !isAllDay,
                 onChange = { vm.endSeconds.value = it },
             )
-
-            OutlinedTextField(
-                value = vm.location.value,
-                onValueChange = { vm.location.value = it },
-                label = { Text(stringRes(Res.string.calendar_event_location)) },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-            )
-
-            SpellCheckedOutlinedTextField(
-                value = vm.summary.value,
-                onValueChange = { vm.summary.value = it },
-                label = { Text(stringRes(Res.string.calendar_event_summary)) },
-                modifier = Modifier.fillMaxWidth(),
-                minLines = 3,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            )
-
-            ImageRow(vm = vm, accountViewModel = accountViewModel)
-
-            OutlinedTextField(
-                value = vm.hashtags.value,
-                onValueChange = { vm.hashtags.value = it },
-                label = { Text(stringRes(Res.string.calendar_event_hashtags)) },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-            )
-
-            ParticipantsRow(vm = vm, accountViewModel = accountViewModel)
-
-            if (!vm.isValid()) {
-                Text(
-                    text = stringRes(Res.string.calendar_event_invalid),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            } else if (!vm.isEndAfterStart()) {
-                Text(
-                    text = stringRes(Res.string.calendar_event_end_before_start),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
         }
     }
-}
-
-@Composable
-private fun AllDayToggleRow(vm: NewCalendarEventViewModel) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringRes(Res.string.calendar_event_all_day),
-                style = MaterialTheme.typography.titleSmall,
-            )
-            if (vm.isEditing) {
-                // Toggling all-day mid-edit would mean a different event kind (31922 vs 31923)
-                // and a different addressable, leaving the original event live as a stale copy.
-                // The user can delete the appointment and re-create if they want to change kind.
-                Text(
-                    text = stringRes(Res.string.calendar_event_all_day_locked),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        Switch(
-            checked = vm.isAllDay.value,
-            onCheckedChange = { vm.isAllDay.value = it },
-            enabled = !vm.isEditing,
-        )
-    }
-}
-
-@Composable
-private fun FieldLabel(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.padding(start = 4.dp),
-    )
 }
 
 /**
- * URL field + gallery-picker icon. Tapping the icon launches the system picker; once the user
- * picks an image we hand it to [NewCalendarEventViewModel.uploadAndSetImage], which sends it
- * to the user's configured file server (Blossom / NIP-96) and writes the resulting
- * URL into [vm.imageUrl]. A small inline progress indicator covers the upload window.
+ * URL field with a gallery button at its end. Picking an image hands it to
+ * [NewCalendarEventViewModel.uploadAndSetImage], which sends it to the user's configured file
+ * server (Blossom / NIP-96) and writes the resulting URL into [vm.imageUrl]. A small progress
+ * indicator replaces the button during the upload.
  */
 @Composable
-private fun ImageRow(
+private fun ImageField(
     vm: NewCalendarEventViewModel,
     accountViewModel: AccountViewModel,
 ) {
@@ -290,60 +274,50 @@ private fun ImageRow(
         }
     }
 
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(
+    LabeledField(Res.string.calendar_event_image) {
+        FormTextField(
             value = vm.imageUrl.value,
             onValueChange = { vm.imageUrl.value = it },
-            label = { Text(stringRes(Res.string.calendar_event_image)) },
-            modifier = Modifier.weight(1f),
-            singleLine = true,
+            placeholder = "https://",
+            leadingIcon = MaterialSymbols.Image,
             enabled = !vm.isUploadingImage.value,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            trailingIcon = {
+                if (vm.isUploadingImage.value) {
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                } else {
+                    IconButton(onClick = { pickImage = true }) {
+                        Icon(
+                            symbol = MaterialSymbols.AddPhotoAlternate,
+                            contentDescription = stringRes(Res.string.calendar_event_pick_image),
+                            modifier = Modifier.size(22.dp),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+            },
         )
-        if (vm.isUploadingImage.value) {
-            CircularProgressIndicator(
-                modifier = Modifier.padding(start = 8.dp).size(20.dp),
-                strokeWidth = 2.dp,
-            )
-        } else {
-            IconButton(onClick = { pickImage = true }) {
-                Icon(
-                    symbol = MaterialSymbols.AddPhotoAlternate,
-                    contentDescription = stringRes(Res.string.calendar_event_pick_image),
-                    modifier = Modifier.size(22.dp),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            }
-        }
     }
 }
 
 /**
- * Inline participant picker. The simplest workable shape: a single-line OutlinedTextField that
- * accepts a 64-hex pubkey or an npub, and an "Add" button that pushes it into the list. The
- * current participants render as a column of [UserRow] entries with an X button each.
- *
- * Search-by-display-name is an obvious follow-up but the field accepting npubs directly is the
- * primary nostr-native flow today; copy-pasting an npub from a profile is how most users add
- * collaborators in other apps.
+ * Participant picker: type a name, npub, hex or NIP-05 and pick from the live matches below the
+ * field (the same suggestion machinery the badge-award, DM and new-post screens use). The picked
+ * participants sit in a card, each with a remove button.
  */
 @Composable
-private fun ParticipantsRow(
+private fun ParticipantsSection(
     vm: NewCalendarEventViewModel,
     accountViewModel: AccountViewModel,
 ) {
-    // Same suggestion machinery the badge-award / DM / new-post screens use: type a name, npub,
-    // hex, or nip-05; the LazyColumn below shows live matches from the local cache + relay
-    // search; tapping a row adds the user to the participants list.
     val userSuggestions =
         remember { UserSuggestionState(accountViewModel.account, accountViewModel.nip05ClientBuilder()) }
     DisposableEffect(Unit) { onDispose { userSuggestions.reset() } }
 
     var searchInput by rememberSaveable { mutableStateOf("") }
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FieldLabel(stringRes(Res.string.calendar_event_participants_section, vm.participants.size))
-
-        OutlinedTextField(
+    FormSection(title = stringRes(Res.string.calendar_event_participants_section, vm.participants.size)) {
+        FormTextField(
             value = searchInput,
             onValueChange = {
                 searchInput = it
@@ -353,9 +327,9 @@ private fun ParticipantsRow(
                     userSuggestions.reset()
                 }
             },
-            label = { Text(stringRes(Res.string.calendar_event_participant_input)) },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
+            placeholder = stringRes(Res.string.calendar_event_participant_input),
+            leadingIcon = MaterialSymbols.PersonAdd,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
         )
 
         if (searchInput.length > 2) {
@@ -368,40 +342,64 @@ private fun ParticipantsRow(
                 },
                 accountViewModel = accountViewModel,
                 modifier = SuggestionListDefaultHeightChat,
+                itemColors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                showDividers = false,
             )
         }
 
-        vm.participants.forEach { pubKey ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                ClickableUserPicture(
-                    baseUserHex = pubKey,
-                    size = Size30dp,
-                    accountViewModel = accountViewModel,
-                )
-                LoadUser(baseUserHex = pubKey) { user ->
-                    if (user != null) {
-                        UsernameDisplay(
-                            baseUser = user,
-                            weight = Modifier.weight(1f).padding(horizontal = 8.dp),
-                            accountViewModel = accountViewModel,
-                        )
-                    } else {
-                        Text(
-                            text = pubKey.take(8) + "…" + pubKey.takeLast(8),
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
-                        )
-                    }
-                }
-                IconButton(onClick = { vm.removeParticipant(pubKey) }) {
-                    Icon(
-                        symbol = MaterialSymbols.Close,
-                        contentDescription = stringRes(Res.string.calendar_event_participant_remove),
-                        modifier = Modifier.size(18.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        if (vm.participants.isNotEmpty()) {
+            FormCard {
+                vm.participants.forEachIndexed { index, pubKey ->
+                    if (index > 0) FormDivider(startIndent = 62.dp)
+                    ParticipantRow(
+                        pubKey = pubKey,
+                        accountViewModel = accountViewModel,
+                        onRemove = { vm.removeParticipant(pubKey) },
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ParticipantRow(
+    pubKey: String,
+    accountViewModel: AccountViewModel,
+    onRemove: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        ClickableUserPicture(
+            baseUserHex = pubKey,
+            size = Size30dp,
+            accountViewModel = accountViewModel,
+        )
+        LoadUser(baseUserHex = pubKey) { user ->
+            if (user != null) {
+                UsernameDisplay(
+                    baseUser = user,
+                    weight = Modifier.weight(1f),
+                    accountViewModel = accountViewModel,
+                )
+            } else {
+                Text(
+                    text = pubKey.take(8) + "…" + pubKey.takeLast(8),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+        IconButton(onClick = onRemove) {
+            Icon(
+                symbol = MaterialSymbols.Close,
+                contentDescription = stringRes(Res.string.calendar_event_participant_remove),
+                modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

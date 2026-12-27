@@ -810,8 +810,7 @@ make that work:
   socket) the app starts AWT on `WLToolkit` before anything else
   (`desktopApp/.../platform/WaylandDisplay.kt`). Compose's own window can't
   draw there (Skiko's window surface needs an X11 handle), so the windows are
-  Swing frames with a Compose panel that draws through Swing, with Skiko's CPU
-  renderer (`AppWindow.kt`). On X11, macOS and Windows nothing changes.
+  Swing frames with a Compose panel that draws through Swing (`AppWindow.kt`). On X11, macOS and Windows nothing changes.
 
 The title bar on Wayland: where the compositor draws window decorations (KDE,
 sway, labwc, Hyprland, COSMIC, niri) the app uses them, so it gets the same
@@ -821,15 +820,45 @@ has no API to draw into the title bar on Wayland (as the app does on macOS),
 and an app-drawn bar would lose GNOME's window menu and button layout.
 `-Dsun.awt.wl.WindowDecorationStyle=builtin|gtk|server` overrides the choice.
 
-Natively on Wayland the app draws on the CPU, since Skiko's GPU surfaces need X11.
-Settings › App › "Draw through XWayland" moves it to XWayland, where it can use the
-graphics card, from the next start (saved in `display.properties` in the data
+Natively on Wayland the app draws on the CPU with JetBrains' Skiko, whose GPU surfaces need X11.
+[Our Skiko](#our-skiko-on-linux) gets the graphics card from the compositor (EGL) and copies what changed
+to the window. Settings › App › "Draw through XWayland" moves the app to XWayland, where the
+graphics card draws straight to the window, from the next start (saved in `display.properties` in the data
 directory; offered only where an X display is reachable). `AMETHYST_X11=1` does the
 same and wins over the setting (the Flatpak also needs `--socket=x11` for either). `./gradlew :desktopApp:run` on a stock JDK runs
 on X11/XWayland; run it on JBR to try the Wayland path.
 `scripts/wayland-smoke-test.sh <launcher>` starts a packaged app on a headless
 sway with Xwayland turned off and passes only if it opens a native Wayland
 window (needs `sway`).
+
+---
+
+## Our Skiko on Linux
+
+Skiko, which draws Compose's windows, repaints the whole window for every frame when it has no graphics card
+to draw with, and on native Wayland never uses the one there is. On Linux the desktop app therefore runs a
+fork that repaints only what changed, uses the graphics card on Wayland, and rests while a Wayland window can't
+be seen:
+<https://github.com/vitorpamplona/skiko>, branch `amethyst-<Skiko version>`, whose `amethyst/README.md` says how
+to change and release it. Every other platform runs JetBrains' Skiko, and all code compiles against it.
+Why, and what it gains: `desktopApp/plans/2026-12-25-skiko-partial-repaint.md`.
+
+- `skikoFork` in `gradle/libs.versions.toml` is the fork's version: the Skiko version it is based on, a dash and
+  our number. `amethyst.skikoFork` in `gradle.properties` turns it on; `false` goes back to JetBrains'.
+- To run an unreleased build of it, point Gradle at the Maven folder it writes, or at the `maven-repo` artifact
+  of the fork's GitHub build:
+
+  ```bash
+  ./gradlew -PskikoForkDir=../skiko/amethyst/build/repo :desktopApp:run
+  ```
+
+- When Compose moves to another Skiko version, `verifySkikoFork` stops the Linux build: release the fork for
+  that version, or turn it off if JetBrains has the change by then.
+- After a new fork release, commit what the first build adds to `gradle/magpie.lock`.
+- If a user sees areas of the window that don't update, starting the app with
+  `_JAVA_OPTIONS=-Dskiko.rendering.software.partialRepaint=false` tells whether the fork is why.
+- If the window is broken or empty on Wayland, `SKIKO_RENDER_API=SOFTWARE` draws on the CPU, and
+  `_JAVA_OPTIONS=-Dskiko.hardwareInfo.enabled=true` logs the graphics card in use.
 
 ---
 

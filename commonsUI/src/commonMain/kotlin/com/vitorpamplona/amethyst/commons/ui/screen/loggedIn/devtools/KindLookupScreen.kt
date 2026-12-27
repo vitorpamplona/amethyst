@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -34,7 +35,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -80,8 +80,10 @@ import com.vitorpamplona.amethyst.commons.resources.devtools_kind_shape_n
 import com.vitorpamplona.amethyst.commons.resources.devtools_kind_usage_title
 import com.vitorpamplona.amethyst.commons.resources.devtools_probe_none_found
 import com.vitorpamplona.amethyst.commons.resources.devtools_probe_stop
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.note.timeAgoNoDot
@@ -137,7 +139,7 @@ fun KindLookupScreen(
         LazyColumn(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.padding(padding),
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding).imePaddingSafe(),
         ) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -193,11 +195,11 @@ private fun KindField(
     var text by rememberSaveable { mutableStateOf(kind.toString()) }
     val parsed = text.trim().toIntOrNull()?.takeIf { it in 0..65535 }
 
-    OutlinedTextField(
+    FormTextField(
         value = text,
         onValueChange = { text = it.filter(Char::isDigit).take(5) },
-        label = { Text(stringRes(Res.string.devtools_kind_lookup_field)) },
-        singleLine = true,
+        placeholder = stringRes(Res.string.devtools_kind_lookup_field),
+        leadingIcon = MaterialSymbols.Numbers,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { parsed?.let(onLookUp) }),
         textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
@@ -212,7 +214,6 @@ private fun KindField(
                 }
             }
         },
-        modifier = Modifier.fillMaxWidth(),
     )
 }
 

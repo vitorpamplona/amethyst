@@ -20,17 +20,15 @@
  */
 package com.vitorpamplona.amethyst.commons.wiki.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SecondaryTabRow
@@ -46,9 +44,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.content.CachedDocuments
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.EmptyTagList
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.toImmutableListOfLists
@@ -58,6 +58,7 @@ import com.vitorpamplona.amethyst.commons.resources.markdown_preview
 import com.vitorpamplona.amethyst.commons.resources.publish
 import com.vitorpamplona.amethyst.commons.resources.save
 import com.vitorpamplona.amethyst.commons.resources.url_slug
+import com.vitorpamplona.amethyst.commons.resources.url_slug_placeholder
 import com.vitorpamplona.amethyst.commons.resources.wiki_body_placeholder
 import com.vitorpamplona.amethyst.commons.resources.wiki_edit_tab
 import com.vitorpamplona.amethyst.commons.resources.wiki_editor_edit
@@ -66,6 +67,10 @@ import com.vitorpamplona.amethyst.commons.resources.wiki_editor_new
 import com.vitorpamplona.amethyst.commons.resources.wiki_preview_empty
 import com.vitorpamplona.amethyst.commons.resources.your_article_title
 import com.vitorpamplona.amethyst.commons.richtext.CachedRichTextParser
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
 import com.vitorpamplona.amethyst.commons.ui.components.ThinPaddingTextField
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
@@ -148,26 +153,32 @@ private fun WikiPostBody(
             colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Color.Transparent, unfocusedBorderColor = Color.Transparent),
         )
 
-        OutlinedTextField(
-            value = postViewModel.slug,
-            onValueChange = postViewModel::onSlugChanged,
-            label = { Text(stringRes(Res.string.url_slug)) },
-            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-            singleLine = true,
-            enabled = !postViewModel.slugLocked,
-        )
+        // The topic's slug and the summary, in the form look under the borderless title.
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
+        ) {
+            LabeledField(Res.string.url_slug) {
+                FormTextField(
+                    value = postViewModel.slug,
+                    onValueChange = postViewModel::onSlugChanged,
+                    placeholder = stringRes(Res.string.url_slug_placeholder),
+                    leadingIcon = MaterialSymbols.Link,
+                    enabled = !postViewModel.slugLocked,
+                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, capitalization = KeyboardCapitalization.None, keyboardType = KeyboardType.Uri),
+                )
+            }
 
-        SpellCheckedOutlinedTextField(
-            value = postViewModel.summary,
-            onValueChange = { postViewModel.summary = it },
-            label = { Text(stringRes(Res.string.article_summary)) },
-            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-            textStyle = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content),
-            maxLines = 3,
-            keyboardOptions = KeyboardOptions.Default.copy(capitalization = KeyboardCapitalization.Sentences),
-        )
-
-        Spacer(Modifier.height(8.dp))
+            LabeledField(Res.string.article_summary) {
+                FormProseField(
+                    value = postViewModel.summary,
+                    onValueChange = { postViewModel.summary = it },
+                    minLines = 2,
+                    maxLines = 4,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
+                )
+            }
+        }
 
         SecondaryTabRow(selectedTabIndex = if (postViewModel.showPreview) 1 else 0) {
             Tab(selected = !postViewModel.showPreview, onClick = { postViewModel.showPreview = false }, text = { Text(stringRes(Res.string.wiki_edit_tab)) })

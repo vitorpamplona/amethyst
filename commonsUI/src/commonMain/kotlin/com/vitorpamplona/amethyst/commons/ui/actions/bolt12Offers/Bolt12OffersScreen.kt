@@ -20,21 +20,14 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.actions.bolt12Offers
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,41 +35,38 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.bolt12Offers.Bolt12OffersViewModel
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.add
-import com.vitorpamplona.amethyst.commons.resources.bolt12_offer
+import com.vitorpamplona.amethyst.commons.resources.bolt12_lightning_offer
 import com.vitorpamplona.amethyst.commons.resources.bolt12_offers
-import com.vitorpamplona.amethyst.commons.resources.bolt12_offers_explainer
 import com.vitorpamplona.amethyst.commons.resources.bolt12_offers_section_explainer
 import com.vitorpamplona.amethyst.commons.resources.delete_bolt12_offer
 import com.vitorpamplona.amethyst.commons.resources.invalid_bolt12_offer
 import com.vitorpamplona.amethyst.commons.resources.no_bolt12_offers_message
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormControlRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
+import com.vitorpamplona.amethyst.commons.ui.components.FormDividerIconIndent
+import com.vitorpamplona.amethyst.commons.ui.components.FormRowPadding
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.SavingTopBar
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.header.abbreviateBolt12Offer
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.SettingsCategory
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.ButtonBorder
-import com.vitorpamplona.amethyst.commons.ui.theme.FeedPadding
-import com.vitorpamplona.amethyst.commons.ui.theme.SettingsCategoryFirstModifier
-import com.vitorpamplona.amethyst.commons.ui.theme.Size10dp
-import com.vitorpamplona.amethyst.commons.ui.theme.StdVertSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
-import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 
 @Composable
@@ -117,65 +107,50 @@ fun Bolt12OffersScaffold(
             )
         },
     ) { padding ->
-        Column(
+        Surface(
             modifier =
                 Modifier
-                    .fillMaxSize()
-                    .padding(
-                        start = 16.dp,
-                        top = padding.calculateTopPadding(),
-                        end = 16.dp,
-                        bottom = padding.calculateBottomPadding(),
-                    ).consumeWindowInsets(padding)
+                    .padding(padding)
+                    .consumeWindowInsets(padding)
                     .imePaddingSafe(),
-            verticalArrangement = Arrangement.spacedBy(10.dp, alignment = Alignment.Top),
-            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(
-                text = stringRes(id = Res.string.bolt12_offers_explainer),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 10.dp),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.grayText,
-            )
-
             Bolt12OffersBody(viewModel)
         }
     }
 }
 
+/**
+ * The offers already on the profile, in a card with a delete button each, and the field that
+ * adds the next one. The one-line intro says they are public, since anyone can read them.
+ */
 @Composable
 fun Bolt12OffersBody(viewModel: Bolt12OffersViewModel) {
     val offers by viewModel.offers.collectAsStateWithLifecycle()
 
-    LazyColumn(
-        verticalArrangement = Arrangement.SpaceAround,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        contentPadding = FeedPadding,
-    ) {
-        item {
-            SettingsCategory(
-                Res.string.bolt12_offers,
-                Res.string.bolt12_offers_section_explainer,
-                SettingsCategoryFirstModifier,
+    FormScreenColumn {
+        FormSection {
+            Text(
+                text = stringRes(Res.string.bolt12_offers_section_explainer),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.grayText,
             )
-        }
 
-        if (offers.isEmpty()) {
-            item {
-                Text(
-                    text = stringRes(id = Res.string.no_bolt12_offers_message),
-                    modifier = Modifier.padding(vertical = 16.dp),
-                )
+            FormCard {
+                if (offers.isEmpty()) {
+                    Text(
+                        text = stringRes(Res.string.no_bolt12_offers_message),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.grayText,
+                        modifier = Modifier.padding(FormRowPadding),
+                    )
+                } else {
+                    offers.forEachIndexed { index, offer ->
+                        if (index > 0) FormDivider(FormDividerIconIndent)
+                        Bolt12OfferEntry(offer = offer, onDelete = { viewModel.removeOffer(offer) })
+                    }
+                }
             }
-        } else {
-            items(offers, key = { it }) { offer ->
-                Bolt12OfferEntry(offer = offer, onDelete = { viewModel.removeOffer(offer) })
-            }
-        }
 
-        item {
-            Spacer(modifier = StdVertSpacer)
             Bolt12OfferAddField { raw -> viewModel.addOffer(raw) }
         }
     }
@@ -186,76 +161,63 @@ fun Bolt12OfferEntry(
     offer: String,
     onDelete: () -> Unit,
 ) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceAround,
+    FormControlRow(
+        title = abbreviateBolt12Offer(offer),
+        icon = MaterialSymbols.Bolt,
     ) {
-        Text(
-            text = abbreviateBolt12Offer(offer),
-            style = MaterialTheme.typography.bodyMedium,
-            fontFamily = FontFamily.Monospace,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
         IconButton(onClick = onDelete) {
             Icon(
                 symbol = MaterialSymbols.Delete,
                 contentDescription = stringRes(id = Res.string.delete_bolt12_offer),
+                tint = MaterialTheme.colorScheme.grayText,
             )
         }
     }
 }
 
+/** Takes an `lno1…` offer; [onAdd] says whether it parsed, and a bad one turns the field red. */
 @Composable
 fun Bolt12OfferAddField(onAdd: (raw: String) -> Boolean) {
     var offer by remember { mutableStateOf("") }
     var isError by remember { mutableStateOf(false) }
 
-    Column(verticalArrangement = Arrangement.spacedBy(Size10dp)) {
-        OutlinedTextField(
-            label = { Text(text = stringRes(Res.string.bolt12_offer)) },
-            modifier = Modifier.fillMaxWidth(),
+    val canAdd = offer.isNotBlank()
+    val submit: () -> Unit = {
+        if (canAdd) {
+            if (onAdd(offer)) {
+                offer = ""
+                isError = false
+            } else {
+                isError = true
+            }
+        }
+    }
+
+    LabeledField(
+        label = Res.string.bolt12_lightning_offer,
+        helper = if (isError) stringRes(Res.string.invalid_bolt12_offer) else null,
+        isError = isError,
+    ) {
+        FormTextField(
             value = offer,
             onValueChange = {
                 offer = it
                 isError = false
             },
+            placeholder = "lno1\u2026",
+            leadingIcon = MaterialSymbols.Bolt,
             isError = isError,
-            supportingText =
-                if (isError) {
-                    { Text(text = stringRes(Res.string.invalid_bolt12_offer)) }
-                } else {
-                    null
-                },
-            placeholder = {
-                Text(
-                    text = "lno1…",
-                    color = MaterialTheme.colorScheme.placeholderText,
-                    maxLines = 1,
-                )
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { submit() }),
+            trailingIcon = {
+                IconButton(onClick = submit, enabled = canAdd) {
+                    Icon(
+                        symbol = MaterialSymbols.Add,
+                        contentDescription = stringRes(Res.string.add),
+                        tint = if (canAdd) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.grayText,
+                    )
+                }
             },
-            singleLine = true,
         )
-        Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-            Button(
-                onClick = {
-                    if (onAdd(offer)) {
-                        offer = ""
-                        isError = false
-                    } else {
-                        isError = true
-                    }
-                },
-                shape = ButtonBorder,
-                enabled = offer.isNotBlank(),
-            ) {
-                Text(text = stringRes(id = Res.string.add), color = Color.White)
-            }
-        }
     }
 }

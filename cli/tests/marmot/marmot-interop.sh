@@ -410,7 +410,7 @@ discover_a_relays() {
 
   # Warn loudly if A's DM inbox is non-empty but shares no relay with
   # wn_b's own configured set — that's the exact failure mode the
-  # operator already hit ("my DM inbox has auth.nostr1.com, wn can't
+  # operator already hit ("my DM inbox has an AUTH-only relay, wn can't
   # publish there") and it silently breaks Test 03+.
   if [[ -n "$inbox" ]]; then
     local wn_relays
@@ -428,7 +428,7 @@ discover_a_relays() {
     if [[ -z "$overlap" ]]; then
       warn "A's DM inbox (kind:10050) shares ZERO relays with wn_b's bootstrap set."
       warn "  wn may still reach A's 10050 relays if they're public — but if any require"
-      warn "  NIP-42 AUTH (auth.nostr1.com) or a whitelist (relay.0xchat.com), the welcome"
+      warn "  NIP-42 AUTH or a whitelist (relay.0xchat.com), the welcome"
       warn "  gift wrap silently fails to publish."
       warn "  Real-world fix: edit Amethyst's DM Inbox list to include at least one of:"
       warn "    ${DEFAULT_RELAYS[*]}"

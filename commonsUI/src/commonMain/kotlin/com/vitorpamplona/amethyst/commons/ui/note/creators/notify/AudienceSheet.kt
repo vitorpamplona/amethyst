@@ -33,7 +33,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -54,6 +54,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -88,7 +89,9 @@ import com.vitorpamplona.amethyst.commons.resources.discover_follows
 import com.vitorpamplona.amethyst.commons.resources.follow_sets
 import com.vitorpamplona.amethyst.commons.resources.num_selected
 import com.vitorpamplona.amethyst.commons.resources.select_all
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldShape
 import com.vitorpamplona.amethyst.commons.ui.components.OutlinedThinPaddingTextField
+import com.vitorpamplona.amethyst.commons.ui.components.formFieldColors
 import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
 import com.vitorpamplona.amethyst.commons.ui.note.BaseUserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.UsernameDisplay
@@ -210,20 +213,17 @@ private fun AudienceCatalog(
         onTextChanged = onSearchChanged,
         modifier = Modifier.fillMaxWidth(),
         singleLine = true,
-        shape = RoundedCornerShape(14.dp),
+        shape = FormFieldShape,
+        colors = formFieldColors(),
         leadingIcon = {
             Icon(
                 symbol = MaterialSymbols.Search,
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         },
         placeholder = {
-            Text(
-                text = stringRes(Res.string.audience_sheet_search),
-                color = MaterialTheme.colorScheme.placeholderText,
-            )
+            Text(text = stringRes(Res.string.audience_sheet_search))
         },
     )
 
@@ -388,18 +388,19 @@ private fun AudienceReview(
 
     Spacer(Modifier.height(4.dp))
 
+    val allSelected = toggleable.isNotEmpty() && toggleable.all { it in selected }
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clickable {
+                .toggleable(value = allSelected, role = Role.Checkbox) {
                     val allOn = toggleable.all { it in selected }
                     selected = if (allOn) selected - toggleable else selected + toggleable
                 }.padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(
-            checked = toggleable.isNotEmpty() && toggleable.all { it in selected },
+            checked = allSelected,
             onCheckedChange = null,
         )
         Spacer(Modifier.size(8.dp))
@@ -510,7 +511,15 @@ private fun AudienceMemberRow(
     onToggle: () -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(vertical = 4.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .toggleable(
+                    value = isSelected,
+                    enabled = !member.isAlreadyInAudience,
+                    role = Role.Checkbox,
+                    onValueChange = { onToggle() },
+                ).padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {

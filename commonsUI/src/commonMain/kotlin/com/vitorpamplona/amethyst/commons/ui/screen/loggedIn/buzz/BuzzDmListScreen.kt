@@ -37,6 +37,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -44,7 +46,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -59,6 +60,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -94,6 +96,7 @@ import com.vitorpamplona.amethyst.commons.resources.buzz_dm_new
 import com.vitorpamplona.amethyst.commons.resources.buzz_dm_title
 import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.remove_from_messages
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
@@ -535,27 +538,29 @@ private fun AddDmMemberDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(stringRes(Res.string.buzz_dm_add_member_title)) },
         text = {
-            Column {
-                OutlinedTextField(
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FormTextField(
                     value = input,
                     onValueChange = {
                         input = it
                         error = null
                     },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringRes(Res.string.buzz_dm_add_hint)) },
-                    singleLine = true,
+                    placeholder = stringRes(Res.string.buzz_dm_add_hint),
+                    leadingIcon = MaterialSymbols.PersonAdd,
                     enabled = !sending,
                     isError = error != null,
-                    supportingText = error?.let { { Text(it) } },
+                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { if (input.isNotBlank() && !sending) submit() }),
                 )
+                // One helper line: the key error when there is one, else what adding will do.
                 Text(
-                    text = stringRes(if (solo) Res.string.buzz_dm_add_member_new_dm else Res.string.buzz_dm_add_member_choice_hint),
+                    text = error ?: stringRes(if (solo) Res.string.buzz_dm_add_member_new_dm else Res.string.buzz_dm_add_member_choice_hint),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp),
+                    color = if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp),
                 )
                 if (sending) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
             }

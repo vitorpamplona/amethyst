@@ -35,15 +35,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -56,7 +53,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
@@ -81,6 +77,12 @@ import com.vitorpamplona.amethyst.commons.resources.quiet_follows_new_list
 import com.vitorpamplona.amethyst.commons.resources.quiet_follows_new_list_name
 import com.vitorpamplona.amethyst.commons.resources.quiet_follows_will_be_created
 import com.vitorpamplona.amethyst.commons.ui.components.AdaptiveModal
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
+import com.vitorpamplona.amethyst.commons.ui.components.FormSwitchRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 
@@ -111,6 +113,9 @@ fun QuietFollowsListPicker(
             },
             onKeepFollowing = viewModel::setKeepFollowing,
             onAddPrivately = viewModel::setAddPrivately,
+            // The new-list field sits low in the sheet: lift it over the keyboard, and scroll
+            // when the lifted sheet is taller than what the keyboard leaves of a small phone.
+            modifier = Modifier.imePaddingSafe().keyboardVerticalScroll(rememberScrollState()),
         )
     }
 }
@@ -166,24 +171,19 @@ internal fun ListPickerContent(
 
         Spacer(Modifier.height(12.dp))
 
-        Column(
-            Modifier
-                .padding(horizontal = 16.dp)
-                .clip(RoundedCornerShape(20.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-        ) {
-            SwitchRow(
-                stringRes(Res.string.quiet_follows_keep_following),
-                stringRes(Res.string.quiet_follows_keep_following_description),
-                keepFollowing,
-                onKeepFollowing,
+        FormCard(Modifier.padding(horizontal = 16.dp)) {
+            FormSwitchRow(
+                title = stringRes(Res.string.quiet_follows_keep_following),
+                subtitle = stringRes(Res.string.quiet_follows_keep_following_description),
+                checked = keepFollowing,
+                onCheckedChange = onKeepFollowing,
             )
-            HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-            SwitchRow(
-                stringRes(Res.string.quiet_follows_add_privately),
-                stringRes(Res.string.quiet_follows_add_privately_description),
-                addPrivately,
-                onAddPrivately,
+            FormDivider()
+            FormSwitchRow(
+                title = stringRes(Res.string.quiet_follows_add_privately),
+                subtitle = stringRes(Res.string.quiet_follows_add_privately_description),
+                checked = addPrivately,
+                onCheckedChange = onAddPrivately,
             )
         }
     }
@@ -254,12 +254,11 @@ private fun NewListRow(onCreate: (String) -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        OutlinedTextField(
+        FormTextField(
             value = name,
             onValueChange = { name = it },
-            label = { Text(stringRes(Res.string.quiet_follows_new_list_name)) },
-            singleLine = true,
-            shape = RoundedCornerShape(14.dp),
+            placeholder = stringRes(Res.string.quiet_follows_new_list_name),
+            leadingIcon = MaterialSymbols.Groups,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { submit() }),
             modifier = Modifier.weight(1f).focusRequester(focus),
@@ -267,28 +266,5 @@ private fun NewListRow(onCreate: (String) -> Unit) {
         FilledTonalButton(onClick = submit, enabled = name.isNotBlank()) {
             Text(stringRes(Res.string.create))
         }
-    }
-}
-
-@Composable
-private fun SwitchRow(
-    label: String,
-    description: String,
-    checked: Boolean,
-    onChange: (Boolean) -> Unit,
-) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.bodyLarge)
-            Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Spacer(Modifier.width(16.dp))
-        Switch(checked = checked, onCheckedChange = null)
     }
 }

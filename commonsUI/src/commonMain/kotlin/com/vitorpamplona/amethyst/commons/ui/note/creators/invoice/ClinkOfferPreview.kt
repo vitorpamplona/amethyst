@@ -21,6 +21,8 @@
 package com.vitorpamplona.amethyst.commons.ui.note.creators.invoice
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,7 +30,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,6 +41,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.clink.ClinkOfferFlow
@@ -48,6 +51,7 @@ import com.vitorpamplona.amethyst.commons.clink.ui.loadText
 import com.vitorpamplona.amethyst.commons.hashtags.CustomHashTagIcons
 import com.vitorpamplona.amethyst.commons.hashtags.Lightning
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.navigation.routeFor
 import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeFor
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -61,6 +65,7 @@ import com.vitorpamplona.amethyst.commons.resources.error_dialog_pay_invoice_err
 import com.vitorpamplona.amethyst.commons.resources.pay
 import com.vitorpamplona.amethyst.commons.resources.sats
 import com.vitorpamplona.amethyst.commons.service.ClinkOfferPayer
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.PaymentCard
 import com.vitorpamplona.amethyst.commons.ui.components.PaymentCardAmount
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
@@ -75,6 +80,7 @@ import com.vitorpamplona.amethyst.commons.ui.theme.Size18Modifier
 import com.vitorpamplona.amethyst.commons.ui.theme.Size25dp
 import com.vitorpamplona.amethyst.commons.ui.theme.SmallBorder
 import com.vitorpamplona.amethyst.commons.ui.theme.StdHorzSpacer
+import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.util.formatGrouped
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.experimental.clink.common.SatRange
@@ -150,27 +156,33 @@ fun ClinkOfferPreview(
         }
 
         if (needsAmount) {
-            OutlinedTextField(
-                value = amountInput,
-                onValueChange = { new -> amountInput = new.filter(Char::isDigit) },
-                label = { Text(stringRes(Res.string.clink_offer_amount_sats)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                supportingText =
-                    amountRange?.let { range ->
-                        val min = range.min
-                        val max = range.max
-                        if (min != null && max != null) {
-                            { Text(stringRes(Res.string.clink_offer_amount_range, min.toString(), max.toString())) }
-                        } else {
-                            null
-                        }
-                    },
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(top = 10.dp),
-            )
+            Column(
+                modifier = Modifier.padding(top = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                // The bolt and the sats suffix say what it is; screen readers get the full name.
+                val amountDescription = stringRes(Res.string.clink_offer_amount_sats)
+                FormTextField(
+                    value = amountInput,
+                    onValueChange = { new -> amountInput = new.filter(Char::isDigit) },
+                    modifier = Modifier.semantics { contentDescription = amountDescription },
+                    placeholder = "21000",
+                    leadingIcon = MaterialSymbols.Bolt,
+                    suffix = stringRes(Res.string.sats),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+
+                val min = amountRange?.min
+                val max = amountRange?.max
+                if (min != null && max != null) {
+                    Text(
+                        text = stringRes(Res.string.clink_offer_amount_range, min.toString(), max.toString()),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.grayText,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+                }
+            }
         }
 
         val amountRequired = needsAmount

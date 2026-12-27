@@ -20,25 +20,20 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.emojipacks.list.metadata
 
-import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -52,8 +47,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
@@ -61,24 +59,27 @@ import coil3.compose.AsyncImage
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.description
 import com.vitorpamplona.amethyst.commons.resources.edit_emoji_pack
-import com.vitorpamplona.amethyst.commons.resources.emoji_pack_description_label
 import com.vitorpamplona.amethyst.commons.resources.emoji_pack_image_label
 import com.vitorpamplona.amethyst.commons.resources.emoji_pack_name_label
 import com.vitorpamplona.amethyst.commons.resources.emoji_pack_upload_image_cta
 import com.vitorpamplona.amethyst.commons.resources.emoji_pack_upload_image_hint
 import com.vitorpamplona.amethyst.commons.resources.new_emoji_pack
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.GallerySelectSingle
+import com.vitorpamplona.amethyst.commons.ui.components.FormCardShape
 import com.vitorpamplona.amethyst.commons.ui.components.FormImageTile
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
-import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.CreatingTopBar
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.SavingTopBar
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 
 @Composable
@@ -110,8 +111,6 @@ private fun EmojiPackMetadataScaffold(
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
-    val scrollState = rememberScrollState()
-
     var wantsToPickImage by remember { mutableStateOf(false) }
 
     if (wantsToPickImage) {
@@ -149,23 +148,13 @@ private fun EmojiPackMetadataScaffold(
                     .consumeWindowInsets(pad)
                     .imePaddingSafe(),
         ) {
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 10.dp, vertical = 10.dp),
-            ) {
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .keyboardVerticalScroll(scrollState),
-                ) {
-                    PackImagePicker(
-                        viewModel = viewModel,
-                        onPickImage = { wantsToPickImage = true },
-                    )
+            FormScreenColumn {
+                PackImagePicker(
+                    viewModel = viewModel,
+                    onPickImage = { wantsToPickImage = true },
+                )
 
-                    Spacer(modifier = Modifier.height(12.dp))
-
+                FormSection {
                     PackFormFields(viewModel)
                 }
             }
@@ -246,7 +235,7 @@ private fun HeroImagePreview(
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(FormCardShape)
                 .clickable(onClick = onClick),
     )
 }
@@ -258,11 +247,9 @@ private fun UploadPlaceholder(onClick: () -> Unit) {
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .border(
-                    width = 1.dp,
-                    color = MaterialTheme.colorScheme.outline,
-                    shape = RoundedCornerShape(12.dp),
-                ).clickable(onClick = onClick)
+                .clip(FormCardShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .clickable(onClick = onClick)
                 .padding(24.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -293,41 +280,28 @@ private fun UploadPlaceholder(onClick: () -> Unit) {
 
 @Composable
 private fun PackFormFields(viewModel: EmojiPackMetadataViewModel) {
-    OutlinedTextField(
-        value = viewModel.name.value,
-        onValueChange = { viewModel.name.value = it },
-        label = { Text(text = stringRes(Res.string.emoji_pack_name_label)) },
-        placeholder = {
-            Text(
-                text = stringRes(Res.string.emoji_pack_name_label),
-                color = MaterialTheme.colorScheme.placeholderText,
-            )
-        },
-        modifier = Modifier.fillMaxWidth(),
-        singleLine = true,
-        keyboardOptions =
-            KeyboardOptions.Default.copy(
-                capitalization = KeyboardCapitalization.Sentences,
-            ),
-        textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
-    )
+    val contentDirection = MaterialTheme.typography.bodyLarge.merge(TextStyle(textDirection = TextDirection.Content))
 
-    Spacer(modifier = Modifier.height(12.dp))
+    LabeledField(Res.string.emoji_pack_name_label) {
+        FormTextField(
+            value = viewModel.name.value.text,
+            onValueChange = { viewModel.name.value = TextFieldValue(it) },
+            textStyle = contentDirection,
+            keyboardOptions =
+                KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Sentences,
+                    imeAction = ImeAction.Next,
+                ),
+        )
+    }
 
-    SpellCheckedOutlinedTextField(
-        value = viewModel.description.value,
-        onValueChange = { viewModel.description.value = it },
-        label = { Text(text = stringRes(Res.string.emoji_pack_description_label)) },
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .height(120.dp),
-        minLines = 2,
-        maxLines = 6,
-        keyboardOptions =
-            KeyboardOptions.Default.copy(
-                capitalization = KeyboardCapitalization.Sentences,
-            ),
-        textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
-    )
+    LabeledField(Res.string.description) {
+        FormProseField(
+            value = viewModel.description.value,
+            onValueChange = { viewModel.description.value = it },
+            textStyle = contentDirection,
+            minLines = 2,
+            maxLines = 6,
+        )
+    }
 }

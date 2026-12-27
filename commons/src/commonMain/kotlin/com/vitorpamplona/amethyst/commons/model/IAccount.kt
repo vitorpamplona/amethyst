@@ -133,18 +133,21 @@ data class LiveHiddenUsers(
      * since then notes can leave or come back anywhere.
      */
     fun spammersAddedOnly(newer: LiveHiddenUsers): Set<String>? {
-        if (newer.hiddenUsers != hiddenUsers ||
-            newer.hiddenWords != hiddenWords ||
-            newer.listWords != listWords ||
-            newer.hiddenHashtags != hiddenHashtags ||
-            newer.mutedThreads != mutedThreads ||
+        // `===` before `==`: a spam flag keeps every other set's instance (HiddenUsersState), so
+        // none of the big ones is walked. `==` still covers equal sets built apart.
+        if (!(newer.hiddenUsers === hiddenUsers || newer.hiddenUsers == hiddenUsers) ||
+            !(newer.hiddenWords === hiddenWords || newer.hiddenWords == hiddenWords) ||
+            !(newer.listWords === listWords || newer.listWords == listWords) ||
+            !(newer.hiddenHashtags === hiddenHashtags || newer.hiddenHashtags == hiddenHashtags) ||
+            !(newer.mutedThreads === mutedThreads || newer.mutedThreads == mutedThreads) ||
             newer.showSensitiveContent != showSensitiveContent ||
             newer.maxHashtagLimit != maxHashtagLimit ||
-            newer.pendingDeletedNotes != pendingDeletedNotes ||
-            !newer.spammers.containsAll(spammers)
+            !(newer.pendingDeletedNotes === pendingDeletedNotes || newer.pendingDeletedNotes == pendingDeletedNotes) ||
+            !(newer.spammers === spammers || newer.spammers.containsAll(spammers))
         ) {
             return null
         }
+        if (newer.spammers === spammers) return emptySet()
         return newer.spammers - spammers
     }
 

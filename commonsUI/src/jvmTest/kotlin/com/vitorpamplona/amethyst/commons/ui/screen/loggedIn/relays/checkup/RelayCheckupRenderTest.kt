@@ -138,7 +138,7 @@ class RelayCheckupRenderTest {
     @Test
     fun reportScreens() {
         val state = RelayCheckupSamples.doneWithProblems()
-        listOf("relay.example.net", "relay.bitcoiner.social", "nostr.wine", "auth.nostr1.com", "relay.nostr.band", "not.checked.example").forEach { host ->
+        listOf("relay.example.net", "relay.bitcoiner.social", "nostr.wine", "auth.example.com", "relay.nostr.band", "not.checked.example").forEach { host ->
             val relay = NormalizedRelayUrl("wss://$host/")
             render("c-report-$host", 412, 1500, ScreenLayoutSpec.Phone, dark = false) {
                 RelayCheckupReportScaffold(relay, state.relays[relay], RelayCheckupActions.None, EmptyNav(), iconOf = { null })

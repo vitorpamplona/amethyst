@@ -26,6 +26,9 @@ import com.vitorpamplona.amethyst.commons.account.AccountSessionManager
 import com.vitorpamplona.amethyst.commons.account.AccountState
 import com.vitorpamplona.amethyst.commons.account.EncryptedFileAccountStores
 import com.vitorpamplona.amethyst.commons.account.StoreAccountSessionStore
+import com.vitorpamplona.amethyst.commons.account.startup.LocalOnlyNetwork
+import com.vitorpamplona.amethyst.commons.account.startup.StartupAccountOptions
+import com.vitorpamplona.amethyst.commons.account.startup.StartupAccountRunner
 import com.vitorpamplona.amethyst.commons.appupdate.AppUpdateManager
 import com.vitorpamplona.amethyst.commons.browser.BrowserHistoryRegistry
 import com.vitorpamplona.amethyst.commons.browser.BrowserIconRegistry
@@ -85,10 +88,12 @@ import com.vitorpamplona.amethyst.commons.relayClient.preload.AccountRelayPrecon
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.RelaySubscriptionsCoordinator
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.AccountSubscriptionRegistry
 import com.vitorpamplona.amethyst.commons.relayClient.user.UserFinderQueryState
+import com.vitorpamplona.amethyst.commons.relays.eventsync.FileCopyCheckpoints
 import com.vitorpamplona.amethyst.commons.relays.health.TorCircuitHealthTracker
 import com.vitorpamplona.amethyst.commons.relays.nip11RelayInfo.Nip11CachedRetriever
 import com.vitorpamplona.amethyst.commons.routstr.DataStoreRoutstrPurchaseStore
 import com.vitorpamplona.amethyst.commons.routstr.RoutstrService
+import com.vitorpamplona.amethyst.commons.service.AppForeground
 import com.vitorpamplona.amethyst.commons.service.UsageCounter
 import com.vitorpamplona.amethyst.commons.service.connectivity.ConnectivityStatus
 import com.vitorpamplona.amethyst.commons.service.crashreports.CrashReportCache
@@ -144,7 +149,6 @@ import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.NostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrlOrNull
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.BasicOkHttpWebSocket
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.SurgeDns
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
@@ -177,7 +181,6 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
@@ -206,22 +209,11 @@ class DesktopAppModules(
     val appVersion: String,
     val isDebug: Boolean = false,
     /**
-     * A key to log in with at start instead of the saved account (`AMETHYST_LOGIN`), for test runs
-     * that should open on the feed without going through the login screen. See [startupLogin].
+     * A test run's start (`AMETHYST_LOGIN`, `AMETHYST_SIGNUP`, `AMETHYST_LOCAL_RELAYS`, …): log in
+     * or sign up without the login screen, on relays it started itself, optionally reaching nothing
+     * else. See [StartupAccountOptions].
      */
-    private val startupKey: String? = null,
-    /** A display name to sign up a new account with at start (`AMETHYST_SIGNUP`). See [startupSignUp]. */
-    private val startupSignUpName: String? = null,
-    /**
-     * Relays to add as the startup account's local relays (`AMETHYST_LOCAL_RELAYS`, comma-separated),
-     * so a test run reads and writes on a relay it started itself, like `amy serve`. See [addStartupLocalRelays].
-     */
-    private val startupLocalRelays: List<String> = emptyList(),
-    /**
-     * Relays a startup sign-up gives the new account in place of the defaults (`AMETHYST_SIGNUP_RELAYS`,
-     * comma-separated): every relay list it starts with names only these, and it publishes only to them.
-     */
-    private val startupSignUpRelays: List<String> = emptyList(),
+    private val startupOptions: StartupAccountOptions = StartupAccountOptions(),
 ) {
     val appAgent = "Amethyst-Desktop/$appVersion"
 
@@ -236,6 +228,11 @@ class DesktopAppModules(
         }
 
     val applicationIOScope = CoroutineScope(Dispatchers.IO + SupervisorJob() + exceptionHandler)
+
+    init {
+        // Before anything below can connect: a local-only run reaches only its local and reachable relays.
+        if (startupOptions.localOnly) LocalOnlyNetwork.restrictTo(startupOptions.localOnlyRelays)
+    }
 
     private val filesPath: Path = filesDir.toOkioPath()
 
@@ -273,7 +270,8 @@ class DesktopAppModules(
     val torPrefs: TorSettingsStore =
         TorSettingsStore(
             (runBlocking { TorSettingsStore.torPreferences(sharedSettingsStore) } ?: TorSettings())
-                .supportedOn(hasInternalTor = DesktopTor.hasBuiltInTor, hasExternalTor = true),
+                // A local-only run keeps Tor off: Arti reaches the Tor network on sockets of its own.
+                .supportedOn(hasInternalTor = DesktopTor.hasBuiltInTor && !LocalOnlyNetwork.forcesTorOff, hasExternalTor = !LocalOnlyNetwork.forcesTorOff),
             sharedSettingsStore,
             applicationIOScope,
         )
@@ -366,9 +364,10 @@ class DesktopAppModules(
     val websocketBuilder =
         BasicOkHttpWebSocket.Builder(
             httpClient = { url -> okHttpClientForRelays.getHttpClient(torEvaluatorFlow.shouldUseTorForRelay(url)) },
-            // Tor-routed relays wait for Tor's SOCKS port; RelayProxyClientConnector re-dials them
-            // the moment Tor is up.
-            canDial = { url -> !torEvaluatorFlow.shouldUseTorForRelay(url) || torManager.activePortOrNull.value != null },
+            // Tor-routed relays wait until Tor carries traffic, not just for its SOCKS port;
+            // RelayProxyClientConnector re-dials them the moment it does.
+            // A local-only run dials only its local relays.
+            canDial = { url -> LocalOnlyNetwork.allowsRelay(url) && torManager.canDialRelay(viaTor = torEvaluatorFlow.shouldUseTorForRelay(url)) },
         )
 
     val cache: LocalCache = LocalCache
@@ -467,6 +466,9 @@ class DesktopAppModules(
 
             // NIP-5F: accounts that logged in through a signer on this computer sign over its socket.
             override val localSignerPort: LocalSignerPort = JvmLocalSignerPort
+
+            // The main window shown and not minimized (set by AmethystDesktop): cordn says online and typing only then.
+            override val appForeground get() = this@DesktopAppModules.appForeground
 
             // Long device-group histories go through the account's Blossom servers, on the app's HTTP routes.
             override val marmotHistoryBlobs: (Account) -> MarmotHistoryBlobs? = { account -> marmotHistoryBlobsOf(account, roleBasedHttpClientBuilder) }
@@ -660,7 +662,7 @@ class DesktopAppModules(
     val blossomMirrorQueue by lazy { BlossomMirrorQueue(scope = applicationIOScope, clientFor = ::blossomClient) }
 
     /** OS notifications: the native notifier, its settings, and what is worth a notification. */
-    val notifications by lazy { DesktopNotifications(applicationIOScope) }
+    val notifications by lazy { DesktopNotifications(applicationIOScope) { privacyLockSettings.lockMessages.value || privacyLockSettings.lockApp.value } }
 
     /** Each account's front page: prints that outlive the screen, a week of editions, the morning schedule. */
     val frontPagePrinters by lazy {
@@ -722,6 +724,9 @@ class DesktopAppModules(
     private val legacyDeckImport = LegacyDeckImport(filesDir)
 
     val remoteSignerAuthPrompts get() = graph.remoteSignerAuthPrompts
+
+    /** Whether the main window is shown and not minimized; AmethystDesktop keeps it. */
+    val appForeground = AppForeground.Mutable(initial = true)
 
     // Built here, once every piece the graph's platform object reads for it is set.
     val accountsCache: AccountCacheState = graph.accountsCache
@@ -809,74 +814,30 @@ class DesktopAppModules(
     }
 
     /**
-     * Logs in with [key] (an nsec, npub, hex key, nprofile or `name@domain`) as a transient account:
-     * nothing reaches the keyring, the password file or the account list, so a test run never stops
-     * at a key prompt and the profile is left as it was. An unusable key falls back to the saved
-     * account, or to the login screen.
+     * The test run's login or sign-up (transient: nothing reaches the keyring, the password file or
+     * the account list, so no key prompt), else the saved account. A startup sign-up leaves its nsec
+     * in [SIGNUP_KEY_FILE] (owner-only) for a later run's `AMETHYST_LOGIN_FILE` to open the same account.
      */
-    private fun startupLogin(key: String) {
-        sessionManager.login(
-            key = key,
-            password = "",
+    private val startupAccount =
+        StartupAccountRunner(
+            options = startupOptions,
+            sessionManager = sessionManager,
+            scope = applicationIOScope,
             transientAccount = true,
-            rememberKey = false,
-            // A domain's NIP-46 signer would wait on a remote approval; the address stays read-only.
-            allowRemoteSigner = false,
-        ) { error ->
-            Log.e("DesktopAppModules") { "Could not log in with the startup key: ${error ?: "invalid key"}" }
-            applicationIOScope.launch { openKeysAndLogIn() }
-        }
-    }
+            openSavedAccount = { openKeysAndLogIn() },
+            onSignedUp = ::saveSignUpKey,
+        )
 
-    /**
-     * Signs up as the sign-up screen does with [name]: a new key, Amethyst's default relays (or
-     * [startupSignUpRelays] when set) and lists
-     * published to the relays, and the follow import to start on. Transient like [startupLogin], so
-     * no key prompt; the nsec goes to [SIGNUP_KEY_FILE] (owner-only) for a later run's
-     * `AMETHYST_LOGIN` to open the same account.
-     */
-    private suspend fun startupSignUp(name: String) {
-        val relays = startupSignUpRelays.mapNotNull { it.normalizeRelayUrlOrNull() }.toSet()
-        if (relays.size != startupSignUpRelays.distinct().size) {
-            Log.w("DesktopAppModules") { "Ignoring unparsable sign-up relays in ${startupSignUpRelays.joinToString()}" }
-        }
-        val account =
-            try {
-                sessionManager.signUp(name, transientAccount = true, relays = relays.ifEmpty { null })
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                // signUp set the loading screen; without this it would stay there.
-                Log.e("DesktopAppModules", "Could not sign up at start", e)
-                openKeysAndLogIn()
-                return
-            }
+    private fun saveSignUpKey(account: AccountSettings) {
         val keyFile = File(filesDir, SIGNUP_KEY_FILE)
         try {
             // Restricted while still empty, so the key is never readable by others.
             keyFile.writeText("")
             keyFile.restrictToOwner("DesktopAppModules")
             keyFile.writeText(account.keyPair.privKey!!.toNsec() + "\n")
+            Log.i("DesktopAppModules") { "The signed-up account's nsec is in $keyFile" }
         } catch (e: IOException) {
             Log.w("DesktopAppModules", "Could not save the signed-up account's key to $keyFile", e)
-        }
-        Log.i("DesktopAppModules") { "Signed up ${account.keyPair.pubKey.toNpub()} as \"$name\"; its nsec is in $keyFile" }
-    }
-
-    /**
-     * Adds [startupLocalRelays] to the local relays of the first account that logs in. Local relays
-     * are part of the account's outbox, inbox and Global, so the app then sees and reaches whatever
-     * lives on them without anything published to public relays.
-     */
-    private fun addStartupLocalRelays() {
-        val relays = startupLocalRelays.mapNotNull { it.normalizeRelayUrlOrNull() }
-        if (relays.size != startupLocalRelays.size) {
-            Log.w("DesktopAppModules") { "Ignoring unparsable local relays in ${startupLocalRelays.joinToString()}" }
-        }
-        if (relays.isEmpty()) return
-        applicationIOScope.launch {
-            val account = sessionManager.accountContent.mapNotNull { (it as? AccountState.LoggedIn)?.account }.first()
-            account.saveLocalRelayList((account.localRelayList.flow.value + relays).toList())
-            Log.i("DesktopAppModules") { "Local relays of ${account.pubKey.take(8)}: ${account.localRelayList.flow.value.joinToString { it.url }}" }
         }
     }
 
@@ -918,6 +879,7 @@ class DesktopAppModules(
             frontPageScheduler.forget(pubkey)
             frontPagePrinters.forget(pubkey)
             routstr.forget(pubkey)
+            FileCopyCheckpoints.ofAccount(filesDir.toOkioPath(), pubkey).clear()
             // A login imported from the legacy app may still own a bunker transport key in the keyring.
             try {
                 keyStorage.deletePrivateKey(LegacyDesktopAccountImport.bunkerTransportKeyAlias(pubkey.hexToByteArray().toNpub()))
@@ -1016,15 +978,11 @@ class DesktopAppModules(
                 .collect { account -> account?.let { preconnect.preconnect(it) } }
         }
 
-        applicationIOScope.launch {
-            when {
-                startupKey != null -> startupLogin(startupKey)
-                startupSignUpName != null -> startupSignUp(startupSignUpName)
-                else -> openKeysAndLogIn()
-            }
-        }
+        applicationIOScope.launch { startupAccount.startSession() }
 
-        if (startupLocalRelays.isNotEmpty()) addStartupLocalRelays()
+        // Local relays count as the account's outbox, inbox and Global, so the run sees and reaches
+        // whatever lives on them without anything published to public relays.
+        startupAccount.keepLocalRelaysAdded()
 
         calendarReminders.start()
         frontPageScheduler.start()
@@ -1072,7 +1030,7 @@ class DesktopAppModules(
         private const val MIN_RECLAIM_INTERVAL_MS = 120_000L
         private const val FLUSH_TIMEOUT_MS = 3_000L
 
-        /** Where [startupSignUp] leaves the new account's nsec, in the profile folder. */
+        /** Where a startup sign-up leaves the new account's nsec, in the profile folder. */
         const val SIGNUP_KEY_FILE = "signup.nsec"
 
         /** What a NIP-46 remote signer shows when this app asks to connect. */

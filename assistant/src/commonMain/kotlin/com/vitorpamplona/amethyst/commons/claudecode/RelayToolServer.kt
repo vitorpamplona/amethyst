@@ -36,6 +36,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.count
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllWithHooks
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.publishAwaitingOkThroughAuth
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.streamAllPagesFromPoolWithHooks
+import com.vitorpamplona.quartz.nip01Core.relay.client.stats.RelayStats
 import com.vitorpamplona.quartz.nip01Core.relay.commands.toRelay.AuthCmd
 import com.vitorpamplona.quartz.nip01Core.relay.commands.toRelay.EventCmd
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -80,13 +81,14 @@ class RelayToolServer(
     private val websocketBuilder: () -> WebsocketBuilder,
     private val sessions: RelaySessions = RelaySessions(),
     private val maxCollect: Int = MAX_COLLECT,
+    private val relayStatsOf: () -> RelayStats? = { null },
 ) : HostToolServer,
     ApprovalCards {
     /** On the screen's account, with sockets from the app's builder (Tor, proxies) like the Relay Console. */
     constructor(
         accountViewModel: BaseAccountViewModel,
         sessions: RelaySessions = RelaySessions(),
-    ) : this({ accountViewModel.account }, { accountViewModel.host.websocketBuilder }, sessions)
+    ) : this({ accountViewModel.account }, { accountViewModel.host.websocketBuilder }, sessions, relayStatsOf = { accountViewModel.host.relayStats })
 
     override val name = NAME
     override val tools = TOOLS
@@ -115,6 +117,10 @@ class RelayToolServer(
                 SESSION_PUBLISH -> sessionPublish(arguments)
                 CLOSE -> close(arguments)
                 SESSIONS -> HostToolResult(sessionsText())
+                DIAGNOSE -> diagnose(arguments)
+                WATCH -> watch(arguments)
+                WATCH_READ -> watchRead(arguments)
+                WATCH_STOP -> watchStop(arguments)
                 else -> HostToolResult("No tool named $tool", isError = true)
             }
         } catch (e: CancellationException) {
@@ -389,7 +395,7 @@ class RelayToolServer(
     private fun close(arguments: JsonObject): HostToolResult {
         val id = arguments.string("session")?.trim()
         if (id == "all") {
-            sessions.closeAll()
+            sessions.closeSessions()
             return HostToolResult("Closed every session.")
         }
         val session = sessionOf(arguments) ?: return noSession(arguments)
@@ -402,6 +408,116 @@ class RelayToolServer(
         val all = sessions.all()
         if (all.isEmpty()) return "No sessions are open. $OPEN opens one."
         return "Sessions:\n" + all.joinToString("\n") { "- ${it.id}: ${it.relay.url}, ${it.state.value.name.lowercase()}, ${it.unread().count { f -> f.direction != SessionFrame.Direction.SENT }} unread" + (it.challenge?.let { " (AUTH challenge waiting)" } ?: "") }
+    }
+
+    // ---- the app's own traffic with one relay ----
+
+    private fun diagnose(arguments: JsonObject): HostToolResult {
+        val relay = relayArg(arguments) ?: return HostToolResult(RELAY_SHAPE, isError = true)
+        // A peek: RelayStats.get would make an entry for a relay the app never used.
+        val stat = relayStatsOf()?.snapshot()?.get(relay)
+        sessions.watches.sweep()
+        val watch = sessions.watches[relay]?.also { it.touch() }
+        return HostToolResult(clip(RelayDiagnostics.report(relay, account.client, stat, watch), OUTPUT_BUDGET))
+    }
+
+    private suspend fun watch(arguments: JsonObject): HostToolResult {
+        val relay = relayArg(arguments) ?: return HostToolResult(RELAY_SHAPE, isError = true)
+        val full = arguments.bool("full_events") == true
+        sessions.watches.sweep()
+        sessions.watches[relay]?.let {
+            it.touch()
+            val mode = if (it.fullEvents) "with whole events" else "with events cut to id, kind and author"
+            val change = if (it.fullEvents != full) " To change that, $WATCH_STOP it and watch it again." else ""
+            return HostToolResult("Already watching ${relay.url} $mode, for ${it.duration()}. $WATCH_READ shows what came since.$change")
+        }
+        val watch =
+            sessions.watches.start(relay, account.client, full)
+                ?: return HostToolResult("${RelayWatches.MAX_WATCHES} relays are watched already: stop one with $WATCH_STOP first.\n${watchesText()}", isError = true)
+        return HostToolResult(
+            "Watching the app's traffic with ${relay.url}" + (if (watch.fullEvents) ", whole events included" else ", events cut to id, kind and author") +
+                ". Nothing is resent: subscriptions already open show in $DIAGNOSE, and only what the app sends or hears from now on is recorded. " +
+                "Ask the user to do what goes wrong, then call $WATCH_READ.",
+        )
+    }
+
+    private suspend fun watchRead(arguments: JsonObject): HostToolResult {
+        sessions.watches.sweep()
+        val watch = watchOf(arguments) ?: return noWatch(arguments)
+        watch.touch()
+        val waitMs = arguments.longIn("wait_ms", DEFAULT_READ_WAIT_MS, 0L..MAX_WAIT_MS)
+        if (watch.log.unread().isEmpty() && waitMs > 0) watch.awaitFrame(watch.log.cursor, waitMs)
+        val max = arguments.longIn("max_frames", DEFAULT_MAX_FRAMES.toLong(), 1L..MAX_FRAMES_PER_READ.toLong()).toInt()
+        return HostToolResult(watchHead(watch) + "\n" + drainWatch(watch, max))
+    }
+
+    private fun watchStop(arguments: JsonObject): HostToolResult {
+        if (arguments.string("relay")?.trim() == "all") {
+            sessions.watches.stopAll()
+            return HostToolResult("Stopped every watch.")
+        }
+        val watch = watchOf(arguments) ?: return noWatch(arguments)
+        sessions.watches.stop(watch.relay)
+        val head = watchHead(watch)
+        return HostToolResult("Stopped watching ${watch.relay.url}. $head\n" + drainWatch(watch, DEFAULT_MAX_FRAMES))
+    }
+
+    private fun relayArg(arguments: JsonObject): NormalizedRelayUrl? = arguments.string("relay")?.trim()?.let { RelayUrlNormalizer.normalizeOrNull(it) }
+
+    private fun watchOf(arguments: JsonObject): RelayWatch? {
+        if (arguments.string("relay") == null) return sessions.watches.all().singleOrNull()
+        return relayArg(arguments)?.let { sessions.watches[it] }
+    }
+
+    private fun noWatch(arguments: JsonObject): HostToolResult =
+        HostToolResult(
+            (arguments.string("relay")?.let { "${it.trim()} isn't watched (a watch stops after $IDLE_STOP_MINUTES min with no $WATCH_READ, or when the user stops it). " } ?: "Give `relay`. ") +
+                watchesText(),
+            isError = true,
+        )
+
+    private fun watchesText(): String {
+        val all = sessions.watches.all()
+        if (all.isEmpty()) return "No relay is watched. $WATCH starts one."
+        return "Watched:\n" + all.joinToString("\n") { "- ${it.relay.url}, for ${it.duration()}, ${it.log.unread().size} unread" }
+    }
+
+    private fun watchHead(watch: RelayWatch): String = "${watch.relay.url}, watched for ${watch.duration()}: ${watch.tally()}."
+
+    /**
+     * The unread frames of [watch], at most [max], marked read: → the app sent, ← the relay sent,
+     * • the connection; each with its time since the watch began.
+     */
+    private fun drainWatch(
+        watch: RelayWatch,
+        max: Int,
+    ): String {
+        val dropped = watch.log.droppedUnread()
+        val unread = watch.log.unread()
+        val text = StringBuilder()
+        if (dropped > 0) text.append("($dropped older frames were dropped before this read: a watch keeps the last ${RelayWatch.MAX_FRAMES}; read more often)\n")
+        if (unread.isEmpty()) return text.append("(nothing new)").toString()
+        var last = 0L
+        var shown = 0
+        for (frame in unread) {
+            if (shown >= max) break
+            val arrow =
+                when (frame.direction) {
+                    SessionFrame.Direction.SENT -> "→ "
+                    SessionFrame.Direction.RECEIVED -> "← "
+                    SessionFrame.Direction.SYSTEM -> "• "
+                }
+            // Frames were cut to the watch's frameChars when recorded.
+            val line = "+" + secondsSince(watch.startedAtMillis, frame.atMillis) + " " + arrow + frame.text
+            if (text.length + line.length > OUTPUT_BUDGET && shown > 0) break
+            text.append(line).append('\n')
+            last = frame.seq
+            shown++
+        }
+        watch.log.markRead(last)
+        val left = unread.count { it.seq > last }
+        if (left > 0) text.append("($left more frames: call $WATCH_READ again)\n")
+        return text.toString().trimEnd()
     }
 
     // ---- helpers ----
@@ -594,6 +710,22 @@ class RelayToolServer(
         const val SESSION_PUBLISH = "relay_publish"
         const val CLOSE = "relay_close"
         const val SESSIONS = "relay_sessions"
+        const val DIAGNOSE = "relay_diagnostics"
+        const val WATCH = "relay_watch"
+        const val WATCH_READ = "relay_watch_read"
+        const val WATCH_STOP = "relay_watch_stop"
+        private const val IDLE_STOP_MINUTES = RelayWatch.IDLE_STOP_MILLIS / 60_000
+
+        private const val RELAY_SHAPE = "Give `relay`: the relay's address, like wss://relay.example.com."
+
+        /** "12.345s": how long after [startMillis] [atMillis] was. */
+        internal fun secondsSince(
+            startMillis: Long,
+            atMillis: Long,
+        ): String {
+            val ms = (atMillis - startMillis).coerceAtLeast(0)
+            return "${ms / 1000}.${(ms % 1000).toString().padStart(3, '0')}s"
+        }
 
         private const val TAG = "RelayToolServer"
 
@@ -607,7 +739,7 @@ class RelayToolServer(
         private val SIGNS = ALWAYS_ASK + AUTH
 
         /** Reading, counting, raw REQs and the sockets themselves: they run without asking. */
-        val READ_ONLY_TOOLS = listOf(FETCH, COUNT, OPEN, SEND, READ, CLOSE, SESSIONS)
+        val READ_ONLY_TOOLS = listOf(FETCH, COUNT, OPEN, SEND, READ, CLOSE, SESSIONS, DIAGNOSE, WATCH, WATCH_READ, WATCH_STOP)
 
         /** How a text is encrypted: NIP-44 v2, or NIP-04 for the old DMs and lists that still use it. */
         internal enum class Scheme(
@@ -704,6 +836,7 @@ class RelayToolServer(
         private const val FILTERS_SCHEMA =
             """"filters":{"type":"array","items":{"type":"object"},"description":"NIP-01 filters: ids, authors (hex), kinds, #e/#p/#t/#d/... (arrays of tag values), since, until (unix seconds), limit, search (NIP-50)"}"""
         private const val RELAYS_SCHEMA = """"relays":{"type":"array","items":{"type":"string"},"description":"Relay addresses (wss://...)"}"""
+        private const val RELAY_ARG_SCHEMA = """"relay":{"type":"string","description":"The relay's address (wss://...)"}"""
         private const val SESSION_SCHEMA = """"session":{"type":"string","description":"The session id relay_open gave; may be left out when only one is open"}"""
         private const val EVENT_SCHEMA =
             """"event":{"type":"object","description":"A signed event (id, pubkey, created_at, kind, tags, content, sig), or a template for the user to sign: kind, content, tags, optional created_at"}"""
@@ -809,6 +942,40 @@ class RelayToolServer(
                     "Lists the open raw relay sessions: id, relay, state, unread frames, a pending AUTH challenge.",
                     schema("""{"type":"object","properties":{}}"""),
                 ),
+                HostTool(
+                    DIAGNOSE,
+                    "Everything the app knows right now about one relay in its own pool, for diagnosing it: connected or not, ping, connection " +
+                        "attempts, bytes and errors this session; the subscriptions (REQ with filters) and counts the app has open on it; the events " +
+                        "still waiting for its OK; and the last 100 things the relay told the app, with their times: NOTICEs, CLOSED and OK-false " +
+                        "reasons, connection errors, spam. Says whether the relay is watched (relay_watch).",
+                    schema("""{"type":"object","properties":{$RELAY_ARG_SCHEMA},"required":["relay"]}"""),
+                ),
+                HostTool(
+                    WATCH,
+                    "Starts recording every frame the app's own pool exchanges with one relay while the user uses the app: each REQ, CLOSE, " +
+                        "COUNT, EVENT, AUTH, NEG frame it sends and each EVENT, EOSE, CLOSED, OK, NOTICE, AUTH the relay answers, plus connects, " +
+                        "drops and failures. It only listens: the app behaves as it would unwatched. Events are cut to id, kind and author unless " +
+                        "`full_events`. Read with relay_watch_read; stop with relay_watch_stop. At most 6 relays at once. It keeps recording " +
+                        "while the user goes to other screens; it stops when they stop it, on a new conversation, and by itself after " +
+                        "$IDLE_STOP_MINUTES min with no relay_watch_read. Unlike relay_open, this " +
+                        "is the app's real traffic, not your own socket.",
+                    schema(
+                        """{"type":"object","properties":{$RELAY_ARG_SCHEMA,"full_events":{"type":"boolean","description":"Keep whole events (content, tags, sig); default false"}},"required":["relay"]}""",
+                    ),
+                ),
+                HostTool(
+                    WATCH_READ,
+                    "Returns the frames a watched relay exchanged with the app since the last read, oldest first, each with its time since the " +
+                        "watch began (→ the app sent, ← the relay sent, • the connection), and a tally by verb. Waits up to `wait_ms` when nothing is new.",
+                    schema(
+                        """{"type":"object","properties":{"relay":{"type":"string","description":"The watched relay; may be left out when only one is watched"},"wait_ms":{"type":"integer","description":"Default 3000, at most 30000"},"max_frames":{"type":"integer","description":"Default 200"}}}""",
+                    ),
+                ),
+                HostTool(
+                    WATCH_STOP,
+                    "Stops watching a relay (\"all\" stops every watch), returning its frames still unread. The recording is dropped.",
+                    schema("""{"type":"object","properties":{"relay":{"type":"string","description":"The watched relay, or \"all\""}}}"""),
+                ),
             )
 
         val SPEC =
@@ -822,7 +989,9 @@ class RelayToolServer(
                         "the other tools don't cover; publish_event and sign_event handle any event kind, and encrypt_text and decrypt_text run " +
                         "the user's key on a text (NIP-44, NIP-04), approved by the user each time. For " +
                         "testing or debugging a relay, open a raw session (relay_open) and drive it frame by frame with relay_send and relay_read, " +
-                        "answering its AUTH with relay_auth.",
+                        "answering its AUTH with relay_auth. To diagnose a relay the app itself is having trouble with, relay_diagnostics shows what the " +
+                        "app knows of it (open REQs, its NOTICEs and CLOSED reasons, errors) and relay_watch records the app's real traffic with it " +
+                        "while the user reproduces the problem; read it with relay_watch_read.",
             )
     }
 }

@@ -25,11 +25,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,11 +39,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.drss.DrssShowSettings
 import com.vitorpamplona.amethyst.commons.drss.DrssShowSlot
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.drss.DrssState
@@ -52,22 +54,30 @@ import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.drss_save
 import com.vitorpamplona.amethyst.commons.resources.drss_show_add_slot
+import com.vitorpamplona.amethyst.commons.resources.drss_show_comma_helper
 import com.vitorpamplona.amethyst.commons.resources.drss_show_edit_title
 import com.vitorpamplona.amethyst.commons.resources.drss_show_field_language
 import com.vitorpamplona.amethyst.commons.resources.drss_show_field_name
-import com.vitorpamplona.amethyst.commons.resources.drss_show_field_products
-import com.vitorpamplona.amethyst.commons.resources.drss_show_field_retention
-import com.vitorpamplona.amethyst.commons.resources.drss_show_field_tags
+import com.vitorpamplona.amethyst.commons.resources.drss_show_field_retention_short
+import com.vitorpamplona.amethyst.commons.resources.drss_show_field_tags_short
 import com.vitorpamplona.amethyst.commons.resources.drss_show_field_voice
+import com.vitorpamplona.amethyst.commons.resources.drss_show_makes
 import com.vitorpamplona.amethyst.commons.resources.drss_show_on_air
 import com.vitorpamplona.amethyst.commons.resources.drss_show_runs_on_drss
 import com.vitorpamplona.amethyst.commons.resources.drss_show_schedule
 import com.vitorpamplona.amethyst.commons.resources.drss_show_slot_part
 import com.vitorpamplona.amethyst.commons.resources.drss_show_slot_time
 import com.vitorpamplona.amethyst.commons.resources.drss_show_slot_zone
+import com.vitorpamplona.amethyst.commons.resources.h
+import com.vitorpamplona.amethyst.commons.resources.remove
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormSwitchRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
-import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
@@ -113,61 +123,119 @@ private fun DrssShowForm(
     var onAir by remember(show) { mutableStateOf(show.isActive()) }
     val slots = remember(show) { mutableStateListOf(*settings.schedule.toTypedArray()) }
 
-    Column(
-        Modifier.fillMaxWidth().keyboardVerticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringRes(Res.string.drss_show_on_air), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            Switch(checked = onAir, onCheckedChange = { onAir = it })
+    FormScreenColumn {
+        FormCard {
+            FormSwitchRow(
+                title = stringRes(Res.string.drss_show_on_air),
+                checked = onAir,
+                onCheckedChange = { onAir = it },
+                icon = MaterialSymbols.Sensors,
+            )
         }
-        Field(name, { name = it }, stringRes(Res.string.drss_show_field_name))
-        Field(language, { language = it }, stringRes(Res.string.drss_show_field_language))
-        Field(voice, { voice = it }, stringRes(Res.string.drss_show_field_voice))
-        Field(tags, { tags = it }, stringRes(Res.string.drss_show_field_tags))
-        Field(products, { products = it }, stringRes(Res.string.drss_show_field_products))
-        Field(retention, { retention = it.filter(Char::isDigit) }, stringRes(Res.string.drss_show_field_retention), KeyboardType.Number)
 
-        Text(stringRes(Res.string.drss_show_schedule), style = MaterialTheme.typography.titleMedium)
-        slots.forEachIndexed { index, slot ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                SlotField(slot.part.orEmpty(), { slots[index] = slot.copy(part = it) }, stringRes(Res.string.drss_show_slot_part), Modifier.weight(1f))
-                SlotField(slot.time, { slots[index] = slot.copy(time = it) }, stringRes(Res.string.drss_show_slot_time), Modifier.weight(0.8f))
-                SlotField(slot.zone.orEmpty(), { slots[index] = slot.copy(zone = it) }, stringRes(Res.string.drss_show_slot_zone), Modifier.weight(1.4f))
-                IconButton(onClick = { slots.removeAt(index) }) {
-                    Icon(symbol = MaterialSymbols.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.grayText)
+        FormSection {
+            LabeledField(Res.string.drss_show_field_name) {
+                FormProseField(
+                    value = name,
+                    onValueChange = { name = it },
+                    minLines = 1,
+                    maxLines = 1,
+                    isError = name.isBlank(),
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                LabeledField(Res.string.drss_show_field_language, modifier = Modifier.weight(1f)) {
+                    Field(language, { language = it }, MaterialSymbols.Translate, placeholder = "en")
+                }
+                LabeledField(Res.string.drss_show_field_voice, modifier = Modifier.weight(1f)) {
+                    Field(voice, { voice = it }, MaterialSymbols.Mic)
                 }
             }
-        }
-        TextButton(onClick = { slots.add(DrssShowSlot(time = "", zone = slots.lastOrNull()?.zone)) }) {
-            Text(stringRes(Res.string.drss_show_add_slot))
+            LabeledField(Res.string.drss_show_field_tags_short, helper = stringRes(Res.string.drss_show_comma_helper)) {
+                Field(tags, { tags = it }, MaterialSymbols.Tag)
+            }
+            LabeledField(Res.string.drss_show_makes, helper = stringRes(Res.string.drss_show_comma_helper)) {
+                Field(products, { products = it }, MaterialSymbols.Podcasts)
+            }
+            LabeledField(Res.string.drss_show_field_retention_short) {
+                Field(
+                    value = retention,
+                    onChange = { retention = it.filter(Char::isDigit) },
+                    icon = MaterialSymbols.HourglassTop,
+                    placeholder = "336",
+                    suffix = stringRes(Res.string.h),
+                    keyboardType = KeyboardType.Number,
+                )
+            }
         }
 
-        Text(stringRes(Res.string.drss_show_runs_on_drss), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText)
-
-        Button(
-            onClick = {
-                val content =
-                    DrssShowSettings.edit(
-                        content = show.content,
-                        name = name.trim(),
-                        language = language,
-                        voice = voice,
-                        tags = tags.split(','),
-                        products = products.split(','),
-                        schedule = slots.filter { it.time.isNotBlank() },
-                        retentionHours = retention.toIntOrNull(),
-                    )
-                val account = accountViewModel.account
-                accountViewModel.launchSigner {
-                    account.drss.updateShow(show, content, if (onAir) DrssShowEvent.ACTIVE else DrssState.SHOW_RETIRED, account)
+        FormSection(Res.string.drss_show_schedule) {
+            slots.forEachIndexed { index, slot ->
+                FormCard {
+                    Column(
+                        modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            LabeledField(Res.string.drss_show_slot_time, modifier = Modifier.weight(1f)) {
+                                Field(slot.time, { slots[index] = slot.copy(time = it) }, MaterialSymbols.Schedule, placeholder = "08:00")
+                            }
+                            LabeledField(Res.string.drss_show_slot_part, modifier = Modifier.weight(1f)) {
+                                Field(slot.part.orEmpty(), { slots[index] = slot.copy(part = it) }, null)
+                            }
+                            IconButton(onClick = { slots.removeAt(index) }, modifier = Modifier.padding(bottom = 4.dp)) {
+                                Icon(
+                                    symbol = MaterialSymbols.Delete,
+                                    contentDescription = stringRes(Res.string.remove),
+                                    tint = MaterialTheme.colorScheme.grayText,
+                                )
+                            }
+                        }
+                        LabeledField(Res.string.drss_show_slot_zone, modifier = Modifier.padding(end = 12.dp)) {
+                            Field(slot.zone.orEmpty(), { slots[index] = slot.copy(zone = it) }, MaterialSymbols.Public, placeholder = "Europe/Lisbon")
+                        }
+                    }
                 }
-                nav.popBack()
-            },
-            enabled = name.isNotBlank(),
-            modifier = Modifier.align(Alignment.End),
-        ) {
-            Text(stringRes(Res.string.drss_save))
+            }
+            TextButton(onClick = { slots.add(DrssShowSlot(time = "", zone = slots.lastOrNull()?.zone)) }) {
+                Icon(symbol = MaterialSymbols.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(stringRes(Res.string.drss_show_add_slot), modifier = Modifier.padding(start = 6.dp))
+            }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Button(
+                onClick = {
+                    val content =
+                        DrssShowSettings.edit(
+                            content = show.content,
+                            name = name.trim(),
+                            language = language,
+                            voice = voice,
+                            tags = tags.split(','),
+                            products = products.split(','),
+                            schedule = slots.filter { it.time.isNotBlank() },
+                            retentionHours = retention.toIntOrNull(),
+                        )
+                    val account = accountViewModel.account
+                    accountViewModel.launchSigner {
+                        account.drss.updateShow(show, content, if (onAir) DrssShowEvent.ACTIVE else DrssState.SHOW_RETIRED, account)
+                    }
+                    nav.popBack()
+                },
+                enabled = name.isNotBlank(),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringRes(Res.string.drss_save))
+            }
+
+            Text(
+                text = stringRes(Res.string.drss_show_runs_on_drss),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.grayText,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
         }
     }
 }
@@ -176,31 +244,17 @@ private fun DrssShowForm(
 private fun Field(
     value: String,
     onChange: (String) -> Unit,
-    label: String,
+    icon: MaterialSymbol?,
+    placeholder: String? = null,
+    suffix: String? = null,
     keyboardType: KeyboardType = KeyboardType.Text,
 ) {
-    SpellCheckedOutlinedTextField(
+    FormTextField(
         value = value,
         onValueChange = onChange,
-        label = { Text(label) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-        modifier = Modifier.fillMaxWidth(),
-    )
-}
-
-@Composable
-private fun SlotField(
-    value: String,
-    onChange: (String) -> Unit,
-    label: String,
-    modifier: Modifier,
-) {
-    SpellCheckedOutlinedTextField(
-        value = value,
-        onValueChange = onChange,
-        label = { Text(label) },
-        singleLine = true,
-        modifier = modifier,
+        placeholder = placeholder,
+        leadingIcon = icon,
+        suffix = suffix,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = ImeAction.Next),
     )
 }

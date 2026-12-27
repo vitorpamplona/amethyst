@@ -47,7 +47,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -78,7 +77,6 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.amount_in_sats
 import com.vitorpamplona.amethyst.commons.resources.copied_to_clipboard
 import com.vitorpamplona.amethyst.commons.resources.copy_to_clipboard
 import com.vitorpamplona.amethyst.commons.resources.custom_zaps_add_a_message_example
@@ -99,7 +97,10 @@ import com.vitorpamplona.amethyst.commons.resources.send_payment_method_onchain
 import com.vitorpamplona.amethyst.commons.resources.send_payment_no_methods
 import com.vitorpamplona.amethyst.commons.resources.send_payment_receipt_section
 import com.vitorpamplona.amethyst.commons.resources.send_payment_try_again
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
+import com.vitorpamplona.amethyst.commons.ui.components.FormCardShape
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberShortNotice
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
@@ -108,7 +109,6 @@ import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.BitcoinOrange
 import com.vitorpamplona.amethyst.commons.ui.theme.ButtonBorder
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonColumn
-import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.util.showAmount
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.utils.BigDecimal
@@ -310,7 +310,7 @@ fun SendPaymentContent(
                 .keyboardVerticalScroll(rememberScrollState())
                 .imePaddingSafe()
                 .padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         recipientHeader()
 
@@ -353,25 +353,21 @@ fun SendPaymentContent(
         )
 
         if (showMessageField) {
-            SpellCheckedOutlinedTextField(
-                label = { Text(messageLabel) },
-                value = message,
-                onValueChange = onMessageChange,
-                enabled = editing,
-                keyboardOptions =
-                    KeyboardOptions.Default.copy(
-                        capitalization = KeyboardCapitalization.Sentences,
-                        keyboardType = KeyboardType.Text,
-                    ),
-                placeholder = {
-                    Text(
-                        text = stringRes(Res.string.custom_zaps_add_a_message_example),
-                        color = MaterialTheme.colorScheme.placeholderText,
-                    )
-                },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            LabeledField(messageLabel) {
+                FormProseField(
+                    value = message,
+                    onValueChange = onMessageChange,
+                    enabled = editing,
+                    keyboardOptions =
+                        KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Sentences,
+                            keyboardType = KeyboardType.Text,
+                        ),
+                    placeholder = stringRes(Res.string.custom_zaps_add_a_message_example),
+                    minLines = 1,
+                    maxLines = 1,
+                )
+            }
         }
 
         ReceiptSection(
@@ -658,46 +654,39 @@ private fun AmountSection(
     supportText: String?,
     isError: Boolean,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        SectionLabel(stringRes(Res.string.send_payment_amount))
-
-        if (!locked && presetAmounts.isNotEmpty()) {
-            ChipFlowRow {
-                presetAmounts.forEach { amount ->
-                    SuggestionChip(
-                        enabled = enabled,
-                        onClick = { onAmountChange(amount.toString()) },
-                        label = { Text("⚡ ${showAmount(BigDecimal(amount))}") },
-                    )
+    LabeledField(
+        label = Res.string.send_payment_amount,
+        helper =
+            when {
+                supportText != null -> supportText
+                locked -> stringRes(Res.string.send_payment_fixed_price)
+                else -> null
+            },
+        isError = isError,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!locked && presetAmounts.isNotEmpty()) {
+                ChipFlowRow {
+                    presetAmounts.forEach { amount ->
+                        SuggestionChip(
+                            enabled = enabled,
+                            onClick = { onAmountChange(amount.toString()) },
+                            label = { Text("⚡ ${showAmount(BigDecimal(amount))}") },
+                        )
+                    }
                 }
             }
+
+            FormTextField(
+                value = amountInput,
+                onValueChange = { new -> onAmountChange(new.filter(Char::isDigit)) },
+                enabled = enabled && !locked,
+                isError = isError,
+                placeholder = "21000",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                suffix = stringRes(Res.string.sats),
+            )
         }
-
-        OutlinedTextField(
-            label = { Text(stringRes(Res.string.amount_in_sats)) },
-            value = amountInput,
-            onValueChange = { new -> onAmountChange(new.filter(Char::isDigit)) },
-            enabled = enabled && !locked,
-            isError = isError,
-            keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number),
-            suffix = { Text(stringRes(Res.string.sats)) },
-            supportingText =
-                when {
-                    supportText != null -> {
-                        { Text(supportText) }
-                    }
-
-                    locked -> {
-                        { Text(stringRes(Res.string.send_payment_fixed_price)) }
-                    }
-
-                    else -> {
-                        null
-                    }
-                },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
     }
 }
 
@@ -749,8 +738,8 @@ private fun ReceiptSection(
 @Composable
 private fun ProgressCard(stage: PaymentFlowStage.InProgress) {
     Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = FormCardShape,
+        color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
@@ -783,8 +772,8 @@ private fun ResultCard(
     detail: String?,
 ) {
     Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = FormCardShape,
+        color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
@@ -814,12 +803,15 @@ private fun ResultCard(
     }
 }
 
+/** The label over a chip group, in the look of [LabeledField]'s label so the groups and fields line up. */
 @Composable
 private fun SectionLabel(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        fontWeight = FontWeight.Medium,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.padding(start = 4.dp),
     )
 }
 

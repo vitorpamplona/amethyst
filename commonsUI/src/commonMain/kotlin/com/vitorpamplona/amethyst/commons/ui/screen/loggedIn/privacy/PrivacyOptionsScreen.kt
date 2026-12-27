@@ -28,6 +28,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -35,15 +36,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,6 +61,13 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.connect_through_your_orbot_setup_short
+import com.vitorpamplona.amethyst.commons.resources.new_tor_circuits
+import com.vitorpamplona.amethyst.commons.resources.new_tor_circuits_bypassed
+import com.vitorpamplona.amethyst.commons.resources.new_tor_circuits_cooldown
+import com.vitorpamplona.amethyst.commons.resources.new_tor_circuits_explainer
+import com.vitorpamplona.amethyst.commons.resources.new_tor_circuits_failed
+import com.vitorpamplona.amethyst.commons.resources.new_tor_circuits_not_ready
+import com.vitorpamplona.amethyst.commons.resources.new_tor_circuits_success
 import com.vitorpamplona.amethyst.commons.resources.orbot_socks_port
 import com.vitorpamplona.amethyst.commons.resources.privacy_options
 import com.vitorpamplona.amethyst.commons.resources.settings_section_tor_engine
@@ -91,6 +101,8 @@ import com.vitorpamplona.amethyst.commons.resources.tor_use_videos
 import com.vitorpamplona.amethyst.commons.resources.tor_use_videos_explainer
 import com.vitorpamplona.amethyst.commons.resources.use_internal_tor
 import com.vitorpamplona.amethyst.commons.resources.use_internal_tor_explainer
+import com.vitorpamplona.amethyst.commons.tor.ManualTorRotationResult
+import com.vitorpamplona.amethyst.commons.tor.TorManager
 import com.vitorpamplona.amethyst.commons.tor.TorPresetType
 import com.vitorpamplona.amethyst.commons.tor.TorSettingsFlow
 import com.vitorpamplona.amethyst.commons.tor.TorType
@@ -101,9 +113,11 @@ import com.vitorpamplona.amethyst.commons.tor.torFullyPrivate
 import com.vitorpamplona.amethyst.commons.tor.torOnlyWhenNeededPreset
 import com.vitorpamplona.amethyst.commons.tor.torSmallPayloadsPreset
 import com.vitorpamplona.amethyst.commons.tor.whichPreset
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.SpinnerSelectionDialog
 import com.vitorpamplona.amethyst.commons.ui.components.TitleExplainer
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
@@ -117,16 +131,18 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsSe
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsSwitchTile
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonRow
-import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.ui.tor.torEngineChoices
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PrivacyOptionsScreen(nav: INav) {
-    PrivacyOptionsScreen(LocalAppServices.current.torSettings, nav)
+    val services = LocalAppServices.current
+    PrivacyOptionsScreen(services.torSettings, nav, services::rotateTorCircuits)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -134,11 +150,12 @@ fun PrivacyOptionsScreen(nav: INav) {
 fun PrivacyOptionsScreen(
     torSettings: TorSettingsFlow,
     nav: INav,
+    onRotateTorCircuits: suspend () -> ManualTorRotationResult = { ManualTorRotationResult.NotReady },
 ) {
     Scaffold(
         topBar = { TopBarWithBackButton(stringRes(Res.string.privacy_options), nav) },
     ) { padding ->
-        PrivacyOptionsContent(torSettings, Modifier.padding(padding))
+        PrivacyOptionsContent(torSettings, Modifier.padding(padding).consumeWindowInsets(padding).imePaddingSafe(), onRotateTorCircuits)
     }
 }
 
@@ -149,6 +166,7 @@ fun PrivacyOptionsScreen(
 fun PrivacyOptionsContent(
     torSettings: TorSettingsFlow,
     modifier: Modifier = Modifier,
+    onRotateTorCircuits: suspend () -> ManualTorRotationResult = { ManualTorRotationResult.NotReady },
 ) {
     val torType by torSettings.torType.collectAsStateWithLifecycle()
 
@@ -170,6 +188,17 @@ fun PrivacyOptionsContent(
                 return@SettingsSection
             }
             TorEngineTile(torSettings, torType)
+            // Only the internal engine can rotate; leaving composition also drops a stale result.
+            AnimatedVisibility(
+                visible = torType == TorType.INTERNAL,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically(),
+            ) {
+                Column {
+                    SettingsDivider()
+                    NewTorCircuitsTile(onRotateTorCircuits)
+                }
+            }
             AnimatedVisibility(
                 visible = torType == TorType.EXTERNAL,
                 enter = fadeIn() + expandVertically(),
@@ -250,6 +279,97 @@ private fun TorEngineTile(
 }
 
 @Composable
+private fun NewTorCircuitsTile(onRotateTorCircuits: suspend () -> ManualTorRotationResult) {
+    val scope = rememberCoroutineScope()
+    var isRotating by remember { mutableStateOf(false) }
+    var cooldownMs by remember { mutableStateOf(0L) }
+    var result by remember { mutableStateOf<ManualTorRotationResult?>(null) }
+
+    LaunchedEffect(cooldownMs) {
+        if (cooldownMs > 0L) {
+            delay(cooldownMs)
+            cooldownMs = 0L
+            // The confirmation is only true until the button is usable again.
+            if (result == ManualTorRotationResult.Success || result is ManualTorRotationResult.Cooldown) result = null
+        }
+    }
+
+    val startRotation: () -> Unit = {
+        scope.launch {
+            isRotating = true
+            result = null
+            try {
+                result = onRotateTorCircuits()
+                when (val current = result) {
+                    ManualTorRotationResult.Success -> {
+                        cooldownMs = TorManager.MANUAL_ROTATION_COOLDOWN_MS
+                    }
+
+                    is ManualTorRotationResult.Cooldown -> {
+                        cooldownMs = current.retryAfterMs
+                    }
+
+                    else -> {}
+                }
+            } finally {
+                isRotating = false
+            }
+        }
+    }
+
+    Column {
+        SettingsControlRow(
+            icon = MaterialSymbols.Refresh,
+            title = stringRes(Res.string.new_tor_circuits),
+            description = stringRes(Res.string.new_tor_circuits_explainer),
+            onClick = if (isRotating || cooldownMs > 0L) null else startRotation,
+        ) {
+            if (isRotating) {
+                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+            } else {
+                Icon(
+                    symbol = MaterialSymbols.Refresh,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+
+        val resultMessage =
+            when (result) {
+                ManualTorRotationResult.Success -> stringRes(Res.string.new_tor_circuits_success)
+
+                // The row is hidden unless internal Tor is on, so these only race a switch away.
+                ManualTorRotationResult.TorOff, ManualTorRotationResult.ExternalTor -> null
+
+                ManualTorRotationResult.Bypassed -> stringRes(Res.string.new_tor_circuits_bypassed)
+
+                ManualTorRotationResult.NotReady -> stringRes(Res.string.new_tor_circuits_not_ready)
+
+                is ManualTorRotationResult.Cooldown -> stringRes(Res.string.new_tor_circuits_cooldown)
+
+                ManualTorRotationResult.Failed -> stringRes(Res.string.new_tor_circuits_failed)
+
+                null -> null
+            }
+        resultMessage?.let {
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodySmall,
+                color =
+                    if (result is ManualTorRotationResult.Failed) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                modifier = Modifier.padding(start = 72.dp, end = 16.dp, bottom = 12.dp),
+            )
+        }
+    }
+}
+
+@Composable
 private fun OrbotPortTile(torSettings: TorSettingsFlow) {
     val port by torSettings.externalSocksPort.collectAsStateWithLifecycle()
     // Local text state so the field can hold a transient, mid-typing value; only a value that
@@ -261,7 +381,7 @@ private fun OrbotPortTile(torSettings: TorSettingsFlow) {
         title = stringRes(Res.string.orbot_socks_port),
         description = stringRes(Res.string.connect_through_your_orbot_setup_short),
     ) {
-        OutlinedTextField(
+        FormTextField(
             value = text,
             onValueChange = {
                 text = it
@@ -272,12 +392,8 @@ private fun OrbotPortTile(torSettings: TorSettingsFlow) {
                     capitalization = KeyboardCapitalization.None,
                     keyboardType = KeyboardType.Number,
                 ),
-            placeholder = {
-                Text(
-                    text = "9050",
-                    color = MaterialTheme.colorScheme.placeholderText,
-                )
-            },
+            placeholder = "9050",
+            maxLength = 5,
         )
     }
 }

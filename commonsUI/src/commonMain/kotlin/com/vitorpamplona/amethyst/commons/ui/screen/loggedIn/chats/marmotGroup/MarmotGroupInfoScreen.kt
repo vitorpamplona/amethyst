@@ -38,13 +38,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -61,6 +62,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -71,13 +73,13 @@ import com.vitorpamplona.amethyst.commons.marmot.ui.MarmotRetentionChoice
 import com.vitorpamplona.amethyst.commons.marmot.ui.MarmotRetentionPicker
 import com.vitorpamplona.amethyst.commons.model.MarmotInviteeLacksChatSuiteException
 import com.vitorpamplona.amethyst.commons.model.MarmotInviteeLacksPqIdentityException
+import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.nip11RelayInfo.loadRelayInfo
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.back
 import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.leave
-import com.vitorpamplona.amethyst.commons.resources.marmot_add_member
 import com.vitorpamplona.amethyst.commons.resources.marmot_add_member_placeholder
 import com.vitorpamplona.amethyst.commons.resources.marmot_add_to_group
 import com.vitorpamplona.amethyst.commons.resources.marmot_adding_user
@@ -133,9 +135,11 @@ import com.vitorpamplona.amethyst.commons.resources.members
 import com.vitorpamplona.amethyst.commons.resources.more_options
 import com.vitorpamplona.amethyst.commons.resources.remove
 import com.vitorpamplona.amethyst.commons.resources.save
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberLongNotice
 import com.vitorpamplona.amethyst.commons.ui.components.rememberShortNotice
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
@@ -161,6 +165,7 @@ import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.ui.theme.ripple24dp
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.marmot.client.GroupMemberInfo
+import com.vitorpamplona.marmot.client.MarmotConversationKind
 import com.vitorpamplona.marmot.groups.MarmotGroupPermissions
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -190,6 +195,13 @@ fun MarmotGroupInfoScreen(
     val groupRelays by chatroom.relays.collectAsStateWithLifecycle()
     val relayActivity by chatroom.relayActivity.collectAsStateWithLifecycle()
     val members by chatroom.members.collectAsStateWithLifecycle()
+    // White Noise's "new chat" is an unnamed two-person group, which it shows as a chat with the
+    // other person and never renames or grows (MDK's conversation kind). Offering either here
+    // would turn the other side's chat into a group, so a direct chat hides both.
+    val isDirectChat =
+        remember(displayName, members) {
+            MarmotConversationKind.of(displayName, members.map { it.pubkey }.toSet().size) == MarmotConversationKind.DIRECT
+        }
     val isCurrentProfile by chatroom.isCurrentProfile.collectAsStateWithLifecycle()
     val hasEncryptedMedia by chatroom.hasEncryptedMediaPolicy.collectAsStateWithLifecycle()
     val pqState by rememberGroupPqViewModel(nostrGroupId, accountViewModel).state.collectAsStateWithLifecycle()
@@ -237,11 +249,13 @@ fun MarmotGroupInfoScreen(
                 },
                 title = { Text(stringRes(Res.string.marmot_group_info_title)) },
                 actions = {
-                    IconButton(onClick = { nav.nav(Route.MarmotGroupEditInfo(nostrGroupId)) }) {
-                        Icon(
-                            symbol = MaterialSymbols.Edit,
-                            contentDescription = stringRes(Res.string.marmot_edit_group_info),
-                        )
+                    if (!isDirectChat) {
+                        IconButton(onClick = { nav.nav(Route.MarmotGroupEditInfo(nostrGroupId)) }) {
+                            Icon(
+                                symbol = MaterialSymbols.Edit,
+                                contentDescription = stringRes(Res.string.marmot_edit_group_info),
+                            )
+                        }
                     }
                     // Disband ends the conversation for EVERYONE, so only an
                     // admin sees it and it sits behind its own confirmation.
@@ -494,58 +508,60 @@ fun MarmotGroupInfoScreen(
 
             HorizontalDivider()
 
-            // Suggestions + add-member input (fixed at bottom)
-            AddMemberInline(
-                nostrGroupId = nostrGroupId,
-                searchInput = addSearchInput,
-                onSearchInputChange = { value ->
-                    addSearchInput = value
-                    if (!isAddError) addStatus = null
-                    if (value.length > 2) {
-                        userSuggestions.processCurrentWord(value)
-                    } else {
-                        userSuggestions.reset()
-                    }
-                },
-                userSuggestions = userSuggestions,
-                statusMessage = addStatus,
-                isError = isAddError,
-                isAdding = isAdding,
-                accountViewModel = accountViewModel,
-                onAdd = { user ->
-                    isAdding = true
-                    isAddError = false
-                    val targetPubkey = user.pubkeyHex
-                    val targetName = user.toBestDisplayName()
-                    scope.launch(Dispatchers.IO) {
-                        addStatus = loadStringRes(Res.string.marmot_adding_user, targetName)
-                        try {
-                            val result = accountViewModel.addMarmotGroupMember(nostrGroupId, targetPubkey)
-                            if (result.startsWith("Success")) {
-                                addStatus = null
-                                isAddError = false
-                                addSearchInput = ""
-                                userSuggestions.reset()
-                            } else {
-                                addStatus = loadStringRes(Res.string.marmot_failed_to_add_user, targetName, result.removePrefix("Error: "))
-                                isAddError = true
-                            }
-                        } catch (e: MarmotInviteeLacksChatSuiteException) {
-                            addStatus = loadStringRes(Res.string.marmot_failed_to_add_user, targetName, loadStringRes(Res.string.marmot_invitee_lacks_pq_suite))
-                            isAddError = true
-                        } catch (e: MarmotInviteeLacksPqIdentityException) {
-                            addStatus = loadStringRes(Res.string.marmot_failed_to_add_user, targetName, loadStringRes(Res.string.marmot_invitee_lacks_pq_suite))
-                            isAddError = true
-                        } catch (e: Exception) {
-                            currentCoroutineContext().ensureActive()
-                            addStatus = loadStringRes(Res.string.marmot_failed_to_add_user, targetName, e.message ?: loadStringRes(Res.string.marmot_unknown_error))
-                            isAddError = true
-                        } finally {
-                            isAdding = false
+            // Suggestions + add-member input (fixed at bottom); a direct chat takes no third person.
+            if (!isDirectChat) {
+                AddMemberInline(
+                    nostrGroupId = nostrGroupId,
+                    searchInput = addSearchInput,
+                    onSearchInputChange = { value ->
+                        addSearchInput = value
+                        if (!isAddError) addStatus = null
+                        if (value.length > 2) {
+                            userSuggestions.processCurrentWord(value)
+                        } else {
+                            userSuggestions.reset()
                         }
-                    }
-                },
-            )
+                    },
+                    userSuggestions = userSuggestions,
+                    statusMessage = addStatus,
+                    isError = isAddError,
+                    isAdding = isAdding,
+                    accountViewModel = accountViewModel,
+                    onAdd = { user ->
+                        isAdding = true
+                        isAddError = false
+                        val targetPubkey = user.pubkeyHex
+                        val targetName = user.toBestDisplayName()
+                        scope.launch(Dispatchers.IO) {
+                            addStatus = loadStringRes(Res.string.marmot_adding_user, targetName)
+                            try {
+                                val result = accountViewModel.addMarmotGroupMember(nostrGroupId, targetPubkey)
+                                if (result.startsWith("Success")) {
+                                    addStatus = null
+                                    isAddError = false
+                                    addSearchInput = ""
+                                    userSuggestions.reset()
+                                } else {
+                                    addStatus = loadStringRes(Res.string.marmot_failed_to_add_user, targetName, result.removePrefix("Error: "))
+                                    isAddError = true
+                                }
+                            } catch (e: MarmotInviteeLacksChatSuiteException) {
+                                addStatus = loadStringRes(Res.string.marmot_failed_to_add_user, targetName, loadStringRes(Res.string.marmot_invitee_lacks_pq_suite))
+                                isAddError = true
+                            } catch (e: MarmotInviteeLacksPqIdentityException) {
+                                addStatus = loadStringRes(Res.string.marmot_failed_to_add_user, targetName, loadStringRes(Res.string.marmot_invitee_lacks_pq_suite))
+                                isAddError = true
+                            } catch (e: Exception) {
+                                currentCoroutineContext().ensureActive()
+                                addStatus = loadStringRes(Res.string.marmot_failed_to_add_user, targetName, e.message ?: loadStringRes(Res.string.marmot_unknown_error))
+                                isAddError = true
+                            } finally {
+                                isAdding = false
+                            }
+                        }
+                    },
+                )
+            }
         }
     }
 
@@ -722,7 +738,7 @@ private fun AddMemberInline(
     isError: Boolean,
     isAdding: Boolean,
     accountViewModel: AccountViewModel,
-    onAdd: (com.vitorpamplona.amethyst.commons.model.User) -> Unit,
+    onAdd: (User) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         if (!isAdding && searchInput.length > 2) {
@@ -766,17 +782,16 @@ private fun AddMemberInline(
             )
         }
 
-        OutlinedTextField(
+        // The person-add icon says what the field is for; the placeholder says what it takes.
+        FormTextField(
             value = searchInput,
             onValueChange = onSearchInputChange,
-            label = { Text(stringRes(Res.string.marmot_add_member)) },
-            placeholder = { Text(stringRes(Res.string.marmot_add_member_placeholder)) },
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-            singleLine = true,
+            placeholder = stringRes(Res.string.marmot_add_member_placeholder),
+            leadingIcon = MaterialSymbols.PersonAdd,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            isError = isError && statusMessage != null,
             enabled = !isAdding,
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, capitalization = KeyboardCapitalization.None),
         )
     }
 }
@@ -841,10 +856,13 @@ fun MemberRow(
             }
         } else if (canDemote) {
             IconButton(onClick = onDemoteClick) {
+                // Solid for an admin, against the promote button's outline: `Star` and `StarBorder`
+                // are one glyph, so only the FILL axis tells them apart.
                 Icon(
                     symbol = MaterialSymbols.Star,
                     contentDescription = stringRes(Res.string.marmot_revoke_admin_privileges),
                     tint = MaterialTheme.colorScheme.primary,
+                    filled = true,
                 )
             }
         }
@@ -872,7 +890,13 @@ private fun ChangeRetentionDialog(
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        text = { MarmotRetentionPicker(selected = choice, onSelect = { choice = it }, enabled = true) },
+        // Title, four choices and the footer outgrow a landscape phone; AlertDialog's text slot
+        // clips rather than scrolls.
+        text = {
+            Column(Modifier.keyboardVerticalScroll(rememberScrollState())) {
+                MarmotRetentionPicker(selected = choice, onSelect = { choice = it }, enabled = true)
+            }
+        },
         confirmButton = {
             TextButton(onClick = { onConfirm(choice.seconds?.toLong() ?: 0L) }) {
                 Text(stringRes(Res.string.save))

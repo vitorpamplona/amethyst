@@ -29,9 +29,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
@@ -49,8 +52,13 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_hub_link_desc
 import com.vitorpamplona.amethyst.commons.resources.cordn_hub_migrate
 import com.vitorpamplona.amethyst.commons.resources.cordn_hub_migrate_desc
 import com.vitorpamplona.amethyst.commons.resources.cordn_hub_section_device
+import com.vitorpamplona.amethyst.commons.resources.cordn_hub_section_privacy
 import com.vitorpamplona.amethyst.commons.resources.cordn_hub_section_service
 import com.vitorpamplona.amethyst.commons.resources.cordn_hub_title
+import com.vitorpamplona.amethyst.commons.resources.cordn_show_online
+import com.vitorpamplona.amethyst.commons.resources.cordn_show_online_desc
+import com.vitorpamplona.amethyst.commons.resources.cordn_show_typing
+import com.vitorpamplona.amethyst.commons.resources.cordn_show_typing_desc
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -58,10 +66,12 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackBu
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsControlRow
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsDivider
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsSection
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsSwitchTile
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonColumn
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.mockAccountViewModel
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 
 /**
@@ -115,6 +125,22 @@ fun CordnHubScreen(
                 SettingsDivider()
                 HubEntry(MaterialSymbols.Link, Res.string.cordn_hub_link, Res.string.cordn_hub_link_desc) {
                     nav.nav(Route.CordnLink())
+                }
+            }
+
+            // Typing and presence (live signals), this account's own. Reciprocal, as Staircase's
+            // are: off sends nothing of that kind and shows nobody else's either.
+            accountViewModel.account.cordnRuntime?.let { runtime ->
+                val privacy by runtime.livePrivacy.collectAsStateWithLifecycle()
+                val scope = rememberCoroutineScope()
+                SettingsSection(Res.string.cordn_hub_section_privacy) {
+                    SettingsSwitchTile(MaterialSymbols.Circle, Res.string.cordn_show_online, Res.string.cordn_show_online_desc, privacy.showOnline) {
+                        scope.launch { runtime.setLivePrivacy(privacy.copy(showOnline = it)) }
+                    }
+                    SettingsDivider()
+                    SettingsSwitchTile(MaterialSymbols.Keyboard, Res.string.cordn_show_typing, Res.string.cordn_show_typing_desc, privacy.showTyping) {
+                        scope.launch { runtime.setLivePrivacy(privacy.copy(showTyping = it)) }
+                    }
                 }
             }
 

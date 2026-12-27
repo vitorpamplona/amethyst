@@ -20,14 +20,12 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.note.creators.zapraiser
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -36,29 +34,34 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.vitorpamplona.amethyst.commons.hashtags.CustomHashTagIcons
 import com.vitorpamplona.amethyst.commons.hashtags.Lightning
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.composer.IZapRaiser
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.sats
 import com.vitorpamplona.amethyst.commons.resources.zapraiser
 import com.vitorpamplona.amethyst.commons.resources.zapraiser_explainer
 import com.vitorpamplona.amethyst.commons.resources.zapraiser_target_amount_in_sats
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
 import com.vitorpamplona.amethyst.commons.ui.theme.Size20Modifier
-import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 
 @Composable
 fun ZapRaiserRequest(
     titleText: String? = null,
     model: IZapRaiser,
 ) {
-    Column {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
+    ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().padding(bottom = 5.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Icon(
                 imageVector = CustomHashTagIcons.Lightning,
@@ -69,50 +72,41 @@ fun ZapRaiserRequest(
 
             Text(
                 text = titleText ?: stringRes(Res.string.zapraiser),
-                fontSize = 20.sp,
-                fontWeight = FontWeight.W500,
-                modifier = Modifier.padding(start = 10.dp),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
             )
         }
 
-        HorizontalDivider(thickness = DividerThickness)
-
-        Text(
-            text = stringRes(Res.string.zapraiser_explainer),
-            color = MaterialTheme.colorScheme.placeholderText,
-            modifier = Modifier.padding(vertical = 10.dp),
-        )
-
-        OutlinedTextField(
-            label = { Text(text = stringRes(Res.string.zapraiser_target_amount_in_sats)) },
-            modifier = Modifier.fillMaxWidth(),
-            value =
-                if (model.zapRaiserAmount.value != null) {
-                    model.zapRaiserAmount.value.toString()
-                } else {
-                    ""
-                },
-            onValueChange = {
-                val _ =
-                    runCatching {
-                        if (it.isEmpty()) {
-                            model.updateZapRaiserAmount(null)
-                        } else {
-                            model.updateZapRaiserAmount(it.toLongOrNull())
+        // The explainer folds behind the label's info icon, so the panel stays one field tall.
+        LabeledField(
+            label = Res.string.zapraiser_target_amount_in_sats,
+            info = stringRes(Res.string.zapraiser_explainer),
+        ) {
+            FormTextField(
+                value =
+                    if (model.zapRaiserAmount.value != null) {
+                        model.zapRaiserAmount.value.toString()
+                    } else {
+                        ""
+                    },
+                onValueChange = {
+                    val _ =
+                        runCatching {
+                            if (it.isEmpty()) {
+                                model.updateZapRaiserAmount(null)
+                            } else {
+                                model.updateZapRaiserAmount(it.toLongOrNull())
+                            }
                         }
-                    }
-            },
-            placeholder = {
-                Text(
-                    text = "1000",
-                    color = MaterialTheme.colorScheme.placeholderText,
-                )
-            },
-            keyboardOptions =
-                KeyboardOptions.Default.copy(
-                    keyboardType = KeyboardType.Number,
-                ),
-            singleLine = true,
-        )
+                },
+                placeholder = "21000",
+                leadingIcon = MaterialSymbols.Flag,
+                suffix = stringRes(Res.string.sats),
+                keyboardOptions =
+                    KeyboardOptions.Default.copy(
+                        keyboardType = KeyboardType.Number,
+                    ),
+            )
+        }
     }
 }

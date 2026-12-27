@@ -32,6 +32,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import java.io.IOException
+import java.net.InetAddress
 import java.net.ServerSocket
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -69,13 +70,13 @@ class MoneyTransportTorPortTest {
             )
 
         // Stands in for Orbot's SOCKS port: it only has to see the connection arrive.
-        ServerSocket(0).use { first ->
+        ServerSocket(0, 50, InetAddress.getLoopbackAddress()).use { first ->
             torPort.value = first.localPort
             assertTrue(explorer.dials(first), "the explorer must dial the Tor port in force now, ${first.localPort}")
 
             // Tor comes back on another port mid-session (Arti rebinding, the user editing
             // Orbot's port): the next request must take the new one.
-            ServerSocket(0).use { second ->
+            ServerSocket(0, 50, InetAddress.getLoopbackAddress()).use { second ->
                 torPort.value = second.localPort
                 assertTrue(explorer.dials(second), "after the port moved, the explorer must dial ${second.localPort}")
             }

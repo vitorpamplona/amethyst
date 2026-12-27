@@ -58,6 +58,7 @@ import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.composer.NewMessageTagger
 import com.vitorpamplona.amethyst.commons.model.concord.mintConcordInviteReporting
 import com.vitorpamplona.amethyst.commons.model.emphChat.EphemeralChatChannel
+import com.vitorpamplona.amethyst.commons.model.leaksSecretKey
 import com.vitorpamplona.amethyst.commons.model.marmot.marmotChatReadPositions
 import com.vitorpamplona.amethyst.commons.model.marmot.newestNotificationNews
 import com.vitorpamplona.amethyst.commons.model.marmot.notificationHasNews
@@ -75,6 +76,7 @@ import com.vitorpamplona.amethyst.commons.model.nip56Reports.dmReportWarningFor
 import com.vitorpamplona.amethyst.commons.model.observables.CreatedAtComparator
 import com.vitorpamplona.amethyst.commons.model.payments.PaymentSource
 import com.vitorpamplona.amethyst.commons.model.privateChatLastReadRoute
+import com.vitorpamplona.amethyst.commons.model.refuseSecretKey
 import com.vitorpamplona.amethyst.commons.model.rooms.reactionsOfAuthorLike
 import com.vitorpamplona.amethyst.commons.model.rooms.roomFor
 import com.vitorpamplona.amethyst.commons.model.unwrapToNote
@@ -88,20 +90,24 @@ import com.vitorpamplona.amethyst.commons.notices.MarmotNotice
 import com.vitorpamplona.amethyst.commons.notices.NoWalletFound
 import com.vitorpamplona.amethyst.commons.notices.NoteActionNotice
 import com.vitorpamplona.amethyst.commons.notices.NutzapNotice
+import com.vitorpamplona.amethyst.commons.notices.PollNotice
 import com.vitorpamplona.amethyst.commons.notices.PowPublishFailed
 import com.vitorpamplona.amethyst.commons.notices.RelayGroupNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNotice
+import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeResolver
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeSink
+import com.vitorpamplona.amethyst.commons.notices.VanishRequestNotSent
 import com.vitorpamplona.amethyst.commons.notices.report
 import com.vitorpamplona.amethyst.commons.notifications.NotificationRoutes
-import com.vitorpamplona.amethyst.commons.relayClient.BlockedRelayFilteringClient
-import com.vitorpamplona.amethyst.commons.relayClient.diagnostics.relayFrameDecoder
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.RelaySubscriptionsCoordinator
+import com.vitorpamplona.amethyst.commons.relays.AccountCrawler
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckup
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayToolsDeps
-import com.vitorpamplona.amethyst.commons.relays.eventsync.EventSync
+import com.vitorpamplona.amethyst.commons.relays.eventsync.AccountEventSyncs
 import com.vitorpamplona.amethyst.commons.relays.move.RelayMove
+import com.vitorpamplona.amethyst.commons.relays.settings.AccountRelayJobLists
+import com.vitorpamplona.amethyst.commons.relays.settings.RelaySettingsEditor
 import com.vitorpamplona.amethyst.commons.service.InvoiceOutcome
 import com.vitorpamplona.amethyst.commons.service.V4VPaymentHandler
 import com.vitorpamplona.amethyst.commons.service.ZapPaymentHandler
@@ -122,6 +128,7 @@ import com.vitorpamplona.amethyst.commons.util.cache.GenericBaseCacheAsync
 import com.vitorpamplona.amethyst.commons.util.logSignerErrors
 import com.vitorpamplona.amethyst.commons.util.logUnusableData
 import com.vitorpamplona.amethyst.commons.util.notifySignerErrors
+import com.vitorpamplona.amethyst.commons.util.ownNotice
 import com.vitorpamplona.amethyst.commons.util.showAmount
 import com.vitorpamplona.amethyst.commons.util.showAmountInteger
 import com.vitorpamplona.amethyst.commons.util.withLock
@@ -152,10 +159,9 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
-import com.vitorpamplona.quartz.nip01Core.relay.client.NostrClient
-import com.vitorpamplona.quartz.nip01Core.relay.client.auth.RelayAuthenticator
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
+import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
 import com.vitorpamplona.quartz.nip01Core.tags.people.PubKeyReferenceTag
 import com.vitorpamplona.quartz.nip01Core.tags.people.isTaggedUser
 import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
@@ -210,12 +216,10 @@ import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -340,98 +344,25 @@ open class BaseAccountViewModel(
         }
     }
 
-    /**
-     * Every known relay worth crawling for a full-history sweep (Event Sync,
-     * Cashu wallet discovery): relays that have connected at least once or were
-     * never tried, ordered busiest-first so the most fruitful are queried first.
-     */
-    fun crawlRelayDb(): List<NormalizedRelayUrl> {
-        val stats = host.relayStats.snapshot()
+    private val crawler = AccountCrawler(account, host, viewModelScope)
 
-        val relays =
-            account.cache.relayHints.relayDB
-                .keys()
-                .filter { url ->
-                    stats[url]?.hasNeverConnected != true
-                }
+    /** See [AccountCrawler.relays]. */
+    fun crawlRelayDb(): List<NormalizedRelayUrl> = crawler.relays()
 
-        val sortMap = relays.associateWith { stats.get(it)?.receivedBytes }
+    /** See [AccountCrawler.crawlClient]. The caller must `close()` it. */
+    fun buildCrawlClient(): INostrClient = crawler.crawlClient()
 
-        return relays.sortedByDescending { sortMap[it] }
-    }
-
-    /**
-     * A fresh, relay-authenticated [INostrClient] whose received events do NOT
-     * land in the production [com.vitorpamplona.amethyst.commons.model.cache.LocalCache] — for
-     * crawls (Event Sync, Cashu wallet discovery). The caller must `close()` it.
-     */
-    fun buildCrawlClient(): INostrClient {
-        // Create a new scope that inherits the ViewModel's lifecycle
-        // but uses a SupervisorJob so child failures are independent.
-        val customScope = CoroutineScope(viewModelScope.coroutineContext + SupervisorJob())
-
-        // Provides a relay pool. Crawls hit many relays with overlapping
-        // filters, so the duplicate-frame decoder pays off most here.
-        // Wrapped so crawls (Event Sync, Cashu discovery) never contact this
-        // account's NIP-51 kind:10006 blocked relays either.
-        val newClient =
-            BlockedRelayFilteringClient(
-                NostrClient(host.websocketBuilder, customScope, relayFrameDecoder()),
-                blockedRelays = { account.blockedRelayList.flow.value },
-            )
-
-        // Authenticates with relays (registers itself with the client).
-        RelayAuthenticator(
-            newClient,
-            customScope,
-            signWithAllLoggedInUsers = { _, authTemplate, _ ->
-                if (account.signer.isWriteable()) {
-                    try {
-                        listOf(account.signer.sign(authTemplate))
-                    } catch (e: Exception) {
-                        Log.e("AuthCoordinator", "Failed trying to authenticate a writeable account", e)
-                        emptyList()
-                    }
-                } else {
-                    emptyList()
-                }
-            },
-        )
-
-        return newClient
-    }
-
-    val eventSync =
-        EventSync(
-            accountPubKey = account.signer.pubKey,
-            relayDb = { crawlRelayDb() },
-            outboxTargets = { account.nip65RelayList.outboxFlow.value },
-            inboxTargets = { account.nip65RelayList.inboxFlow.value },
-            dmTargets = { account.dmRelayList.flow.value },
-            // creates a new client to make sure these events don't end up polluting the local cache.
-            clientBuilder = { buildCrawlClient() },
-            scope = viewModelScope,
-        )
-
-    /**
-     * Like [buildCrawlClient] but never answers a relay's AUTH: the Relay Checkup's privacy probes
-     * read through it to see what a stranger would get. The caller must `close()` it.
-     */
-    fun buildAnonymousCrawlClient(): INostrClient {
-        val customScope = CoroutineScope(viewModelScope.coroutineContext + SupervisorJob())
-        return BlockedRelayFilteringClient(
-            NostrClient(host.websocketBuilder, customScope, relayFrameDecoder()),
-            blockedRelays = { account.blockedRelayList.flow.value },
-        )
-    }
+    /** Relay Sync: the account's own, shared with every other view model of it. */
+    val eventSync = AccountEventSyncs.of(account, host)
 
     /** What the relay tools (Checkup, Finder, Move) need from this account. */
     val relayToolsDeps by lazy {
         RelayToolsDeps(
             account = account,
             scope = viewModelScope,
-            crawlClient = { buildCrawlClient() },
-            anonymousClient = { buildAnonymousCrawlClient() },
+            crawlClient = { crawler.crawlClient() },
+            copyClient = { crawler.copyClient() },
+            anonymousClient = { crawler.anonymousClient() },
             canDial = { host.websocketBuilder.canConnect(it) },
             knownRelays = { crawlRelayDb() },
             relayStats = host.relayStats,
@@ -442,6 +373,9 @@ open class BaseAccountViewModel(
 
     /** The Relay Checkup, account-scoped so a run and its last report survive navigation. */
     val relayCheckup by lazy { RelayCheckup(relayToolsDeps) }
+
+    /** Every relay list as the relay settings edit it, account-scoped so its screens share one copy and its undo. */
+    val relaySettings by lazy { RelaySettingsEditor(AccountRelayJobLists(account), viewModelScope) { save -> launchSigner { save() } } }
 
     /** Relay Move, account-scoped so a copy keeps going when the user leaves the screen. */
     val relayMove by lazy { RelayMove(relayToolsDeps, relayCheckup) }
@@ -827,6 +761,32 @@ open class BaseAccountViewModel(
     ) = launchSigner {
         if (!account.concord.kickConcordMember(communityId, member)) {
             notices.notify(ConcordNotice.KickFailed)
+        }
+    }
+
+    /** Time [member] out in [communityId] until [untilSecs] (CORD-04 §8), or lift it when [untilSecs] is null. */
+    fun timeoutConcordMember(
+        communityId: String,
+        member: HexKey,
+        untilSecs: Long?,
+    ) = launchSigner {
+        val ok =
+            if (untilSecs == null) {
+                account.concord.liftConcordTimeout(communityId, member)
+            } else {
+                account.concord.timeoutConcordMember(communityId, member, untilSecs)
+            }
+        if (!ok) notices.notify(ConcordNotice.TimeoutFailed)
+    }
+
+    /** Set [member]'s nickname in [communityId] (CORD-04 §10); "" clears it. */
+    fun setConcordNickname(
+        communityId: String,
+        member: HexKey,
+        nickname: String,
+    ) = launchSigner {
+        if (!account.concord.setConcordNickname(communityId, member, nickname)) {
+            notices.notify(ConcordNotice.NicknameFailed)
         }
     }
 
@@ -1378,6 +1338,8 @@ open class BaseAccountViewModel(
         // order then does not take the zap.
         allowNutzap: Boolean = true,
     ) = launchSigner {
+        // Private and anonymous zaps don't show their comment to the account's signer.
+        account.signer.refuseSecretKey(message)
         // A podcast note (episode or show) can carry a Podcasting-2.0 value-for-value block. When it
         // does, "zapping" it means paying that split — lnaddress recipients go out as real zaps (with
         // receipts, which drive this same button's icon/counter), node recipients go out as keysend.
@@ -1626,6 +1588,9 @@ open class BaseAccountViewModel(
 
     /** True when a report of [note] stays among the members of its room instead of going public. */
     fun reportStaysInRoom(note: Note): Boolean = note.roomFor(account)?.keepsReports() == true
+
+    /** The reports on [note] its room shows beside it, for every member to see. */
+    fun reportsShownOn(note: Note): List<Note> = note.roomFor(account)?.reportsShownOn(account, note) ?: emptyList()
 
     /** The reports on [note] this account, as an admin of its room, may dismiss. */
     fun reportsToDismiss(note: Note): List<Note> = note.roomFor(account)?.reportsToDismiss(account, note) ?: emptyList()
@@ -1892,19 +1857,54 @@ open class BaseAccountViewModel(
         }
     }
 
+    /** Whether the user may take back their vote on [poll]: only a room that supports it says so. */
+    fun canWithdrawPollVote(poll: Note): Boolean = poll.roomFor(account)?.canWithdrawPollVote() == true
+
+    /** Withdraws the user's vote on [poll], inside the poll's room, telling the user when the room refuses. */
+    fun withdrawPollVote(poll: Note) =
+        launchSigner {
+            val room = poll.roomFor(account) ?: return@launchSigner
+            if (!room.withdrawPollVote(account, poll)) throw UserNoticeException(PollNotice.WithdrawRefused)
+        }
+
     /** The [PendingActions.Key.Answer] subject of the user's vote on the poll [pollId]. */
     fun pollAnswerSubject(pollId: HexKey) = "poll:$pollId"
 
+    /** [onDone] gets true only once the request was signed and sent: see [launchVanishRequest]. */
     fun requestToVanish(
         relays: List<NormalizedRelayUrl>,
         reason: String,
         createdAt: Long,
-    ) = launchSigner { account.requestToVanish(relays, reason, createdAt) }
+        onDone: (sent: Boolean) -> Unit,
+    ) = launchVanishRequest(onDone) { account.requestToVanish(relays, reason, createdAt) }
 
+    /** [onDone] gets true only once the request was signed and sent: see [launchVanishRequest]. */
     fun requestToVanishFromEverywhere(
         reason: String,
         createdAt: Long,
-    ) = launchSigner { account.requestToVanishFromEverywhere(reason, createdAt) }
+        onDone: (sent: Boolean) -> Unit,
+    ) = launchVanishRequest(onDone) { account.requestToVanishFromEverywhere(reason, createdAt) }
+
+    /**
+     * Runs [request], which can wait a minute on a remote signer, then calls [onDone] with whether
+     * it went out. When it did not, the user is told why, refusals and timeouts included, which
+     * [launchSigner] only logs: they must not believe their events are being deleted.
+     */
+    private fun launchVanishRequest(
+        onDone: (sent: Boolean) -> Unit,
+        request: suspend () -> Unit,
+    ) = launchSigner {
+        var sent = false
+        try {
+            request()
+            sent = true
+        } catch (e: SignerExceptions) {
+            Log.w("AccountViewModel", "Request to vanish not sent: the signer did not sign it", e)
+            notices.notify(e.ownNotice() ?: VanishRequestNotSent.of(e))
+        } finally {
+            onDone(sent)
+        }
+    }
 
     fun cachedDecrypt(note: Note): String? = account.cachedDecryptContent(note)
 
@@ -2081,6 +2081,17 @@ open class BaseAccountViewModel(
      * is inline.
      */
     suspend fun reportSignerErrors(action: suspend () -> Unit) = notifySignerErrors(notices, action)
+
+    /**
+     * True, having told the user why, when any of [texts] holds a private key. For a composer that
+     * clears or closes before its send runs: asked first, it keeps the text. Every send path refuses
+     * the key on its own as well ([com.vitorpamplona.amethyst.commons.model.refuseSecretKey]).
+     */
+    fun refusesSecretKey(vararg texts: CharSequence): Boolean {
+        if (!account.signer.leaksSecretKey(*texts)) return false
+        notices.notify(NoteActionNotice.ContainsSecretKey)
+        return true
+    }
 
     fun approveCommunityPost(
         post: Note,
@@ -2887,6 +2898,7 @@ open class BaseAccountViewModel(
         target: Note,
         text: String,
     ) {
+        account.signer.refuseSecretKey(text)
         val tagger = NewMessageTagger(text, null, null, this)
         tagger.run()
         val manager = account.marmotManager ?: return
@@ -2958,6 +2970,7 @@ open class BaseAccountViewModel(
         replyToInnerEventId: HexKey? = null,
         replyToInnerAuthorPubKey: HexKey? = null,
     ) {
+        account.signer.refuseSecretKey(text)
         val emojis = account.emoji.findEmojiTags(text)
         if (emojis.isEmpty() || account.marmot.emojiMediaPort == null) {
             sendMarmotGroupMessage(nostrGroupId, text, replyToInnerEventId, replyToInnerAuthorPubKey)
@@ -3003,6 +3016,7 @@ open class BaseAccountViewModel(
     ): Boolean {
         // `@` mentions become `nostr:` links with `p` tags, as in a message.
         val texts = listOf(question) + options
+        account.signer.refuseSecretKey(*texts.toTypedArray())
         val taggers = texts.map { NewMessageTagger(it, null, null, this).also { tagger -> tagger.run() } }
         val mentions = taggers.flatMap { it.pTags ?: emptyList() }.distinct().map { it.toPTag() }
         val poll =

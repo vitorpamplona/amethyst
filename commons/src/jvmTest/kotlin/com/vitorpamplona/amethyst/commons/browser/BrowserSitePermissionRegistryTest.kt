@@ -189,12 +189,14 @@ class BrowserSitePermissionRegistryTest {
         runBlocking {
             val storage = RefusingStorage(file, failReads = setOf(1))
             val registry = BrowserSitePermissionRegistry(registryScope).also { it.attach(storage.store()) }
-            // The writer reads nothing until it has an answer, so the loader's read is the first one.
-            waitFor { storage.reads.get() >= 1 }
+            // The writer reads nothing until it has an answer, so the loader's read is the first one. Wait for
+            // the loader to give up, not just to start: DataStore refuses a write that was queued before the
+            // read's failure was recorded and handled after it.
+            waitFor { registryJob.children.count() == 1 }
+            assertEquals(1, storage.reads.get())
             registry.set("https://a.example", BrowserSitePermission.CAMERA, Decision.ALLOW)
 
-            // Only the writer is left once the loader has given up.
-            waitFor { escaped.isNotEmpty() || (storage.writesDone.get() == 1 && registryJob.children.count() == 1) }
+            waitFor { escaped.isNotEmpty() || storage.writesDone.get() == 1 }
             assertEquals(emptyList<Throwable>(), escaped.toList())
             assertEquals(mapOf("https://a.example|camera" to "ALLOW"), onDisk())
             assertEquals(Decision.ALLOW, registry.decision("https://a.example", BrowserSitePermission.CAMERA))

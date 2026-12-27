@@ -43,12 +43,12 @@ import com.vitorpamplona.amethyst.commons.resources.sno_object_unreadable
 import com.vitorpamplona.amethyst.commons.resources.sno_object_vertices
 import com.vitorpamplona.amethyst.commons.sno.ui.SnoObjectViewer
 import com.vitorpamplona.amethyst.commons.sno.ui.SnoThumbnail
+import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
+import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.ui.theme.replyModifier
 import com.vitorpamplona.quartz.cyberspace.CyberspaceScale
 import com.vitorpamplona.quartz.cyberspace.deck0003Sno.SnoPayload
-import org.jetbrains.compose.resources.pluralStringResource
-import org.jetbrains.compose.resources.stringResource
 
 private val THUMBNAIL_SIZE = 96.dp
 
@@ -58,9 +58,9 @@ private val THUMBNAIL_SIZE = 96.dp
  */
 @Composable
 internal fun snoGeometrySummary(payload: SnoPayload): String =
-    pluralStringResource(Res.plurals.sno_object_vertices, payload.vertexCount, payload.vertexCount) +
+    pluralStringRes(Res.plurals.sno_object_vertices, payload.vertexCount, payload.vertexCount) +
         " · " +
-        pluralStringResource(Res.plurals.sno_object_faces, payload.faceCount, payload.faceCount)
+        pluralStringRes(Res.plurals.sno_object_faces, payload.faceCount, payload.faceCount)
 
 /**
  * A Simple Nostr Object in a feed or a thread (DECK-0003 kind 33331).
@@ -146,7 +146,7 @@ private fun SnoObjectDetails(
 ) {
     Column(modifier) {
         Text(
-            text = payload.name.ifBlank { stringResource(Res.string.sno_object_title) },
+            text = payload.name.ifBlank { stringRes(Res.string.sno_object_title) },
             style = MaterialTheme.typography.titleMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -159,7 +159,7 @@ private fun SnoObjectDetails(
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            text = stringResource(Res.string.sno_object_scale, CyberspaceScale.describeUnit(payload.unit)),
+            text = stringRes(Res.string.sno_object_scale, CyberspaceScale.describeUnit(payload.unit)),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.placeholderText,
             maxLines = 1,
@@ -188,7 +188,7 @@ private fun SnoObjectDetails(
 fun SnoObjectUnreadableCard(rule: String) {
     Column(MaterialTheme.colorScheme.replyModifier.padding(10.dp)) {
         Text(
-            text = stringResource(Res.string.sno_object_unreadable, rule),
+            text = stringRes(Res.string.sno_object_unreadable, rule),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.placeholderText,
         )

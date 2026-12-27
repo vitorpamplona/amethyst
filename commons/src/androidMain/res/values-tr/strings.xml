@@ -2,4 +2,30 @@
 <resources>
     <string name="browser_address_hint">Ara veya adres gir</string>
     <string name="napplet_untitled">Başlıksız nApplet</string>
+    <string name="browser_file_chooser_title">Dosya seçin</string>
+    <string name="browser_file_chooser_unavailable">Dosya seçebilecek bir uygulama yok</string>
+    <string name="browser_link_copied">Bağlantı kopyalandı</string>
+    <string name="browser_no_other_browser">Yüklü başka tarayıcı yok</string>
+    <string name="browser_download_started">%1$s indiriliyor…</string>
+    <string name="browser_download_saved">%1$s İndirilenler klasörüne kaydedildi</string>
+    <string name="browser_download_failed">%1$s indirilemedi</string>
+    <string name="browser_share_chooser">Paylaş</string>
+    <string name="browser_site_data_cleared">Site verileri temizlendi</string>
+    <string name="browser_fullscreen_notice">%1$s tam ekranda. Çıkmak için kenardan kaydırın veya Geri\'ye basın.</string>
+    <string name="browser_permission_camera">Kameranızı kullanma</string>
+    <string name="browser_permission_microphone">Mikrofonunuzu kullanma</string>
+    <string name="browser_permission_location">Yaklaşık konumunuzu bilme</string>
+    <string name="browser_permission_system_denied">Amethyst\'in bunun için Android izni yok. Sistem ayarlarından izin verin.</string>
+    <string name="browser_permission_ask">Sor</string>
+    <string name="browser_permission_allowed">İzin verildi</string>
+    <string name="browser_permission_blocked">Engellendi</string>
+    <string name="browser_permission_section">Site izinleri</string>
+    <string name="browser_ctx_open_new_window">Yeni pencerede aç</string>
+    <string name="browser_ctx_copy_link">Bağlantı adresini kopyala</string>
+    <string name="browser_ctx_share_link">Bağlantıyı paylaş</string>
+    <string name="browser_ctx_download_image">Görseli indir</string>
+    <string name="browser_ctx_copy_image_link">Görsel adresini kopyala</string>
+    <string name="browser_home_shortcut_unsupported">Başlatıcınız kısayolları desteklemiyor</string>
+    <string name="browser_renderer_gone">Bu sayfa çalışmayı durdurdu</string>
+    <string name="browser_renderer_gone_reload">Yenile</string>
 </resources>

@@ -22,6 +22,7 @@ package com.vitorpamplona.geode.config
 
 import com.vitorpamplona.geode.extraPragmas
 import com.vitorpamplona.geode.personal.PERSONAL_CACHE_KIB
+import com.vitorpamplona.geode.personal.personalPragmas
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import kotlin.test.Test
@@ -55,9 +56,16 @@ class PersonalConfigTest {
 
     @Test
     fun databaseTuningBecomesPragmas() {
-        assertEquals(emptyList(), StaticConfig().database.extraPragmas())
+        assertEquals(listOf("PRAGMA synchronous = OFF;"), StaticConfig().database.extraPragmas())
         val db = StaticConfig.fromToml("[database]\ncache_size_kib = 4096\nmmap_size = 1024\n").database
-        assertEquals(listOf("PRAGMA cache_size = -4096;", "PRAGMA mmap_size = 1024;"), db.extraPragmas())
-        assertEquals("PRAGMA cache_size = -8192;", StaticConfig().database.extraPragmas(PERSONAL_CACHE_KIB).single())
+        assertEquals(listOf("PRAGMA synchronous = OFF;", "PRAGMA mmap_size = 1024;", "PRAGMA cache_size = -4096;"), db.extraPragmas())
+        assertEquals("PRAGMA cache_size = -8192;", StaticConfig().database.extraPragmas(PERSONAL_CACHE_KIB).last())
+    }
+
+    @Test
+    fun aPersonalServerNeverWritesWithSynchronousOff() {
+        assertEquals(listOf("PRAGMA synchronous = NORMAL;", "PRAGMA cache_size = -8192;"), StaticConfig().database.personalPragmas())
+        val full = StaticConfig.fromToml("[database]\nsynchronous = \"FULL\"\ncache_size_kib = 4096\n").database
+        assertEquals(listOf("PRAGMA synchronous = FULL;", "PRAGMA cache_size = -4096;"), full.personalPragmas())
     }
 }

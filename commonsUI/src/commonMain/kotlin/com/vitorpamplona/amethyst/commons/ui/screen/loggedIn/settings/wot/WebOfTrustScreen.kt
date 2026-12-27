@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -57,7 +58,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -84,6 +84,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
@@ -181,7 +182,9 @@ import com.vitorpamplona.amethyst.commons.resources.wot_turn_off
 import com.vitorpamplona.amethyst.commons.resources.wot_use_provider
 import com.vitorpamplona.amethyst.commons.resources.wot_waiting_wifi_body
 import com.vitorpamplona.amethyst.commons.resources.wot_waiting_wifi_title
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
@@ -373,14 +376,14 @@ private fun CopyFromUserField(
     }
 
     Column {
-        OutlinedTextField(
+        FormTextField(
             value = text,
             onValueChange = {
                 text = it
                 if (it.length > 2) suggestions.processCurrentWord(it) else suggestions.reset()
             },
-            label = { Text(stringRes(Res.string.wot_copy_field)) },
-            singleLine = true,
+            placeholder = stringRes(Res.string.wot_copy_field),
+            leadingIcon = MaterialSymbols.Search,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go, autoCorrectEnabled = false),
             keyboardActions = KeyboardActions(onGo = { submit() }),
             trailingIcon = {
@@ -388,7 +391,6 @@ private fun CopyFromUserField(
                     Icon(symbol = MaterialSymbols.AutoMirrored.ArrowForward, contentDescription = stringRes(Res.string.wot_copy_action))
                 }
             },
-            modifier = Modifier.fillMaxWidth(),
         )
         if (text.length > 2) {
             // Hangs off the field like the relay picker's dropdown. The list's own defaults (page-
@@ -1361,12 +1363,21 @@ private fun ManualKeysForm(
         }
 
         // What the save writes, before the button that writes it.
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(stringRes(Res.string.wot_private_entry_title), style = MaterialTheme.typography.bodyMedium)
+        // The whole row toggles, like the form kit's switch rows.
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .toggleable(value = isPrivate, role = Role.Switch, onValueChange = onPrivateChange)
+                    .padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                Text(stringRes(Res.string.wot_private_entry_title), style = MaterialTheme.typography.bodyLarge)
                 Text(stringRes(Res.string.wot_private_entry_explainer), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
             }
-            Switch(checked = isPrivate, onCheckedChange = onPrivateChange)
+            Switch(checked = isPrivate, onCheckedChange = null)
         }
 
         Button(
@@ -1400,25 +1411,30 @@ private fun ManualKeyEditor(
     val scheme = MaterialTheme.colorScheme
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        OutlinedTextField(
-            value = manual.keyText,
-            onValueChange = { onChange(manual.copy(keyText = it)) },
-            label = { Text(stringRes(Res.string.wot_manual_key_label)) },
+        LabeledField(
+            label = Res.string.wot_manual_key_label,
+            helper = if (keyError) stringRes(Res.string.wot_manual_key_error) else null,
             isError = keyError,
-            supportingText = if (keyError) ({ Text(stringRes(Res.string.wot_manual_key_error)) }) else null,
-            singleLine = true,
-            trailingIcon =
-                if (canRemove) {
-                    {
-                        IconButton(onClick = onRemove) {
-                            Icon(symbol = MaterialSymbols.Delete, contentDescription = stringRes(Res.string.wot_manual_remove_key), modifier = Modifier.size(20.dp), tint = scheme.onSurfaceVariant)
+        ) {
+            FormTextField(
+                value = manual.keyText,
+                onValueChange = { onChange(manual.copy(keyText = it)) },
+                placeholder = "npub1…",
+                leadingIcon = MaterialSymbols.Key,
+                isError = keyError,
+                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
+                trailingIcon =
+                    if (canRemove) {
+                        {
+                            IconButton(onClick = onRemove) {
+                                Icon(symbol = MaterialSymbols.Delete, contentDescription = stringRes(Res.string.wot_manual_remove_key), modifier = Modifier.size(20.dp), tint = scheme.onSurfaceVariant)
+                            }
                         }
-                    }
-                } else {
-                    null
-                },
-            modifier = Modifier.fillMaxWidth(),
-        )
+                    } else {
+                        null
+                    },
+            )
+        }
 
         val relay = manual.relay
         if (relay == null) {

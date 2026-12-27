@@ -20,23 +20,22 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.edit
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -48,25 +47,34 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.nest_close_action
 import com.vitorpamplona.amethyst.commons.resources.nest_close_room_confirm_action
 import com.vitorpamplona.amethyst.commons.resources.nest_close_room_confirm_body
 import com.vitorpamplona.amethyst.commons.resources.nest_close_room_confirm_title
 import com.vitorpamplona.amethyst.commons.resources.nest_create_cancel
-import com.vitorpamplona.amethyst.commons.resources.nest_create_field_endpoint
-import com.vitorpamplona.amethyst.commons.resources.nest_create_field_image
+import com.vitorpamplona.amethyst.commons.resources.nest_create_field_cover
 import com.vitorpamplona.amethyst.commons.resources.nest_create_field_room
-import com.vitorpamplona.amethyst.commons.resources.nest_create_field_service
 import com.vitorpamplona.amethyst.commons.resources.nest_create_field_summary
 import com.vitorpamplona.amethyst.commons.resources.nest_edit_save
 import com.vitorpamplona.amethyst.commons.resources.nest_edit_title
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormControlRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
+import com.vitorpamplona.amethyst.commons.ui.components.formDangerButtonColors
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.create.NEST_IMAGE_URL_EXAMPLE
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.create.NestServerFields
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.create.NestUrlKeyboard
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.MeetingSpaceEvent
@@ -76,7 +84,7 @@ import kotlinx.coroutines.launch
  * Bottom sheet that lets the host edit the current room — pre-fills
  * from the existing kind-30312 event, republishes with the same
  * `d`-tag on save (so the relay treats it as a replacement of the
- * original), or closes the room with a destructive button.
+ * original), or closes the room with a destructive row.
  *
  * Visibility gating (host-only) is the caller's job;
  * [EditNestViewModel] preserves every promoted participant
@@ -99,13 +107,14 @@ fun EditNestSheet(
 
     var confirmCloseOpen by remember { mutableStateOf(false) }
     if (confirmCloseOpen) {
-        androidx.compose.material3.AlertDialog(
+        AlertDialog(
             onDismissRequest = { confirmCloseOpen = false },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
             title = { Text(stringRes(Res.string.nest_close_room_confirm_title)) },
             text = { Text(stringRes(Res.string.nest_close_room_confirm_body)) },
             confirmButton = {
-                TextButton(
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                Button(
+                    colors = formDangerButtonColors(),
                     onClick = {
                         confirmCloseOpen = false
                         scope.launch {
@@ -138,48 +147,63 @@ fun EditNestSheet(
                         .fillMaxWidth()
                         .weight(1f, fill = false)
                         .keyboardVerticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                        .padding(horizontal = 20.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(24.dp),
             ) {
                 Text(
                     text = stringRes(Res.string.nest_edit_title),
                     style = MaterialTheme.typography.titleLarge,
                 )
 
-                SpellCheckedOutlinedTextField(
-                    value = state.roomName,
-                    onValueChange = viewModel::setRoomName,
-                    label = { Text(stringRes(Res.string.nest_create_field_room)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                FormSection {
+                    LabeledField(Res.string.nest_create_field_room) {
+                        FormProseField(
+                            value = state.roomName,
+                            onValueChange = viewModel::setRoomName,
+                            minLines = 1,
+                            maxLines = 1,
+                        )
+                    }
+                    LabeledField(Res.string.nest_create_field_summary) {
+                        FormProseField(
+                            value = state.summary,
+                            onValueChange = viewModel::setSummary,
+                            minLines = 2,
+                            maxLines = 6,
+                        )
+                    }
+                    LabeledField(Res.string.nest_create_field_cover) {
+                        FormTextField(
+                            value = state.imageUrl,
+                            onValueChange = viewModel::setImageUrl,
+                            placeholder = NEST_IMAGE_URL_EXAMPLE,
+                            leadingIcon = MaterialSymbols.Image,
+                            keyboardOptions = NestUrlKeyboard,
+                        )
+                    }
+                }
+
+                NestServerFields(
+                    serviceUrl = state.serviceUrl,
+                    onServiceUrlChange = viewModel::setServiceUrl,
+                    endpointUrl = state.endpointUrl,
+                    onEndpointUrlChange = viewModel::setEndpointUrl,
                 )
-                SpellCheckedOutlinedTextField(
-                    value = state.summary,
-                    onValueChange = viewModel::setSummary,
-                    label = { Text(stringRes(Res.string.nest_create_field_summary)) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = state.serviceUrl,
-                    onValueChange = viewModel::setServiceUrl,
-                    label = { Text(stringRes(Res.string.nest_create_field_service)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = state.endpointUrl,
-                    onValueChange = viewModel::setEndpointUrl,
-                    label = { Text(stringRes(Res.string.nest_create_field_endpoint)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = state.imageUrl,
-                    onValueChange = viewModel::setImageUrl,
-                    label = { Text(stringRes(Res.string.nest_create_field_image)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+
+                // Destructive — flips status to CLOSED with the same d-tag
+                // so subscribers see the room go dark. Kept apart from Save
+                // and gated by a confirm prompt, so a misclick near the
+                // bottom row can't kill the room.
+                FormCard {
+                    FormControlRow(
+                        title = stringRes(Res.string.nest_close_action),
+                        subtitle = stringRes(Res.string.nest_close_room_confirm_body),
+                        icon = MaterialSymbols.StopCircle,
+                        isDanger = true,
+                        enabled = !state.isPublishing,
+                        modifier = Modifier.clickable(enabled = !state.isPublishing, role = Role.Button) { confirmCloseOpen = true },
+                    ) {}
+                }
 
                 state.error?.let { error ->
                     Text(
@@ -188,45 +212,30 @@ fun EditNestSheet(
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
-
-                Spacer(Modifier.height(4.dp))
             }
             Row(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                        .padding(horizontal = 20.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.End,
             ) {
-                // Destructive — flips status to CLOSED with the same d-tag
-                // so subscribers see the room go dark. Confirm prompt
-                // gates the actual publish so a misclick on the
-                // edit-sheet's bottom row doesn't kill the room.
-                TextButton(
-                    enabled = !state.isPublishing,
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                    onClick = { confirmCloseOpen = true },
-                ) {
-                    Text(stringRes(Res.string.nest_close_action))
+                TextButton(onClick = onDismiss, enabled = !state.isPublishing) {
+                    Text(stringRes(Res.string.nest_create_cancel))
                 }
-                Row {
-                    TextButton(onClick = onDismiss, enabled = !state.isPublishing) {
-                        Text(stringRes(Res.string.nest_create_cancel))
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    Button(
-                        enabled = state.canSubmit,
-                        onClick = {
-                            scope.launch {
-                                if (viewModel.save()) onDismiss()
-                            }
-                        },
-                    ) {
-                        if (state.isPublishing) {
-                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                        } else {
-                            Text(stringRes(Res.string.nest_edit_save))
+                Spacer(Modifier.width(8.dp))
+                Button(
+                    enabled = state.canSubmit,
+                    onClick = {
+                        scope.launch {
+                            if (viewModel.save()) onDismiss()
                         }
+                    },
+                ) {
+                    if (state.isPublishing) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    } else {
+                        Text(stringRes(Res.string.nest_edit_save))
                     }
                 }
             }

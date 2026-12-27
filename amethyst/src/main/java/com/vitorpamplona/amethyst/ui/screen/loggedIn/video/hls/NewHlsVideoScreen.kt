@@ -30,9 +30,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -40,22 +40,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -69,9 +66,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.davotoula.lightcompressor.hls.HlsLadder
@@ -111,8 +111,20 @@ import com.vitorpamplona.amethyst.commons.resources.hls_title_placeholder
 import com.vitorpamplona.amethyst.commons.resources.hls_try_again
 import com.vitorpamplona.amethyst.commons.resources.share_hls_video
 import com.vitorpamplona.amethyst.commons.service.upload.HlsPublishState
-import com.vitorpamplona.amethyst.commons.ui.components.TextSpinner
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormCardShape
+import com.vitorpamplona.amethyst.commons.ui.components.FormCheckboxRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormRadioRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormSpinnerField
+import com.vitorpamplona.amethyst.commons.ui.components.FormSwitchRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.TitleExplainer
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -143,7 +155,14 @@ fun NewHlsVideoScreen(
             )
         },
     ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .consumeWindowInsets(padding)
+                    .imePaddingSafe(),
+        ) {
             NewHlsVideoBody(vm, nav)
         }
     }
@@ -188,28 +207,24 @@ private fun IdleBody(vm: NewHlsVideoViewModel) {
         if (probed != null) vm.onVideoPicked(uri, probed)
     }
 
-    Column(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-    ) {
+    FormScreenColumn {
         val pickedUri = vm.pickedUri
         if (pickedUri == null) {
-            EmptyPickVideoCard(
-                onClick = {
-                    pickLauncher.launch(
-                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly),
-                    )
-                },
-            )
-            Spacer(Modifier.height(16.dp))
-            Text(
-                text = stringRes(Res.string.hls_pick_video_helper),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                EmptyPickVideoCard(
+                    onClick = {
+                        pickLauncher.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly),
+                        )
+                    },
+                )
+                Text(
+                    text = stringRes(Res.string.hls_pick_video_helper),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+            }
         } else {
             PickedVideoCard(
                 vm = vm,
@@ -220,9 +235,7 @@ private fun IdleBody(vm: NewHlsVideoViewModel) {
                     )
                 },
             )
-            Spacer(Modifier.height(16.dp))
             FormFields(vm)
-            Spacer(Modifier.height(24.dp))
             Button(
                 onClick = { vm.publish(context) },
                 enabled = vm.title.isNotBlank() && vm.selectedServer != null && vm.selectedRenditionLabels.isNotEmpty(),
@@ -241,7 +254,9 @@ private fun EmptyPickVideoCard(onClick: () -> Unit) {
             Modifier
                 .fillMaxWidth()
                 .height(200.dp)
+                .clip(FormCardShape)
                 .clickable(onClick = onClick),
+        shape = FormCardShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
         Column(
@@ -271,6 +286,7 @@ private fun PickedVideoCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
+        shape = FormCardShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
         Row(
@@ -308,83 +324,69 @@ private fun PickedVideoCard(
 
 @Composable
 private fun FormFields(vm: NewHlsVideoViewModel) {
-    OutlinedTextField(
-        value = vm.title,
-        onValueChange = { vm.title = it },
-        label = { Text(stringRes(Res.string.hls_title_label)) },
-        placeholder = { Text(stringRes(Res.string.hls_title_placeholder)) },
-        modifier = Modifier.fillMaxWidth(),
-        singleLine = true,
-    )
+    FormSection {
+        LabeledField(Res.string.hls_title_label) {
+            FormProseField(
+                value = vm.title,
+                onValueChange = { vm.title = it },
+                placeholder = stringRes(Res.string.hls_title_placeholder),
+                minLines = 1,
+                maxLines = 1,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
+            )
+        }
 
-    Spacer(Modifier.height(12.dp))
+        LabeledField(Res.string.hls_description_label) {
+            FormProseField(
+                value = vm.description,
+                onValueChange = { vm.description = it },
+                placeholder = stringRes(Res.string.hls_description_placeholder),
+                minLines = 3,
+            )
+        }
 
-    OutlinedTextField(
-        value = vm.description,
-        onValueChange = { vm.description = it },
-        label = { Text(stringRes(Res.string.hls_description_label)) },
-        placeholder = { Text(stringRes(Res.string.hls_description_placeholder)) },
-        modifier = Modifier.fillMaxWidth().height(120.dp),
-    )
-
-    Spacer(Modifier.height(16.dp))
-
-    // Content warning toggle
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = stringRes(Res.string.content_warning),
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyLarge,
-        )
-        Switch(
-            checked = vm.sensitiveContent,
-            onCheckedChange = { vm.sensitiveContent = it },
-        )
+        // Content warning: a switch, and the optional reason right under it while it is on.
+        FormCard {
+            FormSwitchRow(
+                title = stringRes(Res.string.content_warning),
+                checked = vm.sensitiveContent,
+                onCheckedChange = { vm.sensitiveContent = it },
+                icon = MaterialSymbols.Warning,
+            )
+            if (vm.sensitiveContent) {
+                Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
+                    FormTextField(
+                        value = vm.contentWarningReason,
+                        onValueChange = { vm.contentWarningReason = it },
+                        placeholder = stringRes(Res.string.hls_content_warning_reason_placeholder),
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    )
+                }
+            }
+        }
     }
-
-    if (vm.sensitiveContent) {
-        OutlinedTextField(
-            value = vm.contentWarningReason,
-            onValueChange = { vm.contentWarningReason = it },
-            placeholder = { Text(stringRes(Res.string.hls_content_warning_reason_placeholder)) },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-        )
-    }
-
-    Spacer(Modifier.height(16.dp))
 
     // Server picker — reads the user's configured Blossom servers from the account
-    Text(
-        text = stringRes(Res.string.file_server),
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    Spacer(Modifier.height(4.dp))
-    val servers by vm.availableServers.collectAsState()
-    val serverOptions =
-        remember(servers) {
-            servers.map { TitleExplainer(it.name, it.baseUrl) }.toImmutableList()
+    FormSection {
+        val servers by vm.availableServers.collectAsState()
+        val serverOptions =
+            remember(servers) {
+                servers.map { TitleExplainer(it.name, it.baseUrl) }.toImmutableList()
+            }
+        LabeledField(Res.string.file_server) {
+            FormSpinnerField(
+                placeholder = vm.selectedServer?.name ?: servers.firstOrNull()?.name ?: "",
+                options = serverOptions,
+                onSelect = { index -> servers.getOrNull(index)?.let { vm.selectedServer = it } },
+                leadingIcon = MaterialSymbols.Storage,
+            )
         }
-    TextSpinner(
-        label = "",
-        placeholder = vm.selectedServer?.name ?: servers.firstOrNull()?.name ?: "",
-        options = serverOptions,
-        onSelect = { index -> servers.getOrNull(index)?.let { vm.selectedServer = it } },
-    )
+    }
 
-    Spacer(Modifier.height(16.dp))
-
-    // Codec toggle
     CodecToggle(
         useH265 = vm.useH265,
         onChange = { vm.useH265 = it },
     )
-
-    Spacer(Modifier.height(16.dp))
 
     // Renditions — user can toggle which rungs to upload
     RenditionsCheckboxes(vm)
@@ -397,93 +399,54 @@ private fun CodecToggle(
 ) {
     val hevcSupported = remember { CompressorUtils.isHevcEncodingSupported() }
 
-    Text(
-        text = stringRes(Res.string.hls_codec_label),
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    Spacer(Modifier.height(6.dp))
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    FormSection(
+        title = stringRes(Res.string.hls_codec_label),
+        subtitle = if (!hevcSupported) stringRes(Res.string.hls_codec_fallback_notice) else null,
     ) {
-        FilterChip(
-            selected = useH265 && hevcSupported,
-            enabled = hevcSupported,
-            onClick = { onChange(true) },
-            label = { Text(stringRes(Res.string.hls_codec_h265)) },
-            colors = FilterChipDefaults.filterChipColors(),
-        )
-        FilterChip(
-            selected = !useH265 || !hevcSupported,
-            onClick = { onChange(false) },
-            label = { Text(stringRes(Res.string.hls_codec_h264)) },
-        )
-    }
-    if (!hevcSupported) {
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = stringRes(Res.string.hls_codec_fallback_notice),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        FormCard {
+            Column(Modifier.selectableGroup()) {
+                FormRadioRow(
+                    title = stringRes(Res.string.hls_codec_h265),
+                    selected = useH265 && hevcSupported,
+                    onClick = { onChange(true) },
+                    enabled = hevcSupported,
+                )
+                FormDivider()
+                FormRadioRow(
+                    title = stringRes(Res.string.hls_codec_h264),
+                    selected = !useH265 || !hevcSupported,
+                    onClick = { onChange(false) },
+                )
+            }
+        }
     }
 }
 
 @Composable
 private fun RenditionsCheckboxes(vm: NewHlsVideoViewModel) {
-    Text(
-        text = stringRes(Res.string.hls_renditions_label),
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    Spacer(Modifier.height(4.dp))
-
     val metadata = vm.sourceMetadata
     val sourceShortSide = metadata?.let { minOf(it.width, it.height) }
-    if (metadata != null) {
-        Text(
-            text = stringRes(Res.string.hls_renditions_source_format, metadata.width, metadata.height),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(8.dp))
-    }
 
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+    FormSection(
+        title = stringRes(Res.string.hls_renditions_label),
+        subtitle = metadata?.let { stringRes(Res.string.hls_renditions_source_format, it.width, it.height) },
     ) {
-        HlsLadder.default().renditions.forEach { rendition ->
-            val label = rendition.resolution.label
-            val aboveSource = sourceShortSide != null && rendition.resolution.shortSide > sourceShortSide
-            val enabled = !aboveSource
-            val checked = label in vm.selectedRenditionLabels && !aboveSource
+        FormCard {
+            HlsLadder.default().renditions.forEachIndexed { index, rendition ->
+                val label = rendition.resolution.label
+                val aboveSource = sourceShortSide != null && rendition.resolution.shortSide > sourceShortSide
+                val enabled = !aboveSource
+                val checked = label in vm.selectedRenditionLabels && !aboveSource
 
-            Row(
-                modifier =
-                    Modifier.clickable(enabled = enabled) {
-                        vm.selectedRenditionLabels =
-                            if (checked) {
-                                vm.selectedRenditionLabels - label
-                            } else {
-                                vm.selectedRenditionLabels + label
-                            }
-                    },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Checkbox(
+                if (index > 0) FormDivider()
+                FormCheckboxRow(
+                    title = label,
                     checked = checked,
                     enabled = enabled,
                     onCheckedChange = {
                         vm.selectedRenditionLabels =
                             if (it) vm.selectedRenditionLabels + label else vm.selectedRenditionLabels - label
                     },
-                )
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color =
-                        if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -664,7 +627,7 @@ private fun SuccessBody(
     nav: INav,
 ) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -711,7 +674,7 @@ private fun FailureBody(
     state: HlsPublishState.Failure,
 ) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {

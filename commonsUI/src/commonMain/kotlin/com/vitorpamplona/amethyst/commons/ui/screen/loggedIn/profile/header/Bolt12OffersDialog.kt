@@ -20,21 +20,20 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.header
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,21 +41,26 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.bolt12_offers
 import com.vitorpamplona.amethyst.commons.resources.bolt12_pay_with_wallet
-import com.vitorpamplona.amethyst.commons.resources.bolt12_payment_amount_sats
+import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.copied_to_clipboard
 import com.vitorpamplona.amethyst.commons.resources.copy_to_clipboard
 import com.vitorpamplona.amethyst.commons.resources.no_wallet_found
+import com.vitorpamplona.amethyst.commons.resources.sats
+import com.vitorpamplona.amethyst.commons.resources.send_payment_pay_button_empty
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionDialog
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionSection
@@ -194,45 +198,48 @@ private fun Bolt12NwcAmountDialog(
     onPay: (amountMillisats: Long) -> Unit,
 ) {
     var sats by remember { mutableStateOf("") }
-
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        ) {
-            Column(
-                modifier = Modifier.padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Text(
-                    text = stringRes(Res.string.bolt12_pay_with_wallet),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                OutlinedTextField(
-                    value = sats,
-                    onValueChange = { new -> sats = new.filter { it.isDigit() } },
-                    label = { Text(text = stringRes(Res.string.bolt12_payment_amount_sats)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-                    Button(
-                        onClick = {
-                            val amountSats = sats.toLongOrNull()
-                            if (amountSats != null && amountSats > 0) {
-                                onPay(amountSats * 1000)
-                            }
-                        },
-                        shape = ButtonBorder,
-                        enabled = (sats.toLongOrNull() ?: 0) > 0,
-                    ) {
-                        Text(text = stringRes(Res.string.bolt12_pay_with_wallet))
-                    }
-                }
-            }
+    val amountSats = sats.toLongOrNull()
+    val canPay = amountSats != null && amountSats > 0
+    val pay: () -> Unit = {
+        if (amountSats != null && amountSats > 0) {
+            onPay(amountSats * 1000)
         }
     }
+    val focusRequester = remember { FocusRequester() }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        title = { Text(text = stringRes(Res.string.bolt12_pay_with_wallet)) },
+        text = {
+            FormTextField(
+                value = sats,
+                onValueChange = { new -> sats = new.filter { it.isDigit() } },
+                modifier = Modifier.focusRequester(focusRequester),
+                placeholder = "21000",
+                leadingIcon = MaterialSymbols.Bolt,
+                suffix = stringRes(Res.string.sats),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { pay() }),
+            )
+            // In the dialog's own composition, so the field is attached before it asks for focus.
+            LaunchedEffect(Unit) { focusRequester.requestFocus() }
+        },
+        confirmButton = {
+            Button(
+                onClick = pay,
+                shape = ButtonBorder,
+                enabled = canPay,
+            ) {
+                Text(text = stringRes(Res.string.send_payment_pay_button_empty))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringRes(Res.string.cancel))
+            }
+        },
+    )
 }
 
 /**

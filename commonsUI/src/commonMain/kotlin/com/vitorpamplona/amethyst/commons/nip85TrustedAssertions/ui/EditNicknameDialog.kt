@@ -24,13 +24,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -55,10 +56,13 @@ import com.vitorpamplona.amethyst.commons.resources.nickname_dialog_description
 import com.vitorpamplona.amethyst.commons.resources.nickname_label
 import com.vitorpamplona.amethyst.commons.resources.nickname_note_label
 import com.vitorpamplona.amethyst.commons.resources.nickname_save
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldShape
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.PromptDialog
-import com.vitorpamplona.amethyst.commons.ui.components.PromptShape
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
+import com.vitorpamplona.amethyst.commons.ui.components.formFieldColors
 import com.vitorpamplona.amethyst.commons.ui.note.BaseUserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.creators.emojiSuggestions.WatchAndLoadMyEmojiList
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -140,38 +144,41 @@ fun EditNicknameDialog(
         onDismiss = onDismiss,
         dismissible = true,
     ) {
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedTextField(
-                state = nickname,
-                lineLimits = TextFieldLineLimits.SingleLine,
-                label = { Text(stringRes(Res.string.nickname_label)) },
-                trailingIcon =
-                    if (hasNickname) {
-                        {
-                            IconButton(
-                                onClick = {
-                                    nickname.clearText()
-                                    // the click took focus; hand it back so the user can type the new one
-                                    focusRequester.requestFocus()
-                                },
-                            ) {
-                                Icon(MaterialSymbols.Close, contentDescription = stringRes(Res.string.clear))
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FormFieldSpacing)) {
+            LabeledField(Res.string.nickname_label, Modifier.fillMaxWidth()) {
+                // State-based like the note below, so the emoji autocomplete can insert into it.
+                OutlinedTextField(
+                    state = nickname,
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    textStyle = MaterialTheme.typography.bodyLarge,
+                    trailingIcon =
+                        if (hasNickname) {
+                            {
+                                IconButton(
+                                    onClick = {
+                                        nickname.clearText()
+                                        // the click took focus; hand it back so the user can type the new one
+                                        focusRequester.requestFocus()
+                                    },
+                                ) {
+                                    Icon(MaterialSymbols.Close, contentDescription = stringRes(Res.string.clear), modifier = Modifier.size(20.dp))
+                                }
                             }
-                        }
-                    } else {
-                        null
-                    },
-                shape = PromptShape,
-                modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
-            )
-            SpellCheckedOutlinedTextField(
-                state = summary,
-                label = { Text(stringRes(Res.string.nickname_note_label)) },
-                minLines = 2,
-                maxLines = 5,
-                shape = PromptShape,
-                modifier = Modifier.fillMaxWidth(),
-            )
+                        } else {
+                            null
+                        },
+                    shape = FormFieldShape,
+                    colors = formFieldColors(),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
+                )
+            }
+            LabeledField(Res.string.nickname_note_label, Modifier.fillMaxWidth()) {
+                FormProseField(
+                    state = summary,
+                    minLines = 2,
+                    maxLines = 5,
+                )
+            }
             ShowEmojiSuggestionList(
                 emojiSuggestions,
                 onSelect = { emoji ->

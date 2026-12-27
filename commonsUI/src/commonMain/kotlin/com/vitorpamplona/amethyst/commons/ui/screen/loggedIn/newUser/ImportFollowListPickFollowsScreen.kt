@@ -20,7 +20,6 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.newUser
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,9 +34,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -49,6 +48,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
@@ -62,12 +66,16 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.accounts_found
 import com.vitorpamplona.amethyst.commons.resources.fetching_follow_list
 import com.vitorpamplona.amethyst.commons.resources.follow_accounts
+import com.vitorpamplona.amethyst.commons.resources.nest_participant_view_profile
 import com.vitorpamplona.amethyst.commons.resources.no_follows_found
 import com.vitorpamplona.amethyst.commons.resources.num_selected
 import com.vitorpamplona.amethyst.commons.resources.select_all
 import com.vitorpamplona.amethyst.commons.resources.select_users_to_follow
 import com.vitorpamplona.amethyst.commons.resources.skip_for_now
 import com.vitorpamplona.amethyst.commons.resources.start_with_a_great_feed_by_following_the_same_people_as_someone_you_trust
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormCheckboxRow
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarExtensibleWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.UserLine
@@ -169,45 +177,23 @@ private fun PreviewList(
     var selected by remember { mutableStateOf(setOf<User>()) }
 
     Column(modifier) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(vertical = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                pluralStringRes(Res.plurals.accounts_found, contacts.size, contacts.size),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(
-                pluralStringRes(Res.plurals.num_selected, selected.size, selected.size),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
-
-        // Select all
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Checkbox(
+        // One row says how many there are, how many are picked, and toggles them all: the count
+        // and the select-all used to be three separate lines above the list.
+        FormCard {
+            FormCheckboxRow(
+                title = stringRes(Res.string.select_all),
+                subtitle =
+                    pluralStringRes(Res.plurals.accounts_found, contacts.size, contacts.size) +
+                        " \u00b7 " +
+                        pluralStringRes(Res.plurals.num_selected, selected.size, selected.size),
                 checked = selected.size == contacts.size,
                 onCheckedChange = {
                     selected = if (it) contacts.toSet() else setOf()
                 },
             )
-            Spacer(Modifier.width(8.dp))
-            Text(stringRes(Res.string.select_all), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
         }
 
-        HorizontalDivider()
-
-        LazyColumn(contentPadding = PaddingValues(vertical = 4.dp), modifier = Modifier.weight(1f)) {
+        LazyColumn(contentPadding = PaddingValues(vertical = 8.dp), modifier = Modifier.weight(1f)) {
             items(items = contacts, key = { it.pubkeyHex }) { entry ->
                 FollowEntryRow(
                     user = entry,
@@ -221,15 +207,14 @@ private fun PreviewList(
 
         Spacer(Modifier.height(16.dp))
 
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            TextButton(
-                onClick = {
-                    accountViewModel.follow(selected.toList())
-                    nav.popUpTo(Route.Home, Route.Home::class)
-                },
-            ) {
-                Text(pluralStringRes(Res.plurals.follow_accounts, selected.size, selected.size))
-            }
+        Button(
+            onClick = {
+                accountViewModel.follow(selected.toList())
+                nav.popUpTo(Route.Home, Route.Home::class)
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(pluralStringRes(Res.plurals.follow_accounts, selected.size, selected.size))
         }
     }
 }
@@ -311,6 +296,10 @@ private fun ImportHeader() {
     }
 }
 
+/**
+ * A person to pick: the whole row ticks the trailing checkbox, and the profile opens from its own
+ * button, so a tap meant to select never navigates away from the list.
+ */
 @Composable
 private fun FollowEntryRow(
     user: User,
@@ -319,27 +308,28 @@ private fun FollowEntryRow(
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onToggle)
-            .padding(vertical = 6.dp, horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            if (isSelected) MaterialSymbols.CheckCircle else MaterialSymbols.Circle,
-            contentDescription = null,
-            tint =
-                if (isSelected) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                },
-            modifier = Modifier.size(22.dp),
-        )
-        Spacer(Modifier.width(10.dp))
-        UserLine(user, accountViewModel) {
-            nav.nav(Route.Profile(user.pubkeyHex))
-        }
-    }
+    val viewProfile = stringRes(Res.string.nest_participant_view_profile)
+    UserLine(
+        baseUser = user,
+        accountViewModel = accountViewModel,
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { nav.nav(Route.Profile(user.pubkeyHex)) }) {
+                    Icon(
+                        MaterialSymbols.AutoMirrored.OpenInNew,
+                        contentDescription = viewProfile,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                Checkbox(checked = isSelected, onCheckedChange = null)
+            }
+        },
+        modifier =
+            Modifier.semantics {
+                role = Role.Checkbox
+                toggleableState = ToggleableState(isSelected)
+            },
+        onClick = onToggle,
+    )
 }

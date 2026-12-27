@@ -26,11 +26,11 @@ import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
+import com.vitorpamplona.quartz.nip59Giftwrap.wraps.EphemeralGiftWrapEvent
 
 /** What the account's gift-wrap subscription asks its DM relays for, by which features are on. */
 enum class GiftWrapInbox {
-    /** Every wrap to us, kinds 1059 + 21059: NIP-17 DMs, NIP-AC calls, Marmot Welcomes, Concord invites. */
+    /** Every kind-1059 wrap to us: NIP-17 DMs, plus the Marmot Welcomes and Concord invites among them. */
     EVERYTHING,
 
     /** Kind-1059 wraps to us, for Marmot Welcomes (NIP-17 DMs among them are unwrapped but kept out of rooms). */
@@ -44,7 +44,7 @@ enum class GiftWrapInbox {
     ;
 
     companion object {
-        /** NIP-17 needs everything; otherwise the narrowest filter that still serves what is on. */
+        /** NIP-17 needs every wrap; otherwise the narrowest filter that still serves what is on. */
         fun choose(
             nip17: Boolean,
             marmot: Boolean,
@@ -60,10 +60,62 @@ enum class GiftWrapInbox {
 }
 
 /**
+ * The REQ filters of the account's gift-wrap live tail, per relay, for [inbox].
+ *
+ * [EVERYTHING][GiftWrapInbox.EVERYTHING] and [MARMOT_WELCOMES][GiftWrapInbox.MARMOT_WELCOMES] ask for
+ * every kind-1059 wrap to [pubkey] since [since], Concord Direct Invites included, so invites get no
+ * filter of their own there: the wrap pipeline hands each one to the invite inbox. Only
+ * [CONCORD_INVITES][GiftWrapInbox.CONCORD_INVITES] asks for the `k=3313` wraps, from [inviteSince]
+ * (the invite inbox's cursor; null = all of them), read only in that mode.
+ */
+fun giftWrapInboxFilters(
+    inbox: GiftWrapInbox,
+    relays: Collection<NormalizedRelayUrl>,
+    pubkey: HexKey?,
+    since: Long?,
+    inviteSince: () -> Long?,
+): List<RelayBasedFilter> =
+    when (inbox) {
+        GiftWrapInbox.EVERYTHING -> {
+            relays.flatMap { filterGiftWrapsToPubkey(relay = it, pubkey = pubkey, since = since) }
+        }
+
+        GiftWrapInbox.MARMOT_WELCOMES -> {
+            relays.flatMap { filterMarmotWelcomesToPubkey(relay = it, pubkey = pubkey, since = since) }
+        }
+
+        GiftWrapInbox.CONCORD_INVITES -> {
+            val cursor = inviteSince()
+            relays.flatMap { filterConcordDirectInvitesToPubkey(relay = it, pubkey = pubkey, since = cursor) }
+        }
+
+        GiftWrapInbox.NONE -> {
+            emptyList()
+        }
+    }
+
+/**
+ * Ephemeral gift wraps to [pubkey], kind 21059: disposable DMs, NIP-AC call signalling, or whatever else
+ * a sender does not want relays to keep. They open like the kind-1059 wraps, but go in a REQ of their own,
+ * never next to those: see [filterGiftWrapsToPubkey].
+ */
+fun filterEphemeralWrapsToPubkey(
+    relay: NormalizedRelayUrl,
+    pubkey: HexKey?,
+    since: Long?,
+): List<RelayBasedFilter> =
+    filterGiftWrapsToPubkey(
+        relay = relay,
+        pubkey = pubkey,
+        since = since,
+        kinds = listOf(EphemeralGiftWrapEvent.KIND),
+        purposeDetail = "Ephemeral wraps",
+    )
+
+/**
  * Marmot Welcomes (MIP-02) for an account that has the NIP-17 inbox turned off: kind-1059 wraps to
- * [pubkey], without the kind-21059 ephemeral wraps (calls) the NIP-17 filter adds. A Welcome wrap
- * carries no tag that says what it holds, so this still downloads the NIP-17 DMs addressed to us and
- * unwraps them (two decryptions each) into the cache, like with NIP-17 on; only the rooms and
+ * [pubkey]. A Welcome wrap carries no tag that says what it holds, so this still downloads the NIP-17 DMs
+ * addressed to us and unwraps them (two decryptions each) into the cache, like with NIP-17 on; only the rooms and
  * notifications skip them. That is the cost of reading Welcomes; it also lets turning NIP-17 back on
  * re-index them without a new download.
  */
@@ -76,7 +128,6 @@ fun filterMarmotWelcomesToPubkey(
         relay = relay,
         pubkey = pubkey,
         since = since,
-        kinds = listOf(GiftWrapEvent.KIND),
         purpose = SubPurpose.ENCRYPTED_GROUPS,
         purposeDetail = "Marmot welcomes",
     )

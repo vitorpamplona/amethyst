@@ -25,13 +25,13 @@ import com.vitorpamplona.amethyst.commons.model.nip05DnsIdentifiers.namecoin.NAM
 import com.vitorpamplona.amethyst.commons.model.nip05DnsIdentifiers.namecoin.NamecoinSettings
 import com.vitorpamplona.amethyst.commons.model.nip05DnsIdentifiers.namecoin.TOR_ELECTRUMX_SERVERS
 import com.vitorpamplona.amethyst.commons.service.namecoin.NamecoinClients
+import com.vitorpamplona.amethyst.commons.service.namecoin.namecoinBackendFor
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.CompositeNamecoinBackend
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.ElectrumxNameBackend
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.ElectrumxServer
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.IElectrumXClient
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.NameShowResult
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.NamecoinCoreRpcConfig
-import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.NamecoinLookupException
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.NamecoinNameResolver
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.RpcProbeResult
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.ServerTestResult
@@ -51,8 +51,10 @@ class IosNamecoinServices(
     /** Build per lookup so changes to the settings or Tor route apply to the very next request. */
     private fun buildBackend(): IElectrumXClient {
         val current = settings()
-        if (!current.enabled) return unavailableBackend("Namecoin resolution is disabled")
+        return namecoinBackendFor(current) { buildEnabledBackend(current) }
+    }
 
+    private fun buildEnabledBackend(current: NamecoinSettings): IElectrumXClient {
         val custom = current.toElectrumxServers()
         val defaults = defaultServers()
         val customExBackend = custom?.let { servers -> ElectrumxNameBackend(electrumXClient) { servers } }
@@ -92,14 +94,6 @@ class IosNamecoinServices(
     override fun setCoreRpcConfig(config: NamecoinCoreRpcConfig) {
         // NamecoinSettingsStore persists the config. There is no live Core RPC client on iOS yet.
     }
-
-    private fun unavailableBackend(message: String): IElectrumXClient =
-        object : IElectrumXClient {
-            override suspend fun nameShowWithFallback(
-                identifier: String,
-                servers: List<ElectrumxServer>,
-            ): NameShowResult? = throw NamecoinLookupException.ServersUnreachable(IllegalStateException(message))
-        }
 
     companion object {
         const val CORE_RPC_UNAVAILABLE = "Namecoin Core RPC is not available on iOS yet; use ElectrumX"

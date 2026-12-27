@@ -20,19 +20,19 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.relayGroup
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults.cardElevation
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,12 +40,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -53,10 +53,14 @@ import com.vitorpamplona.amethyst.commons.resources.relay_group_browse_descripti
 import com.vitorpamplona.amethyst.commons.resources.relay_group_browse_go
 import com.vitorpamplona.amethyst.commons.resources.relay_group_browse_invalid_url
 import com.vitorpamplona.amethyst.commons.resources.relay_group_browse_popular
-import com.vitorpamplona.amethyst.commons.resources.relay_group_browse_relay_label
 import com.vitorpamplona.amethyst.commons.resources.relay_group_browse_title
 import com.vitorpamplona.amethyst.commons.resources.relay_group_browse_your_relays
-import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarExtensibleWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelaySuggestionState
@@ -64,6 +68,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.ShowR
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.HalfHorzPadding
 import com.vitorpamplona.amethyst.commons.ui.theme.PopupUpEffect
+import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 
@@ -77,6 +82,9 @@ private val POPULAR_RELAYS =
         "wss://groups.0xchat.com",
         "wss://communities.nos.social",
     )
+
+/** Lines the dividers of a relay card up with the row text: row padding + relay icon + gap. */
+private val RelayRowDividerIndent = 83.dp
 
 /**
  * Discovery entry point for NIP-29 groups: paste any relay URL to browse the
@@ -124,84 +132,74 @@ fun RelayGroupBrowseScreen(
             )
         },
     ) { padding ->
-        Column(
+        Surface(
             modifier =
                 Modifier
                     .padding(padding)
-                    .keyboardVerticalScroll(rememberScrollState()),
+                    .consumeWindowInsets(padding)
+                    .imePaddingSafe(),
         ) {
-            Text(
-                text = stringRes(Res.string.relay_group_browse_description),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            )
-
-            OutlinedTextField(
-                value = relayUrl,
-                onValueChange = {
-                    relayUrl = it
-                    showError = false
-                    relaySuggestions.processInput(it)
-                },
-                singleLine = true,
-                isError = showError,
-                supportingText =
-                    if (showError) {
-                        { Text(stringRes(Res.string.relay_group_browse_invalid_url)) }
-                    } else {
-                        null
-                    },
-                label = { Text(stringRes(Res.string.relay_group_browse_relay_label)) },
-                placeholder = { Text("wss://…") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
-                keyboardActions = KeyboardActions(onGo = { open(relayUrl) }),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            )
-
-            // Autocomplete popup: tapping a match opens that relay's group directory directly.
-            if (suggestionResults.isNotEmpty()) {
-                Card(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                    elevation = cardElevation(5.dp),
-                    shape = PopupUpEffect,
-                ) {
-                    ShowRelaySuggestionList(
-                        relaySuggestions = relaySuggestions,
-                        onSelect = { relay -> open(relay.url) },
-                        modifier = HalfHorzPadding,
-                        nip11CachedRetriever = LocalCache.appHost.nip11Cache,
-                        accountViewModel = accountViewModel,
-                        nav = nav,
+            FormScreenColumn {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FormTextField(
+                        value = relayUrl,
+                        onValueChange = {
+                            relayUrl = it
+                            showError = false
+                            relaySuggestions.processInput(it)
+                        },
+                        leadingIcon = MaterialSymbols.Dns,
+                        placeholder = "wss://…",
+                        isError = showError,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false, imeAction = ImeAction.Go),
+                        keyboardActions = KeyboardActions(onGo = { open(relayUrl) }),
                     )
+
+                    // Autocomplete popup: tapping a match opens that relay's group directory directly.
+                    if (suggestionResults.isNotEmpty()) {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            elevation = cardElevation(5.dp),
+                            shape = PopupUpEffect,
+                        ) {
+                            ShowRelaySuggestionList(
+                                relaySuggestions = relaySuggestions,
+                                onSelect = { relay -> open(relay.url) },
+                                modifier = HalfHorzPadding,
+                                nip11CachedRetriever = LocalCache.appHost.nip11Cache,
+                                accountViewModel = accountViewModel,
+                                nav = nav,
+                            )
+                        }
+                    }
+
+                    // The error replaces the hint, so the line under the field never jumps.
+                    Text(
+                        text = stringRes(if (showError) Res.string.relay_group_browse_invalid_url else Res.string.relay_group_browse_description),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (showError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.grayText,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+
+                    Button(
+                        onClick = { open(relayUrl) },
+                        enabled = relayUrl.isNotBlank(),
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                    ) {
+                        Text(stringRes(Res.string.relay_group_browse_go))
+                    }
                 }
-            }
 
-            Button(
-                onClick = { open(relayUrl) },
-                enabled = relayUrl.isNotBlank(),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            ) {
-                Text(stringRes(Res.string.relay_group_browse_go))
-            }
-
-            if (joined.isNotEmpty()) {
-                SectionHeader(stringRes(Res.string.relay_group_browse_your_relays))
-                joined.sorted().forEach { server ->
-                    RelayGroupServerRow(server, accountViewModel) { open(server) }
-                    HorizontalDivider(thickness = 0.25.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                if (joined.isNotEmpty()) {
+                    RelayCardSection(stringRes(Res.string.relay_group_browse_your_relays), joined.sorted(), accountViewModel) { open(it) }
                 }
-            }
 
-            // `joined` holds normalized URLs (trailing-slash form); normalize the
-            // literals before comparing so an already-joined popular relay is hidden.
-            val joinedNormalized = joined.mapNotNullTo(mutableSetOf()) { RelayUrlNormalizer.normalizeOrNull(it)?.url }
-            val suggestions = POPULAR_RELAYS.filter { RelayUrlNormalizer.normalizeOrNull(it)?.url !in joinedNormalized }
-            if (suggestions.isNotEmpty()) {
-                SectionHeader(stringRes(Res.string.relay_group_browse_popular))
-                suggestions.forEach { server ->
-                    RelayGroupServerRow(server, accountViewModel) { open(server) }
-                    HorizontalDivider(thickness = 0.25.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                // `joined` holds normalized URLs (trailing-slash form); normalize the
+                // literals before comparing so an already-joined popular relay is hidden.
+                val joinedNormalized = joined.mapNotNullTo(mutableSetOf()) { RelayUrlNormalizer.normalizeOrNull(it)?.url }
+                val suggestions = POPULAR_RELAYS.filter { RelayUrlNormalizer.normalizeOrNull(it)?.url !in joinedNormalized }
+                if (suggestions.isNotEmpty()) {
+                    RelayCardSection(stringRes(Res.string.relay_group_browse_popular), suggestions, accountViewModel) { open(it) }
                 }
             }
         }
@@ -209,12 +207,18 @@ fun RelayGroupBrowseScreen(
 }
 
 @Composable
-private fun SectionHeader(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
-        fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
-    )
+private fun RelayCardSection(
+    title: String,
+    servers: List<String>,
+    accountViewModel: AccountViewModel,
+    onOpen: (String) -> Unit,
+) {
+    FormSection(title) {
+        FormCard {
+            servers.forEachIndexed { index, server ->
+                if (index > 0) FormDivider(startIndent = RelayRowDividerIndent)
+                RelayGroupServerRow(server, accountViewModel) { onOpen(server) }
+            }
+        }
+    }
 }

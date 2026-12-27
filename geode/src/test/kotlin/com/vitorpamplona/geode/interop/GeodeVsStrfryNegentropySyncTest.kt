@@ -36,6 +36,7 @@ import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import java.io.File
+import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import kotlin.io.path.createTempDirectory
@@ -90,7 +91,7 @@ class GeodeVsStrfryNegentropySyncTest {
      * Adding speculative config keys risks failing on schema drift.
      */
     private fun startStrfry(): String {
-        val port = ServerSocket(0).use { it.localPort }
+        val port = ServerSocket(0, 50, InetAddress.getLoopbackAddress()).use { it.localPort }
         strfryDir = createTempDirectory(prefix = "strfry-interop-").toFile()
         val configFile = File(strfryDir, "strfry.conf")
         configFile.writeText(

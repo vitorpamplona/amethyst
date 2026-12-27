@@ -29,7 +29,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -55,6 +57,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import com.vitorpamplona.amethyst.commons.account.startup.StartupAccountOptions
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeService
 import com.vitorpamplona.amethyst.commons.claudecode.GitAgents
 import com.vitorpamplona.amethyst.commons.devices.desktop.OffscreenProtocol
@@ -89,6 +92,7 @@ import com.vitorpamplona.amethyst.desktop.napplet.DesktopNappletWindows
 import com.vitorpamplona.amethyst.desktop.napplet.Nip46ConsentWindows
 import com.vitorpamplona.amethyst.desktop.platform.AmethystWindowExceptionHandlerFactory
 import com.vitorpamplona.amethyst.desktop.platform.AppWindow
+import com.vitorpamplona.amethyst.desktop.platform.CompilerThreads
 import com.vitorpamplona.amethyst.desktop.platform.DesktopDrawerMetrics
 import com.vitorpamplona.amethyst.desktop.platform.DesktopTypography
 import com.vitorpamplona.amethyst.desktop.platform.DesktopUiScale
@@ -181,6 +185,9 @@ fun main(args: Array<String>) {
     // CI runs this on each packaged build: the OS keyring must work in what ships, not only in dev.
     if (args.contains("--keyring-self-test")) exitProcess(runKeyringSelfTest())
 
+    // Before most of the code is compiled.
+    CompilerThreads.yieldToTheApp()
+
     // First-time native and TLS setup for what the start needs later, on a spare core.
     StartupWarmUp.start()
 
@@ -262,26 +269,16 @@ fun main(args: Array<String>) {
             ?: "dev"
 
     installDesktopCrashReporter(filesDir, version)
-    val startupKey = startupSetting("AMETHYST_LOGIN", "amethyst.login")
-    val startupSignUpName = startupSetting("AMETHYST_SIGNUP", "amethyst.signup")
-    if (startupKey != null && startupSignUpName != null) {
-        Log.w("AmethystDesktop", "Both AMETHYST_LOGIN and AMETHYST_SIGNUP are set: logging in, not signing up")
-    }
-    val startupLocalRelays =
-        startupSetting("AMETHYST_LOCAL_RELAYS", "amethyst.localRelays")
-            ?.split(',')
-            ?.map { it.trim() }
-            ?.filter { it.isNotEmpty() }
-            .orEmpty()
-    // The relays a startup sign-up gives the new account instead of the defaults: what
-    // `run-headless.sh --signup --local-only` sets, so the test account never names a public relay.
-    val startupSignUpRelays =
-        startupSetting("AMETHYST_SIGNUP_RELAYS", "amethyst.signupRelays")
-            ?.split(',')
-            ?.map { it.trim() }
-            ?.filter { it.isNotEmpty() }
-            .orEmpty()
-    val modules = DesktopAppModules(filesDir, version, isDebug, startupKey, startupSignUpName, startupLocalRelays, startupSignUpRelays)
+    // A test run's account and relays (AMETHYST_LOGIN, AMETHYST_LOGIN_FILE, AMETHYST_SIGNUP,
+    // AMETHYST_LOCAL_RELAYS, AMETHYST_REACHABLE_RELAYS, AMETHYST_SIGNUP_RELAYS, AMETHYST_LOCAL_ONLY):
+    // what run-headless.sh sets.
+    val startupOptions =
+        StartupAccountOptions.read(
+            setting = ::startupSetting,
+            readFile = { path -> runCatching { File(path).readText() }.getOrNull() },
+        )
+    if (!startupOptions.isEmpty) Log.i("AmethystDesktop") { "Starting with $startupOptions" }
+    val modules = DesktopAppModules(filesDir, version, isDebug, startupOptions)
 
     // Images go through the role builder, so each URL follows the user's Tor choice for images.
     // `blossom:` images resolve to the server that holds the blob, and gated Blossom hosts get a
@@ -607,6 +604,12 @@ fun main(args: Array<String>) {
                     LaunchedEffect(screensLifecycle) {
                         snapshotFlow { windows.mainWindowVisible }.collect { visible -> screensLifecycle.hidden = !visible }
                     }
+                    // In front while shown and not minimized (in the tray or the dock it is not):
+                    // what cordn's online and typing signals follow.
+                    LaunchedEffect(windowState) {
+                        snapshotFlow { windows.mainWindowVisible && !windowState.isMinimized }
+                            .collect { modules.appForeground.set(it) }
+                    }
                     // macOS: the title bar turns transparent over the app, which draws its own strip there.
                     frameScope?.applyNativeWindowChrome()
 
@@ -631,7 +634,14 @@ fun main(args: Array<String>) {
                     val wheelScrolling = remember { mutableStateOf(false) }
 
                     // Hover shows only while the window is in front, as in native apps, and not after a scroll until the mouse moves.
-                    DesktopTheme(modules, systemDark, showHover = LocalWindowInfo.current.isWindowFocused && !wheelScrolling.value) {
+                    // Derived and handed down as State: only the hover indication reads it, so a wheel
+                    // scroll starting (or the window losing focus) recomposes neither this window nor the theme.
+                    val rootWindowInfo = LocalWindowInfo.current
+                    val showHover =
+                        remember(rootWindowInfo) {
+                            derivedStateOf { rootWindowInfo.isWindowFocused && !wheelScrolling.value }
+                        }
+                    DesktopTheme(modules, systemDark, showHover = showHover) {
                         NowProvider {
                             CompositionLocalProvider(
                                 LocalViewModelStoreOwner provides windowViewModels,
@@ -804,7 +814,7 @@ private fun startupSetting(
 private fun DesktopTheme(
     modules: DesktopAppModules,
     systemDark: Boolean,
-    showHover: Boolean,
+    showHover: State<Boolean>,
     content: @Composable () -> Unit,
 ) {
     val prefs = modules.uiPrefs
@@ -823,7 +833,7 @@ private fun DesktopTheme(
         systemFontFamily = PlatformFonts.ui,
         iconWeight = PlatformIconWeight.current,
         typography = DesktopTypography,
-        showHover = showHover,
+        showHoverState = showHover,
     ) {
         // Material's icon button is a 40 dp circle in a 48 dp touch target: a row of 24 dp icons sat
         // 24 dp apart. With a mouse they are 32 dp, targets included; text fields, switches and

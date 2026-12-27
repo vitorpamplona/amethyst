@@ -27,6 +27,9 @@ import com.vitorpamplona.amethyst.commons.account.AccountSessionManager
 import com.vitorpamplona.amethyst.commons.account.AccountState
 import com.vitorpamplona.amethyst.commons.account.EncryptedFileAccountStores
 import com.vitorpamplona.amethyst.commons.account.StoreAccountSessionStore
+import com.vitorpamplona.amethyst.commons.account.startup.LocalOnlyNetwork
+import com.vitorpamplona.amethyst.commons.account.startup.StartupAccountOptions
+import com.vitorpamplona.amethyst.commons.account.startup.StartupAccountRunner
 import com.vitorpamplona.amethyst.commons.assistant.AssistantRuntime
 import com.vitorpamplona.amethyst.commons.browser.BrowserHistoryRegistry
 import com.vitorpamplona.amethyst.commons.browser.BrowserIconRegistry
@@ -64,6 +67,8 @@ import com.vitorpamplona.amethyst.commons.model.preferences.OtsSettingsStore
 import com.vitorpamplona.amethyst.commons.model.preferences.PaneWidthPreferences
 import com.vitorpamplona.amethyst.commons.model.preferences.TorSettingsStore
 import com.vitorpamplona.amethyst.commons.model.preferences.UiSettingsStore
+import com.vitorpamplona.amethyst.commons.moderation.notifications.DataStoreNotificationSettings
+import com.vitorpamplona.amethyst.commons.moderation.notifications.KindToggles
 import com.vitorpamplona.amethyst.commons.napplet.permissions.DataStoreNappletPermissionStore
 import com.vitorpamplona.amethyst.commons.napplet.permissions.NappletPermissionLedger
 import com.vitorpamplona.amethyst.commons.privacylock.DataStorePrivacyLockSettings
@@ -71,9 +76,11 @@ import com.vitorpamplona.amethyst.commons.relayClient.RelayProxyClientConnector
 import com.vitorpamplona.amethyst.commons.relayClient.diagnostics.RelayRouteLogger
 import com.vitorpamplona.amethyst.commons.relayClient.diagnostics.relayFrameDecoder
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.RelaySubscriptionsCoordinator
+import com.vitorpamplona.amethyst.commons.relays.eventsync.FileCopyCheckpoints
 import com.vitorpamplona.amethyst.commons.relays.health.TorCircuitHealthTracker
 import com.vitorpamplona.amethyst.commons.relays.nip11RelayInfo.Nip11CachedRetriever
 import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPostStore
+import com.vitorpamplona.amethyst.commons.service.AppForeground
 import com.vitorpamplona.amethyst.commons.service.UsageCounter
 import com.vitorpamplona.amethyst.commons.service.connectivity.ConnectivityStatus
 import com.vitorpamplona.amethyst.commons.service.connectivity.IosConnectivity
@@ -122,6 +129,7 @@ import com.vitorpamplona.amethyst.ios.napplet.IosNappletHost
 import com.vitorpamplona.amethyst.ios.napplet.IosNappletStores
 import com.vitorpamplona.amethyst.ios.napplet.IosNappletWebEngine
 import com.vitorpamplona.amethyst.ios.nests.IosNestRoomCoordinator
+import com.vitorpamplona.amethyst.ios.notifications.IosSocialNotifications
 import com.vitorpamplona.amethyst.ios.playback.IosPlaybackPlatform
 import com.vitorpamplona.amethyst.ios.playback.NowPlaying
 import com.vitorpamplona.amethyst.ios.playback.cache.IosVideoCache
@@ -221,6 +229,17 @@ class IosAppModules(
 
     val applicationIOScope = CoroutineScope(Dispatchers.IO + SupervisorJob() + exceptionHandler)
 
+    /**
+     * Debug builds only: a test run's account and relays, from the launch environment or arguments
+     * (IosDebugStartup). The local-only gate goes up here, before any relay or HTTP client below
+     * exists: the simulator shares the Mac's network, so the app itself must keep to its relays.
+     */
+    val startupOptions: StartupAccountOptions = IosDebugStartup.read()
+
+    init {
+        if (startupOptions.localOnly) LocalOnlyNetwork.restrictTo(startupOptions.localOnlyRelays)
+    }
+
     /** Application Support: kept across launches and in backups, hidden from the Files app. */
     val filesPath: Path = appFilesPath()
 
@@ -265,7 +284,8 @@ class IosAppModules(
     val torPrefs: TorSettingsStore =
         TorSettingsStore(
             (runBlocking { TorSettingsStore.torPreferences(sharedSettingsStore) } ?: TorSettings())
-                .supportedOn(hasInternalTor = IosArti.AVAILABLE, hasExternalTor = false),
+                // A local-only test run keeps Tor off: Arti dials the Tor network by itself.
+                .supportedOn(hasInternalTor = IosArti.AVAILABLE && !LocalOnlyNetwork.forcesTorOff, hasExternalTor = false),
             sharedSettingsStore,
             applicationIOScope,
         )
@@ -407,9 +427,8 @@ class IosAppModules(
                     }
                 torReason ?: jvmNamedFailure(url, e)
             },
-            canDial = { url ->
-                !torRelayState.shouldUseTorForRelay(url) || torManager.isTorReady() || torManager.sessionBypass.value
-            },
+            // A local-only test run dials only its local relays.
+            canDial = { url -> LocalOnlyNetwork.allowsRelay(url) && torManager.canDialRelay(viaTor = torRelayState.shouldUseTorForRelay(url)) },
         )
 
     /**
@@ -568,7 +587,7 @@ class IosAppModules(
 
             override val encryptionKeyCache get() = keyCache
 
-            // No local notifications on iOS yet (UNUserNotificationCenter is not wired).
+            // Marmot group messages raise no notification on iOS yet (IosSocialNotifications covers DMs and relay groups).
             override fun marmotNotifier(): MarmotGroupNotifier = MarmotGroupNotifier.None
 
             // Serving other apps as a NIP-46 bunker comes with B8.
@@ -589,6 +608,9 @@ class IosAppModules(
 
             // NIP-5F is a desktop socket.
             override val localSignerPort: LocalSignerPort? = null
+
+            // UIApplication active (or about to be): cordn says online and typing only then.
+            override val appForeground get() = AppForeground.of(appLifecycle.isForeground)
 
             // Long device-group histories go through the account's Blossom servers, on the app's HTTP routes.
             override val marmotHistoryBlobs: (Account) -> MarmotHistoryBlobs? = { account -> marmotHistoryBlobsOf(account, roleBasedHttpClientBuilder) }
@@ -793,6 +815,31 @@ class IosAppModules(
 
     val sessionManager: AccountSessionManager = graph.sessionManager
 
+    private val startupAccount =
+        StartupAccountRunner(
+            options = startupOptions,
+            sessionManager = sessionManager,
+            scope = applicationIOScope,
+            transientAccount = false,
+            openSavedAccount = { sessionManager.loginWithDefaultAccountIfLoggedOff() },
+        )
+    private var sessionStarted = false
+
+    /**
+     * Opens the saved account, or a debug run's startup login or sign-up (once per process: the
+     * system may ask for more than one view controller), and adds its local relays to every account
+     * that logs in.
+     */
+    fun startSession() {
+        if (sessionStarted) {
+            sessionManager.loginWithDefaultAccountIfLoggedOff()
+            return
+        }
+        sessionStarted = true
+        startupAccount.keepLocalRelaysAdded()
+        applicationIOScope.launch { startupAccount.startSession() }
+    }
+
     // Web of Trust: as on Android, bring the active account's network index up to date when the app
     // comes to the screen, and, since iOS runs no periodic job for it, every hour while it stays
     // there; a no-op unless a sync is due. Before this, iOS synced only when the provider list
@@ -823,6 +870,7 @@ class IosAppModules(
         override fun cashuCountersFor(npub: String) = this@IosAppModules.cashuCountersFor(npub)
 
         override suspend fun onAccountRemoved(pubkey: HexKey) {
+            FileCopyCheckpoints.ofAccount(filesPath, pubkey).clear()
             if (nappletHostLazy.isInitialized()) {
                 nappletHost.removeAccount(pubkey)
             } else {
@@ -837,6 +885,25 @@ class IosAppModules(
 
     /** Calendar "starting soon" reminders, booked ahead as local notifications. */
     val calendarReminders = IosCalendarReminders(appStores, accountsCache.accounts.map { it.keys }, applicationIOScope).also { it.start() }
+
+    /** Local notifications for mentions, replies, zaps and messages while the process runs (off until the user turns them on). */
+    val notifications =
+        IosSocialNotifications(
+            settings =
+                DataStoreNotificationSettings(
+                    initial = runBlocking { DataStoreNotificationSettings.load(sharedSettingsStore) },
+                    store = sharedSettingsStore,
+                    scope = applicationIOScope,
+                    // No screen picks the kinds here, and a private message says only that it came.
+                    defaultKinds = KindToggles(dm = true),
+                ),
+            accounts = accountsCache.accounts,
+            onScreen = sessionManager.accountContent.map { (it as? AccountState.LoggedIn)?.account?.pubKey },
+            isForeground = appLifecycle.isForeground,
+            relayServices = relayProxyClientConnector.relayServices,
+            messagesLocked = { privacyLockSettings.lockMessages.value || privacyLockSettings.lockApp.value },
+            scope = applicationIOScope,
+        ).also { it.start() }
 
     private val trimmingService = MemoryTrimmingService(cache)
 

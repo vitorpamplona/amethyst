@@ -78,6 +78,7 @@ import com.vitorpamplona.amethyst.commons.resources.sign_up
 import com.vitorpamplona.amethyst.commons.resources.temporary_account
 import com.vitorpamplona.amethyst.commons.tor.TorSettingsFlow
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.formFieldColors
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.keystorage.KeyStorageLoginOptions
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
@@ -381,7 +382,9 @@ fun PasswordField(
                 .semantics { contentType = ContentType.Password },
         value = value,
         onValueChange = onValueChange,
+        // The key field's look: the buttons' corners, the form fields' tonal fill.
         shape = LoggedOffShape,
+        colors = formFieldColors(),
         singleLine = true,
         keyboardOptions =
             KeyboardOptions(
@@ -389,11 +392,12 @@ fun PasswordField(
                 keyboardType = KeyboardType.Password,
                 imeAction = ImeAction.Go,
             ),
-        label = { Text(stringRes(Res.string.ncryptsec_password), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        // A placeholder, like the key field above it: a floating label would cut into the borderless fill.
+        placeholder = { Text(stringRes(Res.string.ncryptsec_password), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         isError = error != null,
         supportingText = error?.let { { Text(it) } },
         leadingIcon = { Icon(MaterialSymbols.Lock, contentDescription = null) },
-        // Nothing to reveal in an empty field; its room goes to the label.
+        // Nothing to reveal in an empty field; its room goes to the placeholder.
         trailingIcon =
             if (value.text.isEmpty()) {
                 null

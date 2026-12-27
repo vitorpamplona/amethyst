@@ -115,7 +115,16 @@ data class RelayMoveState(
     val checking: Boolean = false,
     /** True when [stop] paused a copy; [RelayMove.startCopy] resumes it. */
     val paused: Boolean = false,
+    /** The destination stopped answering during the copy, and lacks events. */
+    val isDestinationBehind: Boolean = false,
+    /** Sources that stopped before they had sent everything. */
+    val unfinishedSources: Int = 0,
+    /** No source could be reached. */
+    val isOffline: Boolean = false,
 ) {
+    /** The last copy got to the end of everything it was to copy. */
+    val isCopyComplete: Boolean get() = !isDestinationBehind && unfinishedSources == 0 && !isOffline
+
     /** Answered events: what the progress bar shows against [total]. */
     val processed: Int get() = copied + alreadyThere + refused
 
@@ -373,6 +382,9 @@ class RelayMove(
                     refused = 0,
                     total = 0,
                     sources = tracker.sources(),
+                    isDestinationBehind = false,
+                    unfinishedSources = 0,
+                    isOffline = false,
                 )
             }
             coroutineScope {
@@ -384,7 +396,14 @@ class RelayMove(
                         }
                     }
                 try {
-                    host.copy(spec, tracker)
+                    val result = host.copy(spec, tracker)
+                    _state.update {
+                        it.copy(
+                            isDestinationBehind = plan.to in result.missedTargets,
+                            unfinishedSources = result.unfinishedSources.size,
+                            isOffline = result.nothingAnswered,
+                        )
+                    }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -440,7 +459,7 @@ class AccountRelayMoveHost(
 
     override val copier =
         EventCopier(
-            clientBuilder = deps.crawlClient,
+            clientBuilder = deps.copyClient,
             nip77Hint = { relay ->
                 deps.account.cache.appHost
                     .relayInfo(relay)

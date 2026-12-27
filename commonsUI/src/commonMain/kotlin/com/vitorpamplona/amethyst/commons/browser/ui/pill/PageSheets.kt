@@ -22,7 +22,6 @@ package com.vitorpamplona.amethyst.commons.browser.ui.pill
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,11 +40,9 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -114,7 +111,11 @@ import com.vitorpamplona.amethyst.commons.resources.browser_pill_perm_tor_note
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_tor_forced
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_tor_off
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_tor_on
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormCheckboxRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.formDangerButtonColors
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 
@@ -143,12 +144,14 @@ fun OriginBadge(
 internal fun PageCard(content: @Composable () -> Unit) {
     Surface(
         shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        // One step under surfaceContainerHigh, the fill of the prompt's field and the block row's card.
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
         shadowElevation = 6.dp,
         border = PillDefaults.hairline(),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(Modifier.padding(24.dp)) { content() }
+        // Scrolls: a prompt's field, block row and buttons outgrow a landscape phone with the keyboard up.
+        Column(Modifier.keyboardVerticalScroll(rememberScrollState()).padding(24.dp)) { content() }
     }
 }
 
@@ -274,34 +277,31 @@ fun PageDialogCard(
         }
         if (type == PageDialogType.PROMPT) {
             Spacer(Modifier.height(16.dp))
-            OutlinedTextField(
+            FormTextField(
                 value = text,
                 onValueChange = { text = it },
-                label = { Text(stringRes(Res.string.browser_pill_dialog_answer)) },
-                singleLine = true,
-                trailingIcon = {
+                placeholder = stringRes(Res.string.browser_pill_dialog_answer),
+                trailingIcon =
                     if (text.isNotEmpty()) {
-                        IconButton(onClick = { text = "" }) { Icon(MaterialSymbols.Cancel, contentDescription = stringRes(Res.string.browser_pill_clear)) }
-                    }
-                },
+                        { IconButton(onClick = { text = "" }) { Icon(MaterialSymbols.Cancel, contentDescription = stringRes(Res.string.browser_pill_clear)) } }
+                    } else {
+                        null
+                    },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { onResult(true, text, block) }),
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                modifier = Modifier.focusRequester(focus),
             )
         }
         if (offerBlock) {
-            Spacer(Modifier.height(8.dp))
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable { block = !block }
-                    .padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Checkbox(checked = block, onCheckedChange = { block = it })
-                Text(stringRes(Res.string.browser_pill_dialog_block), style = MaterialTheme.typography.bodyMedium)
+            Spacer(Modifier.height(16.dp))
+            // The whole row ticks the box, as Chrome's "prevent additional dialogs" does.
+            FormCard {
+                FormCheckboxRow(
+                    title = stringRes(Res.string.browser_pill_dialog_block),
+                    checked = block,
+                    onCheckedChange = { block = it },
+                    icon = MaterialSymbols.Block,
+                )
             }
         }
         Spacer(Modifier.height(20.dp))
@@ -312,7 +312,7 @@ fun PageDialogCard(
             }
             Button(
                 onClick = { onResult(true, if (type == PageDialogType.PROMPT) text else null, block) },
-                colors = if (leave) ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError) else ButtonDefaults.buttonColors(),
+                colors = if (leave) formDangerButtonColors() else ButtonDefaults.buttonColors(),
             ) {
                 Text(stringRes(if (leave) Res.string.browser_pill_dialog_leave else Res.string.browser_pill_ok))
             }

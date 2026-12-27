@@ -25,30 +25,28 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -62,6 +60,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.geocaches.create.NewGeocacheViewModel
@@ -95,9 +94,17 @@ import com.vitorpamplona.amethyst.commons.resources.route_edit_geocache
 import com.vitorpamplona.amethyst.commons.resources.route_new_geocache
 import com.vitorpamplona.amethyst.commons.resources.save
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.GallerySelectSingle
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormControlRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldShape
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
+import com.vitorpamplona.amethyst.commons.ui.components.FormSwitchRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.MyAsyncImage
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
-import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -108,6 +115,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.platform.LocationPreviewMap
 import com.vitorpamplona.amethyst.commons.ui.platform.GeohashLocationPickerDialog
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.QrCodeDrawer
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.tags.geohash.toGeoHash
 import com.vitorpamplona.quartz.nipCCGeocaching.listing.GeocacheGeohash
@@ -173,233 +181,246 @@ fun NewGeocacheScreen(
             )
         },
     ) { pad ->
-        Column(
-            Modifier
-                .padding(top = pad.calculateTopPadding(), bottom = pad.calculateBottomPadding())
-                .consumeWindowInsets(pad)
-                .imePaddingSafe()
-                .fillMaxSize()
-                .keyboardVerticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+        Surface(
+            modifier =
+                Modifier
+                    .padding(pad)
+                    .consumeWindowInsets(pad)
+                    .imePaddingSafe(),
         ) {
-            ComposerSection(stringRes(Res.string.geocache_new_section_where), 1)
+            FormScreenColumn {
+                StepSection(stringRes(Res.string.geocache_new_section_where), 1) {
+                    val point =
+                        remember(model.geohash.value) {
+                            runCatching {
+                                model.geohash.value
+                                    .takeIf { it.isNotEmpty() }
+                                    ?.toGeoHash()
+                            }.getOrNull()
+                        }
 
-            val point =
-                remember(model.geohash.value) {
-                    runCatching {
-                        model.geohash.value
-                            .takeIf { it.isNotEmpty() }
-                            ?.toGeoHash()
-                    }.getOrNull()
-                }
-
-            if (point != null) {
-                LocationPreviewMap(
-                    latitude = point.centerLat,
-                    longitude = point.centerLon,
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)),
-                    aspectRatio = 16f / 9f,
-                    pinColor = MaterialTheme.colorScheme.primary,
-                    pinEmoji = model.type.value.geocacheEmoji(),
-                )
-            }
-
-            OutlinedButton(onClick = { pickingLocation = true }, modifier = Modifier.fillMaxWidth()) {
-                Text(stringRes(Res.string.geocache_new_pick_location))
-            }
-
-            WarningBox(stringRes(Res.string.geocache_new_location_warning))
-
-            if (model.hasLocation()) {
-                Text(
-                    text = stringRes(Res.string.geocache_new_ladder, model.geohash.value),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (!model.isPreciseEnough()) {
-                    Text(
-                        // NIP-CC asks for 8 characters, 9 for a micro. Below that a finder is
-                        // searching a block rather than a hiding place.
-                        text = stringRes(Res.string.geocache_new_precision_warning, GeocacheGeohash.minPublishPrecision(model.size.value)),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            }
-
-            ComposerSection(stringRes(Res.string.geocache_new_section_what), 2)
-
-            OutlinedTextField(
-                value = model.name.value,
-                onValueChange = { model.name.value = it },
-                label = { Text(stringRes(Res.string.geocache_new_name)) },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-            )
-
-            SpellCheckedOutlinedTextField(
-                value = model.description.value,
-                onValueChange = { model.description.value = it },
-                label = { Text(stringRes(Res.string.geocache_new_description)) },
-                modifier = Modifier.fillMaxWidth(),
-                minLines = 3,
-            )
-
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                CacheType.entries.forEach { entry ->
-                    FilterChip(
-                        selected = model.type.value == entry,
-                        onClick = { model.type.value = entry },
-                        label = { Text(entry.geocacheEmoji() + "  " + entry.geocacheLabelRes()?.let { stringResource(it) }.orEmpty()) },
-                    )
-                }
-            }
-
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                CacheSize.entries.forEach { entry ->
-                    FilterChip(
-                        selected = model.size.value == entry,
-                        onClick = { model.size.value = entry },
-                        label = { Text(stringResource(entry.geocacheLabelRes())) },
-                    )
-                }
-            }
-
-            StarRow(stringRes(Res.string.geocache_new_difficulty), model.difficulty.value) { model.difficulty.value = it }
-            StarRow(stringRes(Res.string.geocache_new_terrain), model.terrain.value) { model.terrain.value = it }
-
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(
-                    enabled = !model.isUploading.value,
-                    onClick = { pickingPhoto = true },
-                ) {
-                    if (model.isUploading.value) {
-                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                    } else {
-                        Text("📷  " + stringRes(Res.string.geocache_log_add_photo))
+                    if (point != null) {
+                        LocationPreviewMap(
+                            latitude = point.centerLat,
+                            longitude = point.centerLon,
+                            modifier = Modifier.fillMaxWidth().clip(FormFieldShape),
+                            aspectRatio = 16f / 9f,
+                            pinColor = MaterialTheme.colorScheme.primary,
+                            pinEmoji = model.type.value.geocacheEmoji(),
+                        )
                     }
-                }
-            }
 
-            // Thumbnails with a delete affordance. Without one the composer could only ever add,
-            // so an owner editing a cache was stuck with a photo they no longer wanted -- and on
-            // a listing the photos are the first thing a finder sees.
-            if (model.images.isNotEmpty()) {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(model.images.toList(), key = { it }) { url ->
-                        Box {
-                            MyAsyncImage(
-                                imageUrl = url,
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                mainImageModifier = Modifier,
-                                loadedImageModifier = Modifier.size(88.dp).clip(RoundedCornerShape(10.dp)),
-                                accountViewModel = accountViewModel,
-                                onLoadingBackground = null,
-                                onError = null,
+                    FilledTonalButton(onClick = { pickingLocation = true }, modifier = Modifier.fillMaxWidth()) {
+                        Icon(MaterialSymbols.LocationOn, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                        Text(stringRes(Res.string.geocache_new_pick_location), modifier = Modifier.padding(start = ButtonDefaults.IconSpacing))
+                    }
+
+                    // Not a footnote: it sits right under the picker, because the author needs it before
+                    // tapping Publish rather than after.
+                    WarningBox(stringRes(Res.string.geocache_new_location_warning))
+
+                    if (model.hasLocation()) {
+                        Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = stringRes(Res.string.geocache_new_ladder, model.geohash.value),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.grayText,
                             )
-                            Box(
-                                Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(4.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f))
-                                    .clickable { model.removeImage(url) }
-                                    .padding(3.dp),
-                            ) {
-                                Icon(
-                                    symbol = MaterialSymbols.Close,
-                                    contentDescription = stringRes(Res.string.geocache_photo_remove),
-                                    modifier = Modifier.size(14.dp),
-                                    tint = MaterialTheme.colorScheme.onSurface,
+                            if (!model.isPreciseEnough()) {
+                                Text(
+                                    // NIP-CC asks for 8 characters, 9 for a micro. Below that a finder is
+                                    // searching a block rather than a hiding place.
+                                    text = stringRes(Res.string.geocache_new_precision_warning, GeocacheGeohash.minPublishPrecision(model.size.value)),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error,
                                 )
                             }
                         }
                     }
                 }
-            }
 
-            ComposerSection(stringRes(Res.string.geocache_new_section_extras), 3)
+                StepSection(stringRes(Res.string.geocache_new_section_what), 2) {
+                    LabeledField(Res.string.geocache_new_name) {
+                        FormTextField(
+                            value = model.name.value,
+                            onValueChange = { model.name.value = it },
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                        )
+                    }
 
-            SpellCheckedOutlinedTextField(
-                value = model.hint.value,
-                onValueChange = { model.hint.value = it },
-                label = { Text(stringRes(Res.string.geocache_new_hint)) },
-                modifier = Modifier.fillMaxWidth(),
-                minLines = 2,
-            )
+                    LabeledField(Res.string.geocache_new_description) {
+                        FormProseField(
+                            value = model.description.value,
+                            onValueChange = { model.description.value = it },
+                            minLines = 3,
+                        )
+                    }
 
-            if (model.hint.value.isNotBlank()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = stringRes(Res.string.geocache_new_hint_scramble),
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Switch(checked = model.scrambleHint.value, onCheckedChange = { model.scrambleHint.value = it })
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        CacheType.entries.forEach { entry ->
+                            FilterChip(
+                                selected = model.type.value == entry,
+                                onClick = { model.type.value = entry },
+                                label = { Text(entry.geocacheEmoji() + "  " + entry.geocacheLabelRes()?.let { stringResource(it) }.orEmpty()) },
+                                shape = RoundedCornerShape(50),
+                            )
+                        }
+                    }
+
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        CacheSize.entries.forEach { entry ->
+                            FilterChip(
+                                selected = model.size.value == entry,
+                                onClick = { model.size.value = entry },
+                                label = { Text(stringResource(entry.geocacheLabelRes())) },
+                                shape = RoundedCornerShape(50),
+                            )
+                        }
+                    }
+
+                    FormCard {
+                        StarRow(stringRes(Res.string.geocache_new_difficulty), model.difficulty.value) { model.difficulty.value = it }
+                        FormDivider()
+                        StarRow(stringRes(Res.string.geocache_new_terrain), model.terrain.value) { model.terrain.value = it }
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilledTonalButton(
+                            enabled = !model.isUploading.value,
+                            onClick = { pickingPhoto = true },
+                        ) {
+                            if (model.isUploading.value) {
+                                CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                            } else {
+                                Icon(MaterialSymbols.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                                Text(stringRes(Res.string.geocache_log_add_photo), modifier = Modifier.padding(start = ButtonDefaults.IconSpacing))
+                            }
+                        }
+
+                        // Thumbnails with a delete affordance. Without one the composer could only ever add,
+                        // so an owner editing a cache was stuck with a photo they no longer wanted -- and on
+                        // a listing the photos are the first thing a finder sees.
+                        if (model.images.isNotEmpty()) {
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                items(model.images.toList(), key = { it }) { url ->
+                                    Box {
+                                        MyAsyncImage(
+                                            imageUrl = url,
+                                            contentDescription = null,
+                                            contentScale = ContentScale.Crop,
+                                            mainImageModifier = Modifier,
+                                            loadedImageModifier = Modifier.size(88.dp).clip(RoundedCornerShape(12.dp)),
+                                            accountViewModel = accountViewModel,
+                                            onLoadingBackground = null,
+                                            onError = null,
+                                        )
+                                        Box(
+                                            Modifier
+                                                .align(Alignment.TopEnd)
+                                                .padding(4.dp)
+                                                .clip(CircleShape)
+                                                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f))
+                                                .clickable { model.removeImage(url) }
+                                                .padding(3.dp),
+                                        ) {
+                                            Icon(
+                                                symbol = MaterialSymbols.Close,
+                                                contentDescription = stringRes(Res.string.geocache_photo_remove),
+                                                modifier = Modifier.size(14.dp),
+                                                tint = MaterialTheme.colorScheme.onSurface,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
-                Text(
-                    text = stringRes(Res.string.geocache_new_hint_preview),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = model.hintPreview(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            }
 
-            SpellCheckedOutlinedTextField(
-                value = model.mission.value,
-                onValueChange = { model.mission.value = it },
-                label = { Text(stringRes(Res.string.geocache_new_mission)) },
-                modifier = Modifier.fillMaxWidth(),
-                minLines = 2,
-            )
+                StepSection(stringRes(Res.string.geocache_new_section_extras), 3) {
+                    LabeledField(Res.string.geocache_new_hint) {
+                        FormProseField(
+                            value = model.hint.value,
+                            onValueChange = { model.hint.value = it },
+                            minLines = 2,
+                        )
+                    }
 
-            Text(
-                text = stringRes(Res.string.geocache_new_modifiers),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+                    if (model.hint.value.isNotBlank()) {
+                        FormCard {
+                            FormSwitchRow(
+                                title = stringRes(Res.string.geocache_new_hint_scramble),
+                                checked = model.scrambleHint.value,
+                                onCheckedChange = { model.scrambleHint.value = it },
+                            )
+                            FormDivider()
+                            // The author sees exactly what a finder will, ROT13 or not.
+                            Column(
+                                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                Text(
+                                    text = stringRes(Res.string.geocache_new_hint_preview),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Text(
+                                    text = model.hintPreview(),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
+                        }
+                    }
 
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                TypeModifier.entries.forEach { entry ->
-                    FilterChip(
-                        selected = model.modifiers.contains(entry),
-                        onClick = { model.toggleModifier(entry) },
-                        label = { Text(entry.code) },
-                    )
+                    LabeledField(Res.string.geocache_new_mission) {
+                        FormProseField(
+                            value = model.mission.value,
+                            onValueChange = { model.mission.value = it },
+                            minLines = 2,
+                        )
+                    }
+
+                    LabeledField(Res.string.geocache_new_modifiers) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            TypeModifier.entries.forEach { entry ->
+                                FilterChip(
+                                    selected = model.modifiers.contains(entry),
+                                    onClick = { model.toggleModifier(entry) },
+                                    label = { Text(entry.code) },
+                                    shape = RoundedCornerShape(50),
+                                )
+                            }
+                        }
+                    }
                 }
-            }
 
-            ComposerSection(stringRes(Res.string.geocache_new_section_proof), 4)
+                StepSection(stringRes(Res.string.geocache_new_section_proof), 4) {
+                    FormCard {
+                        FormSwitchRow(
+                            title = stringRes(Res.string.geocache_new_require_proof),
+                            icon = MaterialSymbols.QrCode2,
+                            checked = model.requireProof.value,
+                            onCheckedChange = { model.setRequireProof(it) },
+                        )
+                    }
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringRes(Res.string.geocache_new_require_proof),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f),
-                )
-                Switch(checked = model.requireProof.value, onCheckedChange = { model.setRequireProof(it) })
-            }
-
-            model.generatedPrivateKey.value?.let { secret ->
-                Column(
-                    Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    QrCodeDrawer(secret)
-                    Text(
-                        text = stringRes(Res.string.geocache_new_proof_ready),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
-                    WarningBox(stringRes(Res.string.geocache_owner_qr_warning))
+                    model.generatedPrivateKey.value?.let { secret ->
+                        Column(
+                            Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            QrCodeDrawer(secret)
+                            Text(
+                                text = stringRes(Res.string.geocache_new_proof_ready),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                            )
+                            WarningBox(stringRes(Res.string.geocache_owner_qr_warning))
+                        }
+                    }
                 }
             }
         }
@@ -420,41 +441,43 @@ fun NewGeocacheScreen(
 }
 
 /**
- * A numbered step header.
+ * A numbered step: its header, then [content] with the form's field spacing.
  *
  * The numbers are not decoration: hiding a cache genuinely is a sequence — you cannot judge
  * whether a geohash is precise enough until you know the size, and the verification QR only
- * makes sense once there is a cache to put it in. Numbering says "there are five of these and
+ * makes sense once there is a cache to put it in. Numbering says "there are four of these and
  * you are on the second", which a bare bold heading does not.
  */
 @Composable
-private fun ComposerSection(
+private fun StepSection(
     title: String,
     step: Int,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
-    Row(
-        modifier = Modifier.padding(top = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text(
-            text = "$step",
-            modifier =
-                Modifier
-                    .size(24.dp)
-                    .background(MaterialTheme.colorScheme.primary, CircleShape)
-                    .wrapContentSize(Alignment.Center),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onPrimary,
-        )
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        HorizontalDivider(Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant)
+    Column(verticalArrangement = Arrangement.spacedBy(FormFieldSpacing)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = "$step",
+                modifier =
+                    Modifier
+                        .size(24.dp)
+                        .background(MaterialTheme.colorScheme.primary, CircleShape)
+                        .wrapContentSize(Alignment.Center),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onPrimary,
+            )
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+        content()
     }
 }
 
@@ -462,15 +485,25 @@ private fun ComposerSection(
 private fun WarningBox(text: String) {
     Surface(
         color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
-        shape = RoundedCornerShape(10.dp),
+        shape = FormFieldShape,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onErrorContainer,
-            modifier = Modifier.padding(10.dp),
-        )
+        Row(
+            modifier = Modifier.padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(
+                symbol = MaterialSymbols.Warning,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.onErrorContainer,
+            )
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+            )
+        }
     }
 }
 
@@ -481,19 +514,14 @@ private fun StarRow(
     value: Int,
     onChange: (Int) -> Unit,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.weight(1f),
-        )
+    FormControlRow(title = label) {
         Row {
             (1..5).forEach { star ->
                 Text(
                     text = if (star <= value) "★" else "☆",
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.clickable { onChange(star) }.padding(horizontal = 2.dp),
+                    modifier = Modifier.clip(CircleShape).clickable { onChange(star) }.padding(horizontal = 2.dp),
                 )
             }
         }

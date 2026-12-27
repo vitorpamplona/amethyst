@@ -44,8 +44,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,6 +57,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -135,10 +135,12 @@ import com.vitorpamplona.amethyst.commons.resources.git_untitled
 import com.vitorpamplona.amethyst.commons.resources.git_your_repositories
 import com.vitorpamplona.amethyst.commons.resources.git_your_repositories_empty
 import com.vitorpamplona.amethyst.commons.resources.loading_feed
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.layouts.LocalDisappearingScaffoldPadding
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
+import com.vitorpamplona.amethyst.commons.ui.note.ClearTextIcon
 import com.vitorpamplona.amethyst.commons.ui.note.NoteUsernameDisplay
 import com.vitorpamplona.amethyst.commons.ui.note.StatusKind
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
@@ -578,15 +580,22 @@ private fun RepositoriesPanel(
             }
         }
         if (searching) {
-            OutlinedTextField(
+            // Opened from the search icon: take the keyboard at once.
+            val focusRequester = remember { FocusRequester() }
+            LaunchedEffect(Unit) { focusRequester.requestFocus() }
+            FormTextField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = { Text(stringRes(Res.string.git_filter_repositories), style = MaterialTheme.typography.bodySmall) },
-                textStyle = MaterialTheme.typography.bodySmall,
-                singleLine = true,
-                shape = GitShape,
-                colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = MaterialTheme.colorScheme.subtleBorder),
-                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                placeholder = stringRes(Res.string.git_filter_repositories),
+                leadingIcon = MaterialSymbols.Search,
+                trailingIcon =
+                    if (query.isNotEmpty()) {
+                        { IconButton(onClick = { query = "" }) { ClearTextIcon() } }
+                    } else {
+                        null
+                    },
+                textStyle = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(bottom = 8.dp).focusRequester(focusRequester),
             )
         }
         when {

@@ -29,6 +29,7 @@ import java.io.BufferedReader
 import java.io.IOException
 import java.io.InputStreamReader
 import java.io.OutputStream
+import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.atomic.AtomicInteger
@@ -210,7 +211,7 @@ private data class StubResponse(
  * without pulling MockWebServer in as a dep.
  */
 private class TinyHttpServer : AutoCloseable {
-    private val socket = ServerSocket(0)
+    private val socket = ServerSocket(0, 50, InetAddress.getLoopbackAddress())
     private val responses = ArrayDeque<StubResponse>()
     private val lock = ReentrantLock()
     private val seen = AtomicInteger(0)

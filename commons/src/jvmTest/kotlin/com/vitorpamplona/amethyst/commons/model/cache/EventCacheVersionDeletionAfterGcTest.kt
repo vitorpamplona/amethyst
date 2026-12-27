@@ -26,6 +26,7 @@ import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip23LongContent.LongFormContentEvent
 import kotlinx.coroutines.test.runTest
+import java.lang.ref.Reference
 import java.lang.ref.WeakReference
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -36,6 +37,11 @@ import kotlin.test.assertNull
  * its `e` deletion used to drop the deletion: the id lookup found nothing and the article stayed.
  * [EventCacheVersionDeletionTest] covers the same rules without the GC; it failed only when a GC
  * happened to run in between.
+ *
+ * Each test pins the addressable note across the GC, as the screen showing the article does: the
+ * cache holds addressables weakly too, and only the version's own note may go. (Until
+ * `BasicBundledInsert` stopped launching a coroutine per call, the cache's 1 s observer batch kept
+ * the addressable reachable by accident.)
  */
 class EventCacheVersionDeletionAfterGcTest {
     private val alice = NostrSignerInternal(KeyPair("0000000000000000000000000000000000000000000000000000000000000007".hexToByteArray()))
@@ -54,12 +60,14 @@ class EventCacheVersionDeletionAfterGcTest {
             val cache = EventCache()
             val v1 = alice.sign(LongFormContentEvent.build("first", "Article", dTag = "post", createdAt = 1_000))
             cache.justConsume(v1, null, true)
+            val pinned = cache.getAddressableNoteIfExists(v1.address())
 
             collectGarbage()
 
             cache.justConsume(alice.sign(DeletionRequestEvent.buildForVersionOnly(listOf(v1), createdAt = 3_000)), null, true)
 
             assertNull(cache.getAddressableNoteIfExists(v1.address())?.event)
+            Reference.reachabilityFence(pinned)
         }
 
     @Test
@@ -70,12 +78,14 @@ class EventCacheVersionDeletionAfterGcTest {
             val v2 = alice.sign(LongFormContentEvent.build("second", "Article", dTag = "post", createdAt = 2_000))
             cache.justConsume(v1, null, true)
             cache.justConsume(v2, null, true)
+            val pinned = cache.getAddressableNoteIfExists(v2.address())
 
             collectGarbage()
 
             cache.justConsume(alice.sign(DeletionRequestEvent.buildForVersionOnly(listOf(v1), createdAt = 3_000)), null, true)
 
             assertEquals(v2.id, cache.getAddressableNoteIfExists(v2.address())?.event?.id)
+            Reference.reachabilityFence(pinned)
         }
 
     @Test
@@ -84,11 +94,13 @@ class EventCacheVersionDeletionAfterGcTest {
             val cache = EventCache()
             val v1 = alice.sign(LongFormContentEvent.build("first", "Article", dTag = "post", createdAt = 5_000))
             cache.justConsume(v1, null, true)
+            val pinned = cache.getAddressableNoteIfExists(v1.address())
 
             collectGarbage()
 
             cache.justConsume(alice.sign(DeletionRequestEvent.buildForVersionOnly(listOf(v1), createdAt = 3_000)), null, true)
 
             assertEquals(v1.id, cache.getAddressableNoteIfExists(v1.address())?.event?.id)
+            Reference.reachabilityFence(pinned)
         }
 }

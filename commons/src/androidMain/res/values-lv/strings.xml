@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_address_hint">Meklējiet vai ievadiet adresi</string>
+    <string name="napplet_untitled">nApplet bez nosaukuma</string>
+    <string name="browser_file_chooser_title">Izvēlieties failu</string>
+    <string name="browser_file_chooser_unavailable">Nav lietotnes, ar ko izvēlēties failu</string>
+    <string name="browser_link_copied">Saite nokopēta</string>
+    <string name="browser_no_other_browser">Nav instalēta neviena cita pārlūkprogramma</string>
+    <string name="browser_download_started">Lejupielādē %1$s…</string>
+    <string name="browser_download_saved">%1$s saglabāts mapē Lejupielādes</string>
+    <string name="browser_download_failed">Neizdevās lejupielādēt %1$s</string>
+    <string name="browser_share_chooser">Kopīgot</string>
+    <string name="browser_site_data_cleared">Vietnes dati notīrīti</string>
+    <string name="browser_fullscreen_notice">%1$s ir pilnekrāna režīmā. Lai izietu, velciet no malas vai nospiediet Atpakaļ.</string>
+    <string name="browser_permission_camera">Izmantot jūsu kameru</string>
+    <string name="browser_permission_microphone">Izmantot jūsu mikrofonu</string>
+    <string name="browser_permission_location">Zināt jūsu aptuveno atrašanās vietu</string>
+    <string name="browser_permission_system_denied">Amethyst nav Android atļaujas šai darbībai. Atļaujiet to sistēmas iestatījumos.</string>
+    <string name="browser_permission_ask">Jautāt</string>
+    <string name="browser_permission_allowed">Atļauts</string>
+    <string name="browser_permission_blocked">Bloķēts</string>
+    <string name="browser_permission_section">Vietņu atļaujas</string>
+    <string name="browser_ctx_open_new_window">Atvērt jaunā logā</string>
+    <string name="browser_ctx_copy_link">Kopēt saites adresi</string>
+    <string name="browser_ctx_share_link">Kopīgot saiti</string>
+    <string name="browser_ctx_download_image">Lejupielādēt attēlu</string>
+    <string name="browser_ctx_copy_image_link">Kopēt attēla adresi</string>
+    <string name="browser_home_shortcut_unsupported">Jūsu palaidējs neatbalsta saīsnes</string>
+    <string name="browser_renderer_gone">Šī lapa pārstāja darboties</string>
+    <string name="browser_renderer_gone_reload">Pārlādēt</string>
+</resources>

@@ -31,6 +31,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -46,6 +48,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -108,9 +111,13 @@ import com.vitorpamplona.amethyst.commons.resources.job_board_pill_picked_up
 import com.vitorpamplona.amethyst.commons.resources.job_board_section_up_next
 import com.vitorpamplona.amethyst.commons.resources.job_board_section_working
 import com.vitorpamplona.amethyst.commons.resources.job_board_task_hint
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.note.LoadUser
@@ -470,7 +477,7 @@ private fun UpvoteChip(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun NewTaskSheet(
     sheetState: SheetState,
@@ -479,14 +486,34 @@ private fun NewTaskSheet(
 ) {
     var text by remember { mutableStateOf("") }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Insets before the scroll, so its viewport ends above the keyboard: on a short phone
+        // (landscape) the field and the button scroll instead of being cut off. imePaddingSafe,
+        // not imePadding (see SafeImeInsets).
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .imePaddingSafe()
+                    .keyboardVerticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
+        ) {
             Text(stringRes(Res.string.job_board_ask_agent_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text(
-                stringRes(Res.string.job_board_compose_description),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // The prompt is the label; who sees the task and what the agent does with it is the
+            // helper line under the field instead of a paragraph above it.
+            LabeledField(
+                label = Res.string.job_board_task_hint,
+                helper = stringRes(Res.string.job_board_compose_description),
+            ) {
+                FormProseField(
+                    value = text,
+                    onValueChange = { text = it },
+                    minLines = 3,
+                )
+            }
+            // Starters: prefill an empty field. A FlowRow so they wrap on a narrow phone.
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(
                     stringRes(Res.string.job_board_example_fix_bug),
                     stringRes(Res.string.job_board_example_add_setting),
@@ -495,13 +522,6 @@ private fun NewTaskSheet(
                     SuggestionChip(onClick = { if (text.isBlank()) text = "$example: " }, label = { Text(example) })
                 }
             }
-            SpellCheckedOutlinedTextField(
-                value = text,
-                onValueChange = { text = it },
-                label = { Text(stringRes(Res.string.job_board_task_hint)) },
-                modifier = Modifier.fillMaxWidth(),
-                minLines = 3,
-            )
             Button(
                 onClick = { onFile(text.trim()) },
                 enabled = text.isNotBlank(),

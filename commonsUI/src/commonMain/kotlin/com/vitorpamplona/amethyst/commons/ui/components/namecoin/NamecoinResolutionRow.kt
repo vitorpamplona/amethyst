@@ -46,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.User
@@ -255,10 +256,14 @@ fun NamecoinResolutionRow(
     onUserResolved: (User) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val services = LocalAppServices.current
+    val namecoinSettings by services.namecoinSettings.settings.collectAsStateWithLifecycle()
+    if (!namecoinSettings.enabled) return
+
     val term = remember(searchInput) { namecoinLookupTerm(searchInput) } ?: return
 
     var state by remember { mutableStateOf<NamecoinResolveState?>(null) }
-    val resolver = LocalAppServices.current.namecoinResolver
+    val resolver = services.namecoinResolver
 
     LaunchedEffect(term) {
         // Match UserSuggestionState's 300 ms debounce so we don't fire a

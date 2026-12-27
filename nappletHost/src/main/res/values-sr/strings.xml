@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="napplet_invalid">Nevažeći nApplet.</string>
+    <string name="napplet_webview_too_old">WebView na ovom uređaju je previše star za bezbedno pokretanje nApplet-a.</string>
+    <string name="napplet_action_published">„%1$s“ je objavio belešku u vaše ime</string>
+    <string name="napplet_action_uploaded">„%1$s“ je otpremio datoteku</string>
+    <string name="napplet_action_paid">„%1$s“ je izvršio plaćanje</string>
+    <string name="napplet_unavailable_title">Nije moguće učitati „%1$s“</string>
+    <string name="napplet_unavailable_subtitle">Serveri izdavača su možda van mreže ili niste povezani. Možete pokušati ponovo.</string>
+    <string name="napplet_unavailable_retry">Pokušaj ponovo</string>
+    <string name="napplet_console_load_error">Učitavanje nije uspelo (%1$d): %2$s</string>
+    <string name="napplet_console_http_error">HTTP %1$d %2$s</string>
+    <string name="napplet_route_blocked">Nije učitano: Tor još nije dostupan za ovu stranicu. Pokušajte ponovo za koji trenutak.</string>
+</resources>

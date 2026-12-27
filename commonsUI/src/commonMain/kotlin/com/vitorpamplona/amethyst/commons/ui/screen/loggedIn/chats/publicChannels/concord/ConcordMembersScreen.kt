@@ -20,7 +20,6 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,9 +29,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -50,6 +50,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -57,6 +58,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.concord.ConcordMembership
+import com.vitorpamplona.amethyst.commons.model.concord.ConcordNicknameFold
 import com.vitorpamplona.amethyst.commons.model.concord.ConcordRoleRules
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.back
@@ -83,20 +85,31 @@ import com.vitorpamplona.amethyst.commons.resources.concord_members_roles_save
 import com.vitorpamplona.amethyst.commons.resources.concord_members_roles_title
 import com.vitorpamplona.amethyst.commons.resources.concord_members_title
 import com.vitorpamplona.amethyst.commons.resources.concord_members_unban
+import com.vitorpamplona.amethyst.commons.resources.concord_nickname_mine
+import com.vitorpamplona.amethyst.commons.resources.concord_nickname_set
 import com.vitorpamplona.amethyst.commons.resources.concord_role_admin
 import com.vitorpamplona.amethyst.commons.resources.concord_role_banned
 import com.vitorpamplona.amethyst.commons.resources.concord_role_editor_open
 import com.vitorpamplona.amethyst.commons.resources.concord_role_kicked
 import com.vitorpamplona.amethyst.commons.resources.concord_role_left
 import com.vitorpamplona.amethyst.commons.resources.concord_role_owner
+import com.vitorpamplona.amethyst.commons.resources.concord_timeout_lift
+import com.vitorpamplona.amethyst.commons.resources.concord_timeout_title
+import com.vitorpamplona.amethyst.commons.resources.concord_timeout_until
 import com.vitorpamplona.amethyst.commons.resources.more_options
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormCheckboxRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
+import com.vitorpamplona.amethyst.commons.ui.components.formDangerButtonColors
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.UsernameDisplay
+import com.vitorpamplona.amethyst.commons.ui.note.dateAndTimeOfDay
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord.datasource.ConcordChannelSubscription
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.Size35dp
@@ -104,7 +117,9 @@ import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.concord.cord02Community.GuestbookAction
 import com.vitorpamplona.quartz.concord.cord02Community.GuestbookEntry
 import com.vitorpamplona.quartz.concord.cord04Roles.ConcordPermissions
+import com.vitorpamplona.quartz.concord.cord04Roles.timeouts.ConcordTimeout
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.jetbrains.compose.resources.StringResource
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon as SymbolIcon
@@ -149,6 +164,12 @@ fun ConcordMembersScreen(
     // The coalesced Guestbook: a member whose latest motion is a Leave or an honored Kick (and who has
     // not posted since) shows as departed (CORD-02 §5, CORD-04 §6).
     val guestbook by (session?.guestbook ?: remember { MutableStateFlow(emptyMap<HexKey, GuestbookEntry>()) }).collectAsStateWithLifecycle()
+    // Community nicknames and Timeouts (CORD-04 §10, §8), both folded off the Guestbook.
+    val nicknameFold by (session?.nicknames ?: remember { MutableStateFlow(ConcordNicknameFold.EMPTY) }).collectAsStateWithLifecycle()
+    val timeouts by (session?.timeouts ?: remember { MutableStateFlow(emptyMap<HexKey, ConcordTimeout>()) }).collectAsStateWithLifecycle()
+    // Ticks when the soonest Timeout ends, so its "Timed out until" label and "Remove timeout" go on time.
+    val nowSecs = rememberConcordTimeoutClock(timeouts)
+    val nicknames = remember(nicknameFold, nowSecs) { nicknameFold.at(nowSecs) }
 
     val myPubKey = account.signer.pubKey
     val roster =
@@ -264,6 +285,11 @@ fun ConcordMembersScreen(
                                 state?.authority?.canActOn(myPubKey, entry.pubkey, ConcordPermissions.BAN) == true,
                         // A Kick needs KICK and a strict outrank of the target (CORD-04 §6), the same rank rule.
                         canKickTarget = iCanKick && state?.authority?.canActOn(myPubKey, entry.pubkey, ConcordPermissions.KICK) == true,
+                        nickname = nicknames[entry.pubkey],
+                        timedOutUntil = timeouts[entry.pubkey]?.takeIf { it.isRunning(nowSecs) }?.untilSecs,
+                        // A Timeout needs MODERATE_MEMBERS and the same strict outrank (CORD-04 §8).
+                        canTimeoutTarget = account.concord.canTimeoutConcordMember(communityId, entry.pubkey),
+                        canNicknameTarget = account.concord.canSetConcordNickname(communityId, entry.pubkey),
                         // In a Private community a ban also Refounds (CORD-05 §5), so the dialog must not
                         // promise they keep reading.
                         banRotatesKeys = state?.banRequiresRefounding(listOf(entry.pubkey)) == true,
@@ -293,6 +319,10 @@ private fun ConcordMemberRow(
     viewerCanBan: Boolean,
     canBanTarget: Boolean,
     canKickTarget: Boolean,
+    nickname: String?,
+    timedOutUntil: Long?,
+    canTimeoutTarget: Boolean,
+    canNicknameTarget: Boolean,
     banRotatesKeys: Boolean,
     viewerCanManageRoles: Boolean,
     canManageRolesOnTarget: Boolean,
@@ -325,7 +355,32 @@ private fun ConcordMemberRow(
             assignableRoles.isEmpty() -> stringRes(Res.string.concord_members_roles_none_assignable)
             else -> null
         }
-    val hasMenu = canToggleAdmin || canBan || canRemove || canKick || viewerCanManageRoles
+    val canTimeout = canTimeoutTarget && !isOwnerTarget && !isSelf && !isBanned
+    val canNickname = canNicknameTarget && !isBanned
+    val hasMenu = canToggleAdmin || canBan || canRemove || canKick || canTimeout || canNickname || viewerCanManageRoles
+
+    var askTimeout by remember { mutableStateOf(false) }
+    if (askTimeout) {
+        ConcordTimeoutDialog(
+            onConfirm = { secs ->
+                accountViewModel.timeoutConcordMember(communityId, entry.pubkey, TimeUtils.now() + secs)
+                askTimeout = false
+            },
+            onDismiss = { askTimeout = false },
+        )
+    }
+
+    var editNickname by remember { mutableStateOf(false) }
+    if (editNickname) {
+        ConcordNicknameDialog(
+            current = nickname,
+            onConfirm = {
+                accountViewModel.setConcordNickname(communityId, entry.pubkey, it)
+                editNickname = false
+            },
+            onDismiss = { editNickname = false },
+        )
+    }
 
     var editRoles by remember { mutableStateOf(false) }
     if (editRoles) {
@@ -388,10 +443,22 @@ private fun ConcordMemberRow(
     ) {
         UserPicture(entry.pubkey, Size35dp, accountViewModel = accountViewModel, nav = nav)
         Column(Modifier.weight(1f)) {
+            // A community nickname leads, with the profile name beside it (CORD-04 §10).
+            if (nickname != null) {
+                Text(nickname, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
             if (user != null) {
-                UsernameDisplay(user, accountViewModel = accountViewModel)
+                UsernameDisplay(user, accountViewModel = accountViewModel, textColor = if (nickname != null) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified)
             } else {
                 Text(entry.pubkey.take(8), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (timedOutUntil != null) {
+                Text(
+                    stringRes(Res.string.concord_timeout_until, dateAndTimeOfDay(timedOutUntil)),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error,
+                    maxLines = 1,
+                )
             }
         }
         MemberBadge(entry.membership, entry.roleName, entry.departure)
@@ -432,6 +499,26 @@ private fun ConcordMemberRow(
                                 enabled = rolesBlockedReason == null,
                                 onClick = {
                                     editRoles = true
+                                    expanded = false
+                                },
+                                modifier = RoundedMenuItemModifier,
+                            )
+                        }
+                        if (canNickname) {
+                            DropdownMenuItem(
+                                text = { Text(stringRes(if (isSelf) Res.string.concord_nickname_mine else Res.string.concord_nickname_set)) },
+                                onClick = {
+                                    editNickname = true
+                                    expanded = false
+                                },
+                                modifier = RoundedMenuItemModifier,
+                            )
+                        }
+                        if (canTimeout) {
+                            DropdownMenuItem(
+                                text = { Text(stringRes(if (timedOutUntil != null) Res.string.concord_timeout_lift else Res.string.concord_timeout_title)) },
+                                onClick = {
+                                    if (timedOutUntil != null) accountViewModel.timeoutConcordMember(communityId, entry.pubkey, null) else askTimeout = true
                                     expanded = false
                                 },
                                 modifier = RoundedMenuItemModifier,
@@ -549,34 +636,35 @@ private fun ConcordRolesDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(stringRes(Res.string.concord_members_roles_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(
+                modifier = Modifier.keyboardVerticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 Text(
                     stringRes(Res.string.concord_members_roles_message),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                assignable.forEach { role ->
-                    val checked = role.id in selected
-                    Row(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    if (checked) selected.remove(role.id) else selected.add(role.id)
-                                }.padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Checkbox(checked = checked, onCheckedChange = null)
-                        Text(role.name.ifBlank { role.id.take(8) }, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (assignable.isNotEmpty()) {
+                    FormCard {
+                        assignable.forEachIndexed { index, role ->
+                            if (index > 0) FormDivider()
+                            val checked = role.id in selected
+                            FormCheckboxRow(
+                                title = role.name.ifBlank { role.id.take(8) },
+                                checked = checked,
+                                onCheckedChange = { if (checked) selected.remove(role.id) else selected.add(role.id) },
+                            )
+                        }
                     }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(selected.toList()) }) {
+            Button(onClick = { onConfirm(selected.toList()) }) {
                 Text(stringRes(Res.string.concord_members_roles_save))
             }
         },
@@ -594,11 +682,12 @@ private fun ConcordKickMemberDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(stringRes(Res.string.concord_members_kick_title)) },
         text = { Text(stringRes(Res.string.concord_members_kick_message)) },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(stringRes(Res.string.concord_members_kick), color = MaterialTheme.colorScheme.error)
+            Button(onClick = onConfirm, colors = formDangerButtonColors()) {
+                Text(stringRes(Res.string.concord_members_kick))
             }
         },
         dismissButton = {
@@ -618,11 +707,12 @@ private fun ConcordConfirmMemberActionDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(stringRes(title)) },
         text = { Text(stringRes(message)) },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(stringRes(confirm), color = MaterialTheme.colorScheme.error)
+            Button(onClick = onConfirm, colors = formDangerButtonColors()) {
+                Text(stringRes(confirm))
             }
         },
         dismissButton = {

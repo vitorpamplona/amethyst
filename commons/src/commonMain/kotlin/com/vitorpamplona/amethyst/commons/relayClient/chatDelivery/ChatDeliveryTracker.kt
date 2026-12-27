@@ -80,14 +80,25 @@ data class ChatDelivery(
     val rejectedRelays: Map<NormalizedRelayUrl, String> = emptyMap(),
 ) {
     /**
-     * No relay took the message and every targeted relay refused it: it will never arrive, so the
-     * UI must say so (with the relay's reason) instead of showing it as still pending.
+     * No targeted relay took the message and every one refused it: it will never arrive, so the
+     * UI must say so (with the relay's reason) instead of showing it as still pending. A relay it
+     * was not aimed at does not count: the app copies every event it sends to the device's local
+     * relays, and their OK said nothing about the room that refused it.
      */
     val isRejected: Boolean
         get() =
-            acceptedRelays.isEmpty() &&
-                rejectedRelays.isNotEmpty() &&
-                rejectedRelays.keys.containsAll(targetRelays)
+            rejectedRelays.isNotEmpty() &&
+                rejectedRelays.keys.containsAll(targetRelays) &&
+                (targetRelays.isEmpty() || acceptedRelays.none { it in targetRelays }) &&
+                (targetRelays.isNotEmpty() || acceptedRelays.isEmpty())
+
+    /** The reason the first targeted relay gave for refusing it, without its machine prefix. */
+    val rejectionReason: String?
+        get() {
+            // A local relay's copy refusing says nothing about the room: prefer a targeted relay.
+            val reason = targetRelays.firstNotNullOfOrNull { rejectedRelays[it] } ?: rejectedRelays.values.firstOrNull()
+            return reason?.let { it.substringAfter(": ", it).ifBlank { null } }
+        }
 
     /** The other participants' wraps (self-copy excluded); null for rooms. */
     val otherRecipients: List<RecipientDelivery>?

@@ -76,11 +76,11 @@ Status: **done** · **partial** · **missing** · **hidden** (behind a flag on p
 |---|---|---|---|
 | Push (FCM / UnifiedPush), decrypt gift wraps, enrich, render | **missing** | No APNs, no entitlements file, no Notification Service Extension. `project.yml` has one target and `UIBackgroundModes: [audio]` | B6: the push server's APNs path (outside this repo), `remote-notification` mode, an NSE target sharing a Keychain group, and `PushWrapDecryptor`/`NotificationEnricher`/renderers moved to `commons` first |
 | Always-on relay listener (`NotificationRelayService`), boot/watchdog receivers, QS tile | **impossible** | — | APNs + NSE |
-| **Local notifications while the app runs** | **missing** | No `UNUserNotificationCenter` anywhere | **Doable now, with no server.** While the app is alive (foreground, or in background playing a room, call or video under the `audio` mode, or the seconds before suspension), post `UNNotification`s from the same consumer Android's `EventNotificationConsumer` feeds. This also covers the NWC payment watcher and `MarmotGroupNotifier` (`IOS/IosAppModules.kt:581` is `None`) |
+| **Local notifications while the app runs** | **works** (2026-12-27; not yet run on a device) | `IOS/notifications/IosSocialNotifications.kt`, on the desktop's dispatcher, now shared (`CUI/notifications/SystemNotificationAutoDispatcher.kt`) | Mentions, replies, zaps and direct messages (never their text or sender) while the process is alive, off until turned on in Settings > Notifications. The relay pool stays connected in the background while they are on. Left: other accounts than the one on screen, the NWC payment watcher and `MarmotGroupNotifier` (still `None`) |
 | Catch-up worker (`NotificationCatchUpWorker`) | **missing** | No `BGTaskScheduler` | `BGAppRefreshTask` running the catch-up, then local notifications. Best effort, but it needs no push server. This and the row above give iOS useful notifications before B6 lands |
 | Inline reply, conversation shortcuts, channels | missing | — | `UNTextInputNotificationAction`, `INSendMessageIntent` donation (communication notifications), thread identifiers |
 | Dismiss notifications when read | no-op | `IOS/IosAccountViewModelHost.kt:96-97` | `removeDeliveredNotifications` once notifications exist |
-| Notification settings (delivery, categories, provider prompt) | missing (Display section only) | `NotificationSettingsScreen.kt:75,77` | Comes with the rows above |
+| Notification settings (delivery, categories, provider prompt) | partial (on/off and preview) | `IOS/notifications/IosNotificationDeliverySettings.kt` | Categories and the provider prompt come with push |
 | Scheduled posts | **broken** (§1 #1), then hidden | — | Hide; later publish on launch or resume and from `BGAppRefreshTask` |
 | PoW mining in background | partial (foreground only) | — | `beginBackgroundTask` (~30 s) + `BGProcessingTask`, checkpoints (§1 #8) |
 | Blossom sync / upload services | partial (foreground only) | — | Background `URLSession` upload tasks for large files |
@@ -175,7 +175,7 @@ Routes iOS lacks (they show `UnavailableScreen` and are hidden by `canOpen`):
 | `ResourceUsage` | `AND/ui/screen/loggedIn/settings/ResourceUsageScreen.kt` | 734 + 176 | Memory and network counters only; MetricKit |
 | `SoftwareApps`, `SoftwareAppDetail` | shared | — | Withdrawn on purpose (guideline 3.2.2(i)) |
 
-Shown but weaker: `FrontPage` and `RoutstrSetup` show "unsupported". `PrivacyLockSettings` shows "not available" (§1 #5). `NotificationSettings` shows Display only. `NamecoinSettings` actions go to `None`. Relay info has no health or latency (`relayHealth` null, no `RelayLatencyMonitor`), and relay NOTIFY messages are never shown (no `NotifyCoordinator`; desktop has one, `DesktopAppModules.kt:430`).
+Shown but weaker: `FrontPage` and `RoutstrSetup` show "unsupported". `PrivacyLockSettings` shows "not available" (§1 #5). `NotificationSettings` shows the on/off switch and the preview, no categories. `NamecoinSettings` actions go to `None`. Relay info has no health or latency (`relayHealth` null, no `RelayLatencyMonitor`), and relay NOTIFY messages are never shown (no `NotifyCoordinator`; desktop has one, `DesktopAppModules.kt:430`).
 
 Hidden entry points with no iOS replacement yet: translate note and "copy translated", the writing assistant, alt-text suggestions, the voice anonymizer, the deck layout, the in-app language picker (iOS uses the system per-app language), and "check out locally".
 
@@ -264,7 +264,7 @@ are a day or two each, and mostly shared code.
 **Phase 1: before TestFlight for daily use (2–3 weeks).**
 - URL schemes + `onOpenURL` through the shared router.
 - `UIActivityViewController` behind the text, image and file sharers; image save; paste image.
-- Local notifications while the app runs, plus `BGAppRefreshTask` catch-up. This gives useful
+- ~~Local notifications while the app runs~~ (done, §2.1), plus `BGAppRefreshTask` catch-up. This gives useful
   notifications without the push server.
 - `beginBackgroundTask` around publishes, uploads and PoW. Screenshot/app-switcher protection.
 - Localized `InfoPlist.strings`. App Group + Keychain access group in the spec.

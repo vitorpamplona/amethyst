@@ -24,6 +24,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
+import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.TimeUnit
@@ -40,7 +41,10 @@ import kotlin.test.assertEquals
 class ReopenableStreamBodyTest {
     private val size = 1_000_000
     private val file = File.createTempFile("upload", ".bin").apply { writeBytes(ByteArray(size) { it.toByte() }) }
-    private val server = ServerSocket(0)
+
+    // Loopback, not every address: macOS gives a wildcard bind a port another process already holds on
+    // 127.0.0.1, and the client then reaches that process instead of this server.
+    private val server = ServerSocket(0, 50, InetAddress.getLoopbackAddress())
     private val base = "http://127.0.0.1:${server.localPort}"
     private val client = OkHttpClient.Builder().readTimeout(10, TimeUnit.SECONDS).build()
 

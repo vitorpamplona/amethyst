@@ -36,6 +36,8 @@
 # more than that about startup. Startup layout is left to the generated profile.
 
 # --- Quartz: protocol core, relay client, crypto, event kinds ---
+# nip01Core holds the event core, Kite (the JSON codec, nip01Core/kite), the relay
+# client (nip01Core/relay) and the signers, so one rule covers the whole frame path.
 HPLcom/vitorpamplona/quartz/nip01Core/**->**(**)**
 HPLcom/vitorpamplona/quartz/nip10Notes/**->**(**)**
 HPLcom/vitorpamplona/quartz/nip19Bech32/**->**(**)**
@@ -49,10 +51,16 @@ HPLcom/vitorpamplona/quartz/utils/**->**(**)**
 HPLcom/vitorpamplona/quartz/experimental/**->**(**)**
 
 # --- Amethyst: the in-memory store and the relay wiring around it ---
-HPLcom/vitorpamplona/amethyst/model/**->**(**)**
-HPLcom/vitorpamplona/amethyst/service/relayClient/**->**(**)**
-HPLcom/vitorpamplona/amethyst/service/okhttp/**->**(**)**
+# These moved out of the app module into `commons` (amethyst/model -> commons/model,
+# amethyst/service/relayClient -> commons/relayClient); the old app-module rules
+# now match nothing hot (two preference classes and IsEmulator) and were dropped. Packages are rules here only while they sit on
+# the ingest path (LocalCache, the subscription assemblers and EOSE managers) or
+# the feed path every scroll frame runs (feed filters, feed view models, the rich
+# text parse of each note).
 HPLcom/vitorpamplona/amethyst/commons/model/**->**(**)**
+HPLcom/vitorpamplona/amethyst/commons/relayClient/**->**(**)**
+HPLcom/vitorpamplona/amethyst/commons/feeds/**->**(**)**
+HPLcom/vitorpamplona/amethyst/commons/viewmodels/**->**(**)**
 HPLcom/vitorpamplona/amethyst/commons/richtext/**->**(**)**
 
 # --- JSON: every frame is parsed by quartz's Kite (nip01Core/kite), covered by

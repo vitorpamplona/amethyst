@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -45,9 +46,7 @@ import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.nip11RelayInfo.loadRelayInfo
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.relays.nip11RelayInfo.Nip11CachedRetriever
-import com.vitorpamplona.amethyst.commons.relays.ui.RelayCountResult
 import com.vitorpamplona.amethyst.commons.relays.ui.RelayDragState
-import com.vitorpamplona.amethyst.commons.relays.ui.RelayEventCountRow
 import com.vitorpamplona.amethyst.commons.relays.ui.draggableRelayItem
 import com.vitorpamplona.amethyst.commons.relays.ui.relayDragHandle
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -83,7 +82,6 @@ fun BasicRelaySetupInfoClickableRow(
     modifier: Modifier = Modifier,
     index: Int = -1,
     dragState: RelayDragState? = null,
-    countResult: RelayCountResult? = null,
     role: RelayRole? = null,
     accountViewModel: AccountViewModel,
     nav: INav,
@@ -160,15 +158,11 @@ fun BasicRelaySetupInfoClickableRow(
 
                 UsedBy(item, accountViewModel, nav)
 
-                RelayEventCountRow(
-                    countResult = countResult,
-                    modifier = ReactionRowHeightChatMaxWidth,
-                )
-
                 RelayStatusRow(
                     item = item,
                     onClick = onClick,
-                    modifier = ReactionRowHeightChatMaxWidth,
+                    // A minimum, not a fixed height: on a narrow phone the last stat wraps below.
+                    modifier = Modifier.heightIn(min = 25.dp).fillMaxWidth(),
                     accountViewModel = accountViewModel,
                 )
 

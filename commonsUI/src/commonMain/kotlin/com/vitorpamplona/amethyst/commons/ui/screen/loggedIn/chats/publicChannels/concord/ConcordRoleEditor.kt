@@ -20,19 +20,18 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,10 +39,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.concord.ConcordRoleRules
@@ -72,7 +71,15 @@ import com.vitorpamplona.amethyst.commons.resources.concord_role_editor_position
 import com.vitorpamplona.amethyst.commons.resources.concord_role_editor_position_label
 import com.vitorpamplona.amethyst.commons.resources.concord_role_editor_title
 import com.vitorpamplona.amethyst.commons.resources.save
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormCheckboxRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormControlRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
+import com.vitorpamplona.amethyst.commons.ui.components.formDangerButtonColors
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -130,13 +137,18 @@ fun ConcordRoleEditorDialog(
     toDelete?.let { (id, role) ->
         AlertDialog(
             onDismissRequest = { toDelete = null },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            icon = { SymbolIcon(symbol = MaterialSymbols.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
             title = { Text(stringRes(Res.string.concord_role_editor_delete)) },
             text = { Text(stringRes(Res.string.concord_role_editor_delete_message, role.name)) },
             confirmButton = {
-                TextButton(onClick = {
-                    accountViewModel.deleteConcordRole(communityId, id)
-                    toDelete = null
-                }) { Text(stringRes(Res.string.concord_role_editor_delete)) }
+                Button(
+                    colors = formDangerButtonColors(),
+                    onClick = {
+                        accountViewModel.deleteConcordRole(communityId, id)
+                        toDelete = null
+                    },
+                ) { Text(stringRes(Res.string.concord_role_editor_delete)) }
             },
             dismissButton = { TextButton(onClick = { toDelete = null }) { Text(stringRes(Res.string.cancel)) } },
         )
@@ -145,6 +157,7 @@ fun ConcordRoleEditorDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(stringRes(Res.string.concord_role_editor_title)) },
         text = {
             Column(Modifier.heightIn(max = 420.dp).keyboardVerticalScroll(rememberScrollState())) {
@@ -154,40 +167,41 @@ fun ConcordRoleEditorDialog(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                }
-                roles.forEach { (id, role) ->
-                    val editable = ConcordRoleRules.canPlace(myRank, role.position, role.position)
-                    // The draft starts from the role's bits, but only the viewer's own are offered:
-                    // a role holding one the viewer lacks can't be saved (every reader drops it).
-                    val bitsHeld = authority.canWriteRole(me, id, role)
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(role.name.ifBlank { id.take(8) }, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(
-                                stringRes(Res.string.concord_role_editor_position_label, role.position),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            if (editable && !bitsHeld) {
-                                Text(
-                                    stringRes(Res.string.concord_role_editor_bits_not_held),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                        if (editable) {
-                            IconButton(
-                                enabled = bitsHeld,
-                                onClick = { draft = RoleDraft(id, role.name, role.position, role.permissionBits()) },
+                } else {
+                    FormCard {
+                        roles.forEachIndexed { index, (id, role) ->
+                            if (index > 0) FormDivider()
+                            val editable = ConcordRoleRules.canPlace(myRank, role.position, role.position)
+                            // The draft starts from the role's bits, but only the viewer's own are offered:
+                            // a role holding one the viewer lacks can't be saved (every reader drops it).
+                            val bitsHeld = authority.canWriteRole(me, id, role)
+                            val positionLabel = stringRes(Res.string.concord_role_editor_position_label, role.position)
+                            FormControlRow(
+                                title = role.name.ifBlank { id.take(8) },
+                                subtitle =
+                                    if (editable && !bitsHeld) {
+                                        positionLabel + " · " + stringRes(Res.string.concord_role_editor_bits_not_held)
+                                    } else {
+                                        positionLabel
+                                    },
                             ) {
-                                SymbolIcon(symbol = MaterialSymbols.Edit, contentDescription = stringRes(Res.string.concord_role_editor_edit))
-                            }
-                            IconButton(onClick = { toDelete = id to role }) {
-                                SymbolIcon(symbol = MaterialSymbols.Delete, contentDescription = stringRes(Res.string.concord_role_editor_delete))
+                                if (editable) {
+                                    Row {
+                                        IconButton(
+                                            enabled = bitsHeld,
+                                            onClick = { draft = RoleDraft(id, role.name, role.position, role.permissionBits()) },
+                                        ) {
+                                            SymbolIcon(symbol = MaterialSymbols.Edit, contentDescription = stringRes(Res.string.concord_role_editor_edit))
+                                        }
+                                        IconButton(onClick = { toDelete = id to role }) {
+                                            SymbolIcon(
+                                                symbol = MaterialSymbols.Delete,
+                                                contentDescription = stringRes(Res.string.concord_role_editor_delete),
+                                                tint = MaterialTheme.colorScheme.error,
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -195,10 +209,14 @@ fun ConcordRoleEditorDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = {
+            Button(onClick = {
                 val lowest = roles.maxOfOrNull { it.value.position } ?: 0L
                 draft = RoleDraft(null, "", maxOf(lowest + 1, ConcordRoleRules.highestPlaceable(myRank)), ConcordPermissions.NONE)
-            }) { Text(stringRes(Res.string.concord_role_editor_new)) }
+            }) {
+                SymbolIcon(symbol = MaterialSymbols.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringRes(Res.string.concord_role_editor_new))
+            }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringRes(Res.string.cancel)) } },
     )
@@ -221,51 +239,56 @@ private fun ConcordRoleFormDialog(
             position != null &&
             ConcordRoleRules.canPlace(myRank, if (draft.roleId == null) null else draft.position, position)
 
+    val positionError = position != null && !ConcordRoleRules.canPlace(myRank, null, position)
+
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(stringRes(if (draft.roleId == null) Res.string.concord_role_editor_new else Res.string.concord_role_editor_edit)) },
         text = {
             Column(
                 Modifier.heightIn(max = 480.dp).keyboardVerticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
             ) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text(stringRes(Res.string.concord_role_editor_name)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = positionText,
-                    onValueChange = { v -> positionText = v.filter { it.isDigit() }.take(6) },
-                    label = { Text(stringRes(Res.string.concord_role_editor_position)) },
-                    supportingText = { Text(stringRes(Res.string.concord_role_editor_position_hint, ConcordRoleRules.highestPlaceable(myRank))) },
-                    isError = position != null && !ConcordRoleRules.canPlace(myRank, null, position),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Text(stringRes(Res.string.concord_role_editor_permissions), style = MaterialTheme.typography.titleSmall)
-                offeredBits.forEach { bit ->
-                    val checked = permissions.has(bit)
-                    Row(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .clickable { permissions = if (checked) permissions.without(bit) else permissions.with(bit) }
-                                .padding(vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Checkbox(checked = checked, onCheckedChange = null)
-                        Text(stringRes(permissionLabel(bit)))
+                LabeledField(Res.string.concord_role_editor_name) {
+                    FormTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
+                    )
+                }
+                LabeledField(
+                    label = Res.string.concord_role_editor_position,
+                    helper = stringRes(Res.string.concord_role_editor_position_hint, ConcordRoleRules.highestPlaceable(myRank)),
+                    isError = positionError,
+                ) {
+                    FormTextField(
+                        value = positionText,
+                        onValueChange = { v -> positionText = v.filter { it.isDigit() }.take(6) },
+                        leadingIcon = MaterialSymbols.Numbers,
+                        isError = positionError,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    )
+                }
+                if (offeredBits.isNotEmpty()) {
+                    LabeledField(Res.string.concord_role_editor_permissions) {
+                        FormCard {
+                            offeredBits.forEachIndexed { index, bit ->
+                                if (index > 0) FormDivider()
+                                val checked = permissions.has(bit)
+                                FormCheckboxRow(
+                                    title = stringRes(permissionLabel(bit)),
+                                    checked = checked,
+                                    onCheckedChange = { permissions = if (checked) permissions.without(bit) else permissions.with(bit) },
+                                )
+                            }
+                        }
                     }
                 }
             }
         },
         confirmButton = {
-            TextButton(enabled = valid, onClick = { if (position != null) onSave(name.trim(), position, permissions) }) {
+            Button(enabled = valid, onClick = { if (position != null) onSave(name.trim(), position, permissions) }) {
                 Text(stringRes(Res.string.save))
             }
         },

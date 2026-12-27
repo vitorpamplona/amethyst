@@ -50,6 +50,7 @@ import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -57,12 +58,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -70,6 +75,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.DEFAULT_ONCHAIN_ZAP_SATS
 import com.vitorpamplona.amethyst.commons.model.MIN_ONCHAIN_ZAP_SATS
@@ -113,7 +119,6 @@ import com.vitorpamplona.amethyst.commons.resources.onchain_send_loading_fees
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_min_warning
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_post_author
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_priority
-import com.vitorpamplona.amethyst.commons.resources.onchain_send_recipient
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_recipient_placeholder
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_result_change
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_result_fee
@@ -135,8 +140,10 @@ import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_send_max
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_send_pending
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_send_title
 import com.vitorpamplona.amethyst.commons.ui.components.AdaptiveModal
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldShape
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
+import com.vitorpamplona.amethyst.commons.ui.components.formFieldColors
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.namecoin.NamecoinResolutionRow
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
@@ -151,6 +158,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.SimpleQrCode
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet.sats
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.bitcoinColor
+import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.util.formatGrouped
 import com.vitorpamplona.amethyst.commons.util.showAmount
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -203,8 +211,8 @@ fun FeeEstimates.rateFor(tier: FeeTier): Double =
  * attributes the zap to that event.
  *
  * A plain Bitcoin address (`bc1…`, `1…`, `3…`, `sp1…` or a `bitcoin:` link) typed, pasted or
- * scanned into the recipient field has no Nostr user to zap, so the modal turns into
- * [OnchainAddressSendDialog] for it, carrying the amount over: a plain send without a receipt.
+ * scanned into the recipient field has no Nostr user to zap, so the modal swaps its content to
+ * [OnchainAddressSendForm] for it, carrying the amount over: a plain send without a receipt.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -215,6 +223,87 @@ fun OnchainZapSendDialog(
     zappedEvent: EventHintBundle<out Event>? = null,
     prefillAmountSats: Long? = null,
     prefillComment: String = "",
+) {
+    // Fetched here, above both forms, so swapping between them doesn't fetch again.
+    val fees = rememberOnchainFeeEstimates()
+    // A Bitcoin address in the recipient field: the modal swaps to the address form. Saved, so a
+    // rotation or a window resize keeps the address form, whose own fields are saved too.
+    var payAddress by rememberSaveable { mutableStateOf<String?>(null) }
+    // What the user typed, carried from one form to the other.
+    var amount by rememberSaveable { mutableStateOf(prefillAmountSats?.toString().orEmpty()) }
+    var sendMax by rememberSaveable { mutableStateOf(false) }
+    var comment by rememberSaveable { mutableStateOf(prefillComment) }
+    // Back from a cleared address: the recipient field takes the focus, for the next one.
+    var focusRecipient by remember { mutableStateOf(false) }
+    // A payment going out in either form: the modal stays up until it is done.
+    var sending by remember { mutableStateOf(false) }
+
+    // One modal for both forms: closing this one to open the address sheet as its own modal
+    // made the sheet (or the desktop dialog) slide out and back in, a blink.
+    AdaptiveModal(
+        onDismissRequest = { if (!sending) onDismiss() },
+        dismissible = !sending,
+    ) {
+        val destination = payAddress
+        if (destination != null) {
+            OnchainAddressSendForm(
+                accountViewModel = accountViewModel,
+                onDismiss = onDismiss,
+                onSendingChange = { sending = it },
+                initialDestination = destination,
+                initialAmountSats = if (sendMax) null else amount.trim().toLongOrNull(),
+                initialSendMax = sendMax,
+                initialFees = fees,
+                onAddressCleared = { typedAmount, typedMax ->
+                    amount = typedAmount
+                    sendMax = typedMax
+                    focusRecipient = true
+                    payAddress = null
+                },
+            )
+        } else {
+            OnchainZapSendForm(
+                accountViewModel = accountViewModel,
+                onDismiss = onDismiss,
+                onSendingChange = { sending = it },
+                fees = fees,
+                recipientPubKey = recipientPubKey,
+                zappedEvent = zappedEvent,
+                initialAmount = amount,
+                initialSendMax = sendMax,
+                initialComment = comment,
+                focusRecipient = focusRecipient,
+                onAddress = { address, typedAmount, typedMax, typedComment ->
+                    amount = typedAmount
+                    sendMax = typedMax
+                    comment = typedComment
+                    payAddress = address
+                },
+            )
+        }
+    }
+}
+
+/**
+ * The zap form inside [OnchainZapSendDialog]'s modal. Its state (recipient search, zap splits,
+ * the zap preview) lives only while it is shown, so none of it runs behind the address form.
+ * [onAddress] hands over a Bitcoin address typed into the recipient field, with the amount, Max
+ * and comment typed so far.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun OnchainZapSendForm(
+    accountViewModel: AccountViewModel,
+    onDismiss: () -> Unit,
+    onSendingChange: (Boolean) -> Unit,
+    fees: FeeEstimates?,
+    recipientPubKey: HexKey?,
+    zappedEvent: EventHintBundle<out Event>?,
+    initialAmount: String,
+    initialSendMax: Boolean,
+    initialComment: String,
+    focusRecipient: Boolean,
+    onAddress: (address: String, amount: String, sendMax: Boolean, comment: String) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
 
@@ -228,11 +317,9 @@ fun OnchainZapSendDialog(
 
     var searchInput by remember { mutableStateOf("") }
     var selectedUser by remember { mutableStateOf<User?>(null) }
-    var amountInput by remember { mutableStateOf(prefillAmountSats?.toString().orEmpty()) }
-    var comment by remember { mutableStateOf(prefillComment) }
+    var amountInput by remember { mutableStateOf(initialAmount) }
+    var comment by remember { mutableStateOf(initialComment) }
     var feeTier by remember { mutableStateOf(FeeTier.NORMAL) }
-    // Fetched here, above the hand-off to the address sheet below, so that sheet reuses them.
-    val fees = rememberOnchainFeeEstimates()
     // The balance, for the available amount, Max, and the fee and total before sending. The
     // preview needs the UTXO set; refresh skips a snapshot that is still fresh.
     val wallet = accountViewModel.account.onchainWalletState
@@ -240,24 +327,15 @@ fun OnchainZapSendDialog(
     val balanceStatus by wallet.status.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { wallet.refresh() }
     // While on, the amount follows the maximum as the fee tier or the balance changes.
-    var sendMax by remember { mutableStateOf(false) }
+    var sendMax by remember { mutableStateOf(initialSendMax) }
 
     var sending by remember { mutableStateOf(false) }
-    var result by remember { mutableStateOf<OnchainZapSendResult?>(null) }
-
-    // A Bitcoin address in the recipient field: pay it through the address sheet.
-    var payAddress by remember { mutableStateOf<String?>(null) }
-    payAddress?.let { destination ->
-        OnchainAddressSendDialog(
-            accountViewModel = accountViewModel,
-            onDismiss = onDismiss,
-            initialDestination = destination,
-            initialAmountSats = if (sendMax) null else amountInput.trim().toLongOrNull(),
-            initialSendMax = sendMax,
-            initialFees = fees,
-        )
-        return
+    // The modal around this form reads it too, so a send under way can't be swiped away.
+    val setSending: (Boolean) -> Unit = {
+        sending = it
+        onSendingChange(it)
     }
+    var result by remember { mutableStateOf<OnchainZapSendResult?>(null) }
 
     // Pull pubkey-based zap splits off the zapped event. Lightning-address-only
     // splits are dropped because we can't derive a Taproot output from an
@@ -369,189 +447,193 @@ fun OnchainZapSendDialog(
             (!splitMode || (previewShares != null && belowDustShares.isEmpty()))
 
     val isLargeScreen = LocalScreenLayout.current.isLargeScreen
-    AdaptiveModal(
-        onDismissRequest = { if (!sending) onDismiss() },
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                // A phone's sheet fills the screen; a desktop dialog fits its content.
+                .then(if (isLargeScreen) Modifier else Modifier.fillMaxHeight())
+                .imePaddingSafe()
+                .navigationBarsPadding(),
     ) {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    // A phone's sheet fills the screen; a desktop dialog fits its content.
-                    .then(if (isLargeScreen) Modifier else Modifier.fillMaxHeight())
-                    .imePaddingSafe()
-                    .navigationBarsPadding(),
-        ) {
-            OnchainSheetHeader(
-                // From the wallet card it pays a Nostr user or any address; from a note, a zap.
-                title = stringRes(if (recipientPubKey == null && zappedEvent == null) Res.string.wallet_onchain_send_title else Res.string.onchain_send_title),
-                onClose = { if (!sending) onDismiss() },
-            )
+        OnchainSheetHeader(
+            // From the wallet card it pays a Nostr user or any address; from a note, a zap.
+            title = stringRes(if (recipientPubKey == null && zappedEvent == null) Res.string.wallet_onchain_send_title else Res.string.onchain_send_title),
+            onClose = { if (!sending) onDismiss() },
+        )
 
-            when (val r = result) {
-                is OnchainZapSendResult.Success -> {
+        when (val r = result) {
+            is OnchainZapSendResult.Success -> {
+                Column(
+                    modifier =
+                        Modifier
+                            .weight(1f, fill = false)
+                            .keyboardVerticalScroll(rememberScrollState())
+                            .padding(horizontal = 20.dp, vertical = 12.dp),
+                ) {
+                    SuccessBody(r)
+                }
+                DoneButton(label = stringRes(Res.string.onchain_send_done), onClick = onDismiss)
+            }
+
+            is OnchainZapSendResult.Failure -> {
+                Column(
+                    modifier =
+                        Modifier
+                            .weight(1f, fill = false)
+                            .keyboardVerticalScroll(rememberScrollState())
+                            .padding(horizontal = 20.dp, vertical = 12.dp),
+                ) {
+                    FailureBody(r)
+                }
+                DoneButton(label = stringRes(Res.string.onchain_send_close), onClick = onDismiss)
+            }
+
+            null -> {
+                if (sending) {
+                    SendingState()
+                } else {
                     Column(
                         modifier =
                             Modifier
                                 .weight(1f, fill = false)
                                 .keyboardVerticalScroll(rememberScrollState())
-                                .padding(horizontal = 20.dp, vertical = 12.dp),
+                                .padding(horizontal = 20.dp),
                     ) {
-                        SuccessBody(r)
-                    }
-                    DoneButton(label = stringRes(Res.string.onchain_send_done), onClick = onDismiss)
-                }
-
-                is OnchainZapSendResult.Failure -> {
-                    Column(
-                        modifier =
-                            Modifier
-                                .weight(1f, fill = false)
-                                .keyboardVerticalScroll(rememberScrollState())
-                                .padding(horizontal = 20.dp, vertical = 12.dp),
-                    ) {
-                        FailureBody(r)
-                    }
-                    DoneButton(label = stringRes(Res.string.onchain_send_close), onClick = onDismiss)
-                }
-
-                null -> {
-                    if (sending) {
-                        SendingState()
-                    } else {
-                        Column(
-                            modifier =
-                                Modifier
-                                    .weight(1f, fill = false)
-                                    .keyboardVerticalScroll(rememberScrollState())
-                                    .padding(horizontal = 20.dp),
-                        ) {
-                            if (splitMode) {
-                                SplitsRecipientSection(
-                                    splits = onchainSplits,
-                                    previewShares = previewShares,
-                                    skippedLnSplits = skippedLnSplits,
-                                    onDisable = { useSplits = false },
-                                    accountViewModel = accountViewModel,
-                                )
-                            } else {
-                                RecipientSection(
-                                    accountViewModel = accountViewModel,
-                                    recipientPubKey = recipientPubKey,
-                                    userSuggestions = userSuggestions,
-                                    selectedUser = selectedUser,
-                                    onSelectUser = {
-                                        selectedUser = it
-                                        searchInput = ""
-                                        userSuggestions.reset()
-                                    },
-                                    onClearUser = {
-                                        selectedUser = null
-                                        searchInput = ""
-                                        userSuggestions.reset()
-                                    },
-                                    searchInput = searchInput,
-                                    onSearchChange = { newValue ->
-                                        if (OnchainWithdrawPlanner.parseDestination(newValue.trim()) != null) {
-                                            userSuggestions.reset()
-                                            payAddress = newValue.trim()
-                                            return@RecipientSection
-                                        }
-                                        searchInput = newValue
-                                        if (newValue.length > 2) {
-                                            userSuggestions.processCurrentWord(newValue)
-                                        } else {
-                                            userSuggestions.reset()
-                                        }
-                                    },
-                                )
-                                if (onchainSplits.isNotEmpty()) {
-                                    Spacer(Modifier.height(6.dp))
-                                    TextButton(
-                                        onClick = { useSplits = true },
-                                    ) {
-                                        Text(pluralStringRes(Res.plurals.onchain_send_use_note_split, onchainSplits.size, onchainSplits.size))
-                                    }
-                                }
-                            }
-
-                            SectionSpacer()
-
-                            AmountSection(
-                                amountInput = if (sendMax) maxSats?.toString().orEmpty() else amountInput,
-                                onAmountChange = {
-                                    sendMax = false
-                                    amountInput = it
+                        if (splitMode) {
+                            SplitsRecipientSection(
+                                splits = onchainSplits,
+                                previewShares = previewShares,
+                                skippedLnSplits = skippedLnSplits,
+                                onDisable = { useSplits = false },
+                                accountViewModel = accountViewModel,
+                            )
+                        } else {
+                            RecipientSection(
+                                accountViewModel = accountViewModel,
+                                recipientPubKey = recipientPubKey,
+                                userSuggestions = userSuggestions,
+                                selectedUser = selectedUser,
+                                onSelectUser = {
+                                    selectedUser = it
+                                    searchInput = ""
+                                    userSuggestions.reset()
                                 },
-                                presetAmounts = presetAmounts,
-                                belowMinimum = belowMinimum,
-                                availableSats = maxSats,
-                                sendMax = sendMax,
-                                onMax = { sendMax = true },
-                                pendingSats = funds?.unconfirmedSats ?: 0L,
-                                insufficientMaxSats = (check as? OnchainZapCheck.InsufficientFunds)?.maxSats,
+                                onClearUser = {
+                                    selectedUser = null
+                                    searchInput = ""
+                                    userSuggestions.reset()
+                                },
+                                searchInput = searchInput,
+                                onSearchChange = { newValue ->
+                                    if (OnchainWithdrawPlanner.parseDestination(newValue.trim()) != null) {
+                                        userSuggestions.reset()
+                                        onAddress(newValue.trim(), if (sendMax) "" else amountInput, sendMax, comment)
+                                        return@RecipientSection
+                                    }
+                                    searchInput = newValue
+                                    if (newValue.length > 2) {
+                                        userSuggestions.processCurrentWord(newValue)
+                                    } else {
+                                        userSuggestions.reset()
+                                    }
+                                },
+                                focusOnStart = focusRecipient,
                             )
-
-                            SectionSpacer()
-
-                            SpellCheckedOutlinedTextField(
-                                value = comment,
-                                onValueChange = { comment = it },
-                                label = { Text(stringRes(Res.string.onchain_send_comment_label)) },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-
-                            SectionSpacer()
-
-                            FeeSection(
-                                feeTier = feeTier,
-                                onFeeTierChange = { feeTier = it },
-                                fees = fees,
-                            )
-
-                            (check as? OnchainZapCheck.Ready)?.let { ready ->
-                                SectionSpacer()
-                                PaymentSummary(feeSats = ready.feeSats, totalSats = ready.totalSats)
-                            }
-
-                            if (check == OnchainZapCheck.WaitingForBalance && balanceFailed) {
-                                SectionSpacer()
-                                BalanceUnavailableNotice(onRetry = { wallet.refresh(force = true) })
-                            }
-
-                            // Refusals with no message of their own elsewhere in the sheet. A split's
-                            // below-dust shares have theirs in the recipients list.
-                            val refusal =
-                                when {
-                                    isSelfZap -> stringRes(Res.string.onchain_send_cannot_zap_self)
-                                    check is OnchainZapCheck.Invalid && belowDustShares.isEmpty() -> stringRes(Res.string.onchain_send_cannot_build)
-                                    else -> null
+                            if (onchainSplits.isNotEmpty()) {
+                                Spacer(Modifier.height(6.dp))
+                                TextButton(
+                                    onClick = { useSplits = true },
+                                ) {
+                                    Text(pluralStringRes(Res.plurals.onchain_send_use_note_split, onchainSplits.size, onchainSplits.size))
                                 }
-                            if (refusal != null) {
-                                SectionSpacer()
-                                Text(
-                                    text = refusal,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.error,
-                                )
                             }
-
-                            Spacer(Modifier.height(20.dp))
                         }
 
-                        SendButton(
-                            enabled = canSend,
-                            amountSats = amountSats,
-                            splitWays = if (splitMode) onchainSplits.size else 0,
-                            onClick = {
-                                // A second tap (or a held Enter key) before the sheet recomposes must not pay twice.
-                                if (sending) return@SendButton
-                                val amount = amountSats ?: return@SendButton
-                                val feeRate = fees?.rateFor(feeTier) ?: return@SendButton
-                                // The fee on screen is the most this send may pay; null when the
-                                // balance didn't load and no fee was shown.
-                                val maxFeeSats = ready?.feeSats
-                                sending = true
-                                scope.launch {
+                        SectionSpacer()
+
+                        AmountSection(
+                            amountInput = if (sendMax) maxSats?.toString().orEmpty() else amountInput,
+                            onAmountChange = {
+                                sendMax = false
+                                amountInput = it
+                            },
+                            presetAmounts = presetAmounts,
+                            belowMinimum = belowMinimum,
+                            availableSats = maxSats,
+                            sendMax = sendMax,
+                            onMax = { sendMax = true },
+                            pendingSats = funds?.unconfirmedSats ?: 0L,
+                            insufficientMaxSats = (check as? OnchainZapCheck.InsufficientFunds)?.maxSats,
+                        )
+
+                        SectionSpacer()
+
+                        SectionLabel(stringRes(Res.string.onchain_send_comment_label))
+                        SpellCheckedOutlinedTextField(
+                            value = comment,
+                            onValueChange = { comment = it },
+                            maxLines = 3,
+                            textStyle = MaterialTheme.typography.bodyLarge,
+                            shape = FormFieldShape,
+                            colors = onchainFormFieldColors(),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+
+                        SectionSpacer()
+
+                        FeeSection(
+                            feeTier = feeTier,
+                            onFeeTierChange = { feeTier = it },
+                            fees = fees,
+                        )
+
+                        (check as? OnchainZapCheck.Ready)?.let { ready ->
+                            SectionSpacer()
+                            PaymentSummary(feeSats = ready.feeSats, totalSats = ready.totalSats)
+                        }
+
+                        if (check == OnchainZapCheck.WaitingForBalance && balanceFailed) {
+                            SectionSpacer()
+                            BalanceUnavailableNotice(onRetry = { wallet.refresh(force = true) })
+                        }
+
+                        // Refusals with no message of their own elsewhere in the sheet. A split's
+                        // below-dust shares have theirs in the recipients list.
+                        val refusal =
+                            when {
+                                isSelfZap -> stringRes(Res.string.onchain_send_cannot_zap_self)
+                                check is OnchainZapCheck.Invalid && belowDustShares.isEmpty() -> stringRes(Res.string.onchain_send_cannot_build)
+                                else -> null
+                            }
+                        if (refusal != null) {
+                            SectionSpacer()
+                            Text(
+                                text = refusal,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+
+                        Spacer(Modifier.height(20.dp))
+                    }
+
+                    SendButton(
+                        enabled = canSend,
+                        amountSats = amountSats,
+                        splitWays = if (splitMode) onchainSplits.size else 0,
+                        onClick = {
+                            // A second tap (or a held Enter key) before the sheet recomposes must not pay twice.
+                            if (sending) return@SendButton
+                            val amount = amountSats ?: return@SendButton
+                            val feeRate = fees?.rateFor(feeTier) ?: return@SendButton
+                            // The fee on screen is the most this send may pay; null when the
+                            // balance didn't load and no fee was shown.
+                            val maxFeeSats = ready?.feeSats
+                            setSending(true)
+                            scope.launch {
+                                // Released however the send ends, or the modal would never close.
+                                try {
                                     val r =
                                         if (splitMode) {
                                             val shares =
@@ -562,7 +644,6 @@ fun OnchainZapSendDialog(
                                                         dustThresholdSats = OnchainZapBuilder.DUST_THRESHOLD_SATS,
                                                     )
                                                 } catch (e: DustRecipientException) {
-                                                    sending = false
                                                     result =
                                                         OnchainZapSendResult.Failure(
                                                             stage = OnchainZapSendStage.BUILDING,
@@ -590,12 +671,13 @@ fun OnchainZapSendDialog(
                                                 maxFeeSats = maxFeeSats,
                                             )
                                         }
-                                    sending = false
                                     result = r
+                                } finally {
+                                    setSending(false)
                                 }
-                            },
-                        )
-                    }
+                            }
+                        },
+                    )
                 }
             }
         }
@@ -659,13 +741,15 @@ private fun RecipientSection(
     onClearUser: () -> Unit,
     searchInput: String,
     onSearchChange: (String) -> Unit,
+    focusOnStart: Boolean = false,
 ) {
     SectionLabel(stringRes(Res.string.onchain_send_to))
 
     if (recipientPubKey != null) {
+        // In the field's shape and fill, so the fixed recipient reads as the field's answer.
         Surface(
-            shape = MaterialTheme.shapes.medium,
-            color = MaterialTheme.colorScheme.surfaceVariant,
+            shape = FormFieldShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Row(
@@ -695,27 +779,31 @@ private fun RecipientSection(
     }
 
     var qrScanning by remember { mutableStateOf(false) }
+    val focusRequester = remember { FocusRequester() }
+    if (focusOnStart) {
+        LaunchedEffect(Unit) { focusRequester.requestFocus() }
+    }
 
     // Tight column: no extra parent spacing between the field and its
     // suggestion dropdown — the dropdown sits flush under the field.
-    OutlinedTextField(
+    // The section label above says "To", so the field carries a search icon instead of a label.
+    OnchainTextField(
         value = searchInput,
         onValueChange = onSearchChange,
-        label = { Text(stringRes(Res.string.onchain_send_recipient)) },
-        placeholder = { Text(stringRes(Res.string.onchain_send_recipient_placeholder)) },
-        singleLine = true,
+        modifier = Modifier.focusRequester(focusRequester),
+        placeholder = stringRes(Res.string.onchain_send_recipient_placeholder),
+        leadingIcon = MaterialSymbols.Search,
         isError =
             searchInput.isNotBlank() &&
                 searchInput.length > 50 &&
                 !looksLikeBitcoinAddressStart(searchInput) &&
                 decodePublicKeyAsHexOrNull(searchInput.trim()) == null,
-        modifier = Modifier.fillMaxWidth(),
         trailingIcon = {
             IconButton(onClick = { qrScanning = true }) {
                 Icon(
                     painter = painterRes(Res.drawable.ic_qrcode, 3),
                     contentDescription = stringRes(id = Res.string.accessibility_scan_qr_code),
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.bitcoinColor,
                 )
             }
         },
@@ -781,8 +869,8 @@ private fun SelectedRecipientChip(
     onClear: () -> Unit,
 ) {
     Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = FormFieldShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
@@ -873,13 +961,13 @@ private fun AmountSection(
             else -> null
         }
 
-    OutlinedTextField(
+    OnchainTextField(
         value = amountInput,
         onValueChange = { onAmountChange(it.filter(Char::isDigit).take(16)) },
-        singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        placeholder = { Text("0") },
-        suffix = { Text(stringRes(Res.string.onchain_send_sats_suffix), color = MaterialTheme.colorScheme.onSurfaceVariant) },
+        placeholder = "0",
+        suffix = stringRes(Res.string.onchain_send_sats_suffix),
+        textStyle = MaterialTheme.typography.titleMedium,
         trailingIcon = {
             TextButton(
                 onClick = onMax,
@@ -889,18 +977,8 @@ private fun AmountSection(
                 Text(stringRes(Res.string.wallet_onchain_send_max), fontWeight = FontWeight.SemiBold)
             }
         },
-        isError = error != null,
-        modifier = Modifier.fillMaxWidth(),
+        error = error,
     )
-
-    if (error != null) {
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = error,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.error,
-        )
-    }
 
     if (pendingSats > 0) {
         Spacer(Modifier.height(4.dp))
@@ -1009,6 +1087,53 @@ internal fun SectionLabel(text: String) {
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(bottom = 6.dp),
+    )
+}
+
+/** The form kit's tonal field colors with the on-chain rail's orange focus ring and cursor. */
+@Composable
+internal fun onchainFormFieldColors(): TextFieldColors {
+    val orange = MaterialTheme.colorScheme.bitcoinColor
+    return formFieldColors().copy(
+        focusedIndicatorColor = orange,
+        cursorColor = orange,
+        focusedLeadingIconColor = orange,
+    )
+}
+
+/**
+ * A single-line field of the on-chain sheets: the form kit's look ([FormFieldShape], tonal fill,
+ * no border until focus) with the rail's orange ring. [error] shows under it as a red line.
+ */
+@Composable
+internal fun OnchainTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    placeholder: String? = null,
+    leadingIcon: MaterialSymbol? = null,
+    trailingIcon: @Composable (() -> Unit)? = null,
+    suffix: String? = null,
+    textStyle: TextStyle = MaterialTheme.typography.bodyLarge,
+    error: String? = null,
+    isError: Boolean = error != null,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier.fillMaxWidth(),
+        placeholder = placeholder?.let { { Text(it, style = textStyle) } },
+        leadingIcon = leadingIcon?.let { { Icon(it, contentDescription = null, modifier = Modifier.size(20.dp)) } },
+        trailingIcon = trailingIcon,
+        suffix = suffix?.let { { Text(it, style = textStyle, color = MaterialTheme.colorScheme.grayText) } },
+        supportingText = error?.let { message -> { Text(message) } },
+        textStyle = textStyle,
+        isError = isError,
+        singleLine = true,
+        shape = FormFieldShape,
+        colors = onchainFormFieldColors(),
+        keyboardOptions = keyboardOptions,
     )
 }
 

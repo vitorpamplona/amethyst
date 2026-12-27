@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -39,7 +38,6 @@ import androidx.compose.material3.CardDefaults.cardElevation
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -71,6 +69,7 @@ import com.vitorpamplona.amethyst.commons.resources.quick_action_share
 import com.vitorpamplona.amethyst.commons.resources.quick_action_share_browser_link
 import com.vitorpamplona.amethyst.commons.resources.search_and_add_a_user
 import com.vitorpamplona.amethyst.commons.ui.components.ClickableBox
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionDialog
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionRow
@@ -340,17 +339,14 @@ fun FollowPackViewPreview() {
             Spacer(HalfVertSpacer)
 
             var userName by remember { mutableStateOf("") }
-            OutlinedTextField(
-                label = { Text(text = stringRes(Res.string.search_and_add_a_user)) },
-                modifier =
-                    Modifier
-                        .padding(horizontal = Size10dp)
-                        .fillMaxWidth(),
+            FormTextField(
+                placeholder = stringRes(Res.string.search_and_add_a_user),
+                leadingIcon = MaterialSymbols.Search,
+                modifier = Modifier.padding(horizontal = Size10dp),
                 value = userName,
                 onValueChange = {
                     userName = it
                 },
-                singleLine = true,
                 trailingIcon = {
                     IconButton(
                         onClick = {},

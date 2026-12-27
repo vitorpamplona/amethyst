@@ -88,8 +88,8 @@ import com.vitorpamplona.amethyst.commons.resources.drss_skip_forward
 import com.vitorpamplona.amethyst.commons.resources.drss_skip_forward_short
 import com.vitorpamplona.amethyst.commons.resources.drss_speed
 import com.vitorpamplona.amethyst.commons.resources.drss_speed_description
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
 import com.vitorpamplona.amethyst.commons.ui.note.platform.EpisodeControl
 import com.vitorpamplona.amethyst.commons.ui.note.platform.EpisodePlayhead
 import com.vitorpamplona.amethyst.commons.ui.note.platform.LocalNotePlatform
@@ -383,11 +383,13 @@ private fun DrssClipMaker(
             DrssClipEdge(stringRes(Res.string.drss_clip_start), range.first, { nudge(true, -1) }, { nudge(true, 1) })
             DrssClipEdge(stringRes(Res.string.drss_clip_end), range.last, { nudge(false, -1) }, { nudge(false, 1) })
         }
-        SpellCheckedOutlinedTextField(
+        // Spell-checked on desktop, in the form look; a short note, so it starts on one line.
+        FormProseField(
             value = comment,
             onValueChange = { comment = it },
-            placeholder = { Text(stringRes(Res.string.drss_clip_note)) },
-            modifier = Modifier.fillMaxWidth(),
+            placeholder = stringRes(Res.string.drss_clip_note),
+            minLines = 1,
+            maxLines = 4,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedButton(onClick = { onPreview(range) }) { Text(stringRes(Res.string.drss_clip_preview)) }

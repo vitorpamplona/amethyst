@@ -20,27 +20,20 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.music
 
-import androidx.compose.foundation.border
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -50,11 +43,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
@@ -62,6 +55,7 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.edit_music_track
+import com.vitorpamplona.amethyst.commons.resources.media_seconds_suffix
 import com.vitorpamplona.amethyst.commons.resources.music_track_album_label
 import com.vitorpamplona.amethyst.commons.resources.music_track_artist_label
 import com.vitorpamplona.amethyst.commons.resources.music_track_artist_placeholder
@@ -73,27 +67,29 @@ import com.vitorpamplona.amethyst.commons.resources.music_track_cover_upload_hin
 import com.vitorpamplona.amethyst.commons.resources.music_track_delete
 import com.vitorpamplona.amethyst.commons.resources.music_track_delete_confirm
 import com.vitorpamplona.amethyst.commons.resources.music_track_description_label
-import com.vitorpamplona.amethyst.commons.resources.music_track_duration_label
 import com.vitorpamplona.amethyst.commons.resources.music_track_title_label
 import com.vitorpamplona.amethyst.commons.resources.music_track_title_placeholder
 import com.vitorpamplona.amethyst.commons.resources.music_track_uploading_banner
 import com.vitorpamplona.amethyst.commons.resources.new_music_track
 import com.vitorpamplona.amethyst.commons.resources.publish
 import com.vitorpamplona.amethyst.commons.resources.save
+import com.vitorpamplona.amethyst.commons.resources.workout_duration
 import com.vitorpamplona.amethyst.commons.service.upload.ui.StrippingFailureDialog
 import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.DocumentSelectSingle
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.GallerySelectSingle
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
-import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormControlRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.ActionTopBar
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.music.CoverImagePicker
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.music.UploadInProgressBanner
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.music.UploadPlaceholder
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonColumn
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -169,102 +165,101 @@ fun NewMusicTrackScreen(
         // covered by `pad`. Without consumeWindowInsets, imePadding double-counts the nav
         // bar inset (the IME inset includes it on Android 11+) and the bottom field is
         // pushed too far up when the keyboard opens.
-        Column(
+        Surface(
             modifier =
                 Modifier
                     .padding(pad)
                     .consumeWindowInsets(pad)
-                    .imePaddingSafe()
-                    .padding(horizontal = 16.dp)
-                    .keyboardVerticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .imePaddingSafe(),
         ) {
-            // Inline send banner — only shown while the upload+publish is in flight. The
-            // banner replaces the per-picker "Uploading…" message we used to hide behind
-            // the placeholder; this way both the cover and the audio remain visible in
-            // their tiles for the whole operation (so the user doesn't think one phase is
-            // done while the other is still running), and the banner gives clear
-            // top-of-screen feedback that something IS happening.
-            if (isBusy) UploadInProgressBanner(Res.string.music_track_uploading_banner)
+            FormScreenColumn {
+                // Inline send banner — only shown while the upload+publish is in flight. Both
+                // the cover and the audio remain visible in their tiles for the whole operation
+                // (so the user doesn't think one phase is done while the other is still running),
+                // and the banner gives clear top-of-screen feedback that something IS happening.
+                if (isBusy) UploadInProgressBanner(Res.string.music_track_uploading_banner)
 
-            CoverImagePicker(
-                cover = vm.coverMedia.value,
-                existingUrl = vm.coverUrl.value,
-                onPick = { wantsToPickCover = true },
-                onDelete = { vm.clearPickedCover() },
-                accountViewModel = accountViewModel,
-                enabled = !isBusy,
-                ctaRes = Res.string.music_track_cover_upload_cta,
-                hintRes = Res.string.music_track_cover_upload_hint,
-            )
-
-            AudioFilePicker(
-                vm = vm,
-                onPick = { wantsToPickAudio = true },
-                enabled = !isBusy,
-            )
-
-            SpellCheckedOutlinedTextField(
-                value = vm.title.value,
-                onValueChange = { vm.title.value = it },
-                label = { Text(stringRes(Res.string.music_track_title_label)) },
-                placeholder = { Text(stringRes(Res.string.music_track_title_placeholder)) },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                isError = vm.title.value.isBlank(),
-            )
-
-            OutlinedTextField(
-                value = vm.artist.value,
-                onValueChange = { vm.artist.value = it },
-                label = { Text(stringRes(Res.string.music_track_artist_label)) },
-                placeholder = { Text(stringRes(Res.string.music_track_artist_placeholder)) },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                isError = vm.artist.value.isBlank(),
-            )
-
-            // No audio-URL or cover-URL text fields: the upload tiles at the top are the
-            // single source of truth for both. When editing an existing track the
-            // ViewModel still threads the previous `image` / `url` through to
-            // MusicTrackEvent.edit, so we don't drop them on save when the user keeps
-            // the existing files.
-
-            OutlinedTextField(
-                value = vm.album.value,
-                onValueChange = { vm.album.value = it },
-                label = { Text(stringRes(Res.string.music_track_album_label)) },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-            )
-
-            OutlinedTextField(
-                value = vm.durationSeconds.value,
-                onValueChange = { input -> vm.durationSeconds.value = input.filter { it.isDigit() } },
-                label = { Text(stringRes(Res.string.music_track_duration_label)) },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            )
-
-            SpellCheckedOutlinedTextField(
-                value = vm.description.value,
-                onValueChange = { vm.description.value = it },
-                label = { Text(stringRes(Res.string.music_track_description_label)) },
-                modifier = Modifier.fillMaxWidth(),
-                minLines = 4,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            )
-
-            if (vm.isEditing) {
-                DeleteMusicTrackRow(
-                    vm = vm,
-                    onDeleted = { nav.popBack() },
+                CoverImagePicker(
+                    cover = vm.coverMedia.value,
+                    existingUrl = vm.coverUrl.value,
+                    onPick = { wantsToPickCover = true },
+                    onDelete = { vm.clearPickedCover() },
                     accountViewModel = accountViewModel,
+                    enabled = !isBusy,
+                    ctaRes = Res.string.music_track_cover_upload_cta,
+                    hintRes = Res.string.music_track_cover_upload_hint,
                 )
+
+                AudioFilePicker(
+                    vm = vm,
+                    onPick = { wantsToPickAudio = true },
+                    enabled = !isBusy,
+                )
+
+                // No audio-URL or cover-URL text fields: the upload tiles above are the single
+                // source of truth for both. When editing an existing track the ViewModel still
+                // threads the previous `image` / `url` through to MusicTrackEvent.edit, so we
+                // don't drop them on save when the user keeps the existing files.
+                FormSection {
+                    LabeledField(Res.string.music_track_title_label) {
+                        FormProseField(
+                            value = vm.title.value,
+                            onValueChange = { vm.title.value = it },
+                            placeholder = stringRes(Res.string.music_track_title_placeholder),
+                            minLines = 1,
+                            maxLines = 1,
+                            isError = vm.title.value.isBlank(),
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
+                        )
+                    }
+
+                    LabeledField(Res.string.music_track_artist_label) {
+                        FormTextField(
+                            value = vm.artist.value,
+                            onValueChange = { vm.artist.value = it },
+                            placeholder = stringRes(Res.string.music_track_artist_placeholder),
+                            leadingIcon = MaterialSymbols.Person,
+                            isError = vm.artist.value.isBlank(),
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
+                        )
+                    }
+
+                    LabeledField(Res.string.music_track_album_label) {
+                        FormTextField(
+                            value = vm.album.value,
+                            onValueChange = { vm.album.value = it },
+                            leadingIcon = MaterialSymbols.Collections,
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
+                        )
+                    }
+
+                    LabeledField(Res.string.workout_duration) {
+                        FormTextField(
+                            value = vm.durationSeconds.value,
+                            onValueChange = { input -> vm.durationSeconds.value = input.filter { it.isDigit() } },
+                            placeholder = "215",
+                            leadingIcon = MaterialSymbols.Timer,
+                            suffix = stringRes(Res.string.media_seconds_suffix),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+                        )
+                    }
+
+                    LabeledField(Res.string.music_track_description_label) {
+                        FormProseField(
+                            value = vm.description.value,
+                            onValueChange = { vm.description.value = it },
+                            minLines = 4,
+                        )
+                    }
+                }
+
+                if (vm.isEditing) {
+                    DeleteMusicTrackRow(
+                        vm = vm,
+                        onDeleted = { nav.popBack() },
+                        accountViewModel = accountViewModel,
+                    )
+                }
             }
         }
     }
@@ -278,43 +273,13 @@ private fun AudioFilePicker(
 ) {
     val pickedName = vm.pickedAudioName.value
     if (pickedName != null) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .border(
-                        width = 1.dp,
-                        color = MaterialTheme.colorScheme.outline,
-                        shape = RoundedCornerShape(12.dp),
-                    ).let { if (enabled) it.clickable(onClick = onPick) else it }
-                    .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                symbol = MaterialSymbols.MusicNote,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(28.dp),
-            )
-            Spacer(modifier = Modifier.size(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = pickedName,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    text = stringRes(Res.string.music_track_audio_picked),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (enabled) {
-                TextButton(onClick = { vm.clearPickedAudio() }) {
-                    Text(stringRes(Res.string.cancel))
-                }
-            }
-        }
+        PickedMediaFileCard(
+            name = pickedName,
+            status = stringRes(Res.string.music_track_audio_picked),
+            onPick = onPick,
+            onClear = { vm.clearPickedAudio() },
+            enabled = enabled,
+        )
     } else {
         UploadPlaceholder(
             iconSymbol = MaterialSymbols.MusicNote,
@@ -324,6 +289,50 @@ private fun AudioFilePicker(
             aspectRatio = null,
             enabled = enabled,
         )
+    }
+}
+
+/**
+ * A picked audio (or video) file waiting to upload, in the form look: a tonal card with a music
+ * tile, the file [name] over its [status], and a cancel button. Tapping the card picks another file.
+ * Shared by the music track and podcast episode / trailer composers.
+ */
+@Composable
+internal fun PickedMediaFileCard(
+    name: String,
+    status: String,
+    onPick: () -> Unit,
+    onClear: () -> Unit,
+    enabled: Boolean,
+) {
+    FormCard {
+        FormControlRow(
+            title = name,
+            subtitle = status,
+            icon = MaterialSymbols.MusicNote,
+            modifier = if (enabled) Modifier.clickable(onClick = onPick) else Modifier,
+        ) {
+            if (enabled) {
+                TextButton(onClick = onClear) { Text(stringRes(Res.string.cancel)) }
+            }
+        }
+    }
+}
+
+/** A full-width outlined button in the error color, for a composer's delete action. */
+@Composable
+internal fun DeleteOutlinedButton(
+    text: String,
+    onClick: () -> Unit,
+) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.6f)),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+    ) {
+        Icon(symbol = MaterialSymbols.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
+        Text(text = text, modifier = Modifier.padding(start = 8.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -341,13 +350,7 @@ private fun DeleteMusicTrackRow(
 ) {
     var confirming by rememberSaveable { mutableStateOf(false) }
 
-    OutlinedButton(
-        onClick = { confirming = true },
-        modifier = Modifier.fillMaxWidth(),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-    ) {
-        Text(text = stringRes(Res.string.music_track_delete))
-    }
+    DeleteOutlinedButton(text = stringRes(Res.string.music_track_delete), onClick = { confirming = true })
 
     if (confirming) {
         AlertDialog(

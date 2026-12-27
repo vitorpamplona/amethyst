@@ -159,6 +159,8 @@ private fun VideoCardImage(
         accountViewModel = accountViewModel,
         modifier = mediaSizingModifier(ratio, ContentScale.FillWidth),
         backdrop = (imeta.thumbhash ?: imeta.blurhash)?.let { { BlurhashBackdrop(imeta.blurhash, content.description, imeta.thumbhash) } },
+        // Full-screen shorts: no room under the video for a Hide button.
+        canRehide = false,
     ) {
         CompositionLocalProvider(LocalShortVideo provides (videoEvent is VideoShortEvent || videoEvent is AddressableShortVideoEvent)) {
             ZoomableContentView(

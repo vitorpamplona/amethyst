@@ -74,6 +74,7 @@ import com.vitorpamplona.amethyst.commons.service.crashreports.DisplayCrashMessa
 import com.vitorpamplona.amethyst.commons.ui.CachingStringsReader
 import com.vitorpamplona.amethyst.commons.ui.actions.mediaServers.DisplayBlossomSyncProgress
 import com.vitorpamplona.amethyst.commons.ui.broadcast.DisplayBroadcastProgress
+import com.vitorpamplona.amethyst.commons.ui.components.InAppShortNoticeHost
 import com.vitorpamplona.amethyst.commons.ui.components.KeyboardNavigationHost
 import com.vitorpamplona.amethyst.commons.ui.components.rememberCoarseLocationPermission
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
@@ -185,6 +186,8 @@ private fun AmethystAppContent(
             }
             // Over the login screen and the logged-in app alike: a challenge can come from either.
             RemoteSignerAuthPrompt(sessionManager.remoteSignerAuthPrompts)
+            // "Copied to clipboard" and the like, where the platform has no toast of its own.
+            InAppShortNoticeHost()
         }
     }
 }
@@ -348,7 +351,7 @@ private fun AppNavigation(
     // Shows the "log in to this relay?" dialog when a NIP-42 challenge needs the user to decide.
     // Hosted here rather than per account so one dialog serves the whole shell: challenges
     // arrive off the shared relay socket, not from whatever screen happens to be on top.
-    RelayAuthPromptHost(accountViewModel)
+    RelayAuthPromptHost(accountViewModel, sessionManager, nav)
 
     // One layout decision per window size for the whole shell: bottom bar vs rail vs
     // permanent drawer, plus the docked notification panel. Every screen, bar and panel
@@ -432,6 +435,7 @@ private fun AppNavigation(
                 },
                 hasMultipleAccounts = hasMultipleAccounts,
                 suspendEdgeSwipe = root::suspendEdgeSwipe,
+                edgeSwipePopsScreens = root.edgeSwipePopsScreens,
                 chrome = chrome,
             ) {
                 // Inside the providers, so the panel reads the window's layout (its hover tooltips are

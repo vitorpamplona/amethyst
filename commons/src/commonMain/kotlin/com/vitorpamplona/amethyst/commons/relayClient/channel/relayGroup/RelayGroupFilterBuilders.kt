@@ -418,6 +418,26 @@ fun buildRelayGroupOpenChatTailFilter(
     )
 
 /**
+ * Everything the *open* group's live subscription asks for: the recent chat tail, the `#h`-scoped
+ * reactions/deletions and, on a Buzz relay, the group's own live state ([buildRelayGroupLiveStateFilter]:
+ * metadata, roster and the NIP-PM pin list).
+ *
+ * The joined-group tail carries that live state too, but only while the group is in the user's list:
+ * after a leave the open channel had nothing streaming its 39002, so a re-add (or a pin/unpin) only
+ * showed after closing and reopening it. Asking here keeps the screen live whether joined or not;
+ * on a joined group it overlaps the joined tail, and events dedup by id on ingest.
+ */
+fun buildRelayGroupOpenChatFilters(
+    groupId: GroupId,
+    sinceEpoch: Long,
+    isBuzz: Boolean,
+): List<RelayBasedFilter> =
+    listOf(
+        buildRelayGroupOpenChatTailFilter(groupId, sinceEpoch),
+        buildRelayGroupAuxFilter(groupId, sinceEpoch),
+    ) + (if (isBuzz) buildRelayGroupLiveStateFilter(groupId) else emptyList())
+
+/**
  * Backward-history page(s) for a single open group: one `#h` filter per **armed** relay at its own
  * `until`, capped by [limit], **all authors** (so it also re-materializes the user's own history). A
  * relay with no requested `until` contributes nothing (it is parked).

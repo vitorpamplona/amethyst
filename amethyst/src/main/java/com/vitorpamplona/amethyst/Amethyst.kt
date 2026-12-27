@@ -97,14 +97,16 @@ class Amethyst : Application() {
          */
         val DEFAULT_LOG_LEVEL: LogLevel =
             when {
-                // `isDebug` also covers the `benchmark` build type — a release build (R8 + AOT)
-                // that exists purely to be measured and is never shipped. Treating it as a release
-                // build left it at WARN, which drops every INFO milestone the boot narrative is
-                // made of (account load timings, Tor status transitions, the relay census), so the
-                // one variant whose numbers are trustworthy was also the one we could not read.
+                // The `benchmark` build type (a release build, R8 + AOT, that exists purely to be
+                // measured and is never shipped) gets INFO too. Treating it as a release build left
+                // it at WARN, which drops every INFO milestone the boot narrative is made of
+                // (account load timings, Tor status transitions, the relay census), so the one
+                // variant whose numbers are trustworthy was also the one we could not read. It is
+                // not `isDebug`, so the debug instrumentation (StrictMode, relay loggers, Coil's
+                // logger) stays off in it; only the boot relay census (AppModules) is kept.
                 VERBOSE_LOGS && isDebug -> LogLevel.DEBUG
 
-                isDebug -> LogLevel.INFO
+                isDebug || isBenchmark -> LogLevel.INFO
 
                 else -> LogLevel.WARN
             }
@@ -161,8 +163,9 @@ class Amethyst : Application() {
 
         // Keeps the ~650 relay/ingest worker threads a cold start spawns from starving the UI
         // thread out of its frames — worth ~45% off time-to-first-paint on a release build.
-        // Override or disable with the `amethyst_worker_nice` global setting.
-        WorkerThreadPriorityGovernor.start(this)
+        // Override or disable with the `amethyst_worker_nice` global setting. Sweeps only while an
+        // activity is started (registered with registerActivityLifecycleCallbacks below).
+        WorkerThreadPriorityGovernor.start(this, instance.foregroundTracker.isForeground, instance.applicationIOScope)
 
         // Hydrate the device-local favorite-apps list (main process only; the sandbox never reads it).
         instance.favoriteApps.init()

@@ -722,6 +722,17 @@ object LocalPreferences : AccountSessionStore {
 
     override suspend fun allSavedAccounts(): List<AccountInfo> = savedAccounts()
 
+    override suspend fun stopAskingRelayAuth(npub: String) {
+        withContext(Dispatchers.IO) {
+            // Settings already read stay in memory for the run, and the next save writes them back.
+            // Both under the lock, or a load in between would keep the old answer in memory.
+            mutex.withLock {
+                cachedAccounts[npub]?.stopAskingRelayAuth()
+                relayAuthStore(npub).stopAsking()
+            }
+        }
+    }
+
     suspend fun saveToEncryptedStorage(settings: AccountSettings) {
         Log.d("LocalPreferences", "Saving to encrypted storage")
         if (!settings.transientAccount) {
@@ -859,6 +870,27 @@ object LocalPreferences : AccountSessionStore {
                 )
                 null
             }
+        }
+    }
+
+    /**
+     * Whether [npub] has any local relay server configured, without loading the whole account:
+     * the already loaded settings when there are some, else only the identity group from disk.
+     * [com.vitorpamplona.amethyst.service.localRelays.LocalRelaySyncWorkGate] asks it for every
+     * saved account at startup.
+     */
+    suspend fun hasLocalRelayServers(npub: String): Boolean {
+        cachedAccounts[npub]?.let { return it.localRelayServers.value.isNotEmpty() }
+
+        return withContext(Dispatchers.IO) {
+            identityStore(npub)
+                .load()
+                .orIfUnusable {
+                    AccountIdentity(
+                        localRelayServers = encryptedPreferences(npub).getStringSet(PrefKeys.LOCAL_RELAY_SERVERS, null) ?: setOf(),
+                    )
+                }.localRelayServers
+                .isNotEmpty()
         }
     }
 

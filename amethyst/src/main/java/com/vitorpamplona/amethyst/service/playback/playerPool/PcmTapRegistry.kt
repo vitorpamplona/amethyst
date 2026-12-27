@@ -86,6 +86,15 @@ class SpectrumAudioBufferSink(
 
     override fun handleBuffer(buffer: ByteBuffer) {
         if (encoding != C.ENCODING_PCM_16BIT) return
+        // Every pooled player carries this tap, feed autoplay included, but only the visualizer
+        // reads it: with no collector, skip the ~43 FFTs a second it would run on the playback
+        // thread (audio priority, so it preempts the UI and render threads while scrolling).
+        // The tee hands us a read-only view, so the buffer needs no consuming.
+        val out = output
+        if (out == null || out.subscriptionCount.value == 0) {
+            filled = 0
+            return
+        }
         val pcm = buffer.order(ByteOrder.LITTLE_ENDIAN)
         while (pcm.remaining() >= 2 * channels) {
             val sample = pcm.short // first channel of the frame

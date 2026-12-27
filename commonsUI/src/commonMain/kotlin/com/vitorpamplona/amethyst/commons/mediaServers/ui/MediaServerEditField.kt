@@ -20,11 +20,9 @@
  */
 package com.vitorpamplona.amethyst.commons.mediaServers.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -32,19 +30,25 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.add
 import com.vitorpamplona.amethyst.commons.resources.add_a_nip96_server
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.ButtonBorder
-import com.vitorpamplona.amethyst.commons.ui.theme.Size10dp
-import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
+import com.vitorpamplona.amethyst.commons.ui.theme.StdEndPadding
 import com.vitorpamplona.quartz.nip01Core.tags.references.HttpUrlFormatter
 import org.jetbrains.compose.resources.StringResource
 
+/**
+ * The "add a server" bar under a media server list: a server icon, [label] as the instruction in
+ * the placeholder, and Add inside the field (also the keyboard's Done key).
+ */
 @Composable
 fun MediaServerEditField(
     label: StringResource = Res.string.add_a_nip96_server,
@@ -59,39 +63,36 @@ fun MediaServerEditField(
             }
         }
 
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement =
-            Arrangement.spacedBy(
-                Size10dp,
-            ),
-    ) {
-        OutlinedTextField(
-            label = { Text(text = stringRes(label)) },
-            modifier = Modifier.weight(1f),
-            value = url,
-            onValueChange = { url = it },
-            placeholder = {
-                Text(
-                    text = "server.com",
-                    color = MaterialTheme.colorScheme.placeholderText,
-                    maxLines = 1,
-                )
-            },
-            singleLine = true,
-        )
-
-        Button(
-            onClick = {
-                if (url.isNotBlank() && url != "/") {
-                    onAddServer(HttpUrlFormatter.normalize(url))
-                    url = ""
-                }
-            },
-            shape = ButtonBorder,
-            enabled = validUrl,
-        ) {
-            Text(text = stringRes(id = Res.string.add), color = Color.White)
+    fun submit() {
+        if (validUrl && url != "/") {
+            onAddServer(HttpUrlFormatter.normalize(url))
+            url = ""
         }
     }
+
+    FormTextField(
+        value = url,
+        onValueChange = { url = it },
+        modifier = modifier,
+        placeholder = stringRes(label),
+        leadingIcon = MaterialSymbols.Storage,
+        keyboardOptions =
+            KeyboardOptions(
+                autoCorrectEnabled = false,
+                capitalization = KeyboardCapitalization.None,
+                keyboardType = KeyboardType.Uri,
+                imeAction = ImeAction.Done,
+            ),
+        keyboardActions = KeyboardActions(onDone = { submit() }),
+        trailingIcon = {
+            Button(
+                onClick = { submit() },
+                shape = ButtonBorder,
+                enabled = validUrl,
+                modifier = StdEndPadding,
+            ) {
+                Text(text = stringRes(id = Res.string.add))
+            }
+        },
+    )
 }

@@ -551,6 +551,8 @@
     <string name="mute_button">Sound on. Click to mute</string>
     <string name="play">Play</string>
     <string name="pause">Pause</string>
+    <string name="event_sync_title">Relay Sync</string>
+    <string name="event_sync_cancel">Cancel</string>
     <string name="relay_move_channel_name">Move relay</string>
     <string name="relay_move_channel_description">You can leave this screen. The copy keeps going.</string>
     <string name="relay_move_notification_copying">Copying to %1$s</string>
