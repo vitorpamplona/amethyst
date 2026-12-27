@@ -109,6 +109,7 @@ class CliFileFormatTest {
 
         assertEquals("""{"declined":["a","b"]}""", CliJson.files.encodeToString(StoredInviteInbox(listOf("a", "b"))))
         assertEquals(StoredInviteInbox(listOf("a", "b")), CliJson.files.decodeFromString<StoredInviteInbox>("""{"declined":["a","b"]}"""))
+        assertEquals("""{"declined":["a"],"blocked":["c"]}""", CliJson.files.encodeToString(StoredInviteInbox(listOf("a"), listOf("c"))))
     }
 
     @Test
