@@ -34,6 +34,7 @@ import com.vitorpamplona.amethyst.commons.model.eventIdSet
 import com.vitorpamplona.amethyst.commons.model.events
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.followSets.FollowSetDecryptionCache
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.followSets.PeopleList
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.privateTagsForEdit
 import com.vitorpamplona.amethyst.commons.model.updateFlow
 import com.vitorpamplona.amethyst.commons.notices.PeopleListNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
@@ -264,13 +265,14 @@ class FollowSetsState(
         customCloneDescription: String?,
         account: Account,
     ) {
+        val privateTags = getPeopleList(currentPeopleList.identifierTag).privateTagsForEdit(account.signer)
         val newList =
             FollowSetEvent.createListWithDescription(
                 dTag = Uuid.random().toString(),
                 title = customCloneName ?: currentPeopleList.title,
                 description = customCloneDescription ?: currentPeopleList.description,
                 publicMembers = currentPeopleList.publicMembers.toUserTags(),
-                privateMembers = currentPeopleList.privateMembers.toUserTags(),
+                privateMembers = privateTags.mapNotNull(UserTag::parse),
                 signer = account.signer,
             )
         account.sendMyPublicAndPrivateOutbox(newList)
