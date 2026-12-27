@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.ios.playback
 
+import com.vitorpamplona.amethyst.commons.account.startup.LocalOnlyNetwork
 import com.vitorpamplona.amethyst.commons.ui.playback.player.AmethystPlayer
 import com.vitorpamplona.amethyst.commons.ui.playback.player.PlaybackState
 import com.vitorpamplona.amethyst.commons.ui.playback.player.PlayerFailure
@@ -282,6 +283,13 @@ class AvAmethystPlayer(
         ended = false
         relayStream = null
         val attempt = ++prepareCount
+        // A local-only test run (LocalOnlyNetwork) reaches only its own hosts. The plain route hands
+        // the URL to AVFoundation, which fetches it on its own sockets, outside the Ktor plugin
+        // that guards every other request: refuse it here, whichever route it would take.
+        if (!url.startsWith("file:", ignoreCase = true) && !LocalOnlyNetwork.allowsUrl(url)) {
+            unload()
+            return fail(PlayerFailure("Refused outside the local-only run: $url", "LOCAL_ONLY"))
+        }
         when (IosVideoCache.routeFor(url, cacheable)) {
             VideoRoute.CACHE, VideoRoute.PLAIN -> {
                 load(IosVideoCache.assetFor(nsUrl, cacheable))

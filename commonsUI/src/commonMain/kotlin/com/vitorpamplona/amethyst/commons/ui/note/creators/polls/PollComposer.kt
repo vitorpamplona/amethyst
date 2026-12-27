@@ -95,15 +95,15 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.closing_time
 import com.vitorpamplona.amethyst.commons.resources.confirm
+import com.vitorpamplona.amethyst.commons.resources.group_poll_add_option
+import com.vitorpamplona.amethyst.commons.resources.group_poll_closes_at
+import com.vitorpamplona.amethyst.commons.resources.group_poll_duplicate_option
+import com.vitorpamplona.amethyst.commons.resources.group_poll_has_deadline
+import com.vitorpamplona.amethyst.commons.resources.group_poll_multiple_answers
+import com.vitorpamplona.amethyst.commons.resources.group_poll_option
+import com.vitorpamplona.amethyst.commons.resources.group_poll_stays_open
 import com.vitorpamplona.amethyst.commons.resources.kind_poll
 import com.vitorpamplona.amethyst.commons.resources.kind_zap_poll
-import com.vitorpamplona.amethyst.commons.resources.marmot_poll_add_option
-import com.vitorpamplona.amethyst.commons.resources.marmot_poll_closes_at
-import com.vitorpamplona.amethyst.commons.resources.marmot_poll_duplicate_option
-import com.vitorpamplona.amethyst.commons.resources.marmot_poll_has_deadline
-import com.vitorpamplona.amethyst.commons.resources.marmot_poll_multiple_answers
-import com.vitorpamplona.amethyst.commons.resources.marmot_poll_option
-import com.vitorpamplona.amethyst.commons.resources.marmot_poll_stays_open
 import com.vitorpamplona.amethyst.commons.resources.next
 import com.vitorpamplona.amethyst.commons.resources.poll_deadline_custom
 import com.vitorpamplona.amethyst.commons.resources.poll_deadline_passed
@@ -213,9 +213,9 @@ private fun PollOptionsSection(
                         option = option,
                         placeholder =
                             if (trailing) {
-                                stringRes(Res.string.marmot_poll_add_option)
+                                stringRes(Res.string.group_poll_add_option)
                             } else {
-                                stringRes(Res.string.marmot_poll_option, index + 1)
+                                stringRes(Res.string.group_poll_option, index + 1)
                             },
                         trailing = trailing,
                         error = option in duplicates,
@@ -241,7 +241,7 @@ private fun PollOptionsSection(
         }
 
         AnimatedVisibility(visible = duplicates.isNotEmpty(), enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-            Text(stringRes(Res.string.marmot_poll_duplicate_option), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            Text(stringRes(Res.string.group_poll_duplicate_option), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
     }
 }
@@ -344,8 +344,8 @@ private fun OptionImagePreview(url: String) {
 
 private val OptionInputTransformation = MentionPreservingInputTransformation.then(NoLineBreaks)
 
-/** A pasted line break becomes a space: an option is one line of text. */
-private object NoLineBreaks : InputTransformation {
+/** A pasted line break becomes a space: a question or option is one line of text. */
+internal object NoLineBreaks : InputTransformation {
     override fun TextFieldBuffer.transformInput() {
         val text = asCharSequence()
         for (i in text.length - 1 downTo 0) {
@@ -379,7 +379,7 @@ private fun PollSettings(postViewModel: ShortNotePostViewModel) {
                 val multiple = postViewModel.pollType == PollType.MULTI_CHOICE
                 PollSettingRow(
                     symbol = if (multiple) MaterialSymbols.DoneAll else MaterialSymbols.RadioButtonChecked,
-                    title = stringRes(Res.string.marmot_poll_multiple_answers),
+                    title = stringRes(Res.string.group_poll_multiple_answers),
                     subtitle = stringRes(if (multiple) Res.string.poll_pick_many else Res.string.poll_pick_one),
                     modifier =
                         Modifier.toggleable(value = multiple, role = Role.Switch, onValueChange = {
@@ -496,12 +496,12 @@ private fun DeadlineSetting(postViewModel: ShortNotePostViewModel) {
     val passed = remember(deadline, scheduledFor) { postViewModel.isPollDeadlinePassed() }
     PollSettingRow(
         symbol = if (deadline == PollDeadline.Never) MaterialSymbols.TimerOff else MaterialSymbols.Timer,
-        title = stringRes(Res.string.marmot_poll_has_deadline),
+        title = stringRes(Res.string.group_poll_has_deadline),
         subtitle =
             when {
                 passed -> stringRes(Res.string.poll_deadline_passed)
-                closesAt != null -> stringRes(Res.string.marmot_poll_closes_at, formatDateTime(closesAt * 1000, DateTimeStyle.MEDIUM, DateTimeStyle.SHORT))
-                else -> stringRes(Res.string.marmot_poll_stays_open)
+                closesAt != null -> stringRes(Res.string.group_poll_closes_at, formatDateTime(closesAt * 1000, DateTimeStyle.MEDIUM, DateTimeStyle.SHORT))
+                else -> stringRes(Res.string.group_poll_stays_open)
             },
     )
     PollDeadlineChips {

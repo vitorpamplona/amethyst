@@ -29,6 +29,9 @@ private val LIGHTNING_SCHEME = Regex("^lightning:", RegexOption.IGNORE_CASE)
  * QR codes often carry, and surrounding whitespace are dropped.
  */
 fun lightningAddressOrNull(input: String): String? {
-    val bare = input.trim().replaceFirst(LIGHTNING_SCHEME, "").trim()
+    val bare = withoutLightningScheme(input)
     return bare.takeIf { LN_ADDRESS.matches(it) }
 }
+
+/** [input] without the `lightning:` prefix, in either case, and surrounding whitespace. */
+internal fun withoutLightningScheme(input: String): String = input.trim().replaceFirst(LIGHTNING_SCHEME, "").trim()

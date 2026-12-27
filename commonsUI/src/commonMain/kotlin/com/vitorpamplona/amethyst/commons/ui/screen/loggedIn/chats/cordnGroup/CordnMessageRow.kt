@@ -63,12 +63,14 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.ChatLayoutType
 import com.vitorpamplona.amethyst.commons.model.EmptyTagList
 import com.vitorpamplona.amethyst.commons.model.cordnGroups.CordnGroupChatroom
+import com.vitorpamplona.amethyst.commons.model.cordnGroups.CordnStickers
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.copied_to_clipboard
 import com.vitorpamplona.amethyst.commons.resources.copy_text
 import com.vitorpamplona.amethyst.commons.resources.cordn_action_delete
 import com.vitorpamplona.amethyst.commons.resources.cordn_action_edit
+import com.vitorpamplona.amethyst.commons.resources.cordn_action_forward
 import com.vitorpamplona.amethyst.commons.resources.cordn_action_go_to_message
 import com.vitorpamplona.amethyst.commons.resources.cordn_action_pin
 import com.vitorpamplona.amethyst.commons.resources.cordn_action_reply
@@ -181,6 +183,10 @@ fun CordnMessageRow(
     onVote: (List<String>) -> Unit = {},
     /** Answers this calendar event's RSVP; null offers no answer. */
     onRsvp: ((CordnCalendar.RsvpStatus) -> Unit)? = null,
+    /** Cancels this calendar event; offered on the author's own event only. */
+    onCancelEvent: (() -> Unit)? = null,
+    /** Sends this message's text to another group; null hides the action. */
+    onForward: (() -> Unit)? = null,
 ) {
     val isMine = message.envelope.pubKey == me
     val isPinned = annotations.isPinned(message.envelope.id)
@@ -254,6 +260,7 @@ fun CordnMessageRow(
                     onDelete = onDelete,
                     onTogglePin = onTogglePin,
                     onReact = onReact,
+                    onForward = if (isLive && !text.isNullOrBlank()) onForward else null,
                 )
             },
             reactionsRow =
@@ -302,6 +309,7 @@ fun CordnMessageRow(
                 onScrollToMessage = onScrollToMessage,
                 onVote = onVote,
                 onRsvp = onRsvp,
+                onCancelEvent = onCancelEvent,
             )
         }
     }
@@ -327,8 +335,10 @@ private fun CordnBubbleContents(
     onScrollToMessage: (HexKey) -> Unit,
     onVote: (List<String>) -> Unit,
     onRsvp: ((CordnCalendar.RsvpStatus) -> Unit)?,
+    onCancelEvent: (() -> Unit)?,
 ) {
     val thread = remember(message.envelope.id) { CordnMessageReferences.thread(message.envelope.tags) }
+    val sticker = remember(message.envelope.id, text) { CordnStickers.of(message, text) }
     val parent = thread?.let { annotations.byId[it.parentId] }
     if (parent != null) {
         CordnQuotedMessage(
@@ -368,7 +378,14 @@ private fun CordnBubbleContents(
                 accountViewModel = accountViewModel,
                 nav = nav,
                 onRsvp = onRsvp,
+                // Only its author can cancel an event: the fold ignores anyone else's (§6).
+                onCancel = onCancelEvent?.takeIf { message.envelope.pubKey == me },
             )
+        }
+
+        // A sticker: the whole text is one custom emoji its tags define (Staircase's format).
+        sticker != null -> {
+            CordnSticker(sticker, message, room, accountViewModel)
         }
 
         // Emoji-only messages render bare and large, over a transparent bubble.
@@ -965,6 +982,7 @@ private fun CordnMessageActionSheet(
     onDelete: () -> Unit,
     onTogglePin: () -> Unit,
     onReact: (String) -> Unit,
+    onForward: (() -> Unit)? = null,
 ) {
     var showAllActions by remember { mutableStateOf(false) }
     var confirmingDelete by remember { mutableStateOf(false) }
@@ -1026,6 +1044,15 @@ private fun CordnMessageActionSheet(
                 if (isLive) {
                     ActionTile(MaterialSymbols.AutoMirrored.Chat, stringRes(Res.string.cordn_action_reply)) {
                         onReply()
+                        onDismiss()
+                    }
+                }
+
+                // Staircase forwards a text as a new plain message in the other group, with
+                // no tag pointing back: the other group cannot read this one anyway.
+                if (onForward != null) {
+                    ActionTile(MaterialSymbols.AutoMirrored.Forward, stringRes(Res.string.cordn_action_forward)) {
+                        onForward()
                         onDismiss()
                     }
                 }

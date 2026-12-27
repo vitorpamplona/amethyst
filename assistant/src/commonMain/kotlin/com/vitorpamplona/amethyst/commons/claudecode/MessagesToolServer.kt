@@ -53,6 +53,7 @@ import com.vitorpamplona.amethyst.commons.model.navigation.uri.uriToRoute
 import com.vitorpamplona.amethyst.commons.model.newRelayGroupId
 import com.vitorpamplona.amethyst.commons.model.nip28PublicChats.PublicChatChannel
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupChannel
+import com.vitorpamplona.amethyst.commons.model.refuseSecretKey
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.amethyst.commons.service.pow.PoWReplay
 import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
@@ -800,6 +801,8 @@ class MessagesToolServer(
         val message = tagger.message
         return when (dmProtocolOf(id, reply)) {
             DmProtocol.NIP04 -> {
+                // Encrypted here, before the signer could see a private key in it.
+                account.signer.refuseSecretKey(message)
                 val other = id.users.first()
                 val template =
                     EncryptedDmEvent.build(
@@ -936,6 +939,7 @@ class MessagesToolServer(
         val reply = replyId?.let { hex -> room.all().firstOrNull { it.envelope.id == hex } ?: return HostToolResult(NOT_IN_CONVERSATION, isError = true) }
         return try {
             // What the group screen's send button does (CordnGroupChatScreen's trySend).
+            account.signer.refuseSecretKey(text)
             room.add(manager.post(gid = id.gid, content = text, replyTo = reply?.let { CordnMessageReferences.Target.of(it.envelope) }))
             HostToolResult("Sent to ${titleOf(id)} (cordn, end-to-end encrypted).")
         } catch (e: CancellationException) {

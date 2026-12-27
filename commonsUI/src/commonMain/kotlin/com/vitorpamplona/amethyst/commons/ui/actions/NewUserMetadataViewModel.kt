@@ -159,6 +159,28 @@ class NewUserMetadataViewModel : ViewModel() {
         loadedProofs = identityProofs()
     }
 
+    /** True, having told the user, when any field holds a private key: the screen then stays open. */
+    fun refusesSecretKey(): Boolean =
+        accountViewModel.refusesSecretKey(
+            name.value,
+            displayName.value,
+            about.value,
+            picture.value,
+            banner.value,
+            website.value,
+            pronouns.value,
+            nip05.value,
+            lnAddress.value,
+            lnURL.value,
+            clinkOffer.value,
+            twitter.value,
+            github.value,
+            mastodon.value,
+            bluesky.value,
+            discordUsername.value,
+            discord.value,
+        )
+
     suspend fun create() {
         val metadata =
             account.userMetadata.sendNewUserMetadata(

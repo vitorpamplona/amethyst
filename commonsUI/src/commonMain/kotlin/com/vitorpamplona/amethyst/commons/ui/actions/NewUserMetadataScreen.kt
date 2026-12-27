@@ -156,10 +156,12 @@ fun NewUserMetadataScreen(
                     nav.popBack()
                 },
                 onPost = {
-                    accountViewModel.launchSigner {
-                        postViewModel.create()
+                    if (!postViewModel.refusesSecretKey()) {
+                        accountViewModel.launchSigner {
+                            postViewModel.create()
+                        }
+                        nav.popBack()
                     }
-                    nav.popBack()
                 },
             )
         },

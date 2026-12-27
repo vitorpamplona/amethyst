@@ -21,7 +21,9 @@
 package com.vitorpamplona.amethyst.commons.model.concord
 
 import com.vitorpamplona.amethyst.commons.actions.ConcordActions
+import com.vitorpamplona.amethyst.commons.actions.ConcordReceive
 import com.vitorpamplona.amethyst.commons.actions.ConcordSubscriptionPlanner
+import com.vitorpamplona.crypto.random.RandomInstance
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityListEntry
 import com.vitorpamplona.quartz.concord.cord02Community.HeldRoot
 import com.vitorpamplona.quartz.concord.cord03Channels.ChannelChat
@@ -121,6 +123,38 @@ class ConcordRolesV2FixtureSessionTest {
             assertTrue(session.pendingAccessDeliveries().isEmpty())
             f.events.forEach { session.ingest(it) }
             assertTrue(session.pendingAccessDeliveries().isEmpty())
+        }
+
+    /**
+     * A Refounding rebuilds the session (new root, new planes), and the access planes (CORD-03 §5)
+     * derive from the root, so the new session watches other addresses. Key deliveries the old one
+     * buffered but the drain had not settled yet would be gone: the live subscription's `since` is
+     * past them. The rebuilt session keeps them, with the plane keys that open them.
+     */
+    @Test
+    fun accessDeliveriesBufferedBeforeARefoundingSurviveTheSessionRebuild() =
+        runTest {
+            val f = Fixture("members")
+            val member = f.actor("member")
+            val lounge = f.actor("lounge")
+            val registry = ConcordSessionRegistry()
+            registry.sync(listOf(f.entry), member)
+            f.events.sortedByDescending { it.pubKey == f.controlPk }.forEach { registry.ingest(it) }
+            val before = assertNotNull(registry.sessionFor(f.entry.id)).pendingAccessDeliveries()
+            assertTrue(before.any { it.channelIdHex == lounge }, "the lounge's access plane carries deliveries")
+
+            val refounded = ConcordReceive.withAdoptedRoot(f.entry, RandomInstance.bytes(32), f.entry.rootEpoch + 1)
+            assertEquals(setOf(f.entry.id), registry.sync(listOf(refounded), member))
+            val session = assertNotNull(registry.sessionFor(f.entry.id))
+            assertEquals(f.entry.rootEpoch + 1, session.entry.rootEpoch)
+
+            val after = session.pendingAccessDeliveries()
+            assertEquals(before.map { it.wrapId }.toSet(), after.map { it.wrapId }.toSet())
+            val signer = NostrSignerInternal(KeyPair(f.actor("member_secret").hexToByteArray()))
+            assertTrue(
+                after.filter { it.channelIdHex == lounge }.any { ConcordChannelAccess.openAccess(it.delivery, signer, lounge.hexToByteArray()) != null },
+                "a carried lounge delivery still opens for the member",
+            )
         }
 
     @Test

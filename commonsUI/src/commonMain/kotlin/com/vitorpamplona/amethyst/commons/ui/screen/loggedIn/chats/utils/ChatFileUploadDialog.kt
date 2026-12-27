@@ -66,8 +66,12 @@ fun ChatFileUploadDialog(
         defaultServer = state.selectedServer,
         isUploading = state.mediaUploadTracker.isUploading,
         onAdd = { server ->
-            if (state.lockedServer == null) state.selectedServer = server
-            upload()
+            // Before anything is uploaded: the texts go out inside an encrypted message, where the
+            // signer cannot check them.
+            if (!accountViewModel.refusesSecretKey(state.caption, *media.writtenTexts().toTypedArray())) {
+                if (state.lockedServer == null) state.selectedServer = server
+                upload()
+            }
         },
         onRemove = state::deleteMediaToUpload,
         onCancel = {

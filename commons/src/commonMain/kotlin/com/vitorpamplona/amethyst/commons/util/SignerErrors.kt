@@ -32,7 +32,8 @@ private const val TAG = "SignerErrors"
 
 /**
  * Runs [action] and returns its result. When the signer refuses (the user rejected the request in
- * their signer app, it timed out, the key is read-only, or the signer is gone), it logs and returns
+ * their signer app, it timed out, the key is read-only, or the signer is gone), or the app refuses
+ * before asking it ([UserNoticeException]), it logs and returns
  * null instead of throwing: a rejection is the user's answer, and uncaught in a `viewModelScope`
  * launch it would crash the app.
  *
@@ -48,6 +49,10 @@ suspend inline fun <T> logSignerErrors(
         action()
     } catch (e: SignerExceptions) {
         Log.w(tag, "Signer refused", e)
+        null
+    } catch (e: UserNoticeException) {
+        // Refused before the signer was asked (a text with a private key in it).
+        Log.w(tag, "Refused before signing", e)
         null
     }
 

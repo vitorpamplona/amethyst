@@ -48,6 +48,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -73,9 +74,11 @@ import com.vitorpamplona.amethyst.commons.resources.wallet_payment_sending
 import com.vitorpamplona.amethyst.commons.resources.wallet_payment_success
 import com.vitorpamplona.amethyst.commons.resources.wallet_sats
 import com.vitorpamplona.amethyst.commons.resources.wallet_send
+import com.vitorpamplona.amethyst.commons.resources.wallet_send_no_amount
+import com.vitorpamplona.amethyst.commons.resources.wallet_send_unreadable
 import com.vitorpamplona.amethyst.commons.resources.wallet_tx_amount
 import com.vitorpamplona.amethyst.commons.resources.wallet_tx_to
-import com.vitorpamplona.amethyst.commons.service.lnurl.lightningAddressOrNull
+import com.vitorpamplona.amethyst.commons.service.lnurl.WalletSendTarget
 import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
 import com.vitorpamplona.amethyst.commons.ui.components.FormScreenPadding
 import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
@@ -86,13 +89,18 @@ import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.components.util.getText
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
+import com.vitorpamplona.amethyst.commons.ui.note.creators.invoice.ConfirmPaymentDialog
+import com.vitorpamplona.amethyst.commons.ui.note.creators.invoice.InvoiceDetailsCard
 import com.vitorpamplona.amethyst.commons.ui.painterRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.SimpleQrCodeScanner
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet.SendState
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet.WalletViewModel
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.wallet.paymentFromUri
+import com.vitorpamplona.amethyst.commons.util.formatGrouped
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -114,6 +122,7 @@ fun WalletSendScreen(
     }
 
     val sendState by walletViewModel.sendState.collectAsState()
+    val wallets by walletViewModel.wallets.collectAsState()
     var invoiceText by remember { mutableStateOf("") }
     var qrScanning by remember { mutableStateOf(false) }
     var amountText by remember { mutableStateOf("") }
@@ -149,16 +158,41 @@ fun WalletSendScreen(
         ) {
             when (val state = sendState) {
                 is SendState.Idle -> {
-                    // A Lightning address has no amount of its own, so the screen asks for one.
-                    val lnAddress = lightningAddressOrNull(invoiceText)
-                    val amountSats = amountText.toLongOrNull()
-                    // One decision for both the button's action and whether it is enabled.
-                    val pay: (() -> Unit)? =
-                        when {
-                            lnAddress != null -> amountSats?.takeIf { it in 1..WalletViewModel.MAX_SEND_SATS }?.let { sats -> { walletViewModel.sendToLightningAddress(lnAddress, sats) } }
-                            invoiceText.isNotBlank() -> ({ walletViewModel.sendPayment(invoiceText.trim()) })
-                            else -> null
+                    var now by remember(invoiceText) { mutableLongStateOf(TimeUtils.now()) }
+                    val target = remember(invoiceText, now) { WalletSendTarget.parse(invoiceText, now) }
+                    val satsToPay = target.satsToPay(amountText.toLongOrNull())
+                    val wallet = wallets.firstOrNull { it.id == walletId }
+                    // Keyed on the target, so an invoice that expires under the dialog closes it.
+                    var confirming by remember(target) { mutableStateOf(false) }
+
+                    if (target is WalletSendTarget.Invoice && !target.isExpired) {
+                        LaunchedEffect(target, now) {
+                            delay((target.expiresAt + 1 - now).coerceIn(1, TimeUtils.ONE_DAY.toLong()) * 1000)
+                            now = TimeUtils.now()
                         }
+                    }
+
+                    if (confirming && satsToPay != null && wallet != null) {
+                        ConfirmPaymentDialog(
+                            amountSats = satsToPay,
+                            sourceName = wallet.name,
+                            onConfirm = {
+                                confirming = false
+                                when (target) {
+                                    is WalletSendTarget.LightningAddress -> {
+                                        walletViewModel.sendToLightningAddress(target.address, satsToPay)
+                                    }
+
+                                    is WalletSendTarget.Invoice -> {
+                                        walletViewModel.sendPayment(target.bolt11, satsToPay.takeIf { target.needsAmount })
+                                    }
+
+                                    WalletSendTarget.Empty, WalletSendTarget.Unreadable -> {}
+                                }
+                            },
+                            onDismiss = { confirming = false },
+                        )
+                    }
 
                     Column(
                         modifier = Modifier.fillMaxWidth().keyboardVerticalScroll(rememberScrollState()),
@@ -166,12 +200,14 @@ fun WalletSendScreen(
                     ) {
                         LabeledField(
                             label = Res.string.wallet_tx_to,
-                            helper = stringRes(Res.string.wallet_paste_invoice),
+                            helper = stringRes(if (target == WalletSendTarget.Unreadable) Res.string.wallet_send_unreadable else Res.string.wallet_paste_invoice),
+                            isError = target == WalletSendTarget.Unreadable,
                         ) {
                             FormTextField(
                                 value = invoiceText,
                                 onValueChange = { invoiceText = it },
                                 placeholder = "lnbc1…",
+                                isError = target == WalletSendTarget.Unreadable,
                                 singleLine = false,
                                 minLines = 3,
                                 maxLines = 5,
@@ -219,8 +255,22 @@ fun WalletSendScreen(
                             }
                         }
 
-                        if (lnAddress != null) {
-                            LabeledField(Res.string.wallet_tx_amount) {
+                        if (target is WalletSendTarget.Invoice) {
+                            InvoiceDetailsCard(
+                                lnInvoice = target.bolt11,
+                                amount = target.amountSats?.let { formatGrouped(it) },
+                                description = target.description,
+                                expiresAt = target.expiresAt,
+                                now = now,
+                            )
+                        }
+
+                        // Neither a Lightning address nor some invoices name an amount, so the screen asks for one.
+                        if (target.needsAmount) {
+                            LabeledField(
+                                label = Res.string.wallet_tx_amount,
+                                helper = if (target is WalletSendTarget.Invoice) stringRes(Res.string.wallet_send_no_amount) else null,
+                            ) {
                                 FormTextField(
                                     value = amountText,
                                     onValueChange = { amountText = it.filter(Char::isDigit) },
@@ -236,13 +286,17 @@ fun WalletSendScreen(
                         Spacer(modifier = Modifier.height(8.dp))
 
                         Button(
-                            onClick = { pay?.invoke() },
+                            onClick = {
+                                // The timer above stops while the device sleeps, so check the expiry again.
+                                now = TimeUtils.now()
+                                confirming = true
+                            },
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
                                     .height(56.dp),
                             shape = RoundedCornerShape(16.dp),
-                            enabled = pay != null,
+                            enabled = satsToPay != null && wallet != null,
                         ) {
                             Text(
                                 stringRes(Res.string.wallet_pay),

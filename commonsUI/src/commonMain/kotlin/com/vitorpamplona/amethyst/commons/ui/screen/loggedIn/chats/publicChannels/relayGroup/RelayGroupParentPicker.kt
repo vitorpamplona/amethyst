@@ -313,7 +313,7 @@ private fun ParentGroupPickerSheet(
                 item {
                     TopLevelRow(selected = selectedParentId == null) { onSelect(null) }
                 }
-                items(filtered, key = { it.groupId.id }) { channel ->
+                items(filtered, key = { it.groupId.toKey() }) { channel ->
                     GroupPickRow(
                         channel = channel,
                         selected = channel.groupId.id == selectedParentId,

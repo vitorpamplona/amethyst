@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.cordn
 
 import com.vitorpamplona.amethyst.commons.model.cordn.CordnRuntime
+import com.vitorpamplona.amethyst.commons.service.AppForeground
 import com.vitorpamplona.cordn.client.CoordinatorConfig
 import com.vitorpamplona.cordn.client.CordnBlobCipher
 import com.vitorpamplona.cordn.client.CordnCoordinatorLink
@@ -178,6 +179,7 @@ class CordnRuntimeTest {
     private fun runtime(
         scope: CoroutineScope,
         client: INostrClient = EmptyNostrClient(),
+        appForeground: AppForeground = AppForeground.ALWAYS,
     ) = CordnRuntime(
         accountSigner = signer,
         client = client,
@@ -185,6 +187,7 @@ class CordnRuntimeTest {
         scope = scope,
         cipher = XorCipher(),
         links = links,
+        appForeground = appForeground,
     )
 
     /**
@@ -318,6 +321,102 @@ class CordnRuntimeTest {
             awaitUntil("the loop to follow the reopen onto the new connection") {
                 connections[1].subscriptions > 0
             }
+        }
+
+    @Test
+    fun `a relay change closes the old live leases and keeps their presence on the new ones`() =
+        runBlocking {
+            // The leases post through one manager. A relay change replaces the manager, and the
+            // old leases kept renewing presence through a closed one, which posts nothing.
+            val runtime = runtime(runtimeScope())
+            runtime.session(configFor(keyA))
+            val before = runtime.liveLeases(keyA)!!
+            before.holdPresence("held-gid")
+            awaitUntil("the presence to be held") { "held-gid" in before.presenceHeld() }
+
+            runtime.session(configFor(keyA).copy(relays = listOf(RelayUrlNormalizer.normalizeOrNull("wss://moved.example.com")!!)))
+            val after = runtime.liveLeases(keyA)!!
+
+            assertTrue("a new manager gets new leases", before !== after)
+            awaitUntil("the new leases to hold the old ones' presence") { "held-gid" in after.presenceHeld() }
+        }
+
+    @Test
+    fun `presence is held for the twenty chats opened most recently, and the oldest is let go`() =
+        runBlocking {
+            // Staircase's "Who is online": the 20 chats opened most recently in this process, not
+            // only the one on screen.
+            val runtime = runtime(runtimeScope())
+            runtime.session(configFor(keyA))
+            repeat(21) { runtime.openChat(keyA, "g$it") }
+            val leases = runtime.liveLeases(keyA)!!
+            awaitUntil("twenty chats to hold presence") { leases.presenceHeld().size == 20 }
+            assertFalse("the one opened longest ago falls off", "g0" in leases.presenceHeld())
+            assertTrue("g20" in leases.presenceHeld())
+            assertEquals(keyA to "g20", runtime.recentChats().first())
+
+            // Leaving the chat screen does not let it go: it stays among the recent ones.
+            runtime.openChat(keyA, "g1")
+            assertEquals(keyA to "g1", runtime.recentChats().first())
+        }
+
+    @Test
+    fun `a chat opened before its coordinator is up gets presence once it is`() =
+        runBlocking {
+            val runtime = runtime(runtimeScope())
+            runtime.openChat(keyA, "early")
+            runtime.session(configFor(keyA))
+            val leases = runtime.liveLeases(keyA)!!
+            awaitUntil("the early chat to hold presence") { "early" in leases.presenceHeld() }
+        }
+
+    @Test
+    fun `leaving the front holds presence back, and coming back says it again`() =
+        runBlocking {
+            val front = AppForeground.Mutable(true)
+            val runtime = runtime(runtimeScope(), appForeground = front)
+            runtime.session(configFor(keyA))
+            runtime.openChat(keyA, "g")
+            val leases = runtime.liveLeases(keyA)!!
+            awaitUntil("presence held") { "g" in leases.presenceHeld() }
+            assertTrue(leases.isForeground())
+
+            front.set(false)
+            awaitUntil("the leases to learn the app left the front") { !leases.isForeground() }
+            assertTrue("presence waits for the app to come back", "g" in leases.presenceHeld())
+
+            front.set(true)
+            awaitUntil("the leases to learn the app is back") { leases.isForeground() }
+
+            // Leases made while the app is out of front start out of front.
+            front.set(false)
+            runtime.session(configFor(keyB))
+            awaitUntil("the new coordinator's leases to start out of front") { runtime.liveLeases(keyB)?.isForeground() == false }
+        }
+
+    @Test
+    fun `forgetting a coordinator drops its chats from the recent ones`() =
+        runBlocking {
+            val runtime = runtime(runtimeScope())
+            runtime.session(configFor(keyA))
+            runtime.session(configFor(keyB))
+            runtime.openChat(keyA, "a1")
+            runtime.openChat(keyB, "b1")
+            runtime.forget(keyA)
+            assertEquals(listOf(keyB to "b1"), runtime.recentChats())
+        }
+
+    @Test
+    fun `the typing and online switches are kept for the account across a relaunch`() =
+        runBlocking {
+            val first = runtime(runtimeScope())
+            first.restore()
+            assertEquals("on by default, as in Staircase", CordnLivePrivacy(showOnline = true, showTyping = true), first.livePrivacy.value)
+            first.setLivePrivacy(CordnLivePrivacy(showOnline = false, showTyping = false))
+
+            val second = runtime(runtimeScope())
+            second.restore()
+            assertEquals(CordnLivePrivacy(showOnline = false, showTyping = false), second.livePrivacy.value)
         }
 
     @Test

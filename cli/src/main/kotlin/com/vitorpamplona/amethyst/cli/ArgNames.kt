@@ -82,6 +82,7 @@ object ArgNames {
             "key-stdin",
             "last-resort",
             "legacy",
+            "lift",
             "listing",
             "local",
             "locked",

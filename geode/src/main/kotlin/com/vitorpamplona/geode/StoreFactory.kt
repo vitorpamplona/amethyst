@@ -62,15 +62,15 @@ object StoreFactory {
      * @param dbOverride the `--db` CLI flag when present; wins over
      *   `[database].file`. For SQLite it names the db file (`null` →
      *   in-memory); for `fs` it names the root directory.
-     * @param extraPragmas SQLite-only deployment pragmas (mmap/temp_store);
-     *   ignored by non-SQLite backends.
+     * @param extraPragmas SQLite-only deployment pragmas, by default the ones `[database]` sets
+     *   (synchronous, mmap, temp_store); ignored by non-SQLite backends.
      */
     fun open(
         config: StaticConfig,
         relay: NormalizedRelayUrl?,
         fullTextSearch: Boolean,
         dbOverride: String? = null,
-        extraPragmas: List<String> = emptyList(),
+        extraPragmas: List<String> = config.database.pragmas(),
     ): IEventStore {
         val strategy = relayIndexingStrategy(fullTextSearch, config.negentropy.live_index)
         val key =

@@ -221,6 +221,7 @@ class AppGraph(
                 localSignerPort = platform.localSignerPort,
                 clientTagOverride = platform::clientTagOverride,
                 eagerBackgroundWork = platform.eagerAccountBackgroundWork,
+                appForeground = platform.appForeground,
             )
         }
 

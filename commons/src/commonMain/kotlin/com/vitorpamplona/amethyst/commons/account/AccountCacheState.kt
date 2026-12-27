@@ -33,6 +33,7 @@ import com.vitorpamplona.amethyst.commons.model.AMETHYST_CLIENT_TAG_NAME
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.GeohashIdentityStore
+import com.vitorpamplona.amethyst.commons.model.SecretKeyGuardSigner
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotCiphersuites
@@ -52,6 +53,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.auth.ClientKeyAuth
 import com.vitorpamplona.amethyst.commons.relayClient.nip47WalletConnect.NWCPaymentFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayauth.DataStoreRelayAuthPermissionStore
 import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthDecision
+import com.vitorpamplona.amethyst.commons.service.AppForeground
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
 import com.vitorpamplona.amethyst.commons.service.pow.PoWPublishQueue
 import com.vitorpamplona.amethyst.commons.tor.MoneyOpRelayRouting
@@ -191,6 +193,8 @@ class AccountCacheState(
     val clientTagOverride: () -> Boolean? = { null },
     /** Handed to every [Account] it builds ([Account.eagerBackgroundWork]); true in the apps. */
     val eagerBackgroundWork: Boolean = true,
+    /** Whether the app is in front (each platform's shim); cordn's online and typing follow it. */
+    val appForeground: AppForeground = AppForeground.ALWAYS,
     private val fileSystem: FileSystem = platformFileSystem,
 ) : AccountCache {
     val accounts = MutableStateFlow<Map<HexKey, Account>>(emptyMap())
@@ -445,7 +449,9 @@ class AccountCacheState(
     ): Account {
         val signerWithClientTag =
             NostrSignerWithClientTag(
-                inner = meterSigner(signer),
+                // Under the client tag, so an event signed for a connected app (withoutClientTag) and a
+                // mined one (Account.miningSigner) are checked too.
+                inner = SecretKeyGuardSigner(meterSigner(signer)),
                 clientName = CLIENT_TAG_NAME,
                 disabled = { !(clientTagOverride() ?: accountSettings.syncedSettings.security.addClientTag.value) },
             )
@@ -485,6 +491,7 @@ class AccountCacheState(
             nip46Consent = nip46Consent,
             geohashIdentityStore = geohashIdentityStore(signer.pubKey),
             cordnBlobCipher = cordnBlobCipher,
+            appForeground = appForeground,
             scope =
                 CoroutineScope(
                     Dispatchers.IO +

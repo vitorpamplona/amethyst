@@ -22,6 +22,9 @@ package com.vitorpamplona.amethyst.commons.cordn
 
 import com.vitorpamplona.cordn.client.CoordinatorConfig
 import com.vitorpamplona.cordn.client.CordnBlobCipher
+import com.vitorpamplona.cordn.client.CordnHeldReason
+import com.vitorpamplona.cordn.client.CordnOutboxEntry
+import com.vitorpamplona.cordn.client.CordnOutboxState
 import com.vitorpamplona.cordn.client.CordnRoomState
 import com.vitorpamplona.cordn.client.rememberOpen
 import com.vitorpamplona.cordn.client.upsert
@@ -538,5 +541,62 @@ class FileCordnStoresTest {
 
             assertEquals(CordnRoomState(), store.loadRoomState("gid"))
             assertNotNull(store.loadGroup("gid"))
+        }
+
+    @Test
+    fun `system rows that cannot be decrypted fail the load, unlike absent ones`() =
+        runTest {
+            assertNull(groups().loadSystemEvents("gid"), "no file: nothing kept yet")
+            groups().saveSystemEvents("gid", byteArrayOf(1, 2, 3))
+
+            // A keystore not unlocked yet: the rows are there, just not readable now. An empty
+            // answer would be merged and saved back over them.
+            val locked =
+                object : CordnBlobCipher {
+                    override fun encrypt(bytes: ByteArray) = cipher.encrypt(bytes)
+
+                    override fun decrypt(bytes: ByteArray): ByteArray = throw IllegalStateException("locked")
+                }
+            assertFailsWith<CordnSystemEventsUnreadableException> { FileCordnGroupStore(dir(), locked).loadSystemEvents("gid") }
+            assertContentEquals(byteArrayOf(1, 2, 3), groups().loadSystemEvents("gid"))
+        }
+
+    @Test
+    fun `the send queue is stored encrypted and read back as it was`() =
+        runTest {
+            val store = FileCordnOutboxStore(dir(), cipher)
+            assertEquals(emptyList(), store.load(), "no file is an empty queue")
+            val entry =
+                CordnOutboxEntry(
+                    id = "e1",
+                    gid = "gid/with..odd",
+                    kind = 9,
+                    content = "held across a restart",
+                    tags = listOf(listOf("e", "ab")),
+                    createdAt = 1_757_000_000L,
+                    envelopeId = "cd".repeat(32),
+                    state = CordnOutboxState.HELD,
+                    held = CordnHeldReason.BEHIND,
+                    sealed = listOf("c2VhbGVk"),
+                )
+            store.save(listOf(entry))
+
+            val onDisk = FileSystem.SYSTEM.read(dir() / "outbox") { readByteArray() }
+            assertFalse(onDisk.decodeToString().contains("held across a restart"), "plaintext on disk")
+            assertEquals(listOf(entry), FileCordnOutboxStore(dir(), cipher).load())
+
+            store.save(emptyList())
+            assertFalse(FileSystem.SYSTEM.exists(dir() / "outbox"), "an empty queue leaves no file")
+        }
+
+    @Test
+    fun `the live privacy settings read back, and an unknown version reads as the defaults`() =
+        runTest {
+            val accountDir = CordnStorageLayout.accountDirectoryFor(rootPath, account)
+            val store = FileCordnLivePrivacyStore(accountDir, cipher)
+            assertEquals(CordnLivePrivacy(), store.load())
+            store.save(CordnLivePrivacy(showOnline = false, showTyping = true))
+            assertEquals(CordnLivePrivacy(showOnline = false, showTyping = true), store.load())
+            assertEquals(CordnLivePrivacy(), FileCordnLivePrivacyStore.decode(byteArrayOf(9, 0, 0)))
         }
 }

@@ -1164,7 +1164,8 @@ Two things shape every verb:
 | `amy cordn keypackage withdraw --kp-ref REF[,REF…] \| --all` | Remove them. Does not undo the exposure — that already happened. |
 | `amy cordn group create --name N [--about A] [--gid GID] [--admin PK[,PK…]] [--icon I] [--image URL]` | Create a group. The `gid` is ours to choose and the coordinator never interprets it (§4); random unless given. No `--admin` means egalitarian **permanently** (`spec/01.md` §5.3). |
 | `amy cordn group list` | Groups on this coordinator, with epoch and member count. |
-| `amy cordn group info [--gid GID]` | Metadata, members, the shareable `cordn1…` ref, and what this coordinator learns about the group. |
+| `amy cordn group info [--gid GID]` | Metadata, members, the shareable `cordn1…` ref, and what this coordinator learns about the group. `share_code` is the ref with `?m=` (name and icon, as Staircase and cordn-web share it); `confirmed` says, per member, whether every leaf carries a valid account identity proof (component `0x8009`). |
+| `amy cordn group forget --gid GID [--goodbye TEXT]` | Delete the group from this device, after an optional goodbye sent as a normal message. Nothing is committed: the account stays a member, as with Staircase's "delete from this device". |
 | `amy cordn invite --pubkey PK [--gid GID] [--kp-ref REF]` | Take their KeyPackage, verify the publication payload binds it to that npub, commit, and leave a Welcome. |
 | `amy cordn request --gid GID \| --ref cordn1…` | Ask to join. Publishes a KeyPackage first if none exists. Attributable (§8.1), and asking is not joining. |
 | `amy cordn requests list` | Who is asking to join a group we hold. |
@@ -1175,7 +1176,7 @@ Two things shape every verb:
 | `amy cordn send [--reply-to ID \| --react-to ID \| --edit ID \| --delete ID \| --pin ID \| --unpin ID] --to-author PK [--to-kind N]` | Annotate a message. `--to-author` is required because an annotation's tags name the target's author and kind, not just its id, and amy keeps no message store. |
 | `amy cordn fetch` | Drain the stream and print it: messages, epoch changes, echoes, and anything undecryptable (reported, not hidden — it is a gap in a conversation). |
 | `amy cordn ref encode --gid GID [--coordinator PK] [--relay URL[,URL…]]` | Build a `cordn1…` group reference. |
-| `amy cordn ref decode REF` | Read one back. |
+| `amy cordn ref decode REF` | Read one back: a bare ref, a share code with `?m=` or a Staircase link, with the `name` and `icon` the link carries. |
 | `amy cordn exposure --coordinator PK [--groups N] [--published]` | What a coordinator would learn, before joining anything (§8). |
 
 > A group ref is a **locator, not an invitation**: holding one lets you ask to

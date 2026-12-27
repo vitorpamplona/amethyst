@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.cordn.appGroupRef.CordnGroupRef
 import com.vitorpamplona.cordn.client.CoordinatorConfig
+import com.vitorpamplona.cordn.client.CordnLinkInspection
 import com.vitorpamplona.cordn.client.ExposureNote
 import com.vitorpamplona.cordn.client.GroupExposure
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
@@ -79,7 +80,9 @@ object CordnCommands {
         |                     [--gid GID] [--admin PK[,PK…]]
         |                     [--icon I] [--image URL]
         |  cordn group list                               groups on this coordinator
-        |  cordn group info [--gid GID]                   metadata, members, exposure
+        |  cordn group info [--gid GID]                   metadata, members, exposure,
+        |                                                 share_code (?m=), confirmed proofs
+        |  cordn group forget --gid GID [--goodbye T]     delete it here; stay a member
         |  cordn invite --pubkey PK [--gid GID] [--kp-ref REF]
         |  cordn request --gid GID | --ref cordn1…        ask to join (§8.1)
         |  cordn requests list                            who is asking
@@ -187,15 +190,19 @@ object CordnCommands {
         val encoded = args.positional.firstOrNull() ?: return Output.error("bad_args", "cordn ref decode needs a cordn1… reference")
         args.rejectUnknown()
 
-        val ref =
-            try {
-                CordnGroupRef.decode(encoded)
-            } catch (e: IllegalArgumentException) {
-                return Output.error("bad_ref", e.message ?: "not a cordn group reference")
+        // A bare ref, a share code with `?m=`, or a Staircase link: the metadata rides along.
+        val inspection = CordnLinkInspection.of(encoded)
+        val valid =
+            when (inspection) {
+                is CordnLinkInspection.Invalid -> return Output.error("bad_ref", inspection.reason)
+                is CordnLinkInspection.Valid -> inspection
             }
+        val ref = valid.ref
 
         Output.emit(
             mapOf(
+                "name" to valid.metadata?.name,
+                "icon" to valid.metadata?.icon,
                 "gid" to ref.gid,
                 "coordinator" to ref.coordinatorPubKey,
                 "relays" to ref.relays,

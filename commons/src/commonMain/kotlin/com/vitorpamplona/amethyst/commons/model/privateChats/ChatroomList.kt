@@ -77,10 +77,11 @@ class ChatroomList(
     ) {
         val privateChatroom = getOrCreatePrivateChatroom(room)
         if (msg !in privateChatroom.messages) {
-            privateChatroom.addMessageSync(msg)
+            // Before the add, whose change event has observers ask whether the room is Known now.
             if (msg.author?.pubkeyHex == ownerPubKey) {
                 privateChatroom.ownerSentMessage = true
             }
+            privateChatroom.addMessageSync(msg)
         }
     }
 
@@ -90,10 +91,11 @@ class ChatroomList(
     ) {
         val privateChatroom = getOrCreatePrivateChatroom(user)
         if (msg !in privateChatroom.messages) {
-            privateChatroom.addMessageSync(msg)
+            // Before the add, whose change event has observers ask whether the room is Known now.
             if (msg.author?.pubkeyHex == ownerPubKey) {
                 privateChatroom.ownerSentMessage = true
             }
+            privateChatroom.addMessageSync(msg)
         }
     }
 
@@ -137,7 +139,9 @@ class ChatroomList(
             .forEach { (key, roomNotes) ->
                 if (key == null) return@forEach
                 val room = getOrCreatePrivateChatroom(key)
-                if (room.addMessagesSync(roomNotes).any { it.author?.pubkeyHex == ownerPubKey }) room.ownerSentMessage = true
+                // Before the add, as in addMessage.
+                if (roomNotes.any { it.author?.pubkeyHex == ownerPubKey && it !in room.messages }) room.ownerSentMessage = true
+                room.addMessagesSync(roomNotes)
             }
     }
 

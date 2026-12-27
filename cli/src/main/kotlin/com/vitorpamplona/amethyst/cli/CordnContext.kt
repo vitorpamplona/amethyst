@@ -95,6 +95,7 @@ class CordnContext(
                     links = CordnLinks.over(ctx.signer) { relays -> coordinatorRelayPool(ctx.client, relays) },
                 ),
             handoff = handoff,
+            proofSigner = ctx.signer,
         )
     }
 

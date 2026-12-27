@@ -30,6 +30,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.OwnedEmojiPack
+import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
+import com.vitorpamplona.amethyst.commons.notices.report
+import com.vitorpamplona.amethyst.commons.notices.ui.ResUserNoticeResolver
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_sign_events
 import com.vitorpamplona.amethyst.commons.resources.read_only_user
@@ -119,6 +122,9 @@ class EmojiPackMetadataViewModel : ViewModel() {
                 } catch (_: SignerExceptions) {
                     // The user rejected it in their signer, or the signer was unavailable: nothing
                     // was published, so keep the form open instead of reporting success.
+                    return@launch
+                } catch (e: UserNoticeException) {
+                    onError.report(ResUserNoticeResolver, e.notice)
                     return@launch
                 }
                 clear()

@@ -45,6 +45,7 @@ import com.vitorpamplona.amethyst.commons.model.composer.IExpiration
 import com.vitorpamplona.amethyst.commons.model.composer.NewMessageTagger
 import com.vitorpamplona.amethyst.commons.model.composer.SplitBuilder
 import com.vitorpamplona.amethyst.commons.model.geohashChat.GeohashChatChannel
+import com.vitorpamplona.amethyst.commons.model.isUnchangedByBuzzEdit
 import com.vitorpamplona.amethyst.commons.model.latestBuzzEdit
 import com.vitorpamplona.amethyst.commons.model.location.DeviceLocation
 import com.vitorpamplona.amethyst.commons.model.location.LocationResult
@@ -54,6 +55,7 @@ import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupMembe
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiPackState
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiSuggestionState
 import com.vitorpamplona.amethyst.commons.model.nipCDSlashCommands.SlashCommandTarget
+import com.vitorpamplona.amethyst.commons.model.refuseSecretKey
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.failed_to_upload_media_no_details
 import com.vitorpamplona.amethyst.commons.richtext.UrlParser
@@ -400,7 +402,17 @@ open class ChannelNewMessageViewModel :
         // Reset before createTemplate populates it, so a prior send/draft can't leak stale mentions.
         pendingBuzzInviteMentions = emptyList()
         val template = createTemplate() ?: return
+        // Before the composer is cleared, so a refused text stays in it.
+        account.signer.refuseSecretKey(template)
         val channelRelays = channel?.relays() ?: emptySet()
+
+        // A Buzz edit that changes nothing would only add an empty "(edited)" revision: close the
+        // edit instead of sending it.
+        val buzzEdit = editingBuzzMessage.value
+        if (buzzEdit != null && template.kind == StreamMessageEditEvent.KIND && buzzEdit.isUnchangedByBuzzEdit(template.content, template.tags)) {
+            onUiThread { cancel() }
+            return
+        }
 
         // Buzz auto-invite runs ONLY on a real send (never draft auto-save), before the message goes
         // out so the relay accepts the mention. No-op unless this is a Buzz relay group the user
@@ -617,7 +629,8 @@ open class ChannelNewMessageViewModel :
 
         val messageText = message.text.toString()
         val isBuzzChannel = channel is RelayGroupChannel && BuzzRelayDialect.isBuzz(channel.groupId.relayUrl)
-        val tagger = tagChannelMessage(messageText, replyTo.value, accountViewModel)
+        // Buzz's clients only render `nostr:npub1…` as a mention.
+        val tagger = tagChannelMessage(messageText, replyTo.value, accountViewModel, npubMentions = isBuzzChannel)
 
         // Stash the *explicit* @-mentions for a possible auto-invite — but only the send path acts on
         // them (see sendPostSync). Exclude the reply target (seeded into pTags) so replying to a
@@ -764,15 +777,14 @@ open class ChannelNewMessageViewModel :
 
         if (message.selection.collapsed) {
             val lastWord = message.currentWord()
-            if (lastWord.startsWith("@")) {
+            // A query may span words ("@Lab Owner") while a suggested name still holds them.
+            if (userSuggestions?.processMentionIn(message) == true) {
                 userSuggestionsMainMessage = UserSuggestionAnchor.MAIN_MESSAGE
-                userSuggestions?.processCurrentWord(lastWord)
+                emojiSuggestions?.reset()
             } else {
                 userSuggestionsMainMessage = null
-                userSuggestions?.reset()
+                emojiSuggestions?.processCurrentWord(lastWord)
             }
-
-            emojiSuggestions?.processCurrentWord(lastWord)
         }
 
         draftTag.newVersion()
@@ -809,8 +821,8 @@ open class ChannelNewMessageViewModel :
     open fun autocompleteWithUser(item: User) {
         userSuggestions?.let {
             if (userSuggestionsMainMessage == UserSuggestionAnchor.MAIN_MESSAGE) {
-                val lastWord = message.currentWord()
-                it.replaceCurrentWord(message, lastWord, item)
+                val query = it.mentionQueryIn(message) ?: message.currentWord()
+                it.replaceCurrentWord(message, query, item)
             } else if (userSuggestionsMainMessage == UserSuggestionAnchor.FORWARD_ZAPS) {
                 forwardZapTo.addItem(item)
                 forwardZapToEditting.clearText()

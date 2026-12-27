@@ -84,7 +84,6 @@ import com.vitorpamplona.amethyst.commons.richtext.EncryptedMediaUrlVideo
 import com.vitorpamplona.amethyst.commons.richtext.MediaUrlImage
 import com.vitorpamplona.amethyst.commons.richtext.MediaUrlVideo
 import com.vitorpamplona.amethyst.commons.richtext.RichTextParser
-import com.vitorpamplona.amethyst.commons.service.uploads.MediaUri
 import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.ui.actions.rememberUrlUserTagOutputTransformation
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.SelectFromFiles
@@ -137,6 +136,7 @@ import com.vitorpamplona.amethyst.commons.ui.theme.Size5dp
 import com.vitorpamplona.amethyst.commons.ui.theme.SuggestionListDefaultHeightPage
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
@@ -190,15 +190,17 @@ fun NewGroupDMScreen(
                     nav.popBack()
                 },
                 onPost = {
-                    // uses the accountViewModel scope to avoid cancelling this
-                    // function when the postViewModel is released
-                    accountViewModel.launchSigner {
-                        postViewModel.sendPostSync()
-                        postViewModel.room.value?.let {
-                            nav.nav(routeToMessage(it, null, null, null, null, accountViewModel))
+                    if (!accountViewModel.refusesSecretKey(postViewModel.message.text, postViewModel.subject.text)) {
+                        // uses the accountViewModel scope to avoid cancelling this
+                        // function when the postViewModel is released
+                        accountViewModel.launchSigner {
+                            postViewModel.sendPostSync()
+                            postViewModel.room.value?.let {
+                                nav.nav(routeToMessage(it, null, null, null, null, accountViewModel))
+                            }
                         }
+                        nav.popBack()
                     }
-                    nav.popBack()
                 },
             )
         },
@@ -234,9 +236,7 @@ fun GroupDMScreenContent(
                 MessageFieldRow(
                     postViewModel,
                     accountViewModel,
-                    onContentReceived = { uri, mimeType ->
-                        postViewModel.pickedMedia(persistentListOf(SelectedMedia(uri, mimeType)))
-                    },
+                    onContentReceived = { postViewModel.pickedMedia(it) },
                 )
 
                 DisplayPreviews(postViewModel, accountViewModel, nav)
@@ -348,7 +348,7 @@ fun MessageFieldRow(
     postViewModel: IMessageField,
     accountViewModel: AccountViewModel,
     requestFocus: Boolean = false,
-    onContentReceived: ((MediaUri, String?) -> Unit)? = null,
+    onContentReceived: ((ImmutableList<SelectedMedia>) -> Unit)? = null,
     mediaBlocks: MediaBlocks? = null,
     refocusKey: Any? = null,
 ) {

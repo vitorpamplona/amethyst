@@ -109,7 +109,6 @@ import com.vitorpamplona.amethyst.commons.resources.concord_direct_invite_label
 import com.vitorpamplona.amethyst.commons.resources.concord_home_title
 import com.vitorpamplona.amethyst.commons.resources.concord_server_label
 import com.vitorpamplona.amethyst.commons.resources.cordn_group_no_messages_yet
-import com.vitorpamplona.amethyst.commons.resources.cordn_group_untitled
 import com.vitorpamplona.amethyst.commons.resources.cordn_group_via_coordinator
 import com.vitorpamplona.amethyst.commons.resources.cordn_groups_title
 import com.vitorpamplona.amethyst.commons.resources.cordn_preview_deleted
@@ -153,6 +152,8 @@ import com.vitorpamplona.amethyst.commons.ui.note.elements.TimeAgoStyle
 import com.vitorpamplona.amethyst.commons.ui.note.elements.ToggleableTimeAgoText
 import com.vitorpamplona.amethyst.commons.ui.platform.rememberConcordImageModel
 import com.vitorpamplona.amethyst.commons.ui.screen.LocalDisplaySettings
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.cordnGroup.CordnGroupAvatar
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.cordnGroup.cordnGroupTitle
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.cordnGroup.cordnRowLabel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.observeChatPreviewText
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.buzzTimelinePreviewSummary
@@ -167,6 +168,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.privateDM.hea
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord.ConcordInboxActionDialogs
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord.ConcordInboxActionsMenuItems
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord.rememberConcordInboxDialogState
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord.rememberConcordNicknameOf
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.ephemChat.LoadEphemeralChatChannel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.cordn.coordinatorDisplayName
 import com.vitorpamplona.amethyst.commons.ui.screen.rememberHiddenWordsMatcher
@@ -728,8 +730,11 @@ internal fun CordnGroupRoomCompose(
     val newest by chatroom.newest.collectAsStateWithLifecycle()
     val annotations by chatroom.annotations.collectAsStateWithLifecycle()
     val unread by chatroom.unreadCount.collectAsStateWithLifecycle()
+    val members by chatroom.members.collectAsStateWithLifecycle()
+    val icon by chatroom.icon.collectAsStateWithLifecycle()
+    val imageUrl by chatroom.imageUrl.collectAsStateWithLifecycle()
 
-    val groupName = name?.takeIf { it.isNotBlank() } ?: stringRes(Res.string.cordn_group_untitled, chatroom.gid.take(8))
+    val groupName = cordnGroupTitle(name, chatroom.gid, members, accountViewModel)
 
     // Who carries this conversation: the coordinator is the one server that sees
     // every message in the group. Said by the row's icon to a screen reader.
@@ -777,8 +782,17 @@ internal fun CordnGroupRoomCompose(
         } ?: stringRes(Res.string.cordn_group_no_messages_yet)
 
     ChannelName(
-        channelIdHex = chatroom.gid,
-        channelPicture = null,
+        channelPicture = {
+            CordnGroupAvatar(
+                gid = chatroom.gid,
+                icon = icon,
+                imageUrl = imageUrl,
+                accountViewModel = accountViewModel,
+                modifier = ChatRowPictureModifier,
+            ) {
+                ChatRowTonalAvatar(MaterialSymbols.Groups)
+            }
+        },
         channelTitle = { modifier ->
             // The same width rules as a Marmot row: the name takes the row and the kind of room is
             // an icon. A coordinator name as a text pill left a pane of ordinary width "CordnRefGr…"
@@ -798,13 +812,6 @@ internal fun CordnGroupRoomCompose(
         // CordnGroupChatroom.unreadCount for why a clock cannot be trusted
         // with this. Annotations and this account's own echoes do not count.
         hasNewMessages = unread > 0,
-        loadProfilePicture = accountViewModel.settings.showProfilePictures(),
-        loadRobohash = accountViewModel.settings.isNotPerformanceMode(),
-        autoPlayGif =
-            accountViewModel.settings.autoPlayVideosFlow
-                .collectAsStateWithLifecycle()
-                .value,
-        fallbackSymbol = MaterialSymbols.Groups,
         onClick = { nav.nav(Route.CordnGroupChat(chatroom.coordinatorPubKey, chatroom.gid)) },
     )
 }
@@ -1039,8 +1046,10 @@ private fun ConcordRoomCompose(
     val noteEvent = lastMessage.event
     val lastContent =
         if (author != null && noteEvent != null) {
-            val authorName by observeUserName(author, accountViewModel)
-            observeChatPreviewText(lastMessage, authorPrefix = authorName)
+            val profileName by observeUserName(author, accountViewModel)
+            // Under the author's community nickname, as the chat shows it.
+            val nicknameOf = rememberConcordNicknameOf(channel.channelId.communityId, accountViewModel)
+            observeChatPreviewText(lastMessage, authorPrefix = nicknameOf(author.pubkeyHex) ?: profileName)
         } else {
             // Event-less placeholder row for a just-joined channel with no messages yet.
             channel.communityName ?: stringRes(Res.string.relay_group_no_messages_yet)
@@ -1238,8 +1247,10 @@ private fun ConcordServerRoomCompose(
     val newestMessage = row.newestMessage
     val lastContent =
         if (author != null && newestMessage?.event != null) {
-            val authorName by observeUserName(author, accountViewModel)
-            observeChatPreviewText(newestMessage, authorPrefix = authorName)
+            val profileName by observeUserName(author, accountViewModel)
+            // Under the author's community nickname, as the chat shows it.
+            val nicknameOf = rememberConcordNicknameOf(row.communityId, accountViewModel)
+            observeChatPreviewText(newestMessage, authorPrefix = nicknameOf(author.pubkeyHex) ?: profileName)
         } else {
             stringRes(Res.string.relay_group_no_messages_yet)
         }

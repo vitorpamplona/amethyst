@@ -159,6 +159,26 @@ class ConcordQuietCommunitiesFeedTest {
     }
 
     @Test
+    fun aCommunityIPostedInIsKnownWithoutAReadMarker() {
+        // A test run's transient login keeps no read marker across a restart (interop lab, round 5):
+        // the community A3 had been posting in came back as a New Request. Like a DM room or a Marmot
+        // group the user wrote in, it is Known.
+        val communityC = "33".repeat(32)
+        val account = buildAccount(listOf(fakeSession(communityC, listOf(generalChannel))))
+        val channel = LocalCache.getOrCreateConcordChannel(ConcordChannelId(communityC, generalChannel))
+        val mine =
+            Note("44".repeat(32)).apply {
+                event = EventFactory.create("44".repeat(32), me, 1_700_000_600L, 9, arrayOf(), "mine", "44".repeat(64))
+                author = mockk<User>(relaxed = true).also { every { it.pubkeyHex } returns me }
+                addGatherer(channel)
+            }
+        channel.addNote(mine)
+
+        assertEquals(setOf(communityC), communityIdsOf(ChatroomListKnownFeedFilter(account).feed()))
+        assertTrue(communityIdsOf(ChatroomListNewFeedFilter(account).feed()).isEmpty())
+    }
+
+    @Test
     fun liveMessageInUnopenedCommunityDoesNotLeakIntoKnown() {
         val account = buildAccount(listOf(fakeSession(communityB, listOf(generalChannel))))
         val knownFilter = ChatroomListKnownFeedFilter(account)

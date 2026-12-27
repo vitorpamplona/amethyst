@@ -21,6 +21,7 @@
 package com.vitorpamplona.geode
 
 import com.vitorpamplona.geode.server.ClientAddresses
+import com.vitorpamplona.geode.server.FanoutThreads
 import com.vitorpamplona.geode.server.HttpCommandSettings
 import com.vitorpamplona.geode.server.Nip11HttpRoute
 import com.vitorpamplona.geode.server.Nip86HttpRoute
@@ -51,6 +52,8 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Hosts a [RelayEngine] over a real `ws://` endpoint backed by Ktor + CIO.
@@ -109,6 +112,8 @@ class KtorRelay(
      * header claiming 2 GB costs that much memory before any payload arrives.
      */
     val maxFrameSize: Long = DEFAULT_MAX_FRAME_SIZE,
+    /** How long a client may take nothing it is sent before it is disconnected; see [WebSocketSessionPump]. */
+    val slowClientDeadline: Duration = WebSocketSessionPump.SLOW_CLIENT_DEADLINE_MS.milliseconds,
     /** More routes on the relay's port, beside its own (a dev GRASP git host: [com.vitorpamplona.geode.grasp.GraspGitHost]). */
     val extensions: List<RelayHttpExtension> = emptyList(),
     /**
@@ -173,6 +178,7 @@ class KtorRelay(
 
     private var engine: CIOApplicationEngine? = null
     private var resolvedPort: Int = -1
+    private var fanoutThreads: FanoutThreads? = null
 
     /**
      * Set when [stop] begins. Once true, the WebSocket handler refuses
@@ -215,13 +221,21 @@ class KtorRelay(
         val callGrp = callGroupSize
         val bindHost = ServedAddresses.bareHost(host)
         val bindPort = port
+        val threads = FanoutThreads()
+        fanoutThreads = threads
         val server =
             embeddedServer(
                 factory = CIO,
                 rootConfig =
                     serverConfig {
                         module {
-                            install(WebSockets) { maxFrameSize = this@KtorRelay.maxFrameSize }
+                            install(WebSockets) {
+                                maxFrameSize = this@KtorRelay.maxFrameSize
+                                channels {
+                                    incoming = bounded(WebSocketSessionPump.MAX_KTOR_FRAMES)
+                                    outgoing = bounded(WebSocketSessionPump.MAX_KTOR_FRAMES)
+                                }
+                            }
                             routing {
                                 // NIP-11: GET on the relay URL with Accept:
                                 // application/nostr+json returns the relay info doc.
@@ -250,7 +264,7 @@ class KtorRelay(
                                         // Just return — Ktor closes the WS for us.
                                         return@webSocket
                                     }
-                                    WebSocketSessionPump(this).pump(
+                                    WebSocketSessionPump(this, threads.next(), slowClientDeadline.inWholeMilliseconds).pump(
                                         server = relay.server,
                                         registerSession = activeSessions::add,
                                         unregisterSession = activeSessions::remove,
@@ -318,6 +332,8 @@ class KtorRelay(
         shuttingDown = true
         notifyShutdown()
         e.stop(gracePeriodMillis, timeoutMillis)
+        fanoutThreads?.close()
+        fanoutThreads = null
         engine = null
         resolvedPort = -1
     }

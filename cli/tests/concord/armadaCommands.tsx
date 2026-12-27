@@ -19,7 +19,7 @@ import { useCommunityActions, useCommunityManagement } from "@/concord/hooks/use
 import { useCommunity, useCommunityList } from "@/concord/hooks/useCommunityList";
 import { useChannels, useControlFold, useDissolved } from "@/concord/hooks/useControlPlane";
 import { useAcceptDirectInvite, useDirectInvites } from "@/concord/hooks/useDirectInvites";
-import { useMembers } from "@/concord/hooks/useGuestbook";
+import { useMemberStanding, useMembers } from "@/concord/hooks/useGuestbook";
 import { useInviteActions } from "@/concord/hooks/useInvites";
 import { useModeration } from "@/concord/hooks/useModeration";
 import { usePins } from "@/concord/hooks/usePins";
@@ -30,6 +30,8 @@ import { expirationOf, publishTimerNotices, messageExpirationOf } from "@/concor
 import { customEmojiReactionTags } from "@/hooks/useReactions";
 import { LOCK_BITS } from "@/concord/components/channelEditor/editorDraft";
 import { parseInviteLink } from "@/concord/lib/invite";
+import { subjectOf, subjectTags } from "@/concord/lib/forum";
+import { timeoutRunning } from "@/concord/lib/guestbook";
 import { decryptBytes, encryptFileForUpload, verifyPlaintextHash } from "@/lib/encryptedMedia";
 import { parseImetaMap } from "@/lib/imeta";
 import { uploadToServers } from "@/hooks/useUploadFile";
@@ -140,7 +142,9 @@ function useArmada({ cid, chid }: Props) {
   const pins = usePins(community, channel, openedById);
   const manage = useCommunityManagement(community);
   const dissolved = useDissolved(community);
-  return { manage, dissolved, list, actions, inbox, accept, community, fold, channels, channel, invites, roles, ranked, meta, members, moderation, refound, rekey, timeline, send, messageActions, pins, openedById };
+  // The member list's Timeout and Nickname actions and the folds its rows read (CORD-04 §8, §10).
+  const standing = useMemberStanding(community);
+  return { standing, manage, dissolved, list, actions, inbox, accept, community, fold, channels, channel, invites, roles, ranked, meta, members, moderation, refound, rekey, timeline, send, messageActions, pins, openedById };
 }
 
 export interface Ctx {
@@ -295,6 +299,8 @@ export async function makeCommands(ctx: Ctx) {
       author: m.author,
       kind: m.kind,
       content: m.content,
+      // A forum post's title as the forum list shows it (CORD-03 §3).
+      title: subjectOf(m) ?? null,
       edited: m.editedMs !== undefined,
       // NIP-C7 inline reply / NIP-22 thread root, as the timeline nests them (useTransport).
       quote: tagOf(m.tags, "q") ?? null,
@@ -400,14 +406,16 @@ export async function makeCommands(ctx: Ctx) {
       return { ...out, preview_name: preview.name };
     },
 
-    send: async ({ cid, ch, text }: { cid: string; ch: string; text: string }) => {
+    send: async ({ cid, ch, text, title }: { cid: string; ch: string; text: string; title?: string }) => {
       await open(cid, ch);
+      // The forum composer's title (subjectTags throws on an over-long one, as the composer refuses it).
+      const extraTags = title !== undefined ? subjectTags(title) : undefined;
       // In a restricted Channel the writer key lands from a background duty (useWriterAccess):
       // until then Armada refuses with "Only this channel's writers can post here", as the UI does.
       const end = Date.now() + 30_000;
       for (;;) {
         try {
-          const rumor = await H().send.mutateAsync({ content: text });
+          const rumor = await H().send.mutateAsync({ content: text, ...(extraTags ? { extraTags } : {}) });
           const id = (rumor as { id?: string } | undefined)?.id;
           if (id) return { id };
           // A send that resolves without the rumor: its id is read off the timeline, as it renders.
@@ -887,6 +895,56 @@ export async function makeCommands(ctx: Ctx) {
         }, ms ?? 45_000);
       }
       return dmView1(T(), watch);
+    },
+
+    /**
+     * The member list's standing (useMemberStanding): each member's Timeout, whether it runs now,
+     * and the nicknames the rows show. `wait` polls until a jq-free predicate holds: `running` /
+     * `notRunning` name a member, `nick` maps a member to the name that must show ("" for none).
+     */
+    standing: async ({ cid, running, notRunning, nick, ms }: { cid: string; running?: string; notRunning?: string; nick?: Record<string, string>; ms?: number }) => {
+      await open(cid);
+      const view = () => {
+        const s = H().standing;
+        const now = Date.now();
+        return {
+          timeouts: [...s.timeouts.entries()].map(([member, t]) => ({ member, until: t.until, by: t.by, running: timeoutRunning(t, now) })),
+          nicknames: Object.fromEntries([...s.nicknames.entries()]),
+        };
+      };
+      const holds = () => {
+        const v = view();
+        const runs = (m: string) => v.timeouts.some((t) => t.member === m && t.running);
+        if (running && !runs(running)) return false;
+        if (notRunning && runs(notRunning)) return false;
+        for (const [m, n] of Object.entries(nick ?? {})) if ((v.nicknames[m] ?? "") !== n) return false;
+        return true;
+      };
+      if (running || notRunning || nick) {
+        const end = Date.now() + (ms ?? 30_000);
+        while (!holds() && Date.now() < end) {
+          await refresh();
+          await sleep(1000);
+        }
+      }
+      return { ...view(), holds: holds() };
+    },
+
+    /** The member menu's "Time out" (seconds > 0) and "Remove timeout" (0) (useMemberStanding.timeout). */
+    timeout: async ({ cid, target, seconds }: { cid: string; target: string; seconds: number }) => {
+      await open(cid);
+      await until(`may time out ${target.slice(0, 8)}`, () => H().standing.mayTimeout(target));
+      await H().standing.timeout(target, seconds);
+      return {};
+    },
+
+    /** "Change nickname" for oneself or, as a moderator, for a member (useMemberStanding.setNickname). */
+    nickname: async ({ cid, target, nick }: { cid: string; target?: string; nick: string }) => {
+      await open(cid);
+      const who = target ?? ctx.pubkey;
+      if (!H().standing.mayNickname(who)) return { refused: true };
+      await H().standing.setNickname(who, nick);
+      return { refused: false };
     },
 
     toasts: async () => ({ toasts: ctx.env.toasts.map((t) => JSON.stringify(t)) }),

@@ -39,7 +39,9 @@ import com.vitorpamplona.quartz.concord.cord03Channels.ConcordCategories
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChatFold
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChatRules
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordDisappearing
+import com.vitorpamplona.quartz.concord.cord03Channels.ConcordForum
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
+import com.vitorpamplona.quartz.nip14Subject.SubjectTag
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 import java.io.File
@@ -112,7 +114,14 @@ object ConcordChannelCommands {
         // --unchecked: publish even where readers will drop the post (a Locked channel this account
         // can't write), for interop negatives.
         val unchecked = args.bool("unchecked")
+        // --title T: a forum post's title, a kind-9 `subject` (CORD-03 §3). Over 256 UTF-8 bytes
+        // readers would drop it, so the send is refused rather than going out untitled (as the app).
+        val title = args.flag("title")?.trim()?.takeIf { it.isNotEmpty() }
         args.rejectUnknown()
+        if (title != null && !ConcordForum.isValidTitle(title)) {
+            return Output.error("bad_args", "a post title is at most ${ConcordForum.SUBJECT_MAX_BYTES} UTF-8 bytes (CORD-03 §3)").let { 2 }
+        }
+        val titleTags = title?.let { arrayOf(SubjectTag.assemble(it)) } ?: emptyArray()
         val sc = ConcordStore(dataDir.concordFile).find(handle) ?: return ConcordCommands.notFound(handle)
 
         Context.open(dataDir).use { ctx ->
@@ -127,6 +136,13 @@ object ConcordChannelCommands {
             // CORD-04 §4: every reader drops a banned author's messages, so a post would vanish unseen.
             if (state.authority.isBanned(ctx.signer.pubKey)) {
                 return Output.error("banned", "this account is banned from '$handle' (CORD-04 §4); its messages are hidden from everyone")
+            }
+            // CORD-04 §8: a running Timeout takes posting away; readers would collapse the post.
+            if (!unchecked) {
+                val timeout = ConcordCommands.moderationOf(ConcordCommands.guestbookOpenedOf(ctx, sc), state.authority).timeouts[ctx.signer.pubKey.lowercase()]
+                if (timeout?.isRunning(TimeUtils.now()) == true) {
+                    return Output.error("timed_out", "this account is timed out in '$handle' until ${timeout.untilSecs} (CORD-04 §8)")
+                }
             }
             val channelId = resolve(ctx, sc, channelRef) ?: return Output.error("not_found", "no channel '$channelRef'")
             // CORD-03 §1: a restricted Channel takes posts only from its writers (and, at the read
@@ -169,9 +185,9 @@ object ConcordChannelCommands {
                 if (attachment != null) {
                     val (sealed, url) = attachment
                     val imeta = sealed.imeta(url, mime ?: guessMime(filePath!!))
-                    ConcordActions.buildChannelImageMessage(ctx.signer, channel, channelId, plane.epoch, tagged.message, listOf(imeta), TimeUtils.now(), mentions, timerSecs = state.metadata?.messageExpirationSecs())
+                    ConcordActions.buildChannelImageMessage(ctx.signer, channel, channelId, plane.epoch, tagged.message, listOf(imeta), TimeUtils.now(), mentions + titleTags, timerSecs = state.metadata?.messageExpirationSecs())
                 } else {
-                    ConcordActions.buildChannelMessage(ctx.signer, channel, channelId, plane.epoch, tagged.message, TimeUtils.now(), mentions, timerSecs = state.metadata?.messageExpirationSecs())
+                    ConcordActions.buildChannelMessage(ctx.signer, channel, channelId, plane.epoch, tagged.message, TimeUtils.now(), mentions + titleTags, timerSecs = state.metadata?.messageExpirationSecs())
                 }
             val relays = ConcordCommands.relaysFor(ctx, sc)
             // A relay that gates writes behind NIP-42 wants the wrap's author (the stream key) authenticated.
@@ -308,6 +324,8 @@ object ConcordChannelCommands {
                                 "content" to row.content,
                                 "created_at" to row.rumor.createdAt,
                                 "edited" to row.edited,
+                                // A forum post's title (CORD-03 §3), cut for display as readers do.
+                                "title" to ConcordForum.titleOf(row.rumor),
                                 "expires_at" to ConcordDisappearing.expirationOf(row.rumor),
                                 "thread_root" to (row.rumor as? CommentEvent)?.rootEventIds()?.firstOrNull(),
                                 // What a reply, a mention and an attachment left on the rumor.

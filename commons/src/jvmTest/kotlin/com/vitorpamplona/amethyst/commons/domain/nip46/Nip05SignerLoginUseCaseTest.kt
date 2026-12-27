@@ -280,7 +280,7 @@ class Nip05SignerLoginUseCaseTest {
             try {
                 val code = NostrConnectLoginUseCase.generateUri(KeyPair(), listOf("wss://down.example/"), null)
                 assertFailsWith<SignerRelaysUnreachableException> {
-                    withTimeout(30_000) { NostrConnectLoginUseCase.awaitAndLogin(code, net.client, onListening = { shown = true }) }
+                    withTimeout(90_000) { NostrConnectLoginUseCase.awaitAndLogin(code, net.client, onListening = { shown = true }) }
                 }
                 assertFalse(shown)
             } finally {

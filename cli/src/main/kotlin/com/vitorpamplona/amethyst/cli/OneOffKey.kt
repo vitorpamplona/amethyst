@@ -29,9 +29,12 @@ import com.vitorpamplona.amethyst.cli.secrets.TerminalPrompt
 import com.vitorpamplona.amethyst.cli.secrets.readSecretFile
 import com.vitorpamplona.amethyst.commons.account.LoginKeyParser
 import com.vitorpamplona.amethyst.commons.account.ParsedLogin
+import com.vitorpamplona.amethyst.commons.util.deleteRecursivelyQuietly
 import com.vitorpamplona.quartz.nip19Bech32.Bech32Transcription
 import com.vitorpamplona.quartz.nip46RemoteSigner.NostrConnectURI
 import com.vitorpamplona.quartz.utils.Log
+import okio.FileSystem
+import okio.Path.Companion.toOkioPath
 import java.io.File
 import java.nio.file.Files
 
@@ -76,7 +79,7 @@ class OneOffKey private constructor(
     }
 
     private fun delete() {
-        if (!folder.deleteRecursively() && folder.exists()) System.err.println("warning: could not delete the temporary folder ${folder.path}")
+        if (!FileSystem.SYSTEM.deleteRecursivelyQuietly(folder.toOkioPath())) System.err.println("warning: could not delete the temporary folder ${folder.path}")
     }
 
     /** Where the key comes from. [named] is what the user typed, null for the environment variable. */
