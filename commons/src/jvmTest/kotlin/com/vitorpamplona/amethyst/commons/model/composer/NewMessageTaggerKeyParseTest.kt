@@ -40,7 +40,10 @@ import org.junit.Test
 class NewMessageTaggerKeyParseTest {
     val dao: Dao =
         object : Dao {
-            override fun getOrCreateUser(pubkey: String): User = User(pubkey) { addr -> getOrCreateAddressableNoteInternal(addr) }
+            // One object per person, as the app's cache keeps them: users are compared by identity.
+            private val users = mutableMapOf<String, User>()
+
+            override fun getOrCreateUser(pubkey: String): User = users.getOrPut(pubkey) { User(pubkey) { addr -> getOrCreateAddressableNoteInternal(addr) } }
 
             override fun getOrCreateNote(hex: String) = Note(hex)
 
