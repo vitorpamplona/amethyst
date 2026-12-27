@@ -258,6 +258,9 @@ class DataDir(
     val bunkerLockFile = File(root, "bunker.lock")
     val cashuFile = File(root, "cashu.json")
 
+    /** Ecash claims whose proofs may not have reached the wallet ([CashuUnsavedClaims]). */
+    val cashuUnsavedFile = File(root, "cashu-unsaved.json")
+
     /**
      * The shared app graph's files for this account (`AmyPlatformFactories`): its DataStores, the
      * account's settings records and encrypted secrets under their own `secret.key`, the per-account

@@ -26,14 +26,17 @@ import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.commands.InvoiceInfo
 import com.vitorpamplona.amethyst.cli.commands.route
+import com.vitorpamplona.amethyst.cli.stores.CashuUnsavedClaims
 import com.vitorpamplona.amethyst.commons.cashu.CashuWalletReader
 import com.vitorpamplona.amethyst.commons.cashu.ops.isMintQuoteGone
 import com.vitorpamplona.amethyst.commons.cashu.ops.requireP2pkRedeemable
+import com.vitorpamplona.crypto.sha2.sha256
 import com.vitorpamplona.quartz.lightning.LnInvoiceUtil
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip60Cashu.p2pk.P2PKUnredeemableException
 import com.vitorpamplona.quartz.nip60Cashu.p2pk.anyP2pkLocked
 import com.vitorpamplona.quartz.nip60Cashu.quote.CashuMintQuoteEvent
+import com.vitorpamplona.quartz.nip60Cashu.token.CashuToken
 import com.vitorpamplona.quartz.nip60Cashu.token.CashuTokenB64Parser
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
 import kotlinx.coroutines.CancellationException
@@ -156,7 +159,12 @@ object CashuReceiveCommands {
                 // The kind:7374 stores only the quote id; recover the mint amount
                 // from the quote's bolt11 invoice (what the mint settled).
                 val amount = LnInvoiceUtil.getAmountInSats(status.request).toLong()
-                val done = ctx.cashuOps().completeMintFromLightning(mint, quoteEvent, amount)
+                val done =
+                    CashuSpendLock.withLock(dataDir) {
+                        ctx.cashu.unsaved.track(quoteEvent.id, CashuUnsavedClaims.Claim(mint, amount, "mint_quote")) {
+                            ctx.cashuOps().completeMintFromLightning(mint, quoteEvent, amount)
+                        }
+                    }
                 Output.emit(
                     mapOf(
                         "status" to "paid",
@@ -291,13 +299,17 @@ object CashuReceiveCommands {
                 var mint = ""
                 for (t in parsed) {
                     val redeemed =
-                        ctx.cashuOps().redeemToken(
-                            cashuToken = raw,
-                            proofs = t.proofs,
-                            mintUrl = t.mint,
-                            walletP2pkPrivkeyHex = walletKey,
-                            identityPrivkeyHex = identityKey,
-                        )
+                        CashuSpendLock.withLock(dataDir) {
+                            ctx.cashu.unsaved.track(tokenId(t), CashuUnsavedClaims.Claim(t.mint, t.totalAmount, "token")) {
+                                ctx.cashuOps().redeemToken(
+                                    cashuToken = raw,
+                                    proofs = t.proofs,
+                                    mintUrl = t.mint,
+                                    walletP2pkPrivkeyHex = walletKey,
+                                    identityPrivkeyHex = identityKey,
+                                )
+                            }
+                        }
                     total += redeemed.amount
                     lastTokenEventId = redeemed.tokenEvent.id
                     lastHistoryEventId = redeemed.historyEvent.id
@@ -335,6 +347,16 @@ object CashuReceiveCommands {
         }
         return 0
     }
+
+    /** The same for a token however often it is redeemed, and nothing of its secrets. */
+    private fun tokenId(token: CashuToken): String =
+        sha256(
+            token.proofs
+                .map { it.secret }
+                .sorted()
+                .joinToString("\n")
+                .encodeToByteArray(),
+        ).toHexKey()
 
     private const val POLL_MS = 3_000L
 

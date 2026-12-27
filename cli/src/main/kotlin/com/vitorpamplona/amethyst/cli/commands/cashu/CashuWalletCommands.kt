@@ -220,7 +220,12 @@ object CashuWalletCommands {
             // Withdraws the nutzap advertisement and NIP-09 deletes the
             // kind:17375; leaves token events (the ecash still lives at the mint).
             try {
-                ctx.cashuOps().deleteWallet(wallet, storedInfo(ctx))
+                CashuSpendLock.withLock(dataDir) {
+                    CashuNutzaps.requireNoneUnsaved(ctx)
+                    ctx.cashuOps().deleteWallet(wallet, storedInfo(ctx))
+                }
+            } catch (e: UnsavedClaimsException) {
+                return unsaved(ctx, e)
             } catch (e: WalletNotPublishedException) {
                 return notPublished(ctx, e)
             }
@@ -247,6 +252,12 @@ object CashuWalletCommands {
         e: WalletNotPublishedException,
         changed: Map<String, Any?> = emptyMap(),
     ): Int = RawEventSupport.publishGuard(ctx.cashu.walletAck, e.event.id, mapOf("kind" to e.event.kind) + changed) ?: Output.error("rejected", e.message, changed)
+
+    private fun unsaved(
+        ctx: Context,
+        e: UnsavedClaimsException,
+        fields: Map<String, Any?> = emptyMap(),
+    ): Int = Output.error("nutzaps_unredeemed", e.message, mapOf("unsaved" to CashuNutzaps.unsavedFields(ctx)) + fields)
 
     private suspend fun newestWallet(ctx: Context): CashuWalletEvent? = ActionSupport.newestOwn(ctx, Filter(kinds = listOf(CashuWalletEvent.KIND), limit = 1)) as? CashuWalletEvent
 
@@ -400,13 +411,12 @@ object CashuWalletCommands {
                 )
             }
             val swept = CashuNutzaps.sweep(ctx)
-            // A mint that didn't answer may still hold sats only the old key opens, and the proofs of a
-            // claim that was not saved are restored from the seed, which comes from the old key.
-            val unclaimed = swept.failed.size + swept.notSaved.sumOf { it.nutzaps.size }
-            if (unclaimed > 0) {
+            // A mint that didn't answer may still hold sats only the old key opens. Claims not saved, now or
+            // by an earlier run, are refused below.
+            if (swept.failed.isNotEmpty()) {
                 return Output.error(
                     "nutzaps_unredeemed",
-                    "$unclaimed nutzaps could not be claimed or saved yet and would be lost with the old key; the key was not changed",
+                    "${swept.failed.size} nutzaps could not be claimed yet and would be lost with the old key; the key was not changed",
                     mapOf("redeemed" to CashuNutzaps.redeemed(swept), "skipped" to CashuNutzaps.skipped(swept)),
                 )
             }
@@ -417,7 +427,12 @@ object CashuWalletCommands {
             // never advertised.
             val wallet =
                 try {
-                    ops.publishWallet(now.mints, key, now.event)
+                    CashuSpendLock.withLock(dataDir) {
+                        CashuNutzaps.requireNoneUnsaved(ctx)
+                        ops.publishWallet(now.mints, key, now.event)
+                    }
+                } catch (e: UnsavedClaimsException) {
+                    return unsaved(ctx, e, mapOf("redeemed" to CashuNutzaps.redeemed(swept), "skipped" to CashuNutzaps.skipped(swept)))
                 } catch (e: WalletNotPublishedException) {
                     return notPublished(ctx, e, mapOf("redeemed" to CashuNutzaps.redeemed(swept)))
                 }

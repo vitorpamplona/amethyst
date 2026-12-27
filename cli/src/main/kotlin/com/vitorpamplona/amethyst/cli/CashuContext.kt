@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.cli
 
+import com.vitorpamplona.amethyst.cli.commands.cashu.CashuSpendLock
+import com.vitorpamplona.amethyst.cli.stores.CashuUnsavedClaims
 import com.vitorpamplona.amethyst.cli.stores.FileCashuKeysetCounterStore
 import com.vitorpamplona.amethyst.commons.cashu.CashuWalletReader
 import com.vitorpamplona.amethyst.commons.cashu.ops.CashuWalletOps
@@ -48,6 +50,8 @@ import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import okhttp3.RequestBody
+import okio.BufferedSink
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -62,6 +66,40 @@ class CashuContext(
 ) {
     /** Durable NUT-13 counter store at `<data-dir>/cashu.json`. */
     private val counters by lazy { FileCashuKeysetCounterStore.forFile(ctx.dataDir.cashuFile) }
+
+    /** Claims whose proofs only the wallet's seed may have; read and written under [CashuSpendLock]. */
+    val unsaved by lazy { CashuUnsavedClaims(ctx.dataDir.cashuUnsavedFile) }
+
+    /**
+     * OkHttp sends a request again when its connection drops, and a mint that had carried out the first
+     * then answers "already spent": a lost answer would read as a refusal, and [unsaved] would let go
+     * of the claim. A one-shot body is sent once; the failure is reported as what it is.
+     */
+    private val mintHttp by lazy {
+        ctx.okhttp
+            .newBuilder()
+            .addInterceptor { chain ->
+                val request = chain.request()
+                val body = request.body
+                if (body == null || SIGNING_PATHS.none { request.url.encodedPath.endsWith(it) }) {
+                    chain.proceed(request)
+                } else {
+                    chain.proceed(request.newBuilder().method(request.method, SentOnce(body)).build())
+                }
+            }.build()
+    }
+
+    private class SentOnce(
+        private val body: RequestBody,
+    ) : RequestBody() {
+        override fun contentType() = body.contentType()
+
+        override fun contentLength() = body.contentLength()
+
+        override fun isOneShot() = true
+
+        override fun writeTo(sink: BufferedSink) = body.writeTo(sink)
+    }
 
     @Volatile private var cachedSeed: ByteArray? = null
 
@@ -99,7 +137,7 @@ class CashuContext(
                 if (taken) ctx.verifyAndStore(event)
                 taken
             },
-            mintTransport = OkHttpMintTransport { ctx.okhttp },
+            mintTransport = OkHttpMintTransport { mintHttp },
             secretFactory =
                 DeterministicSecretFactory(
                     seedProvider = { cachedSeed },
@@ -286,8 +324,13 @@ class CashuContext(
      * reuse one — the advance rule is the shared
      * [CashuWalletOps.restoreFromMintAdvancingCounter]. Returns null when the
      * wallet has no seed yet.
+     *
+     * A scan that missed no keyset settles the [unsaved] claims at that mint. Under the spend lock,
+     * so a claim another run is making isn't settled by a scan that came before it.
      */
-    suspend fun restore(mintUrl: String): RestoreOutcome? {
+    suspend fun restore(mintUrl: String): RestoreOutcome? = CashuSpendLock.withLock(ctx.dataDir) { restoreLocked(mintUrl) }
+
+    private suspend fun restoreLocked(mintUrl: String): RestoreOutcome? {
         counters.rememberMint(mintUrl)
         val seed = seed() ?: return null
         val existingSecrets =
@@ -300,6 +343,12 @@ class CashuContext(
         // The scan walked the active keyset from 0, which is what settling it does,
         // unless that walk failed: then the next sync has to try.
         if (outcome.activeKeysetError == null) counters.markSettled(outcome.keysetId)
+        if (outcome.unscannedKeysets.isEmpty()) unsaved.restored(mintUrl)
         return outcome
+    }
+
+    private companion object {
+        /** The requests a mint answers with new signatures, once. */
+        val SIGNING_PATHS = listOf("/v1/swap", "/v1/mint/bolt11")
     }
 }

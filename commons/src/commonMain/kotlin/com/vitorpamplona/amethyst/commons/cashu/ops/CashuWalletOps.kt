@@ -1851,6 +1851,7 @@ class CashuWalletOps(
         val recovered = mutableListOf<CashuProof>()
         var activeNextCounter = startCounter
         var activeKeysetError: Throwable? = null
+        val unscanned = results.filter { it.second.isFailure }.mapTo(LinkedHashSet()) { it.first }
         for ((keysetId, result) in results) {
             if (keysetId == activeKeysetId) {
                 result.onSuccess { activeNextCounter = it.nextCounterAfterScan }
@@ -1865,7 +1866,7 @@ class CashuWalletOps(
         }
 
         if (recovered.isEmpty()) {
-            return RecoverableProofs(mintUrl, activeKeysetId, emptyList(), activeNextCounter, activeKeysetError)
+            return RecoverableProofs(mintUrl, activeKeysetId, emptyList(), activeNextCounter, activeKeysetError, unscanned)
         }
 
         // /v1/checkstate filters out proofs that were minted but already
@@ -1876,7 +1877,7 @@ class CashuWalletOps(
             recovered.filter { proof ->
                 stateMap[proof.secret] == ProofState.UNSPENT && proof.secret !in existingSecrets
             }
-        return RecoverableProofs(mintUrl, activeKeysetId, unspent, activeNextCounter, activeKeysetError)
+        return RecoverableProofs(mintUrl, activeKeysetId, unspent, activeNextCounter, activeKeysetError, unscanned)
     }
 
     /**
@@ -1902,6 +1903,7 @@ class CashuWalletOps(
                 nextCounterAfterScan = recoverable.nextCounterAfterScan,
                 tokenEvent = null,
                 activeKeysetError = recoverable.activeKeysetError,
+                unscannedKeysets = recoverable.unscannedKeysets,
             )
         }
 
@@ -1934,6 +1936,7 @@ class CashuWalletOps(
             nextCounterAfterScan = recoverable.nextCounterAfterScan,
             tokenEvent = tokenEvent,
             activeKeysetError = recoverable.activeKeysetError,
+            unscannedKeysets = recoverable.unscannedKeysets,
         )
     }
 
@@ -2132,6 +2135,8 @@ data class RecoverableProofs(
      * [nextCounterAfterScan] learned nothing, and the counter is not aligned with the mint.
      */
     val activeKeysetError: Throwable? = null,
+    /** The keysets, the active one included, whose scan failed: [proofs] says nothing about them. */
+    val unscannedKeysets: Set<String> = emptySet(),
 ) {
     val amountSats: Long get() = proofs.sumOf { it.amount }
     val isEmpty: Boolean get() = proofs.isEmpty()
@@ -2146,6 +2151,8 @@ data class RestoreOutcome(
     val tokenEvent: CashuTokenEvent?,
     /** See [RecoverableProofs.activeKeysetError]: the active keyset was not scanned, so nothing here aligns its counter. */
     val activeKeysetError: Throwable? = null,
+    /** See [RecoverableProofs.unscannedKeysets]. */
+    val unscannedKeysets: Set<String> = emptySet(),
 )
 
 /** What [CashuWalletOps.settleCounter] did with the counter of one keyset, [keysetId]. */
