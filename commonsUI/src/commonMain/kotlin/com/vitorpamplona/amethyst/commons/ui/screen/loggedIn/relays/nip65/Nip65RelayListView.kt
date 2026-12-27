@@ -31,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
-import com.vitorpamplona.amethyst.commons.relays.ui.RelayCountResult
 import com.vitorpamplona.amethyst.commons.relays.ui.RelayDragState
 import com.vitorpamplona.amethyst.commons.relays.ui.rememberRelayDragState
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -45,41 +44,6 @@ import com.vitorpamplona.amethyst.commons.ui.theme.HorzHalfVertPadding
 import com.vitorpamplona.amethyst.commons.ui.theme.HorzPadding
 import com.vitorpamplona.amethyst.commons.ui.theme.StdVertSpacer
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-
-@Composable
-fun Nip65RelayList(
-    postViewModel: Nip65RelayListViewModel,
-    accountViewModel: AccountViewModel,
-    onClose: () -> Unit,
-    nav: INav,
-) {
-    val newNav = rememberExtendedNav(nav, onClose)
-
-    val homeFeedState by postViewModel.homeRelays.collectAsStateWithLifecycle()
-    val notifFeedState by postViewModel.notificationRelays.collectAsStateWithLifecycle()
-
-    val homeDragState =
-        rememberRelayDragState(
-            onMove = { from, to -> postViewModel.moveHomeRelay(from, to) },
-            itemCount = { homeFeedState.size },
-        )
-    val notifDragState =
-        rememberRelayDragState(
-            onMove = { from, to -> postViewModel.moveNotifRelay(from, to) },
-            itemCount = { notifFeedState.size },
-        )
-
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        LazyColumn(
-            contentPadding = FeedPadding,
-            userScrollEnabled = !homeDragState.isDragging && !notifDragState.isDragging,
-        ) {
-            renderNip65HomeItems(homeFeedState, postViewModel, accountViewModel, newNav, dragState = homeDragState)
-            renderNip65NotifItems(notifFeedState, postViewModel, accountViewModel, newNav, dragState = notifDragState)
-        }
-    }
-}
 
 @Composable
 fun Nip65InboxRelayList(
@@ -136,7 +100,6 @@ fun LazyListScope.renderNip65HomeItems(
     postViewModel: Nip65RelayListViewModel,
     accountViewModel: AccountViewModel,
     nav: INav,
-    countResults: Map<NormalizedRelayUrl, RelayCountResult> = emptyMap(),
     dragState: RelayDragState? = null,
 ) {
     itemsIndexed(feedState, key = { _, item -> "Nip65Home" + item.relay.url }) { index, item ->
@@ -146,7 +109,6 @@ fun LazyListScope.renderNip65HomeItems(
             onDelete = { postViewModel.deleteHomeRelay(item) },
             nip11CachedRetriever = LocalCache.appHost.nip11Cache,
             modifier = HorzHalfVertPadding,
-            countResult = countResults[item.relay],
             index = index,
             dragState = dragState,
             accountViewModel = accountViewModel,
@@ -170,7 +132,6 @@ fun LazyListScope.renderNip65NotifItems(
     postViewModel: Nip65RelayListViewModel,
     accountViewModel: AccountViewModel,
     nav: INav,
-    countResults: Map<NormalizedRelayUrl, RelayCountResult> = emptyMap(),
     dragState: RelayDragState? = null,
 ) {
     itemsIndexed(feedState, key = { _, item -> "Nip65Notif" + item.relay.url }) { index, item ->
@@ -180,7 +141,6 @@ fun LazyListScope.renderNip65NotifItems(
             onDelete = { postViewModel.deleteNotifRelay(item) },
             nip11CachedRetriever = LocalCache.appHost.nip11Cache,
             modifier = HorzHalfVertPadding,
-            countResult = countResults[item.relay],
             index = index,
             dragState = dragState,
             accountViewModel = accountViewModel,

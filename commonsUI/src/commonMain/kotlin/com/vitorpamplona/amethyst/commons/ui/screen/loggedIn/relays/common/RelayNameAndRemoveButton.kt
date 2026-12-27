@@ -133,7 +133,7 @@ fun RelayNameAndRemoveButton(
  * looks quiet, with nothing to tie it to Tor.
  */
 @Composable
-private fun TorRelayBadge() {
+internal fun TorRelayBadge() {
     val appServices = LocalAppServices.current
     // Unknown until the first status arrives, so a ready Tor never flashes "waiting" on open.
     val torStatus by remember(appServices) { appServices.torStatus }

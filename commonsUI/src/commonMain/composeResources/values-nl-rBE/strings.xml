@@ -87,7 +87,6 @@
     <string name="broadcast_section_explainer">Relays die gespecialiseerd zijn in het doorsturen van je notities naar andere relays, zoals sendit.nosflare.com. Amethyst voegt deze automatisch toe aan nieuwe berichten.</string>
     <string name="call_speaker">Speaker</string>
     <string name="cashu_waiting_for_payment">Wachten tot de factuur betaald is…</string>
-    <string name="connected_section_description">Huidig verbonden relays</string>
     <string xmlns:ns0="http://schemas.android.com/tools" name="copied_note_id_to_clipboard" ns0:ignore="Typos">Note-ID (@note1…) gekopieerd naar klembord</string>
     <string xmlns:ns0="http://schemas.android.com/tools" name="copied_user_id_to_clipboard" ns0:ignore="Typos">Gebruikers-ID (@npub…) gekopieerd naar klembord</string>
     <string name="discover_reads">Gelezen</string>

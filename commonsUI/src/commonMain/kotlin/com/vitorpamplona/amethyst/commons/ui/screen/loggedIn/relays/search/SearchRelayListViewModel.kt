@@ -21,11 +21,7 @@
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.search
 
 import androidx.compose.runtime.Stable
-import com.vitorpamplona.amethyst.commons.relays.ui.CountFilter
-import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.searchable_events
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.BasicRelaySetupInfoModel
-import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 
 @Stable
@@ -37,12 +33,4 @@ class SearchRelayListViewModel : BasicRelaySetupInfoModel() {
     override suspend fun saveRelayList(urlList: List<NormalizedRelayUrl>) {
         account.saveSearchRelayList(urlList)
     }
-
-    override fun countFilters(relayUrl: NormalizedRelayUrl): List<CountFilter> =
-        listOf(
-            CountFilter(
-                label = Res.string.searchable_events,
-                filter = Filter(),
-            ),
-        )
 }
