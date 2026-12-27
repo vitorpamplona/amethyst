@@ -22,10 +22,12 @@ package com.vitorpamplona.amethyst.cli
 
 import com.vitorpamplona.quartz.kinds.KindName
 import com.vitorpamplona.quartz.kinds.KindNames
+import com.vitorpamplona.quartz.nip23LongContent.LongFormContentEvent
 
 /**
  * An event kind as someone typed it: its number, or its name in quartz's `KindNames`. Case and
- * punctuation don't matter (`long-form`), and part of a name is enough when only one kind has it.
+ * punctuation don't matter (`relay-list`), but it is the whole name: an event of the wrong kind can't be
+ * told from the right one by whoever asked, so part of a name only lists the kinds it could be.
  * Interim: quartz's next release resolves names itself (`KindNames.resolve`), aliases included.
  */
 object KindInput {
@@ -40,7 +42,8 @@ object KindInput {
         val hits = if (raw.trim().toBigDecimalOrNull() != null) emptyList() else search(raw)
         if (hits.isEmpty()) throw BadArgs("$flag expects $RANGE, got '$raw'")
         val exact = hits.filter { words(it.second.name) == words(raw) }
-        (exact.singleOrNull() ?: hits.singleOrNull())?.let { return it.first }
+        exact.singleOrNull()?.let { return it.first }
+        if (exact.isEmpty()) ALIASES[words(raw)]?.let { return it }
         val shown = exact.ifEmpty { hits }.take(SHOWN)
         val more = exact.ifEmpty { hits }.size - shown.size
         throw BadArgs("$flag: '$raw' could be ${shown.joinToString { (kind, info) -> "$kind (${info.name})" }}${if (more > 0) " and $more more" else ""}. Use the number")
@@ -48,16 +51,17 @@ object KindInput {
 
     fun numberOrNull(raw: String): Int? = raw.trim().toIntOrNull()?.takeIf { it in 0..65535 }
 
-    /** Every kind whose name contains [query], the closest first: the name itself, then names that start with it. */
+    /** Every kind whose name contains [query], the closest first: the name itself or another word for it, then names that start with it. */
     fun search(query: String): List<Pair<Int, KindName>> {
         val wanted = words(query)
         if (wanted.isEmpty()) return emptyList()
         return KindNames.names.entries
             .map { it.key to it.value }
-            .filter { wanted in words(it.second.name) }
+            .filter { wanted in words(it.second.name) || ALIASES[wanted] == it.first }
             .sortedWith(
                 compareBy(
-                    { !words(it.second.name).equals(wanted) },
+                    { words(it.second.name) != wanted },
+                    { ALIASES[wanted] != it.first },
                     { !words(it.second.name).startsWith(wanted) },
                     { it.first },
                 ),
@@ -75,4 +79,7 @@ object KindInput {
 
     private val NOT_WORD = Regex("[^\\p{L}\\p{N}]+")
     private const val SHOWN = 6
+
+    /** What NIP-23 itself calls the kind the registry lists as "Blogs", as [words] has it. */
+    private val ALIASES = listOf("article", "blog post", "long form content").associateWith { LongFormContentEvent.KIND }
 }

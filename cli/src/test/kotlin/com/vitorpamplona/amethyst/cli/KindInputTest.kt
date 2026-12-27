@@ -24,6 +24,7 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 
 class KindInputTest {
     private fun kind(raw: String) = KindInput.parse(raw, "--kind")
@@ -46,5 +47,19 @@ class KindInputTest {
     @Test
     fun whatIsNoKindIsRefused() {
         listOf("65536", "-1", "1.5", "", "nosuchkind", "1e3").forEach { raw -> assertFailsWith<BadArgs>(raw) { kind(raw) } }
+    }
+
+    /** `cur` used to be kind 37517 and `article` 30004, article sets: whoever asked got events of a kind they never meant. */
+    @Test
+    fun partOfANameOnlyListsWhatItCouldBe() {
+        assertContains(assertFailsWith<BadArgs> { kind("cur") }.message.orEmpty(), "37517")
+        assertEquals(30004, kind("article set"))
+    }
+
+    @Test
+    fun aLongFormPostGoesByTheNamesItsSpecUses() {
+        listOf("article", "Articles", "blog post", "long-form content", "blog").forEach { assertEquals(30023, kind(it), it) }
+        assertEquals(30023, KindInput.search("article").first().first)
+        assertTrue(KindInput.search("article").any { it.first == 30004 })
     }
 }
