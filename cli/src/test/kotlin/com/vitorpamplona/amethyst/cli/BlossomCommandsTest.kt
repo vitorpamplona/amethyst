@@ -21,9 +21,12 @@
 package com.vitorpamplona.amethyst.cli
 
 import com.vitorpamplona.crypto.sha2.sha256
+import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import java.io.File
 import java.nio.file.Files
+import java.util.Base64
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -332,5 +335,68 @@ class BlossomCommandsTest {
             assertEquals(0, r.exit, r.stderr)
             assertEquals(a.blobs.keys, b.blobs.keys)
             assertEquals(2, r.objects().size)
+        }
+
+    // ── What goes wrong, and whose fault it is ───────────────────────────
+
+    @Test
+    fun aRefusedListIsTheServersAnswer() =
+        withAccount {
+            a.refuse = { StubBlossom.Refusal(401, "login first") }
+            val e = json("blossom", "list", "--server", a.url).also { assertEquals(1, it.exit) }.errors().last()
+            assertEquals("http_error", e["error"].asText())
+            assertEquals(401, e["status"].asInt())
+            assertEquals("login first", e["reason"].asText())
+        }
+
+    @Test
+    fun aFileThatCantBeWrittenIsNotAnUnreachableServer() {
+        val hash = put("one")
+        // Nothing can be created in /proc, by root neither; nothing can be written to /dev/full.
+        for (out in listOf("/proc/amy", "/dev/full").filter { File(it).parentFile.isDirectory && (it != "/dev/full" || File(it).exists()) }) {
+            val e = json("blossom", "download", "${a.url}/$hash", "--out", out).also { assertEquals(1, it.exit) }.errors().last()
+            assertEquals("write_failed", e["error"].asText())
+            assertEquals(out, e["path"].asText())
+            assertEquals(false, e.has("unreachable"))
+        }
+    }
+
+    @Test
+    fun checkAsksForSeveralAtOnceAndAnswersInOrder() {
+        val now = AtomicInteger()
+        val most = AtomicInteger()
+        a.refuse = {
+            most.accumulateAndGet(now.incrementAndGet(), ::maxOf)
+            Thread.sleep(50)
+            null.also { now.decrementAndGet() }
+        }
+        val hashes = (1..16).map { put("blob $it") }
+        val r = json("blossom", "check", "--server", a.url, *hashes.toTypedArray())
+        assertEquals(0, r.exit, r.stderr)
+        assertEquals(hashes, r.objects().single()["results"].map { it["sha256"].asText() })
+        assertTrue(most.get() in 2..8, "${most.get()} at once")
+    }
+
+    @Test
+    fun aFileChangedAfterItWasHashedAheadGoesUpAsItIsNow() =
+        withAccount {
+            val second = file("two", "two")
+            a.refuse = { r -> null.also { if (r.method == "PUT" && r.body.decodeToString() == "one") File(second).writeText("changed") } }
+            val r = json("blossom", "upload", file("one", "one"), second, "--server", "${a.url},${b.url}")
+            assertEquals(0, r.exit, r.stderr)
+            assertEquals(listOf(hashOf("one"), hashOf("changed")), r.objects().map { it["sha256"].asText() })
+            assertEquals("changed", a.blobs.getValue(hashOf("changed")).decodeToString())
+        }
+
+    @Test
+    fun httpAuthSignsTheHashOfTheBody() =
+        withAccount {
+            for (r in listOf(json("http-auth", "https://api.example/x", "--payload", file("body", "hi")), piped("hi", "http-auth", "https://api.example/x", "--payload", "-"))) {
+                assertEquals(0, r.exit, r.stderr)
+                val result = r.objects().single()
+                assertEquals(hashOf("hi"), result["payload_sha256"].asText())
+                val event = Event.fromJson(Base64.getDecoder().decode(result["authorization"].asText().removePrefix("Nostr ")).decodeToString())
+                assertEquals(listOf(hashOf("hi")), event.tags.filter { it[0] == "payload" }.map { it[1] })
+            }
         }
 }

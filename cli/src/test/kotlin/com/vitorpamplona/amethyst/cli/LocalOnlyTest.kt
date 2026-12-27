@@ -53,6 +53,8 @@ class LocalOnlyTest {
         assertEquals("::1", LocalOnly.hostOf("ws://[::1]:7777"))
         assertEquals("host", LocalOnly.hostOf("ws://user@host:1"))
         assertEquals(null, LocalOnly.hostOf(""))
+        // Whatever ends the host for the client that connects ends it here.
+        for (end in listOf("?", "#", "\\", "/")) assertEquals("192.0.2.1", LocalOnly.hostOf("http://192.0.2.1${end}a@localhost"))
     }
 
     // A resolver that answers from a table, as SurgeDns answers from its persisted cache.

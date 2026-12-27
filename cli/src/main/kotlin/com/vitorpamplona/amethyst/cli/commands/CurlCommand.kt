@@ -29,13 +29,14 @@ import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.Proxies
 import com.vitorpamplona.amethyst.cli.Stdin
 import com.vitorpamplona.amethyst.commons.service.http.Nip98Auth
-import com.vitorpamplona.crypto.sha2.sha256
+import com.vitorpamplona.crypto.sha2.sha256StreamWithCount
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import java.nio.file.Files
 
 /**
@@ -118,7 +119,7 @@ object CurlCommand {
         args.rejectUnknown()
         if (!BlossomArgs.isUrl(url)) return Output.error("bad_args", "http-auth takes an http(s) URL, got '${url.take(80)}'")
         if (!METHOD.matches(method)) return Output.error("bad_args", "--method takes an HTTP method")
-        val body =
+        val payloadHash =
             when (payload) {
                 null -> {
                     null
@@ -126,26 +127,30 @@ object CurlCommand {
 
                 "-" -> {
                     Stdin.requirePiped("the request body")
-                    withContext(Dispatchers.IO) { Stdin.bytes().readBytes() }
+                    hashOf(Stdin.bytes())
                 }
 
                 else -> {
                     val file = File(payload)
                     if (!file.isFile) return Output.error("bad_args", "no such file: $payload")
-                    withContext(Dispatchers.IO) { file.readBytes() }
+                    try {
+                        hashOf(file.inputStream())
+                    } catch (e: IOException) {
+                        return Output.error("bad_args", "could not read $payload: ${e.message}")
+                    }
                 }
             }
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val event = Nip98Auth.sign(ctx.signer, url, method, body)
+            val event = Nip98Auth.signHashed(ctx.signer, url, method, payloadHash)
             val token = event.toAuthToken()
             Output.emit(
                 mapOf(
                     "authorization" to token,
                     "url" to url,
                     "method" to method,
-                    "payload_sha256" to body?.let { sha256(it).toHexKey() },
+                    "payload_sha256" to payloadHash,
                     "pubkey" to event.pubKey,
                     "event_id" to event.id,
                     "created_at" to event.createdAt,
@@ -154,6 +159,9 @@ object CurlCommand {
             return 0
         }
     }
+
+    /** Read as a stream: a body can be larger than the memory. */
+    private suspend fun hashOf(body: InputStream): String = withContext(Dispatchers.IO) { body.use { sha256StreamWithCount(it).first.toHexKey() } }
 
     private const val TAG = "CurlCommand"
     private val METHOD = Regex("[A-Z-]+")
