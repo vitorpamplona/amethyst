@@ -98,6 +98,7 @@ object BuzzWorkflowCommands {
         |    --approver NPUB [--on-approve CMD] [--worktree REPODIR]        agent work → 46010 gate →
         |    [--base-ref REF] [--accept-from npub,…]                        on grant: --on-approve → 46005
         |    [--accept-from-channel] [--poll SECS] [--once]                 (--worktree defaults to cwd;
+        |    [--exec-timeout SECS]                                           stop --exec or --on-approve after N seconds (default 1800; 0 = none)
         |                                                                    --accept-from-channel = obey members)
         """.trimMargin()
 
@@ -449,6 +450,8 @@ object BuzzWorkflowCommands {
         val once = args.bool("once")
         val pollSecs = args.flag("poll")?.toLongOrNull() ?: 5
         val timeoutSecs = args.flag("timeout")?.toLongOrNull() ?: 8
+        // As `buzz agent serve`: a command that hangs would otherwise stop the runner, approvals included.
+        val execTimeoutSecs = args.longFlag("exec-timeout", EXEC_TIMEOUT_SECS)
         val fromChannel = args.bool("accept-from-channel")
         val explicitAccept =
             args
@@ -458,7 +461,7 @@ object BuzzWorkflowCommands {
                 ?.map {
                     decodePublicKeyAsHexOrNull(it)?.takeIf { hex -> hex.isValid() } ?: return Output.error("bad_args", "invalid --accept-from key: $it")
                 }?.toSet()
-        args.rejectUnknown("exec", "channel", "approver", "on-approve", "worktree", "base-ref", "once", "poll", "timeout", "accept-from", "accept-from-channel")
+        args.rejectUnknown("exec", "channel", "approver", "on-approve", "worktree", "base-ref", "once", "poll", "timeout", "exec-timeout", "accept-from", "accept-from-channel")
 
         if (!File(worktreeBase).isDirectory) return Output.error("bad_args", "--worktree is not a directory: $worktreeBase")
 
@@ -523,7 +526,7 @@ object BuzzWorkflowCommands {
                     .filter { acceptFrom == null || it.requester in acceptFrom }
                     .forEach { runv ->
                         started.add(runv.runId)
-                        val a = startRun(ctx, relay, me, runv, exec, approver, worktreeBase, baseRef, timeoutSecs)
+                        val a = startRun(ctx, relay, me, runv, exec, approver, worktreeBase, baseRef, execTimeoutSecs)
                         if (a != null) awaiting[runv.runId] = a else decided.add(runv.runId)
                         summary.add(mapOf("run_id" to runv.runId, "stage" to if (a != null) "awaiting_approval" else "failed"))
                     }
@@ -548,7 +551,7 @@ object BuzzWorkflowCommands {
                     if (runId in decided) return@forEach
                     decided.add(runId)
                     awaiting.remove(runId)
-                    resolve(ctx, relay, runId, a, granted, onApprove, worktreeBase, timeoutSecs)
+                    resolve(ctx, relay, runId, a, granted, onApprove, worktreeBase, execTimeoutSecs)
                     summary.add(mapOf("run_id" to runId, "stage" to if (granted) "completed" else "denied"))
                     if (!once) System.err.println("[workflow] ${if (granted) "granted → shipped" else "denied"} run ${runId.take(12)}…")
                 }
@@ -574,7 +577,7 @@ object BuzzWorkflowCommands {
         approver: HexKey,
         worktreeBase: String?,
         baseRef: String,
-        timeoutSecs: Long,
+        execTimeoutSecs: Long,
     ): AwaitingRun? {
         val channel = runv.channel ?: return null
         val runId = runv.runId
@@ -608,14 +611,14 @@ object BuzzWorkflowCommands {
                 workdir?.let { put("BUZZ_WORKTREE", it) }
                 put("BUZZ_BASE_REF", baseRef)
             }
-        val work = exec(exec, runv.task ?: "", env, workdir)
+        val work = ShellExec.run(exec, runv.task ?: "", env, execTimeoutSecs, workdir)
         if (work.exit != 0) {
-            emit(ctx, relay, WorkflowFailedEvent.build(channel, payload(WorkflowRunPayload(run = runId, error = (work.err.ifBlank { work.out }).take(MAX)))))
+            emit(ctx, relay, WorkflowFailedEvent.build(channel, payload(WorkflowRunPayload(run = runId, error = (work.stderr.ifBlank { work.stdout }).take(MAX)))))
             return null
         }
         emit(ctx, relay, WorkflowStepCompletedEvent.build(channel, payload(WorkflowRunPayload(run = runId, step = "build"))))
         // Pause on the approval gate — a human reviews the work before it ships.
-        emit(ctx, relay, WorkflowApprovalRequestedEvent.build(channel, approver, payload(WorkflowRunPayload(run = runId, note = work.out.take(1000)))))
+        emit(ctx, relay, WorkflowApprovalRequestedEvent.build(channel, approver, payload(WorkflowRunPayload(run = runId, note = work.stdout.take(1000)))))
         return AwaitingRun(channel, runv.requester, workdir, branch)
     }
 
@@ -628,7 +631,7 @@ object BuzzWorkflowCommands {
         granted: Boolean,
         onApprove: String?,
         worktreeBase: String?,
-        timeoutSecs: Long,
+        execTimeoutSecs: Long,
     ) {
         try {
             // A deny (46031) is itself the terminal signal — the aggregator folds it to DENIED — so the
@@ -643,12 +646,12 @@ object BuzzWorkflowCommands {
                             a.branch?.let { put("BUZZ_BRANCH", it) }
                             a.worktree?.let { put("BUZZ_WORKTREE", it) }
                         }
-                    val r = exec(onApprove, "", env, a.worktree)
+                    val r = ShellExec.run(onApprove, "", env, execTimeoutSecs, a.worktree)
                     if (r.exit != 0) {
-                        emit(ctx, relay, WorkflowFailedEvent.build(a.channel, payload(WorkflowRunPayload(run = runId, error = "on-approve: ${(r.err.ifBlank { r.out }).take(MAX)}"))))
+                        emit(ctx, relay, WorkflowFailedEvent.build(a.channel, payload(WorkflowRunPayload(run = runId, error = "on-approve: ${(r.stderr.ifBlank { r.stdout }).take(MAX)}"))))
                         return
                     }
-                    r.out.trim().takeIf { it.isNotBlank() }
+                    r.stdout.trim().takeIf { it.isNotBlank() }
                 } else {
                     null
                 }
@@ -682,28 +685,6 @@ object BuzzWorkflowCommands {
         val err: String,
     )
 
-    private suspend fun exec(
-        cmd: String,
-        input: String,
-        env: Map<String, String>,
-        workdir: String?,
-    ): ExecResult =
-        withContext(Dispatchers.IO) {
-            val pb = ProcessBuilder("sh", "-c", cmd)
-            workdir?.let { pb.directory(File(it)) }
-            pb.environment().putAll(env)
-            val proc = pb.start()
-            coroutineScope {
-                val out = async { proc.inputStream.readBytes().decodeToString() }
-                val err = async { proc.errorStream.readBytes().decodeToString() }
-                // Feed the task on stdin, but a command that never reads it (e.g. `printf …`) exits
-                // and closes the pipe first — tolerate the resulting broken pipe rather than abort.
-                val _ = runCatching { proc.outputStream.use { it.write(input.encodeToByteArray()) } }
-                proc.waitFor()
-                ExecResult(proc.exitValue(), out.await(), err.await())
-            }
-        }
-
     private suspend fun git(
         dir: String,
         vararg gitArgs: String,
@@ -735,6 +716,8 @@ object BuzzWorkflowCommands {
             .orEmpty()
 
     private const val MAX = 60_000
+
+    private const val EXEC_TIMEOUT_SECS = 1_800L
 
     /** Message for the `bad_args` error raised when `--channel` is missing. */
     private const val MISSING_CHANNEL_MSG = "pass --channel GID"
