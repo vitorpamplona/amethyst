@@ -196,6 +196,7 @@ class PersonalServerMoveTest {
         servers: Servers,
         lists: Lists,
         vault: InMemoryVault,
+        release: RecipeRelease? = null,
     ): PersonalServerHosting {
         val secrets = HostingSecrets(vault)
         secrets.saveToken(DigitalOceanProvider.ID, owner, "tok")
@@ -210,6 +211,7 @@ class PersonalServerMoveTest {
             pollMs = 1,
             lists = lists,
             rpc = servers.rpc,
+            release = release ?: RecipeRelease(ServerRecipes.GEODE_PERSONAL, ImageRegistry(account.http)),
         )
     }
 
@@ -325,6 +327,41 @@ class PersonalServerMoveTest {
             assertNull(back.deployment.movingFrom)
             assertEquals("1", HostingSecrets(vault).deployment(owner)?.machineId)
             assertTrue(lists.moves.isEmpty(), "the lists never left the old server")
+        }
+
+    @Test
+    fun updatingTheOldServerWithNoReleaseToGoToSaysWhy() =
+        runTest {
+            // A release build while the image registry is down: no digest to send the old server to.
+            val down =
+                object : HostingHttp {
+                    override suspend fun request(
+                        method: String,
+                        url: String,
+                        jsonBody: String?,
+                        headers: Map<String, String>,
+                    ) = HostingHttpResponse(503, "")
+
+                    override suspend fun postForm(
+                        url: String,
+                        fields: Map<String, String>,
+                    ) = throw UnsupportedOperationException()
+                }
+            val account = Account()
+            val release = RecipeRelease(ServerRecipes.geodePersonal("1.23.0"), ImageRegistry(down))
+            val hosting = hostingWith(account, Servers(oldGrants = false), Lists(), InMemoryVault(), release)
+            hosting.load()
+            hosting.startMove()
+            val provider = hosting.provider(DigitalOceanProvider.ID)!!
+            hosting.pickProvider(provider)
+            val pick = assertIs<PersonalServerHosting.Step.PickPlan>(hosting.step.value)
+            hosting.create(provider, pick.plans[0], pick.plans[0].regions[0])
+            assertEquals(PersonalServerMove.Problem.OLD_SERVER_TOO_OLD, assertIs<PersonalServerHosting.Step.Moving>(hosting.step.value).problem)
+
+            hosting.updateOldAndRetry()
+            val moving = assertIs<PersonalServerHosting.Step.Moving>(hosting.step.value)
+            assertEquals(PersonalServerMove.Problem.OLD_SERVER_TOO_OLD, moving.problem, "the update stays on offer")
+            assertEquals(PersonalServerHosting.NO_RELEASE, moving.error)
         }
 
     /** A move stopped after the lists took the new server but before it said so: the stage is still COPYING. */

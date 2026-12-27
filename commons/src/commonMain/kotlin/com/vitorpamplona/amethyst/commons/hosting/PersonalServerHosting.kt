@@ -787,7 +787,11 @@ class PersonalServerHosting(
     suspend fun updateOldAndRetry() {
         val moving = _step.value as? Step.Moving ?: return
         val old = moving.from.addresses ?: return
-        val digest = release.resolve().imageDigest ?: return
+        val digest =
+            release.resolve().imageDigest ?: run {
+                _step.value = moving.copy(error = NO_RELEASE)
+                return
+            }
         _step.value = moving.copy(error = null, problem = null)
         // The server keeps its last outcome until the host writes the next: an earlier failure isn't this one's.
         val earlier = fetchStatus(old).getOrNull()?.update?.result
@@ -1111,8 +1115,10 @@ class PersonalServerHosting(
      * the server has the update unit. Null otherwise, which also covers a recipe still on a tag.
      */
     fun updateAvailable(status: PersonalServerStatus?): String? {
-        val digest = release.current.value.imageDigest ?: return null
+        val target = release.current.value
+        val digest = target.imageDigest ?: return null
         val update = status?.update ?: return null
+        if (ServerRecipes.isDowngrade(target, status.version)) return null
         return digest.takeIf { update.current != it }
     }
 
@@ -1219,6 +1225,9 @@ class PersonalServerHosting(
         const val OFFERS_FRESH_MS = 10 * 60_000L
 
         private const val TAG = "PersonalServerHosting"
+
+        /** [updateOldAndRetry]'s error when no release could be resolved to update the old server to. */
+        const val NO_RELEASE = "the image registry didn't answer, so there's no release to update the old server to. Try again in a minute."
 
         /** How many more regions a create tries when the host has no room in the one picked. */
         private const val MORE_REGIONS = 2

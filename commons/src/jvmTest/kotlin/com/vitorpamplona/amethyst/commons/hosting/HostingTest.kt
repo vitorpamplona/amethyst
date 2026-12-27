@@ -497,7 +497,7 @@ class HostingTest {
             assertTrue(http.requests.none { it.first == "DELETE" })
         }
 
-    private fun statusWith(update: String) = PersonalServerStatus.parse(Json.parseToJsonElement("""{"version":"1.24.0","update":$update}""").jsonObject)
+    private fun statusWith(update: String) = PersonalServerStatus.parse(Json.parseToJsonElement("""{"version":"1.22.2","update":$update}""").jsonObject)
 
     @Test
     fun updateFollowsTheHostUntilItRunsTheDigestOrRollsBack() =

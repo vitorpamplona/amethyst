@@ -23,14 +23,16 @@ package com.vitorpamplona.amethyst.commons.hosting
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** Each app sets up and updates to the geode released with it, pinned to the digest its tag names. */
 class RecipeReleaseTest {
     /** A registry that has [tags] (tag to digest), or answers 500 to everything when [down]. */
     private class Registry(
         private val tags: Map<String, String>,
-        private val down: Boolean = false,
+        var down: Boolean = false,
     ) : HostingHttp {
         val asked = ArrayList<String>()
 
@@ -108,6 +110,45 @@ class RecipeReleaseTest {
         assertNull(ServerRecipes.releaseTag("1.22.2-agent-relay-blossom-DEBUG"))
         assertNull(ServerRecipes.releaseTag("1.23.0-DEBUG"))
         assertNull(ServerRecipes.releaseTag("test"))
+        // A release from before the personal mode: its own geode can't run the recipe.
+        assertNull(ServerRecipes.releaseTag("1.22.2"))
+        assertEquals("2.0.0", ServerRecipes.releaseTag("2.0.0"))
         assertEquals(ServerRecipes.GEODE_PERSONAL.imageTag, ServerRecipes.geodePersonal("test").imageTag)
+    }
+
+    @Test
+    fun aDigestFoundBeforeOutlivesARegistryThatStopsAnswering() =
+        runTest {
+            val registry = Registry(mapOf("1.23.0" to released))
+            val release = RecipeRelease(ServerRecipes.geodePersonal("1.23.0"), ImageRegistry(registry), freshMs = 0)
+            assertEquals(released, release.resolve().imageDigest)
+            registry.down = true
+            // Past the fresh window and the registry answers 500: the update stays on offer, pinned.
+            assertEquals(released, release.resolve().imageDigest)
+            assertEquals(released, release.current.value.imageDigest)
+            assertEquals(2, registry.asked.size)
+        }
+
+    @Test
+    fun aBuildThatIsntAPersonalReleaseRunsTheFallbackPinnedWithNoLookup() =
+        runTest {
+            for (version in listOf("1.22.2", "1.22.2-agent-relay-blossom-DEBUG", "1.23.0-DEBUG")) {
+                val registry = Registry(mapOf("1.22.2" to released), down = true)
+                val recipe = RecipeRelease(ServerRecipes.geodePersonal(version), ImageRegistry(registry)).resolve()
+                assertEquals(ServerRecipes.GEODE_PERSONAL.image, recipe.image, version)
+                assertEquals(0, registry.asked.size, version)
+            }
+        }
+
+    @Test
+    fun anOlderReleaseIsNoUpdate() {
+        val recipe = ServerRecipes.geodePersonal("1.23.0")
+        assertTrue(ServerRecipes.isDowngrade(recipe, "1.24.0"))
+        assertTrue(ServerRecipes.isDowngrade(recipe, "1.23.1"))
+        assertFalse(ServerRecipes.isDowngrade(recipe, "1.23.0"))
+        assertFalse(ServerRecipes.isDowngrade(recipe, "1.22.2"))
+        assertFalse(ServerRecipes.isDowngrade(recipe, null))
+        // The test build reports the version it was built from, older than the tag it carries.
+        assertFalse(ServerRecipes.isDowngrade(ServerRecipes.GEODE_PERSONAL, "1.22.2"))
     }
 }

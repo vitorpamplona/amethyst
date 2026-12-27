@@ -1424,6 +1424,8 @@ internal fun Moving(
             HostingBanner(stringRes(Res.string.hosting_moving_old_too_old), BannerTone.WARN, MaterialSymbols.Download) {
                 if (canUpdateOld) Button(onClick = onUpdateOld, contentPadding = ButtonDefaults.SmallContentPadding) { Text(stringRes(Res.string.hosting_moving_update_old)) }
             }
+            // Why the last tap on the update didn't go through.
+            step.error?.let { HostingBanner(stringRes(Res.string.hosting_moving_failed, it), BannerTone.ERROR) }
         }
 
         PersonalServerMove.Problem.NEW_SERVER_TOO_OLD -> {

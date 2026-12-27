@@ -66,11 +66,12 @@ class RecipeRelease(
                         recipe.copy(imageTag = recipe.fallbackTag, imageDigest = digest)
                     }
 
+                    // No answer: a digest found before still stands; the next call asks again.
                     else -> {
-                        recipe
+                        if (known.imageDigest != null) known else recipe
                     }
                 }
-            if (resolved.imageDigest != null) lookedUpAt = TimeUtils.nowMillis()
+            if (found.exists != null && resolved.imageDigest != null) lookedUpAt = TimeUtils.nowMillis()
             _current.value = resolved
             resolved
         }

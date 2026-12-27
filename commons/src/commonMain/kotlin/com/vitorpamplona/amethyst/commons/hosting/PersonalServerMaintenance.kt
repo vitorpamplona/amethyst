@@ -244,8 +244,10 @@ class PersonalServerMaintenance(
 
     /** The recipe's release when the server runs another one, else null. */
     suspend fun updateAvailable(status: PersonalServerStatus?): String? {
-        val digest = (release?.resolve() ?: recipe).imageDigest ?: return null
+        val target = release?.resolve() ?: recipe
+        val digest = target.imageDigest ?: return null
         val update = status?.update ?: return null
+        if (ServerRecipes.isDowngrade(target, status.version)) return null
         return digest.takeIf { update.current != it }
     }
 

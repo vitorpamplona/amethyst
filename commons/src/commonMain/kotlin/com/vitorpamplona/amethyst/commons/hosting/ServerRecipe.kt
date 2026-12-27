@@ -59,6 +59,9 @@ object ServerRecipes {
     /** A released version; first, since [GEODE_PERSONAL] reads it as the object starts. */
     private val RELEASE = Regex("[0-9]+\\.[0-9]+\\.[0-9]+(-(alpha|beta|rc)[.0-9]*)?")
 
+    /** The first release whose geode has the personal mode; an older app's own geode can't run the recipe. */
+    private val FIRST_PERSONAL = listOf(1, 23, 0)
+
     /**
      * The geode a build with no image of its own runs (a debug build, or a version the release
      * hasn't pushed yet): a test build of the personal mode (tag v1.23.0-personal2). Move it to the
@@ -72,32 +75,74 @@ object ServerRecipes {
      * relay and Blossom on one address, pinned to [FALLBACK_TAG]. The app runs [geodePersonal] for
      * its own version instead; this one is for tests and the guides.
      */
-    val GEODE_PERSONAL = geodePersonal(FALLBACK_TAG).copy(imageDigest = FALLBACK_DIGEST)
+    val GEODE_PERSONAL = geodePersonal("")
 
     /**
      * The geode released with [appVersion]: Amethyst and geode ship from the same tag, and the
      * release pushes `ghcr.io/vitorpamplona/geode:<version>`, so each app sets up and updates to
      * its own release. The digest is looked up when a machine needs it ([RecipeRelease]); a
-     * version the registry doesn't have falls back to [FALLBACK_TAG].
+     * version the registry doesn't have falls back to [FALLBACK_TAG]. A build that isn't a release
+     * runs the fallback by its pinned digest, with no lookup.
      */
-    fun geodePersonal(appVersion: String): ServerRecipe =
-        ServerRecipe(
+    fun geodePersonal(appVersion: String): ServerRecipe {
+        val release = releaseTag(appVersion)
+        return ServerRecipe(
             id = "geode-personal",
             // 2: the owner's own domain (Caddy on demand, geode's ask listener) and an optional SSH key.
             version = "2",
             imageRepository = GEODE_IMAGE,
-            imageTag = releaseTag(appVersion) ?: FALLBACK_TAG,
-            imageDigest = null,
+            imageTag = release ?: FALLBACK_TAG,
+            imageDigest = if (release == null) FALLBACK_DIGEST else null,
             proxyImage = "caddy:2.11",
             minMemoryMb = 1024,
             fallbackTag = FALLBACK_TAG,
             fallbackDigest = FALLBACK_DIGEST,
         )
+    }
 
     /**
      * The image tag of a released app's version: `X.Y.Z`, or `X.Y.Z-rcN` for a prerelease. A
      * build from a branch (`1.22.2-agent-relay-blossom-DEBUG`) is not that release, whose geode may
-     * lack what the branch needs, so it gets null and the fallback.
+     * lack what the branch needs, so it gets null and the fallback; so does a release from before
+     * the personal mode.
      */
-    fun releaseTag(appVersion: String): String? = appVersion.trim().removePrefix("v").takeIf { RELEASE.matches(it) }
+    fun releaseTag(appVersion: String): String? =
+        appVersion
+            .trim()
+            .removePrefix("v")
+            .takeIf { RELEASE.matches(it) && compareVersions(it, FIRST_PERSONAL.joinToString(".")) >= 0 }
+
+    /**
+     * Whether switching a server that reports geode [running] to [recipe]'s image would take it
+     * back to an older release (an app not updated yet, or a debug build on the fallback). Only
+     * the `X.Y.Z` of each counts; an unknown version is no downgrade.
+     */
+    fun isDowngrade(
+        recipe: ServerRecipe,
+        running: String?,
+    ): Boolean = running != null && compareVersions(running, recipe.imageTag) > 0
+
+    /** Compares the leading `X.Y.Z` of two versions; a missing part counts as 0. */
+    fun compareVersions(
+        a: String,
+        b: String,
+    ): Int {
+        val x = numbers(a)
+        val y = numbers(b)
+        for (i in 0 until 3) {
+            val c = x[i].compareTo(y[i])
+            if (c != 0) return c
+        }
+        return 0
+    }
+
+    private fun numbers(version: String): List<Int> {
+        val parts =
+            version
+                .trim()
+                .removePrefix("v")
+                .substringBefore('-')
+                .split('.')
+        return List(3) { parts.getOrNull(it)?.toIntOrNull() ?: 0 }
+    }
 }
