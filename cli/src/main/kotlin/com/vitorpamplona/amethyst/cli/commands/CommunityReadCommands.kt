@@ -35,6 +35,8 @@ import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
 import com.vitorpamplona.quartz.nip72ModCommunities.definition.CommunityDefinitionEvent
 import com.vitorpamplona.quartz.nip72ModCommunities.follow.CommunityListEvent
 import com.vitorpamplona.quartz.nip72ModCommunities.follow.tags.CommunityTag
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 
 /**
  * Reading NIP-72 communities the way the app's community screens do ([CommunityLoader],
@@ -134,9 +136,12 @@ internal object CommunityReadCommands {
         args.rejectExtraPositionals(1)
         return Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            val found = CommunityCommands.find(ctx, args, communityArg)
+            val (found, hidden) =
+                coroutineScope {
+                    val hidden = if (includeHidden) null else async { ChatSupport.hiddenUsers(ctx, timeoutMs) }
+                    CommunityCommands.find(ctx, args, communityArg) to hidden?.await()
+                }
             val loader = CommunityLoader(NoteSupport.access(ctx), timeoutMs)
-            val hidden = if (includeHidden) null else ChatSupport.hiddenUsers(ctx, timeoutMs)
             // The app's setting, off unless you turned it on; either flag overrides it.
             val hideViolations =
                 when {

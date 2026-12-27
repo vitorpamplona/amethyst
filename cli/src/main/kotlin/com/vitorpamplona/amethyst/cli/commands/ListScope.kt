@@ -89,9 +89,9 @@ class ListScope private constructor(
         if (kind == Kind.FOLLOWING) {
             val account = ctx.account()
             AccountSync.refreshHomeLists(ctx, account, timeoutMs)
-            val follows = account.allFollows.flow.settled()
+            val (follows, hidden) = AccountSync.settledHome(account)
             val only = relays.ifEmpty { account.proxyRelayList.flow.value }
-            val loaded = loader.load(ScopedFeedLoader.Scope.Follows(follows), account.hiddenUsers.flow.settled(), open, only, account.blockedRelayList.flow.value, filters)
+            val loaded = loader.load(ScopedFeedLoader.Scope.Follows(follows), hidden, open, only, account.blockedRelayList.flow.value, filters)
             return Listing(loader, loaded, follows.authors, mapOf("scope" to "following", "follows" to follows.authors.size))
         }
 

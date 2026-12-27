@@ -30,6 +30,9 @@ import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip29RelayGroups.GroupId
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupAdminsEvent
 import com.vitorpamplona.quartz.nip51Lists.simpleGroupList.SimpleGroupListEvent
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 
 /** The account's kind-10009 list of relay groups: reading it, editing it, and following a group that moved. */
 internal object RelayGroupListCommands {
@@ -153,7 +156,7 @@ internal object RelayGroupListCommands {
                 account.allFollows.flow
                     .settled()
                     .authors - me
-            val states = groups.associateWith { RelayGroupSupport.state(ctx, it, timeoutMs) }
+            val states = coroutineScope { groups.map { group -> async { group to RelayGroupSupport.state(ctx, group, timeoutMs) } }.awaitAll().toMap() }
             val admins = states.mapValues { (groupId, state) -> adminsOf(ctx, groupId, state) }
 
             val people = admins.values.flatten().toSet() + friends - me

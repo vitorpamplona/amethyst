@@ -217,8 +217,7 @@ object FeedCommand {
     ): Int {
         val account = ctx.account()
         AccountSync.refreshHomeLists(ctx, account, timeoutSecs * 1000)
-        val follows = account.allFollows.flow.settled()
-        val hidden = account.hiddenUsers.flow.settled()
+        val (follows, hidden) = AccountSync.settledHome(account)
         val loader = HomeFeedLoader(NoteSupport.access(ctx), timeoutSecs * 1000)
         val feed =
             loader.load(

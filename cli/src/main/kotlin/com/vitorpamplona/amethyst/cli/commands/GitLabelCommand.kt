@@ -71,7 +71,7 @@ object GitLabelCommand {
                 }
             val targets = GitSupport.deliveryTargets(ctx, GitSupport.homeOf(ctx, target, args, ref.relays), args)
             val signed = templates.map { ctx.signer.sign(it) }
-            val acks = signed.map { ctx.publish(it, targets) }
+            val acks = ctx.publishAll(signed.map { it to targets })
             signed.zip(acks).forEach { (event, ack) -> RawEventSupport.publishGuard(ack, event.id)?.let { return it } }
             val ack = acks.first()
             Output.emit(

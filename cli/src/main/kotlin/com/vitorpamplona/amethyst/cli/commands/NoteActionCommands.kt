@@ -405,7 +405,7 @@ object NoteActionCommands {
         val wraps = sent.flatMap { it.wraps }
         NoteDelivery.addDmInboxes(ctx, notes, wraps.mapNotNull { it.recipientPubKey() })
         val planner = NoteSupport.planner(ctx, notes, everywhere = false)
-        val acks = wraps.map { wrap -> ctx.publish(wrap, planner.computeRelayListToBroadcast(wrap)) }
+        val acks = ctx.publishAll(wraps.map { wrap -> wrap to planner.computeRelayListToBroadcast(wrap) })
         Output.emit(
             mapOf("event_id" to sent.first().msg.id, "kind" to sent.first().msg.kind) + fields +
                 mapOf(

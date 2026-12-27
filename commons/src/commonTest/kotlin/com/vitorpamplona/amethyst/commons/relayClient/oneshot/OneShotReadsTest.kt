@@ -34,6 +34,7 @@ import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
+import com.vitorpamplona.quartz.nip19Bech32.entities.NEvent
 import com.vitorpamplona.quartz.nip23LongContent.LongFormContentEvent
 import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
 import com.vitorpamplona.quartz.nip84Highlights.HighlightEvent
@@ -42,6 +43,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 
 class OneShotReadsTest {
     private fun signer(n: Int) = NostrSignerInternal(KeyPair(n.toString(16).padStart(64, '0').hexToByteArray()))
@@ -60,6 +62,21 @@ class OneShotReadsTest {
         assertEquals(alice.pubKey, ref.author)
         assertFailsWith<IllegalArgumentException> { EventRef.parse("30023:nobody:post") }
     }
+
+    // `search note CODE --relay URL` asked the hints and the bootstrap relays, and never URL.
+    @Test
+    fun aLookupOnNamedRelaysAsksThoseAndNoOthers() =
+        runTest {
+            val note = alice.sign(TextNoteEvent.build("a note", createdAt = 100))
+            val access = FakeRelayAccess()
+            access.publish(home, note)
+            val ref = EventRef.parse(NEvent.create(note.id, alice.pubKey, 1, relay("hint")))
+
+            assertNull(EventLocator.locate(access, ref, refresh = false, timeoutMs = 1))
+            access.requests.clear()
+            assertEquals(note.id, EventLocator.locate(access, ref, refresh = false, timeoutMs = 1, only = setOf(home))?.event?.id)
+            assertEquals(listOf(setOf(home)), access.requests.map { it.keys })
+        }
 
     @Test
     fun interactionsTellAnswersFromAnswersToAnswers() =

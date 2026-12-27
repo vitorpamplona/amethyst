@@ -135,7 +135,7 @@ object DeleteCommand {
 
         // Every chunk is published before deciding the outcome: an early return after chunk 1
         // would hide the deletions that did go out.
-        val published = routed.map { (deletion, relays) -> deletion to ctx.publish(deletion, relays) }
+        val published = routed.map { it.first }.zip(ctx.publishAll(routed))
         val results =
             published.map { (deletion, ack) ->
                 mapOf(
