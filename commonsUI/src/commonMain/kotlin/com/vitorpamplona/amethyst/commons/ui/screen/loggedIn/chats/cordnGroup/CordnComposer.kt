@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.cordnGroup
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
@@ -41,18 +42,23 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.audio.RecordingResult
 import com.vitorpamplona.amethyst.commons.chats.ui.ThinSendButton
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.cordnGroups.CordnGroupChatroom
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiPackState
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiSuggestionState
 import com.vitorpamplona.amethyst.commons.nip30CustomEmojis.ui.ShowEmojiSuggestionList
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.cordn_calendar_new_event
 import com.vitorpamplona.amethyst.commons.resources.cordn_composer_hint
+import com.vitorpamplona.amethyst.commons.resources.group_poll_create
 import com.vitorpamplona.amethyst.commons.service.uploads.MediaUri
 import com.vitorpamplona.amethyst.commons.ui.actions.UrlUserTagOutputTransformation
 import com.vitorpamplona.amethyst.commons.ui.actions.rememberUrlUserTagOutputTransformation
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.SelectFromGallery
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.VoiceMessagePreview
 import com.vitorpamplona.amethyst.commons.ui.components.EditFieldLeadingIcons
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.ThinPaddingTextField
 import com.vitorpamplona.amethyst.commons.ui.note.creators.emojiSuggestions.WatchAndLoadMyEmojiList
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.ShowUserSuggestionList
@@ -96,7 +102,11 @@ fun CordnComposer(
     onAttach: (MediaUri, String?) -> Unit,
     onVoiceNote: (RecordingResult) -> Unit,
     onRemoveVoice: () -> Unit,
+    onCreatePoll: () -> Unit,
+    onCreateEvent: () -> Unit,
     onSend: (String) -> Unit,
+    /** The person's own edit of the box, with what it holds now: the typing signal's only source. */
+    onUserEdit: (String) -> Unit = {},
 ) {
     // `room.draft` is the persisted String — commons holds the draft and may not depend
     // on Compose UI, so it cannot hold a TextFieldState. The field owns text *and*
@@ -193,7 +203,8 @@ fun CordnComposer(
         ShowUserSuggestionList(
             suggestions,
             onSelect = { user ->
-                suggestions.replaceCurrentWord(draftState, draftState.currentWord(), user, forceNostrUri = true)
+                val query = suggestions.mentionQueryIn(draftState) ?: draftState.currentWord()
+                suggestions.replaceCurrentWord(draftState, query, user, forceNostrUri = true)
                 suggestions.reset()
             },
             accountViewModel = accountViewModel,
@@ -203,13 +214,16 @@ fun CordnComposer(
         ThinPaddingTextField(
             state = draftState,
             onTextChanged = {
+                // Fires for typing only, never for the draft written from outside (a restore, a
+                // clear after sending): exactly what "is typing" may be told about.
+                onUserEdit(draftState.text.toString())
                 // Only while the caret is a point: during a range selection the "current
                 // word" is whatever is highlighted, which is not something being typed.
                 if (draftState.selection.collapsed) {
                     val lastWord = draftState.currentWord()
                     when {
-                        lastWord.startsWith("@") -> {
-                            suggestions.processCurrentWord(lastWord)
+                        // A query may span words ("@Lab Owner") while a suggested name still holds them.
+                        suggestions.processMentionIn(draftState) -> {
                             emojiSuggestions.reset()
                         }
 
@@ -260,6 +274,24 @@ fun CordnComposer(
                         onImageChosen = { picked -> picked.forEach { onAttach(it.uri, it.mimeType) } },
                     )
                     VoiceNoteButton(enabled = !attaching, onRecorded = onVoiceNote)
+                    // A NIP-88 poll and a NIP-52 event, as cordn-web's composer offers them;
+                    // both are ordinary messages to the group, encrypted like the rest.
+                    IconButton(onClick = onCreatePoll) {
+                        Icon(
+                            symbol = MaterialSymbols.Poll,
+                            contentDescription = stringRes(Res.string.group_poll_create),
+                            modifier = Modifier.height(22.dp),
+                            tint = MaterialTheme.colorScheme.placeholderText,
+                        )
+                    }
+                    IconButton(onClick = onCreateEvent) {
+                        Icon(
+                            symbol = MaterialSymbols.CalendarMonth,
+                            contentDescription = stringRes(Res.string.cordn_calendar_new_event),
+                            modifier = Modifier.height(22.dp),
+                            tint = MaterialTheme.colorScheme.placeholderText,
+                        )
+                    }
                 }
             },
             trailingIcon = {

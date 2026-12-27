@@ -17,9 +17,11 @@
 #                       $RUN_DIR/profile/signup.nsec, read before --fresh clears the profile
 #   --signup "<name>"   sign up a new account as the Sign Up button does; it publishes to public
 #                       relays, and its nsec goes to $RUN_DIR/profile/signup.nsec
-#   --local-only        the app reaches 127.0.0.1 and the hosts of AMETHYST_LOCAL_RELAYS, nothing
-#                       else (its proxy points at a closed port), so a test account can't publish
-#                       elsewhere; with --signup the new account's relay lists name only
+#   --local-only        the app reaches 127.0.0.1 and the hosts of AMETHYST_LOCAL_RELAYS and
+#                       AMETHYST_REACHABLE_RELAYS (reached, never added to the account), nothing
+#                       else (its proxy points at a closed port, and AMETHYST_LOCAL_ONLY=1 makes the
+#                       app dial only those relays and keep its built-in Tor off), so a test account
+#                       can't publish elsewhere; with --signup the new account's relay lists name only
 #                       AMETHYST_LOCAL_RELAYS (which it then requires) instead of the public defaults
 #
 # Env: AMETHYST_DISPLAY (default :99), AMETHYST_SCREEN (default 1600x1000x24),
@@ -133,7 +135,7 @@ case "${1:-}" in
           ;;
         *)
           echo "Unknown start option: $1" >&2
-          sed -n '3,22p' "$0" >&2
+          sed -n '3,23p' "$0" >&2
           exit 2
           ;;
       esac
@@ -142,6 +144,9 @@ case "${1:-}" in
     [ "$account_options" -le 1 ] || { echo "Pass only one of --login, --login-file and --signup" >&2; exit 2; }
     # A sign-up names its relays in every list it publishes: on a local-only run, only the local ones.
     unset AMETHYST_SIGNUP_RELAYS
+    # The app enforces local-only itself too (LocalOnlyNetwork): only these relays dial, HTTP to any
+    # other host is refused, and the built-in Tor stays off (Arti's sockets skip the JVM proxy below).
+    if $local_only; then export AMETHYST_LOCAL_ONLY=1; else unset AMETHYST_LOCAL_ONLY; fi
     if $local_only && [ -n "${AMETHYST_SIGNUP:-}" ]; then
       [ -n "${AMETHYST_LOCAL_RELAYS:-}" ] || { echo "--signup with --local-only needs AMETHYST_LOCAL_RELAYS: the relays the new account gets instead of the public defaults" >&2; exit 2; }
       export AMETHYST_SIGNUP_RELAYS="$AMETHYST_LOCAL_RELAYS"
@@ -165,13 +170,13 @@ case "${1:-}" in
       # Pointing the proxy at a closed port and narrowing that list to loopback (the sandbox's
       # list also lets LAN ranges through) leaves only this machine reachable.
       # The app inherits the environment from Gradle; --offline keeps Gradle off the network too.
-      # The hosts of AMETHYST_LOCAL_RELAYS get through too, so a test relay on another local address
+      # The hosts of AMETHYST_LOCAL_RELAYS and AMETHYST_REACHABLE_RELAYS get through too, so a test relay on another local address
       # (named through -Djdk.net.hosts.file, which this keeps) is reachable as well.
       # Both the name and its address: the app resolves names itself, so the proxy check can see
       # either. The address comes from -Djdk.net.hosts.file when the caller passes one, else DNS.
       hosts_file="$(printf '%s' "${JAVA_TOOL_OPTIONS:-}" | sed -nE 's/.*-Djdk\.net\.hosts\.file=([^ ]*).*/\1/p')"
       local_hosts=""
-      for relay in ${AMETHYST_LOCAL_RELAYS//,/ }; do
+      for relay in ${AMETHYST_LOCAL_RELAYS//,/ } ${AMETHYST_REACHABLE_RELAYS//,/ }; do
         host="${relay#*://}"; host="${host%%/*}"; host="${host%:*}"
         [ -n "$host" ] || continue
         local_hosts="$local_hosts|$host"
@@ -235,7 +240,7 @@ case "${1:-}" in
     echo "stopped"
     ;;
   *)
-    sed -n '3,22p' "$0"
+    sed -n '3,23p' "$0"
     exit 2
     ;;
 esac

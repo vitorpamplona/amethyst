@@ -76,9 +76,12 @@ import com.vitorpamplona.quartz.concord.cord02Community.PrivateChannelKey
 import com.vitorpamplona.quartz.concord.cord03Channels.ChannelChat
 import com.vitorpamplona.quartz.concord.cord03Channels.ChannelDelivery
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelAccess
+import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelFields
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelKeyring
+import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelView
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChatEditEvent
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordDisappearing
+import com.vitorpamplona.quartz.concord.cord03Channels.ConcordForum
 import com.vitorpamplona.quartz.concord.cord03Channels.concordEpoch
 import com.vitorpamplona.quartz.concord.cord04Roles.AuthorityCitation
 import com.vitorpamplona.quartz.concord.cord04Roles.AuthorityCitations
@@ -90,6 +93,9 @@ import com.vitorpamplona.quartz.concord.cord04Roles.ConcordPermissions
 import com.vitorpamplona.quartz.concord.cord04Roles.ControlEdition
 import com.vitorpamplona.quartz.concord.cord04Roles.MetadataEntity
 import com.vitorpamplona.quartz.concord.cord04Roles.RoleEntity
+import com.vitorpamplona.quartz.concord.cord04Roles.nicknames.ConcordNicknames
+import com.vitorpamplona.quartz.concord.cord04Roles.timeouts.ConcordTimeoutEvent
+import com.vitorpamplona.quartz.concord.cord04Roles.timeouts.ConcordTimeouts
 import com.vitorpamplona.quartz.concord.cord05Invites.CommunityInvite
 import com.vitorpamplona.quartz.concord.cord05Invites.ConcordInviteList
 import com.vitorpamplona.quartz.concord.cord05Invites.ConcordInviteListDocument
@@ -126,6 +132,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
+import com.vitorpamplona.quartz.nip14Subject.SubjectTag
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
 import com.vitorpamplona.quartz.nip92IMeta.IMetaTag
@@ -1471,9 +1478,14 @@ class AccountConcordActions(
         replyTo: Note? = null,
         replyMode: ReplyMode = ReplyMode.INLINE,
         imetas: List<IMetaTag> = emptyList(),
+        title: String? = null,
     ): Boolean {
         if (!account.isWriteable()) return false
         val session = account.concordSessions.sessionFor(communityId) ?: return false
+        // A running Timeout (CORD-04 §8) takes composition, edits and reactions away.
+        if (session.runningTimeout(account.signer.pubKey) != null) return false
+        // An over-long title is refused, not sent without it: the caller keeps the draft.
+        val titleTags = forumTitleTags(title) ?: return false
         val entry = session.entry
         // The channel's own plane: root-derived for a Public Channel, its held key for a Private one,
         // and no plane at all (refuse) for a Private Channel whose key we do not hold (CORD-03 §1).
@@ -1491,7 +1503,7 @@ class AccountConcordActions(
             account.emoji
                 .findEmojiTags(body)
                 .map { it.toTagArray() }
-                .toTypedArray() + mentionTags
+                .toTypedArray() + mentionTags + titleTags
 
         // CORD-08 §2: the community timer as folded right now rides inside the signed rumor.
         val timer = session.messageExpirationSecs()
@@ -1521,20 +1533,36 @@ class AccountConcordActions(
     }
 
     /**
+     * A forum post's title (CORD-03 §3): a kind-9 `["subject", title]`, at most 256 UTF-8 bytes.
+     * Nothing for a blank or missing title; null for an over-long one, which readers would drop, so
+     * the send is refused instead of going out untitled.
+     */
+    private fun forumTitleTags(title: String?): Array<Array<String>>? {
+        val t = title?.trim()?.takeIf { it.isNotEmpty() } ?: return emptyArray()
+        if (!ConcordForum.isValidTitle(t)) return null
+        return arrayOf(SubjectTag.assemble(t))
+    }
+
+    /**
      * Send a channel message carrying encrypted image attachments ([imetas], built by the composer
      * from the encrypted upload) — Armada's `encryptAttachments` shape. The ciphertext URLs are
      * appended to [text] and each rides as a NIP-92 `imeta` with `aes-gcm` decryption params. With no
-     * attachments this is just a plain [sendConcordChannelMessage].
+     * attachments this is just a plain [sendConcordChannelMessage]. A forum post's [title] rides as
+     * its `subject` (CORD-03 §3), as on a text post; an over-long one refuses the send.
      */
     suspend fun sendConcordChannelImageMessage(
         communityId: String,
         channelIdHex: String,
         text: String,
         imetas: List<IMetaTag>,
+        title: String? = null,
     ): Boolean {
-        if (imetas.isEmpty()) return sendConcordChannelMessage(communityId, channelIdHex, text)
+        if (imetas.isEmpty()) return sendConcordChannelMessage(communityId, channelIdHex, text, title = title)
         if (!account.isWriteable()) return false
         val session = account.concordSessions.sessionFor(communityId) ?: return false
+        // A running Timeout (CORD-04 §8) takes composition, edits and reactions away.
+        if (session.runningTimeout(account.signer.pubKey) != null) return false
+        val titleTags = forumTitleTags(title) ?: return false
         val entry = session.entry
         val plane = session.currentChannelPlane(channelIdHex) ?: return false
         val channelKey = plane.key
@@ -1544,7 +1572,7 @@ class AccountConcordActions(
             account.emoji
                 .findEmojiTags(body)
                 .map { it.toTagArray() }
-                .toTypedArray() + mentionTags
+                .toTypedArray() + mentionTags + titleTags
         val wrap = ConcordActions.buildChannelImageMessage(account.signer, channelKey, channelIdHex, plane.epoch, body, imetas, TimeUtils.now(), emojiTags, session.messageExpirationSecs())
         sendConcordChannelWrap(entry, channelKey, wrap)
         return true
@@ -1583,6 +1611,8 @@ class AccountConcordActions(
         val communityId = channel.channelId.communityId
         val channelIdHex = channel.channelId.channelId
         val session = account.concordSessions.sessionFor(communityId) ?: return false
+        // A running Timeout (CORD-04 §8) takes composition, edits and reactions away.
+        if (session.runningTimeout(account.signer.pubKey) != null) return false
         val entry = session.entry
 
         val plane = session.currentChannelPlane(channelIdHex) ?: return false
@@ -1628,6 +1658,8 @@ class AccountConcordActions(
         val communityId = channel.channelId.communityId
         val channelIdHex = channel.channelId.channelId
         val session = account.concordSessions.sessionFor(communityId) ?: return false
+        // A running Timeout (CORD-04 §8) takes composition, edits and reactions away.
+        if (session.runningTimeout(account.signer.pubKey) != null) return false
         val entry = session.entry
 
         val plane = session.currentChannelPlane(channelIdHex) ?: return false
@@ -2382,6 +2414,116 @@ class AccountConcordActions(
         val wrap = ConcordActions.buildGuestbookKick(account.signer, guestbook, member, citation, TimeUtils.now())
         publishConcordWrap(entry, wrap)
         return true
+    }
+
+    /**
+     * Time [member] out until [untilSecs] (CORD-04 §8): a Guestbook Timeout (kind 3314) citing our
+     * Grant. Needs MODERATE_MEMBERS and a strict outrank of [member]; the owner is never a target.
+     * [untilSecs] is capped at 28 days from now, the most a reader honors. Refused on a dissolved
+     * community.
+     */
+    suspend fun timeoutConcordMember(
+        communityId: String,
+        member: HexKey,
+        untilSecs: Long,
+    ): Boolean = publishConcordTimeout(communityId, member, untilSecs.coerceAtMost(TimeUtils.now() + ConcordTimeoutEvent.MAX_DURATION_SECS))
+
+    /** Lift [member]'s running Timeout (a Timeout with `until` "0", CORD-04 §8). */
+    suspend fun liftConcordTimeout(
+        communityId: String,
+        member: HexKey,
+    ): Boolean = publishConcordTimeout(communityId, member, 0)
+
+    private suspend fun publishConcordTimeout(
+        communityId: String,
+        member: HexKey,
+        untilSecs: Long,
+    ): Boolean {
+        val session = account.concordSessions.sessionFor(communityId) ?: return false
+        if (!account.isWriteable()) return false
+        if (session.entry.owner.equals(member, ignoreCase = true)) return false
+        if (!isAuthorizedFor(session, ConcordPermissions.MODERATE_MEMBERS, member)) return false
+        if (session.state.value?.dissolved == true) return false
+        val entry = session.entry
+        val guestbook = ConcordActions.guestbookPlane(entry.root.hexToByteArray(), entry.id.hexToByteArray(), entry.rootEpoch)
+        val citation =
+            session.state.value
+                ?.authority
+                ?.let { AuthorityCitations.forActor(it, account.signer.pubKey) }
+        // Strictly after the newest Timeout of theirs we hold, so a lift right after a Timeout wins.
+        val atMs = ConcordTimeouts.nextMs(session.timeouts.value[member.lowercase()]?.ms, TimeUtils.nowMillis())
+        val wrap = ConcordActions.buildGuestbookTimeout(account.signer, guestbook, member, untilSecs, citation, atMs / 1000, (atMs % 1000).toInt())
+        publishConcordWrap(entry, wrap)
+        return true
+    }
+
+    /**
+     * Set [member]'s nickname in this community to [nickname] ("" clears it; CORD-04 §10): a
+     * Guestbook Nickname (kind 3315). My own needs CHANGE_NICKNAME (every member of a legacy roster
+     * may); someone else's needs MANAGE_NICKNAMES, a strict outrank and our Grant cited, and only the
+     * owner names the owner. Returns false when refused, or when [nickname] is longer than 32
+     * characters or holds a control character.
+     */
+    suspend fun setConcordNickname(
+        communityId: String,
+        member: HexKey,
+        nickname: String,
+    ): Boolean {
+        val session = account.concordSessions.sessionFor(communityId) ?: return false
+        if (!account.isWriteable()) return false
+        if (session.state.value?.dissolved == true) return false
+        if (!canSetConcordNickname(communityId, member)) return false
+        val clean = ConcordNicknames.cleanNickname(nickname) ?: return false
+        val me = account.signer.pubKey
+        val entry = session.entry
+        val guestbook = ConcordActions.guestbookPlane(entry.root.hexToByteArray(), entry.id.hexToByteArray(), entry.rootEpoch)
+        val citation =
+            if (member.equals(me, ignoreCase = true)) {
+                null
+            } else {
+                session.state.value
+                    ?.authority
+                    ?.let { AuthorityCitations.forActor(it, me) }
+            }
+        val wrap = ConcordActions.buildGuestbookNickname(account.signer, guestbook, member, clean, citation, TimeUtils.now())
+        publishConcordWrap(entry, wrap)
+        return true
+    }
+
+    /** Whether this account may set [member]'s nickname in [communityId] (CORD-04 §10). */
+    fun canSetConcordNickname(
+        communityId: String,
+        member: HexKey,
+    ): Boolean {
+        val session = account.concordSessions.sessionFor(communityId) ?: return false
+        val me = account.signer.pubKey
+        val owner = session.entry.owner
+        // A running Timeout silences my own Nickname (CORD-04 §8, §10): readers drop it while the
+        // Timeout runs and would show it the moment it ends, so it is not mine to set until then.
+        if (member.equals(me, ignoreCase = true) && session.runningTimeout(me) != null) return false
+        if (owner.equals(me, ignoreCase = true)) return true
+        if (owner.equals(member, ignoreCase = true)) return false
+        val authority = session.state.value?.authority ?: return false
+        if (authority.isBanned(me)) return false
+        return if (member.equals(me, ignoreCase = true)) {
+            authority.rankedRoster() == null || authority.hasPermission(me, ConcordPermissions.CHANGE_NICKNAME)
+        } else {
+            authority.canActOn(me, member, ConcordPermissions.MANAGE_NICKNAMES)
+        }
+    }
+
+    /** Whether this account may time [member] out in [communityId] (CORD-04 §8), without logging a refusal. */
+    fun canTimeoutConcordMember(
+        communityId: String,
+        member: HexKey,
+    ): Boolean {
+        val session = account.concordSessions.sessionFor(communityId) ?: return false
+        val me = account.signer.pubKey
+        if (member.equals(me, ignoreCase = true) || session.entry.owner.equals(member, ignoreCase = true)) return false
+        if (session.entry.owner.equals(me, ignoreCase = true)) return true
+        return session.state.value
+            ?.authority
+            ?.canActOn(me, member, ConcordPermissions.MODERATE_MEMBERS) == true
     }
 
     private val _concordKicks = MutableSharedFlow<ConcordKickNotice>(extraBufferCapacity = 16)
@@ -3325,6 +3467,7 @@ class AccountConcordActions(
         name: String,
         private: Boolean = false,
         accessRoleName: String? = null,
+        view: ConcordChannelView = ConcordChannelView.CHAT,
     ): Boolean {
         val session = account.concordSessions.sessionFor(communityId) ?: return false
         if (!account.isWriteable()) return false
@@ -3334,7 +3477,9 @@ class AccountConcordActions(
         val channel = ChannelEntity(name = name.trim())
         // Readers drop an empty or over-64-byte name (CORD-03 §2); never mint one.
         if (!channel.hasValidName()) return false
-        val wrap = ConcordModeration.defineChannel(account.signer, cp, communityId.hexToByteArray(), channelId, channel, session.controlEditions(), TimeUtils.now(), owner = session.entry.owner)
+        // A forum or voice Channel says so in its `view` (CORD-03 §2); chat is the default and stays unwritten.
+        val fields: (String) -> String = if (view == ConcordChannelView.CHAT) ({ it }) else ({ ConcordChannelFields.withView(it, view) ?: it })
+        val wrap = ConcordModeration.defineChannel(account.signer, cp, communityId.hexToByteArray(), channelId, channel, session.controlEditions(), TimeUtils.now(), owner = session.entry.owner, fields = fields)
         publishConcordWrap(session.entry, wrap)
         return true
     }
@@ -3359,6 +3504,53 @@ class AccountConcordActions(
         val channel = (standing ?: ChannelEntity()).copy(name = name.trim())
         if (!channel.hasValidName()) return false
         val wrap = ConcordModeration.defineChannel(account.signer, cp, communityId.hexToByteArray(), channelIdHex.hexToByteArray(), channel, session.controlEditions(), TimeUtils.now(), owner = session.entry.owner)
+        publishConcordWrap(session.entry, wrap)
+        return true
+    }
+
+    /**
+     * Set a Public Channel's topic (CORD-03 §2 `topic`, at most 1024 UTF-8 bytes; blank removes it),
+     * every other field carried forward. MANAGE_CHANNELS only. A Private Channel's fields are sealed,
+     * which this client does not write yet, so it refuses one.
+     */
+    suspend fun setConcordChannelTopic(
+        communityId: String,
+        channelIdHex: String,
+        topic: String,
+    ): Boolean {
+        val session = account.concordSessions.sessionFor(communityId) ?: return false
+        if (!account.isWriteable()) return false
+        val cp = controlKeysForAction(session, ConcordPermissions.MANAGE_CHANNELS) ?: return false
+        val standing =
+            session.state.value
+                ?.channels
+                ?.get(channelIdHex)
+                ?.definition ?: return false
+        if (standing.private) return false
+        val t = topic.trim()
+        if (t.isNotEmpty() && !ConcordChannelFields.isValidTopic(t)) return false
+        // Unchanged: nothing to publish (a fresh Channel edition would only churn the Control Plane).
+        if (t ==
+            session.state.value
+                ?.channels
+                ?.get(channelIdHex)
+                ?.topic
+                .orEmpty()
+        ) {
+            return true
+        }
+        val wrap =
+            ConcordModeration.defineChannel(
+                account.signer,
+                cp,
+                communityId.hexToByteArray(),
+                channelIdHex.hexToByteArray(),
+                standing,
+                session.controlEditions(),
+                TimeUtils.now(),
+                owner = session.entry.owner,
+                fields = { ConcordChannelFields.withTopic(it, t) ?: it },
+            )
         publishConcordWrap(session.entry, wrap)
         return true
     }

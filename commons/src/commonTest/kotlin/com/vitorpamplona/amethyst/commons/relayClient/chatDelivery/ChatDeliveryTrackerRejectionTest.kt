@@ -46,6 +46,20 @@ class ChatDeliveryTrackerRejectionTest {
     }
 
     @Test
+    fun theReasonComesFromTheTargetedRelayNotTheLocalCopy() {
+        val tracker = ChatDeliveryTracker(EmptyNostrClient())
+        tracker.trackPublic(noteId, setOf(relayA))
+
+        // The device's local relay (not targeted) refuses its copy first.
+        tracker.onRejected(noteId, relayB, "blocked: local store full")
+        tracker.onRejected(noteId, relayA, "restricted: not a member of this channel")
+
+        val delivery = tracker.currentFor(noteId)!!
+        assertTrue(delivery.isRejected)
+        assertEquals("not a member of this channel", delivery.rejectionReason)
+    }
+
+    @Test
     fun oneRelayStillOpen_isNotRejectedYet() {
         val tracker = ChatDeliveryTracker(EmptyNostrClient())
         tracker.trackPublic(noteId, setOf(relayA, relayB))
@@ -77,5 +91,21 @@ class ChatDeliveryTrackerRejectionTest {
         tracker.onRejected(noteId, relayA, "duplicate: already have it")
 
         assertTrue(tracker.currentFor(noteId)!!.rejectedRelays.isEmpty())
+    }
+
+    @Test
+    fun theRoomRefusingIsRejectedEvenWhenALocalCopyTookIt() {
+        // Buzz refused a post into an archived channel, but the app also copies every event it
+        // sends to the device's local relay, whose OK true showed the bubble as sent.
+        val local = RelayUrlNormalizer.normalizeOrNull("ws://127.0.0.1:7777")!!
+        val tracker = ChatDeliveryTracker(EmptyNostrClient())
+        tracker.trackPublic(noteId, setOf(relayA))
+
+        tracker.onAccepted(noteId, local)
+        tracker.onRejected(noteId, relayA, "invalid: channel is archived")
+
+        val delivery = tracker.currentFor(noteId)!!
+        assertTrue(delivery.isRejected)
+        assertEquals("invalid: channel is archived", delivery.rejectedRelays[relayA])
     }
 }

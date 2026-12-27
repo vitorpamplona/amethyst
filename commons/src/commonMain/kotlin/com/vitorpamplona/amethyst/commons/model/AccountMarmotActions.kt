@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.model
 
+import com.vitorpamplona.amethyst.commons.account.startup.LocalOnlyNetwork
 import com.vitorpamplona.amethyst.commons.defaults.Constants
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
@@ -100,6 +101,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -1657,7 +1660,9 @@ class AccountMarmotActions(
      * policy naming servers the uploader does not use would describe a group
      * nobody can actually post media to. An account without one uploads to the
      * default list (the same one the upload picker offers and falls back
-     * through), so that is what its policy names.
+     * through), so that is what its policy names. In a local-only run
+     * ([LocalOnlyNetwork]) only reachable servers count, so a lab account with no
+     * local Blossom server creates groups without a policy.
      */
     fun marmotMediaPolicyServers(): List<String> =
         account.blossomServers.flow.value
@@ -1673,7 +1678,11 @@ class AccountMarmotActions(
                 } catch (e: IllegalArgumentException) {
                     null
                 }
-            }.distinct()
+            }
+            // A local-only test run names no server it cannot reach: other members would
+            // upload this group's media to it.
+            .filter { LocalOnlyNetwork.allowsUrl(it) }
+            .distinct()
             .take(EncryptedMediaPolicyV2.MAX_ENTRIES)
 
     suspend fun enableMarmotEncryptedMediaV2(nostrGroupId: HexKey) {
@@ -1878,7 +1887,48 @@ class AccountMarmotActions(
     suspend fun buildMarmotPollVote(
         poll: Event,
         optionIds: List<String>,
-    ): Event? = MarmotPollRumors.vote(account.signer.pubKey, poll, optionIds)
+    ): Event? {
+        val now = TimeUtils.now()
+        val revision = MarmotPolls.nextRevision(account.signer.pubKey, poll.id, now, ownPollResponses(poll), withdrawal = false)
+        return MarmotPollRumors.vote(account.signer.pubKey, poll, optionIds, now, revision)
+    }
+
+    /**
+     * This account's responses to [poll] the poll's tally holds, sent or still in flight: what
+     * [MarmotPolls.nextRevision] needs so a change within the same second outranks the last one.
+     */
+    private fun ownPollResponses(poll: Event): List<Event> {
+        val me = account.signer.pubKey
+        val responses =
+            account.cache
+                .getNoteIfExists(poll.id)
+                ?.pollStateOrNull()
+                ?.responses
+                ?.value
+                ?.allResponses ?: return emptyList()
+        return responses.mapNotNull { note -> note.event?.takeIf { it.pubKey == me } }
+    }
+
+    /**
+     * Withdraw this account's vote on [poll] in [nostrGroupId] (MDK 0.24's withdrawal, which
+     * White Noise reads): the account then has no vote, and may vote again while the poll is open.
+     * False when the poll is closed or invalid, or (as MDK refuses) a vote of ours is stamped
+     * after now, so the withdrawal would not win.
+     */
+    suspend fun withdrawMarmotPollVote(
+        nostrGroupId: HexKey,
+        poll: Event,
+    ): Boolean =
+        pollResponseMutex.withLock {
+            val me = account.signer.pubKey
+            val now = TimeUtils.now()
+            val mine = ownPollResponses(poll)
+            if (mine.any { it.createdAt > now }) return@withLock false
+            val revision = MarmotPolls.nextRevision(me, poll.id, now, mine, withdrawal = true)
+            val withdrawal = MarmotPollRumors.withdraw(me, poll, now, revision) ?: return@withLock false
+            sendMarmotGroupMessage(nostrGroupId, withdrawal, marmotGroupRelays(nostrGroupId))
+            true
+        }
 
     /**
      * Report [target], a message in [nostrGroupId], to the group's members for [type] (a kind
@@ -1925,11 +1975,19 @@ class AccountMarmotActions(
         nostrGroupId: HexKey,
         poll: Event,
         optionIds: Set<String>,
-    ): Boolean {
-        val vote = buildMarmotPollVote(poll, optionIds.toList()) ?: return false
-        sendMarmotGroupMessage(nostrGroupId, vote, marmotGroupRelays(nostrGroupId))
-        return true
-    }
+    ): Boolean =
+        pollResponseMutex.withLock {
+            val vote = buildMarmotPollVote(poll, optionIds.toList()) ?: return@withLock false
+            sendMarmotGroupMessage(nostrGroupId, vote, marmotGroupRelays(nostrGroupId))
+            true
+        }
+
+    /**
+     * Held from allocating a response's revision ([MarmotPolls.nextRevision]) until the response is
+     * in the poll's tally ([sendMarmotGroupMessage] indexes it before publishing), so two quick taps
+     * never stamp the same revision in the same second. One lock for every poll: responses are rare.
+     */
+    private val pollResponseMutex = Mutex()
 
     companion object {
         /**

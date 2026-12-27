@@ -141,4 +141,75 @@ class MarmotPollTallyTest {
         assertEquals(listOf(0, 0, 0), tallyInGroup(p, listOf(valid) + noise).counts())
         assertEquals(listOf(0, 1, 0), tallyInGroup(p, listOf(valid) + noise.drop(1)).counts())
     }
+
+    @Test
+    fun countingOneArrivalAtATimeMatchesARecount() {
+        // Each arrival recounts only its voter; the result must be the whole recount's.
+        val p = poll(MarmotPolls.PollType.MULTIPLE_CHOICE)
+        val tally =
+            tallyInGroup(
+                p,
+                listOf(
+                    vote('2', bob, 110, p.id, "0"),
+                    vote('3', carol, 111, p.id, "1", "2"),
+                    vote('4', bob, 120, p.id, "2"),
+                    // Older than bob's 120 vote, arriving after it: bob's 120 vote stands.
+                    vote('5', bob, 115, p.id, "1"),
+                    withdrawal('6', carol, 130, p.id),
+                    vote('7', alice, 140, p.id, "0", "9"),
+                    vote('8', alice, 150, p.id, "1"),
+                    vote('9', bob, 250, p.id, "0"),
+                ),
+            )
+        val state = tally.responses.value
+        val recount = state.rebuild()
+        assertEquals(listOf(0, 1, 1), tally.counts())
+        assertEquals(recount.tally, state.tally)
+        assertEquals(recount.votes, state.votes)
+        assertEquals(recount.countedVoters, state.countedVoters)
+        assertEquals(recount.lateVotes, state.lateVotes)
+        assertEquals(recount.backdatedVotes, state.backdatedVotes)
+    }
+
+    private fun withdrawal(
+        id: Char,
+        voter: String,
+        createdAt: Long,
+        pollId: String,
+        revision: Long = 1,
+    ) = PollResponseEvent(id.toString().repeat(64), voter, createdAt, MarmotPolls.responseTags(pollId, emptyList(), revision)!!, "", "")
+
+    @Test
+    fun aWithdrawalTakesTheVoterOutOfTheTally() {
+        // The White Noise Android walk: WN withdrew with a kind 1018 carrying only the `e` tag and
+        // ["marmot-poll-revision","1"], and Amethyst kept counting the earlier vote.
+        val p = poll()
+        val tally =
+            tallyInGroup(
+                p,
+                listOf(
+                    vote('2', bob, 110, p.id, "1"),
+                    vote('3', carol, 115, p.id, "1"),
+                    withdrawal('4', bob, 120, p.id),
+                ),
+            )
+        assertEquals(listOf(0, 1, 0), tally.counts())
+        assertEquals(1, tally.responses.value.totalVoters())
+    }
+
+    @Test
+    fun aVoteInTheSameSecondAsAWithdrawalNeedsAHigherRevision() {
+        val p = poll()
+        val bare = tallyInGroup(p, listOf(withdrawal('4', bob, 120, p.id), vote('9', bob, 120, p.id, "2")))
+        assertEquals(0, bare.responses.value.totalVoters(), "revision 1 beats a bare vote whatever its id")
+        val stamped =
+            tallyInGroup(
+                p,
+                listOf(
+                    withdrawal('4', bob, 120, p.id),
+                    PollResponseEvent("8".repeat(64), bob, 120, MarmotPolls.responseTags(p.id, listOf("2"), 2)!!, "", ""),
+                ),
+            )
+        assertEquals(listOf(0, 0, 1), stamped.counts())
+    }
 }

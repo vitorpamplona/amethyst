@@ -88,9 +88,11 @@ import com.vitorpamplona.amethyst.commons.notices.MarmotNotice
 import com.vitorpamplona.amethyst.commons.notices.NoWalletFound
 import com.vitorpamplona.amethyst.commons.notices.NoteActionNotice
 import com.vitorpamplona.amethyst.commons.notices.NutzapNotice
+import com.vitorpamplona.amethyst.commons.notices.PollNotice
 import com.vitorpamplona.amethyst.commons.notices.PowPublishFailed
 import com.vitorpamplona.amethyst.commons.notices.RelayGroupNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNotice
+import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeResolver
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeSink
 import com.vitorpamplona.amethyst.commons.notices.report
@@ -754,6 +756,32 @@ open class BaseAccountViewModel(
     ) = launchSigner {
         if (!account.concord.kickConcordMember(communityId, member)) {
             notices.notify(ConcordNotice.KickFailed)
+        }
+    }
+
+    /** Time [member] out in [communityId] until [untilSecs] (CORD-04 §8), or lift it when [untilSecs] is null. */
+    fun timeoutConcordMember(
+        communityId: String,
+        member: HexKey,
+        untilSecs: Long?,
+    ) = launchSigner {
+        val ok =
+            if (untilSecs == null) {
+                account.concord.liftConcordTimeout(communityId, member)
+            } else {
+                account.concord.timeoutConcordMember(communityId, member, untilSecs)
+            }
+        if (!ok) notices.notify(ConcordNotice.TimeoutFailed)
+    }
+
+    /** Set [member]'s nickname in [communityId] (CORD-04 §10); "" clears it. */
+    fun setConcordNickname(
+        communityId: String,
+        member: HexKey,
+        nickname: String,
+    ) = launchSigner {
+        if (!account.concord.setConcordNickname(communityId, member, nickname)) {
+            notices.notify(ConcordNotice.NicknameFailed)
         }
     }
 
@@ -1554,6 +1582,9 @@ open class BaseAccountViewModel(
     /** True when a report of [note] stays among the members of its room instead of going public. */
     fun reportStaysInRoom(note: Note): Boolean = note.roomFor(account)?.keepsReports() == true
 
+    /** The reports on [note] its room shows beside it, for every member to see. */
+    fun reportsShownOn(note: Note): List<Note> = note.roomFor(account)?.reportsShownOn(account, note) ?: emptyList()
+
     /** The reports on [note] this account, as an admin of its room, may dismiss. */
     fun reportsToDismiss(note: Note): List<Note> = note.roomFor(account)?.reportsToDismiss(account, note) ?: emptyList()
 
@@ -1818,6 +1849,16 @@ open class BaseAccountViewModel(
             (poll.event as? PollEvent)?.let { account.pollRespond(it, optionCodes) }
         }
     }
+
+    /** Whether the user may take back their vote on [poll]: only a room that supports it says so. */
+    fun canWithdrawPollVote(poll: Note): Boolean = poll.roomFor(account)?.canWithdrawPollVote() == true
+
+    /** Withdraws the user's vote on [poll], inside the poll's room, telling the user when the room refuses. */
+    fun withdrawPollVote(poll: Note) =
+        launchSigner {
+            val room = poll.roomFor(account) ?: return@launchSigner
+            if (!room.withdrawPollVote(account, poll)) throw UserNoticeException(PollNotice.WithdrawRefused)
+        }
 
     /** The [PendingActions.Key.Answer] subject of the user's vote on the poll [pollId]. */
     fun pollAnswerSubject(pollId: HexKey) = "poll:$pollId"

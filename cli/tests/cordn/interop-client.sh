@@ -37,6 +37,11 @@
 #                                   Commit to stay in the group at all: if
 #                                   they cannot, their epoch stalls and every
 #                                   later message fails to open.
+#   4. Their later Commit (K2)    — read by us between two of their messages,
+#                                   each at its own epoch, the Commit named by
+#                                   its committer.
+#   5. A burst (K6)               — ten messages from both sides, read whole
+#                                   and in order by a fresh process.
 #
 # Prereqs: see stack.sh, plus network access to npm for `@cordn/cli`.
 #
@@ -235,6 +240,50 @@ for pk in "$AMY_PK" "$AMY2_PK" "$REF_PK"; do
     echo "$MEMBERS" | grep -q "$pk" || bad "roster is missing $pk"
 done
 ok "roster holds all three credentials"
+
+# ---------------------------------------------------------------------------
+step "K2 — THEIR commit, read by us between two of their messages"
+# ---------------------------------------------------------------------------
+# The other half of direction 3: ts-mls commits in its own group while we are
+# away, and one fetch reads message, Commit, message. The Commit must name THEM
+# as committer (the app words "Lab X added Y" from it), sort between the two,
+# and each message must open at the epoch it was sealed at.
+msg_field() { python3 -c "import json,sys; m=json.load(sys.stdin)['messages']; print(next((str(x[sys.argv[2]]) for x in m if x['content']==sys.argv[1]),''))" "$1" "$2"; }
+amy2 cordn keypackage publish --json >/dev/null
+G1_E0=$(amy cordn group info --gid "$THEIR_GID" --json | field "['epoch']")
+ref "send-to g1 k2 before their commit" >/dev/null
+ref "add-member g1 $AMY2_PK" >/dev/null
+ref "send-to g1 k2 after their commit" >/dev/null
+K2=$(amy cordn fetch --json)
+BC=$(echo "$K2" | msg_field "k2 before their commit" cursor)
+AC=$(echo "$K2" | msg_field "k2 after their commit" cursor)
+[ -n "$BC" ] && [ -n "$AC" ] && [ "$BC" -lt "$AC" ] && ok "both messages, in send order" || bad "order around their commit: before='$BC' after='$AC'"
+check "$(echo "$K2" | msg_field "k2 before their commit" epoch)" "$G1_E0" "the first opened at epoch $G1_E0"
+check "$(echo "$K2" | msg_field "k2 after their commit" epoch)" "$((G1_E0 + 1))" "the second at the epoch their commit made"
+CHANGE=$(echo "$K2" | python3 -c "import json,sys; d=json.load(sys.stdin); e=[x for x in d['epoch_changes'] if x['gid']==sys.argv[1]]; print(json.dumps(e[0]) if e else '')" "$THEIR_GID")
+check "$(echo "$CHANGE" | field "['committer']" 2>/dev/null)" "$REF_PK" "we name ts-mls as the committer"
+CC=$(echo "$CHANGE" | field "['cursor']" 2>/dev/null)
+[ -n "$CC" ] && [ "$BC" -lt "$CC" ] && [ "$CC" -lt "$AC" ] && ok "their commit sorts between the two ($BC < $CC < $AC)" || bad "commit cursor '$CC' is not between $BC and $AC"
+
+# ---------------------------------------------------------------------------
+step "K6 — a burst from both implementations, then a restarted reader"
+# ---------------------------------------------------------------------------
+WANT=()
+for i in 1 2 3 4 5; do
+    ref "send-to g2 k6 ts-mls $i" >/dev/null
+    WANT+=("k6 ts-mls $i")
+    amy cordn send --gid "$OUR_GID" --text "k6 quartz $i" --json >/dev/null
+    WANT+=("k6 quartz $i")
+done
+K6=$(amy2 cordn fetch --json)
+GOT=$(echo "$K6" | python3 -c "import json,sys; print('|'.join(x['content'] for x in json.load(sys.stdin)['messages'] if x['content'].startswith('k6 ')))")
+check "$GOT" "$(IFS='|'; echo "${WANT[*]}")" "all ten, in send order, in a fresh process"
+check "$(echo "$K6" | field "['undecryptable']")" "[]" "none undecryptable"
+ref "sync g2" >/dev/null
+RMSG=$(ref "messages g2")
+missing=0
+for i in 1 2 3 4 5; do echo "$RMSG" | grep -q "k6 quartz $i" || missing=$((missing + 1)); done
+check "$missing" "0" "ts-mls read all five of ours"
 
 echo
 if [ "$fail" = "0" ]; then

@@ -43,6 +43,8 @@ fun darwinHttpClient(socksPort: Int?): HttpClient =
         install(WebSockets)
         // No timeouts of its own: it only lets a request set one (the assistant's long completions).
         install(HttpTimeout)
+        // A local-only test run reaches only its relays' hosts (LocalOnlyNetwork); a no-op otherwise.
+        install(LocalOnlyKtorPlugin)
         if (socksPort != null) {
             engine { proxy = ProxyBuilder.socks(host = TOR_SOCKS_HOST, port = socksPort) }
         }

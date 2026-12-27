@@ -54,10 +54,10 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.marmot_poll_deadline_days
-import com.vitorpamplona.amethyst.commons.resources.marmot_poll_deadline_hours
-import com.vitorpamplona.amethyst.commons.resources.marmot_poll_no_deadline
-import com.vitorpamplona.amethyst.commons.resources.marmot_poll_remove_option
+import com.vitorpamplona.amethyst.commons.resources.group_poll_deadline_days
+import com.vitorpamplona.amethyst.commons.resources.group_poll_deadline_hours
+import com.vitorpamplona.amethyst.commons.resources.group_poll_no_deadline
+import com.vitorpamplona.amethyst.commons.resources.group_poll_remove_option
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -132,7 +132,7 @@ fun PollOptionFrame(
                 IconButton(onClick = onRemove, modifier = Modifier.size(40.dp)) {
                     Icon(
                         MaterialSymbols.Close,
-                        contentDescription = stringRes(Res.string.marmot_poll_remove_option),
+                        contentDescription = stringRes(Res.string.group_poll_remove_option),
                         modifier = Modifier.size(18.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -234,7 +234,7 @@ fun PollDeadlineChip(
 @Composable
 fun pollDeadlineLabel(seconds: Long?): String =
     when {
-        seconds == null -> stringRes(Res.string.marmot_poll_no_deadline)
-        seconds < TimeUtils.ONE_DAY -> (seconds / TimeUtils.ONE_HOUR).toInt().let { pluralStringRes(Res.plurals.marmot_poll_deadline_hours, it, it) }
-        else -> (seconds / TimeUtils.ONE_DAY).toInt().let { pluralStringRes(Res.plurals.marmot_poll_deadline_days, it, it) }
+        seconds == null -> stringRes(Res.string.group_poll_no_deadline)
+        seconds < TimeUtils.ONE_DAY -> (seconds / TimeUtils.ONE_HOUR).toInt().let { pluralStringRes(Res.plurals.group_poll_deadline_hours, it, it) }
+        else -> (seconds / TimeUtils.ONE_DAY).toInt().let { pluralStringRes(Res.plurals.group_poll_deadline_days, it, it) }
     }

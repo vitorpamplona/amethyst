@@ -46,16 +46,17 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
-import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupChannel
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNote
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.relay_group_pinned_content_description
 import com.vitorpamplona.amethyst.commons.resources.relay_group_pinned_label
+import com.vitorpamplona.amethyst.commons.ui.note.types.observeChatMessageEdit
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip29RelayGroups.tags.AddressPin
 import com.vitorpamplona.quartz.nip29RelayGroups.tags.EventPin
+import com.vitorpamplona.quartz.nip29RelayGroups.tags.GroupPin
 
 /**
  * Self-hiding NIP-29 pinned-message bar shown under the group's top bar. Renders
@@ -67,12 +68,14 @@ import com.vitorpamplona.quartz.nip29RelayGroups.tags.EventPin
  */
 @Composable
 fun RelayGroupPinnedBar(
-    channel: RelayGroupChannel,
+    pins: List<GroupPin>,
     accountViewModel: AccountViewModel,
     onJumpToNote: (Note) -> Unit,
 ) {
     // The full pin list: `e` pins (regular events) and `a` pins (addressable events) interleaved.
-    val pinnedIds = channel.pins
+    // Passed in rather than read from the channel: its instance never changes, so a bar that read
+    // `channel.pins` itself was skipped on recomposition and kept a removed pin on screen.
+    val pinnedIds = pins
     if (pinnedIds.isEmpty()) return
 
     // Newest pin (last in the relay's display order) surfaced first; reset when the list changes.
@@ -92,6 +95,9 @@ fun RelayGroupPinnedBar(
     // Fetch + observe the pinned message so its author and content fill in once it loads.
     val noteState by observeNote(note, accountViewModel)
     val liveNote = noteState.note
+    // observeNote doesn't recompose on an edit; this does, so a pin edited while the channel
+    // is open shows the new text instead of the one it had when the bar first drew.
+    val edit = observeChatMessageEdit(liveNote)
 
     Surface(
         color = MaterialTheme.colorScheme.surfaceColorAtElevation(2.dp),
@@ -138,7 +144,7 @@ fun RelayGroupPinnedBar(
                         }
                     }
                     Text(
-                        text = pinnedPreview(liveNote) ?: stringRes(Res.string.relay_group_pinned_content_description),
+                        text = pinnedPreview(liveNote, edit) ?: stringRes(Res.string.relay_group_pinned_content_description),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -156,9 +162,13 @@ fun RelayGroupPinnedBar(
  * author's name hasn't loaded. Null when the pinned event body isn't loaded yet, so
  * the caller can fall back to a generic label.
  */
-private fun pinnedPreview(note: Note): String? {
+private fun pinnedPreview(
+    note: Note,
+    edit: Note?,
+): String? {
+    // A message shows its newest edit (Buzz kind 40003), so its pin does too.
     val content =
-        note.event
+        (edit?.event ?: note.event)
             ?.content
             ?.replace('\n', ' ')
             ?.trim()

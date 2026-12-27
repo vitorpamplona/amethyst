@@ -53,6 +53,9 @@ import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelKeyring
 import com.vitorpamplona.quartz.concord.cord04Roles.AuthorityResolver
 import com.vitorpamplona.quartz.concord.cord04Roles.ConcordLimits
 import com.vitorpamplona.quartz.concord.cord04Roles.ControlEdition
+import com.vitorpamplona.quartz.concord.cord04Roles.nicknames.ConcordNicknames
+import com.vitorpamplona.quartz.concord.cord04Roles.timeouts.ConcordTimeout
+import com.vitorpamplona.quartz.concord.cord04Roles.timeouts.ConcordTimeouts
 import com.vitorpamplona.quartz.concord.cord05Invites.CommunityInvite
 import com.vitorpamplona.quartz.concord.cord05Invites.ConcordInviteList
 import com.vitorpamplona.quartz.concord.cord05Invites.ConcordInviteListDocument
@@ -63,6 +66,7 @@ import com.vitorpamplona.quartz.concord.cord05Invites.ConcordInviteVend
 import com.vitorpamplona.quartz.concord.cord05Invites.InviteBundleStatus
 import com.vitorpamplona.quartz.concord.cord06Rekey.ReceivedRefounding
 import com.vitorpamplona.quartz.concord.crypto.ControlPlaneKeys
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
@@ -118,6 +122,9 @@ object ConcordCommands {
         |          [--file PATH --server URL]           --file posts an encrypted attachment (AES-256-GCM,
         |          [--mime TYPE]                        CORD-03 §3) uploaded to that Blossom server; TEXT
         |                                               is then an optional caption
+        |          [--title T]                          a forum post's title (`subject`, at most 256
+        |                                               UTF-8 bytes, CORD-03 §3); refused while this
+        |                                               account is timed out (CORD-04 §8)
         |  concord media COMMUNITY CHANNEL RUMOR_ID    fetch + decrypt a message's encrypted attachment,
         |          [--out PATH] [--index N]             checked against its ox; --out writes the file
         |  concord read COMMUNITY CHANNEL [--limit N]  read a channel as every client shows it (default
@@ -160,7 +167,12 @@ object ConcordCommands {
         |                                               moves the base on its own, CORD-06 §2);
         |                                               refuses if that epoch banned us
         |  concord members COMMUNITY                   the Guestbook (CORD-02 §5): who is in, and each
-        |                                               npub's latest Join, Leave or Kick
+        |                                               npub's latest Join, Leave or Kick, each
+        |                                               member's Timeout and the nicknames shown now
+        |  concord timeout COMMUNITY USER --for SECS|--lift
+        |                                               CORD-04 §8 Timeout (MODERATE_MEMBERS), or lift it
+        |  concord nick COMMUNITY NICK [--member USER]  CORD-04 §10 community nickname ("" clears);
+        |                                               one's own is refused while timed out
         |  concord roles COMMUNITY                     list live roles + current banlist (CORD-04),
         |                                               and public: true/false + live invite links
         |                                               from the folded registries (CORD-05 §5)
@@ -243,6 +255,8 @@ object ConcordCommands {
                     "refound" to { rest -> ConcordModCommands.refound(dataDir, rest) },
                     "dissolve" to { rest -> ConcordModCommands.dissolve(dataDir, rest) },
                     "timer" to { rest -> ConcordModCommands.timer(dataDir, rest) },
+                    "timeout" to { rest -> ConcordModCommands.timeout(dataDir, rest) },
+                    "nick" to { rest -> ConcordModCommands.nick(dataDir, rest) },
                 ),
         )
 
@@ -258,11 +272,21 @@ object ConcordCommands {
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val state = ConcordChannelCommands.foldState(ctx, sc)
-            val coalesced = Guestbook.coalesce(guestbookEntriesOf(ctx, sc), TimeUtils.nowMillis(), state.authority)
+            val opened = guestbookOpenedOf(ctx, sc)
+            val nowMs = TimeUtils.nowMillis()
+            val coalesced = Guestbook.coalesce(opened.flatMap { it.entries }, nowMs, state.authority)
+            val moderation = moderationOf(opened, state.authority, nowMs)
             Output.emit(
                 mapOf(
                     "community_id" to sc.communityId,
                     "members" to ConcordActions.joinedMembers(coalesced).sorted(),
+                    // CORD-04 §8: each member's deciding Timeout; `running` says whether it binds now.
+                    "timeouts" to
+                        moderation.timeouts.values.sortedBy { it.target }.map {
+                            mapOf("member" to it.target, "until" to it.untilSecs, "running" to it.isRunning(nowMs / 1000), "by" to it.author)
+                        },
+                    // CORD-04 §10: the nicknames that show now (a running Timeout silences its target's own).
+                    "nicknames" to moderation.nicknames.toSortedMap(),
                     "guestbook" to
                         coalesced.values.sortedBy { it.ms }.map {
                             mapOf("member" to it.member, "action" to it.action.name.lowercase(), "created_at" to it.createdAt, "by" to it.author, "snapshot" to it.fromSnapshot)
@@ -1398,15 +1422,41 @@ object ConcordCommands {
     suspend fun guestbookEntriesOf(
         ctx: Context,
         sc: StoredCommunity,
-    ): List<GuestbookEntry> =
+    ): List<GuestbookEntry> = guestbookOpenedOf(ctx, sc).flatMap { it.entries }
+
+    /** Every Guestbook wrap of [sc]'s live epoch, opened: its membership entries and any Timeout or Nickname rumor. */
+    suspend fun guestbookOpenedOf(
+        ctx: Context,
+        sc: StoredCommunity,
+    ): List<ConcordActions.OpenedGuestbookWrap> =
         runCatching {
             val gb = ConcordActions.guestbookPlane(sc.root.hexToByteArray(), sc.communityId.hexToByteArray(), sc.rootEpoch)
             val relays = relaysFor(ctx, sc)
             ctx.registerConcordStreamKeys(relays, listOf(gb.secretKey))
             ctx
                 .drain(relays.associateWith { listOf(ConcordActions.planeFilter(gb.publicKeyHex)) }, pendingOnAuthRequired = true)
-                .flatMap { ConcordActions.guestbookEntries(it.second, gb) }
+                .map { ConcordActions.openGuestbookWrap(it.second, gb) }
         }.getOrDefault(emptyList())
+
+    /**
+     * The Guestbook's moderation as a reader sees it right now (CORD-04 §8, §10): each member's
+     * deciding Timeout (running or not) and the nicknames that show, a running Timeout silencing
+     * its target's own. The same quartz folds the app's session runs.
+     */
+    class GuestbookModeration(
+        val timeouts: Map<HexKey, ConcordTimeout>,
+        val nicknames: Map<HexKey, String>,
+    )
+
+    fun moderationOf(
+        opened: List<ConcordActions.OpenedGuestbookWrap>,
+        authority: AuthorityResolver?,
+        nowMs: Long = TimeUtils.nowMillis(),
+    ): GuestbookModeration {
+        val rumors = opened.mapNotNull { it.moderation }
+        val timeouts = ConcordTimeouts.fold(rumors, nowMs, authority)
+        return GuestbookModeration(timeouts, ConcordNicknames.displayNames(ConcordNicknames.fold(rumors, nowMs, authority, timeouts)))
+    }
 
     /**
      * Compliance with a Kick against this account (CORD-04 §6). Amethyst drains this on its

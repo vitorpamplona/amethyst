@@ -138,18 +138,18 @@ class NewHighlightPostViewModel :
     override fun onMessageChanged() {
         if (message.selection.collapsed) {
             val lastWord = message.currentWord()
-            if (lastWord.startsWith("@")) {
-                userSuggestions?.processCurrentWord(lastWord)
+            // A query may span words ("@Lab Owner") while a suggested name still holds them.
+            if (userSuggestions?.processMentionIn(message) == true) {
+                emojiSuggestions?.reset()
             } else {
-                userSuggestions?.reset()
+                emojiSuggestions?.processCurrentWord(lastWord)
             }
-            emojiSuggestions?.processCurrentWord(lastWord)
         }
     }
 
     fun autocompleteWithUser(item: User) {
         userSuggestions?.let {
-            val lastWord = message.currentWord()
+            val lastWord = it.mentionQueryIn(message) ?: message.currentWord()
             it.replaceCurrentWord(message, lastWord, item)
             it.reset()
         }

@@ -165,6 +165,7 @@ import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.ui.theme.ripple24dp
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.marmot.client.GroupMemberInfo
+import com.vitorpamplona.marmot.client.MarmotConversationKind
 import com.vitorpamplona.marmot.groups.MarmotGroupPermissions
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -194,6 +195,13 @@ fun MarmotGroupInfoScreen(
     val groupRelays by chatroom.relays.collectAsStateWithLifecycle()
     val relayActivity by chatroom.relayActivity.collectAsStateWithLifecycle()
     val members by chatroom.members.collectAsStateWithLifecycle()
+    // White Noise's "new chat" is an unnamed two-person group, which it shows as a chat with the
+    // other person and never renames or grows (MDK's conversation kind). Offering either here
+    // would turn the other side's chat into a group, so a direct chat hides both.
+    val isDirectChat =
+        remember(displayName, members) {
+            MarmotConversationKind.of(displayName, members.map { it.pubkey }.toSet().size) == MarmotConversationKind.DIRECT
+        }
     val isCurrentProfile by chatroom.isCurrentProfile.collectAsStateWithLifecycle()
     val hasEncryptedMedia by chatroom.hasEncryptedMediaPolicy.collectAsStateWithLifecycle()
     val pqState by rememberGroupPqViewModel(nostrGroupId, accountViewModel).state.collectAsStateWithLifecycle()
@@ -241,11 +249,13 @@ fun MarmotGroupInfoScreen(
                 },
                 title = { Text(stringRes(Res.string.marmot_group_info_title)) },
                 actions = {
-                    IconButton(onClick = { nav.nav(Route.MarmotGroupEditInfo(nostrGroupId)) }) {
-                        Icon(
-                            symbol = MaterialSymbols.Edit,
-                            contentDescription = stringRes(Res.string.marmot_edit_group_info),
-                        )
+                    if (!isDirectChat) {
+                        IconButton(onClick = { nav.nav(Route.MarmotGroupEditInfo(nostrGroupId)) }) {
+                            Icon(
+                                symbol = MaterialSymbols.Edit,
+                                contentDescription = stringRes(Res.string.marmot_edit_group_info),
+                            )
+                        }
                     }
                     // Disband ends the conversation for EVERYONE, so only an
                     // admin sees it and it sits behind its own confirmation.
@@ -498,58 +508,60 @@ fun MarmotGroupInfoScreen(
 
             HorizontalDivider()
 
-            // Suggestions + add-member input (fixed at bottom)
-            AddMemberInline(
-                nostrGroupId = nostrGroupId,
-                searchInput = addSearchInput,
-                onSearchInputChange = { value ->
-                    addSearchInput = value
-                    if (!isAddError) addStatus = null
-                    if (value.length > 2) {
-                        userSuggestions.processCurrentWord(value)
-                    } else {
-                        userSuggestions.reset()
-                    }
-                },
-                userSuggestions = userSuggestions,
-                statusMessage = addStatus,
-                isError = isAddError,
-                isAdding = isAdding,
-                accountViewModel = accountViewModel,
-                onAdd = { user ->
-                    isAdding = true
-                    isAddError = false
-                    val targetPubkey = user.pubkeyHex
-                    val targetName = user.toBestDisplayName()
-                    scope.launch(Dispatchers.IO) {
-                        addStatus = loadStringRes(Res.string.marmot_adding_user, targetName)
-                        try {
-                            val result = accountViewModel.addMarmotGroupMember(nostrGroupId, targetPubkey)
-                            if (result.startsWith("Success")) {
-                                addStatus = null
-                                isAddError = false
-                                addSearchInput = ""
-                                userSuggestions.reset()
-                            } else {
-                                addStatus = loadStringRes(Res.string.marmot_failed_to_add_user, targetName, result.removePrefix("Error: "))
-                                isAddError = true
-                            }
-                        } catch (e: MarmotInviteeLacksChatSuiteException) {
-                            addStatus = loadStringRes(Res.string.marmot_failed_to_add_user, targetName, loadStringRes(Res.string.marmot_invitee_lacks_pq_suite))
-                            isAddError = true
-                        } catch (e: MarmotInviteeLacksPqIdentityException) {
-                            addStatus = loadStringRes(Res.string.marmot_failed_to_add_user, targetName, loadStringRes(Res.string.marmot_invitee_lacks_pq_suite))
-                            isAddError = true
-                        } catch (e: Exception) {
-                            currentCoroutineContext().ensureActive()
-                            addStatus = loadStringRes(Res.string.marmot_failed_to_add_user, targetName, e.message ?: loadStringRes(Res.string.marmot_unknown_error))
-                            isAddError = true
-                        } finally {
-                            isAdding = false
+            // Suggestions + add-member input (fixed at bottom); a direct chat takes no third person.
+            if (!isDirectChat) {
+                AddMemberInline(
+                    nostrGroupId = nostrGroupId,
+                    searchInput = addSearchInput,
+                    onSearchInputChange = { value ->
+                        addSearchInput = value
+                        if (!isAddError) addStatus = null
+                        if (value.length > 2) {
+                            userSuggestions.processCurrentWord(value)
+                        } else {
+                            userSuggestions.reset()
                         }
-                    }
-                },
-            )
+                    },
+                    userSuggestions = userSuggestions,
+                    statusMessage = addStatus,
+                    isError = isAddError,
+                    isAdding = isAdding,
+                    accountViewModel = accountViewModel,
+                    onAdd = { user ->
+                        isAdding = true
+                        isAddError = false
+                        val targetPubkey = user.pubkeyHex
+                        val targetName = user.toBestDisplayName()
+                        scope.launch(Dispatchers.IO) {
+                            addStatus = loadStringRes(Res.string.marmot_adding_user, targetName)
+                            try {
+                                val result = accountViewModel.addMarmotGroupMember(nostrGroupId, targetPubkey)
+                                if (result.startsWith("Success")) {
+                                    addStatus = null
+                                    isAddError = false
+                                    addSearchInput = ""
+                                    userSuggestions.reset()
+                                } else {
+                                    addStatus = loadStringRes(Res.string.marmot_failed_to_add_user, targetName, result.removePrefix("Error: "))
+                                    isAddError = true
+                                }
+                            } catch (e: MarmotInviteeLacksChatSuiteException) {
+                                addStatus = loadStringRes(Res.string.marmot_failed_to_add_user, targetName, loadStringRes(Res.string.marmot_invitee_lacks_pq_suite))
+                                isAddError = true
+                            } catch (e: MarmotInviteeLacksPqIdentityException) {
+                                addStatus = loadStringRes(Res.string.marmot_failed_to_add_user, targetName, loadStringRes(Res.string.marmot_invitee_lacks_pq_suite))
+                                isAddError = true
+                            } catch (e: Exception) {
+                                currentCoroutineContext().ensureActive()
+                                addStatus = loadStringRes(Res.string.marmot_failed_to_add_user, targetName, e.message ?: loadStringRes(Res.string.marmot_unknown_error))
+                                isAddError = true
+                            } finally {
+                                isAdding = false
+                            }
+                        }
+                    },
+                )
+            }
         }
     }
 
@@ -844,10 +856,13 @@ fun MemberRow(
             }
         } else if (canDemote) {
             IconButton(onClick = onDemoteClick) {
+                // Solid for an admin, against the promote button's outline: `Star` and `StarBorder`
+                // are one glyph, so only the FILL axis tells them apart.
                 Icon(
                     symbol = MaterialSymbols.Star,
                     contentDescription = stringRes(Res.string.marmot_revoke_admin_privileges),
                     tint = MaterialTheme.colorScheme.primary,
+                    filled = true,
                 )
             }
         }

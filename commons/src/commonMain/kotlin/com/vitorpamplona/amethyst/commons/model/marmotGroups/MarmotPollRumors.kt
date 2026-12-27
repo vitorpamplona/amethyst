@@ -63,20 +63,26 @@ object MarmotPollRumors {
      * invalid, or the selection does not fit it. A vote is the voter's complete selection,
      * replacing any earlier one. The options go out in the poll's own order, so the same choice
      * is always the same tags; an id the poll does not define makes the selection invalid.
+     * [revision] ([MarmotPolls.nextRevision]) ranks it above the voter's earlier responses in
+     * the same second; zero is the bare shape.
      */
     fun vote(
         author: HexKey,
         poll: Event,
         optionIds: Collection<String>,
         createdAt: Long = TimeUtils.now(),
-    ): Event? {
-        val definition = MarmotPolls.parsePoll(poll) ?: return null
-        val known = definition.options.map { it.id }
-        if (optionIds.any { it !in known }) return null
-        val ordered = known.filter { it in optionIds }
-        if (!MarmotPolls.isValidResponse(definition, createdAt, ordered)) return null
-        val tags = MarmotPolls.responseTags(poll.id, ordered) ?: return null
-        val template = EventTemplate<Event>(createdAt, MarmotPolls.KIND_POLL_RESPONSE, tags, "")
-        return RumorAssembler.assembleRumor(author, template)
-    }
+        revision: Long = 0,
+    ): Event? = MarmotPolls.voteRumor(author, poll, optionIds, createdAt, revision)
+
+    /**
+     * A withdrawal by [author] of their vote on [poll] (MDK 0.24: kind 1018, the `e` tag and a
+     * `marmot-poll-revision`, no `response`), or null when the poll is closed or invalid.
+     * [revision] must be positive ([MarmotPolls.nextRevision]).
+     */
+    fun withdraw(
+        author: HexKey,
+        poll: Event,
+        createdAt: Long = TimeUtils.now(),
+        revision: Long = 1,
+    ): Event? = MarmotPolls.withdrawRumor(author, poll, createdAt, revision)
 }
