@@ -41,15 +41,31 @@ import java.util.zip.ZipFile
 object ApkInspector {
     /** `android:versionName`, which apksig's public API does not read. */
     private const val ATTR_VERSION_NAME = 0x0101021c
+    private const val ATTR_MIN_SDK_VERSION = 0x0101020c
+    private const val ATTR_TARGET_SDK_VERSION = 0x01010270
 
     class InvalidApkException(
         message: String,
     ) : Exception(message)
 
-    fun inspect(apk: File): ApkInfo {
-        val result = ApkVerifier.Builder(apk).build().verify()
+    /**
+     * The signature must hold on every Android version the APK installs on, from its min SDK up.
+     * [minCheckedSdk] checks from that version instead: an APK that declares no min SDK and carries
+     * no v1 signature can't verify for the versions that only know v1.
+     */
+    fun inspect(
+        apk: File,
+        minCheckedSdk: Int? = null,
+    ): ApkInfo {
+        val result =
+            ApkVerifier
+                .Builder(apk)
+                .apply { minCheckedSdk?.let { setMinCheckedPlatformVersion(it) } }
+                .build()
+                .verify()
         if (!result.isVerified) {
-            throw InvalidApkException("${apk.name} does not verify: ${result.errors.joinToString("; ")}")
+            // allErrors: the reasons are often the signature schemes' own, which `errors` leaves out.
+            throw InvalidApkException("${apk.name} does not verify: ${result.allErrors.distinctBy { it.toString() }.joinToString("; ")}")
         }
         // The highest scheme's signer; with key rotation (v3) that is the current key, as zsp picks.
         val certificate = result.signerCertificates.firstOrNull() ?: throw InvalidApkException("${apk.name} has no signer certificate")
@@ -63,8 +79,9 @@ object ApkInspector {
             packageName = ApkUtils.getPackageNameFromBinaryAndroidManifest(manifest.duplicate()),
             versionName = versionName(manifest.duplicate()),
             versionCode = ApkUtils.getLongVersionCodeFromBinaryAndroidManifest(manifest.duplicate()),
-            minSdk = ApkUtils.getMinSdkVersionFromBinaryAndroidManifest(manifest.duplicate()),
-            targetSdk = ApkUtils.getTargetSdkVersionFromBinaryAndroidManifest(manifest.duplicate()),
+            // apksig answers 1 for an SDK the manifest doesn't declare.
+            minSdk = if (declaresMinSdk(manifest)) ApkUtils.getMinSdkVersionFromBinaryAndroidManifest(manifest.duplicate()) else null,
+            targetSdk = if (declaresTargetSdk(manifest)) ApkUtils.getTargetSdkVersionFromBinaryAndroidManifest(manifest.duplicate()) else null,
             nativeAbis = nativeAbis(apk),
             certificateSha256 = MessageDigest.getInstance("SHA-256").digest(certificate.encoded).toHexKey(),
         )
@@ -83,6 +100,20 @@ object ApkInspector {
             null
         }
 
+    internal fun declaresMinSdk(manifest: ByteBuffer) = usesSdkHas(manifest, ATTR_MIN_SDK_VERSION)
+
+    internal fun declaresTargetSdk(manifest: ByteBuffer) = usesSdkHas(manifest, ATTR_TARGET_SDK_VERSION)
+
+    private fun usesSdkHas(
+        manifest: ByteBuffer,
+        attribute: Int,
+    ): Boolean =
+        try {
+            BinaryXml(manifest.duplicate().order(ByteOrder.LITTLE_ENDIAN)).anyElementHas("uses-sdk", attribute)
+        } catch (e: IndexOutOfBoundsException) {
+            false
+        }
+
     private class BinaryXml(
         private val buf: ByteBuffer,
     ) {
@@ -94,7 +125,16 @@ object ApkInspector {
 
         private fun u8(at: Int) = buf.get(at).toInt() and 0xff
 
-        fun rootAttributeString(resourceId: Int): String? {
+        // The first element is the root: <manifest>.
+        fun rootAttributeString(resourceId: Int): String? = firstElement { manifestAttribute(it, resourceId) to true }?.first
+
+        fun anyElementHas(
+            name: String,
+            resourceId: Int,
+        ): Boolean = firstElement { element -> true.takeIf { string(buf.getInt(element + 4)) == name && attributeAt(element, resourceId) != null } } == true
+
+        /** What [read] says of the first element it answers for, given where each one starts. */
+        private fun <T : Any> firstElement(read: (Int) -> T?): T? {
             if (u16(base) != XML_TYPE) return null
             val end = base + buf.getInt(base + 4)
             var at = base + u16(base + 2)
@@ -104,11 +144,8 @@ object ApkInspector {
                 if (size < 8 || at + size > end) return null
                 when (u16(at)) {
                     STRING_POOL_TYPE -> poolAt = at
-
                     RESOURCE_MAP_TYPE -> resourceIds = IntArray((size - headerSize) / 4) { buf.getInt(at + headerSize + it * 4) }
-
-                    // The first element is the root: <manifest>.
-                    START_ELEMENT_TYPE -> return manifestAttribute(at + headerSize, resourceId)
+                    START_ELEMENT_TYPE -> read(at + headerSize)?.let { return it }
                 }
                 at += size
             }
@@ -122,12 +159,19 @@ object ApkInspector {
             resourceId: Int,
         ): String? {
             if (string(buf.getInt(element + 4)) != "manifest") return null
+            val attribute = attributeAt(element, resourceId) ?: return null
+            return if (u8(attribute + 15) == TYPE_STRING) string(buf.getInt(attribute + 16)) else null
+        }
+
+        private fun attributeAt(
+            element: Int,
+            resourceId: Int,
+        ): Int? {
             val start = u16(element + 8)
             val size = u16(element + 10)
             for (i in 0 until u16(element + 12)) {
                 val attribute = element + start + i * size
-                if (resourceIds.getOrNull(buf.getInt(attribute + 4)) != resourceId) continue
-                return if (u8(attribute + 15) == TYPE_STRING) string(buf.getInt(attribute + 16)) else null
+                if (resourceIds.getOrNull(buf.getInt(attribute + 4)) == resourceId) return attribute
             }
             return null
         }
@@ -152,7 +196,7 @@ object ApkInspector {
         }
     }
 
-    /** The ABI folders under `lib/`, sorted. */
+    /** The ABI folders under `lib/` that hold a library, sorted: a file right under `lib/` names no ABI. */
     private fun nativeAbis(apk: File): List<String> =
         ZipFile(apk).use { zip ->
             zip
@@ -160,7 +204,7 @@ object ApkInspector {
                 .asSequence()
                 .map { it.name }
                 .filter { it.startsWith("lib/") && !it.contains("..") }
-                .mapNotNull { it.split('/').getOrNull(1)?.takeIf(String::isNotEmpty) }
+                .mapNotNull { path -> path.split('/').takeIf { it.size >= 3 && it[1].isNotEmpty() && it.last().isNotEmpty() }?.get(1) }
                 .toSortedSet()
                 .toList()
         }

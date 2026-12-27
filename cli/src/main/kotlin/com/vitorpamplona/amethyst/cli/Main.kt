@@ -1294,6 +1294,7 @@ private fun usageText(): String =
         |           [--timeout SECS]                  (default 30s, exit 124 on timeout)
         |
         |Relay groups (NIP-29):
+        |  ADDR: RELAY GID, naddr1…, RELAY'GID or a web address (`amy relaygroup --help` for the rest)
         |  relaygroup list                            joined groups (from kind:10009)
         |  relaygroup browse RELAY                    every group a relay hosts
         |  relaygroup info ADDR                       a group's metadata + roster
@@ -1312,7 +1313,6 @@ private fun usageText(): String =
         |  relaygroup edit ADDR [--name N]            edit metadata (kind 9002, admin);
         |    [--about A] [--private|--public]         reads current visibility and only
         |    [--closed|--open]                        changes the axis you specify
-        |  ADDR: RELAY GID, naddr1…, RELAY'GID or a web address (`amy relaygroup --help` for the rest)
         |  relaygroup invite ADDR --code CODE         mint an invite code (kind 9009)
         |  relaygroup put-user ADDR PUBKEY            add/promote a user (kind 9000)
         |    [--role admin|moderator]

@@ -25,13 +25,18 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.appupdate.AndroidRelease
+import com.vitorpamplona.amethyst.commons.appupdate.AndroidReleaseEvents
 import com.vitorpamplona.amethyst.commons.appupdate.DesktopRelease
 import com.vitorpamplona.amethyst.commons.appupdate.FlatpakRelease
 import com.vitorpamplona.amethyst.commons.appupdate.ReleaseBundles
 import com.vitorpamplona.amethyst.commons.appupdate.ReleaseFilesException
 import com.vitorpamplona.amethyst.commons.appupdate.SignedRelease
 import com.vitorpamplona.amethyst.commons.appupdate.ZapstoreConfig
+import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayReadFailure
+import com.vitorpamplona.amethyst.commons.relayClient.softwareapps.ZAPSTORE_APP_RELAY
 import com.vitorpamplona.amethyst.commons.relays.dialableWriteRelays
+import com.vitorpamplona.quartz.experimental.nip82SoftwareApps.application.SoftwareApplicationEvent
+import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import org.yaml.snakeyaml.DumperOptions
 import org.yaml.snakeyaml.LoaderOptions
@@ -82,6 +87,14 @@ object ReleasesCommands {
         |                                                --dry-run signs and prints, uploading
         |                                                nothing. Refuses a key other than Amethyst's
         |                                                unless --any-key.
+        |        [--new-listing]                         --listing updates the published app event:
+        |                                                co-publishers, zap splits and older platforms
+        |                                                stay, and nothing is sent when nothing changes.
+        |                                                It is read from the relays first; when none is
+        |                                                found and some relay didn't answer, publishing
+        |                                                needs --new-listing (this app has none yet).
+        |        [--min-checked-sdk N]                   check the APK signatures from Android SDK N up,
+        |                                                for one that declares no min SDK.
         """.trimMargin()
 
     suspend fun dispatch(
@@ -108,6 +121,8 @@ object ReleasesCommands {
             RawEventSupport.relayFlag(args).map { it.url }.ifEmpty { null }
         val dryRun = args.bool("dry-run")
         val anyKey = args.bool("any-key")
+        val newListing = args.bool("new-listing")
+        val minCheckedSdk = args.intFlagOrNull("min-checked-sdk", min = 1)
         args.rejectUnknown()
 
         if (!dir.isDirectory) return Output.error("bad_args", "not a directory: $dir")
@@ -143,16 +158,22 @@ object ReleasesCommands {
                 return (writeRelays + appRelays.mapNotNull { RelayUrlNormalizer.normalizeOrNull(it)?.url }).distinct()
             }
 
+            suspend fun publishedListing(
+                appId: String,
+                targets: List<String>,
+            ): SoftwareApplicationEvent? = if (withListing) readListing(ctx, appId, targets, newListing) else null
+
             val releases = mutableListOf<SignedRelease>()
             try {
                 if (only == null || only == "desktop") {
                     val assets = ReleaseBundles.desktopAssets(dir, version, urlBase)
                     if (assets.isNotEmpty()) {
-                        releases += ReleaseBundles.signDesktop(signer, version, notes, assets, relaysFor(DesktopRelease.RELAYS), withListing)
+                        val relays = relaysFor(DesktopRelease.RELAYS)
+                        releases += ReleaseBundles.signDesktop(signer, version, notes, assets, relays, withListing, publishedListing(DesktopRelease.APP_ID, relays))
                     }
                 }
                 if (only == null || only == "android") {
-                    val apks = ReleaseBundles.androidApks(dir, version, flavor, abis, urlBase)
+                    val apks = ReleaseBundles.androidApks(dir, version, flavor, abis, urlBase, minCheckedSdk)
                     if (apks.isNotEmpty()) {
                         if (withListing && !yaml.isFile) return Output.error("bad_args", "--listing for the APK needs --zapstore-yaml (no $yaml)")
                         // Read before anything is uploaded to Blossom.
@@ -166,7 +187,9 @@ object ReleasesCommands {
                             } else {
                                 ZapstoreConfig()
                             }
+                        if (withListing) config.repository?.let { AndroidReleaseEvents.repositoryOnNostr(it) }
                         val androidRelays = relaysFor(AndroidRelease.RELAYS)
+                        val published = publishedListing(AndroidRelease.APP_ID, androidRelays)
                         val mirrored =
                             apks.map { (file, apk) ->
                                 if (blossom == null) apk else apk.copy(urls = apk.urls + ReleaseBundles.mirrorToBlossom(file, AndroidRelease.APK_MIME_TYPE, blossom, signer, ctx.blossom, dryRun = dryRun, sha256 = apk.sha256))
@@ -177,19 +200,22 @@ object ReleasesCommands {
                             } else {
                                 null
                             }
-                        releases += ReleaseBundles.signAndroid(signer, version, notes, mirrored, config.supportedNips, androidRelays, media, config)
+                        releases += ReleaseBundles.signAndroid(signer, version, notes, mirrored, config.supportedNips, androidRelays, media, config, published)
                     }
                 }
                 if (only == null || only == "flatpak") {
                     val bundles = ReleaseBundles.flatpakBundles(dir, version, urlBase)
                     if (bundles.isNotEmpty()) {
-                        releases += ReleaseBundles.signFlatpak(signer, version, notes, bundles, relaysFor(FlatpakRelease.RELAYS), withListing)
+                        val relays = relaysFor(FlatpakRelease.RELAYS)
+                        releases += ReleaseBundles.signFlatpak(signer, version, notes, bundles, relays, withListing, publishedListing(FlatpakRelease.APP_ID, relays))
                     }
                 }
             } catch (e: ReleaseFilesException) {
                 return Output.error("bad_release_files", e.message ?: "bad release files")
             } catch (e: OutboxUnavailable) {
                 return Output.error(e.code, e.message ?: e.code)
+            } catch (e: ListingUnreadable) {
+                return Output.error("listing_unreadable", e.message.orEmpty(), mapOf("app_id" to e.appId, "relay_errors" to e.failures))
             }
             if (releases.isEmpty()) return Output.error("bad_args", "no release files for $version in $dir")
 
@@ -228,6 +254,7 @@ object ReleasesCommands {
                                 "release_id" to r.release.id,
                                 "channel" to r.release.channel(),
                                 "listing_id" to r.listing?.id,
+                                "listing_unchanged" to r.listingUnchanged,
                                 "assets" to r.files,
                                 "relays" to r.relays,
                                 "published_to" to published[r.appId],
@@ -239,6 +266,38 @@ object ReleasesCommands {
             return 0
         }
     }
+
+    /**
+     * [appId]'s listing as the relays hold it now, never the local copy: from where it is about to go,
+     * the signer's own relays and Zapstore's. Null when there is none, which only a full set of answers
+     * can say: a relay that is down may hold the one a new listing would replace.
+     */
+    private suspend fun readListing(
+        ctx: Context,
+        appId: String,
+        targets: List<String>,
+        newListing: Boolean,
+    ): SoftwareApplicationEvent? {
+        val outbox = ctx.relaysOf(ctx.signer.pubKey)?.dialableWriteRelays().orEmpty()
+        val relays = targets.mapNotNull { RelayUrlNormalizer.normalizeOrNull(it) }.toSet() + outbox + ZAPSTORE_APP_RELAY
+        val filter = Filter(kinds = listOf(SoftwareApplicationEvent.KIND), authors = listOf(ctx.signer.pubKey), tags = mapOf("d" to listOf(appId)), limit = 1)
+        val result = ctx.drainResult(relays.associateWith { listOf(filter) })
+        val newest =
+            result.events
+                .map { it.second }
+                .filterIsInstance<SoftwareApplicationEvent>()
+                .filter { filter.match(it) }
+                .maxByOrNull { it.createdAt }
+        val failures = relays.mapNotNull { relay -> RelayReadFailure.of(result, relay)?.let { relay.url to "${it.reason.code}: ${it.message}" } }.toMap()
+        if (newest == null && failures.isNotEmpty() && !newListing) throw ListingUnreadable(appId, failures)
+        if (newest != null && failures.isNotEmpty()) System.err.println("[cli] $appId: updating the newest listing found; no answer from ${failures.keys.joinToString(", ")}")
+        return newest
+    }
+
+    private class ListingUnreadable(
+        val appId: String,
+        val failures: Map<String, String>,
+    ) : Exception("no listing of $appId found, and not every relay answered: publishing one now could replace it. Retry, or pass --new-listing if there is none")
 
     private val APPS = listOf("desktop", "android", "flatpak")
 

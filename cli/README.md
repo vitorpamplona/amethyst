@@ -491,7 +491,9 @@ alias of `--d`; `--d` selects a named site/napplet, else the root one.
 | `amy nsite serve AUTHOR [--d ID] [--port N] [--server URL[,URL]] [--relay URL[,URL]] [--timeout SECS]` | Fetch the manifest and serve it over a local HTTP server (sha256-verified per request) so you can open it in a browser. |
 | `amy nsite list AUTHOR [--relay URL[,URL]] [--timeout SECS]` | Enumerate an author's sites: the root and every named one, latest per identifier. |
 | `amy napplet fetch AUTHOR [--d ID] [--path P] …` | Verify the single `/index.html` artifact against the signed `x` hash and report required `R` and optional `O` domains. `--snapshot EVENT-ID` pins a kind:5129 immutable snapshot by event id. |
-| `amy releases publish DIR --version X.Y.Z [--only desktop\|android\|flatpak] [--listing] [--zapstore-yaml F] [--blossom URL] [--android-flavor googleplay\|fdroid] [--android-abis A[,A]\|all] [--notes-file F] [--url-base URL] [--relay URL[,URL]] [--dry-run] [--any-key]` | Publish a release on Nostr (NIP-82) for every app with files in DIR: the `amethyst-desktop-<version>-*` files for the desktop app's updater, and the APKs for Zapstore, tag for tag as `zsp` did (checked with apksig; `version_code`, SDK range, ABIs, `apk_certificate_hash`, `variant`, `supported_nip` from `zapstore.yaml`), and the `linux-*.flatpak` bundles for Orchard (0.2+), each checked by the ref in its header and named by URL and sha256. One signed kind:3063 asset per file and the kind:30063 release naming them; `--listing` adds the kind:32267 app; `--blossom` mirrors the APKs and the listing's images. Publishes to the signer's NIP-65 write relays (read fresh) plus the relay each store reads; `--relay` replaces both. Refuses any key but Amethyst's unless `--any-key`; `--dry-run` signs and prints, uploading nothing. |
+| `amy releases publish DIR --version X.Y.Z [--only desktop\|android\|flatpak] [--listing] [--zapstore-yaml F] [--blossom URL] [--android-flavor googleplay\|fdroid] [--android-abis A[,A]\|all] [--notes-file F] [--url-base URL] [--relay URL[,URL]] [--dry-run] [--any-key] [--new-listing] [--min-checked-sdk N]` | Publish a release on Nostr (NIP-82) for every app with files in DIR: the `amethyst-desktop-<version>-*` files for the desktop app's updater, and the APKs for Zapstore, tag for tag as `zsp` did (checked with apksig; `version_code`, SDK range, ABIs, `apk_certificate_hash`, `variant`, `supported_nip` from `zapstore.yaml`), and the `linux-*.flatpak` bundles for Orchard (0.2+), each checked by the ref in its header and named by URL and sha256. One signed kind:3063 asset per file and the kind:30063 release naming them; `--listing` adds the kind:32267 app; `--blossom` mirrors the APKs and the listing's images. Publishes to the signer's NIP-65 write relays (read fresh) plus the relay each store reads; `--relay` replaces both. Refuses any key but Amethyst's unless `--any-key`; `--dry-run` signs and prints, uploading nothing. `--listing` starts from the listing already published and replaces only the fields the yaml, the APKs and `--notes-file` give: co-publishers (`p`), zap splits, other platforms and unknown tags stay, and nothing is published when nothing changed (`listing_unchanged`). If no relay can say what is published it stops with `listing_unreadable`; `--new-listing` publishes the first one. The APK's signature is checked down to its own minimum SDK (`--min-checked-sdk` raises that for old v1-signed APKs). |
+| `amy software apps [USER\|wss://RELAY] [--author USER] [--limit N] [--relay URL[,URL]] [--timeout S]` | NIP-82 apps someone published (default: you), or the ones on a relay, newest first. `--relay` looks there too. |
+| `amy software releases NADDR\|APP-ID…\|- [--limit N] [--relay URL[,URL]] [--timeout S]` | An app's releases, highest version first, with their files (`url`, `sha256`, `platforms`, …). Only releases signed by the app's publisher or someone its listing names count; files no relay returned are in `missing_assets`. A bare app id several people publish is `ambiguous_app`, with the `naddr` of each. |
 | `amy chess challenge [--opponent USER] [--color white\|black] [--relay URL …]` | Open a Jester (kind:30) chess game, or challenge USER directly (filed under jesterui's private reference and `p`-tagged); prints `game_id`. |
 | `amy chess show GAME_ID` | The game as the app sees it: `white`, `black`, `my_color`, `status` (`open`/`in_progress`/`finished`), `result`, `termination`, `to_move`, `your_turn`, `plies`, `moves`, `fen`, `draw_offered_by` (the colour whose draw offer stands), `claimable_at` (when you may claim a game your opponent stopped playing). |
 | `amy chess move GAME_ID FROM TO [--offer-draw]` / `amy chess resign GAME_ID` | Play a move (`e2 e4`; promote with `e7 e8q`), optionally offering a draw with it, or resign, built by the same commons code as the app's board. A move on an open seat takes it. |
@@ -672,10 +674,6 @@ HTTP endpoint. Reuses quartz's `Nip86Client` and the shared `Nip86Retriever`
 | `amy fof list [--threshold N] [--limit N]` | Rank accounts by that social-proof score — who's most-followed inside your network (discovery). Defaults: `--threshold 1`, `--limit 50`. |
 | `amy fof sync [--timeout SECS]` | Pull your follows' latest kind:3 from the index relays so the next `get`/`list` is current. (`amy wot …` remains as a deprecation alias for all three.) |
 
-#### GrapeRank scores are persisted locally, then published (NIP-85)
-
-Ranks are signed as kind:30382 cards, but **not** under your account key. A
-machine holds one **operator master** seed (`~/.amy/operator/`, stored via the
 `--edit` (`notes post`, `notes reply`, `relaygroup topic-post`, `relaygroup topic-comment`) opens your own
 editor on a private temporary file. It needs a terminal, refuses `--json`, and is never started unless you
 ask for it. The variable is split into a program and its arguments (quotes work: `EDITOR="code --wait"`)
@@ -686,6 +684,10 @@ A user or event code in a note's text becomes a mention wherever it stands as a 
 and `npub1…,` included, and is left alone inside a link, a path or a code span. A private key (`nsec1…`)
 is never published: it is replaced by its public one.
 
+#### GrapeRank scores are persisted locally, then published (NIP-85)
+
+Ranks are signed as kind:30382 cards, but **not** under your account key. A
+machine holds one **operator master** seed (`~/.amy/operator/`, stored via the
 same `--secret-backend` as accounts, independent of any account). From it a
 distinct, deterministic **service key** is derived per observer:
 
@@ -794,14 +796,14 @@ addressed by `(relay, group id)`; every read and write is pinned there. Distinct
 from Marmot/MLS above — these are the NIP-29 groups Amethyst's "Relay Groups"
 screen speaks.
 
-| Command | What it does |
-|---|---|
-| `amy relaygroup list` | Your joined groups, from your kind:10009 list (public + private). |
-| `amy relaygroup browse RELAY` | Every group a relay hosts (its 39000-39003 directory). |
 ADDR is a group's address, in any form people share: `RELAY GID` (two words, or a bare host), an `naddr1…`,
 `RELAY'GID` (as Wisp and 0xchat write it; quote it for your shell), or a web address such as
 `example.com/rootstock` (draft NIP-AD), looked up at that host. A relay that has a path needs its `wss://`.
 
+| Command | What it does |
+|---|---|
+| `amy relaygroup list` | Your joined groups, from your kind:10009 list (public + private). |
+| `amy relaygroup browse RELAY` | Every group a relay hosts (its 39000-39003 directory). |
 | `amy relaygroup info ADDR [--no-profiles] [--timeout S]` | A group's settings (`private`, `closed`, `restricted`, `hidden`, `livekit`, `supported_kinds`, `parent`, `children`, …), admins with their roles, members and the roles the relay defines, with people's names. Works without an account. Only what the relay itself signed counts; when that can't be told (no `self` in its NIP-11), `verified` is false. A read that failed or was cut short is an error, never an empty group. On Buzz also `channel_type`, `join_role`, `admin_adds`, `labels`, a group's `handle` and `mentionable`, the `membership_authority` its 39000 names (NIP-MA; on a relay advertising `buzz-membership-authority`, `members` is then that key's well-formed 39002, not the relay's), and the `guests` and `writers` of its 39002. |
 | `amy relaygroup members\|admins\|roles ADDR` | That part of `info` alone. |
 | `amy relaygroup create RELAY [GID \| --id GID] [--name X] [--about A] [--picture URL] [--banner URL] [--parent GID] [--private] [--closed] [--hidden] [--restricted] [--unlisted] [--forum\|--group] [--admin-adds] [--handle H] [--mentionable]` | Create a group (publishes 9007 + 9002, built as the app builds them); prints the new `group_id`. GID chooses the id (`--name` is then optional); a refused 9007 stops there, so an existing group is not renamed. `--parent` nests it under a subgroup-capable relay's group. On a Buzz relay (its NIP-11 `software` is Buzz) the id is a UUID, the 9007 carries the name, visibility and channel type (`--forum`; `--group` for a Buzz group, a list of people that takes no posts, on relays advertising `buzz-groups`; else stream), and `--admin-adds` turns on admin-only adds (only owners and admins add people; relays advertising `buzz-admin-adds`). A group has admin-only adds on unless an edit turns them off; `--handle` sets the `@handle` people mention it by (else the relay derives one from the name) and `--mentionable` lets them (buzz #10472). A refused 9007 exits `rejected` with the relay's reason. |
