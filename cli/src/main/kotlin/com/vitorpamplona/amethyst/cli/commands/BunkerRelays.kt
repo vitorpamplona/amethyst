@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
+import com.vitorpamplona.amethyst.cli.BunkerRelayAuth
 import com.vitorpamplona.amethyst.cli.LocalOnly
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.listeners.RelayConnectionListener
@@ -107,8 +108,9 @@ class BunkerRelays(
     ) {
         if (relay.url !in relays) return
         when (msg) {
-            is NoticeMessage -> log("${relay.url.url} says: ${msg.message.take(200)}")
-            is OkMessage -> if (!msg.success) log("${relay.url.url} refused an answer: ${msg.message.take(200)}")
+            is NoticeMessage -> log("${relay.url.url} says: ${BunkerLog.printable(msg.message, 200)}")
+            // A login asked for is given, and the answer sent again.
+            is OkMessage -> if (!msg.success && !BunkerRelayAuth.isAuthRefusal(msg)) log("${relay.url.url} refused an answer: ${BunkerLog.printable(msg.message, 200)}")
             else -> {}
         }
     }

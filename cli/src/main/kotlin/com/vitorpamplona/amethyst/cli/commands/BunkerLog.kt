@@ -83,7 +83,7 @@ class BunkerLog(
             names[serviced.client] = connect.clientMetadata?.name ?: names[serviced.client]
             if (isNew) System.err.println("[bunker] paired with ${who(serviced.client)}")
         }
-        System.err.println("[bunker] ${printable(method)}${kind?.let { " kind:$it" }.orEmpty()} from ${who(serviced.client)} -> ${serviced.error?.let(::printable) ?: "ok"}")
+        System.err.println("[bunker] ${printable(method)}${kind?.let { " kind:$it" }.orEmpty()} from ${who(serviced.client)} -> ${serviced.error?.let { printable(it) } ?: "ok"}")
         if (!full) return
 
         val request =
@@ -119,12 +119,15 @@ class BunkerLog(
             name: String?,
         ): String = "${clientPubKey.take(8)}…" + printable(name).ifEmpty { null }?.let { " ($it)" }.orEmpty()
 
-        /** Text a client chose, as one short line: its control characters would drive the terminal. */
-        private fun printable(text: String?): String =
+        /** Text a client or relay chose, as one short line: its control characters would drive the terminal. */
+        fun printable(
+            text: String?,
+            maxLength: Int = 80,
+        ): String =
             text
                 .orEmpty()
                 .filterNot { it.isISOControl() || it.category == CharCategory.FORMAT }
                 .trim()
-                .take(80)
+                .take(maxLength)
     }
 }
