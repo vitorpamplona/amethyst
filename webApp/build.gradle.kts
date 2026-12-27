@@ -66,6 +66,9 @@ kotlin {
 val sourceMaps = providers.gradleProperty("amethyst.web.sourceMaps").map(String::toBoolean).getOrElse(false)
 tasks.withType<org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrLink>().configureEach {
     compilerOptions.sourceMap.set(sourceMaps)
+    // Without source maps, the plugin's own arguments make the compiler warn. The link checks no
+    // sources: compileKotlinWasmJs did, with warnings as errors.
+    compilerOptions.allWarningsAsErrors.set(false)
 }
 
 val generateWebBuildInfo =
