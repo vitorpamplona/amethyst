@@ -716,14 +716,22 @@ kind:10040 out-of-band.
 
 | Command | What it does |
 |---|---|
-| `amy dm send RECIPIENT[,RECIPIENT…] TEXT [--subject S] [--cw REASON] [--expiration TS] [--pow BITS] [--strict]` | Gift-wrap a kind:14 to RECIPIENT (several make a group room), built and routed as the app's DM composer does: kind:10050, else the NIP-65 inbox or where they were seen. Refused (`nip17_off`) while the account's `nip17` setting is off; each wrap is mined at the account's PoW difficulty when `gift_wraps` is on (`--pow BITS` overrides, `--pow 0` sends unmined). `--strict`: kind:10050 only (`--allow-fallback`, the old opt-in, is now the default and still accepted). |
+| `amy dm send RECIPIENT[,RECIPIENT…] TEXT [--subject S] [--cw REASON] [--expire WHEN] [--pow BITS] [--geohash HASH] [--zapraiser SATS] [--zap-split USER[:W],…] [--emoji CODE=URL,…] [--strict]` | Gift-wrap a kind:14 to RECIPIENT (several make a group room), built and routed as the app's DM composer does: kind:10050, else the NIP-65 inbox or where they were seen. Refused (`nip17_off`) while the account's `nip17` setting is off; each wrap is mined at the account's PoW difficulty when `gift_wraps` is on (`--pow BITS` overrides, `--pow 0` sends unmined). `--strict`: kind:10050 only (`--allow-fallback`, the old opt-in, is now the default and still accepted). |
 | `amy dm send [RECIPIENT…] TEXT --reply-to EVENT_ID [--timeout SECS]` | Reply in the room of a DM in your inbox (searched for up to `--timeout`, default 8 s). Recipients may be left out; any given must be in that room, or the command fails with `bad_args` rather than leave them out. |
-| `amy dm react EVENT_ID EMOJI [--strict]` | React (kind:7) to a DM in your inbox, wrapped to its room. |
+| `amy dm react EVENT_ID EMOJI [--remove] [--strict]` | React (kind:7) to a DM in your inbox, wrapped to its room; `:shortcode:` takes one of your emoji packs. `--remove` takes it back. |
 | `amy dm delete EVENT_ID [--strict]` | Delete one of your DMs or DM reactions as the app does: a kind:5 gift-wrapped to everyone the DM went to. |
-| `amy dm send-file RECIPIENT[,…] --file PATH --server URL [--alt TEXT] [--cw REASON] [--keep-metadata]` | Encrypt a local file (metadata stripped unless `--keep-metadata`), upload to a Blossom server, publish the chat's kind:15 (alt, content warning, blurhash, thumbhash) to every recipient. |
+| `amy dm send-file RECIPIENT[,…] --file PATH [--server URL] [--alt TEXT] [--cw REASON] [--keep-metadata] [--unencrypted]` | Encrypt a local file (metadata stripped unless `--keep-metadata`), upload to `--server` (default: the first of your kind:10063 list), publish the chat's kind:15 (alt, content warning, blurhash, thumbhash) to every recipient. |
 | `amy dm send-file RECIPIENT[,…] URL --key HEX --nonce HEX` | Reference-mode: file already uploaded; just publish the kind:15. |
-| `amy dm list [USER] [--peer USER] [--since TS] [--limit N] [--nip04]` | Drain and decrypt gift wraps (plus the ones already stored here). Deleted (gift-wrapped kind:5) and expired DMs are left out, as in the app. `--nip04` adds legacy kind:4 DMs (`type: nip04`). Positional USER is an alternative to `--peer` (the flag wins). Default `--limit 50`. |
-| `amy dm await [USER] --match TEXT [--peer USER] [--timeout SECS]` | Block until a matching DM arrives (positional USER or `--peer`; the flag wins). |
+| `amy dm list [USER] [--room R[,R…]] [--type text\|file\|reaction\|nip04] [--since WHEN] [--until WHEN] [--search TEXT] [--limit N] [--nip04]` | Decrypted messages, oldest first, the newest 50 unless `--limit` says otherwise. USER (or `--peer`) is every room that person is in; `--room` is that one only. Dates are the messages' own: unix seconds, or `7d` ago. Deleted and expired DMs are left out, as in the app. `--nip04` adds legacy kind:4 DMs. `stale: true` when no relay answered and the rows come from this machine. |
+| `amy dm rooms [--known\|--requests] [--unread] [--limit N] [--nip04]` | Your conversations: members, subject, last message, `known` (the app's Known tab; the rest are requests), pinned, unread. |
+| `amy dm show EVENT_ID` | One message, its raw event and its reactions. |
+| `amy dm watch [USER] [--room R[,R…]] [--type T] [--timeout SECS]` | Print each message as it arrives, one JSON object per line. |
+| `amy dm await [USER] [--match TEXT] [--from USER] [--type T] [--new] [--timeout SECS]` | Block until one arrives (exit 124 on timeout). `--new`, implied without `--match`, ignores what had already arrived. |
+| `amy dm get-file EVENT_ID --out PATH` | Download a kind:15 file, check its hash and decrypt it. |
+| `amy dm rename R[,R…] SUBJECT [--message TEXT]` | Name a group room: a message that carries the new subject. |
+| `amy dm pin R[,R…] [on\|off]` | Pin a room, on every device. |
+| `amy dm mark-read R[,R…]\|--all\|--known\|--requests` | Move the read marker, on this machine only. |
+| `amy dm draft save R[,R…] TEXT [--tag TAG]` / `list` / `delete TAG` | Encrypted NIP-37 drafts, the ones the app shows in that room. |
 
 ### Groups (Marmot / MLS)
 
@@ -751,9 +759,12 @@ a consumed KeyPackage is replaced on the same relays.
 | Command | What it does |
 |---|---|
 | `amy marmot key-package publish` | Publish a fresh KeyPackage so others can invite you; also one per extra ciphersuite (`0x0020` by default, see above) in its derived slot (`ciphersuite_key_packages`). |
+| `amy marmot key-package status` | Which device your invites go to: this one, another one, or none (nothing published). |
 | `amy marmot key-package check NPUB [--ciphersuite 0x0020]` | Look up someone else's KeyPackage on relays (`0x0001` unless `--ciphersuite`); shows its `ciphersuite`, `slot` and the `leaf_ciphersuites` its leaf lists. |
-| `amy marmot group create [--name X] [--ciphersuite 0x0020]` | New empty group with you as sole admin, on the suite the app would found it on (above) unless `--ciphersuite` names one this run runs. |
-| `amy marmot group list` | All groups you're a member of. |
+| `amy marmot group create [--name X] [--description T] [--image FILE [--server URL]] [--media] [--invite NPUB[,NPUB]] [--ciphersuite 0x0020]` | New group with you as sole admin, on the suite the app would found it on (above) unless `--ciphersuite` names one this run runs. `--media` commits a media policy naming your Blossom servers; `--invite` adds people in the same run. |
+| `amy marmot group list [--known\|--requests] [--unread]` | Groups you're a member of, with unread counts, the last message and this chat's settings. `--requests` are chats none of whose admins you follow. |
+| `amy marmot group read GID\|--all` | Mark read, here and on your linked devices. |
+| `amy marmot group pin / mute / archive GID [on\|off]` | This chat's settings, synced to your linked devices. |
 | `amy marmot group show GID` | Members, admins, epoch, metadata. |
 | `amy marmot group add GID NPUB [NPUB…]` | Fetch KeyPackages and invite: one commit (published by the manager; `commit_published`), then each device's Welcome to `welcome_targets`. |
 | `amy marmot group rename GID NAME` | Commit a metadata change. |
@@ -770,9 +781,14 @@ a consumed KeyPackage is replaced on the same relays.
 | `amy marmot group reset GID --yes` | The app's "reset this chat" for a group this device fell out of sync with: drop the local copy (nothing is published to the group), keep a KeyPackage out and wait for an admin's re-invite. Without `--yes`, a dry run (exit 2). |
 | `amy marmot group disband GID --yes` | End the group for every member. Terminal and irreversible — a replacement conversation is a new group with a new id — so `--yes` is required. |
 | `amy marmot message send GID TEXT` | Publish a kind:9 inner event into the group, as the app's composer builds it: `@npub…` become `nostr:` links with a `p`, and each `:shortcode:` of your emoji packs is attached encrypted (`emoji_not_attached` when one could not be). `reply` and `edit` do the same. |
-| `amy marmot message list GID [--limit N]` | Decrypted inner events, oldest first. Default `--limit 50`. Each row carries `edited`, `deleted` and the pinned `expires_at`. |
-| `amy marmot message react GID EVENT_ID EMOJI` | Publish a kind:7 reaction. |
+| `amy marmot message list GID [--limit N] [--since T] [--before T] [--author USER] [--kind N[,N]]` | Decrypted inner events, oldest first. Default `--limit 50`. Each row carries `edited`, `deleted` and the pinned `expires_at`. |
+| `amy marmot message show GID EVENT_ID` | One message with its edits, reactions, replies, reports and poll results. |
+| `amy marmot message watch GID\|--all [--kind N[,N]] [--messages] [--timeout SECS]` | Print each new event as it arrives, one JSON object per line. |
+| `amy marmot message react GID EVENT_ID EMOJI` / `unreact GID EVENT_ID [EMOJI]` | Publish a kind:7 reaction (a `:shortcode:` of your emoji packs goes as an encrypted picture), or take yours back. |
 | `amy marmot message delete GID EVENT_ID …` | Publish a kind:5 deletion. |
+| `amy marmot message poll-results GID POLL_ID` | The counted votes, per option and per voter. |
+| `amy marmot media enable GID` | Commit a media policy naming your own Blossom servers, which attachments need. |
+| `amy marmot media send GID FILE [--caption T] [--server URL] [--keep-metadata]` | Encrypt, upload and post a file. A photo's EXIF (location, camera) is stripped unless `--keep-metadata`, as in the app. |
 
 ### Relay groups (NIP-29)
 
@@ -931,32 +947,49 @@ Two things shape every verb:
   while exactly one coordinator is remembered. A coordinator has no address
   besides its pubkey (§8.5), which is why its relays have to be remembered
   rather than looked up.
-- **Delivery is pulled, not pushed.** A CLI run is a process and cannot hold a
-  subscription, so `amy cordn fetch` drains what the cursor has not seen and
-  exits. Nothing arrives while amy is not running; the coordinator holds the
-  ordered stream until asked.
+- **Delivery is pulled, not pushed.** `amy cordn fetch` drains what the cursor
+  has not seen and exits; `watch` holds a subscription for as long as you ask.
+  Nothing arrives while amy is not running; the coordinator holds the ordered
+  stream until asked. What was read is kept, encrypted, on this machine, and
+  `amy cordn messages` shows it.
 
 | Command | What it does |
 |---|---|
 | `amy cordn coordinator add --coordinator PK --relay URL[,URL…] [--label L]` | Remember a coordinator. Local only — nothing is announced to it. |
+| `amy cordn coordinator discover [--relay URL[,URL…]] [--limit N]` | Coordinators announced on relays (kind 11316/11317), contacting none of them. |
 | `amy cordn coordinator list` | Coordinators this account knows, with their relays. |
 | `amy cordn coordinator info` | The MCP `initialize` handshake. Every field is a claim the coordinator signed with the key that was already answering (§8.5) — the pubkey is the identity, the name is what an operator typed. |
 | `amy cordn coordinator forget --coordinator PK` | Drop it from the list. Local: the group state on disk is kept, and so is anything the coordinator holds. |
+| `amy cordn coordinator relabel --coordinator PK [--label L]` | Change or clear the name you gave it. |
+| `amy cordn coordinator purge --coordinator PK --yes` | Forget it and delete its groups and messages from this machine. |
 | `amy cordn keypackage publish [--last-resort] [--count N]` | Publish KeyPackages. **Attributable** (§8.4): a signed, re-servable record that this npub uses cordn here. |
 | `amy cordn keypackage list` | Ours on the coordinator, and whether this device holds the private half that could open the Welcome one produces. |
-| `amy cordn keypackage withdraw --kp-ref REF[,REF…] \| --all` | Remove them. Does not undo the exposure — that already happened. |
-| `amy cordn group create --name N [--about A] [--gid GID] [--admin PK[,PK…]] [--icon I] [--image URL]` | Create a group. The `gid` is ours to choose and the coordinator never interprets it (§4); random unless given. No `--admin` means egalitarian **permanently** (`spec/01.md` §5.3). |
-| `amy cordn group list` | Groups on this coordinator, with epoch and member count. |
+| `amy cordn keypackage check --pubkey PK[,PK…]` | Who can be invited, without spending one of their KeyPackages; exit 1 when someone cannot. |
+| `amy cordn keypackage maintain [--count N]` | Top the pool up to N (5) and keep one last-resort package, as the app does. |
+| `amy cordn keypackage withdraw --kp-ref REF[,REF…] \| --orphans \| --all` | Remove them; `--orphans` are the ones whose private half is not here. Does not undo the exposure — that already happened. |
+| `amy cordn group create --name N [--about A] [--gid GID] [--admin PK[,PK…]] [--icon I] [--image URL] [--invite PK[,PK…]]` | Create a group. The `gid` is ours to choose and the coordinator never interprets it (§4); random unless given. No `--admin` means egalitarian **permanently** (`spec/01.md` §5.3). |
+| `amy cordn group list [--all-coordinators]` | Groups stored here, with epoch, member count, unread count and newest message. |
 | `amy cordn group info [--gid GID]` | Metadata, members, the shareable `cordn1…` ref, and what this coordinator learns about the group. |
-| `amy cordn invite --pubkey PK [--gid GID] [--kp-ref REF]` | Take their KeyPackage, verify the publication payload binds it to that npub, commit, and leave a Welcome. |
-| `amy cordn request --gid GID \| --ref cordn1…` | Ask to join. Publishes a KeyPackage first if none exists. Attributable (§8.1), and asking is not joining. |
-| `amy cordn requests list` | Who is asking to join a group we hold. |
-| `amy cordn requests accept --pubkey PK \| --all` / `decline` | Answer them. Any member may — `admin_pubkeys` is presentation metadata with nothing enforcing it (§5.3). |
+| `amy cordn group edit [--gid GID] [--name N] [--about A] [--icon I] [--image URL] [--add-admin PK[,PK…]] [--remove-admin PK[,PK…]]` | Change the metadata; what you leave out stays. |
+| `amy cordn group remove-member --pubkey PK [--gid GID] --yes` | Remove someone. |
+| `amy cordn invite --pubkey PK[,PK…] [--gid GID] [--kp-ref REF]` | Take their KeyPackage, verify the publication payload binds it to that npub, commit, and leave a Welcome. |
+| `amy cordn request --gid GID \| --ref cordn1… [--kp-ref REF]` | Ask to join. Publishes a fresh KeyPackage unless `--kp-ref` names one. A ref goes to the coordinator it names, which is remembered. Attributable (§8.1), and asking is not joining. |
+| `amy cordn requests list [--all-coordinators]` | Who is asking to join a group we hold. |
+| `amy cordn requests accept --pubkey PK \| --all` / `decline` | Answer them. Once a group names admins only they may (`not_admin`); in a group that names none, any member may (§5.3). |
 | `amy cordn welcomes` | Open every pending invitation **without joining**: a Welcome is opaque until processed, so the gid, name and members can only be shown after opening it. |
 | `amy cordn join --gid GID \| --all` / `decline` | Accept or refuse one. |
 | `amy cordn send --text "…" [--gid GID]` | A kind-9 chat message. |
-| `amy cordn send [--reply-to ID \| --react-to ID \| --edit ID \| --delete ID \| --pin ID \| --unpin ID] --to-author PK [--to-kind N]` | Annotate a message. `--to-author` is required because an annotation's tags name the target's author and kind, not just its id, and amy keeps no message store. |
-| `amy cordn fetch` | Drain the stream and print it: messages, epoch changes, echoes, and anything undecryptable (reported, not hidden — it is a gap in a conversation). |
+| `amy cordn send [--reply-to ID \| --react-to ID \| --edit ID \| --delete ID \| --pin ID \| --unpin ID]` | Annotate a message. An annotation names the target's author and kind too: they come from the message stored here; `--to-author PK [--to-kind N]` is only for one that is not. |
+| `amy cordn send --attach FILE[,FILE…] --blossom URL [--keep-metadata]` | Encrypted attachments. A photo's EXIF is stripped unless `--keep-metadata`. |
+| `amy cordn fetch [--all-coordinators]` | Drain the stream and print it: messages, epoch changes, echoes, and anything undecryptable (reported, not hidden — it is a gap in a conversation). |
+| `amy cordn watch [--timeout SECS]` | The same over a live subscription, for that many seconds (15). |
+| `amy cordn messages [--gid GID] [--limit N] [--since CURSOR] [--unread] [--raw]` | A room as it looks now, from what is stored here: edits applied, deletions gone, reactions and pins on their message. `--raw`: every envelope as it was sent. |
+| `amy cordn read [--gid GID] [--cursor N] \| --all` | Mark read. |
+| `amy cordn media get --id MSG --out PATH [--index N]` | Download and decrypt an attachment. |
+| `amy cordn poll create --question Q --options A,B[,C…] [--multiple] [--ends WHEN]` / `poll show --id POLL` / `vote --id POLL --option ID[,ID…]` | Polls. A second vote replaces the first. |
+| `amy cordn calendar list` / `rsvp --id EVENT --status accepted\|tentative\|declined` | Calendar events posted in the group and who is going. |
+| `amy cordn backup export --out FILE --password-file FILE\|-` / `backup import FILE --password-file FILE\|- --yes` | This home's groups in one encrypted file. Import replaces what is here: only when the original home is gone, since two homes on one leaf break the group. |
+| `amy cordn migrate export --relay URL --server URL` / `import --code cordndev1…` / `status` / `resume` | Hand this home's groups to another device; this one stands down (`handed_off`). |
 | `amy cordn ref encode --gid GID [--coordinator PK] [--relay URL[,URL…]]` | Build a `cordn1…` group reference. |
 | `amy cordn ref decode REF` | Read one back. |
 | `amy cordn exposure --coordinator PK [--groups N] [--published]` | What a coordinator would learn, before joining anything (§8). |
@@ -1182,10 +1215,12 @@ from "command crashed".
 | `amy marmot await group --name X` | You've been added to a group with that name. |
 | `amy marmot await member GID NPUB` | NPUB is in GID's member set. |
 | `amy marmot await admin GID NPUB` | NPUB is an admin of GID. |
-| `amy marmot await message GID --match TEXT` | A message containing TEXT lands in GID. |
+| `amy marmot await message GID [--match TEXT] [--author USER] [--kind N] [--after EVENT_ID] [--since T]` | A message matching every filter given lands in GID. |
+| `amy marmot await reaction / edit / delete / vote GID EVENT_ID` | That message is reacted to, edited, retracted or voted on. |
+| `amy marmot await removed GID [NPUB]` / `disbanded GID` / `retention GID SECS` | Someone (default: you) is out, the group ended, or its message expiry is SECS. |
 | `amy marmot await rename GID --name X` | GID's name matches X. |
 | `amy marmot await epoch GID --min N` | GID's MLS epoch reaches N. |
-| `amy dm await --peer NPUB --match TEXT` | A matching DM from NPUB arrives. |
+| `amy dm await [USER] [--match TEXT] [--from USER]` | A matching DM arrives. |
 
 ### Relays
 
