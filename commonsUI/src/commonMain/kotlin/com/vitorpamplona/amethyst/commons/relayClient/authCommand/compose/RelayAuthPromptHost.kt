@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.relayClient.authCommand.compose
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -32,13 +33,16 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Button
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -50,6 +54,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.Placeholder
@@ -74,7 +80,6 @@ import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.channel.observe
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserInfo
 import com.vitorpamplona.amethyst.commons.relayauth.AuthPurpose
 import com.vitorpamplona.amethyst.commons.relayauth.AuthPurposeKind
-import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthPolicy
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.relay_auth_name_and_n_others
 import com.vitorpamplona.amethyst.commons.resources.relay_auth_not_now
@@ -110,14 +115,14 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.displayUrl
 import com.vitorpamplona.quartz.nip29RelayGroups.GroupId
 
-/** Avatars shown in the facepile before the "+N" overflow badge. */
-private const val FACEPILE_MAX = 5
-
 /** Id of the avatar placeholder spliced into the reason sentence. */
 private const val AVATAR_SLOT = "avatar"
 
 /** Longest relay address shown whole in the title. */
 private const val MAX_TITLE_URL = 48
+
+/** Below this window height (a phone on its side) the icon gives its room to the answers. */
+private val MIN_HEIGHT_FOR_ICON = 480.dp
 
 /**
  * App-wide host for NIP-42 auth prompts. Collects [RelayAuthPromptBus.prompts] and shows one
@@ -183,8 +188,8 @@ fun RelayAuthPromptHost(
                 hasOtherAccounts = savedAccounts.orEmpty().count { it.canSign() } > 1,
                 onAlways = { allAccounts ->
                     // Applied here, not left to the answer, so the setting survives an expired prompt:
-                    // the answer window runs while the user reads. See AuthCoordinator.applyPolicyEverywhere.
-                    coordinator.applyPolicyEverywhere(prompt.askingAccount, RelayAuthPolicy.ALWAYS)
+                    // the answer window runs while the user reads.
+                    sessionManager.alwaysLogInToRelays(prompt.askingAccount)
                     if (allAccounts) sessionManager.stopAskingRelayAuthOnAllAccounts()
                     answer(prompt, UserAuthChoice.ALWAYS_ALLOW_EVERYWHERE) {
                         allAccounts || it.askingAccount == prompt.askingAccount
@@ -271,30 +276,24 @@ private fun RelayAuthPromptDialog(
             }
         }
 
-    AlertDialog(
+    RelayAuthPromptLayout(
         onDismissRequest = onNotNow,
         icon = { RelayIcon(prompt.relayUrl) },
         title = { PromptTitle(prompt.relayUrl) },
-        text = {
-            Column(
-                modifier = Modifier.fillMaxWidth().keyboardVerticalScroll(rememberScrollState()),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                // One socket serves every logged-in account, so the one being asked about is not
-                // necessarily the one on screen. With several to choose from, the switch names it.
-                if (!hasOtherAccounts && prompt.askingAccount != accountViewModel.account.pubKey) {
-                    AskingAccount(prompt.askingAccount, accountViewModel)
-                }
-                ReasonSentence(
-                    reason = reasonFor(primary?.kind, who, prompt.isMyOwnRelay),
-                    name = who,
-                    face = faces.firstOrNull(),
-                    accountViewModel = accountViewModel,
-                )
+        reason = {
+            // One socket serves every logged-in account, so the one being asked about is not
+            // necessarily the one on screen. With several to choose from, the switch names it.
+            if (!hasOtherAccounts && prompt.askingAccount != accountViewModel.account.pubKey) {
+                AskingAccount(prompt.askingAccount, accountViewModel)
             }
+            ReasonSentence(
+                reason = reasonFor(primary?.kind, who, prompt.isMyOwnRelay),
+                name = who,
+                face = faces.firstOrNull(),
+                accountViewModel = accountViewModel,
+            )
         },
-        confirmButton = {
+        actions = {
             RelayAuthPromptActions(
                 hasOtherAccounts = hasOtherAccounts,
                 askingAccountName = rememberDisplayName(prompt.askingAccount, accountViewModel),
@@ -303,6 +302,46 @@ private fun RelayAuthPromptDialog(
                 onNotNow = onNotNow,
                 onSettings = onSettings,
             )
+        },
+    )
+}
+
+/**
+ * The dialog's frame. The reason and the answers scroll as one: in AlertDialog's own slots the answers
+ * are measured first, so on a phone on its side they left the reason no height at all, and with several
+ * accounts pushed the last answers out too.
+ */
+@Composable
+internal fun RelayAuthPromptLayout(
+    onDismissRequest: () -> Unit,
+    icon: @Composable () -> Unit,
+    title: @Composable () -> Unit,
+    reason: @Composable ColumnScope.() -> Unit,
+    actions: @Composable () -> Unit,
+) {
+    val windowHeight =
+        with(LocalDensity.current) {
+            LocalWindowInfo.current.containerSize.height
+                .toDp()
+        }
+
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
+        icon = if (windowHeight >= MIN_HEIGHT_FOR_ICON) icon else null,
+        title = title,
+        confirmButton = {
+            Column(modifier = Modifier.fillMaxWidth().keyboardVerticalScroll(rememberScrollState())) {
+                // This slot colors its text as a button's.
+                CompositionLocalProvider(LocalContentColor provides AlertDialogDefaults.textContentColor) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        content = reason,
+                    )
+                }
+                actions()
+            }
         },
     )
 }
@@ -360,7 +399,7 @@ private fun AccountScope(
     askingAccountName: String,
 ) {
     val chosen = MaterialTheme.colorScheme.onSurface
-    val other = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+    val other = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
 
     Row(
         modifier = Modifier.padding(bottom = 4.dp),
@@ -431,8 +470,15 @@ private fun PromptTitle(relayUrl: NormalizedRelayUrl) {
     )
 }
 
-/** Keeps the start, where the host is, so a long path can't push the question off the dialog. */
-private fun String.shortenedForTitle() = if (length <= MAX_TITLE_URL) this else take(MAX_TITLE_URL - 1) + "\u2026"
+/**
+ * Cuts a long address so it can't push the question off the dialog, but never the end of its host: that
+ * is the domain being trusted, and `relay.damus.io.<something long>.evil.example` must not read as Damus.
+ */
+internal fun String.shortenedForTitle(): String {
+    if (length <= MAX_TITLE_URL) return this
+    val host = substringBefore('/')
+    return if (host.length < MAX_TITLE_URL) take(MAX_TITLE_URL - 1) + "\u2026" else "\u2026" + host.takeLast(MAX_TITLE_URL - 1)
+}
 
 /** Which of the user's accounts the relay would get to know. */
 @Composable

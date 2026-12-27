@@ -46,7 +46,7 @@ enum class UserAuthChoice {
      * Authenticate now and switch the asking account's top-level policy to
      * [RelayAuthPolicy.ALWAYS], so every relay that
      * asks is answered without a prompt. The account-wide counterpart of [ALWAYS_ALLOW], and the
-     * dialog's main button, which says so above it.
+     * dialog's main button.
      */
     ALWAYS_ALLOW_EVERYWHERE,
 
