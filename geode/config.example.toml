@@ -223,6 +223,32 @@ event_burst = 0
 reqs_per_minute = 0
 req_burst = 0
 
+[limits]
+# What one connection may ask for. Enforced on websockets and HTTP
+# commands alike, and advertised as the NIP-11 document's `limitation`.
+# The values below are the defaults; 0 turns a limit off. The relay's own
+# [[mirror]] sessions are not limited.
+#
+# An incoming message, in characters; a longer one is refused (OK false,
+# or CLOSED for a REQ). Over HTTP [http].max_body_bytes applies too.
+max_message_length = 524288
+# REQs and COUNTs open at once on one connection. The next one is refused
+# as CLOSED `rate-limited:`.
+max_subscriptions = 200
+# Filters in one REQ or COUNT.
+max_filters = 200
+# Stored events one filter returns before EOSE. A filter asking for more
+# gets this many, newest first; clients page on with `until`. NIP-77 syncs
+# are bounded by [negentropy].max_sync_events instead.
+max_limit = 5000
+# The same for a filter that names no `limit`. 0 = max_limit.
+default_limit = 0
+max_subid_length = 256
+# A published event's tags, and its content in characters. Off: a long
+# follow list is a legitimate event, and max_message_length bounds both.
+max_event_tags = 0
+max_content_length = 0
+
 [admin]
 # NIP-86 relay management API. When `pubkeys` is non-empty, the relay
 # accepts HTTP POST application/nostr+json+rpc on the same URL,

@@ -364,6 +364,7 @@ private fun serve(args: Array<String>) {
             relayKey = relayKey,
             membership = config.membership.enabled,
             membershipRequestWindowSeconds = config.membership.request_window_seconds,
+            limits = config.limits.toRelayLimits(),
         )
     val server =
         KtorRelay(
@@ -374,6 +375,7 @@ private fun serve(args: Array<String>) {
             connectionGroupSize = config.network.connection_group_size,
             workerGroupSize = config.network.worker_group_size,
             callGroupSize = config.network.call_group_size,
+            maxFrameSize = config.limits.maxFrameSize(),
             httpCommands = config.http.toSettings(),
             // Websockets count per client too, so the proxy settings apply even with NIP-FE off.
             clientAddresses = ClientAddresses(config.http.trusted_proxies.toSet(), config.http.client_address_header),

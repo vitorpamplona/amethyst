@@ -342,4 +342,33 @@ class StaticConfigTest {
             }
         }
     }
+
+    @Test
+    fun limitsAreOnByDefault() {
+        val limits = StaticConfig.fromToml("").limits.toRelayLimits()
+        assertEquals(200, limits.maxSubscriptions)
+        assertEquals(5_000, limits.maxLimit)
+        assertEquals(5_000, limits.defaultLimit, "a filter with no limit gets a page, not the whole store")
+        assertNull(limits.maxEventTags)
+    }
+
+    @Test
+    fun aZeroTurnsALimitOff() {
+        val limits =
+            StaticConfig
+                .fromToml("[limits]\nmax_limit = 0\nmax_subscriptions = 0")
+                .also { it.validate() }
+                .limits
+                .toRelayLimits()
+        assertNull(limits.maxLimit)
+        assertNull(limits.defaultLimit)
+        assertNull(limits.maxSubscriptions)
+    }
+
+    @Test
+    fun badLimitsFailValidation() {
+        listOf("max_message_length = -1", "max_subscriptions = -1", "max_limit = 10\ndefault_limit = 11").forEach { lines ->
+            assertFailsWith<IllegalArgumentException>(lines) { StaticConfig.fromToml("[limits]\n$lines").validate() }
+        }
+    }
 }

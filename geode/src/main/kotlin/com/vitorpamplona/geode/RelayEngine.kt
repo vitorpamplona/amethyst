@@ -31,10 +31,12 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.server.NostrServer
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.EmptyPolicy
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.IRelayPolicy
+import com.vitorpamplona.quartz.nip01Core.relay.server.policies.RelayLimits
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerSync
 import com.vitorpamplona.quartz.nip01Core.store.IEventStore
 import com.vitorpamplona.quartz.nip01Core.store.sqlite.EventStore
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
+import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation.RelayInformationLimitation
 import com.vitorpamplona.quartz.nip43RelayMembers.server.RelayMembershipServer
 import com.vitorpamplona.quartz.nip77Negentropy.NegentropySettings
 import com.vitorpamplona.quartz.nip86RelayManagement.server.BanListPolicy
@@ -133,6 +135,13 @@ class RelayEngine(
     val membership: Boolean = false,
     /** How far a join / leave request's `created_at` may be from now. */
     membershipRequestWindowSeconds: Long = RelayMembershipServer.DEFAULT_REQUEST_WINDOW_SECONDS,
+    /**
+     * What one client connection may ask for: message size, open subscriptions, filters, page size.
+     * Enforced on every session that came over the network ([ClientLimitsPolicy]) and advertised as
+     * the NIP-11 doc's `limitation`, in place of whatever it says. Null (the default, for tests and
+     * in-process relays) enforces nothing and leaves the doc alone.
+     */
+    limits: RelayLimits? = null,
 ) : AutoCloseable {
     init {
         require(!membership || relayKey != null) { "NIP-43 membership needs the relay's own key (relayKey) to sign its events" }
@@ -152,8 +161,29 @@ class RelayEngine(
      * empty NIP-11.
      */
     @Volatile
-    var info: RelayInfo = RelayInfo(boot.info!!.advertisingIdentity())
+    var info: RelayInfo = RelayInfo(boot.info!!.advertisingIdentity().advertisingLimits(limits))
         private set
+
+    /**
+     * States [limits] in the doc, clearing the numbers a persisted doc kept from an older config.
+     * What isn't a limit enforced here (`auth_required`, `payment_required`, …) stays as written.
+     */
+    private fun Nip11RelayInformation.advertisingLimits(limits: RelayLimits?): Nip11RelayInformation {
+        if (limits == null) return this
+        return copy(
+            limitation =
+                (limitation ?: RelayInformationLimitation()).copy(
+                    max_message_length = limits.maxMessageLength,
+                    max_subscriptions = limits.maxSubscriptions,
+                    max_filters = limits.maxFilters,
+                    max_limit = limits.maxLimit,
+                    default_limit = limits.defaultLimit,
+                    max_subid_length = limits.maxSubidLength,
+                    max_event_tags = limits.maxEventTags,
+                    max_content_length = limits.maxContentLength,
+                ),
+        )
+    }
 
     /**
      * Stamps the boot-time NIP-11 doc with what this engine actually runs:
@@ -250,7 +280,9 @@ class RelayEngine(
             policyBuilder = {
                 val user = policyBuilder()
                 val banList = BanListPolicy(banStore, membersOnly = membership)
-                if (user === EmptyPolicy) banList else user + banList
+                val policy = if (user === EmptyPolicy) banList else user + banList
+                // First: an oversized or malformed ask is refused before it spends anything else.
+                if (limits == null) policy else ClientLimitsPolicy(limits) + policy
             },
             parentContext = parentContext,
             parallelVerify = parallelVerify,

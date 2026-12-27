@@ -23,11 +23,13 @@ package com.vitorpamplona.geode.config
 import cc.ekblad.toml.decode
 import cc.ekblad.toml.model.TomlValue
 import cc.ekblad.toml.tomlMapper
+import com.vitorpamplona.geode.KtorRelay
 import com.vitorpamplona.geode.RelayInfo
 import com.vitorpamplona.geode.server.HttpCommandSettings
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.RateLimiter
+import com.vitorpamplona.quartz.nip01Core.relay.server.policies.RelayLimits
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
 import java.io.File
 import kotlin.time.Duration.Companion.seconds
@@ -53,6 +55,7 @@ data class StaticConfig(
     val negentropy: NegentropySection = NegentropySection(),
     val http: HttpSection = HttpSection(),
     val rate_limits: RateLimitsSection = RateLimitsSection(),
+    val limits: LimitsSection = LimitsSection(),
     /** `[[mirror]]` entries — upstream relays this relay streams from. */
     val mirror: List<MirrorSection> = emptyList(),
 ) {
@@ -320,6 +323,68 @@ data class StaticConfig(
         ): RateLimiter? = if (perMinute <= 0) null else RateLimiter(perMinute, if (burst > 0) burst else perMinute)
     }
 
+    /**
+     * `[limits]`: what one connection may ask for, enforced and advertised as the NIP-11
+     * `limitation`. 0 turns one off. On by default, because without them one connection can open
+     * subscriptions without end and one REQ can stream the whole store.
+     *
+     *  - [max_message_length]: an incoming message, in UTF-16 characters. Refused by its own id.
+     *  - [max_subscriptions]: REQs and COUNTs open at once on one connection.
+     *  - [max_filters]: filters in one REQ or COUNT.
+     *  - [max_limit]: events one filter returns before EOSE; a larger `limit` is lowered to it.
+     *  - [default_limit]: the same for a filter with no `limit`. 0 means [max_limit].
+     *  - [max_subid_length]: a subscription id.
+     *  - [max_event_tags], [max_content_length]: a published event. Off: [max_message_length]
+     *    already bounds both, and a long follow or mute list is a legitimate event.
+     */
+    data class LimitsSection(
+        val max_message_length: Int = 512 * 1024,
+        val max_subscriptions: Int = 200,
+        val max_filters: Int = 200,
+        val max_limit: Int = 5_000,
+        val default_limit: Int = 0,
+        val max_subid_length: Int = 256,
+        val max_event_tags: Int = 0,
+        val max_content_length: Int = 0,
+    ) {
+        fun toRelayLimits(): RelayLimits =
+            RelayLimits(
+                maxMessageLength = max_message_length.orOff(),
+                maxSubscriptions = max_subscriptions.orOff(),
+                maxFilters = max_filters.orOff(),
+                maxLimit = max_limit.orOff(),
+                defaultLimit = default_limit.orOff() ?: max_limit.orOff(),
+                maxSubidLength = max_subid_length.orOff(),
+                maxEventTags = max_event_tags.orOff(),
+                maxContentLength = max_content_length.orOff(),
+            )
+
+        /**
+         * The websocket frame cap, which closes the socket: never below what [max_message_length]
+         * lets in, at up to 3 UTF-8 bytes per UTF-16 character, so a client
+         * a little over it is told so instead of being cut off.
+         */
+        fun maxFrameSize(): Long = maxOf(KtorRelay.DEFAULT_MAX_FRAME_SIZE, max_message_length * 3L)
+
+        private fun Int.orOff(): Int? = takeIf { it > 0 }
+
+        internal fun validate() {
+            mapOf(
+                "max_message_length" to max_message_length,
+                "max_subscriptions" to max_subscriptions,
+                "max_filters" to max_filters,
+                "max_limit" to max_limit,
+                "default_limit" to default_limit,
+                "max_subid_length" to max_subid_length,
+                "max_event_tags" to max_event_tags,
+                "max_content_length" to max_content_length,
+            ).forEach { (key, value) -> require(value >= 0) { "[limits].$key must be >= 0 (0 = no limit), got $value" } }
+            require(max_limit == 0 || default_limit <= max_limit) {
+                "[limits].default_limit ($default_limit) must not be above max_limit ($max_limit)"
+            }
+        }
+    }
+
     data class AuthorizationSection(
         val pubkey_whitelist: List<String> = emptyList(),
         val pubkey_blacklist: List<String> = emptyList(),
@@ -439,6 +504,7 @@ data class StaticConfig(
         require(rate_limits.event_burst >= 0) { "[rate_limits].event_burst must be >= 0 (0 = events_per_minute), got ${rate_limits.event_burst}" }
         require(rate_limits.reqs_per_minute >= 0) { "[rate_limits].reqs_per_minute must be >= 0 (0 = no limit), got ${rate_limits.reqs_per_minute}" }
         require(rate_limits.req_burst >= 0) { "[rate_limits].req_burst must be >= 0 (0 = reqs_per_minute), got ${rate_limits.req_burst}" }
+        limits.validate()
         require(http.retry_after_seconds >= 0) { "[http].retry_after_seconds must be >= 0, got ${http.retry_after_seconds}" }
         database.readers?.let {
             require(it >= 1) { "[database].readers must be >= 1 (got $it); a 0/negative pool can never answer a query" }
