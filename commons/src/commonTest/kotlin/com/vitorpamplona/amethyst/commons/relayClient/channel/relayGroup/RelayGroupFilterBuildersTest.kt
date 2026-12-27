@@ -222,6 +222,23 @@ class RelayGroupFilterBuildersTest {
         assertNull(f.filter.limit)
     }
 
+    @Test
+    fun `open chat on Buzz also streams the group's live state whether joined or not`() {
+        // After a leave the joined tail no longer covers the group, so the open screen's own
+        // subscription must carry the 39002 roster and the 30623 pin list, `#h`-scoped.
+        val buzz = buildRelayGroupOpenChatFilters(g1OnA, 5L, isBuzz = true)
+        val state = buzz.filter { it.filter.kinds?.contains(GroupMembersEvent.KIND) == true }.single()
+        assertEquals(listOf("g1"), state.filter.tags!!["h"])
+        val pins = buzz.filter { it.filter.kinds?.contains(30623) == true }.single()
+        assertEquals(listOf("g1"), pins.filter.tags!!["h"])
+        assertTrue(buzz.all { it.relay == relayA })
+
+        // A relay29 relay keeps reading state by `#d` elsewhere; an `#h` state filter would match nothing.
+        val nip29 = buildRelayGroupOpenChatFilters(g1OnA, 5L, isBuzz = false)
+        assertFalse(nip29.any { it.filter.kinds?.contains(GroupMembersEvent.KIND) == true })
+        assertEquals(2, nip29.size)
+    }
+
     // --- Open chat history (backward pager): only armed relays, each at its own until, all authors ---
 
     @Test

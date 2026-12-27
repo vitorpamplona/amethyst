@@ -80,9 +80,9 @@ import com.vitorpamplona.amethyst.commons.resources.disable_poll
 import com.vitorpamplona.amethyst.commons.resources.disable_private_note
 import com.vitorpamplona.amethyst.commons.resources.geohash_exclusive
 import com.vitorpamplona.amethyst.commons.resources.geohash_exclusive_explainer
+import com.vitorpamplona.amethyst.commons.resources.group_poll_question
 import com.vitorpamplona.amethyst.commons.resources.lightning_create_and_add_invoice
 import com.vitorpamplona.amethyst.commons.resources.lightning_invoice
-import com.vitorpamplona.amethyst.commons.resources.marmot_poll_question
 import com.vitorpamplona.amethyst.commons.resources.messages_new_message_subject
 import com.vitorpamplona.amethyst.commons.resources.messages_new_message_subject_caption
 import com.vitorpamplona.amethyst.commons.resources.poll
@@ -487,7 +487,7 @@ private fun NewPostScreenBody(
                             }
                         }
                         MessageField(
-                            if (postViewModel.wantsPoll || postViewModel.wantsZapPoll) Res.string.marmot_poll_question else Res.string.what_s_on_your_mind,
+                            if (postViewModel.wantsPoll || postViewModel.wantsZapPoll) Res.string.group_poll_question else Res.string.what_s_on_your_mind,
                             postViewModel,
                             onFocused = postViewModel::onMessageFocused,
                             onContentReceived = { postViewModel.selectImage(it) },

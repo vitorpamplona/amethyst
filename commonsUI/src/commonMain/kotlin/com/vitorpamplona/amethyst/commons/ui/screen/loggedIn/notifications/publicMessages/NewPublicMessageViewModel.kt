@@ -471,15 +471,14 @@ class NewPublicMessageViewModel :
 
         if (message.selection.collapsed) {
             val lastWord = message.currentWord()
-            if (lastWord.startsWith("@")) {
+            // A query may span words ("@Lab Owner") while a suggested name still holds them.
+            if (userSuggestions?.processMentionIn(message) == true) {
                 userSuggestionsMainMessage = UserSuggestionAnchor.MAIN_MESSAGE
-                userSuggestions?.processCurrentWord(lastWord)
+                emojiSuggestions?.reset()
             } else {
                 userSuggestionsMainMessage = null
-                userSuggestions?.reset()
+                emojiSuggestions?.processCurrentWord(lastWord)
             }
-
-            emojiSuggestions?.processCurrentWord(lastWord)
         }
 
         draftTag.newVersion()
@@ -507,7 +506,7 @@ class NewPublicMessageViewModel :
         userSuggestions?.let { userSuggestions ->
             when (userSuggestionsMainMessage) {
                 UserSuggestionAnchor.MAIN_MESSAGE -> {
-                    val lastWord = message.currentWord()
+                    val lastWord = userSuggestions.mentionQueryIn(message) ?: message.currentWord()
                     userSuggestions.replaceCurrentWord(message, lastWord, item)
                     urlPreviews.update(AttachedMediaState.stripMarkers(message.text.toString()))
                 }

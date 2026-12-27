@@ -97,6 +97,7 @@ import com.vitorpamplona.quartz.nip99Classifieds.collection.ProductCollectionEve
 import com.vitorpamplona.quartz.nip99Classifieds.review.ProductReviewEvent
 import com.vitorpamplona.quartz.nipA4PublicMessages.PublicMessageEvent
 import com.vitorpamplona.quartz.nipC0CodeSnippets.CodeSnippetEvent
+import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
 import com.vitorpamplona.quartz.nipCCGeocaching.foundLog.GeocacheFoundLogEvent
 import com.vitorpamplona.quartz.nipCCGeocaching.listing.GeocacheListingEvent
 import com.vitorpamplona.quartz.nipCDSlashCommands.definition.SlashCommandEvent
@@ -173,6 +174,13 @@ object RenderableKinds {
             ZapReceiptEvent.KIND,
             AppSpecificDataEvent.KIND,
         )
+
+    /**
+     * What a relay group (NIP-29, Buzz) says inside a room: its chat messages. Not in [ALL]
+     * because a chat line is not a feed result on its own, but a `group:` search is a search of
+     * the room, and these are what the room holds.
+     */
+    val GROUP_MESSAGES = listOf(ChatEvent.KIND)
 
     /**
      * Most relays reject a filter naming more kinds than this, which is the only reason [GROUPS]

@@ -27,6 +27,9 @@ import com.vitorpamplona.amethyst.commons.account.AccountSessionManager
 import com.vitorpamplona.amethyst.commons.account.AccountState
 import com.vitorpamplona.amethyst.commons.account.EncryptedFileAccountStores
 import com.vitorpamplona.amethyst.commons.account.StoreAccountSessionStore
+import com.vitorpamplona.amethyst.commons.account.startup.LocalOnlyNetwork
+import com.vitorpamplona.amethyst.commons.account.startup.StartupAccountOptions
+import com.vitorpamplona.amethyst.commons.account.startup.StartupAccountRunner
 import com.vitorpamplona.amethyst.commons.assistant.AssistantRuntime
 import com.vitorpamplona.amethyst.commons.browser.BrowserHistoryRegistry
 import com.vitorpamplona.amethyst.commons.browser.BrowserIconRegistry
@@ -76,6 +79,7 @@ import com.vitorpamplona.amethyst.commons.relays.eventsync.FileCopyCheckpoints
 import com.vitorpamplona.amethyst.commons.relays.health.TorCircuitHealthTracker
 import com.vitorpamplona.amethyst.commons.relays.nip11RelayInfo.Nip11CachedRetriever
 import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPostStore
+import com.vitorpamplona.amethyst.commons.service.AppForeground
 import com.vitorpamplona.amethyst.commons.service.UsageCounter
 import com.vitorpamplona.amethyst.commons.service.connectivity.ConnectivityStatus
 import com.vitorpamplona.amethyst.commons.service.connectivity.IosConnectivity
@@ -224,6 +228,17 @@ class IosAppModules(
 
     val applicationIOScope = CoroutineScope(Dispatchers.IO + SupervisorJob() + exceptionHandler)
 
+    /**
+     * Debug builds only: a test run's account and relays, from the launch environment or arguments
+     * (IosDebugStartup). The local-only gate goes up here, before any relay or HTTP client below
+     * exists: the simulator shares the Mac's network, so the app itself must keep to its relays.
+     */
+    val startupOptions: StartupAccountOptions = IosDebugStartup.read()
+
+    init {
+        if (startupOptions.localOnly) LocalOnlyNetwork.restrictTo(startupOptions.localOnlyRelays)
+    }
+
     /** Application Support: kept across launches and in backups, hidden from the Files app. */
     val filesPath: Path = appFilesPath()
 
@@ -268,7 +283,8 @@ class IosAppModules(
     val torPrefs: TorSettingsStore =
         TorSettingsStore(
             (runBlocking { TorSettingsStore.torPreferences(sharedSettingsStore) } ?: TorSettings())
-                .supportedOn(hasInternalTor = IosArti.AVAILABLE, hasExternalTor = false),
+                // A local-only test run keeps Tor off: Arti dials the Tor network by itself.
+                .supportedOn(hasInternalTor = IosArti.AVAILABLE && !LocalOnlyNetwork.forcesTorOff, hasExternalTor = false),
             sharedSettingsStore,
             applicationIOScope,
         )
@@ -410,7 +426,8 @@ class IosAppModules(
                     }
                 torReason ?: jvmNamedFailure(url, e)
             },
-            canDial = { url -> torManager.canDialRelay(viaTor = torRelayState.shouldUseTorForRelay(url)) },
+            // A local-only test run dials only its local relays.
+            canDial = { url -> LocalOnlyNetwork.allowsRelay(url) && torManager.canDialRelay(viaTor = torRelayState.shouldUseTorForRelay(url)) },
         )
 
     /**
@@ -590,6 +607,9 @@ class IosAppModules(
 
             // NIP-5F is a desktop socket.
             override val localSignerPort: LocalSignerPort? = null
+
+            // UIApplication active (or about to be): cordn says online and typing only then.
+            override val appForeground get() = AppForeground.of(appLifecycle.isForeground)
 
             // Long device-group histories go through the account's Blossom servers, on the app's HTTP routes.
             override val marmotHistoryBlobs: (Account) -> MarmotHistoryBlobs? = { account -> marmotHistoryBlobsOf(account, roleBasedHttpClientBuilder) }
@@ -790,6 +810,31 @@ class IosAppModules(
     val accountsCache: AccountCacheState = graph.accountsCache
 
     val sessionManager: AccountSessionManager = graph.sessionManager
+
+    private val startupAccount =
+        StartupAccountRunner(
+            options = startupOptions,
+            sessionManager = sessionManager,
+            scope = applicationIOScope,
+            transientAccount = false,
+            openSavedAccount = { sessionManager.loginWithDefaultAccountIfLoggedOff() },
+        )
+    private var sessionStarted = false
+
+    /**
+     * Opens the saved account, or a debug run's startup login or sign-up (once per process: the
+     * system may ask for more than one view controller), and adds its local relays to every account
+     * that logs in.
+     */
+    fun startSession() {
+        if (sessionStarted) {
+            sessionManager.loginWithDefaultAccountIfLoggedOff()
+            return
+        }
+        sessionStarted = true
+        startupAccount.keepLocalRelaysAdded()
+        applicationIOScope.launch { startupAccount.startSession() }
+    }
 
     // Web of Trust: as on Android, bring the active account's network index up to date when the app
     // comes to the screen, and, since iOS runs no periodic job for it, every hour while it stays

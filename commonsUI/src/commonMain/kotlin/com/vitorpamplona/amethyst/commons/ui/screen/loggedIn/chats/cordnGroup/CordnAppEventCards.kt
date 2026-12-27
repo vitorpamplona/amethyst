@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,6 +40,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,9 +69,12 @@ import com.vitorpamplona.amethyst.commons.resources.calendar_rsvp_none
 import com.vitorpamplona.amethyst.commons.resources.calendar_rsvp_not_going
 import com.vitorpamplona.amethyst.commons.resources.calendar_rsvp_section
 import com.vitorpamplona.amethyst.commons.resources.cancel
+import com.vitorpamplona.amethyst.commons.resources.cordn_calendar_cancel_confirm
+import com.vitorpamplona.amethyst.commons.resources.cordn_calendar_cancel_event
 import com.vitorpamplona.amethyst.commons.resources.cordn_calendar_cancelled
 import com.vitorpamplona.amethyst.commons.resources.cordn_calendar_declined
 import com.vitorpamplona.amethyst.commons.resources.cordn_calendar_going
+import com.vitorpamplona.amethyst.commons.resources.cordn_calendar_keep_event
 import com.vitorpamplona.amethyst.commons.resources.cordn_calendar_maybe
 import com.vitorpamplona.amethyst.commons.resources.cordn_poll_closed
 import com.vitorpamplona.amethyst.commons.resources.cordn_poll_closes
@@ -291,9 +296,12 @@ fun CordnCalendarCard(
     accountViewModel: AccountViewModel,
     nav: INav,
     onRsvp: ((CordnCalendar.RsvpStatus) -> Unit)? = null,
+    /** Cancels the event for everyone; null when this reader may not (it is not theirs). */
+    onCancel: (() -> Unit)? = null,
 ) {
     val envelope = message.envelope
     val cancelled = annotations.isCancelled(envelope.id)
+    var confirmCancel by remember(envelope.id) { mutableStateOf(false) }
     val whenText = remember(envelope) { calendarWhen(envelope) }
     val location =
         remember(envelope) {
@@ -360,6 +368,29 @@ fun CordnCalendarCard(
                 }
             CordnRsvpButtons(mine, onRsvp)
         }
+
+        if (onCancel != null && !cancelled) {
+            TextButton(onClick = { confirmCancel = true }) {
+                Text(stringRes(Res.string.cordn_calendar_cancel_event), color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+
+    // A cancellation cannot be taken back: the event stays in the room, struck through.
+    if (confirmCancel && onCancel != null) {
+        AlertDialog(
+            onDismissRequest = { confirmCancel = false },
+            text = { Text(stringRes(Res.string.cordn_calendar_cancel_confirm, CordnCalendar.titleOf(envelope))) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmCancel = false
+                    onCancel()
+                }) {
+                    Text(stringRes(Res.string.cordn_calendar_cancel_event), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmCancel = false }) { Text(stringRes(Res.string.cordn_calendar_keep_event)) } },
+        )
     }
 
     if (showWho && attendees != null) {

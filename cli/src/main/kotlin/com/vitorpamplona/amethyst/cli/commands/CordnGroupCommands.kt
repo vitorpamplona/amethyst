@@ -32,8 +32,11 @@ import com.vitorpamplona.cordn.appEncryptedMedia.CordnBlobUpload
 import com.vitorpamplona.cordn.appEncryptedMedia.CordnMediaEncryption
 import com.vitorpamplona.cordn.appEncryptedMedia.CordnMediaTag
 import com.vitorpamplona.cordn.appGroupRef.CordnGroupRef
+import com.vitorpamplona.cordn.client.CordnGroupException
 import com.vitorpamplona.cordn.client.CordnGroupManager
+import com.vitorpamplona.cordn.client.CordnShareMetadata
 import com.vitorpamplona.cordn.groups.CordnCredential
+import com.vitorpamplona.cordn.spec00Coordinator.CoordinatorRefusedException
 import com.vitorpamplona.cordn.spec00Coordinator.JoinRequest
 import com.vitorpamplona.cordn.spec01GroupMetadata.CordnGroupMetadata
 import com.vitorpamplona.cordn.spec02Envelopes.CordnCustomEmoji
@@ -75,13 +78,14 @@ internal object CordnGroupCommands {
         route(
             "cordn group",
             tail,
-            "cordn group <create|list|info>",
+            "cordn group <create|list|info|forget>",
             help = CordnCommands.USAGE,
             routes =
                 mapOf(
                     "create" to { rest -> create(dataDir, rest) },
                     "list" to { rest -> list(dataDir, rest) },
                     "info" to { rest -> info(dataDir, rest) },
+                    "forget" to { rest -> forget(dataDir, rest) },
                 ),
         )
 
@@ -200,6 +204,12 @@ internal object CordnGroupCommands {
                     "admins" to metadata?.adminPubkeys.orEmpty(),
                     "egalitarian" to metadata?.adminPubkeys.orEmpty().isEmpty(),
                     "ref" to scope.manager.shareRef(gid).encode(),
+                    // The code Staircase shares: the ref plus `?m=` with the name and icon, so the
+                    // other side can show the group before it joins.
+                    "share_code" to CordnShareMetadata.code(scope.manager.shareRef(gid).encode(), metadata?.name, metadata?.icon),
+                    // Which members' leaves carry a valid account identity proof (component
+                    // 0x8009): the ones Staircase shows as confirmed rather than "key not confirmed".
+                    "confirmed" to scope.manager.confirmedMembers(gid),
                     "exposure" to
                         mapOf(
                             "content" to exposure.content.name,
@@ -207,6 +217,37 @@ internal object CordnGroupCommands {
                             "messaging" to exposure.messaging.name,
                             "notes" to exposure.notes().map { it.name },
                         ),
+                ),
+            )
+            0
+        }
+    }
+
+    /**
+     * `cordn group forget --gid GID [--goodbye TEXT]`
+     *
+     * Deletes the group from this account's store, as Staircase's "Delete…" does: the goodbye,
+     * when given, goes out first as a normal message, nothing is committed, and the account stays
+     * a member in everyone else's tree.
+     */
+    private suspend fun forget(
+        dataDir: DataDir,
+        tail: Array<String>,
+    ): Int {
+        val args = Args(tail)
+        val goodbye = args.flag("goodbye")?.takeIf { it.isNotBlank() }
+        args.rejectUnknown("coordinator", "relay", "gid", "goodbye")
+
+        return CordnRun.withSession(dataDir, args) { _, scope ->
+            val gid = CordnRun.gid(args, scope)
+            scope.manager.group(gid) ?: return@withSession Output.error("not_found", "no group $gid here")
+            scope.manager.forgetGroup(gid, goodbye)
+            Output.emit(
+                mapOf(
+                    "coordinator" to scope.config.pubKey,
+                    "gid" to gid,
+                    "forgotten" to true,
+                    "goodbye" to goodbye,
                 ),
             )
             0
@@ -598,6 +639,18 @@ internal object CordnGroupCommands {
                     // The manager refuses an edit or delete of somebody else's
                     // message. That is a rule, not a failure to handle here.
                     return@withSession Output.error("refused", e.message ?: "refused")
+                } catch (e: CordnGroupException) {
+                    // amy is one-shot: a send the group was not ready for is reported, not
+                    // queued (the app's CordnOutbox holds and resends; amy exits non-zero).
+                    when (e.reason) {
+                        CordnGroupException.Reason.CATCH_UP_FAILED,
+                        CordnGroupException.Reason.BEHIND,
+                        -> return@withSession Output.error("held", "not sent: ${e.message}", mapOf("reason" to e.reason.name.lowercase()))
+
+                        else -> throw e
+                    }
+                } catch (e: CoordinatorRefusedException) {
+                    return@withSession Output.error("rejected", "the coordinator refused the message: ${e.message}", mapOf("code" to e.code))
                 }
 
             Output.emit(
@@ -753,11 +806,13 @@ internal object CordnGroupCommands {
                         "kind" to received.envelope.kind,
                         "created_at" to received.envelope.createdAt,
                         "content" to received.envelope.content,
+                        "tags" to received.envelope.tags.map { it.toList() },
                     )
             }
 
             is CordnGroupManager.Delivery.EpochAdvanced -> {
-                epochs += mapOf("gid" to gid, "cursor" to cursor, "epoch" to epoch)
+                // Who committed: the member a "renamed" or "added" row is worded after.
+                epochs += mapOf("gid" to gid, "cursor" to cursor, "epoch" to epoch, "committer" to committer)
             }
 
             is CordnGroupManager.Delivery.Echo -> {

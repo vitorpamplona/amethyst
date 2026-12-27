@@ -45,6 +45,10 @@ import com.vitorpamplona.quartz.concord.cord04Roles.ConcordLimits
 import com.vitorpamplona.quartz.concord.cord04Roles.ConcordPermissions
 import com.vitorpamplona.quartz.concord.cord04Roles.ControlEdition
 import com.vitorpamplona.quartz.concord.cord04Roles.RoleEntity
+import com.vitorpamplona.quartz.concord.cord04Roles.nicknames.ConcordNicknameEvent
+import com.vitorpamplona.quartz.concord.cord04Roles.nicknames.ConcordNicknames
+import com.vitorpamplona.quartz.concord.cord04Roles.timeouts.ConcordTimeoutEvent
+import com.vitorpamplona.quartz.concord.cord04Roles.timeouts.ConcordTimeouts
 import com.vitorpamplona.quartz.concord.cord05Invites.ConcordInviteListDocument
 import com.vitorpamplona.quartz.concord.cord05Invites.ConcordInviteRegistry
 import com.vitorpamplona.quartz.concord.cord05Invites.InviteBundleStatus
@@ -452,6 +456,102 @@ object ConcordModCommands {
             val ack = ctx.publish(wrap, relays)
             RawEventSupport.publishGuard(ack, wrap.id)?.let { return it }
             Output.emit(mapOf("member" to member, "kicked" to true, "roles_stripped" to (chain !== editions), "tenure" to sealed) + access + RawEventSupport.ackFields(ack))
+            return 0
+        }
+    }
+
+    /**
+     * Times a member out (CORD-04 §8): `timeout <community> <user> --for SECONDS`, or `--lift` to end a
+     * running one early. A Guestbook Timeout (kind 3314) citing our Grant, dated strictly after the
+     * member's newest one so it decides; capped at the 28 days a reader honors. Takes
+     * MODERATE_MEMBERS and a strict outrank, as in the app (`AccountConcordActions.timeoutConcordMember`).
+     */
+    suspend fun timeout(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val handle = args.positional(0, "community")
+        val userRef = args.positional(1, "user")
+        val forSecs = args.flag("for")?.let { it.toLongOrNull()?.takeIf { s -> s >= 1 } ?: return Output.error("bad_args", "--for takes a number of seconds").let { 2 } }
+        val lift = args.bool("lift")
+        args.rejectUnknown()
+        if ((forSecs == null) == !lift) return Output.error("bad_args", "give --for SECONDS or --lift").let { 2 }
+        val sc = ConcordStore(dataDir.concordFile).find(handle) ?: return ConcordCommands.notFound(handle)
+
+        Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            val member = ctx.requireUserHex(userRef)
+            val (_, editions) = load(ctx, sc, dataDir)
+            val cid = sc.communityId.hexToByteArray()
+            val me = ctx.signer.pubKey
+            val authority = AuthorityResolver.resolve(editions, cid, sc.owner)
+            if (sc.owner.equals(member, ignoreCase = true) || !authority.canActOn(me, member, ConcordPermissions.MODERATE_MEMBERS)) {
+                return Output.error("forbidden", "timing $member out takes MODERATE_MEMBERS and a strict outrank in '$handle' (CORD-04 §8)")
+            }
+            val relays = ConcordCommands.relaysFor(ctx, sc)
+            val gb = ConcordActions.guestbookPlane(sc.root.hexToByteArray(), cid, sc.rootEpoch)
+            val prior = ConcordCommands.moderationOf(ConcordCommands.guestbookOpenedOf(ctx, sc), authority).timeouts[member.lowercase()]
+            val nowMs = TimeUtils.nowMillis()
+            val atMs = ConcordTimeouts.nextMs(prior?.ms, nowMs)
+            val until = if (lift) 0L else minOf(nowMs / 1000 + forSecs!!, nowMs / 1000 + ConcordTimeoutEvent.MAX_DURATION_SECS)
+            ctx.registerConcordStreamKeys(relays, listOf(gb.secretKey))
+            val wrap = ConcordActions.buildGuestbookTimeout(ctx.signer, gb, member, until, authority.citationFor(me), atMs / 1000, (atMs % 1000).toInt())
+            val ack = ctx.publish(wrap, relays)
+            RawEventSupport.publishGuard(ack, wrap.id)?.let { return it }
+            Output.emit(mapOf("member" to member, "until" to until, "lifted" to lift) + RawEventSupport.ackFields(ack))
+            return 0
+        }
+    }
+
+    /**
+     * Sets a community nickname (CORD-04 §10): `nick <community> NICKNAME [--member USER]` ("" clears
+     * it). One's own takes CHANGE_NICKNAME (any member of a legacy Roster) and is refused while a
+     * Timeout runs, which silences it; someone else's takes MANAGE_NICKNAMES, a strict outrank and
+     * our Grant cited. The app's rules (`AccountConcordActions.canSetConcordNickname`).
+     */
+    suspend fun nick(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val handle = args.positional(0, "community")
+        val raw = args.positional(1, "nickname")
+        val userRef = args.flag("member")
+        args.rejectUnknown()
+        val clean = ConcordNicknames.cleanNickname(raw) ?: return Output.error("bad_args", "a nickname is at most ${ConcordNicknameEvent.MAX_LENGTH} characters, with no control characters").let { 2 }
+        val sc = ConcordStore(dataDir.concordFile).find(handle) ?: return ConcordCommands.notFound(handle)
+
+        Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            val me = ctx.signer.pubKey
+            val member = userRef?.let { ctx.requireUserHex(it) } ?: me
+            val self = member.equals(me, ignoreCase = true)
+            val (_, editions) = load(ctx, sc, dataDir)
+            val cid = sc.communityId.hexToByteArray()
+            val authority = AuthorityResolver.resolve(editions, cid, sc.owner)
+            if (self) {
+                val running = ConcordCommands.moderationOf(ConcordCommands.guestbookOpenedOf(ctx, sc), authority).timeouts[me.lowercase()]
+                if (running?.isRunning(TimeUtils.now()) == true) {
+                    return Output.error("timed_out", "this account is timed out in '$handle' until ${running.untilSecs}; its own nickname is silenced until then (CORD-04 §8, §10)")
+                }
+            }
+            val allowed =
+                when {
+                    authority.isBanned(me) -> false
+                    sc.owner.equals(me, ignoreCase = true) -> true
+                    sc.owner.equals(member, ignoreCase = true) -> false
+                    self -> authority.rankedRoster() == null || authority.hasPermission(me, ConcordPermissions.CHANGE_NICKNAME)
+                    else -> authority.canActOn(me, member, ConcordPermissions.MANAGE_NICKNAMES)
+                }
+            if (!allowed) return Output.error("forbidden", "naming $member takes ${if (self) "CHANGE_NICKNAME" else "MANAGE_NICKNAMES and a strict outrank"} in '$handle' (CORD-04 §10)")
+            val relays = ConcordCommands.relaysFor(ctx, sc)
+            val gb = ConcordActions.guestbookPlane(sc.root.hexToByteArray(), cid, sc.rootEpoch)
+            ctx.registerConcordStreamKeys(relays, listOf(gb.secretKey))
+            val wrap = ConcordActions.buildGuestbookNickname(ctx.signer, gb, member, clean, if (self) null else authority.citationFor(me), TimeUtils.now())
+            val ack = ctx.publish(wrap, relays)
+            RawEventSupport.publishGuard(ack, wrap.id)?.let { return it }
+            Output.emit(mapOf("member" to member, "nickname" to clean) + RawEventSupport.ackFields(ack))
             return 0
         }
     }

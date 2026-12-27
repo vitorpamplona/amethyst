@@ -158,6 +158,22 @@ class UriToRouteTest {
     }
 
     @Test
+    fun staircaseCodesAndLinksOpenTheLinkScreen() {
+        // Staircase's "Copy code" (cordn1…?m=…) and "Copy link" (the code in the fragment of
+        // https://staircase.chat/app/), and its message permalinks (#/chat/cordn1…/e/<id>).
+        val ref = CordnGroupRef("6d1f0f6a-2a3e-4f2c", PUBKEY_HEX, listOf("wss://relay.example.com")).encode()
+        listOf(
+            "$ref?m=eyJuYW1lIjoiVGVzdCJ9",
+            "https://staircase.chat/app/#$ref?m=eyJuYW1lIjoiVGVzdCJ9",
+            "https://staircase.chat/app/#/chat/$ref/e/" + "ab".repeat(32),
+        ).forEach { link ->
+            assertEquals(link, Route.CordnLink(link), uriToRoute(link, account))
+        }
+        // Staircase's other pages are not group links.
+        assertNull(uriToRoute("https://staircase.chat/app/#/p/npub1xyz", account))
+    }
+
+    @Test
     fun aBrokenCordnLinkStillOpensTheLinkScreen() {
         // The screen says which rule the ref broke; a "not a nostr link" toast would not.
         val link = "https://cordn.net/chat/cordn1qqqqqqq"

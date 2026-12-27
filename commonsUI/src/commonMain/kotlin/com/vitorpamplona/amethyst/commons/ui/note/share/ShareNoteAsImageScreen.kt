@@ -307,10 +307,8 @@ fun ShareNoteAsImageScreen(
                     if (result is UploadOrchestrator.OrchestratorResult.ServerResult) {
                         account.settings.changeDefaultFileServer(server)
                         try {
+                            // Where sharing only copies, the sharer says so itself.
                             textSharer.share(result.url, null, shareUrlTitle)
-                            if (!imageSharer.opensShareSheet) {
-                                accountViewModel.toastManager.toast(Res.string.share_as_image_url, Res.string.copied_to_clipboard)
-                            }
                             nav.popBack()
                         } catch (e: Exception) {
                             // Desktop puts the link on a clipboard another app may hold: show it instead.

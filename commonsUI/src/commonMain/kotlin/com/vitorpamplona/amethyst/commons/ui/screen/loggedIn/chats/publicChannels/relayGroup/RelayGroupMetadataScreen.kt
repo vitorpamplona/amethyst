@@ -67,6 +67,7 @@ import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupChannel
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.buzz_channel_create_title
+import com.vitorpamplona.amethyst.commons.resources.buzz_channel_field_topic
 import com.vitorpamplona.amethyst.commons.resources.buzz_channel_flag_private
 import com.vitorpamplona.amethyst.commons.resources.buzz_channel_flag_private_desc
 import com.vitorpamplona.amethyst.commons.resources.buzz_channel_flag_unlisted_desc
@@ -445,6 +446,24 @@ private fun GroupAboutFields(viewModel: RelayGroupMetadataViewModel) {
         )
     }
 
+    // Buzz's channel topic: any posting member may set it on an existing channel (a 9002 `topic`).
+    if (viewModel.isBuzzRelay && !viewModel.isNewGroup) {
+        LabeledField(Res.string.buzz_channel_field_topic) {
+            FormTextField(
+                value = viewModel.buzzTopic.value.text,
+                onValueChange = {
+                    viewModel.buzzTopic.value = TextFieldValue(it)
+                    viewModel.markTouched()
+                },
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
+            )
+        }
+    }
+
+    // Everything below is NIP-29 vocabulary. A Buzz relay stores only `name`, `about` and a
+    // two-valued `visibility` (its 9002 handler accepts nothing else), so offering a banner, hashtags,
+    // a geohash, or the invite-only/restricted/hidden flags there would be controls that look like
+    // they configure the channel and are silently dropped by the relay.
     if (!viewModel.isBuzzRelay) {
         LabeledField(Res.string.relay_group_field_banner) {
             FormTextField(
