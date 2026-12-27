@@ -1,6 +1,6 @@
 # The composer's options: design review and redesign
 
-Status: in progress on `agent/redesign-new-post-screen`.
+Status: implemented on `agent/redesign-new-post-screen`.
 
 ## Review: what the screen is today
 
@@ -42,6 +42,45 @@ One language, the Studio's, for every option:
    visibility, Extras), each showing whether it is on, the Studio's selected look when it is.
 3. **Active options as cards.** Under the text, in a fixed order, each in a `ComposerOptionCard`
    with its × . The panels' own headers are gone: the card supplies it.
-4. **One shared panel host.** `ComposerPostOptionPanels` renders the cards for any
+4. **One shared panel host.** `ComposerPostOptionCards` renders the cards for any
    `IComposerPostOptions` composer, so every public composer gets the same cards and the same
    sheet.
+
+## What shipped
+
+- **Kit** (`note/creators/kit/`): `ComposerOptionCard`, `ComposerTextTile` (String and
+  `TextFieldState` forms), `ComposerSwitchTile`, `ComposerChoiceTile`/`Row` (with a busy state),
+  `ComposerActionTile`, `ComposerButton`, `ComposerHelpText`; `ComposerOptionsButton`,
+  `ComposerOptionsSheet`, `ComposerOptionsSection`, `ComposerOptionTile`. The Studio's
+  `StudioTextField`/`SwitchRow` now delegate to it.
+- **Host** (`toolbar/ComposerPostOptions.kt`): `ComposerPostOptionSheetSections`,
+  `ComposerPostOptionCards`, `activePostOptionCount`. `IComposerPostOptions` now carries what the
+  cards edit (it extends `IZapField`, `IZapRaiser`, `IExpiration`, `ILocationGrabber`).
+- **Cards**, each with a summary of what is set:
+  - zap split: a tile per recipient with a share slider, a search tile, and "keep a share";
+  - zapraiser: an amount plus 1k/10k/21k/100k presets;
+  - invoice: amount, message and create;
+  - content warning: Nudity/Violence/Spoiler reasons plus free text;
+  - expiration: 1 h / 1 day / 1 week / 1 month plus a custom date;
+  - schedule: its presets plus a custom date, and the always-on warning as help text;
+  - location: the place, which opens the picker, plus the location-exclusive switch;
+  - proof of work: Default/Off/16–28 bits with this device's time estimates;
+  - secret emoji, the poll (type, single/multiple, zap range, deadline presets) and the AI
+    writing help panel.
+- **Toolbar**: the note composer's strip keeps media, voice, emoji, private and poll; subject,
+  schedule and PoW moved into the sheet's sections.
+- **Other creators**: comments, public messages, long-form, classifieds and group DMs share the
+  sheet and the cards (the copied panel blocks are gone). Edit post uses `ComposerToolbar` +
+  `ComposerMediaTools` and the invoice card. Voice replies show anonymization and the server as
+  cards. Highlights gain content warning and expiration (`HighlightTemplates.highlight`).
+- Removed: the per-option toggle buttons (`ForwardZapToButton`, `MarkAsSensitiveButton`, …) and
+  the old panel headers.
+
+## Follow-ups
+
+- The note composer's voice section still uses `VoiceAnonymizationSection` /
+  `FileServerSelectionRow`; switch it to `VoiceAnonymizationOptionCard` / `FileServerOptionCard`.
+- Voice replies: a content warning needs the event build moved into a commons action first.
+- Git issues keep their media row in the description header (a form layout); workouts could
+  take a location card.
+- `PollComposerParts`' older pieces still serve the Marmot poll sheet.
