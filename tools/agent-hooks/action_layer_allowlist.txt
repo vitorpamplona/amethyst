@@ -23,9 +23,9 @@
 1 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/GitInitCommand.kt
 3 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/ListCommands.kt
 1 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/MuteSetEditCommands.kt
-2 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/NappletCommands.kt
+3 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/NappletCommands.kt
 2 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/NsiteCommands.kt
-2 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/PodcastCommands.kt
+3 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/PodcastCommands.kt
 10 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/RelayCommands.kt
 3 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/RelayGroupCommands.kt
 5 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/RelayGroupModerationCommands.kt
@@ -57,12 +57,12 @@
 2 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/geocaches/detail/GeocacheOwnerActions.kt
 2 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/gitRepo/GitRepoSettings.kt
 1 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/highlights/NewHighlightPostViewModel.kt
-5 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/home/ShortNotePostViewModel.kt
+3 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/home/ShortNotePostViewModel.kt
 4 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/home/VoiceReplyViewModel.kt
 1 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/home/nip75Goals/NewGoalViewModel.kt
 1 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/lists/display/lists/PeopleListViewModel.kt
 1 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/lists/display/packs/FollowPackViewModel.kt
-2 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/music/NewMusicPlaylistViewModel.kt
+1 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/music/NewMusicPlaylistViewModel.kt
 1 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/music/NewMusicTrackViewModel.kt
 1 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/muteSets/MuteSetEditorScreen.kt
 1 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/muteSets/MuteSetViewScreen.kt
