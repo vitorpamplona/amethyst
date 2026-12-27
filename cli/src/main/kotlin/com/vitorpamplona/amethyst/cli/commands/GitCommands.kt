@@ -70,7 +70,8 @@ object GitCommands {
         |  git log REPO [--ref R] [--depth N]             recent commit history (most recent first)
         |
         |Issues / patches / pull requests:
-        |  git issue REPO --subject S [BODY]              publish a kind:1621 issue (BODY arg or stdin)
+        |  git issue REPO --subject S [BODY]              publish a kind:1621 issue (BODY arg, --file PATH
+        |                                                  or stdin; "" for none)
         |      [--hashtag T[,T]]
         |  git patch REPO [--file PATH]                   publish a kind:1617 patch (git format-patch
         |      [--root|--root-revision] [--commit C]        from --file or stdin)
@@ -79,7 +80,8 @@ object GitCommands {
         |      [--repo PATH]                                (default: `git am`; --check dry-runs; --print emits it)
         |  git merge PR_OR_PATCH_ID [--yes]               merge it on the repo's GRASP servers (merge
         |                                                   commit; without --yes only prints the plan)
-        |  git pr REPO --commit TIP --clone URL[,URL]     publish a kind:1618 pull request [DESC arg]
+        |  git pr REPO --commit TIP --clone URL[,URL]     publish a kind:1618 pull request [DESC|-]
+        |      [--file PATH: the description]
         |      [--subject S] [--branch-name N] [--merge-base C] [--label L[,L]]
         |  git pr-update PR --commit TIP --clone URL[,URL] publish a kind:1619 pull-request update
         |  git pr REPO --source URL --branch NAME          push the branch to the GRASP servers, then
@@ -290,10 +292,16 @@ object GitCommands {
         val coord = args.positional(0, "repo-naddr-or-coordinates")
         val subject = args.flag("subject") ?: return Output.error("bad_args", "git issue requires --subject")
         val addr = GitSupport.resolveAddress(coord) ?: return Output.error("bad_args", "expected an naddr or kind:pubkey:identifier")
-        val body = args.positionalOrNull(1) ?: ""
+        val text = TextArg.at(args, 1)
+        val noBody = args.positionalOrNull(1)?.isEmpty() == true
         val topics = args.listFlag("hashtag")
         // `--relay` is read later (deliveryTargets + fetchRepo's queryTargets).
         RawEventSupport.rejectUnknown(args)
+        // An empty pipe is a command that failed, so no body has to be asked for, with `""`.
+        val body = text.orStdin("issue body (\"\" for none)")
+        if (body.isBlank() && !noBody) {
+            return Output.error("bad_args", "the issue body is empty; pass \"\" as BODY to file it without one")
+        }
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()

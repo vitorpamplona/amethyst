@@ -78,7 +78,7 @@ object ArticleCommands {
     ): Int {
         val args = Args(rest)
         val articleArg = if (mode == Mode.EDIT) args.positional(0, "article") else null
-        val bodyArg = ActionSupport.text(args, if (mode == Mode.EDIT) 1 else 0)
+        val text = TextArg.at(args, if (mode == Mode.EDIT) 1 else 0)
         val title = args.flag("title")
         val summary = args.flag("summary")
         val image = args.flag("image")
@@ -89,6 +89,7 @@ object ArticleCommands {
         val draftTag = if (mode == Mode.DRAFT) args.flag("draft-tag")?.trim()?.ifBlank { null } ?: RandomInstance.randomChars(16) else null
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
+        val bodyArg = if (mode == Mode.EDIT) text.orNull() else text.orStdin("article body")
         if (mode != Mode.EDIT && bodyArg.isNullOrBlank()) return Output.error("bad_args", "an article needs a body: BODY, --file PATH or - for stdin")
 
         return Context.open(dataDir).use { ctx ->

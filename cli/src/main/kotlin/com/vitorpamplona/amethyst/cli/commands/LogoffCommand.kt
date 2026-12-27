@@ -205,7 +205,7 @@ object LogoffCommand {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                System.err.println("warning: could not unlock the key; this device was not signed out of the device group: ${e.message}")
+                Output.warn("could not unlock the key; this device was not signed out of the device group: ${e.message}")
                 return false
             }
         return ctx.use {
@@ -214,9 +214,9 @@ object LogoffCommand {
             if (!devices.state.value.linked) return@use null
             try {
                 withTimeout(DEVICE_GROUP_SIGN_OUT_TIMEOUT_MS) { devices.signOutThroughSiblings() }
-                    .also { ok -> if (!ok) System.err.println("warning: no relay confirmed the device-group sign-out") }
+                    .also { ok -> if (!ok) Output.warn("no relay confirmed the device-group sign-out") }
             } catch (e: TimeoutCancellationException) {
-                System.err.println("warning: the device-group sign-out timed out")
+                Output.warn("the device-group sign-out timed out")
                 false
             }
         }
@@ -235,7 +235,7 @@ object LogoffCommand {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                System.err.println("warning: could not unlock the bunker transport key; the remote signer was not told: ${e.message}")
+                Output.warn("could not unlock the bunker transport key; the remote signer was not told: ${e.message}")
                 return false
             }
         return ctx.use {
@@ -244,7 +244,7 @@ object LogoffCommand {
             val relays = bunker.relays.mapNotNull { url -> RelayUrlNormalizer.normalizeOrNull(url) }.toSet()
             RemoteSignerLogoutUseCase
                 .execute(NostrConnectURI.buildBunker(bunker.remotePubkey, relays, secret = null), bunker.clientPrivKeyHex, it.client)
-                .also { acked -> if (!acked) System.err.println("warning: the remote signer did not acknowledge the logout") }
+                .also { acked -> if (!acked) Output.warn("the remote signer did not acknowledge the logout") }
         }
     }
 

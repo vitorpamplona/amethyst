@@ -59,6 +59,15 @@ object RawEventSupport {
             else -> arg
         }.trim()
 
+    /** [readArgOrStdin] for a text that must arrive as it was given: see [TextArg]. */
+    fun readTextArgOrStdin(
+        args: Args,
+        what: String,
+    ): String = TextArg.of(args.positionalOrNull(0), path = null, fileFlag = "file").orStdin(what)
+
+    /** Whether [word] is an input of a verb that takes JSON next to relays: an object, or `-` for stdin. */
+    fun isJsonOrStdin(word: String): Boolean = word == "-" || word.trimStart().startsWith("{")
+
     /** Every `--relay` value (`--relay A --relay B`, `--relay A,B`), normalized; one that is no relay url is a `bad_args` failure. */
     fun relayFlag(
         args: Args,
@@ -90,9 +99,16 @@ object RawEventSupport {
         args: Args,
         from: Int = 0,
         schemeRequired: Boolean = false,
+    ): Set<NormalizedRelayUrl> = targetRelays(args, args.positional.drop(from), schemeRequired)
+
+    /** The same for a verb that sorted its positionals itself: [words] are those left to be relays. */
+    fun targetRelays(
+        args: Args,
+        words: List<String>,
+        schemeRequired: Boolean = false,
     ): Set<NormalizedRelayUrl> {
         val named =
-            args.positional.drop(from).map { word ->
+            words.map { word ->
                 relayArgument(word, schemeRequired)
                     ?: throw BadArgs("unexpected argument: ${shortened(word)} (not a relay url; quote a value that has spaces)")
             }

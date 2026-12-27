@@ -20,40 +20,134 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
+import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.CliJson
+import com.vitorpamplona.amethyst.cli.InputReader
+import com.vitorpamplona.amethyst.cli.Inputs
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.forEachInput
+import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.core.OptimizedJsonMapper
+import com.vitorpamplona.quartz.nip01Core.relay.client.single.newSubId
+import com.vitorpamplona.quartz.nip01Core.relay.commands.toRelay.CountCmd
+import com.vitorpamplona.quartz.nip01Core.relay.commands.toRelay.ReqCmd
+import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
+import com.vitorpamplona.quartz.nip59Giftwrap.rumors.Rumor
+import com.vitorpamplona.quartz.utils.EventFactory
+import kotlinx.serialization.json.JsonObject
 
 /**
- * `amy filter [--kind …] [--author …] [--id …] [--tag …] [--since/--until TS]
- *             [--limit N] [--search TEXT]` — assemble a NIP-01 filter JSON
- * from flags and print it (nak's `filter`). Local, no network, no account —
- * handy for piping into another tool or eyeballing what `fetch`/`subscribe`
- * would send.
+ * `amy filter`: works on filters and events alone, with no relay and no account.
  *
- * Same flag grammar as `fetch`/`subscribe`; `--author`/`--id` accept
- * npub/nevent/note/naddr or hex (local decode only).
+ *   amy filter [flags] [FILTER-JSON]             prints the NIP-01 filter `fetch` would send
+ *   amy filter [flags] --as req|count            prints it as the websocket message
+ *   amy filter EVENT|- [flags] [FILTER-JSON]     prints the events that match, and drops the rest
+ *
+ * The last is nak's `filter`: a stage in a pipe. It needs the event or the `-`: piped data alone doesn't
+ * turn the first form into it, or `F=$(amy filter --kind 1)` in a loop would eat the loop's input.
  */
 object FilterCommand {
     val USAGE: String =
         """
-        |amy filter — assemble + print a NIP-01 filter JSON (local, no query sent)
+        |amy filter — build a NIP-01 filter, or match events against one (local, no query sent)
         |
-        |  filter [--kind K[,K]] [--author U[,U]]      same flag grammar as fetch/subscribe;
-        |         [--id ID[,ID]] [--tag e=ID,p=PK,…]    --author/--id accept npub/nevent/note/
-        |         [--since TS] [--until TS]             naddr or hex (local decode only).
+        |  filter [--kind K[,K]] [--author U[,U]]      prints the filter JSON. Same flag grammar as
+        |         [--id ID[,ID]] [--tag e=ID,p=PK,…]    fetch/subscribe; --author/--id accept npub/
+        |         [--since TS] [--until TS]             nevent/note/naddr or hex (local decode only).
         |         [--limit N] [--search TEXT]
+        |         [FILTER-JSON] [--filter JSON|-]       a filter to add the flags to: lists are
+        |                                                joined, single values replaced
+        |         [--as req|count] [--sub-id ID]        prints ["REQ",id,{…}] or ["COUNT",id,{…}],
+        |                                                one message with every --filter in it
+        |  filter EVENT|- [flags] [FILTER-JSON]        prints the events that match, one per line as
+        |                                                they came: `cat a.jsonl | amy filter - -k 1`.
+        |                                                With several --filter any may match. Fields an
+        |                                                event lacks come from an EVENT given next to
+        |                                                the `-`, else count as 0 or empty. --limit
+        |                                                stops after N; --search can't be checked.
         """.trimMargin()
 
-    fun run(rest: Array<String>): Int {
+    suspend fun run(rest: Array<String>): Int {
         if (rest.firstOrNull() == "--help") {
             return Output.help(USAGE)
         }
         val args = RawEventSupport.filterArgs(rest)
-        val filter = RawEventSupport.buildFilter(args)
+        val (inputs, others) = args.positional.partition(RawEventSupport::isJsonOrStdin)
+        val (filterJson, events) = inputs.partition(::isFilter)
+        val message = args.flag("as")
+        val subId = args.flag("sub-id")
+        val filters = FilterInputs.of(args, RawEventSupport.buildFilter(args), stdin = false, more = filterJson)
         // Checked so a pasted `fetch` line works here, but a filter names no relay.
-        RawEventSupport.targetRelays(args)
+        RawEventSupport.targetRelays(args, others)
         args.rejectUnknown()
-        Output.emit(CliJson.parse(filter.toJson()))
-        return 0
+        if (message != null && message !in MESSAGES) throw BadArgs("--as expects req or count, got '$message'")
+        if (subId != null && message == null) throw BadArgs("--sub-id goes with --as req or --as count")
+
+        if (events.isEmpty()) {
+            if (Output.mode == Output.Mode.JSONL) throw BadArgs("--jsonl prints events: give one, or `-` to read them from stdin")
+            return if (message == null) {
+                filters.forEach {
+                    Output.emit(CliJson.parse(it.toJson()))
+                    0
+                }
+            } else {
+                filters.all {
+                    val id = subId ?: newSubId()
+                    Output.bare(OptimizedJsonMapper.toJson(if (message == "req") ReqCmd(id, it) else CountCmd(id, it)))
+                    0
+                }
+            }
+        }
+
+        if (message != null) throw BadArgs("--as prints a filter as a message and has no use for an event")
+        val piped = events.count { it == "-" }
+        if (piped > 0 && filters.readsStdin) throw BadArgs("the events and the filters can't both come from stdin")
+        // Next to a `-`, an event is not one to match but what the piped ones lack.
+        val base = if (piped > 0) events.firstOrNull { it != "-" }?.let(Rumor::fromJson) else null
+        val matched = if (piped > 0) listOf("-") else events
+        return filters.all { match(InputReader.jsonValues(matched, "event JSON"), base, it) }
     }
+
+    private suspend fun match(
+        events: Inputs,
+        base: Rumor?,
+        filters: List<Filter>,
+    ): Int {
+        if (filters.any { it.search != null }) throw BadArgs("a search is the relay's to rank and can't be matched here: leave --search out")
+        // A cap only when every filter has one: the others want all of theirs.
+        val limit = if (filters.all { (it.limit ?: 0) > 0 }) filters.maxOf { it.limit!! } else Int.MAX_VALUE
+        var count = 0
+        return forEachInput(events.until { count >= limit }) { json ->
+            val event = complete(Rumor.fromJson(json), base)
+            if (filters.any { it.match(event) }) {
+                count++
+                Output.bare(Output.oneLine(json))
+            }
+            0
+        }
+    }
+
+    /** [partial] as an event a filter can be matched with; what neither it nor [base] says is 0 or empty, as in nak. */
+    private fun complete(
+        partial: Rumor,
+        base: Rumor?,
+    ): Event =
+        EventFactory.create(
+            id = partial.id ?: base?.id ?: "",
+            pubKey = partial.pubKey ?: base?.pubKey ?: "",
+            createdAt = partial.createdAt ?: base?.createdAt ?: 0,
+            kind = partial.kind ?: base?.kind ?: 0,
+            tags = partial.tags ?: base?.tags ?: emptyArray(),
+            content = partial.content ?: base?.content ?: "",
+            sig = "",
+        )
+
+    /** Tells a filter from an event by the fields only a filter has; `{}` is the empty filter. */
+    private fun isFilter(word: String): Boolean {
+        val fields = (CliJson.parseOrNull(word) as? JsonObject)?.keys ?: return false
+        return fields.isEmpty() || fields.any { it in FILTER_ONLY || it.startsWith("#") || it.startsWith("&") }
+    }
+
+    private val MESSAGES = setOf("req", "count")
+    private val FILTER_ONLY = setOf("ids", "authors", "kinds", "since", "until", "limit", "search")
 }

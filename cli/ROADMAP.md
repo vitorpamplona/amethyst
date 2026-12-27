@@ -110,30 +110,30 @@ the PR that ships its feature. The review behind it, with the bugs found and the
 
 | nak | amy | Status | What nak does and amy doesn't |
 |---|---|---|---|
-| `event` | `amy event` | partial | events piped in to complete or re-sign, tag shortcuts, `--pow`, a key for one call |
-| `req` | `amy fetch` (one-shot), `amy subscribe` (stream) | partial | piped filters, `--outbox`, `--ids-only`, `--only-missing`, `--jq` |
-| `filter` | — | **missing** | tests events against a filter. `amy filter` is another thing: it prints a filter's JSON (`nak req` without relays) |
+| `event` | `amy event` | partial | `--pow`, a key for one call |
+| `req` | `amy fetch` (one-shot), `amy subscribe` (stream) | partial | `--outbox`, `--jq` |
+| `filter` | `amy filter EVENT\|-` | **full** | — (without an event it prints the filter's JSON, as `nak req` without relays) |
 | `fetch` | `amy fetch CODE` | partial | several codes per run, web addresses |
-| `count` | `amy count` | partial | one HyperLogLog estimate over all relays, piped filters |
+| `count` | `amy count` | partial | one HyperLogLog estimate over all relays |
 | `decode` | `amy decode` | partial | NIP-05 addresses |
-| `encode` | `amy encode` | partial | encoding from JSON |
+| `encode` | `amy encode` | **full** | — |
 | `key` | `amy key generate\|public\|encrypt\|decrypt\|validate` | partial | `combine` (MuSig2), `expand`, `default` |
 | `kind` | `amy kind` | partial | the kind registry's schema and the kinds quartz doesn't type |
-| `verify` | `amy verify` | partial | an exit code for an invalid event |
+| `verify` | `amy verify` | **full** | — |
 | `relay` | `amy relay info`, `amy relay probe` | **full** | — |
 | `admin` | `amy admin RELAY METHOD` | **full** | — (khatru's own methods are checked as request bodies, not yet against a khatru relay) |
 | `bunker` | `amy bunker`, `amy login bunker://`, `amy login --nostrconnect` | partial | authorized keys, one-time secrets, a client list, a QR code, hand-off to a running bunker |
 | `serve` | `amy serve` (geode) | partial | `--blossom` |
 | `blossom` | `amy blossom` | partial | many files, stdin and stdout |
 | `dekey` | — | **missing** | NIP-4E keys (kinds 10044, 4454, 4455) |
-| `encrypt` | `amy encrypt` | partial | the text exactly as given, spaces included |
+| `encrypt` | `amy encrypt` | partial | a key for one call |
 | `decrypt` | `amy decrypt` | partial | a key for one call |
-| `gift` | `amy gift wrap\|unwrap` | partial | unsigned events, streams, NIP-4E keys |
+| `gift` | `amy gift wrap\|unwrap` | partial | unsigned events, NIP-4E keys |
 | `outbox` | `amy outbox` | partial | the database of relay hints |
 | `mcp` | — | **missing** | an MCP server over stdio |
 | `curl` | — | **missing** | HTTP requests signed with NIP-98 |
 | `fs` | — | **missing** | a FUSE mount of Nostr events |
-| `publish` | `amy notes post`, `amy notes reply` | partial | text from stdin, extra tags. (`amy publish` is another thing: it broadcasts events that are already signed) |
+| `publish` | `amy notes post`, `amy notes reply` | partial | extra tags. (`amy publish` is another thing: it broadcasts events that are already signed) |
 | `nsite` | `amy nsite` | partial | downloading a whole site, the author's own relays and servers |
 | `git` | `amy git` | partial | `clone`, `fetch`, `pull`, `push`, `sync`, `status`, `pr pull` |
 | `software` | `amy releases` | partial | any app's releases: amy publishes Amethyst's own |

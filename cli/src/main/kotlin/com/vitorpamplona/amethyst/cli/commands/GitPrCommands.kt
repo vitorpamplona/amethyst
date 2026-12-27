@@ -56,8 +56,9 @@ object GitPrCommands {
         val mergeBase = args.flag("merge-base")
         val labels = args.listFlag("label")
         val eucOverride = args.flag("earliest-commit")
-        val description = args.positionalOrNull(1) ?: ""
+        val text = TextArg.at(args, 1)
         RawEventSupport.rejectUnknown(args)
+        val description = text.orNull().orEmpty()
 
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()

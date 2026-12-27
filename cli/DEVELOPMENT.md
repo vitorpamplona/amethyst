@@ -26,7 +26,7 @@ What every caller — user, script, agent, CI — can rely on:
   before a `--`. A verb that takes several inputs prints one object per
   input (see [Reading arguments](#reading-arguments)).
 - **`--jsonl` prints bare events**, one per line on stdout, for the verbs
-  whose result is events (`event`, `fetch`, `subscribe`), so they can be
+  whose result is events (`JSONL_COMMANDS` in `Main.kt`), so they can be
   piped into `amy publish` or `nak`. The rest of the result goes to stderr
   as one JSON object. Other verbs refuse it.
 - **stderr is for humans.** Progress, warnings, per-relay ACK traces.
@@ -331,13 +331,24 @@ suspend fun run(rest: Array<String>): Int {
 - **The batch rule:** each input prints its own result; one that fails prints
   its error with `input_index` (from 0) and the rest still run; the exit code
   is 1 when any failed. A single input keeps its own exit code.
-- For one blob of text or JSON, `RawEventSupport.readArgOrStdin(args, "patch")`
-  or `ActionSupport.text(args, index)`. Every other read of stdin goes through
+- For one JSON value or ciphertext, `RawEventSupport.readArgOrStdin(args, "patch")`
+  (trimmed). For a text people write, `TextArg.at(args, index)` (argument, `--file`
+  or `-`, kept exactly), read after `rejectUnknown`: `orStdin("note text")` when
+  the verb can't work without it, `orNull()` when it is optional. Every other read of stdin goes through
   `Stdin`.
 - **Events as the result:** `Output.event(event, rest)`,
   `Output.events(head, events, tail)` and, in a live stream,
   `Output.streamed(event)` print the `--json` envelope or, under `--jsonl`, the
   bare events. A verb that uses them joins `JSONL_COMMANDS` in `Main.kt`.
+- **Bare results:** `Output.bare(text)` prints a line as it is in every mode,
+  for a result that is no object: an event passed on unchanged, a websocket
+  message, a list of ids. `--field` and `-q` work on every verb through
+  `Output`; a warning goes through `Output.warn(…)`, never `System.err`, or
+  `-q` can't silence it.
+- **Costly per-input work** goes in the `prepare` of `forEachPrepared`: it runs
+  on every core while the results still come one by one, in order.
+- **Filters:** `FilterInputs.of(args, …)` gives `--filter`, piped filters and
+  the merge with the flags. Don't call `buildFilter` alone in a new relay verb.
 - **A loop that streams** runs inside `Output.whileOpen { … }`: null means
   stdout was closed, so return `Output.EXIT_CLOSED`.
 
