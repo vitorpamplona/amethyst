@@ -64,9 +64,11 @@ object PublishCommand {
         |                                                --file - …` is a live bridge. Prints counts by
         |                                                OK reason, ev/s and OK round-trip percentiles,
         |                                                for several relays the totals and each one's
-        |                                                own. A relay silent for --timeout is cut off.
+        |                                                own. A relay silent for --timeout is cut off;
+        |                                                from a pipe it is tried again with what it
+        |                                                never answered.
         |                                                Exits 1 when a line was dropped, a relay cut
-        |                                                off or nothing landed. Not stored by amy.
+        |                                                off, an event unanswered or nothing landed. Not stored by amy.
         |       [--outbox]                             send each to the write relays of its author's
         |                                                NIP-65 list; --relay is then for authors
         |                                                without one

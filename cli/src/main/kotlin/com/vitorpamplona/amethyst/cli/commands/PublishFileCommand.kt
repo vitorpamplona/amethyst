@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.relays.eventsync.EventFanOut
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.DEFAULT_STREAM_IN_FLIGHT
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -66,7 +67,7 @@ object PublishFileCommand {
 
             val source = PublishSource(path, skip, take, verify)
             val total = PublishTally()
-            val fanOut = PublishFanOut(ctx, inFlight, idleMs, total)
+            val fanOut = PublishFanOut(ctx, inFlight, idleMs, source.live, total)
             val routes = if (outbox) OutboxRoutes(ctx, fallback = allowed) else null
             val started = System.nanoTime()
             coroutineScope {
@@ -79,12 +80,13 @@ object PublishFileCommand {
             }
             val elapsedMs = (System.nanoTime() - started) / 1_000_000
             val lanes = fanOut.used
-            Output.emit(summary(lanes, total, source, routes, started, elapsedMs, single = !outbox && targets.size == 1))
-            // A stall left part of the file unsent, and a dropped line is one the relay lacks: a script
-            // that goes by the exit code must not take either for a whole copy. So is a run nothing landed from.
+            Output.emit(summary(fanOut, total, source, routes, started, elapsedMs, single = !outbox && targets.size == 1))
+            // A stall left part of the file unsent, an unanswered event may not have landed, and a dropped
+            // line is one the relay lacks: a script that goes by the exit code must not take any of them for
+            // a whole copy. So is a run nothing landed from.
             val sent = lanes.sumOf { it.sent }
             val nothingLanded = total.accepted.get() + total.duplicates.get() == 0L && sent > 0
-            return if (lanes.any { it.stalled } || source.dropped() > 0 || (routes?.unrouted?.get() ?: 0) > 0 || nothingLanded) 1 else 0
+            return if (lanes.any { it.stalled || it.unsent > 0 } || total.unanswered.get() > 0 || source.dropped() > 0 || (routes?.unrouted?.get() ?: 0) > 0 || nothingLanded) 1 else 0
         }
     }
 
@@ -112,7 +114,7 @@ object PublishFileCommand {
 
     /** With one relay, its answers and the source's counts. With several, the totals, and each relay's own under `relays`. */
     private fun summary(
-        lanes: List<PublishFanOut.Lane>,
+        fanOut: PublishFanOut,
         total: PublishTally,
         source: PublishSource,
         routes: OutboxRoutes?,
@@ -120,6 +122,7 @@ object PublishFileCommand {
         elapsedMs: Long,
         single: Boolean,
     ): Map<String, Any?> {
+        val lanes = fanOut.used
         val answeringMs = total.answeringMs(started) ?: elapsedMs
         val head = if (single) mapOf("relay" to lanes.first().relay.url) else emptyMap()
         val counted = head + answers(total, lanes.sumOf { it.sent })
@@ -138,14 +141,15 @@ object PublishFileCommand {
             mapOf(
                 "relays" to
                     lanes.map { lane ->
-                        mapOf("relay" to lane.relay.url) + answers(lane.tally, lane.sent) +
-                            mapOf("stalled" to lane.stalled, "unsent" to lane.unsent.get()) + failure(lane) +
-                            speed(lane.tally, lane.tally.answeringMs(started) ?: elapsedMs) + roundTrips(lane.tally)
+                        val tally = fanOut.tallyOf(lane)
+                        mapOf("relay" to lane.relay.url) + answers(tally, lane.sent) +
+                            mapOf("stalled" to lane.stalled, "unsent" to lane.unsent) + failure(lane) +
+                            speed(tally, tally.answeringMs(started) ?: elapsedMs) + roundTrips(tally)
                     },
             )
     }
 
-    private fun failure(lane: PublishFanOut.Lane): Map<String, String> = lane.failure?.let { mapOf("failure" to it) } ?: emptyMap()
+    private fun failure(lane: EventFanOut.Lane): Map<String, Any> = (lane.failure?.let { mapOf("failure" to it) } ?: emptyMap()) + (if (lane.retries > 0) mapOf("retries" to lane.retries) else emptyMap())
 
     private fun answers(
         tally: PublishTally,
