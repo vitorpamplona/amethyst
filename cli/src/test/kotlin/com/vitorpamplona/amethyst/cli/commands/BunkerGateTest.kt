@@ -114,6 +114,7 @@ class BunkerGateTest {
             arrayOf("bunker", "--perms", "--timeout", "1"),
             arrayOf("bunker", "connect"),
             arrayOf("bunker", "forget"),
+            arrayOf("bunker", "renew-secret", "extra"),
             arrayOf("bunker", "trust", client),
             arrayOf("bunker", "trust", client, "most"),
             arrayOf("bunker", "allow", client, "sign_event"),

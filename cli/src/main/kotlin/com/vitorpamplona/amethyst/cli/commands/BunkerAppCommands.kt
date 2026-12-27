@@ -44,14 +44,17 @@ object BunkerAppCommands {
     val USAGE_LINES: String =
         """
         |  bunker apps                      the paired clients: trust, overrides, relays, last use
-        |  bunker forget CLIENT             unpair one and change the pairing secret: it needs the
-        |                                    new `bunker uri` to come back. The others stay paired
+        |  bunker forget CLIENT             unpair one. It can pair again with the secret it saved,
+        |                                    and only an --interactive bunker asks first:
+        |                                    `bunker renew-secret` keeps it out
         |  bunker trust CLIENT LEVEL        full|reasonable|paranoid; what `bunker --trust` runs by
         |  bunker allow CLIENT OP[,OP…] [--for SECS]   OP: sign_event:1, encrypt, decrypt, decrypt:USER.
         |  bunker deny CLIENT OP[,OP…]      An allow counts under --trust; a deny in every run
         |  bunker reset CLIENT [OP[,OP…]]   drop the overrides, back to the trust level
         |  bunker uri [--relay URL[,URL…]]  print the bunker:// address without serving
-        |  bunker rotate --yes              new address and secret: the old one stops answering
+        |  bunker renew-secret --yes        new pairing secret, same address: paired clients stay,
+        |                                    copies of the old link nobody used yet stop working
+        |  bunker rotate --yes              new address and secret: every client loses the old one
         |                                    CLIENT: npub, hex, or a hex prefix from `bunker apps`
         """.trimMargin()
 
@@ -62,7 +65,7 @@ object BunkerAppCommands {
         route(
             "bunker",
             rest,
-            "bunker <apps|forget|trust|allow|deny|reset|uri|rotate|connect> (or flags alone, to serve)",
+            "bunker <apps|forget|trust|allow|deny|reset|uri|renew-secret|rotate|connect> (or flags alone, to serve)",
             help = BunkerCommand.USAGE,
             routes =
                 mapOf(
@@ -74,6 +77,7 @@ object BunkerAppCommands {
                     "deny" to { r -> deny(dataDir, r) },
                     "reset" to { r -> reset(dataDir, r) },
                     "uri" to { r -> uri(dataDir, r) },
+                    "renew-secret" to { r -> renewSecret(dataDir, r) },
                     "rotate" to { r -> rotate(dataDir, r) },
                 ),
         )
@@ -103,10 +107,16 @@ object BunkerAppCommands {
         return edit(dataDir) { state, _ ->
             val app = resolve(state, client)
             state.forgetClient(app.clientPubKey)
-            // It still holds the pairing secret, and nobody is asked when it connects with it again. The
-            // other clients stay: a paired one reconnects by its key.
-            val _ = state.regenerateSecret()
-            Output.emit(mapOf("forgotten" to app.clientPubKey, "npub" to NPub.create(app.clientPubKey), "name" to app.info?.name))
+            Output.emit(
+                mapOf(
+                    "forgotten" to app.clientPubKey,
+                    "npub" to NPub.create(app.clientPubKey),
+                    "name" to app.info?.name,
+                    // The secret may have been given to other apps too, so it stays.
+                    "can_pair_again" to true,
+                    "note" to "it can pair again with the pairing secret it has, and only an --interactive bunker asks first; `amy bunker renew-secret --yes` keeps it out, and paired clients stay",
+                ),
+            )
             0
         }
     }
@@ -197,6 +207,23 @@ object BunkerAppCommands {
         args.rejectExtraPositionals(0)
         return withState(dataDir) { state, ctx ->
             state.listenOn(BunkerCommand.bunkerRelays(ctx, args))
+            emitUri(state)
+        }
+    }
+
+    private suspend fun renewSecret(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val _ = RawEventSupport.relayFlag(args)
+        val yes = args.bool("yes")
+        args.rejectUnknown()
+        args.rejectExtraPositionals(0)
+        if (!yes) return Output.error("needs_confirmation", "copies of the current address that no client has used yet stop working (paired clients stay); pass --yes")
+        return edit(dataDir) { state, ctx ->
+            state.listenOn(BunkerCommand.bunkerRelays(ctx, args))
+            val _ = state.regenerateSecret()
             emitUri(state)
         }
     }

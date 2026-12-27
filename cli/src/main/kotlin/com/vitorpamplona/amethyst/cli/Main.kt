@@ -1154,7 +1154,8 @@ private fun printUsage() {
         |  bunker apps                                  paired clients, their trust and grants
         |  bunker trust CLIENT full|reasonable|paranoid
         |  bunker allow CLIENT OP[,OP] [--for SECS] | deny CLIENT OP[,OP] | reset CLIENT [OP[,OP]]
-        |  bunker forget CLIENT                         revoke a pairing
+        |  bunker forget CLIENT                         revoke a pairing (its secret still pairs)
+        |  bunker renew-secret --yes                    new pairing secret; paired clients stay
         |  bunker uri | bunker rotate --yes             the address, without serving | a new one
         |
         |Local signer (NIP-5F):
