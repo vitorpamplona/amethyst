@@ -179,6 +179,7 @@ fun runCli(argv: Array<String>): Int {
     // also sets this via applicationDefaultJvmArgs; this is a belt-and-
     // braces guard for invocations that bypass the launcher scripts.
     System.setProperty("java.awt.headless", "true")
+    NativeLibrary.useUnpacked()
 
     // Quiet quartz's internal DEBUG chatter (relay auth, MLS restore, URL
     // rejection, throttle notices) by default so it doesn't drown a command's

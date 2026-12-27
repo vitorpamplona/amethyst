@@ -28,6 +28,7 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class NativeLibraryTest {
@@ -67,6 +68,31 @@ class NativeLibraryTest {
             assertEquals("native_load_failed", code)
             assertContains(detail, "no native library")
             assertContains(detail, System.getProperty("java.io.tmpdir"))
+        }
+    }
+
+    @Test
+    fun anUnpackedLibraryIsUsedOnlyWhereItIs() {
+        val secp256k1 = "fr.acinq.secp256k1.lib.path"
+        val sqlite = "androidx.sqlite.driver.bundled.path"
+        val before = listOf(secp256k1, sqlite).associateWith { System.getProperty(it) }
+        try {
+            before.keys.forEach(System::clearProperty)
+            File(home, "libsecp256k1-jni.so").writeText("x")
+            NativeLibrary.useUnpacked(null)
+            NativeLibrary.useUnpacked(home.path, "Mac OS X", "aarch64")
+            NativeLibrary.useUnpacked(home.path, "FreeBSD", "amd64")
+            assertNull(System.getProperty(secp256k1))
+            NativeLibrary.useUnpacked(home.path, "Linux", "amd64")
+            assertEquals(home.path, System.getProperty(secp256k1))
+            // Its loader fails on a folder without it, so SQLite still comes from the jar.
+            assertNull(System.getProperty(sqlite))
+
+            val (code, detail) = NativeLibrary.describe(NoClassDefFoundError("fr/acinq/secp256k1/Secp256k1").apply { initCause(UnsatisfiedLinkError("bad")) }) { true }
+            assertEquals("native_load_failed", code)
+            assertContains(detail, "its library is in ${home.path}")
+        } finally {
+            before.forEach { (name, value) -> if (value == null) System.clearProperty(name) else System.setProperty(name, value) }
         }
     }
 

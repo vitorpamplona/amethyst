@@ -19,4 +19,4 @@ set -- -cp "$CLASSPATH" @MAIN_CLASS@ "$@"
 if [ -f "$DIR/lib/amy.aot" ]; then
     set -- @AOT_OPTIONS@ "-XX:AOTCache=$DIR/lib/amy.aot" "$@"
 fi
-exec "$DIR/runtime/bin/java" @JVM_OPTIONS@ "$@"
+exec "$DIR/runtime/bin/java" @JVM_OPTIONS@ "-Damy.native.dir=$DIR/lib/native" "$@"

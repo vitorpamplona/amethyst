@@ -141,6 +141,8 @@ fun launcherPart(name: String): String = launcherParts.file("$name.sh").asFile.r
 // can change it: under a C locale `marmot message react "$gid" "$id" "🍕"` signed four U+FFFD, and
 // Whitenoise answered "Invalid reaction content".
 tasks.named<CreateStartScripts>("startScripts") {
+    val classArchive = launcherPart("class-archive").replace("@VERSION@", project.version.toString())
+    inputs.property("version", project.version.toString())
     inputs.dir(launcherParts).withPropertyName("launcherParts").withPathSensitivity(PathSensitivity.RELATIVE)
     doLast {
         fun String.insertAfterLine(
@@ -156,7 +158,7 @@ tasks.named<CreateStartScripts>("startScripts") {
             unixScript
                 .readText()
                 .insertAfterLine("#!", "\n${launcherPart("utf8-locale")}\n")
-                .insertAfterLine("DEFAULT_JVM_OPTS=", "\n${launcherPart("quiet-unsafe")}\n"),
+                .insertAfterLine("DEFAULT_JVM_OPTS=", "\n${launcherPart("quiet-unsafe")}\n\n$classArchive\n"),
         )
         windowsScript.writeText(
             windowsScript.readText().insertAfterLine(
@@ -277,6 +279,9 @@ val aotOptions =
         "-Xlog:all=warning,aot*=off,cds*=off:stderr",
     )
 
+/** The folder in lib/ that holds secp256k1 and SQLite unpacked, so no command writes them to /tmp (`NativeLibrary.useUnpacked`). */
+val nativeDirName = "native"
+
 val jlinkRuntimeDir = layout.buildDirectory.dir("jlink-runtime")
 val amyImageRoot = layout.buildDirectory.dir("amy-image")
 val amyImageDir = layout.buildDirectory.dir("amy-image/amy")
@@ -317,6 +322,14 @@ apply(from = rootProject.file("gradle/jlink-runtime-modules.gradle.kts"))
 
 @Suppress("UNCHECKED_CAST")
 val missingRuntimeModules = extra["missingRuntimeModules"] as (String, File, Iterable<File>, File) -> Map<String, Set<String>>
+
+apply(from = rootProject.file("gradle/host-natives.gradle.kts"))
+
+@Suppress("UNCHECKED_CAST")
+val keepHostNatives = extra["keepHostNatives"] as (File) -> Long
+
+@Suppress("UNCHECKED_CAST")
+val unpackHostNatives = extra["unpackHostNatives"] as (File, File, List<String>) -> Unit
 
 // jlink cannot tell that a non-modular jar needs a module it was not given, so a
 // gap only shows when a command reaches the missing class: v1.18.0 shipped without
@@ -386,6 +399,7 @@ val amyImage =
         inputs.dir(launcherInputs).withPropertyName("launcherParts").withPathSensitivity(PathSensitivity.RELATIVE)
         inputs.file(trainScript).withPropertyName("trainScript").withPathSensitivity(PathSensitivity.RELATIVE)
         inputs.property("jvmOptions", bundledJvmOptions + aotOptions)
+        inputs.file(rootProject.file("gradle/host-natives.gradle.kts")).withPropertyName("hostNatives").withPathSensitivity(PathSensitivity.RELATIVE)
         // Windows launcher. Uses %~dp0 (drive+path of this .bat, always ending in
         // a backslash) so it resolves the app root without depending on CWD, then
         // execs the bundled JRE against lib\*. `chcp 65001` pins the console to
@@ -405,12 +419,19 @@ val amyImage =
                 "setlocal\r\n" +
                 "set \"DIR=%~dp0..\"\r\n" +
                 "for %%i in (\"%DIR%\") do set \"DIR=%%~fi\"\r\n" +
-                "\"%DIR%\\runtime\\bin\\java.exe\" ${bundledJvmOptions.joinToString(" ")} -cp \"%DIR%\\lib\\*\" $mainClass %*\r\n"
+                "\"%DIR%\\runtime\\bin\\java.exe\" ${bundledJvmOptions.joinToString(" ")} \"-Damy.native.dir=%DIR%\\lib\\$nativeDirName\" -cp \"%DIR%\\lib\\*\" $mainClass %*\r\n"
 
         doLast {
             val binDir = amyImageDir.get().asFile.resolve("bin")
             binDir.mkdirs()
             val libDir = amyImageDir.get().asFile.resolve("lib")
+            // This platform's libraries only, before the jars are listed and the AOT cache is trained on
+            // them. The jars keep their own copy of the two unpacked ones, for a lib/ without the folder.
+            val saved = keepHostNatives(libDir)
+            // SQLite has no build for macOS on Intel, where no release image is made.
+            val intelMac = OperatingSystem.current().isMacOsX && System.getProperty("os.arch") == "x86_64"
+            unpackHostNatives(libDir, libDir.resolve(nativeDirName), listOfNotNull("secp256k1-jni", "sqliteJni".takeIf { !intelMac }))
+            logger.lifecycle("Left out ${saved / 1048576} MB of other platforms' native libraries")
             // The main jar first and the rest by name, as jpackage orders them in its .cfg: the
             // Linux packages then use the same AOT cache.
             val jars = listOf(mainJar) + libDir.list().orEmpty().filter { it.endsWith(".jar") && it != mainJar }.sorted()
@@ -541,7 +562,7 @@ fun registerJpackage(
             "--resource-dir", resources.absolutePath,
             "--dest", outDir.get().asFile.absolutePath,
         )
-        (bundledJvmOptions + aotOptions + "-XX:AOTCache=\$APPDIR/amy.aot").forEach { args("--java-options", it) }
+        (bundledJvmOptions + aotOptions + "-XX:AOTCache=\$APPDIR/amy.aot" + "-Damy.native.dir=\$APPDIR/$nativeDirName").forEach { args("--java-options", it) }
         args(extra)
     }
 

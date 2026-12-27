@@ -38,7 +38,7 @@ run() {
     "$image/runtime/bin/java" -Djava.awt.headless=true --enable-native-access=ALL-UNNAMED \
         --sun-misc-unsafe-memory-access=allow \
         -XX:+UnlockDiagnosticVMOptions -XX:-AOTAdapterCaching -XX:-AOTStubCaching \
-        "$@" -cp "$classpath" com.vitorpamplona.amethyst.cli.AotTrainingKt > "$work/log" 2>&1 ||
+        "-Damy.native.dir=$lib/native" "$@" -cp "$classpath" com.vitorpamplona.amethyst.cli.AotTrainingKt > "$work/log" 2>&1 ||
         { echo "error: amy's AOT training failed:" >&2; tail -40 "$work/log" >&2; exit 1; }
 }
 run -XX:AOTMode=record "-XX:AOTConfiguration=$work/amy.aotconf"

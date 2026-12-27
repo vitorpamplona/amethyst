@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.cli
 
+import java.io.File
+
 /**
  * The native libraries amy ships inside its jars, and which platforms each has a build for: macOS on
  * Intel has no SQLite, for one. It looks the build up in the jar, under the path the library's own
@@ -29,12 +31,15 @@ enum class NativeLibrary(
     val label: String,
     /** What the classes that load it are called, for finding it in a failure. */
     private val packageName: String,
+    /** The system property naming a folder that holds the library, which its loader then doesn't unpack. */
+    private val folderProperty: String,
     private val resource: (os: Os, arm64: Boolean) -> String,
 ) {
-    SQLITE("SQLite", "androidx.sqlite.driver.bundled", { os, arm64 -> "natives/${os.sqlite}_${if (arm64) "arm64" else "x64"}/${os.sqliteFile}" }),
+    SQLITE("SQLite", "androidx.sqlite.driver.bundled", "androidx.sqlite.driver.bundled.path", { os, arm64 -> "natives/${os.sqlite}_${if (arm64) "arm64" else "x64"}/${os.sqliteFile}" }),
     SECP256K1(
         "secp256k1",
         "fr.acinq.secp256k1",
+        "fr.acinq.secp256k1.lib.path",
         { os, arm64 ->
             // The macOS build is one file for both CPUs.
             val cpu =
@@ -65,25 +70,51 @@ enum class NativeLibrary(
     fun isBundled(
         osName: String = System.getProperty("os.name"),
         osArch: String = System.getProperty("os.arch"),
-    ): Boolean {
+    ): Boolean = resourcePath(osName, osArch)?.let { NativeLibrary::class.java.classLoader.getResource(it) } != null
+
+    private fun resourcePath(
+        osName: String,
+        osArch: String,
+    ): String? {
         val name = osName.lowercase()
         val os =
             when {
                 name.startsWith("linux") -> Os.LINUX
                 name.startsWith("mac") -> Os.MACOS
                 name.startsWith("windows") -> Os.WINDOWS
-                else -> return false
+                else -> return null
             }
         val arm64 =
             when (osArch.lowercase()) {
                 "aarch64", "arm64" -> true
                 "amd64", "x86_64", "x64" -> false
-                else -> return false
+                else -> return null
             }
-        return NativeLibrary::class.java.classLoader.getResource(resource(os, arm64)) != null
+        return resource(os, arm64)
     }
 
     companion object {
+        private const val FOLDER = "amy.native.dir"
+
+        /**
+         * Points each loader at its library in [folder], where the release images keep them unpacked: out of
+         * the jar, every command that signs would write 6 MB to the temporary folder first. A loader
+         * given a folder without its library fails, so one that isn't there still comes from the jar.
+         */
+        fun useUnpacked(
+            folder: String? = System.getProperty(FOLDER),
+            osName: String = System.getProperty("os.name"),
+            osArch: String = System.getProperty("os.arch"),
+        ) {
+            if (folder.isNullOrBlank()) return
+            for (library in entries) {
+                val file = library.resourcePath(osName, osArch)?.substringAfterLast('/') ?: continue
+                if (System.getProperty(library.folderProperty) == null && File(folder, file).isFile) {
+                    System.setProperty(library.folderProperty, folder)
+                }
+            }
+        }
+
         fun platform(): String = "${System.getProperty("os.name")}/${System.getProperty("os.arch")}"
 
         /**
@@ -113,9 +144,14 @@ enum class NativeLibrary(
                 }
 
                 else -> {
-                    "native_load_failed" to
-                        "could not load ${library.label} for ${platform()}: $reason " +
-                        "(its library is unpacked into ${System.getProperty("java.io.tmpdir")}, which must be writable and allow running files)"
+                    val unpacked = System.getProperty(library.folderProperty)
+                    val where =
+                        if (unpacked != null) {
+                            "its library is in $unpacked, which must allow running files"
+                        } else {
+                            "its library is unpacked into ${System.getProperty("java.io.tmpdir")}, which must be writable and allow running files"
+                        }
+                    "native_load_failed" to "could not load ${library.label} for ${platform()}: $reason ($where)"
                 }
             }
         }

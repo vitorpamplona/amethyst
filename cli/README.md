@@ -35,7 +35,8 @@ curl -fsSL https://raw.githubusercontent.com/vitorpamplona/amethyst/main/cli/pac
 ```
 
 `INSTALL_DIR` picks another folder for the command and `AMY_VERSION=X.Y.Z` another release, set for the
-`sh`: `curl … | AMY_VERSION=1.22.2 sh`. The script checks the download against the SHA-256 GitHub
+`sh`: `curl … | AMY_VERSION=1.22.2 sh`. A release that is already there and runs isn't downloaded again,
+unless `AMY_FORCE=1` asks for it. The script checks the download against the SHA-256 GitHub
 recorded for it, which catches a damaged file, not a replaced release: file and checksum come from the
 same place. On an Intel Mac it installs the jars alone, which need your own Java 21 or newer.
 
@@ -52,6 +53,9 @@ same place. On an Intel Mac it installs the jars alone, which need your own Java
 
 All but the last bring their own Java. What to know:
 
+- **On your own Java** (that last file, Homebrew's amy, a build from source) the first command that signs or reads a
+  relay takes about a second longer and leaves a 10 to 20 MB file in `~/.cache/amy` (or
+  `$XDG_CACHE_HOME/amy`), which makes the later ones start faster. It is safe to delete.
 - **Up to 1.22.2**, the tarballs don't run through a symlink, and the `.deb` and `.rpm` leave `amy` at
   `/opt/amy/bin/amy`, off the `PATH`. The install script works with those releases too.
 - **Windows** reads arguments in the system's own code page, so a letter or an emoji outside it is lost
@@ -1565,8 +1569,8 @@ Notable error codes (the full canonical list is in
 - **`unsupported_platform`** (exit 1) — amy ships no build of a library it
   needs (secp256k1, SQLite) for this system and CPU.
 - **`native_load_failed`** (exit 1) — it has the build, but loading it failed;
-  the detail gives the reason and the temporary folder it is unpacked into,
-  which must be writable and allow running files.
+  the detail gives the reason and the folder the library is in, or the
+  temporary one it is unpacked into, which must be writable and allow running files.
 - **`no_account`** (exit 1) — `--account NAME` or `amy use NAME` with no
   such account. Only `init`, `create` and `login` make one.
 - **`timeout`** (exit 124) — every timeout error, not just `await`.
