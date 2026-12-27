@@ -46,19 +46,18 @@ object GitPatchCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val coord = args.positional(0, "repo-naddr-or-coordinates")
-        val addr =
-            GitSupport.resolveAddress(coord)
-                ?: return Output.error("bad_args", "expected an naddr or kind:pubkey:identifier")
+        val ref = GitSupport.requireRepository(args)
+        val addr = ref.address
         val root = args.bool("root")
         val rootRevision = args.bool("root-revision")
         val commit = args.flag("commit")
         val parentCommit = args.flag("parent-commit")
         val eucOverride = args.flag("earliest-commit")
-        val replyTo = args.flag("in-reply-to")
+        val replyTo = args.flag("in-reply-to")?.let { requireNotNull(GitSupport.eventRef(it)) { "--in-reply-to expects a note/nevent/64-hex, got '$it'" } }
         val file = args.flag("file")
         // `--relay` is consumed later by deliveryTargets / fetchRepo's queryTargets.
         args.rejectUnknown("relay")
+        args.rejectExtraPositionals(1)
 
         val body = readPatch(file)
         if (body.isBlank()) return Output.error("bad_args", "empty patch (pass --file PATH or pipe `git format-patch` to stdin)")
@@ -66,8 +65,8 @@ object GitPatchCommands {
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val repo =
-                GitSupport.fetchRepo(ctx, addr, args)
-                    ?: return Output.error("not_found", "no repository announcement found for $coord")
+                GitSupport.fetchRepo(ctx, addr, args, ref.relays)
+                    ?: return Output.error("not_found", "no repository announcement found for ${addr.toValue()}")
             val euc =
                 repo.earliestUniqueCommit()
                     ?: eucOverride
@@ -78,12 +77,8 @@ object GitPatchCommands {
             val repoBundle = EventHintBundle(repo)
 
             val prior =
-                replyTo?.let { ref ->
-                    val replyId =
-                        GitSupport.resolveEventId(ref)
-                            ?: return Output.error("bad_args", "--in-reply-to expects a note/nevent/64-hex, got '$ref'")
-                    GitSupport.fetchEvent(ctx, replyId, args) as? GitPatchEvent
-                        ?: return Output.error("not_found", "no patch found to reply to: $ref")
+                replyTo?.let {
+                    GitSupport.fetchEvent(ctx, it, args) as? GitPatchEvent ?: return Output.error("not_found", "no patch found to reply to: ${it.input}")
                 }
             val authority = GitSupport.authorityFor(ctx, addr, repo, args)
             val template =

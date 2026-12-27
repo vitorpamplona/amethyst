@@ -32,8 +32,8 @@ import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestEvent
 /**
  * `amy git pr REPO` (kind:1618) and `amy git pr-update PR` (kind:1619) —
  * branch-based NIP-34 contributions that reference a pushed tip by clone URL +
- * commit id instead of inlining a patch. Both forms (`--commit/--clone` here,
- * `--source/--branch` in [GitProposeCommands]) run the app's [GitProposals]: on a
+ * commit id instead of inlining a patch. Every form (`--commit/--clone` here,
+ * `--source/--branch` in [GitProposeCommands], `--local` in [GitLocalCommands]) run the app's [GitProposals]: on a
  * repository with GRASP servers the commits are pushed there before the event goes out.
  */
 object GitPrCommands {
@@ -43,25 +43,27 @@ object GitPrCommands {
     ): Int {
         // --source: push the branch's commits to the GRASP servers first, as the app and ngit do.
         if (rest.any { it == "--source" || it.startsWith("--source=") }) return GitProposeCommands.open(dataDir, rest)
+        // --local: the commits exist only in a checkout on this computer.
+        if ("--local" in rest) return GitLocalCommands.open(dataDir, rest)
         val args = Args(rest)
-        val coord = args.positional(0, "repo-naddr-or-coordinates")
-        val addr =
-            GitSupport.resolveAddress(coord)
-                ?: return Output.error("bad_args", "expected an naddr or kind:pubkey:identifier")
+        val ref = GitSupport.requireRepository(args)
+        val addr = ref.address
         val currentCommit = args.flag("commit") ?: return Output.error("bad_args", "git pr requires --commit <tip-commit-id>")
         val cloneUrls = GitSupport.csv(args, "clone")
         if (cloneUrls.isEmpty()) return Output.error("bad_args", "git pr requires --clone <url>[,<url>] where the branch tip can be fetched")
         val subject = args.flag("subject")
         val branchName = args.flag("branch-name")
         val mergeBase = args.flag("merge-base")
+        val into = args.flag("into")
         val labels = GitSupport.csv(args, "label")
         val eucOverride = args.flag("earliest-commit")
         val description = args.positionalOrNull(1) ?: ""
         args.rejectUnknown("relay")
+        args.rejectExtraPositionals(2)
 
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val (target, proposals) = GitProposeCommands.targetOf(ctx, addr, args) ?: return@use Output.error("not_found", "no repository announcement found for $coord")
+            val (target, proposals) = GitProposeCommands.targetOf(ctx, addr, args, ref.relays) ?: return@use Output.error("not_found", "no repository announcement found for ${addr.toValue()}")
             if (target.announcements.none { it.earliestUniqueCommit() != null } && eucOverride == null) {
                 return@use Output.error("bad_args", "repository announcement has no earliest-unique-commit; pass --earliest-commit <id>")
             }
@@ -77,6 +79,7 @@ object GitPrCommands {
                         description = description,
                         labels = labels,
                         branchName = branchName,
+                        targetBranch = into,
                         knownMergeBase = mergeBase,
                         earliestUniqueCommitFallback = eucOverride,
                     )
@@ -93,28 +96,27 @@ object GitPrCommands {
         rest: Array<String>,
     ): Int {
         if (rest.any { it == "--source" || it.startsWith("--source=") }) return GitProposeCommands.update(dataDir, rest)
+        if ("--local" in rest) return GitLocalCommands.update(dataDir, rest)
         val args = Args(rest)
-        val prRef = args.positional(0, "pull-request-id")
-        val prId =
-            GitSupport.resolveEventId(prRef)
-                ?: return Output.error("bad_args", "expected a note/nevent/64-hex pull-request id")
+        val ref = GitSupport.requireEventRef(args, 0, "pull-request id")
         val currentCommit = args.flag("commit") ?: return Output.error("bad_args", "git pr-update requires --commit <new-tip-commit-id>")
         val cloneUrls = GitSupport.csv(args, "clone")
         if (cloneUrls.isEmpty()) return Output.error("bad_args", "git pr-update requires --clone <url>[,<url>]")
         val mergeBase = args.flag("merge-base")
         val eucOverride = args.flag("earliest-commit")
         args.rejectUnknown("relay")
+        args.rejectExtraPositionals(1)
 
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val parent =
-                GitSupport.fetchEvent(ctx, prId, args) as? GitPullRequestEvent
-                    ?: return@use Output.error("not_found", "no pull request (kind 1618) found for $prRef")
+                GitSupport.fetchEvent(ctx, ref, args) as? GitPullRequestEvent
+                    ?: return@use Output.error("not_found", "no pull request (kind 1618) found for ${ref.input}")
             val repoAddr =
                 parent.repositoryAddress()
-                    ?: return@use Output.error("bad_args", "pull request $prRef carries no repository address")
+                    ?: return@use Output.error("bad_args", "pull request ${ref.input} carries no repository address")
             val (target, proposals) =
-                GitProposeCommands.targetOf(ctx, repoAddr, args)
+                GitProposeCommands.targetOf(ctx, repoAddr, args, ref.relays)
                     ?: return@use Output.error("not_found", "no repository announcement found for ${GitSupport.repoCoordinate(repoAddr)}")
             val euc = parent.earliestUniqueCommit() ?: eucOverride
             if (target.announcements.none { it.earliestUniqueCommit() != null } && euc == null) {

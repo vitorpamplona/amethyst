@@ -126,7 +126,7 @@ vs streaming `subscribe`). Stateless verbs run with no account or network.
 | `nip` | `amy nip` | ✅ | repo-first lookup + Nostr fallback (NipText kind:30817, wiki:30818, long-form:30023); `nip list`. |
 | `kind` | `amy kind` | ✅ | quartz `KindNames` registry (kind → English label + NIP) covering **every** event kind quartz defines (280 entries); number lookup + name search. |
 | `sync` | `amy sync` | ✅ | NIP-77 Negentropy reconcile with the local store (down/up/both). |
-| `git` | `amy git` | ✅ (events + read) | NIP-34: `init` bootstraps a repo from the local `git` checkout (announce + state, like `ngit init`); repo announce (30617) + state (30618), patches (1617), pull requests (1618/1619), issues (1621), NIP-22 comments (1111), NIP-32 labels (1985), status open/applied/closed/draft (1630-1633), GRASP server list (10317); `issues`/`patches`/`prs`/`thread` reads derive status; `apply` applies a fetched patch to the local tree (`git am`); `browse`/`cat`/`log` read git objects over smart-HTTP v2 (quartz `GitHttpClient`, the same shallow-clone path the Android browser uses). Only git-packfile **push** (writing objects to clone/GRASP servers) and NIP-34 cover notes (1624: quartz now types and builds them as `GitCoverNoteEvent`, but amy has no verb yet) are out of scope. Event tag shapes were verified byte-for-byte against the ngit reference implementation and the NIP-34 spec (`clone`/`web` as single multi-value tags, issue `p`-tag for maintainer routing, plain patch/PR `r` tags); the quartz readers stay tolerant of the legacy repeated form. See `quartz/…/nip34Git/GitNip34InteropTest`. |
+| `git` | `amy git` | ✅ | NIP-34 as the app and `ngit` do it: repositories (30617: `init`, `announce`, `update`, `explore`), followed ones (10018), signed branches and tags (30618: `state`, `refs`, `push-ref`, `tag`, `delete-branch`), GRASP server list (10317); issues, patches and pull requests with their statuses, labels, titles, reviews (7321), cover notes (1624), inline comments and CI; `inbox` (the app's git dashboard). Git objects go both ways over smart-HTTP v2 (quartz `GitHttpClient`): `browse`/`cat`/`log`/`blame`/`grep`/`diff` read them, `pr --local`/`pr --source`/`edit`/`merge` push them to the GRASP servers. `checkout`, `apply` and `send` work on a local checkout with its own `git`. Missing: `clone` (use `git` or `ngit`), starting a CI run, and code snippets (1337). |
 | `podcast` | `amy podcast` | ✅ | NIP-F4 show metadata (10154) + episode publish (54) + list. |
 | `bunker` | `amy bunker[ connect]` + `amy login bunker://`/`--nostrconnect` | ✅ | NIP-46 remote signer + login, both the `bunker://` and `nostrconnect://` flows, each direction, plus `auth_url` challenge handling (client surfaces the URL + keeps waiting). Interop-verified vs real `nak`. |
 | `signer` | `amy signer` | ✅ | NIP-5F local signer over a Unix socket: login, ping, disconnect, sign, NIP-04/44; same `--perms`/`--interactive` gating as `bunker`; remembers clients across restarts. |
@@ -147,9 +147,7 @@ nak has 34 functional commands (introspected from `nak --help`). Coverage:
   Protocol-sensitive ones (`bunker`, `sync`, `key` NIP-49, `encode`/`decode`,
   `admin`) are interop-verified against the real `nak` binary or `amy serve`.
 - **Partial / adapted (3):** `key` (no `expand`/`combine`(MuSig2)/`default`),
-  `git` (full NIP-34 event surface — announce/state/patch/PR/issue/comment/status
-  + status-deriving reads + GRASP list, plus `browse`/`cat`/`log` reading git
-  objects over smart-HTTP; only packfile **push** is out of scope), `outbox`
+  `git` (everything but `clone`), `outbox`
   (NIP-65 model vs nak's local hints DB).
 - **Missing (6):** `dekey` (NIP-4E), `mcp`, `curl` (NIP-98), `fs` (FUSE),
   `spell` (MuSig2/FROST), and `validate` (event-schema validation).

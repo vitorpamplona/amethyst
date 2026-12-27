@@ -60,14 +60,15 @@ object GitMergeCommand {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val ref = args.positional(0, "pr-or-patch-id")
+        val target = GitSupport.requireEventRef(args, 0, "pull request or patch id")
+        val ref = target.input
         val confirm = args.bool("yes")
         args.rejectUnknown("relay")
+        args.rejectExtraPositionals(1)
 
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val id = GitSupport.resolveEventId(ref) ?: return@use Output.error("bad_args", "expected a note/nevent/64-hex id")
-            val item = GitSupport.fetchEvent(ctx, id, args) ?: return@use Output.error("not_found", "no event found for $ref")
+            val item = GitSupport.fetchEvent(ctx, target, args) ?: return@use Output.error("not_found", "no event found for $ref")
             if (item !is GitPullRequestEvent && item !is GitPatchEvent) return@use Output.error("bad_args", "$ref is not a pull request or patch")
             // A series merges from its first patch (a revision, from the original it revises).
             if (item is GitPatchEvent && !item.isSeriesRoot()) return@use Output.error("bad_args", "$ref is not the first patch of a series: pass the series' root")
@@ -78,7 +79,7 @@ object GitMergeCommand {
             // What threads onto the item: revisions, cover notes and renames (and a series' patches).
             val threadFilter = Filter(kinds = listOf(GitPatchEvent.KIND, GitPullRequestEvent.KIND, GitCoverNoteEvent.KIND, LabelEvent.KIND), tags = mapOf("e" to listOf(item.id)))
             val repo =
-                GitSupport.loadRepository(ctx, repoAddress, args, RELAY_IDLE_MS, listOf(threadFilter))
+                GitSupport.loadRepository(ctx, repoAddress, args, RELAY_IDLE_MS, listOf(threadFilter), target.relays)
                     ?: return@use Output.error("not_found", "no announcement for ${repoTag.toTag()}")
             val membership = repo.membership
             val me = ctx.identity.pubKeyHex
@@ -229,7 +230,7 @@ object GitMergeCommand {
      * `reply` threads each patch under the one before, so the chain is followed relay by relay
      * until it stops: a series is never merged with its tail cut off.
      */
-    private suspend fun seriesOf(
+    internal suspend fun seriesOf(
         ctx: Context,
         root: GitPatchEvent,
         known: List<GitPatchEvent>,

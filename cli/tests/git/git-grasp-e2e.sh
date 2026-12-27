@@ -12,7 +12,8 @@
 # Flow: announce + state + push main → refuse an unsigned branch push → fork →
 # `amy git pr --source` (commits to refs/nostr/<id>, event names the server) →
 # `amy git pr-update --source` → `amy git edit` (a commit made from file text) →
-# `amy git merge --yes` → private repo: anonymous fetch refused, a maintainer's
+# `amy git merge --yes` → the same from a checkout (`pr --local`, `send`, `checkout`,
+# `apply --series`) → branches, tags and reading the repository → private repo: anonymous fetch refused, a maintainer's
 # edit works, nothing on the outbox relay.
 #
 # Usage: ./git-grasp-e2e.sh [--port N] [--no-build] [--keep]
@@ -111,6 +112,8 @@ amy_as() {
   local who="$1"; shift
   HOME="$STATE_DIR/$who" "$AMY_BIN" --account "$who" --secret-backend plaintext --json "$@" 2>>"$LOG_FILE" | strip
 }
+# The same with its own exit code and errors, for refusals.
+amy_rc() { local who="$1"; shift; HOME="$STATE_DIR/$who" "$AMY_BIN" --account "$who" --secret-backend plaintext --json "$@"; }
 M() { amy_as m "$@"; }
 C() { amy_as c "$@"; }
 # git over plain HTTP to this machine: no proxy, no prompts.
@@ -229,11 +232,96 @@ assert_true '[[ "$NEWMAIN" != "$ROOT" ]]' merge.moved "main moved on the server"
 assert_true 'g --git-dir "$UPDIR" merge-base --is-ancestor "$FTIP2" "$NEWMAIN"' merge.contains "and holds the updated PR's tip"
 
 # =============================================================================
+banner "propose from a checkout (amy git pr --local, diff, checkout)"
+g -C "$WORK" checkout -q main
+g -C "$WORK" fetch -q "$UP" main >>"$LOG_FILE" 2>&1
+g -C "$WORK" reset -q --hard FETCH_HEAD
+g -C "$WORK" config user.email t@e.st
+g -C "$WORK" config user.name tester
+g -C "$WORK" checkout -qb local-fix
+printf 'a local fix\n' >"$WORK/local.txt"
+g -C "$WORK" add local.txt
+g -C "$WORK" commit -qm "A local fix"
+LTIP="$(g -C "$WORK" rev-parse HEAD)"
+LPR="$(C git pr "$ADDR" --local --repo "$WORK" --into main "From my disk" --relay "$RELAY")"
+info "pr --local: $LPR"
+LPRID="$(echo "$LPR" | jq -r .event_id)"
+need lprid "$LPRID"
+assert_eq "$(g --git-dir "$UPDIR" rev-parse "refs/nostr/$LPRID" 2>/dev/null)" "$LTIP" local.pushed "the checkout's commits are on the server"
+assert_eq "$(echo "$LPR" | jq -r .merge_base)" "$NEWMAIN" local.merge_base "based on the signed main"
+printf 'and more\n' >>"$WORK/local.txt"
+g -C "$WORK" commit -qam "More of it"
+LTIP2="$(g -C "$WORK" rev-parse HEAD)"
+LUP="$(C git pr-update "$LPRID" --local --repo "$WORK" --relay "$RELAY")"
+assert_eq "$(g --git-dir "$UPDIR" rev-parse "refs/nostr/$(echo "$LUP" | jq -r .event_id)" 2>/dev/null)" "$LTIP2" local.updated "pr-update --local pushes the new tip"
+assert_eq "$(M git thread "$LPRID" --relay "$RELAY" | jq -r .current_commit)" "$LTIP2" local.current "the PR stands at the new tip"
+
+DIFF="$(M git diff "$LPRID" --relay "$RELAY")"
+info "diff: $DIFF"
+assert_eq "$(echo "$DIFF" | jq -r '"\(.revision)/\(.revisions) \(.additions) \(.files[0].path)"')" "2/2 2 local.txt" diff.latest "the latest revision's changes"
+assert_eq "$(M git diff "$LPRID" --revision 1 --stat --relay "$RELAY" | jq -r .additions)" "1" diff.revision "and the first one's"
+
+CO="$STATE_DIR/checkout"
+g clone -q "$UP" "$CO" >>"$LOG_FILE" 2>&1
+COUT="$(M git checkout "$LPRID" --repo "$CO" --relay "$RELAY")"
+info "checkout: $COUT"
+assert_eq "$(g -C "$CO" rev-parse HEAD)" "$LTIP2" checkout.tip "the PR's latest commit is checked out"
+assert_eq "$(g -C "$CO" symbolic-ref --short HEAD)" "$(echo "$COUT" | jq -r .branch)" checkout.branch "on the branch it names"
+
+# =============================================================================
+banner "patch series (amy git send, apply --series)"
+SEND="$(C git send "$ADDR" --repo "$WORK" --title "Two commits" --description "as patches" --relay "$RELAY")"
+info "send: $SEND"
+SERIES="$(echo "$SEND" | jq -r .event_id)"
+need series "$SERIES"
+assert_eq "$(echo "$SEND" | jq -r .patch_count)" "2" send.count "two patches"
+assert_eq "$(M git patches "$ADDR" --relay "$RELAY" | jq -r --arg s "$SERIES" '[.items[].event_id] | index($s) != null')" "true" send.listed "the series is listed once, by its first event"
+g -C "$CO" checkout -q main
+g -C "$CO" config user.email t@e.st
+g -C "$CO" config user.name tester
+M git apply "$SERIES" --series --repo "$CO" --relay "$RELAY" >>"$LOG_FILE"
+assert_eq "$(g -C "$CO" log --format=%s -2 | paste -sd,)" "More of it,A local fix" apply.series "both commits are applied, in order"
+assert_eq "$(M git diff "$SERIES" --name-only --relay "$RELAY" | jq -r '[.. | strings | select(. == "local.txt")] | length > 0')" "true" diff.series "diff reads a series"
+
+# =============================================================================
+banner "branches and tags on the server"
+PUSH="$(M git push-ref "$ADDR" --branch release --commit "$NEWMAIN" --relay "$RELAY")"
+info "push-ref: $PUSH"
+assert_eq "$(g ls-remote "$UP" refs/heads/release | cut -f1)" "$NEWMAIN" pushref.server "the branch is on the server"
+M git tag "$ADDR" v1.0 main --relay "$RELAY" >>"$LOG_FILE"
+assert_eq "$(g ls-remote "$UP" refs/tags/v1.0 | cut -f1)" "$NEWMAIN" tag.server "the tag is on the server"
+M git delete-branch "$ADDR" release --yes --relay "$RELAY" >>"$LOG_FILE"
+assert_eq "$(g ls-remote "$UP" refs/heads/release | wc -l | tr -d ' ')" "0" deletebranch.server "the branch is gone from the server"
+assert_eq "$(M git refs "$ADDR" --relay "$RELAY" | jq -r '[.refs[].name] | sort | join(",")')" "main,v1.0" deletebranch.state "and from the state; main and the tag stay"
+# pushing takes the maintainers' signature: a stranger's is refused.
+assert_refused 'amy_rc c git push-ref "$ADDR" --branch main --commit "$ROOT" --relay "$RELAY"' "maintainer" pushref.stranger "someone else cannot move a branch"
+
+# =============================================================================
+banner "read the repository"
+assert_eq "$(M git log "$ADDR" --path feature.txt --relay "$RELAY" | jq -r '[.commits[].summary] | join(",")')" "More feature,Add a feature" log.path "the commits that changed one file"
+assert_eq "$(M git blame "$ADDR" feature.txt --relay "$RELAY" | jq -r '[.blocks[] | "\(.start_line) \(.summary)"] | join(",")')" "1 Add a feature,2 More feature" blame.lines "who wrote each line"
+assert_eq "$(M git show-commit "$ADDR" "$FTIP2" --relay "$RELAY" | jq -r '"\(.summary) \(.files[0].path) +\(.additions)"')" "More feature feature.txt +1" showcommit.read "one commit and its change"
+assert_eq "$(M git grep "$ADDR" "A FEATURE" --relay "$RELAY" | jq -r '"\(.matches[0].path):\(.matches[0].line)"')" "feature.txt:1" grep.read "search in any case"
+assert_eq "$(M git find "$ADDR" readme --relay "$RELAY" | jq -r '.matches[0]')" "README.md" find.read "file names"
+
+# =============================================================================
 banner "private repository (GRASP-08)"
 SECRET="$HTTP/$M_NPUB/secret.git"
 SADDR="$(M git announce --name secret --d secret --private --clone "$SECRET" --relay "$RELAY" --earliest-commit "$ROOT" | jq -r .address)"
 need saddr "$SADDR"
 M git state "$SADDR" --head main --branch "main=$ROOT" --relay "$RELAY" >/dev/null
+# Announced and signed without --relay: the repository's own relays, never the outbox.
+QADDR="$(M git announce --name quiet --d quiet --private --grasp "$RELAY" | jq -r .address)"
+need qaddr "$QADDR"
+M git state "$QADDR" --head main --branch "main=$ROOT" >>"$LOG_FILE"
+QISS="$(M git issue "$QADDR" --subject "quiet bug" "body" | jq -r .event_id)"
+need qiss "$QISS"
+M git comment "$QISS" "quiet comment" >>"$LOG_FILE"
+assert_eq "$(M fetch --author "$M_NPUB" --relay "$OUTBOX" --limit 500 | jq -r '[.events[] | select(tostring | test("quiet"))] | length')" "0" private.announce_not_outbox "a private repository and what is in it stay off the outbox"
+assert_eq "$(M git show "$QADDR" --relay "$RELAY" | jq -r '.private')" "true" private.announced "and are on its own relay"
+M git follow "$QADDR" --relay "$RELAY" >>"$LOG_FILE"
+assert_eq "$(M fetch --kind 10018 --author "$M_NPUB" --relay "$RELAY" | jq -r 'tostring | test("quiet")')" "false" private.follow "following it names it only in the encrypted half"
+assert_eq "$(M git following --relay "$RELAY" | jq -r '.repositories[0].followed_privately')" "true" private.following "which its owner reads back"
 # Seed its main from disk (git's command line has no NIP-98): what a maintainer's client would push.
 SDIR="$STATE_DIR/git/$M_NPUB/secret.git"
 mkdir -p "$(dirname "$SDIR")"
@@ -248,8 +336,8 @@ info "private edit: $SEDIT"
 SEDID="$(echo "$SEDIT" | jq -r .event_id)"
 need sedid "$SEDID"
 assert_eq "$(g --git-dir "$SDIR" show "refs/nostr/$SEDID:README.md" 2>/dev/null)" "secret" private.maintainer "a maintainer's signed requests are served"
+assert_eq "$(M git browse "$SADDR" --relay "$RELAY" | jq -r '.entries[0].name')" "README.md" private.browse "browse reads it with the maintainer's authorization"
 # Not a maintainer: the server refuses their signed requests.
-amy_rc() { local who="$1"; shift; HOME="$STATE_DIR/$who" "$AMY_BIN" --account "$who" --secret-backend plaintext --json "$@"; }
 assert_refused 'amy_rc c git edit "$SADDR" --path README.md --text x --message no --relay "$RELAY"' "401|sign in" private.stranger "someone else's requests are refused"
 assert_eq "$(M fetch --id "$SEDID" --relay "$OUTBOX" | jq -r '.events | length')" "0" private.not_outbox "the private PR is not on the outbox relay"
 assert_eq "$(M fetch --id "$SEDID" --relay "$RELAY" | jq -r '.events | length')" "1" private.on_repo "it is on the repository's relay"

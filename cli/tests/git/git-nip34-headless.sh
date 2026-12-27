@@ -5,15 +5,16 @@
 # end-to-end: repository announcement + state, patches, pull requests, issues,
 # NIP-22 comments, and status events — plus the status-deriving reads.
 #
-# The verbs mirror the pure-Nostr surface of `ngit` and `nak git`. The git
-# packfile transport (clone/fetch/push of real objects) is intentionally out of
-# scope, so this harness only exercises the events amy publishes and reads back.
+# The verbs mirror `ngit` and `nak git`. The verbs that move git objects are in
+# git-grasp-e2e.sh, so this harness only exercises the events amy publishes and
+# reads back.
 #
 # Flow (single maintainer account against one relay):
 #   announce (30617) → state (30618) → issue (1621) → patch (1617) →
 #   pr (1618) → pr-update (1619) → comment (1111) → close the issue (1632) →
 #   mark the pr applied (1631) → list issues/patches/prs (status derived) →
-#   thread view (status timeline + comments).
+#   thread view (status timeline + comments) → edits that keep what they don't
+#   name → triage by a second person → follows and the inbox.
 #
 # Usage: ./git-nip34-headless.sh [--port N] [--no-build]
 set -uo pipefail
@@ -120,6 +121,10 @@ for _ in $(seq 1 60); do
   sleep 0.5
 done
 grep -q "relay up at" "$LOG_FILE" || { fail_msg "relay did not come up"; exit 1; }
+
+# An account's lists are only edited once its own relay list says where they are.
+home_relays() { "$1" relay nip65 clear >/dev/null; "$1" relay add "$RELAY_URL" >/dev/null; "$1" relay publish-lists >/dev/null; }
+home_relays M
 
 # =============================================================================
 # git init — bootstrap from a local (full, non-shallow) git checkout
@@ -287,6 +292,94 @@ info "thread: $THREAD"
 assert_eq "$(echo "$THREAD" | jq -r '.status')" "closed" thread.status "thread shows closed"
 assert_eq "$(echo "$THREAD" | jq -r '.status_events | length')" "1" thread.status_events "one status event in timeline"
 assert_eq "$(echo "$THREAD" | jq -r '.comments | length')" "1" thread.comments "one comment in thread"
+
+# =============================================================================
+# Edits of what is already there: each one keeps what it does not name
+# =============================================================================
+banner "update + state keep what they don't name"
+UPD="$(M git update "$ADDR" --description "a better demo" --relay "$RELAY_URL")"
+info "update: $UPD"
+UPSHOW="$(M git show "$ADDR" --counts --relay "$RELAY_URL")"
+assert_eq "$(echo "$UPSHOW" | jq -r '.description')" "a better demo" update.description "the named field changed"
+assert_eq "$(echo "$UPSHOW" | jq -r '.clone[0]')" "https://example.com/demo.git" update.keeps_clone "the clone URL stayed"
+assert_eq "$(echo "$UPSHOW" | jq -r '.earliest_commit')" "abc123" update.keeps_euc "the earliest commit stayed"
+assert_eq "$(echo "$UPSHOW" | jq -r '.open_issues')" "0" show.counts "no open issue (the only one is closed)"
+
+M git state "$ADDR" --branch fix=beef01 --relay "$RELAY_URL" >/dev/null
+REFS="$(M git refs "$ADDR" --relay "$RELAY_URL")"
+info "refs: $REFS"
+assert_eq "$(echo "$REFS" | jq -r '.branches')" "3" state.merge "adding a branch keeps main and dev"
+assert_eq "$(echo "$REFS" | jq -r '.tags')" "1" state.keeps_tags "and the tag"
+assert_eq "$(echo "$REFS" | jq -r '.head')" "main" state.keeps_head "and the default branch"
+M git state "$ADDR" --delete-branch dev --relay "$RELAY_URL" >/dev/null
+assert_eq "$(M git state "$ADDR" --relay "$RELAY_URL" | jq -r '[.refs[] | select(.kind=="branch") | .name] | sort | join(",")')" "fix,main" state.delete_branch "with no flags it reads the state back"
+
+banner "grasp add / remove"
+M git grasp add "wss://grasp3.example.com" --relay "$RELAY_URL" >/dev/null
+M git grasp remove "wss://grasp.example.com" --relay "$RELAY_URL" >/dev/null
+assert_eq "$(M git grasp list --relay "$RELAY_URL" | jq -r '.grasps | map(sub("/$"; "")) | join(",")')" "wss://grasp2.example.com,wss://grasp3.example.com" grasp.edit "add and remove keep the others, in order"
+
+# =============================================================================
+# Triage, by a second person where that matters
+# =============================================================================
+banner "a piped body, an answer, labels, title, cover note, review threads"
+S_HOME="$(mk_home)"
+amy_run "$S_HOME" s init >/dev/null
+S() { amy_run "$S_HOME" s "$@"; }
+home_relays S
+BUG="$(printf 'line one\nline two\n' | S git issue "$ADDR" --subject "Crash on start" --relay "$RELAY_URL" | jq -r '.event_id')"
+assert_nonempty "$BUG" issue2.id "a stranger opens an issue"
+assert_eq "$(M fetch --id "$BUG" --relay "$RELAY_URL" | jq -r '.events[0].content')" "$(printf 'line one\nline two')" issue2.piped "the piped body is the issue's body"
+
+FIRST="$(M git comment "$BUG" "which version?" --relay "$RELAY_URL" | jq -r '.event_id')"
+ANSWER="$(S git comment "$FIRST" "the last one" --relay "$RELAY_URL" | jq -r '.event_id')"
+T2="$(M git thread "$BUG" --relay "$RELAY_URL")"
+assert_eq "$(echo "$T2" | jq -r --arg a "$ANSWER" '.comments[] | select(.event_id==$a) | .parent_id')" "$FIRST" comment.answer "an answer names the comment it answers"
+assert_eq "$(M git thread "$ANSWER" --relay "$RELAY_URL" | jq -r '.event_id')" "$BUG" thread.of_comment "thread on a comment shows its item"
+
+M git label "$BUG" "Bug,ui" --relay "$RELAY_URL" >/dev/null
+assert_eq "$(M git issues "$ADDR" --label UI --relay "$RELAY_URL" | jq -r '.count')" "1" issues.by_label "--label finds it in any case"
+UNLABEL="$(M git label remove "$BUG" bug --relay "$RELAY_URL")"
+info "label remove: $UNLABEL"
+assert_eq "$(M git thread "$BUG" --relay "$RELAY_URL" | jq -r '.labels | join(",")')" "ui" label.remove "one label gone, the other kept"
+M git rename "$BUG" "Crash when opening settings" --relay "$RELAY_URL" >/dev/null
+assert_eq "$(M git issues "$ADDR" --search settings --relay "$RELAY_URL" | jq -r '.items[0].subject')" "Crash when opening settings" rename.search "--search finds the new title"
+M git cover-note "$BUG" "Fixed in 2.1" --relay "$RELAY_URL" >/dev/null
+assert_eq "$(M git thread "$BUG" --relay "$RELAY_URL" | jq -r '.cover_note')" "Fixed in 2.1" covernote.read "the cover note is shown"
+
+THREADC="$(S git comment "$PRID" "why this?" --path src/a.kt --line 3-5 --commit "$(printf 'f%.0s' {1..40})" --relay "$RELAY_URL" | jq -r '.event_id')"
+INLINE="$(M git thread "$PRID" --relay "$RELAY_URL" | jq -c --arg a "$THREADC" '.comments[] | select(.event_id==$a)')"
+info "inline: $INLINE"
+assert_eq "$(echo "$INLINE" | jq -r '"\(.path):\(.start_line)-\(.end_line)"')" "src/a.kt:3-5" inline.read "an inline comment names its file and lines"
+M git resolve "$PRID" "$THREADC" --relay "$RELAY_URL" >/dev/null
+resolved() { M git thread "$PRID" --relay "$RELAY_URL" | jq -r --arg a "$THREADC" '.comments[] | select(.event_id==$a) | .resolved'; }
+assert_eq "$(resolved)" "true" resolve.read "the thread is resolved"
+M git unresolve "$THREADC" --relay "$RELAY_URL" >/dev/null
+assert_eq "$(resolved)" "false" unresolve.read "and open again"
+M git review "$PRID" changes-required --summary "one thing" --relay "$RELAY_URL" >/dev/null
+assert_eq "$(M git prs "$ADDR" --relay "$RELAY_URL" | jq -r '.items[0].review_count')" "1" review.count "the review is counted"
+
+# =============================================================================
+# Following and the inbox
+# =============================================================================
+banner "follow / following / unfollow / explore / inbox"
+assert_eq "$(S git follow "$ADDR" --relay "$RELAY_URL" | jq -r '.changed')" "true" follow.changed "followed"
+assert_eq "$(S git follow "$ADDR" --relay "$RELAY_URL" | jq -r '.changed')" "false" follow.twice "a second time changes nothing"
+S git follow "$IADDR" --relay "$RELAY_URL" >/dev/null
+assert_eq "$(S git following --relay "$RELAY_URL" | jq -r '[.repositories[].name] | sort | join(",")')" "demo-repo,interop" following.read "both are listed"
+assert_eq "$(S git unfollow "$IADDR" --relay "$RELAY_URL" | jq -r '.changed')" "true" unfollow.changed "unfollowed"
+assert_eq "$(S git following --relay "$RELAY_URL" | jq -r '[.repositories[].name] | join(",")')" "demo-repo" unfollow.keeps "the other one stays"
+assert_eq "$(S git explore --relay "$RELAY_URL" | jq -r '[.repositories[].name] | index("interop") != null')" "true" explore.read "explore lists what others announce"
+
+assert_eq "$(M git inbox --relay "$RELAY_URL" | jq -r --arg b "$BUG" '[.items[] | select(.event_id==$b)] | length')" "0" inbox.waiting "nothing to do on it: the maintainer acted last"
+sleep 1
+S git comment "$BUG" "still crashes" --relay "$RELAY_URL" >/dev/null
+BOX="$(M git inbox --relay "$RELAY_URL")"
+info "inbox: $BOX"
+assert_eq "$(echo "$BOX" | jq -r --arg b "$BUG" '[.items[] | select(.event_id==$b)] | length')" "1" inbox.needs_you "the reporter answered: the issue waits on the maintainer"
+assert_eq "$(echo "$BOX" | jq -r --arg b "$ISSID" '[.items[] | select(.event_id==$b)] | length')" "0" inbox.closed "the closed one does not"
+M git inbox --mark-read --relay "$RELAY_URL" >/dev/null
+assert_eq "$(M git inbox --unread --relay "$RELAY_URL" | jq -r '.count')" "0" inbox.mark_read "nothing is unread after --mark-read"
 
 # =============================================================================
 # Read repo content over git smart-HTTP (--live only — needs a reachable host).

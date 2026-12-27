@@ -77,8 +77,9 @@ object GitProposeCommands {
         ctx: Context,
         address: Address,
         args: Args,
+        hints: Collection<NormalizedRelayUrl> = emptyList(),
     ): Pair<GitProposalTarget, GitProposals>? {
-        val repo = GitSupport.loadRepository(ctx, address, args, RELAY_IDLE_MS) ?: return null
+        val repo = GitSupport.loadRepository(ctx, address, args, RELAY_IDLE_MS, hints = hints) ?: return null
         val lead = repo.lead ?: return null
         val target =
             GitProposalTarget(
@@ -134,7 +135,8 @@ object GitProposeCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val address = GitSupport.resolveAddress(args.positional(0, "repo-naddr-or-coordinates")) ?: return Output.error("bad_args", "expected an naddr or kind:pubkey:identifier")
+        val repository = GitSupport.requireRepository(args)
+        val address = repository.address
         val source = args.flag("source") ?: return Output.error("bad_args", "--source <clone url of the branch>")
         val branch = args.flag("branch") ?: return Output.error("bad_args", "--branch <name> to propose")
         val into = args.flag("into")
@@ -142,9 +144,10 @@ object GitProposeCommands {
         val labels = GitSupport.csv(args, "label")
         val description = args.positionalOrNull(1) ?: ""
         args.rejectUnknown("relay")
+        args.rejectExtraPositionals(2)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val (target, proposals) = targetOf(ctx, address, args) ?: return@use Output.error("not_found", "no announcement for ${address.toValue()}")
+            val (target, proposals) = targetOf(ctx, address, args, repository.relays) ?: return@use Output.error("not_found", "no announcement for ${address.toValue()}")
             val branches = runCatching { proposals.branches(source) }.getOrElse { return@use Output.error("push_failed", "cannot read $source: ${it.message}") }
             val tip = branches.firstOrNull { it.first == branch }?.second ?: return@use Output.error("not_found", "$source has no branch $branch")
             emit(proposing { proposals.openPullRequest(target, listOf(source), tip, subject, description, labels, branchName = branch, targetBranch = into) }, mapOf("tip" to tip))
@@ -157,16 +160,16 @@ object GitProposeCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val ref = args.positional(0, "pull-request-id")
-        val id = GitSupport.resolveEventId(ref) ?: return Output.error("bad_args", "expected a note/nevent/64-hex pull-request id")
+        val ref = GitSupport.requireEventRef(args, 0, "pull-request id")
         val source = args.flag("source") ?: return Output.error("bad_args", "--source <clone url of the branch>")
         val branchFlag = args.flag("branch")
         args.rejectUnknown("relay")
+        args.rejectExtraPositionals(1)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val pr = GitSupport.fetchEvent(ctx, id, args) as? GitPullRequestEvent ?: return@use Output.error("not_found", "no pull request (kind 1618) for $ref")
-            val address = pr.repositoryAddress() ?: return@use Output.error("bad_args", "$ref names no repository")
-            val (target, proposals) = targetOf(ctx, address, args) ?: return@use Output.error("not_found", "no announcement for ${address.toValue()}")
+            val pr = GitSupport.fetchEvent(ctx, ref, args) as? GitPullRequestEvent ?: return@use Output.error("not_found", "no pull request (kind 1618) for ${ref.input}")
+            val address = pr.repositoryAddress() ?: return@use Output.error("bad_args", "${ref.input} names no repository")
+            val (target, proposals) = targetOf(ctx, address, args, ref.relays) ?: return@use Output.error("not_found", "no announcement for ${address.toValue()}")
             val branch = branchFlag ?: pr.branchName() ?: return@use Output.error("bad_args", "--branch: the PR names none")
             val branches = runCatching { proposals.branches(source) }.getOrElse { return@use Output.error("push_failed", "cannot read $source: ${it.message}") }
             val tip = branches.firstOrNull { it.first == branch }?.second ?: return@use Output.error("not_found", "$source has no branch $branch")
@@ -175,33 +178,37 @@ object GitProposeCommands {
     }
 
     /**
-     * `amy git edit REPO --path P (--file LOCAL | --text T) --message M [--branch B]`: a commit
-     * that sets one file on the branch's tip (the default branch when none), opened as a PR.
+     * `amy git edit REPO --path P (--file LOCAL | --text T | --delete) --message M [--branch B]`: a
+     * commit that sets or deletes one file on the branch's tip (the default branch when none), opened as a PR.
      */
     suspend fun edit(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest)
-        val address = GitSupport.resolveAddress(args.positional(0, "repo-naddr-or-coordinates")) ?: return Output.error("bad_args", "expected an naddr or kind:pubkey:identifier")
+        val args = Args(rest, booleanFlags = setOf("delete"))
+        val repository = GitSupport.requireRepository(args)
+        val address = repository.address
         val path = args.flag("path")?.split('/')?.filter { it.isNotEmpty() } ?: return Output.error("bad_args", "--path <file in the repository>")
         if (!GitProposals.isSafePath(path)) return Output.error("bad_args", "--path must name a file in the repository, not .git or ..")
         val file = args.flag("file")?.let { File(it) }
         if (file != null && !file.isFile) return Output.error("bad_args", "--file $file is not a readable file")
-        val bytes =
-            file?.readBytes()
-                ?: args.flag("text")?.encodeToByteArray()
-                ?: return Output.error("bad_args", "--file <local file> or --text <content>")
+        val text = args.flag("text")
+        val delete = args.bool("delete")
+        if (listOf(file != null, text != null, delete).count { it } != 1) return Output.error("bad_args", "git edit takes one of --file <local file>, --text <content> or --delete")
+        val bytes = if (delete) null else file?.readBytes() ?: text?.encodeToByteArray()
+        val subject = args.flag("subject")
+        val description = args.flag("description")
         val message = args.flag("message") ?: return Output.error("bad_args", "--message <commit message>")
         val branchFlag = args.flag("branch")
         args.rejectUnknown("relay")
+        args.rejectExtraPositionals(1)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val (target, proposals) = targetOf(ctx, address, args) ?: return@use Output.error("not_found", "no announcement for ${address.toValue()}")
+            val (target, proposals) = targetOf(ctx, address, args, repository.relays) ?: return@use Output.error("not_found", "no announcement for ${address.toValue()}")
             val branch = branchFlag ?: target.defaultBranch ?: return@use Output.error("bad_args", "--branch: the repository signs no default branch")
             val parent = target.signedState?.commitFor(branch) ?: return@use Output.error("not_found", "the maintainers sign no tip for $branch")
             val clones = target.targets.grasp.map { it.cloneUrl } + target.targets.others
-            emit(proposing { proposals.proposeEdit(target, clones, branch, parent, mapOf(path to bytes), message, "") }, mapOf("parent" to parent))
+            emit(proposing { proposals.proposeEdit(target, clones, branch, parent, mapOf(path to bytes), message, description.orEmpty(), subject) }, mapOf("parent" to parent))
         }
     }
 }

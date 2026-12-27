@@ -346,67 +346,88 @@ default search relays.
 
 ### Git (NIP-34)
 
-`amy git` mirrors the pure-Nostr surface of [`ngit`](https://github.com/DanConwayDev/ngit-cli)
-and `nak git`: repository announcements + state, patches, pull requests, issues,
-threaded NIP-22 comments, and status updates. The git **packfile** transport
-(`clone`/`fetch`/`push` of real git objects to clone/GRASP servers) is out of
-scope — that needs a git plumbing layer, not an event builder — so `amy git`
-publishes and reads the collaboration events, and you clone/push with `git`
-itself (or `ngit`).
+`amy git` covers what the app's repository screens, [`ngit`](https://github.com/DanConwayDev/ngit-cli)
+and `nak git` do: repositories and their signed branches, issues, patches, pull requests, reviews and
+CI, plus reading, proposing and merging commits on GRASP servers. Cloning a repository is left to
+`git` itself (or `ngit`).
 
-Every write verb accepts `[--relay URL[,URL]]` to override the target relays;
-the default is the repo's advertised relays, else your outbox.
+`REPO` is an naddr, ngit's clone URL (`nostr://npub/relay/id`), `npub:id` or `30617:pubkey:id`.
+`TARGET` is a note, nevent or 64-hex id. The relays either one names are asked too.
 
-**Repository**
+Every verb accepts `[--relay URL[,URL]]`. Writes go there instead of the repository's own relays (or,
+when it names none, your outbox); reads ask there and the repository's relays. A **private** repository
+(`["private", "true"]`, GRASP-08) and everything in it is only ever sent to the relays its announcement
+names, and its git requests carry your authorization.
 
-| Command | What it does |
-|---|---|
-| `amy git init [--name N] [--description D] [--clone URL[,URL]] [--relay URL[,URL]] [--no-state] [--repo PATH] [--d ID]` | Bootstrap a repo from the local git checkout (like `ngit init`): derive name, clone URL, earliest-unique-commit, and branch/tag state via `git`, then publish the kind:30617 announcement and (unless `--no-state`) the kind:30618 state. Any flag overrides a derived value. |
-| `amy git announce --name N [--description D] [--clone URL[,URL]] [--web URL[,URL]] [--relay URL[,URL]] [--grasp URL[,URL]] [--maintainer USER[,USER]] [--hashtag T[,T]] [--earliest-commit C] [--personal-fork] [--private] [--d ID]` | Publish a kind:30617 repository announcement (manual, no local repo needed), built by the app's `NewGitRepository`: `--grasp` adds GRASP servers (clone URL + relay), `--private` marks it private. |
-| `amy git state REPO\|IDENTIFIER [--head BRANCH] [--branch name=commit[,…]] [--tag name=commit[,…]]` | Publish a kind:30618 repository state (branch/tag tips + HEAD). |
-| `amy git list [USER]` | List a user's repo announcements (defaults to self). |
-| `amy git show NADDR\|kind:pubkey:id` | Print one repo announcement (cache-first). |
-| `amy git grasp list [USER]` | List a user's kind:10317 GRASP hosting-server list (defaults to self). |
-| `amy git grasp set URL[,URL]` | Publish your GRASP hosting-server list (preference order — where PR tips get pushed). |
-
-**Read repository content** (git smart-HTTP v2, read-only — needs a reachable git host)
-
-`REPO` here is a repo coordinate/naddr (whose announcement supplies the clone
-URL) **or** a raw `http(s)` clone URL. This is the git-object read side of
-`nak git download` / a shallow clone; pushing objects back is out of scope.
+**Repositories**
 
 | Command | What it does |
 |---|---|
-| `amy git browse REPO [PATH] [--ref R] [--clone URL]` | List a repo's tree entries at PATH (default: root). |
-| `amy git cat REPO PATH [--ref R] [--out FILE]` | Print a file's contents at a ref (or write raw bytes to `--out`). |
-| `amy git log REPO [--ref R] [--depth N] [--clone URL]` | Recent commit history, most recent first. |
+| `amy git init [--name N] [--description D] [--clone URL,..] [--relay URL,..] [--grasp HOST,..] [--private] [--no-state] [--repo PATH] [--d ID]` | Announce the local git checkout (like `ngit init`): name, clone URL, earliest unique commit, branches and tags come from `git`; any flag overrides. Publishes the kind:30617 announcement and, unless `--no-state`, the kind:30618 state. |
+| `amy git announce --name N [--description D] [--clone URL,..] [--web URL,..] [--relay URL,..] [--grasp HOST,..] [--maintainer USER,..] [--hashtag T,..] [--earliest-commit C] [--personal-fork] [--private] [--d ID]` | Announce a repository with no checkout. `--grasp` adds each server's clone URL and relay, and sends the announcement there. |
+| `amy git update REPO\|IDENTIFIER [--name N] [--description D] [--clone URL,..] [--web URL,..] [--relays URL,..] [--hashtag T,..] [--maintainer USER,..] [--add-maintainer USER,..] [--remove-maintainer USER,..] [--default-branch B]` | Change your announcement. What you don't name stays; a list flag replaces its list, and `""` empties it. |
+| `amy git list [USER]` | A user's repositories (default: yours). |
+| `amy git show REPO [--counts]` | One repository: its members, signed branches, and with `--counts` its open issues, patches and PRs. |
+| `amy git explore [--following] [--hashtag T,..] [--geohash G,..] [--limit N]` | Repositories others announce, newest first; one row for a repository several maintainers announce. |
+| `amy git follow\|unfollow REPO` | Your followed repositories (kind:10018). A private repository goes to the list's encrypted half. |
+| `amy git following [USER]` | The repositories a user follows; the encrypted half only for you. |
+| `amy git grasp list [USER]`, `amy git grasp set\|add\|remove URL,..` | The kind:10317 GRASP server list, in preference order: where PR tips get pushed. |
+
+**Branches and tags** (kind:30618)
+
+| Command | What it does |
+|---|---|
+| `amy git refs REPO` | The branches, tags and default branch the maintainers sign. |
+| `amy git state REPO\|IDENTIFIER [--branch name=commit,..] [--tag name=commit,..] [--head BRANCH] [--delete-branch B,..] [--delete-tag T,..] [--replace]` | Sign changes on top of the maintainers' newest state. With no flags it reads it; `--replace` drops every ref you don't give. |
+| `amy git push-ref REPO --branch B --commit C` | Sign a branch at a commit the GRASP servers already hold, and move it there. |
+| `amy git tag REPO NAME BRANCH\|COMMIT` | The same for a new tag. |
+| `amy git delete-branch REPO BRANCH --yes` | Drop a branch from the state and the servers. |
+
+**Read repository content** (git smart-HTTP; `REPO` may also be a raw `http(s)` clone URL)
+
+| Command | What it does |
+|---|---|
+| `amy git browse REPO [PATH] [--ref R] [--clone URL]` | A tree's entries at PATH (default: root). |
+| `amy git cat REPO PATH [--ref R] [--out FILE]` | A file's contents (or its raw bytes to `--out`). |
+| `amy git log REPO [--ref R] [--path P] [--depth N]` | Recent commits, or the ones that changed one file. |
+| `amy git blame REPO PATH [--ref R] [--depth N]` | The commit that last changed each run of lines. |
+| `amy git show-commit REPO OID [--stat\|--name-only]` | One commit and what it changed against its first parent. |
+| `amy git grep REPO TEXT`, `amy git find REPO NAME` `[--ref R] [--limit N]` | Search file contents or file names, in any case. |
 
 **Issues, patches & pull requests**
 
 | Command | What it does |
 |---|---|
-| `amy git issue REPO --subject S [BODY] [--hashtag T[,T]]` | Publish a kind:1621 issue (the app's `GitTemplates.issue`: tags every co-maintainer's repo and notifies them). BODY from arg or stdin. |
-| `amy git patch REPO [--file PATH] [--root\|--root-revision] [--commit C] [--parent-commit P] [--in-reply-to ID]` | Publish a kind:1617 patch. Body is `git format-patch` output from `--file` or stdin. |
-| `amy git apply PATCH_ID [--check\|--print] [--repo PATH]` | Fetch a kind:1617 patch and apply it to the local working tree (`git am`); `--check` dry-runs, `--print` emits the patch. |
-| `amy git pr REPO --commit TIP --clone URL[,URL] [--subject S] [--branch-name N] [--merge-base C] [--label L[,L]] [DESC]` | Publish a kind:1618 pull request (references a pushed branch tip by clone URL + commit). Goes through the same `GitProposals` path as `git propose` and the app. |
-| `amy git pr-update PR --commit TIP --clone URL[,URL] [--merge-base C]` | Publish a kind:1619 update to a pull request's tip. |
-| `amy git issues\|patches\|prs REPO [--open\|--applied\|--closed\|--draft\|--status a,b] [--limit N]` | List a repo's issues / patches / PRs with their derived status. |
-| `amy git thread EVENT_ID` | Print one item plus its status timeline and comments. |
+| `amy git inbox [--needs-you\|--unread\|--all] [--mark-read] [--limit N]` | The app's git dashboard: the items of your and followed repositories, and any you took part in. By default the ones whose next move is yours. |
+| `amy git issue REPO --subject S [BODY] [--hashtag T,..] [--imeta 'URL k=v'\|..]` | Open an issue, tagging every co-maintainer. BODY from arg, `-` or a pipe. |
+| `amy git issues\|patches\|prs REPO [--open\|--applied\|--closed\|--draft\|--status a,b] [--label L,..] [--search TEXT] [--author USER] [--limit N]` | List them with their current title, labels and status. `patches` lists each series once; `--parts` lists every patch. |
+| `amy git thread TARGET` | One item: statuses, renames, labels, reviews, comments (with file and lines), updates and CI. |
+| `amy git diff TARGET [--stat\|--name-only] [--revision N]` | What a PR or patch series changes, each line with its old and new number, for `comment --line`. |
+| `amy git checks TARGET [--logs] [--all]` | Its CI runs and jobs, the newest attempt of each unless `--all`. |
+| `amy git pr REPO --local [--repo PATH] [--branch B] [--into B] [--subject S] [--label L,..] [DESC]` | A PR from a checkout's branch: pushes its commits to the repository's GRASP servers. |
+| `amy git pr REPO --source URL --branch NAME [--into B] [--subject S] [--label L,..] [DESC]` | A PR from a branch another server holds; its commits are copied to the GRASP servers. |
+| `amy git pr REPO --commit TIP --clone URL,.. [--into B] [--subject S] [--branch-name N] [--merge-base C] [--label L,..] [DESC]` | A PR of a commit those URLs already serve; nothing is pushed. |
+| `amy git pr-update PR --local [--repo PATH] \| --source URL [--branch B] \| --commit TIP --clone URL,..` | Move a PR to a new tip (kind:1619). |
+| `amy git edit REPO --path P --message M (--file F \| --text T \| --delete) [--branch B] [--subject S] [--description D]` | A commit that changes one file, opened as a PR. |
+| `amy git send REPO [BASE] [--repo PATH] [--title T] [--description D] [--revision-of ID]` | A checkout's commits after BASE as a patch series with a cover letter, like `ngit send`; `--revision-of` sends a new version of one. |
+| `amy git patch REPO [--file PATH] [--root\|--root-revision] [--commit C] [--parent-commit P] [--in-reply-to ID]` | Publish one kind:1617 patch from `git format-patch` output (`--file` or stdin). |
+| `amy git checkout PR [--repo PATH] [--branch NAME] [--print]` | Fetch a PR's latest commits onto a local branch, named as ngit names it. |
+| `amy git apply PATCH_ID [--series] [--check\|--print] [--repo PATH]` | Apply a patch, or its whole series, to the local tree (`git am`); `--check` dry-runs, `--print` emits it. |
+| `amy git merge PR_OR_PATCH [--yes]` | Merge a pull request or patch series on the repository's GRASP servers, as gitworkshop does: a merge commit (or the patches applied to the tip), the signed kind:30618 state published to each server's relay, the push, then a kind:1631 status naming the merge commit. Without `--yes` it prints the plan. Needs every clone URL to be a GRASP server and you to be a confirmed maintainer. |
 
-**Comments & status**
+**Comments, labels & status**
 
 | Command | What it does |
 |---|---|
-| `amy git comment TARGET [BODY]` | Reply to an issue/patch/PR/repo with a NIP-22 kind:1111 comment. BODY from arg or stdin. |
-| `amy git label TARGET LABEL[,LABEL] [--namespace N]` | Attach NIP-32 kind:1985 labels to an issue/patch/PR. Without `--namespace`, one hashtag label per (normalized) label, as the app's triage bar writes them (`event_ids` in the output); with it, one event in that namespace. |
-| `amy git rename TARGET TITLE` | Retitle an issue/patch/PR (a kind:1985 `#subject` label, as the app's triage bar). |
-| `amy git review TARGET approve\|request-changes\|comment [BODY]` | A review verdict as a kind:1111 comment, folding in your own pending inline comments (the app's review panel). |
-| `amy git resolve COMMENT` | Mark an inline-review thread resolved (a kind:1111 reply, the app's inline review). |
-| `amy git open TARGET [MSG]` | Publish a kind:1630 status (open / reopen / ready-for-review). |
-| `amy git applied TARGET [MSG] [--merge-commit C] [--commit C[,C]] [--patch ID[,ID]]` | Publish a kind:1631 status (applied / merged / resolved). Aliases: `merged`, `resolved`. |
-| `amy git merge PR_OR_PATCH [--yes]` | Merge a pull request or patch series on the repository's GRASP servers, as gitworkshop does: a merge commit (or the patches applied to the tip), the signed kind:30618 state published to each server's relay, the push, then a kind:1631 status naming the merge commit. Without `--yes` it prints the plan. Needs every clone URL to be a GRASP server and you to be a confirmed maintainer. |
-| `amy git close TARGET [MSG]` | Publish a kind:1632 status (closed). |
-| `amy git draft TARGET [MSG]` | Publish a kind:1633 status (draft). |
+| `amy git comment TARGET\|COMMENT\|REPO [BODY] [--imeta 'URL k=v'\|..]` | A NIP-22 kind:1111 comment, or an answer to one. BODY from arg, `-` or a pipe. |
+| `amy git comment TARGET [BODY] --path F --line N[-M] [--removed] [--commit C]` | An inline comment on a change's lines (`--removed`: lines of the old file). |
+| `amy git resolve TARGET COMMENT`, `amy git unresolve COMMENT` | Mark an inline review thread resolved, or take your resolution back. |
+| `amy git review TARGET ack\|nack\|concept-ack\|concept-nack\|changes-required [--summary S]` | A kind:7321 review. |
+| `amy git label TARGET LABEL,.. [--namespace N]` | NIP-32 kind:1985 labels. Without `--namespace`, one hashtag label per label, as the app writes them. |
+| `amy git label remove TARGET LABEL,..` | Take back labels you added. |
+| `amy git rename TARGET TITLE` | Retitle it (a kind:1985 `#subject` label). |
+| `amy git cover-note TARGET [TEXT]` | The summary shown above its description (kind:1624). |
+| `amy git open\|applied\|close\|draft TARGET [MSG]` | Its status (kind:1630/1631/1632/1633). `applied` takes `[--merge-commit C] [--commit C,..] [--patch ID,..]`; its aliases are `merged` and `resolved`. |
 
 ### Podcasts (NIP-F4)
 

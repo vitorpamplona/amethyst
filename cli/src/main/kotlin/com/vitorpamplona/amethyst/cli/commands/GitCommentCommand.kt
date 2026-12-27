@@ -25,16 +25,18 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.nip34Git.actions.GitTemplates
-import com.vitorpamplona.quartz.nip01Core.core.Address
+import com.vitorpamplona.amethyst.commons.nip34Git.checkout.GitCheckoutCommands
 import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
+import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
+import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestEvent
 
 /**
- * `amy git comment TARGET [BODY]` — reply to a NIP-34 issue, patch, pull
- * request, or repository with a NIP-22 kind:1111 comment (the modern
- * replacement for the deprecated kind:1622 git reply). TARGET is a
- * note/nevent/64-hex event id, or an naddr / `kind:pubkey:id` repo coordinate.
- * BODY comes from the argument or stdin.
+ * `amy git comment TARGET [BODY]` — reply to a NIP-34 issue, patch, pull request, another
+ * comment, or a repository with a NIP-22 kind:1111 comment. TARGET is a note/nevent/64-hex event
+ * id, or any form of repository reference. BODY comes from the argument or stdin.
+ *
+ * With `--path` and `--line` it is an inline review comment on a patch's or PR's change, which
+ * `git review` quotes and `git resolve` closes.
  */
 object GitCommentCommand {
     suspend fun comment(
@@ -43,55 +45,63 @@ object GitCommentCommand {
     ): Int {
         val args = Args(rest)
         val targetRef = args.positional(0, "target-event-or-repo")
-        val bodyArg = args.positionalOrNull(1)
-        // Never block on an interactive TTY: amy is non-interactive, so require the
-        // body as an argument unless it's actually being piped in.
-        if (bodyArg == null && System.console() != null) {
-            return Output.error("bad_args", "comment body required as an argument (or piped on stdin)")
-        }
-        val body = (bodyArg ?: System.`in`.readBytes().decodeToString()).trim()
-        if (body.isBlank()) return Output.error("bad_args", "empty comment (pass BODY as an argument or on stdin)")
+        val path = args.flag("path")
+        val lines = args.flag("line")?.let(::parseLines)
+        val removed = args.bool("removed")
+        val commit = args.flag("commit")
+        val body = GitSupport.text(args, 1, "comment").orEmpty().trim()
+        val imetas = GitSupport.imetas(args, body)
         args.rejectUnknown("relay")
+        args.rejectExtraPositionals(2)
+        if (body.isBlank()) return Output.error("bad_args", "empty comment (pass BODY as an argument or on stdin)")
+        if ((path == null) != (lines == null)) return Output.error("bad_args", "an inline comment needs both --path FILE and --line N[-M]")
+        if (path == null && (removed || commit != null)) return Output.error("bad_args", "--removed and --commit go with --path and --line")
+        if (path != null && imetas.isNotEmpty()) return Output.error("bad_args", "--imeta does not go on an inline comment")
+        require(commit == null || GitCheckoutCommands.isCommitId(commit)) { "--commit needs a full commit id, got '$commit'" }
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val target =
-                resolveTarget(ctx, targetRef, args)
-                    ?: return Output.error("not_found", "no event or repository found for $targetRef")
-            val template = GitTemplates.comment(body, ActionSupport.hinted(ctx, target))
-            val signed = ctx.signer.sign(template)
+            val (target, home) = resolveTarget(ctx, targetRef, args) ?: return Output.error("not_found", "no event or repository found for $targetRef")
+            val hint = ActionSupport.hinted(ctx, target)
+            val answered = mapOf("in_reply_to" to target.id, "target_kind" to target.kind)
+            if (path == null || lines == null) {
+                return GitSupport.send(ctx, GitTemplates.comment(body, hint, imetas), GitSupport.deliveryTargets(ctx, home, args), answered)
+            }
 
-            // Deliver to the repository's advertised relays when we can find them.
-            val repo =
-                (target as? GitRepositoryEvent)
-                    ?: GitSupport.repositoryOf(target)?.let { GitSupport.fetchRepo(ctx, Address(it.kind, it.pubKeyHex, it.dTag), args) }
-            val targets = GitSupport.deliveryTargets(ctx, repo, args)
-            val ack = ctx.publish(signed, targets)
-            RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
-            Output.emit(
-                mapOf(
-                    "event_id" to signed.id,
-                    "kind" to signed.kind,
-                    "in_reply_to" to target.id,
-                    "target_kind" to target.kind,
-                ) + RawEventSupport.ackFields(ack),
+            if (target !is GitPullRequestEvent && target !is GitPatchEvent) return Output.error("bad_args", "$targetRef is not a pull request or patch: only a change has lines to comment on")
+            // The lines are read at a commit: the tip the reviewer sees, unless they say another.
+            val loaded = GitReadCommands.loadItem(ctx, target, args, home.hints)
+            val at = commit ?: loaded.details.currentCommit
+            val template = GitTemplates.inlineComment(body, hint, path, lines.first, lines.last, removed, at, loaded.authority.coordinatesToTag(target))
+            return GitSupport.send(
+                ctx,
+                template,
+                GitSupport.deliveryTargets(ctx, home, args),
+                answered + mapOf("path" to path, "start_line" to lines.first, "end_line" to lines.last, "removed_side" to removed, "commit" to at),
             )
-            return 0
         }
     }
 
-    /** Resolve TARGET as an event id first, then fall back to a repo coordinate. */
+    /** `42` or `42-48`: line numbers from 1. */
+    private fun parseLines(raw: String): IntRange {
+        val bounds = raw.split('-').map { it.trim().toIntOrNull() }
+        val start = bounds.first()
+        val end = bounds.last()
+        require(bounds.size <= 2 && start != null && end != null && start >= 1 && end >= start) { "--line expects N or N-M, got '$raw'" }
+        return start..end
+    }
+
+    /** Resolve TARGET as an event id first, then fall back to a repository. */
     private suspend fun resolveTarget(
         ctx: Context,
-        ref: String,
+        input: String,
         args: Args,
-    ): Event? {
-        GitSupport.resolveEventId(ref)?.let { id ->
-            GitSupport.fetchEvent(ctx, id, args)?.let { return it }
+    ): Pair<Event, GitSupport.Home>? {
+        GitSupport.eventRef(input)?.let { ref ->
+            GitSupport.fetchEvent(ctx, ref, args)?.let { return it to GitSupport.homeOf(ctx, it, args, ref.relays) }
         }
-        GitSupport.resolveAddress(ref)?.let { addr ->
-            if (addr.kind == GitRepositoryEvent.KIND) return GitSupport.fetchRepo(ctx, addr, args)
-        }
-        return null
+        val ref = GitSupport.repositoryRef(input) ?: return null
+        val repo = GitSupport.fetchRepo(ctx, ref.address, args, ref.relays) ?: return null
+        return repo to GitSupport.Home(ref.address, repo, ref.relays.toSet())
     }
 }

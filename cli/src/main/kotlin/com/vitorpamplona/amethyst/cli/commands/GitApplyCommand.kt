@@ -21,9 +21,12 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.CliFailure
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
 import java.io.File
 import java.util.concurrent.TimeUnit
@@ -47,25 +50,28 @@ object GitApplyCommand {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val patchRef = args.positional(0, "patch-event-id")
+        val ref = GitSupport.requireEventRef(args, 0, "patch id")
+        val patchRef = ref.input
+        val wholeSeries = args.bool("series")
         val repoDir = File(args.flag("repo") ?: ".").absoluteFile
         val check = args.bool("check")
         val print = args.bool("print")
-        val id =
-            GitSupport.resolveEventId(patchRef)
-                ?: return Output.error("bad_args", "expected a note/nevent/64-hex patch id")
         args.rejectUnknown("relay")
+        args.rejectExtraPositionals(1)
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
             val patch =
-                GitSupport.fetchEvent(ctx, id, args) as? GitPatchEvent
+                GitSupport.fetchEvent(ctx, ref, args) as? GitPatchEvent
                     ?: return Output.error("not_found", "no patch (kind 1617) found for $patchRef")
-            val content = patch.content
+            val series = if (wholeSeries) seriesOf(ctx, patch, args, ref.relays) else listOf(patch)
+            // One mailbox, so git takes every patch or, on a conflict, leaves the branch as it was.
+            val content = if (wholeSeries) series.joinToString("") { asMail(it) } else patch.content
             val subject = patch.subject()
+            val seriesFields = if (wholeSeries) mapOf("series" to series.map { it.id }) else emptyMap()
 
             if (print) {
-                Output.emit(mapOf("patch_id" to patch.id, "subject" to subject, "content" to content))
+                Output.emit(mapOf("patch_id" to patch.id, "subject" to subject, "content" to content) + seriesFields)
                 return 0
             }
 
@@ -92,10 +98,33 @@ object GitApplyCommand {
                     "mode" to mode,
                     "applied" to (mode == "am"),
                     "git_output" to output.trim(),
-                ),
+                ) + seriesFields,
             )
             return 0
         }
+    }
+
+    /** The series [patch] starts, or is in, from its first patch. */
+    private suspend fun seriesOf(
+        ctx: Context,
+        patch: GitPatchEvent,
+        args: Args,
+        hints: Set<NormalizedRelayUrl>,
+    ): List<GitPatchEvent> {
+        val root = patch.seriesRootId()?.takeIf { it != patch.id }?.let { GitSupport.fetchEvent(ctx, it, args, hints) as? GitPatchEvent } ?: patch
+        val home = GitSupport.homeOf(ctx, root, args, hints)
+        val relays = GitSupport.readTargets(ctx, home.lead, args, hints)
+        val filter = Filter(kinds = listOf(GitPatchEvent.KIND), authors = listOf(root.pubKey), tags = mapOf("e" to listOf(root.id)))
+        ctx.drain(relays.associateWith { listOf(filter) })
+        val series = GitMergeCommand.seriesOf(ctx, root, ctx.store.query(filter), relays)
+        // A cover letter opens a series but changes nothing.
+        return series.filter { !it.isCoverLetter() }.ifEmpty { throw CliFailure("not_found", "${patch.id} is a cover letter with no patches after it") }
+    }
+
+    /** [patch] as one mail of a mailbox: `format-patch` output is one already, a bare diff gets the line that starts it. */
+    private fun asMail(patch: GitPatchEvent): String {
+        val content = patch.content.trimEnd('\n') + "\n\n"
+        return if (content.startsWith("From ")) content else "From ${patch.commit() ?: "0".repeat(40)} Mon Sep 17 00:00:00 2001\n$content"
     }
 
     /** Run `git <args>` in [repoDir], optionally feeding [input] on stdin; returns (exitCode, merged stdout+stderr). */
