@@ -212,7 +212,7 @@ step "a message delivered over an open stream — msg_sub_many"
 # would be backlog the subscription replays, which proves a stream opened
 # but not that anything was pushed down it.
 WATCH_OUT="$WORK/watch.json"
-bob cordn watch --timeout 25000 --json >"$WATCH_OUT" 2>/dev/null &
+bob cordn watch --timeout 25 --json >"$WATCH_OUT" 2>/dev/null &
 WATCH_PID=$!
 sleep 8
 LIVE="live-$$-$(date +%s)"
