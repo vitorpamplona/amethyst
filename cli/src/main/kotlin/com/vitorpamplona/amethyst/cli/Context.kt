@@ -115,6 +115,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.Dispatcher
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
 import okhttp3.coroutines.executeAsync
 import okio.Path.Companion.toOkioPath
@@ -233,7 +234,15 @@ class Context(
      * The Blossom client every command uses: it rides [okhttp], so [LocalOnly] covers Blossom
      * uploads and downloads the same way it covers relay sockets.
      */
-    val blossom: BlossomClient by lazy { BlossomClient(okhttp) }
+    private val blossomHttp by lazy { BlossomHttp.client(okhttp) }
+
+    val blossom: BlossomClient by lazy { BlossomClient(blossomHttp) }
+
+    /**
+     * [blossom] for the servers someone else's site names: from a public one, nothing leads to this machine
+     * or its network (see [BlossomHttp.strangersClient]), except the [named] servers of `--server`.
+     */
+    fun siteBlossom(named: List<String>): BlossomClient = if (LocalOnly.enabled) blossom else BlossomClient(BlossomHttp.strangersClient(blossomHttp, named.mapNotNullTo(HashSet()) { it.toHttpUrlOrNull()?.host }))
 
     val client: NostrClient =
         NostrClient(
@@ -671,7 +680,9 @@ class Context(
     /** See [CashuContext.restore]. */
     suspend fun cashuRestore(mintUrl: String): RestoreOutcome? = cashu.restore(mintUrl)
 
-    private var prepared = false
+    private val prepareLock = Mutex()
+
+    @Volatile private var prepared = false
 
     /**
      * Hydrate MarmotManager from disk (groups + KeyPackage bundles) and
@@ -679,7 +690,10 @@ class Context(
      * no-ops.
      */
     suspend fun prepare() {
-        if (prepared) return
+        if (!prepared) prepareLock.withLock { if (!prepared) connect() }
+    }
+
+    private suspend fun connect() {
         // Marmot is the account's: restored when a verb first reads `marmot` (see [marmotAccount]).
         client.connect()
         // A bunker account must open its NIP-46 response subscription and run

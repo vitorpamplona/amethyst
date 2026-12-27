@@ -66,6 +66,9 @@ class StaticSiteLayoutTest {
         refused("/a\u0000b")
         refused("/a\nb")
         refused("/" + "a".repeat(256))
+        refused("/a".repeat(65))
+        refused(("/" + "\u00e9".repeat(120)).repeat(18))
+        assertEquals(1, layout("/a".repeat(64)).size)
         // One bad path refuses the site, not only itself.
         refused("/index.html", "/../x")
     }

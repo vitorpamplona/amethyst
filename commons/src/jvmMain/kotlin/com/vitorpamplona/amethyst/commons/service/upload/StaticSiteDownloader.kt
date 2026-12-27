@@ -21,7 +21,6 @@
 package com.vitorpamplona.amethyst.commons.service.upload
 
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
-import com.vitorpamplona.quartz.nip5aStaticWebsites.resolver.StaticSiteResolver
 import com.vitorpamplona.quartz.nip5aStaticWebsites.tags.PathTag
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.Dispatchers
@@ -40,7 +39,6 @@ import java.nio.file.LinkOption
 import java.nio.file.Path
 import java.text.Normalizer
 import java.util.UUID
-import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Writes every file of a NIP-5A site into a directory. The manifest is someone else's and the servers
@@ -48,7 +46,8 @@ import kotlin.coroutines.cancellation.CancellationException
  *
  * - every path is judged before anything is downloaded ([layout]): none may leave the directory, name
  *   a file twice, or mean something else on another system. One bad path refuses the whole site;
- * - a blob is kept only when it hashes to what the manifest pins;
+ * - a blob is kept only when it hashes to what the manifest pins, and one of more than
+ *   [SiteBlobServers.MAX_FILE_BYTES] is given up on;
  * - the files are written to a new directory beside the target, where no link can be waiting, and it
  *   takes the target's name at the end: a failure leaves nothing, never half a site.
  */
@@ -80,8 +79,10 @@ class StaticSiteDownloader(
             val directory = target.absoluteFile.toPath().normalize()
             if (Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) throw FileAlreadyExistsException(target.path)
             val parent = Files.createDirectories(directory.parent ?: throw IOException("$target has no parent directory"))
-            val part = Files.createDirectory(parent.resolve(".${directory.fileName}.${UUID.randomUUID()}.part"))
+            val part = parent.resolve(".${directory.fileName}.${UUID.randomUUID()}.part")
+            PartialFiles.shared.track(part.toOkioPath())
             try {
+                Files.createDirectory(part)
                 val slots = Semaphore(PARALLEL)
                 val done =
                     coroutineScope {
@@ -93,10 +94,12 @@ class StaticSiteDownloader(
                     }
                 // REPLACE_EXISTING is left out: a directory that appeared meanwhile is not ours to replace.
                 Files.move(part, directory)
-                files.map { file -> done.first { it.path == file.webPath } }
+                val byPath = done.associateBy { it.path }
+                files.map { byPath.getValue(it.webPath) }
             } finally {
                 val left = part.toFile()
                 if (left.exists() && !left.deleteRecursively()) Log.w(TAG) { "could not delete $left" }
+                PartialFiles.shared.forget(part.toOkioPath())
             }
         }
 
@@ -108,28 +111,9 @@ class StaticSiteDownloader(
     ): List<DownloadedFile> {
         val first = sharing.first()
         val firstFile = place(part, first)
-        val (server, size) =
-            servers.firstOf { list -> list.firstNotNullOfOrNull { server -> fetchFrom(server, hash, firstFile)?.let { server to it } } }
-                ?: throw UnresolvableFileException(first.webPath, hash, servers.known)
+        val fetched = servers.fetch(client, hash, firstFile.toOkioPath()) ?: throw UnresolvableFileException(first.webPath, hash, servers.known)
         sharing.drop(1).forEach { Files.copy(firstFile, place(part, it)) }
-        return sharing.map { DownloadedFile(it.webPath, hash, size, server) }
-    }
-
-    /** The size of the blob [server] gave for [hash], now in [file]; null when it had none or another one. */
-    private suspend fun fetchFrom(
-        server: String,
-        hash: HexKey,
-        file: Path,
-    ): Long? {
-        val url = StaticSiteResolver.candidateUrls(listOf(server), hash).single()
-        return try {
-            client.downloadInto(url, file.parent.toOkioPath(), expectedHash = hash) { file.fileName.toString() }.blob?.size
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.d(TAG) { "$url: ${e.message}" }
-            null
-        }
+        return sharing.map { DownloadedFile(it.webPath, hash, fetched.size, fetched.server) }
     }
 
     /** Where [file] goes under [part], its directories made. [layout] judged the names; this is the check on what they became. */
@@ -155,6 +139,10 @@ class StaticSiteDownloader(
         private const val TAG = "StaticSiteDownloader"
         private const val PARALLEL = 4
         private const val MAX_NAME_BYTES = 255
+
+        // What Linux takes as one path. Deeper than any site is, a manifest only costs memory.
+        private const val MAX_PATH_BYTES = 4096
+        private const val MAX_DEPTH = 64
         private val DRIVE = Regex("^[A-Za-z]:")
         private val WINDOWS_FORBIDDEN = Regex("[<>:\"|?*]|[. ]$|^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\\.|$)", RegexOption.IGNORE_CASE)
 
@@ -192,9 +180,11 @@ class StaticSiteDownloader(
             windows: Boolean,
         ): List<String> {
             fun refuse(why: String): Nothing = throw UnsafeSitePathException(path, why)
+            if (path.length > MAX_PATH_BYTES || path.encodeToByteArray().size > MAX_PATH_BYTES) refuse("it is longer than $MAX_PATH_BYTES bytes")
             if (path.any { it.code < 0x20 || it.code == 0x7f }) refuse("it has a control character")
             if ('\\' in path) refuse("it has a backslash")
             val segments = path.removePrefix("/").split('/')
+            if (segments.size > MAX_DEPTH) refuse("it is more than $MAX_DEPTH names deep")
             for (segment in segments) {
                 when {
                     segment.isEmpty() -> refuse("it has an empty name")

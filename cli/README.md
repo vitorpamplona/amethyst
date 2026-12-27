@@ -539,7 +539,7 @@ alias of `--d`; `--d` selects a named site/napplet, else the root one.
 | Command | What it does |
 |---|---|
 | `amy nsite fetch SITE [--d ID] [--path P] [--server URL[,URL]] [--relay URL[,URL]] [--out FILE] [--max-inline-bytes N] [--timeout SECS]` | Resolve one path over Nostr + Blossom and verify it against the manifest's sha256 pin (kind:15128 root, or kind:35128 named with `--d`; `--path` defaults to `/`). |
-| `amy nsite download SITE DIR [--d ID] [--server URL[,URL]] [--relay URL[,URL]] [--timeout SECS]` | Save the whole site into DIR, which must not exist yet. Every file is checked against the manifest and the directory appears only once all of them are there. A path that would leave DIR, or that two files would share, refuses the whole site (`invalid_manifest`). |
+| `amy nsite download SITE DIR [--d ID] [--server URL[,URL]] [--relay URL[,URL]] [--timeout SECS]` | Save the whole site into DIR, which must not exist yet. Every file is checked against the manifest one of more than 1 GiB is given up on, and the directory appears only once all of them are there. A path that would leave DIR, or that two files would share, refuses the whole site (`invalid_manifest`). |
 | `amy nsite publish DIR [--server URL[,URL]] [--d ID \| --root] [--relay URL[,URL]] [--outbox] [--title T] [--description D] [--source URL] [--icon URL] [--tag NAME=VALUE] [--dry-run] [--include-hidden]` | Upload a directory to every `--server` (default: your kind:10063 list) and broadcast its NIP-5A manifest with the `x` aggregate hash. The manifest names only servers that hold files; `server_results` has the count per server, and a file no server took stops the publish. Files such as `.env` or `.git/…` stop it too (`hidden_files`; `.well-known/` is fine) unless `--include-hidden`. `--dry-run` prints files, servers and relays and sends nothing. `--relay` replaces your write relays; `--outbox` adds them back. Prints the site's `naddr`. |
 | `amy nsite serve SITE [--d ID] [--port N] [--server URL[,URL]] [--relay URL[,URL]] [--timeout SECS]` | Fetch the manifest and serve it over a local HTTP server (sha256-verified per request) so you can open it in a browser. |
 | `amy nsite list AUTHOR [--relay URL[,URL]] [--timeout SECS]` | Enumerate an author's sites: the root and every named one, latest per identifier. |
@@ -560,7 +560,9 @@ NIP-5D migration: legacy path-aggregate manifests must be bundled into one `inde
 named site), the `naddr`, `nevent` or `note` of its manifest, or a gateway URL of a root site
 (`https://npub1….nsite.lol`). A gateway URL of a named site (a base36 label) isn't read yet: give the
 `naddr`. Without `--relay`, the author's own write relays are asked besides yours. Blobs come from
-`--server`, then the manifest's servers, then the author's kind:10063 list. The napplet verbs find
+the manifest's servers, then the author's kind:10063 list, then `--server`. A server the site names on this
+machine or its network, or with a query in its URL, is skipped with a warning, and a public one cannot redirect
+there: only `--server` reaches those (or `AMY_LOCAL_ONLY=1`). The napplet verbs find
 their manifests and blobs the same way.
 
 **JSON contract change:** napplet list/fetch/publish use `artifact_sha256` instead of `aggregate_sha256`; fetch no longer emits `aggregate_verified` (the fetched bytes are still hash verified). `requires` contains `R` domains and `optional` contains `O` domains on list/fetch. A manifest that is not valid NIP-5D (not exactly one lowercase `x`, an empty description, a missing or empty `d` on 35129, a `d` on 15129/5129, or lineage outside a 5129) returns `invalid_manifest` instead of `aggregate_mismatch`, and `list` leaves it out. `publish` refuses flags that would build one (non-bare `--requires`/`--optional` domains, an empty `--d`, a non-origin `--server`, a bad `--icon` or `--source`) before uploading anything. NIP-5A output is unchanged.
@@ -571,7 +573,7 @@ their manifests and blobs the same way.
 |---|---|
 | `amy blossom upload [--server URL[,URL]] FILE… [--mime-type M] [--mirror]` | Upload files. With one `--server`, or none (your first kind:10063 server), it uploads as the apps do: falls back through the rest of your list and checks what the server serves; `--mirror` copies to the others. With several, each gets the bytes and none stands in for another: exit 1 if one fails, with `servers[]` saying which. `FILE` `-` is stdin. |
 | `amy blossom media [--server URL[,URL]] FILE… [--mime-type M] [--mirror]` | The same through BUD-05 `/media`: the server may optimize the file, so its hash can change. |
-| `amy blossom download URL\|HASH… [--server URL] [--out FILE\|-] [--out-dir DIR]` | Download blobs of any size. One named by its sha256 is checked against it, and a mismatch saves nothing (`hash_mismatch`). Without arguments, reads URLs or hashes from stdin, one per line. `--out -` writes the bytes to stdout and the result to stderr; `--out-dir` names each file by its hash. |
+| `amy blossom download URL\|HASH… [--server URL] [--out FILE\|-] [--out-dir DIR]` | Download blobs of any size. One named by its sha256 is checked against it, and a mismatch saves nothing (`hash_mismatch`). Without arguments, reads URLs or hashes from stdin, one per line. `--out -` writes the bytes to stdout and the result to stderr; `--out-dir` names each file by its hash. A file that can't be written is `write_failed`. |
 | `amy blossom list --server URL [USER]` | List a user's blobs. USER defaults to the active account; with a USER no account is needed. `--jsonl` prints one descriptor per line. |
 | `amy blossom delete HASH… --server URL` | Delete blobs you own, one result each. |
 | `amy blossom check --server URL HASH…` | HEAD-check the server has each blob; exit 1 if any is missing. `status` or `unreachable` says why. |
@@ -594,7 +596,7 @@ account is set up.
 | Command | What it does |
 |---|---|
 | `amy curl [CURL OPTIONS] URL` | Run your `curl` with a signed `Authorization` header for this URL, method and body. Everything after `curl` is curl's; amy's own options go before it (`amy --account bob curl -d hi URL`). Output and exit code are curl's. |
-| `amy http-auth URL [--method M] [--payload FILE\|-]` | Print the header value (`authorization`) for another client. `--payload` signs the body's sha256 and makes the default method POST. |
+| `amy http-auth URL [--method M] [--payload FILE\|-]` | Print the header value (`authorization`) for another client. `--payload` signs the body's sha256 (of any size) and makes the default method POST. |
 
 `amy curl` signs one request, so it refuses what would make another one: several URLs, `--next`, config
 files, URL globs, `--location-trusted`, your own `Authorization` or login. `-L` is fine: curl drops the

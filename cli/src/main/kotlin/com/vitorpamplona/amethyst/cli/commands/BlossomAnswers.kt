@@ -43,6 +43,12 @@ internal fun blossomError(
         else -> throw e
     }
 
+/** The bytes came and could not be written to [path]: this machine's fault, not the server's. */
+internal fun writeFailed(
+    path: String?,
+    e: Throwable,
+): Int = Output.error("write_failed", "could not write to $path: ${e.message ?: e::class.simpleName}", mapOf("path" to path))
+
 /** Whether this run has an account that can sign, so a read a server refuses may be tried again signed. */
 internal val Context.canSign: Boolean get() = !anonymous && signer.isWriteable()
 

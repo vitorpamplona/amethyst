@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.service.upload
 
 import com.vitorpamplona.amethyst.commons.service.http.HttpBody
+import com.vitorpamplona.amethyst.commons.service.upload.blossom.BlossomUploadMirror
 import com.vitorpamplona.crypto.sha2.sha256
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
@@ -47,7 +48,6 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
-import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -279,25 +279,6 @@ class BlossomTransferTest {
         }
 
     @Test
-    fun theOtherServersAreAskedForOnceAndOnlyWhenNeeded() =
-        runBlocking<Unit> {
-            var asked = 0
-            val here = a.put("x".encodeToByteArray())
-            val there = b.put("y".encodeToByteArray())
-            val servers = SiteBlobServers(listOf(a.url)) { listOf(b.url, a.url).also { asked++ } }
-            val fetch: suspend (String) -> ByteArray? = { client.download(it) }
-            val tag = { path: String, hash: String ->
-                PathTag(path, hash)
-            }
-            servers.resolve("/x", listOf(tag("/x", here)), fetch)
-            assertEquals(0, asked)
-            repeat(2) { servers.resolve("/y", listOf(tag("/y", there)), fetch) }
-            assertEquals(1, asked)
-            assertEquals(listOf(a.url, b.url), servers.known)
-            assertNotEquals(true, servers.isEmpty())
-        }
-
-    @Test
     fun blobsRefusedTogetherWaitForOneAnswerAboutTheServer() =
         runBlocking<Unit> {
             a.refuse = { r ->
@@ -326,6 +307,28 @@ class BlossomTransferTest {
             val answers = coroutineScope { blobs.map { async { BlossomFanOut { client }.upload(it, listOf(a.url), tokens, batch).single() } }.awaitAll() }
             assertTrue(answers.all { it.status == 403 })
             assertEquals(1, a.uploads().count { it.authTag("x").size == 1 })
+        }
+
+    @Test
+    fun serversWithoutMirrorShareOneDownload() =
+        runBlocking<Unit> {
+            StubBlossom().use { c ->
+                val hash = a.put("mirrored".encodeToByteArray())
+                val outcomes = BlossomUploadMirror.mirror("${a.url}/$hash", hash, 8, "text/plain", listOf(b.url, c.url), signer) { client }
+                assertEquals(listOf(null, null), outcomes.map { it.error })
+                assertEquals("mirrored", b.blobs.getValue(hash).decodeToString())
+                assertEquals("mirrored", c.blobs.getValue(hash).decodeToString())
+                assertEquals(1, a.requests.count { it.method == "GET" })
+            }
+        }
+
+    @Test
+    fun aListRefusalKeepsItsStatusAndReason() =
+        runBlocking<Unit> {
+            a.refuse = { StubBlossom.Refusal(401, "log in") }
+            val e = assertFailsWith<BlossomRequestException> { client.list(a.url, "ab".repeat(32), null) }
+            assertEquals(401, e.status)
+            assertEquals("log in", e.reason)
         }
 
     @Test

@@ -27,7 +27,6 @@ import com.vitorpamplona.amethyst.commons.service.http.HttpResponse
 import com.vitorpamplona.amethyst.commons.util.platformFileSystem
 import com.vitorpamplona.crypto.digest.DigestInstance
 import com.vitorpamplona.crypto.random.RandomInstance
-import com.vitorpamplona.crypto.sha2.sha256
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.JsonMapper
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
@@ -37,6 +36,7 @@ import com.vitorpamplona.quartz.nipB7Blossom.BlossomServerUrl
 import com.vitorpamplona.quartz.nipB7Blossom.BlossomUploadResult
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.serialization.Serializable
+import okio.IOException
 import okio.Path
 import okio.buffer
 import okio.use
@@ -81,6 +81,18 @@ class BlossomHashMismatchException(
     val expected: HexKey,
     val actual: HexKey,
 ) : RuntimeException("$url returned content that hashes to $actual, not $expected")
+
+/** A download that went past [maxBytes]. Nothing was kept. */
+class BlossomTooLargeException(
+    val url: String,
+    val maxBytes: Long,
+) : RuntimeException("$url has more than the $maxBytes bytes allowed")
+
+/** The bytes came, but could not be written to [directory]: a full disk, a missing permission. No server is to blame. */
+class BlossomSaveException(
+    val directory: Path,
+    cause: IOException,
+) : IOException("could not write to $directory: ${cause.message}", cause)
 
 /** What a `HEAD` on a blob URL said. */
 sealed interface ServedHead {
@@ -220,18 +232,23 @@ open class BlossomClient(
         serverBaseUrl: String,
         authHeader: String?,
         paymentProof: BlossomPaymentProof?,
+    ): BlossomUploadResult = BlossomMirrorSource(sourceUrl, expectedHash).use { mirrorOrUpload(it, contentType, serverBaseUrl, authHeader, paymentProof) }
+
+    /** The same for one of several servers: those without `/mirror` share the one download of [source]. */
+    override suspend fun mirrorOrUpload(
+        source: BlossomMirrorSource,
+        contentType: String,
+        serverBaseUrl: String,
+        authHeader: String?,
+        paymentProof: BlossomPaymentProof?,
     ): BlossomUploadResult =
         try {
-            mirror(sourceUrl, serverBaseUrl, authHeader, paymentProof)
+            mirror(source.url, serverBaseUrl, authHeader, paymentProof)
         } catch (e: BlossomMirrorUnsupportedException) {
-            val bytes =
-                download(sourceUrl)
-                    ?: throw RuntimeException("Could not download $sourceUrl to upload to $serverBaseUrl")
-            val actualHash = sha256(bytes).toHexKey()
-            if (actualHash != expectedHash) {
-                throw RuntimeException("$sourceUrl returned content ($actualHash) that does not match the expected $expectedHash")
-            }
-            upload(HttpBody.of(bytes, contentType), serverBaseUrl, authHeader, sha256 = expectedHash)
+            Log.d(TAG) { "${e.message}: sending it the bytes" }
+            val file = source.file(this)
+            val length = platformFileSystem.metadata(file).size ?: 0L
+            upload(HttpBody(contentType, length) { platformFileSystem.source(file) }, serverBaseUrl, authHeader, sha256 = source.hash)
         }
 
     /**
@@ -245,10 +262,7 @@ open class BlossomClient(
     ): List<BlossomUploadResult> =
         http.execute(HttpRequest.get(BlossomServerUrl.list(serverBaseUrl, pubkey), auth(authHeader))) { response ->
             if (response.status == 402) throw BlossomPaymentException(serverBaseUrl, BlossomPaymentRequired.fromHeaders(response::header))
-            if (!response.isSuccessful) {
-                val reason = response.header(BlossomServerUrl.REASON_HEADER) ?: response.status.toString()
-                throw RuntimeException("List failed ($serverBaseUrl): $reason")
-            }
+            if (!response.isSuccessful) throw BlossomRequestException(serverBaseUrl, response.status, response.header(BlossomServerUrl.REASON_HEADER))
             JsonMapper.fromJson<List<BlossomUploadResult>>(response.text().ifBlank { "[]" })
         }
 
@@ -406,29 +420,48 @@ open class BlossomClient(
     /**
      * [stream] into a file of [directory] that [nameOf] names once the blob is known. The bytes go to a
      * temporary file beside it, renamed at the end: a transfer cut short, or one that does not hash to
-     * [expectedHash] ([BlossomHashMismatchException]), leaves whatever was there untouched.
+     * [expectedHash] ([BlossomHashMismatchException]) or is over [maxBytes] ([BlossomTooLargeException]),
+     * leaves whatever was there untouched. A file that can't be written is a [BlossomSaveException].
      */
     suspend fun downloadInto(
         url: String,
         directory: Path,
         authHeader: String? = null,
         expectedHash: HexKey? = null,
+        maxBytes: Long = Long.MAX_VALUE,
         nameOf: (ServedBlob) -> String,
     ): BlossomDownload {
         val part = directory / ".blossom-${RandomInstance.randomChars(12)}.part"
+        PartialFiles.shared.track(part)
         try {
             val answer =
-                platformFileSystem.sink(part, mustCreate = true).buffer().use { sink ->
-                    stream(url, authHeader) { buffer, count -> sink.write(buffer, 0, count) }
+                savingTo(directory) { platformFileSystem.sink(part, mustCreate = true).buffer() }.use { sink ->
+                    var received = 0L
+                    stream(url, authHeader) { buffer, count ->
+                        received += count
+                        if (received > maxBytes) throw BlossomTooLargeException(url, maxBytes)
+                        val _ = savingTo(directory) { sink.write(buffer, 0, count) }
+                    }.also { savingTo(directory) { sink.flush() } }
                 }
             val blob = answer.blob ?: return answer
             if (expectedHash != null && !blob.sha256.equals(expectedHash, ignoreCase = true)) throw BlossomHashMismatchException(url, expectedHash, blob.sha256)
-            platformFileSystem.atomicMove(part, directory / nameOf(blob))
+            savingTo(directory) { platformFileSystem.atomicMove(part, directory / nameOf(blob)) }
             return answer
         } finally {
             platformFileSystem.delete(part, mustExist = false)
+            PartialFiles.shared.forget(part)
         }
     }
+
+    private inline fun <T> savingTo(
+        directory: Path,
+        write: () -> T,
+    ): T =
+        try {
+            write()
+        } catch (e: IOException) {
+            throw BlossomSaveException(directory, e)
+        }
 
     /** A `HEAD` on [url]: served (and its unencoded length), no `HEAD` here, or not served. */
     open suspend fun head(url: String): ServedHead =

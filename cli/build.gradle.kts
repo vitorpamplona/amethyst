@@ -45,6 +45,8 @@ tasks.withType<ProcessResources>().configureEach {
 // declaring it Gradle calls :cli:test up-to-date after a tools/-only edit — exactly the
 // drift the test exists to catch.
 tasks.named<Test>("test") {
+    // Tests run against servers of their own on this machine, and must reach no other.
+    environment("AMY_LOCAL_ONLY", "1")
     inputs
         .dir(rootProject.layout.projectDirectory.dir("tools/buzz-agent"))
         .withPropertyName("buzzAgentWrapperReference")

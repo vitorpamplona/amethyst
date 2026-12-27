@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.service.upload
 
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
+
 /**
  * The host and port of a server's base url, lowercased and without the port its scheme implies: what
  * tells two Blossom servers apart. `BlossomServerUrl.domain` drops the port, as BUD-11 asks of the
@@ -38,4 +40,15 @@ fun blossomAuthority(serverBaseUrl: String): String {
         "http" -> authority.removeSuffix(":80")
         else -> authority
     }
+}
+
+/**
+ * Whether a Blossom server that someone else's event names may be asked for a blob: an http(s) base url
+ * on the public internet, without a query or a login. A site manifest that names `http://192.168.1.1/x?y=`
+ * would otherwise have its reader send requests to their own router. It judges the url alone: a public name
+ * can still resolve to a private address.
+ */
+fun isPublicBlossomServer(serverBaseUrl: String): Boolean {
+    val isHttp = serverBaseUrl.startsWith("https://", ignoreCase = true) || serverBaseUrl.startsWith("http://", ignoreCase = true)
+    return isHttp && serverBaseUrl.none { it in "?#@\\" || it.isWhitespace() } && RelayUrlNormalizer.isDialableFromOthers(serverBaseUrl)
 }

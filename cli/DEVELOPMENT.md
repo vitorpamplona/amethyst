@@ -445,7 +445,8 @@ contract.
   ones their name promises; nothing was saved), `served_other_file` (an upload
   the server changed), `payment_required` (402),
   `invalid_manifest`, `unresolvable` (a file no server has intact),
-  `hidden_files` (`nsite publish`: files like `.env` would become public).
+  `write_failed` (the bytes came, `path` could not be written; not the
+  server's fault), `hidden_files` (`nsite publish`: files like `.env` would become public).
 - **HTTP (`amy curl`):** `curl_not_found`, `refused` (`AMY_LOCAL_ONLY` and a
   host it doesn't allow).
 - **Agent keys / scheduled tasks:** `key_rejected` (the provider refused the

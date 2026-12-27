@@ -22,10 +22,13 @@ package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.Context
+import com.vitorpamplona.amethyst.cli.LocalOnly
+import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.browser.NsiteTarget
 import com.vitorpamplona.amethyst.commons.browser.NsiteTargetParseResult
 import com.vitorpamplona.amethyst.commons.relays.dialableWriteRelays
 import com.vitorpamplona.amethyst.commons.service.upload.SiteBlobServers
+import com.vitorpamplona.amethyst.commons.service.upload.isPublicBlossomServer
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -156,7 +159,8 @@ internal object SiteLocator {
     /**
      * The servers to look for a site's blobs on: its manifest's [declared] ones, then the [author]'s
      * kind:10063 list and the [extra] ones of `--server`, asked for only when a blob is on none of the
-     * first. nak publishes manifests that declare no server at all.
+     * first. nak publishes manifests that declare no server at all. Both lists are the author's: only
+     * `--server` can name a server on this machine or its network.
      */
     fun serversFor(
         ctx: Context,
@@ -165,7 +169,29 @@ internal object SiteLocator {
         extra: List<String>,
         relays: Set<NormalizedRelayUrl>,
     ): SiteBlobServers =
-        SiteBlobServers(declared.filter(BlossomArgs::isUrl).distinct()) {
-            ctx.blossomServersOf(author, relays).filter(BlossomArgs::isUrl) + extra
+        SiteBlobServers(usable(declared, extra)) {
+            usable(ctx.blossomServersOf(author, relays), extra) + extra
         }
+
+    /**
+     * The servers of [listed] that may be asked. One off the public internet, or with a query in its url, is
+     * left out with a warning, unless the user [named] it. `AMY_LOCAL_ONLY` allows only such servers, so then
+     * none is left out; [anywhere] is a test seam.
+     */
+    fun usable(
+        listed: List<String>,
+        named: List<String>,
+        anywhere: Boolean = LocalOnly.enabled,
+    ): List<String> {
+        val urls = listed.filter(BlossomArgs::isUrl).distinct()
+        if (anywhere) return urls
+        val (usable, refused) = urls.partition { it in named || isPublicBlossomServer(it) }
+        if (refused.isNotEmpty()) {
+            val shown = refused.take(MAX_WARNED).joinToString { it.take(80) } + if (refused.size > MAX_WARNED) ", …" else ""
+            Output.warn("not asking servers off the public internet that the site names: $shown (--server URL does)")
+        }
+        return usable
+    }
+
+    private const val MAX_WARNED = 3
 }
