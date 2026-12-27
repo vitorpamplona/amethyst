@@ -555,6 +555,9 @@ class Context(
     /** What this account heard lately in chats no relay stores. */
     val heardChats: HeardChatStore by lazy { HeardChatStore(dataDir) }
 
+    /** What the gift wraps to this account hold, opened once each. */
+    val openedWraps: OpenedWraps by lazy { OpenedWraps.of(dataDir, identity, signer) }
+
     /**
      * Shared relay-reachability cache (NIP-66 kind:30166 records in [store]), signed by
      * the machine's dedicated monitor key — derived from the operator master, NOT the

@@ -553,6 +553,7 @@ events.
 │   ├── local-signer.json                # programs logged in over the `amy signer` socket
 │   ├── aliases.json                     # local name → npub map (init writes a self-entry)
 │   ├── relay-list-misses.json           # follows no relay held a kind:10002 for, skipped for 24 h
+│   ├── opened-wraps                     # bunker accounts: opened gift wraps, encrypted (OpenedWraps); else memory only
 │   ├── cashu.json                       # NIP-60 NUT-13 counters: {"keyset_counters":{"<id>":<long>}}
 │   ├── concord.json                     # Concord community secrets (ConcordStore)
 │   ├── app/                             # the apps' AppGraph for this account (`ctx.account()`, AmyGraph.kt):
