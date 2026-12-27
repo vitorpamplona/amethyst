@@ -34,7 +34,6 @@ import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcWalletEntr
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.toConnectionString
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
@@ -214,7 +213,7 @@ internal object NwcBackupCommands {
             if (relays.isEmpty()) return RawEventSupport.noRelays()
             val tombstone = NwcBackupActions.tombstone(ctx.signer)
             return RawEventSupport.publishAndEmit(ctx, tombstone, relays, mapOf("deleted" to true)) {
-                val deletion = ctx.signer.sign(DeletionRequestEvent.build(listOf(tombstone)))
+                val deletion = NwcBackupActions.deletion(ctx.signer, tombstone)
                 ctx.publish(deletion, relays)
                 mapOf("deletion_event_id" to deletion.id)
             }

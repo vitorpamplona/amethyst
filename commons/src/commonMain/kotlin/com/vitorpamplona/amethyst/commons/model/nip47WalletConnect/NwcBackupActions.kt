@@ -24,6 +24,7 @@ import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
+import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip47WalletConnect.Nip47WalletConnect
 import com.vitorpamplona.quartz.nip78AppData.AppSpecificDataEvent
 import com.vitorpamplona.quartz.utils.Log
@@ -111,4 +112,10 @@ object NwcBackupActions {
                 add(DELETED_TAG)
             },
         )
+
+    /** The NIP-09 deletion of the backup behind [tombstone], every version of it by address. */
+    suspend fun deletion(
+        signer: NostrSigner,
+        tombstone: AppSpecificDataEvent,
+    ): DeletionRequestEvent = signer.sign(DeletionRequestEvent.build(listOf(tombstone)))
 }

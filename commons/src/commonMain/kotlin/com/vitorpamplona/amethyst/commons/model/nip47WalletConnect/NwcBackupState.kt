@@ -29,7 +29,6 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.publishAndCol
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
-import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -184,7 +183,7 @@ class NwcBackupState(
                 return fail(Failure.Rejected(firstRelayReason(results)))
             }
 
-            client.publish(signer.sign(DeletionRequestEvent.build(listOf(tombstone))), targets)
+            client.publish(NwcBackupActions.deletion(signer, tombstone), targets)
             lastPublishedJson = null
 
             val confirmedUrls = confirmed.mapTo(HashSet()) { it.url }

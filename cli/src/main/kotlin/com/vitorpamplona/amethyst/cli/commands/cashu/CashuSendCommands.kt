@@ -36,6 +36,7 @@ import com.vitorpamplona.amethyst.commons.cashu.ops.TokenEntry
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventLocator
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventRef
 import com.vitorpamplona.amethyst.commons.relays.dialableWriteRelays
+import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
@@ -372,7 +373,7 @@ object CashuSendCommands {
     ): NutzapInfoEvent? {
         val filter = Filter(authors = listOf(pubkey), kinds = listOf(NutzapInfoEvent.KIND), limit = 1)
         val theirs = ctx.relaysOf(pubkey)?.dialableWriteRelays().orEmpty()
-        val withdrawn = Filter(authors = listOf(pubkey), kinds = listOf(DeletionRequestEvent.KIND), tags = mapOf("a" to listOf(NutzapInfoEvent.createAddress(pubkey).toValue())))
+        val withdrawn = Filter(authors = listOf(pubkey), kinds = listOf(DeletionRequestEvent.KIND), tags = mapOf("a" to listOf(Address.assemble(NutzapInfoEvent.KIND, pubkey))))
         ctx.drain((ctx.bootstrapRelays() + theirs).associateWith { listOf(filter, withdrawn) })
         return ctx.store.query<Event>(filter).firstOrNull() as? NutzapInfoEvent
     }
