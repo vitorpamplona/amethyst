@@ -208,8 +208,8 @@ fun FeeEstimates.rateFor(tier: FeeTier): Double =
  * attributes the zap to that event.
  *
  * A plain Bitcoin address (`bc1…`, `1…`, `3…`, `sp1…` or a `bitcoin:` link) typed, pasted or
- * scanned into the recipient field has no Nostr user to zap, so the modal turns into
- * [OnchainAddressSendDialog] for it, carrying the amount over: a plain send without a receipt.
+ * scanned into the recipient field has no Nostr user to zap, so the modal swaps its content to
+ * [OnchainAddressSendForm] for it, carrying the amount over: a plain send without a receipt.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -250,19 +250,9 @@ fun OnchainZapSendDialog(
     var sending by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<OnchainZapSendResult?>(null) }
 
-    // A Bitcoin address in the recipient field: pay it through the address sheet.
+    // A Bitcoin address in the recipient field: the modal below swaps to the address form.
     var payAddress by remember { mutableStateOf<String?>(null) }
-    payAddress?.let { destination ->
-        OnchainAddressSendDialog(
-            accountViewModel = accountViewModel,
-            onDismiss = onDismiss,
-            initialDestination = destination,
-            initialAmountSats = if (sendMax) null else amountInput.trim().toLongOrNull(),
-            initialSendMax = sendMax,
-            initialFees = fees,
-        )
-        return
-    }
+    var addressSending by remember { mutableStateOf(false) }
 
     // Pull pubkey-based zap splits off the zapped event. Lightning-address-only
     // splits are dropped because we can't derive a Taproot output from an
@@ -374,9 +364,24 @@ fun OnchainZapSendDialog(
             (!splitMode || (previewShares != null && belowDustShares.isEmpty()))
 
     val isLargeScreen = LocalScreenLayout.current.isLargeScreen
+    // One modal for both forms: closing this one to open the address sheet as its own modal
+    // made the sheet (or the desktop dialog) slide out and back in, a blink.
     AdaptiveModal(
-        onDismissRequest = { if (!sending) onDismiss() },
+        onDismissRequest = { if (!sending && !addressSending) onDismiss() },
     ) {
+        val destination = payAddress
+        if (destination != null) {
+            OnchainAddressSendForm(
+                accountViewModel = accountViewModel,
+                onDismiss = onDismiss,
+                onSendingChange = { addressSending = it },
+                initialDestination = destination,
+                initialAmountSats = if (sendMax) null else amountInput.trim().toLongOrNull(),
+                initialSendMax = sendMax,
+                initialFees = fees,
+            )
+            return@AdaptiveModal
+        }
         Column(
             modifier =
                 Modifier

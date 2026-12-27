@@ -129,7 +129,7 @@ import kotlinx.coroutines.withContext
  * preview come from [OnchainWithdrawPlanner], which runs the send path's own coin selection on
  * the wallet's cached UTXOs, so "Max" and the fee shown are what the transaction will carry.
  *
- * The wallet card has one Send: [OnchainZapSendDialog] turns into this sheet when its recipient
+ * The wallet card has one Send: [OnchainZapSendDialog] swaps to this form ([OnchainAddressSendForm]), in its own modal, when its recipient
  * field gets an address. [initialDestination] and [initialAmountSats] carry what was typed there;
  * an amount in a `bitcoin:` link wins over [initialAmountSats]. [initialSendMax] keeps a Max the
  * user had picked. [initialFees] are estimates the caller already fetched, so the form doesn't
@@ -140,6 +140,39 @@ import kotlinx.coroutines.withContext
 fun OnchainAddressSendDialog(
     accountViewModel: AccountViewModel,
     onDismiss: () -> Unit,
+    initialDestination: String = "",
+    initialAmountSats: Long? = null,
+    initialSendMax: Boolean = false,
+    initialFees: FeeEstimates? = null,
+) {
+    var sending by remember { mutableStateOf(false) }
+    AdaptiveModal(
+        onDismissRequest = { if (!sending) onDismiss() },
+    ) {
+        OnchainAddressSendForm(
+            accountViewModel = accountViewModel,
+            onDismiss = onDismiss,
+            onSendingChange = { sending = it },
+            initialDestination = initialDestination,
+            initialAmountSats = initialAmountSats,
+            initialSendMax = initialSendMax,
+            initialFees = initialFees,
+        )
+    }
+}
+
+/**
+ * The body of [OnchainAddressSendDialog], without the modal around it, so [OnchainZapSendDialog]
+ * can swap to it inside its own sheet when the recipient turns out to be an address: closing one
+ * modal and opening another made the sheet slide out and back in, a blink. [onSendingChange]
+ * tells the modal when a send is under way, so it won't dismiss mid-send.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun OnchainAddressSendForm(
+    accountViewModel: AccountViewModel,
+    onDismiss: () -> Unit,
+    onSendingChange: (Boolean) -> Unit,
     initialDestination: String = "",
     initialAmountSats: Long? = null,
     initialSendMax: Boolean = false,
@@ -158,6 +191,11 @@ fun OnchainAddressSendDialog(
     var sendMax by rememberSaveable { mutableStateOf(initialSendMax && OnchainWithdrawPlanner.parseDestination(initialDestination)?.amountSats == null) }
     var feeTier by remember { mutableStateOf(FeeTier.NORMAL) }
     var sending by remember { mutableStateOf(false) }
+    // The modal around this form reads it too, so a send under way can't be swiped away.
+    val setSending: (Boolean) -> Unit = {
+        sending = it
+        onSendingChange(it)
+    }
     var result by remember { mutableStateOf<OnchainZapSendResult?>(null) }
 
     val fees = rememberOnchainFeeEstimates(initialFees)
@@ -197,187 +235,183 @@ fun OnchainAddressSendDialog(
     val check = preview.value ?: OnchainWithdrawCheck.NoAddress
 
     val isLargeScreen = LocalScreenLayout.current.isLargeScreen
-    AdaptiveModal(
-        onDismissRequest = { if (!sending) onDismiss() },
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                // A phone's sheet fills the screen; a desktop dialog fits its content.
+                .then(if (isLargeScreen) Modifier else Modifier.fillMaxHeight())
+                .imePaddingSafe()
+                .navigationBarsPadding(),
     ) {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    // A phone's sheet fills the screen; a desktop dialog fits its content.
-                    .then(if (isLargeScreen) Modifier else Modifier.fillMaxHeight())
-                    .imePaddingSafe()
-                    .navigationBarsPadding(),
-        ) {
-            OnchainSheetHeader(
-                title = stringRes(Res.string.wallet_onchain_send_title),
-                onClose = { if (!sending) onDismiss() },
-            )
+        OnchainSheetHeader(
+            title = stringRes(Res.string.wallet_onchain_send_title),
+            onClose = { if (!sending) onDismiss() },
+        )
 
-            when (val r = result) {
-                is OnchainZapSendResult.Success -> {
+        when (val r = result) {
+            is OnchainZapSendResult.Success -> {
+                Column(
+                    modifier =
+                        Modifier
+                            .weight(1f, fill = false)
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 20.dp, vertical = 12.dp),
+                ) {
+                    SuccessBody(r, title = stringRes(Res.string.wallet_onchain_send_success))
+                }
+                DoneButton(label = stringRes(Res.string.onchain_send_done), onClick = onDismiss)
+            }
+
+            is OnchainZapSendResult.Failure -> {
+                Column(
+                    modifier =
+                        Modifier
+                            .weight(1f, fill = false)
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 20.dp, vertical = 12.dp),
+                ) {
+                    FailureBody(r)
+                }
+                DoneButton(label = stringRes(Res.string.onchain_send_close), onClick = onDismiss)
+            }
+
+            null -> {
+                if (sending) {
+                    SendingState()
+                } else {
                     Column(
                         modifier =
                             Modifier
-                                .weight(1f, fill = false)
+                                .weight(1f, fill = !isLargeScreen)
                                 .verticalScroll(rememberScrollState())
-                                .padding(horizontal = 20.dp, vertical = 12.dp),
+                                .padding(horizontal = 20.dp),
                     ) {
-                        SuccessBody(r, title = stringRes(Res.string.wallet_onchain_send_success))
-                    }
-                    DoneButton(label = stringRes(Res.string.onchain_send_done), onClick = onDismiss)
-                }
+                        DestinationSection(
+                            addressInput = addressInput,
+                            onAddressChange = onDestinationChange,
+                            check = check,
+                            requestLabel = request?.label?.takeIf { it.isNotBlank() },
+                            destination = request?.let { OnchainWithdrawPlanner.destinationOf(it, canPaySilentPayments) },
+                        )
 
-                is OnchainZapSendResult.Failure -> {
-                    Column(
-                        modifier =
-                            Modifier
-                                .weight(1f, fill = false)
-                                .verticalScroll(rememberScrollState())
-                                .padding(horizontal = 20.dp, vertical = 12.dp),
-                    ) {
-                        FailureBody(r)
-                    }
-                    DoneButton(label = stringRes(Res.string.onchain_send_close), onClick = onDismiss)
-                }
+                        // The zap sheet's Send publishes a receipt; an address gets none. Say so.
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = stringRes(Res.string.wallet_onchain_send_no_receipt),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
 
-                null -> {
-                    if (sending) {
-                        SendingState()
-                    } else {
-                        Column(
-                            modifier =
-                                Modifier
-                                    .weight(1f, fill = !isLargeScreen)
-                                    .verticalScroll(rememberScrollState())
-                                    .padding(horizontal = 20.dp),
-                        ) {
-                            DestinationSection(
-                                addressInput = addressInput,
-                                onAddressChange = onDestinationChange,
-                                check = check,
-                                requestLabel = request?.label?.takeIf { it.isNotBlank() },
-                                destination = request?.let { OnchainWithdrawPlanner.destinationOf(it, canPaySilentPayments) },
-                            )
+                        SectionSpacer()
 
-                            // The zap sheet's Send publishes a receipt; an address gets none. Say so.
-                            Spacer(Modifier.height(8.dp))
-                            Text(
-                                text = stringRes(Res.string.wallet_onchain_send_no_receipt),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-
-                            SectionSpacer()
-
-                            AddressAmountSection(
-                                amountText = if (sendMax) maxSats?.toString().orEmpty() else amountInput,
-                                onAmountChange = {
-                                    sendMax = false
-                                    amountInput = it
-                                },
-                                onMax = { sendMax = true },
-                                sendMax = sendMax,
-                                maxSats = maxSats,
-                                pendingSats = funds?.unconfirmedSats ?: 0L,
-                                check = check,
-                            )
-
-                            SectionSpacer()
-
-                            FeeSection(
-                                feeTier = feeTier,
-                                onFeeTierChange = { feeTier = it },
-                                fees = fees,
-                            )
-
-                            (check as? OnchainWithdrawCheck.Ready)?.let { ready ->
-                                SectionSpacer()
-                                PaymentSummary(feeSats = ready.feeSats, totalSats = ready.totalSats)
-                            }
-
-                            if (check == OnchainWithdrawCheck.WaitingForBalance && balanceStatus == OnchainBalanceStatus.ERROR) {
-                                SectionSpacer()
-                                BalanceUnavailableNotice(onRetry = { wallet.refresh(force = true) })
-                            }
-
-                            Spacer(Modifier.height(16.dp))
-                        }
-
-                        // Next to the button it guards, where it is read just before the tap.
-                        Row(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .padding(start = 24.dp, end = 24.dp, top = 8.dp),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(
-                                symbol = MaterialSymbols.Info,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(14.dp),
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                text = stringRes(Res.string.wallet_onchain_send_irreversible),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-
-                        val ready = (check as? OnchainWithdrawCheck.Ready)?.takeIf { preview.isCurrent }
-                        Button(
-                            onClick = {
-                                // A second tap (or a held Enter key) before the sheet recomposes must not pay twice.
-                                if (sending) return@Button
-                                val toSend = ready ?: return@Button
-                                val rate = feeRate ?: return@Button
-                                sending = true
-                                scope.launch {
-                                    val zaps = accountViewModel.account.zaps
-                                    result =
-                                        when (val payTo = toSend.destination) {
-                                            is WithdrawDestination.Address -> {
-                                                zaps.sendOnchainToAddress(payTo.address.address, toSend.amountSats, rate, maxFeeSats = toSend.feeSats)
-                                            }
-
-                                            is WithdrawDestination.SilentPayment -> {
-                                                zaps.sendOnchainToSilentPayment(payTo.address, toSend.amountSats, rate, maxFeeSats = toSend.feeSats)
-                                            }
-                                        }
-                                    sending = false
-                                }
+                        AddressAmountSection(
+                            amountText = if (sendMax) maxSats?.toString().orEmpty() else amountInput,
+                            onAmountChange = {
+                                sendMax = false
+                                amountInput = it
                             },
-                            enabled = ready != null,
-                            colors =
-                                ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.bitcoinColor,
-                                    contentColor = Color.White,
-                                ),
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 20.dp, vertical = 12.dp)
-                                    .height(52.dp),
-                        ) {
-                            Icon(
-                                symbol = MaterialSymbols.CurrencyBitcoin,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(Modifier.size(8.dp))
-                            Text(
-                                text =
-                                    if (ready != null) {
-                                        stringRes(Res.string.onchain_send_button_amount, formatGrouped(ready.amountSats))
-                                    } else {
-                                        stringRes(Res.string.send)
-                                    },
-                                fontWeight = FontWeight.SemiBold,
-                            )
+                            onMax = { sendMax = true },
+                            sendMax = sendMax,
+                            maxSats = maxSats,
+                            pendingSats = funds?.unconfirmedSats ?: 0L,
+                            check = check,
+                        )
+
+                        SectionSpacer()
+
+                        FeeSection(
+                            feeTier = feeTier,
+                            onFeeTierChange = { feeTier = it },
+                            fees = fees,
+                        )
+
+                        (check as? OnchainWithdrawCheck.Ready)?.let { ready ->
+                            SectionSpacer()
+                            PaymentSummary(feeSats = ready.feeSats, totalSats = ready.totalSats)
                         }
+
+                        if (check == OnchainWithdrawCheck.WaitingForBalance && balanceStatus == OnchainBalanceStatus.ERROR) {
+                            SectionSpacer()
+                            BalanceUnavailableNotice(onRetry = { wallet.refresh(force = true) })
+                        }
+
+                        Spacer(Modifier.height(16.dp))
+                    }
+
+                    // Next to the button it guards, where it is read just before the tap.
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(start = 24.dp, end = 24.dp, top = 8.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            symbol = MaterialSymbols.Info,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = stringRes(Res.string.wallet_onchain_send_irreversible),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+
+                    val ready = (check as? OnchainWithdrawCheck.Ready)?.takeIf { preview.isCurrent }
+                    Button(
+                        onClick = {
+                            // A second tap (or a held Enter key) before the sheet recomposes must not pay twice.
+                            if (sending) return@Button
+                            val toSend = ready ?: return@Button
+                            val rate = feeRate ?: return@Button
+                            setSending(true)
+                            scope.launch {
+                                val zaps = accountViewModel.account.zaps
+                                result =
+                                    when (val payTo = toSend.destination) {
+                                        is WithdrawDestination.Address -> {
+                                            zaps.sendOnchainToAddress(payTo.address.address, toSend.amountSats, rate, maxFeeSats = toSend.feeSats)
+                                        }
+
+                                        is WithdrawDestination.SilentPayment -> {
+                                            zaps.sendOnchainToSilentPayment(payTo.address, toSend.amountSats, rate, maxFeeSats = toSend.feeSats)
+                                        }
+                                    }
+                                setSending(false)
+                            }
+                        },
+                        enabled = ready != null,
+                        colors =
+                            ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.bitcoinColor,
+                                contentColor = Color.White,
+                            ),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp, vertical = 12.dp)
+                                .height(52.dp),
+                    ) {
+                        Icon(
+                            symbol = MaterialSymbols.CurrencyBitcoin,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.size(8.dp))
+                        Text(
+                            text =
+                                if (ready != null) {
+                                    stringRes(Res.string.onchain_send_button_amount, formatGrouped(ready.amountSats))
+                                } else {
+                                    stringRes(Res.string.send)
+                                },
+                            fontWeight = FontWeight.SemiBold,
+                        )
                     }
                 }
             }
