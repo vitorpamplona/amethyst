@@ -29,6 +29,9 @@ import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
 import com.vitorpamplona.quartz.nip58Badges.accepted.tags.AcceptedBadge
 import com.vitorpamplona.quartz.nip58Badges.award.BadgeAwardEvent
 import com.vitorpamplona.quartz.nip58Badges.definition.BadgeDefinitionEvent
+import com.vitorpamplona.quartz.nip58Badges.definition.tags.DescriptionTag
+import com.vitorpamplona.quartz.nip58Badges.definition.tags.ImageTag
+import com.vitorpamplona.quartz.nip58Badges.definition.tags.NameTag
 import com.vitorpamplona.quartz.nip58Badges.definition.tags.ThumbTag
 import com.vitorpamplona.quartz.nip58Badges.profile.ProfileBadgesEvent
 import com.vitorpamplona.quartz.nip94FileMetadata.tags.DimensionTag
@@ -56,6 +59,34 @@ object BadgeTemplates {
             description = description?.trim()?.ifBlank { null },
             thumbs = thumbs,
         )
+
+    /**
+     * [current] with some of its fields changed: null keeps one and a blank clears it. Dated after
+     * [current], whose other tags are kept.
+     */
+    fun edit(
+        current: BadgeDefinitionEvent,
+        name: String? = null,
+        imageUrl: String? = null,
+        imageDimensions: DimensionTag? = null,
+        description: String? = null,
+        thumbs: List<ThumbTag>? = null,
+        now: Long = TimeUtils.now(),
+    ): EventTemplate<BadgeDefinitionEvent> =
+        BadgeDefinitionEvent.build(
+            badgeId = current.dTag(),
+            name = (name ?: current.name())?.trim()?.ifBlank { null },
+            imageUrl = (imageUrl ?: current.image())?.trim()?.ifBlank { null },
+            // The old size says nothing about a new picture.
+            imageDimensions = imageDimensions ?: if (imageUrl == null) current.imageWithDimensions()?.dimensions else null,
+            description = (description ?: current.description())?.trim()?.ifBlank { null },
+            thumbs = thumbs ?: current.thumbs(),
+            createdAt = maxOf(now, current.createdAt + 1),
+        ) {
+            current.tags.forEach { tag -> if (tag.isNotEmpty() && tag[0] !in DEFINITION_TAGS) add(tag) }
+        }
+
+    private val DEFINITION_TAGS = setOf("d", NameTag.TAG_NAME, ImageTag.TAG_NAME, DescriptionTag.TAG_NAME, ThumbTag.TAG_NAME)
 
     /** The award of [definition] to [awardees]; null when there is nobody to award. */
     fun award(

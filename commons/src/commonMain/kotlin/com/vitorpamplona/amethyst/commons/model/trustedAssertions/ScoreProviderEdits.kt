@@ -36,6 +36,7 @@ import com.vitorpamplona.quartz.nip85TrustedAssertions.list.tags.ServiceProvider
 import com.vitorpamplona.quartz.nip85TrustedAssertions.list.tags.ServiceType
 import com.vitorpamplona.quartz.utils.Hex
 import com.vitorpamplona.quartz.utils.Log
+import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
 
 /** The kind 10040 entries that name a user-score provider (the ones Amethyst reads). */
@@ -183,6 +184,9 @@ suspend fun withoutScoreProvider(
         signer = signer,
     )
 }
+
+/** An empty kind 10040: a user with none sees the house view, and any list of their own replaces it. */
+suspend fun emptyProviderList(signer: NostrSigner): TrustProviderListEvent = signer.sign(TimeUtils.now(), TrustProviderListEvent.KIND, emptyArray(), "")
 
 /**
  * A kind 10040's public and private rows, the private ones decrypted once: with an external
