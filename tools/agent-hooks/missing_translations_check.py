@@ -10,6 +10,11 @@ zh-rTW and zh-rHK, so a language added to one catalog is expected in all of them
 other regional folders, which hold only that region's differences (locale_layout_check.py),
 `translatable="false"` entries, and test source sets.
 
+iOS permission prompts are checked too: every `NS...UsageDescription` of iosApp/xcode/project.yml
+must be in the <language>.lproj/InfoPlist.strings of every language the iOS app lists, regional
+ones included (iOS picks one listed language, and a prompt that one lacks shows in English).
+en.lproj must repeat the English of project.yml word for word.
+
 Fix a hit by translating the key into the languages listed, in the same change: the
 find-missing-translations skill has the house terms, the plural categories and
 tools/strings-translate/batch.py for a large batch.
@@ -31,6 +36,13 @@ ENTRY = re.compile(r"<(?:string|plurals|string-array)\s+([^>]*)>")
 NAME = re.compile(r'\bname="([^"]+)"')
 COMMENT = re.compile(r"<!--.*?-->", re.S)
 MAX_KEYS = 12
+
+IOS_SPEC = "iosApp/xcode/project.yml"
+IOS_FOLDERS = "iosApp/xcode/Amethyst"
+IOS_LANGUAGES = "commonsUI/src/commonMain/composeResources/values-*"
+PROMPT = re.compile(r"^\s+(NS\w+UsageDescription): (.+)$", re.M)
+# Resource folder -> Apple language ID, as project.yml's "List the app's languages" script maps them.
+APPLE_IDS = {"in": "id", "zh": "zh-Hans", "zh-TW": "zh-Hant", "zh-HK": "zh-Hant-HK", "zh-SG": "zh-Hans-SG"}
 
 
 def keys(folder):
@@ -81,8 +93,39 @@ def find_missing():
     return missing
 
 
+def prompts_in(language, expected=None):
+    """The prompts a language's InfoPlist.strings has; with `expected`, only those that match it."""
+    path = os.path.join(IOS_FOLDERS, f"{language}.lproj", "InfoPlist.strings")
+    if not os.path.exists(path):
+        return set()
+    with open(path, encoding="utf-8") as handle:
+        found = dict(re.findall(r'^(\w+) = "(.+)";$', handle.read(), re.M))
+    return {k for k, v in found.items() if expected is None or v.replace('\\"', '"') == expected.get(k)}
+
+
+def find_missing_ios():
+    """The same rows for the iOS permission prompts."""
+    if not os.path.exists(IOS_SPEC):
+        return []
+    with open(IOS_SPEC, encoding="utf-8") as handle:
+        prompts = dict(PROMPT.findall(handle.read()))
+    have = {"en": prompts_in("en", prompts)}
+    for folder in glob.glob(IOS_LANGUAGES):
+        tag = os.path.basename(folder)[len("values-") :].replace("-r", "-")
+        if tag.startswith("en-"):
+            continue
+        language = APPLE_IDS.get(tag, tag)
+        have[language] = prompts_in(language)
+    missing = []
+    for prompt in sorted(prompts):
+        lacking = sorted(lang for lang, found in have.items() if prompt not in found)
+        if lacking:
+            missing.append((IOS_FOLDERS, prompt, lacking, len(have)))
+    return missing
+
+
 def main():
-    missing = find_missing()
+    missing = find_missing() + find_missing_ios()
     if not missing:
         return 0
     out = sys.stderr

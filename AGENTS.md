@@ -291,6 +291,9 @@ Most of those are *copies* of a key that also lives in `commonsUI`. See
 synchronous-platform tier"). If you think a new string belongs in that tier,
 say why in the PR.
 
+On iOS the permission prompts are the same case: English in `iosApp/xcode/project.yml`
+(`NS…UsageDescription`), translations in `iosApp/xcode/Amethyst/<language>.lproj/InfoPlist.strings`.
+
 To move keys that already landed in Android `res/`, use
 `tools/strings-migrate/migrate.py <keys…>` (moves every locale byte-for-byte),
 then repoint `R.string.x` → `Res.string.x`.

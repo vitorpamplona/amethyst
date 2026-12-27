@@ -22,6 +22,8 @@ Each catalog's counts are its own; report them separately.
 | **nappletHost** (Android `res/`) | `nappletHost/src/main/res/values/strings.xml` | The napplet sandbox process, which can't read Compose resources |
 
 `tools/agent-hooks/missing_translations_check.py` lists every gap in all four, and fails a push and CI on one.
+It also covers the iOS permission prompts: English in `iosApp/xcode/project.yml`, translations in
+`iosApp/xcode/Amethyst/<language>.lproj/InfoPlist.strings` (regional folders and `en` are full copies there).
 The three Android trees need `\'` and `\"`, which `batch.py` neither accepts nor writes: check an
 Android insert for bare apostrophes.
 
