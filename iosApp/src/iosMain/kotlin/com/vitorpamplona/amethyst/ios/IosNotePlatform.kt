@@ -86,7 +86,7 @@ import com.vitorpamplona.amethyst.commons.ui.playback.composable.VideoView as Sh
  * [IosPlaybackPlatform], and voice messages record through [IosVoiceRecorder]. PDFs and link
  * previews are still links the user can open (B7).
  */
-object IosNotePlatform : NotePlatform {
+internal object IosNotePlatform : NotePlatform {
     // The shared OpenStreetMap tile card for a note's place (as on the desktop), and Core Location's
     // geocoder for its name.
     @Composable

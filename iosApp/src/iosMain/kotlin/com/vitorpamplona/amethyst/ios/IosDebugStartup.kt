@@ -45,7 +45,7 @@ import kotlin.native.Platform
  * `-amethyst.localRelays ''` (`-amethyst.reachableRelays ''`) to clear them. An nsec never goes on a command line: name a file with
  * `AMETHYST_LOGIN_FILE` (or `-amethyst.loginFile`); the simulator reads the Mac's files.
  */
-object IosDebugStartup {
+internal object IosDebugStartup {
     private const val TAG = "IosDebugStartup"
     private const val SAVED_LOCAL_RELAYS = "debugStartup.localRelays"
     private const val SAVED_REACHABLE_RELAYS = "debugStartup.reachableRelays"

@@ -67,7 +67,7 @@ import kotlin.random.Random
  * the user asked for metadata to be stripped, [MediaUploader.upload]'s `onStrippingFailed` asks
  * first. Video compression comes with the rest of B5.
  */
-class IosMediaUploader(
+internal class IosMediaUploader(
     private val blossom: BlossomClient,
     nip96: Nip96Port,
     private val tempDir: Path,

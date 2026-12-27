@@ -58,7 +58,7 @@ import platform.darwin.NSObjectProtocol
  *
  * Notifications arrive on the main queue.
  */
-class IosAppLifecycle(
+internal class IosAppLifecycle(
     private val onReturnToForeground: (awayMs: Long?) -> Unit,
     private val onEnterBackground: suspend () -> Unit = {},
     private val scope: CoroutineScope? = null,

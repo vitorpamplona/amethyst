@@ -34,7 +34,7 @@ import platform.Foundation.NSURL
  * does for stills. Encrypted media is never written to the disk cache. There is no Tor on iOS yet
  * (B12), so every other URL may be.
  */
-class IosAnimatedImageFetcher(
+internal class IosAnimatedImageFetcher(
     private val keys: EncryptionKeyCache,
     private val download: suspend (String) -> ByteArray?,
 ) : AnimatedImageFetcher {

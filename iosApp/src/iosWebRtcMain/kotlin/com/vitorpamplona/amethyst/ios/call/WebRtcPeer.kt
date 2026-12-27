@@ -75,7 +75,7 @@ private val RECEIVE_ALL = mapOf<Any?, Any?>("OfferToReceiveAudio" to "true", "Of
  * WebRTC calls [observer] on its signaling thread; [listener] hops to the call's scope.
  */
 @OptIn(ExperimentalForeignApi::class)
-class WebRtcPeer(
+internal class WebRtcPeer(
     private val listener: RtcPeerListener<RTCVideoTrack>,
     private val localVideo: () -> RTCVideoTrack?,
 ) : RtcPeer {
