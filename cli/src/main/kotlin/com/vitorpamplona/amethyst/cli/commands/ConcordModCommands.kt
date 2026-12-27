@@ -166,11 +166,26 @@ object ConcordModCommands {
             require(listOf(nameFlag, positionFlag, addPerms, removePerms).all { it == null }) { "--delete takes no other change" }
         }
         // A new Role takes its name and position; an edit changes only what it is given.
-        val name = nameFlag ?: if (deleteId != null || editId != null) args.positionalOrNull(1) else args.positional(1, "name")
-        val positionText = positionFlag ?: if (deleteId != null || editId != null) args.positionalOrNull(2) else args.positional(2, "position")
+        // A flag takes the place of its positional, so what follows moves up one.
+        var next = 1
+        val changing = deleteId != null || editId != null
+        // An edit by flag names what it changes: the words beside it are permissions, or a position.
+        val byFlag = changing && (nameFlag != null || positionFlag != null)
+        val name =
+            nameFlag ?: when {
+                byFlag -> null
+                changing -> args.positionalOrNull(next++)
+                else -> args.positional(next++, "name")
+            }
+        val positionText =
+            positionFlag ?: when {
+                byFlag && args.positionalOrNull(next)?.toLongOrNull() == null -> null
+                changing -> args.positionalOrNull(next++)
+                else -> args.positional(next++, "position")
+            }
         val position = positionText?.let { requireNotNull(it.toLongOrNull()) { "position must be an integer" } }
         // Permission words replace the Role's whole set (`none` empties it); --add-perm/--remove-perm edit it.
-        val permWords = args.positional.drop(3)
+        val permWords = args.positional.drop(next)
         val permBits = if (permWords.isEmpty()) null else permBitsOf(permWords.filterNot { it.equals("none", ignoreCase = true) })
         val addBits = permBitsOf(addPerms?.split(',').orEmpty())
         val removeBits = permBitsOf(removePerms?.split(',').orEmpty())
@@ -185,7 +200,8 @@ object ConcordModCommands {
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val control = load(ctx, sc, dataDir)
+            val store = ConcordStore(dataDir.concordFile)
+            val control = ConcordPrivateChannelCommands.loadCurrentKeys(ctx, store, sc, dataDir)
             val (cp, loaded) = control
             writeGuard(cp)?.let { return it }
             val communityId = sc.communityId.hexToByteArray()
@@ -224,7 +240,7 @@ object ConcordModCommands {
             val ack = ctx.publish(wrap, relays)
             RawEventSupport.publishGuard(ack, wrap.id)?.let { return it }
             // A Role's permissions or its deletion can open or close a private channel, like a Grant.
-            val access = ConcordPrivateChannelCommands.reconcileAccess(ctx, ConcordStore(dataDir.concordFile), control.community, state, editions + ConcordActions.controlEditions(listOf(wrap), cp))
+            val access = ConcordPrivateChannelCommands.reconcileAccess(ctx, store, control.community, state, editions + ConcordActions.controlEditions(listOf(wrap), cp))
             Output.emit(
                 mapOf(
                     "role_id" to roleId.toHexKey(),
@@ -265,7 +281,8 @@ object ConcordModCommands {
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val member = ctx.requireUserHex(userRef)
-            val loaded = load(ctx, sc, dataDir)
+            val store = ConcordStore(dataDir.concordFile)
+            val loaded = ConcordPrivateChannelCommands.loadCurrentKeys(ctx, store, sc, dataDir)
             val (cp, granting) = loaded
             writeGuard(cp)?.let { return it }
             val relays = ConcordCommands.relaysFor(ctx, sc)
@@ -304,7 +321,7 @@ object ConcordModCommands {
             RawEventSupport.publishGuard(ack, wrap.id)?.let { return it }
             // Role-gated channel keys follow the Grant (CORD-03/06): vend what it opened, rotate what it closed.
             val after = editions + ConcordActions.controlEditions(listOf(wrap), cp)
-            val access = ConcordPrivateChannelCommands.reconcileAccess(ctx, ConcordStore(dataDir.concordFile), loaded.community, state, after)
+            val access = ConcordPrivateChannelCommands.reconcileAccess(ctx, store, loaded.community, state, after)
             Output.emit(mapOf("member" to member, "roles" to roleIds, "tenure" to (editions !== granting)) + access + RawEventSupport.ackFields(ack))
             return 0
         }
@@ -469,7 +486,7 @@ object ConcordModCommands {
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val member = ctx.requireUserHex(userRef)
-            val loaded = load(ctx, sc, dataDir)
+            val loaded = ConcordPrivateChannelCommands.loadCurrentKeys(ctx, store, sc, dataDir)
             val (cp, editions) = loaded
             val cid = sc.communityId.hexToByteArray()
             val me = ctx.signer.pubKey
@@ -483,7 +500,6 @@ object ConcordModCommands {
             // Strip first, so the target's rank is gone before the departure lands; on Roles v2 the
             // member's Tenure goes ahead of the strip (CORD-04 §9).
             var chain = editions
-            var access: Map<String, Any?> = emptyMap()
             var sealed = false
             val strip = authority.rolesOf(member).isNotEmpty() && cp.canWrite && authority.canActOn(me, member, ConcordPermissions.MANAGE_ROLES)
             if (strip) {
@@ -492,11 +508,12 @@ object ConcordModCommands {
                 val stripWrap = ConcordModeration.grant(ctx.signer, cp, cid, member, emptyList(), stripOn, TimeUtils.now(), owner = sc.owner)
                 if (ctx.publish(stripWrap, relays).values.any { it.accepted }) {
                     chain = stripOn + ConcordActions.controlEditions(listOf(stripWrap), cp)
-                    access = ConcordPrivateChannelCommands.reconcileAccess(ctx, store, loaded.community, state, chain)
                 } else {
                     System.err.println("[concord] the role strip for $member was not accepted by any relay; kicking anyway")
                 }
             }
+            // Also with nothing stripped now: an earlier kick may have stripped them and failed to rotate.
+            val access = ConcordPrivateChannelCommands.reconcileAccess(ctx, store, loaded.community, state, chain)
 
             val gb = ConcordActions.guestbookPlane(sc.root.hexToByteArray(), cid, sc.rootEpoch)
             ctx.registerConcordStreamKeys(relays, listOf(gb.secretKey))
@@ -529,7 +546,8 @@ object ConcordModCommands {
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val member = ctx.requireUserHex(userRef)
-            val loaded = load(ctx, sc, dataDir)
+            val store = ConcordStore(dataDir.concordFile)
+            val loaded = ConcordPrivateChannelCommands.loadCurrentKeys(ctx, store, sc, dataDir)
             val (cp, loadedEditions) = loaded
             writeGuard(cp)?.let { return it }
             val cid = sc.communityId.hexToByteArray()
@@ -573,9 +591,8 @@ object ConcordModCommands {
                 }
             val ack = ctx.publish(wrap, relays)
             RawEventSupport.publishGuard(ack, wrap.id)?.let { return it }
-            var access: Map<String, Any?> = emptyMap()
+            var chain = editions + ConcordActions.controlEditions(listOf(wrap), cp)
             if (ban) {
-                var chain = editions + ConcordActions.controlEditions(listOf(wrap), cp)
                 // CORD-04 §6: a Ban is the Banlist edition with the Grant strip alongside. Best-effort:
                 // the ban already silences them.
                 val me = ctx.signer.pubKey
@@ -588,11 +605,12 @@ object ConcordModCommands {
                     if (!stripped) System.err.println("[concord] the role strip for $member was not accepted by any relay; the ban stands")
                 }
                 extra["roles_stripped"] = stripped
-                // CORD-04 §6: the Private Channels the target could read are cut by their own rekeys. In
-                // a Private community the Refounding rotates them again, but it is a command of its own
-                // here, and until it runs the banned member would read everything said in them.
-                access = ConcordPrivateChannelCommands.reconcileAccess(ctx, ConcordStore(dataDir.concordFile), loaded.community, before, chain)
             }
+            // CORD-04 §6: the Private Channels the target could read are cut by their own rekeys. In
+            // a Private community the Refounding rotates them again, but it is a command of its own
+            // here, and until it runs the banned member would read everything said in them. An un-ban
+            // opens again those the roles they still hold give them, so it hands the keys back.
+            val access = ConcordPrivateChannelCommands.reconcileAccess(ctx, store, loaded.community, before, chain, banned = member.takeIf { ban })
             // CORD-06 §3 / CORD-05 §5: a Public ban is the Banlist alone; a ban from a Private
             // community owes a Refounding (`concord refound COMMUNITY --remove USER`). Judged with
             // the target's own invite registry left out, since the ban stops honoring it.
@@ -708,7 +726,7 @@ object ConcordModCommands {
                 return Output.error("dissolved", "community '$handle' has been dissolved; a Refounding cannot cross the tombstone (CORD-02 §9)")
             }
 
-            val loaded = load(ctx, sc, dataDir)
+            val loaded = ConcordPrivateChannelCommands.loadCurrentKeys(ctx, ConcordStore(dataDir.concordFile), sc, dataDir)
             val (cp, editions) = loaded
             val state = loaded.state()
             val authority = state.authority

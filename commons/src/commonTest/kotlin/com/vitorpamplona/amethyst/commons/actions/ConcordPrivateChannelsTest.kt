@@ -215,6 +215,73 @@ class ConcordPrivateChannelsTest {
             assertIs<ChannelRekeyOutcome.Removed>(bobOut[ch])
         }
 
+    /**
+     * A ban whose rotation no relay took: the Banlist holds the member, so repeating the ban moves
+     * nothing between the folds, yet they still read the channel. The plan must name it until the
+     * key is newer than the ban, with or without the roles stripped.
+     */
+    @Test
+    fun repeatingABanRotatesTheChannelsItsFirstAttemptLeftOpen() =
+        runTest {
+            val w = world()
+            val c = w.community
+            val cid = c.communityId
+            val build = assertNotNull(ConcordPrivateChannels.create(owner, c.controlPlane, cid, "vault", null, w.editions, w.state().authority, c.ownerPubKey, 2L))
+            build.wraps.forEach { w.add(it) }
+            val other = assertNotNull(ConcordPrivateChannels.create(owner, c.controlPlane, cid, "other", null, w.editions, w.state().authority, c.ownerPubKey, 2L))
+            other.wraps.forEach { w.add(it) }
+            val ch = build.channelIdHex
+            w.add(ConcordModeration.grant(owner, c.controlPlane, cid, bob.pubKey, listOf(build.roleIdHex), w.editions, 3L, owner = c.ownerPubKey))
+            val entry = entryOf(c, listOf(build.key, other.key))
+
+            w.add(ConcordModeration.ban(owner, c.controlPlane, cid, bob.pubKey, w.editions, 10L, owner = c.ownerPubKey))
+            w.add(ConcordModeration.grant(owner, c.controlPlane, cid, bob.pubKey, emptyList(), w.editions, 10L, owner = c.ownerPubKey))
+            // A later ban of someone else names bob again; his ban still dates from 10.
+            w.add(ConcordModeration.ban(owner, c.controlPlane, cid, alice.pubKey, w.editions, 30L, owner = c.ownerPubKey))
+
+            val banned = w.state()
+            assertTrue(ConcordPrivateChannels.accessChanges(banned, banned).isEmpty())
+            val owed = ConcordPrivateChannels.accessPlan(entry, banned, banned, w.editions, banned = bob.pubKey).single()
+            assertEquals(ch, owed.channelIdHex)
+            assertEquals(setOf(bob.pubKey), owed.lost)
+            assertTrue(owed.rotate)
+            // Alice could read neither channel, so her ban owes nothing.
+            assertTrue(ConcordPrivateChannels.accessPlan(entry, banned, banned, w.editions, banned = alice.pubKey).isEmpty())
+
+            // Rotated since: repeating the ban owes nothing.
+            val rotated = assertNotNull(ConcordChannelKeyring.withRotatedKey(entry, ch, ConcordChannelRekey.mintKey().toHexKey(), 1L, retiredAt = 20L))
+            assertTrue(ConcordPrivateChannels.accessPlan(rotated, banned, banned, w.editions, banned = bob.pubKey).isEmpty())
+        }
+
+    /** A rotation started and never finished (a revoke, a kick) is retried by the next access change. */
+    @Test
+    fun anUnfinishedRotationIsPartOfTheNextPlan() =
+        runTest {
+            val w = world()
+            val c = w.community
+            val build = assertNotNull(ConcordPrivateChannels.create(owner, c.controlPlane, c.communityId, "vault", null, w.editions, w.state().authority, c.ownerPubKey, 2L))
+            build.wraps.forEach { w.add(it) }
+            val entry = entryOf(c, listOf(build.key))
+            val reserved = listOf(ConcordPrivateChannels.reservationId(build.key))
+            val step = ConcordPrivateChannels.accessPlan(entry, w.state(), w.state(), w.editions, reserved = reserved).single()
+            assertTrue(step.rotate)
+            assertTrue(step.lost.isEmpty())
+            val moved = assertNotNull(ConcordChannelKeyring.withRotatedKey(entry, build.channelIdHex, ConcordChannelRekey.mintKey().toHexKey(), 1L))
+            assertTrue(ConcordPrivateChannels.accessPlan(moved, w.state(), w.state(), w.editions, reserved = reserved).isEmpty())
+        }
+
+    /** A reserved key someone cut since may already hold is delivered, but it can't be the last rotation. */
+    @Test
+    fun aReservedKeyMayHaveReachedSomeoneCutSince() {
+        val key = ConcordChannelRekey.mintKey()
+        val everyone = setOf(owner.pubKey, alice.pubKey, bob.pubKey)
+        val left = setOf(owner.pubKey, alice.pubKey)
+        assertTrue(ReservedChannelKey(key, everyone).mayHaveReachedOthers(left))
+        assertFalse(ReservedChannelKey(key, left).mayHaveReachedOthers(left))
+        assertFalse(ReservedChannelKey(key, left).mayHaveReachedOthers(everyone))
+        assertTrue(ReservedChannelKey(key, null).mayHaveReachedOthers(left))
+    }
+
     /** On Roles v2 a Private Channel is opened by overwrites (CORD-04 §8), not by Roles scoped to it. */
     @Test
     fun onRolesV2TheKeepSetAndTheCutFollowTheChannelsOverwrites() =

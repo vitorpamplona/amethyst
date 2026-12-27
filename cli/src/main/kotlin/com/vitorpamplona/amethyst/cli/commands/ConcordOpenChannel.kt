@@ -104,7 +104,7 @@ internal class ConcordOpenChannel(
             if (state.authority.isBanned(ctx.signer.pubKey) && !readOnly) {
                 return null to Output.error("banned", "this account is banned from '$handle' (CORD-04 §4); its messages are hidden from everyone")
             }
-            val channelId = ConcordChannelCommands.resolve(ctx, sc, channelRef) ?: return null to Output.error("not_found", "no channel '$channelRef'")
+            val channelId = ConcordChannelCommands.resolveIn(state, sc, channelRef) ?: return null to Output.error("not_found", "no channel '$channelRef'")
             val plane =
                 ConcordActions.currentChannelPlane(ConcordCommands.entryFor(sc), state, channelId)
                     ?: return null to Output.error("no_channel_key", "channel '$channelRef' is not folded, or is private and this account holds no key for it (CORD-03 §1)")
