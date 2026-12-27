@@ -29,6 +29,11 @@ import com.vitorpamplona.amethyst.commons.model.nipB7Blossom.BlossomServerListEd
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomAuth
 import com.vitorpamplona.amethyst.commons.service.upload.blossom.BlossomUploadMirror
 import com.vitorpamplona.quartz.nipB7Blossom.BlossomServerUrl
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 
 /**
  * The account's files across its media servers, as the apps' "My Blossom data" and import screens
@@ -98,6 +103,7 @@ internal object BlossomLibraryCommands {
                                 "type" to row.type,
                                 "on" to row.presentServers,
                                 "missing_on" to row.missingServers,
+                                "unknown_on" to row.unknownServers,
                             )
                         },
                 ),
@@ -169,15 +175,22 @@ internal object BlossomLibraryCommands {
         fields: Map<String, Any?>,
     ): Int {
         val chosen = copies.take(limit)
+        val limiter = Semaphore(COPIES_AT_ONCE)
+        val copied =
+            coroutineScope {
+                chosen
+                    .map { copy ->
+                        async {
+                            limiter.withPermit {
+                                if (dryRun) return@withPermit null
+                                System.err.println("[blossom] ${copy.hash} -> ${copy.targets.joinToString { BlossomServerUrl.domain(it) }}")
+                                BlossomUploadMirror.mirror(copy.source, copy.hash, copy.size, copy.type, copy.targets, ctx.signer) { ctx.blossom }
+                            }
+                        }
+                    }.awaitAll()
+            }
         val rows =
-            chosen.map { copy ->
-                val outcomes =
-                    if (dryRun) {
-                        null
-                    } else {
-                        System.err.println("[blossom] ${copy.hash} -> ${copy.targets.joinToString { BlossomServerUrl.domain(it) }}")
-                        BlossomUploadMirror.mirror(copy.source, copy.hash, copy.size, copy.type, copy.targets, ctx.signer) { ctx.blossom }
-                    }
+            chosen.zip(copied) { copy, outcomes ->
                 val failed = outcomes.orEmpty().filter { it.error != null }
                 mapOf("sha256" to copy.hash, "source" to copy.source, "size_bytes" to copy.size, "type" to copy.type) +
                     if (outcomes == null) {
@@ -193,4 +206,7 @@ internal object BlossomLibraryCommands {
         Output.emit(fields + mapOf("dry_run" to dryRun, "count" to rows.size, "remaining" to copies.size - chosen.size, "failures" to failures, "blobs" to rows))
         return if (failures == 0) 0 else 1
     }
+
+    /** How many files are copied at once. */
+    private const val COPIES_AT_ONCE = 4
 }

@@ -257,14 +257,25 @@ open class BlossomClient(
     override suspend fun has(
         hash: HexKey,
         serverBaseUrl: String,
-    ): Boolean =
+    ): Boolean = presence(hash, serverBaseUrl) == BlobPresence.HELD
+
+    override suspend fun presence(
+        hash: HexKey,
+        serverBaseUrl: String,
+    ): BlobPresence =
         try {
-            http.execute(HttpRequest.head(BlossomServerUrl.blob(serverBaseUrl, hash))) { it.isSuccessful }
+            http.execute(HttpRequest.head(BlossomServerUrl.blob(serverBaseUrl, hash))) { response ->
+                when {
+                    response.isSuccessful -> BlobPresence.HELD
+                    response.status == 404 || response.status == 410 -> BlobPresence.MISSING
+                    else -> BlobPresence.UNKNOWN
+                }
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "HEAD $hash on $serverBaseUrl failed", e)
-            false
+            BlobPresence.UNREACHABLE
         }
 
     /**
