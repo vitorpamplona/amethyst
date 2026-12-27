@@ -20,6 +20,9 @@
  */
 package com.vitorpamplona.amethyst.cli.secrets
 
+import com.vitorpamplona.amethyst.cli.DataDir
+import com.vitorpamplona.crypto.sha2.sha256
+import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip49PrivKeyEnc.Nip49
 import java.io.File
 import java.util.concurrent.TimeUnit
@@ -56,6 +59,8 @@ internal interface SecretBackend {
 class SecretStore internal constructor(
     private val passphrase: PassphraseProvider,
     private val backendOverride: String?,
+    /** What amy's entries are filed under in the OS keychain; a saved entry keeps its own ([IdentitySecret.Keychain.service]). */
+    private val keychainService: String = KEYCHAIN_SERVICE,
 ) {
     /** Pick a backend for a new private-key save. */
     internal fun selectBackend(): SecretBackend =
@@ -89,8 +94,8 @@ class SecretStore internal constructor(
         when (secret) {
             is IdentitySecret.Keychain -> {
                 when (secret.backend) {
-                    MacosKeychainBackend.BACKEND_ID -> MacosKeychainBackend
-                    SecretServiceBackend.BACKEND_ID -> SecretServiceBackend
+                    MacosKeychainBackend.BACKEND_ID -> MacosKeychainBackend(secret.service)
+                    SecretServiceBackend.BACKEND_ID -> SecretServiceBackend(secret.service)
                     else -> error("unknown keychain backend: ${secret.backend}")
                 }
             }
@@ -104,7 +109,7 @@ class SecretStore internal constructor(
             }
         }
 
-    private fun pickKeychain(): SecretBackend? = sequenceOf(MacosKeychainBackend, SecretServiceBackend).firstOrNull { it.isAvailable() }
+    private fun pickKeychain(): SecretBackend? = sequenceOf(MacosKeychainBackend(keychainService), SecretServiceBackend(keychainService)).firstOrNull { it.isAvailable() }
 
     fun store(
         pubKeyHex: String,
@@ -143,7 +148,19 @@ class SecretStore internal constructor(
         fun from(
             backendFlag: String?,
             passphraseFile: String?,
-        ): SecretStore = SecretStore(PassphraseProvider(passphraseFile), backendFlag)
+        ): SecretStore = SecretStore(PassphraseProvider(passphraseFile), backendFlag, keychainServiceOf(DataDir.DEFAULT_ROOT, DataDir.isCustomRoot))
+
+        internal const val KEYCHAIN_SERVICE = "amy-nostr"
+
+        /**
+         * The keychain is one per user, not per folder: a folder of the user's choosing files its entries
+         * apart, or logging the same key off in one would take it from the other. `~/.amy` keeps the name
+         * its entries always had.
+         */
+        internal fun keychainServiceOf(
+            root: File,
+            custom: Boolean,
+        ): String = if (custom) "$KEYCHAIN_SERVICE:${sha256(root.absolutePath.encodeToByteArray()).toHexKey().take(16)}" else KEYCHAIN_SERVICE
     }
 }
 
@@ -151,10 +168,13 @@ class SecretStore internal constructor(
 // macOS Keychain backend — shells out to /usr/bin/security.
 // ---------------------------------------------------------------------------
 
-internal object MacosKeychainBackend : SecretBackend {
-    const val BACKEND_ID = "macos"
-    private const val SERVICE_PREFIX = "amy-nostr"
-    private const val SECURITY_BIN = "/usr/bin/security"
+internal class MacosKeychainBackend(
+    private val service: String,
+) : SecretBackend {
+    companion object {
+        const val BACKEND_ID = "macos"
+        private const val SECURITY_BIN = "/usr/bin/security"
+    }
 
     override val name: String = "keychain:$BACKEND_ID"
 
@@ -168,7 +188,6 @@ internal object MacosKeychainBackend : SecretBackend {
         pubKeyHex: String,
         privKeyHex: String,
     ): IdentitySecret {
-        val service = SERVICE_PREFIX
         // -U updates in place if an item with (-s, -a) already exists. The private
         // key appears in the command line momentarily — same-user /proc reads
         // could observe it, which is the exact threat we are defending against.
@@ -218,10 +237,13 @@ internal object MacosKeychainBackend : SecretBackend {
 // Linux Secret Service backend — shells out to `secret-tool`.
 // ---------------------------------------------------------------------------
 
-internal object SecretServiceBackend : SecretBackend {
-    const val BACKEND_ID = "secret-service"
-    private const val SERVICE_ATTR = "amy-nostr"
-    private const val SECRET_TOOL_BIN = "secret-tool"
+internal class SecretServiceBackend(
+    private val service: String,
+) : SecretBackend {
+    companion object {
+        const val BACKEND_ID = "secret-service"
+        private const val SECRET_TOOL_BIN = "secret-tool"
+    }
 
     override val name: String = "keychain:$BACKEND_ID"
 
@@ -248,7 +270,7 @@ internal object SecretServiceBackend : SecretBackend {
                 "store",
                 "--label=amy Nostr identity ${pubKeyHex.take(8)}",
                 "service",
-                SERVICE_ATTR,
+                service,
                 "account",
                 pubKeyHex,
                 stdin = privKeyHex.toByteArray(),
@@ -256,7 +278,7 @@ internal object SecretServiceBackend : SecretBackend {
         if (res.exit != 0) {
             throw RuntimeException("secret-tool store failed (exit=${res.exit}): ${res.stderr.trim()}")
         }
-        return IdentitySecret.Keychain(backend = BACKEND_ID, service = SERVICE_ATTR, account = pubKeyHex)
+        return IdentitySecret.Keychain(backend = BACKEND_ID, service = service, account = pubKeyHex)
     }
 
     override fun resolve(secret: IdentitySecret): String {
@@ -371,7 +393,8 @@ internal fun runProc(
     val finished = proc.waitFor(timeoutSecs, TimeUnit.SECONDS)
     if (!finished) {
         proc.destroyForcibly()
-        throw RuntimeException("timed out after ${timeoutSecs}s: ${argv.joinToString(" ")}")
+        // Not the rest of the arguments: `security` takes the private key as one.
+        throw RuntimeException("timed out after ${timeoutSecs}s: ${argv.take(2).joinToString(" ")}")
     }
     return ProcResult(proc.exitValue(), out, err)
 }

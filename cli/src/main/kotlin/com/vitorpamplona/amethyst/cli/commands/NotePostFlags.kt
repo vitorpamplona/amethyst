@@ -228,13 +228,35 @@ class NotePostFlags private constructor(
             settings: () -> Int? = { null },
         ): NostrSigner {
             val difficulty = PoWPolicy.difficultyFor(kind, pow?.target, settings) ?: return signer
-            val deadline = pow?.timeoutSec?.let { System.nanoTime() + it * 1_000_000_000L }
+            return mining(signer, difficulty, kinds, pow?.timeoutSec, TimeUtils::now)
+        }
+
+        /**
+         * [signer], wrapped to mine at [pow] an event of any [kind]: `amy event` signs whatever it is
+         * given, so no policy says what is worth mining. [keepCreatedAt] mines against the event's own
+         * time instead of the current one.
+         */
+        fun rawPowSigner(
+            signer: NostrSigner,
+            pow: Pow,
+            kind: Int,
+            keepCreatedAt: Boolean,
+        ): NostrSigner = if (pow.target == 0) signer else mining(signer, pow.target, setOf(kind), pow.timeoutSec, if (keepCreatedAt) null else TimeUtils::now)
+
+        private fun mining(
+            signer: NostrSigner,
+            difficulty: Int,
+            kinds: Set<Int>,
+            timeoutSec: Long?,
+            refreshCreatedAt: (() -> Long)?,
+        ): NostrSigner {
+            val deadline = timeoutSec?.let { System.nanoTime() + it * 1_000_000_000L }
             val threads = Runtime.getRuntime().availableProcessors().coerceAtLeast(1)
             System.err.println("mining $difficulty bits… ($threads threads)")
             // Mine under the client tag, never over it: the tag is part of the hashed id, so a tag
             // appended after mining (the account's signer adds it at sign time) voids the work.
             val tagged = signer as? NostrSignerWithClientTag
-            val miner = PoWNostrSigner(signer.withoutClientTag(), difficulty, kinds, { deadline == null || System.nanoTime() < deadline }, threads, TimeUtils::now)
+            val miner = PoWNostrSigner(signer.withoutClientTag(), difficulty, kinds, { deadline == null || System.nanoTime() < deadline }, threads, refreshCreatedAt)
             return if (tagged == null) miner else NostrSignerWithClientTag(miner, tagged.clientTag, tagged.disabled)
         }
 

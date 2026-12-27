@@ -240,10 +240,12 @@ Army-knife verbs that operate purely on their arguments. They never touch
 | `amy pow mine --target N [--pubkey HEX] [--timeout SECS] [--threads N] TEMPLATE-JSON\|-` | Mine an **unsigned** template to N leading zero bits and print it back with the nonce tag. Ids don't commit to signatures, so amy can mine on behalf of any pubkey (NIP-13 delegated PoW); defaults to the active account. Mines on all cores by default (`--threads` to override). Exit 124 on timeout. |
 | `amy pow bench` | Benchmark this machine's hash rate — `hashes_per_second` is the all-cores rate `pow mine` uses by default, `hashes_per_second_single_core` the one-thread rate — and print expected mining time at 16/20/24/28 bits. |
 | `amy key generate` | Mint a fresh keypair (`nsec` + `npub` + hex). Does not persist — use `init`/`login` for that. |
-| `amy key public NSEC\|HEX` | Derive the public key from a secret key. |
-| `amy key encrypt NSEC\|HEX --password X` | NIP-49 encrypt a secret key to an `ncryptsec1…`. |
-| `amy key decrypt NCRYPTSEC --password X` | NIP-49 decrypt back to nsec/hex/npub. |
-| `amy key validate NPUB\|HEX` | Parse-check a public key. Prints `{valid, pubkey, npub}` or `{valid:false}` — never errors, so scripts branch on the field. |
+| `amy key public NSEC\|HEX…` | Derive the public key from a secret key. `compressed` is its 33-byte form with the parity byte, for apps outside nostr. |
+| `amy key encrypt NSEC\|HEX… [--logn 1..22]` | NIP-49 encrypt a secret key to an `ncryptsec1…`. `--logn` is the scrypt cost (default 16). [Where the password comes from](#keys-and-passwords). |
+| `amy key decrypt NCRYPTSEC…` | NIP-49 decrypt back to nsec/hex/npub. A password typed wrong is asked for again, three times in all. |
+| `amy key validate NPUB\|HEX…` | Check that a public key is a point on the curve. Prints `{valid, pubkey, npub}` or `{valid:false}`, and exits 0 for one key either way, so scripts branch on the field. |
+| `amy key expand HEX…` | Left-pad a hex key that lost its leading zeroes to 64 digits. |
+| `amy key export [--ncryptsec] [--logn N]` | Print the active account's own private key, or encrypt it for a backup (alias `key default`). `no_private_key` for a bunker or read-only account. The one `key` verb that uses an account. |
 | `amy filter [filter flags]` | Assemble and print a NIP-01 filter JSON from the same flags `fetch`/`subscribe` use — no query is sent. |
 | `amy nip N` / `amy nip list` | Look up a NIP — the `nostr-protocol/nips` repo first, then a Nostr wiki/long-form fallback. `list` fetches the index. |
 | `amy kind N` / `amy kind NAME` | Look up an event kind's label + defining NIP (number), or search labels by name. Backed by quartz's `KindNames` registry. |
@@ -305,10 +307,52 @@ amy --account alice signer --perms sign_event:22242
 
 | Command | What it does |
 |---|---|
-| `amy event --kind N [--content TEXT] [--tags JSON] [--created-at TS]` | Build + sign an arbitrary event with the active account. Prints the signed event. `--tags` is a JSON array-of-arrays, e.g. `'[["t","nostr"],["e","<id>"]]'`. |
-| `amy event … --publish` / `--relay URL[,URL…]` | As above, then broadcast (to the outbox, or to the given relays). |
-| `amy publish [EVENT-JSON] [--relay URL[,URL…]]` | Broadcast a pre-made signed event (verified first). Reads stdin when the argument is omitted or `-`. |
+| `amy event --kind N [--content TEXT] [--tags JSON] [--created-at TS] [--client-tag]` | Build + sign an arbitrary event with the active account. Prints the signed event. `--tags` is a JSON array-of-arrays, e.g. `'[["t","nostr"],["e","<id>"]]'`. The event carries exactly the tags you give; `--client-tag` adds amy's NIP-89 `client` tag, whatever the account's `client-tag` setting says. |
+| `amy event … --pow BITS [--pow-timeout SECS]` | Mine a NIP-13 proof of work before signing, for any kind; the result adds `pow` (bits reached), `pow_target` and `pow_millis`. Running out of time exits 124 and signs nothing. |
+| `amy event … --publish` / `--relay URL[,URL…]` | As above, then broadcast (to the outbox, or to the given relays). `--timeout SECS` (default 15) is how long to wait for their OKs. |
+| `amy event …` / `amy publish …` with `--outbox` | Also send it to the author's write relays (the author of the event, whoever runs amy) and to the read relays of everyone in its `p` and `P` tags, 15 a person at most; relay lists amy lacks are looked up first. Works without an account for `publish`. Not for gift wraps. |
+| `amy event …` / `amy publish …` with `--dry-run` | Sign and choose the relays, send nothing: `published:false`, `dry_run:true` and `targets`. To send the event it showed, pipe that result to `amy publish` (a second `amy event` signs another one). `--confirm` instead shows the event's id, kind and relays at the terminal and asks; a no, or no terminal, is `not_confirmed` (exit 1). |
+| `amy publish [EVENT-JSON] [--relay URL[,URL…]] [--timeout SECS]` | Broadcast a pre-made signed event (verified first), bare or in amy's own `{"event": …}` result. Reads stdin when the argument is omitted or `-`. |
 | `amy publish --file PATH --relay URL [--in-flight N] [--skip N] [--take N] [--no-verify] [--progress SECS] [--timeout SECS]` | Stream a file of signed events, one JSON event per line (gzipped when PATH ends in `.gz`, stdin for `-`), to one relay with up to `--in-flight` (default 512) awaiting their `OK` at once: a backfill, a migration, or an ingest benchmark. Events that fail to parse or verify are counted and never sent (`--no-verify` skips the client-side check); the rest go out as the lines were read, never re-serialized. Prints `sent`, `accepted`, `duplicate` (NIP-01's `OK true duplicate:`), `refused` with `refused_reasons` by message, `unanswered`, `events_per_sec` and `mb_per_sec` up to the last answer, and the OK round trip's `ok_ms` percentiles; `--progress SECS` adds a stderr line per interval. A relay silent for `--timeout` (default 30s) with events outstanding ends the run: those count as `unanswered`, `stalled` is true and the exit is 1. |
+
+### Keys and passwords
+
+Any verb that signs or decrypts can use a **one-off key** instead of an account. Nothing of it is
+saved: the account folder is a temporary one, and the event store stays the shared one.
+
+```bash
+amy event --kind 1 --content hi --sec-file ./key      # or AMY_SECRET_KEY=nsec1… amy event …
+amy event --kind 1 --content hi --prompt-sec          # typed, hidden
+```
+
+| Source | |
+|---|---|
+| `--sec-file PATH` / `--prompt-sec` / `AMY_SECRET_KEY` | An `nsec`, a 64-hex **private** key, an `ncryptsec`, or a `bunker://` address (each run connects as a new client). |
+| `--sec VALUE` | The same on the command line, where `ps` and the shell's history show it: for test keys. |
+| `--sec ephemeral` | A new key for this run. |
+| `--sec machine` | One key per machine, sha256 of its machine id, as nak's default key. **Not a secret**: every user of the machine, and every copy of its image, can work it out. Without a machine id, a random one kept in `~/.amy/machine-key`. |
+| `--nip07` | A NIP-07 browser extension: amy serves a page on `127.0.0.1`, opens it, and asks the extension there. `--no-open` only prints the address. No answer in 2 minutes is a `timeout`. |
+
+An option can't be combined with `--account`, nor used with the verbs that manage accounts or keep
+state a run must not throw away (`marmot`, `cordn`, `concord`, `cashu`, `nwc`, `schedule`,
+`settings`). The variable is only a default: `--account` wins over it, and those verbs ignore it.
+
+The **password of an ncryptsec** comes from `--password X`, else `--password-file PATH`, else
+`AMY_KEY_PASSWORD`, else a hidden prompt, which also works while stdin or stdout is a pipe. It is
+never taken from `--passphrase-file` / `AMY_PASSPHRASE`: those are for amy's own key storage.
+
+### Logging in to relays (NIP-42)
+
+A login tells the relay which key you are. amy answers a relay that asks for one as your account's
+`relay-auth-policy` says (`always`, `never`, or `custom`: your per-relay answers, then
+`relay-auth-ask`), from the last value it saw when it doesn't load the account. With nothing saved
+it logs in.
+
+| Flag (any command that uses relays) | |
+|---|---|
+| `--no-auth` | This run logs in nowhere, whatever is saved, not even with a Concord channel's keys (which name nobody, so a saved `never` still uses them). |
+| `--auth` | This run logs in wherever it is asked. Without an account it uses a throwaway key. |
+| `--pre-auth` | On `fetch`, `subscribe`, `count`, `sync`, `publish` and `event`: log in before the first request, for relays that show strangers less without saying so, and for `sync`, which can't retry a refusal. Asking for it is consent: it logs in under a saved `never` too. `pre_auth` in the result says how each relay went: `authenticated`, `no_challenge`, `refused` or `unreachable` (`subscribe` only warns, on stderr). |
 
 ### Queries
 
@@ -341,8 +385,8 @@ default search relays.
 |---|---|
 | `amy encrypt --to USER [TEXT] [--nip04]` | NIP-44 (default) or NIP-04 encrypt with the active account's key. Reads stdin when TEXT is omitted or `-`. USER accepts npub/nprofile/hex/NIP-05. |
 | `amy decrypt --from USER [CIPHERTEXT] [--nip04]` | Inverse of `encrypt`. |
-| `amy gift wrap --to USER [EVENT-JSON] [--relay …] [--no-backdate]` | NIP-59: seal a signed inner event for USER and wrap it in a kind:1059 gift wrap. Prints the wrap; `--relay` also broadcasts it. The seal and the wrap are each dated at random up to two days in the past; `--no-backdate` dates both now. |
-| `amy gift unwrap [GIFTWRAP-JSON]` | Decrypt + unseal a kind:1059 wrap addressed to the active account; prints the inner event, and `verified`: whether the seal (or a signed event the wrap carries bare) has a valid id and signature. It prints the event either way; trusting it is the caller's call. |
+| `amy gift wrap --to USER [EVENT-JSON…] [--relay …] [--no-backdate]` | NIP-59: seal an event for USER, as your own unsigned one, and wrap it in a kind:1059 gift wrap. Only `kind` is needed: `created_at` defaults to now, and any id, author or signature is replaced, since the seal says who wrote it. Prints the wrap; `--relay` also broadcasts it. The seal and the wrap are each dated at random up to two days in the past; `--no-backdate` dates both now. |
+| `amy gift unwrap [GIFTWRAP-JSON…] [--allow-unverified]` | Decrypt + unseal a kind:1059 wrap addressed to the active account; prints the inner event with the tags its sender hashed, and `verified`: whether the seal (or a signed event the wrap carries bare) has a valid id and signature. A forged one is printed too, then fails with `invalid_signature` (exit 1) unless `--allow-unverified`. |
 
 ### Git (NIP-34)
 
@@ -621,13 +665,13 @@ HTTP endpoint. Reuses quartz's `Nip86Client` and the shared `Nip86Retriever`
 
 | Command | What it does |
 |---|---|
-| `amy --account NAME init [--nsec NSEC]` | Create or import a bare keypair. No relay traffic. |
+| `amy --account NAME init [--nsec NSEC\|HEX]` | Create or import a bare keypair. No relay traffic. |
 | `amy --account NAME create [--name X]` | Full Amethyst-style bootstrap: keypair, default relays, kind:0, kind:3, the works. |
-| `amy login KEY [--password X]` | Import an existing identity (`nsec`/`ncryptsec`/mnemonic/`npub`/`nprofile`/hex/NIP-05), read by the app's own parser (`LoginKeyParser`); a bare 64-hex key is a pubkey (read-only) unless `--private`. |
-| `amy whoami` | Print the active account's name + npub. |
+| `amy login KEY` / `--key-file PATH` / `--key-stdin` / `--prompt` | Import an existing identity (`nsec`/`ncryptsec`/mnemonic/`npub`/`nprofile`/hex/NIP-05), read by the app's own parser (`LoginKeyParser`); a bare 64-hex key is a pubkey (read-only, with a warning) unless `--private`. Give a private key by the last three: an argument shows in `ps` and in the shell's history. [Where an ncryptsec's password comes from](#keys-and-passwords). |
+| `amy whoami` | Print the active account's name + npub, or a one-off key's (`one_off:true`, and how it signs). |
 | `amy use NAME` / `--clear` / no-arg | Pin / clear / inspect the active account. |
 | `amy status` | Who is signed in and what each account has saved. Per account: the profile name/NIP-05 amy holds locally, the npub, how it signs (local key — keychain/passphrase/plaintext — NIP-46 bunker, or read-only), and its local footprint: follows, NIP-65 relays (with the read/write split) and NIP-17 DM inbox, own events in the store, contacts, Marmot groups + messages, a Marmot key package, Concord communities, a Cashu wallet, DM sync cursor. Warns up front when **no account is selected** (a stale `current` pin, or several accounts and no pin) — the state that makes every other command fail — and reports the machine-level GrapeRank operator key. Whatever an account doesn't have is left out, so a fresh one is four lines. Built for the returning user: no keychain prompt, no network. (Event-store size and backend: `amy store stat`.) |
-| `amy settings` / `get KEY` / `set KEY VALUE [--timeout SECS]` | The account's settings, the apps' `AccountSettings`: `client-tag on\|off` (NIP-89 tag on what the account signs), `relay-auth-policy always\|never\|custom` (NIP-42), `nip17 on\|off` (NIP-17 DMs; off refuses `dm send` with `nip17_off`), `pow-difficulty 0..40` and `pow-categories ID,ID…\|none` (NIP-13 mining of what the account sends, per category: `short_notes`, `comments`, `reports`, `long_form`, `voice`, `reposts`, `reactions`, `public_chat`, `gift_wraps`, `other_public`), `max-hashtags 0..100` (Home hides notes with more hashtags), all synced through the NIP-78 blob (`set` reads the newest one from the outbox, changes the key and publishes: `event_id`, `based_on`, `published_to`), and the amy-only `relay-auth-ask allow\|deny` (the answer to a NIP-42 question a custom policy leaves open). |
+| `amy settings` / `get KEY` / `set KEY VALUE [--timeout SECS]` | The account's settings, the apps' `AccountSettings`: `client-tag on\|off` (NIP-89 tag on what the account posts; with `--local`, this machine's own answer over the synced one, published nowhere, and `synced` drops it), `relay-auth-policy always\|never\|custom` (NIP-42, see [Logging in to relays](#logging-in-to-relays-nip-42)), `nip17 on\|off` (NIP-17 DMs; off refuses `dm send` with `nip17_off`), `pow-difficulty 0..40` and `pow-categories ID,ID…\|none` (NIP-13 mining of what the account sends, per category: `short_notes`, `comments`, `reports`, `long_form`, `voice`, `reposts`, `reactions`, `public_chat`, `gift_wraps`, `other_public`), `max-hashtags 0..100` (Home hides notes with more hashtags), all synced through the NIP-78 blob (`set` reads the newest one from the outbox, changes the key and publishes: `event_id`, `based_on`, `published_to`), and the amy-only `relay-auth-ask allow\|deny` (the answer to a NIP-42 question a custom policy leaves open). |
 | `amy logoff [--yes] [--keep-events] [--offline]` | Log off an account: delete its key + backend secret, the whole `~/.amy/<account>/` directory (run-state, aliases, cashu counters, Marmot state), the `current` pin if it points here, and the account's events (authored + `#p`-addressed) in the shared store. `--keep-events` leaves the shared cache alone. A device linked into a Marmot device group first signs out through the account's other devices (`device_group_signed_out`). A NIP-46 bunker account first sends its signer `logout` (bounded to 15 s, best effort; `signer_notified` in the output, `notify_signer` in the dry run); `--offline` skips it, and a transport key that needs a passphrase with no TTY skips it with a warning. Destructive and irreversible — requires `--yes`; without it, prints a dry run and exits 2. |
 
 ### Social
@@ -1230,7 +1274,10 @@ the last facet removes R entirely.
 
 The shared store lives under `~/.amy/shared/` — a SQLite `events.db` by
 default, or the `events-store/` file tree when `AMY_STORE=fs` (see
-[DEVELOPMENT.md](./DEVELOPMENT.md)).
+[DEVELOPMENT.md](./DEVELOPMENT.md)). `AMY_STORE=memory` keeps a run's events in
+memory and writes none; the `store` verbs then fail with `no_store`. Any other
+value is `bad_args`. A run without an account does the same, with a warning, when
+amy can't write to its folder.
 
 | Command | What it does |
 |---|---|
@@ -1335,8 +1382,10 @@ Notable error codes (the full canonical list is in
 - `amy <cmd> --help` (or `amy help <cmd>`) prints that command's usage on
   stdout, so `amy fetch --help | less` works. An unknown verb prints a
   one-screen verb list on stderr; `amy --help` is the full reference.
-- `--json`, `--jsonl`, `--account NAME`, `--secret-backend`,
-  `--passphrase-file` and `-v` may stand anywhere in the command.
+- `--json`, `--jsonl`, `--account NAME`, `--data-dir DIR`, `--secret-backend`,
+  `--passphrase-file`, `--password-file`, `--sec`, `--sec-file`, `--prompt-sec`,
+  `--nip07`, `--no-open`, `--auth`, `--no-auth` and `-v` may stand anywhere in
+  the command.
 - **Lists** repeat or take commas: `--kind 1 --kind 7` is `--kind 1,7`, and the
   same goes for `--relay`, `--author`, `--id` and the others that take several.
   Lists of URLs split only where a new URL starts, so a URL may hold commas.
@@ -1388,6 +1437,10 @@ matches that:
 └── bob/
     └── …
 ```
+
+**Another folder**: `--data-dir DIR`, else `AMY_HOME`, replaces `~/.amy` itself
+(accounts, store, operator keys and caches), but not the NIP-5F socket, which clients
+look for in your home folder. Its OS keychain entries are its own.
 
 **Account selection** when you don't pass `--account`:
 

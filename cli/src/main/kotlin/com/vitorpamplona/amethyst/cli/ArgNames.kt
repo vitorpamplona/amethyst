@@ -33,6 +33,7 @@ object ArgNames {
             "accept-policy",
             "all",
             "allow-fallback",
+            "allow-unverified",
             "anon",
             "any-key",
             "applied",
@@ -43,6 +44,7 @@ object ArgNames {
             "check",
             "claim-untargeted",
             "clear",
+            "client-tag",
             "closed",
             "complete",
             "default",
@@ -71,11 +73,13 @@ object ArgNames {
             "last-resort",
             "legacy",
             "listing",
+            "local",
             "locked",
             "mine",
             "mirror",
             "multiple",
             "muted",
+            "ncryptsec",
             "new",
             "nip04",
             "no-aggregators",
@@ -96,13 +100,16 @@ object ArgNames {
             "once",
             "onstage",
             "open",
+            "outbox",
             "paginate",
             "paused",
             "personal-fork",
             "poll-multi",
+            "pre-auth",
             "print",
             "private",
             "privatize",
+            "prompt",
             "public",
             "publish",
             "published",
@@ -133,7 +140,7 @@ object ArgNames {
      * Names that are a switch in some verbs and take a value in others. Each `Args(...)` that reads
      * one says which with `booleanFlags` or `valueFlags`.
      */
-    val DUAL_USE: Set<String> = setOf("admin-adds", "group", "history", "mentionable", "root", "unlisted")
+    val DUAL_USE: Set<String> = setOf("admin-adds", "confirm", "group", "history", "mentionable", "root", "unlisted")
 
     /** Names some verb reads as a list, so a repeat is not an error before that verb has read them. */
     val LISTS: Set<String> =

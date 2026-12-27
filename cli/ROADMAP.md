@@ -112,14 +112,14 @@ the verb ships, not that it does everything nak does.
 | `encode` | `amy encode` | ✅ | npub/nsec/note/nevent/nprofile/naddr. |
 | `verify` | `amy verify` | ✅ | id-hash + signature, reported separately. One event per run. |
 | `validate` | — | 🆕 | Checks events against the registry of kinds. |
-| `key` | `amy key generate\|public\|encrypt\|decrypt\|validate` | ✅ | generate/derive + NIP-49 encrypt/decrypt (bidirectionally nak-verified) + `validate` (npub/hex parse check). `expand`/`combine`(MuSig2)/`default` still 🆕. |
-| `event` | `amy event` | ✅ | build/sign an arbitrary event, optional `--publish`/`--relay`. |
+| `key` | `amy key generate\|public\|encrypt\|decrypt\|validate\|expand\|export` | ✅ | generate/derive + NIP-49 encrypt/decrypt (`--logn`, bidirectionally nak-verified) + `validate` (on the curve) + `expand` + the account's own key, each over several inputs. `combine` (MuSig2) pending. |
+| `event` | `amy event` | ✅ | build/sign an arbitrary event with exactly the given tags, `--pow` mining, optional `--publish`/`--relay`, `--dry-run`/`--confirm`. |
 | `publish` | `amy publish` | ✅ | broadcast a pre-made event JSON (verified first); `--file` streams a file of events to one relay through quartz's windowed `publishStream`, with per-reason OK counts and round-trip percentiles. |
 | `req` (one-shot) | `amy fetch` | ✅ | filter → collect-until-EOSE, dedupe, sort, cap. `--paginate --limit 0 --out FILE` exports a whole walk as one event per line. Also accepts a nip19/nip05 code and resolves relays via the outbox model (code hints + author's NIP-65 write relays), like nak's `fetch`. |
 | `req` (stream) | `amy subscribe` | ✅ | filter → live NDJSON stream to stdout. |
 | `count` | `amy count` | ✅ | NIP-45, per-relay counts. |
 | `encrypt` / `decrypt` | `amy encrypt\|decrypt` | ✅ | raw NIP-44 (default) / NIP-04. |
-| `gift` | `amy gift wrap\|unwrap` | ✅ | NIP-59 seal+wrap / unwrap+unseal. |
+| `gift` | `amy gift wrap\|unwrap` | ✅ | NIP-59 seal+wrap of any (unsigned) event / unwrap+unseal, failing on a forged seal. |
 | `relay` (NIP-11) | `amy relay info` | ✅ | stateless NIP-11 doc fetch. |
 | Relay Checkup | `amy relay checkup` | ✅ | commons' `RelayCheckup` engine over the lists in the local store. |
 | `outbox` | `amy outbox` | ✅ | NIP-65 read/write relays, cache-first. |

@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.cli.commands
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.PreAuth
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.crypto.verify
 import com.vitorpamplona.quartz.nip01Core.relay.client.reqs.SubscriptionListener
@@ -60,6 +61,8 @@ object SubscribeCommand {
         |  sent it. Bad-signature events are dropped.
         """.trimMargin()
 
+    private const val PRE_AUTH_TIMEOUT_MS = 15_000L
+
     suspend fun run(
         dataDir: DataDir,
         rest: Array<String>,
@@ -71,12 +74,16 @@ object SubscribeCommand {
         val timeoutMs = args.timeoutMsOrNull()
         val filter = RawEventSupport.buildFilter(args)
         val named = RawEventSupport.targetRelays(args)
+        val preAuth = PreAuth.requested(args)
         args.rejectUnknown()
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
             val relays = RawEventSupport.queryTargets(ctx, named)
             if (relays.isEmpty()) return Output.error("no_relays", "no relays available; pass --relay or run `amy relay add`")
+
+            // One event per line is all of stdout here, so what came of each login is on stderr alone.
+            val _ = PreAuth.run(ctx, preAuth, relays, PRE_AUTH_TIMEOUT_MS)
 
             val subId = newSubId()
             val listener =

@@ -23,9 +23,9 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `pipes/encrypt-exact-text` | encrypt keeps the text exactly, including leading and trailing spaces | bug | S | cli |
 | `pipes/filters-from-json` | Run fetch, subscribe, count and sync from filters piped in as JSON, merged with flags | bug | M | cli |
 | `pipes/event-from-stdin` | Complete, change, re-sign and publish events piped in as JSON | bug | M | cli, commons |
-| `keys-signers/raw-event-no-client-tag` | amy event signs exactly the tags you gave, without a silent client tag | bug | S | cli |
-| `keys-signers/seal-no-client-tag` | Gift-wrap seals carry no client tag, and unwrapped events have an id matching their tags | bug | S | quartz, cli |
-| `keys-signers/auth-opt-out` | Stop amy revealing your key to every relay: --no-auth per run, and saved policy is obeyed | bug | M | cli, commons |
+| `keys-signers/raw-event-no-client-tag` | amy event signs exactly the tags you gave, without a silent client tag ✅ | bug | S | cli |
+| `keys-signers/seal-no-client-tag` | Gift-wrap seals carry no client tag, and unwrapped events have an id matching their tags ✅ | bug | S | quartz, cli |
+| `keys-signers/auth-opt-out` | Stop amy revealing your key to every relay: --no-auth per run, and saved policy is obeyed ✅ | bug | M | cli, commons |
 | `bunker/switch-relays` | Clients of `amy bunker --relay` are no longer told to move to unrelated public relays | bug | S | commons |
 | `query/strict-user-input` | A user argument that only contains an npub is refused, not resolved to the wrong person | bug | S | cli, quartz |
 | `query/filter-values` | Filters accept npub, note, nevent, naddr and NIP-05 in --author, --id and --tag values | bug | M | commons, cli |
@@ -75,12 +75,12 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `pipes/decode-encode-many` | decode and encode take many values as arguments or stdin lines | missing | S | cli |
 | `pipes/encode-from-json` | encode turns an event or pointer JSON into the right nevent, naddr or nprofile | missing | M | quartz, cli |
 | `pipes/sigpipe` | Streaming commands stop when the reader of their output goes away ✅ | bug | S | cli |
-| `keys-signers/per-call-key` | Sign any command with a one-off key: --sec or an environment variable, nothing saved | missing | M | cli |
-| `keys-signers/secret-prompts` | Type keys and passwords at a hidden prompt, or read them from a file, even in a pipe | partial | S | cli |
-| `keys-signers/pre-auth` | Log in to a relay before the first query with --pre-auth, so results are not cut short | partial | M | quartz, cli |
+| `keys-signers/per-call-key` | Sign any command with a one-off key: --sec or an environment variable, nothing saved ✅ | missing | M | cli |
+| `keys-signers/secret-prompts` | Type keys and passwords at a hidden prompt, or read them from a file, even in a pipe ✅ | partial | S | cli |
+| `keys-signers/pre-auth` | Log in to a relay before the first query with --pre-auth, so results are not cut short ✅ | partial | M | quartz, cli |
 | `keys-signers/negentropy-auth-retry` | amy sync works against relays that require login | bug | M | quartz, geode |
-| `keys-signers/key-tools` | Fix key validate and add key expand, --logn, compressed keys, key export and batch input | partial | M | quartz, cli |
-| `keys-signers/gift-input-and-verify` | Gift wrap any unsigned event as yourself; unwrap fails on a forged seal; encrypt keeps spaces | partial | M | quartz, cli |
+| `keys-signers/key-tools` | Fix key validate and add key expand, --logn, compressed keys, key export and batch input ✅ | partial | M | quartz, cli |
+| `keys-signers/gift-input-and-verify` | Gift wrap any unsigned event as yourself; unwrap fails on a forged seal; encrypt keeps spaces ✅ | partial | M | quartz, cli |
 | `bunker/relays-exclusive` | `amy bunker RELAY...` listens on and advertises exactly the relays you give it | bug | S | commons, cli |
 | `bunker/state-saved-before-uri` | The bunker address and secret survive a Ctrl-C right after they are printed | bug | S | cli |
 | `bunker/relay-readiness` | `amy bunker` reports each relay's connection and fails when none can be reached | partial | S | cli |
@@ -144,9 +144,9 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `packaging/startup-aot-cache` | Signing commands start in about 0.4 s instead of 0.9 s in the release builds | partial | M | cli, geode, release |
 | `packaging/install-script` | Install the latest amy with one curl command on Linux and macOS | missing | S | cli, release |
 | `packaging/docs-refresh` | README, ROADMAP and packaging docs say what amy really ships and what nak really has | bug | S | cli, release |
-| `event/pow` | `amy event --pow BITS` mines, signs and publishes an event of any kind in one call | partial | S | cli |
+| `event/pow` | `amy event --pow BITS` mines, signs and publishes an event of any kind in one call ✅ | partial | S | cli |
 | `event/tag-flags` | Add tags to `amy event` with --tag, -e, -p, -d, -h and -a, decoding npub, nevent and naddr | partial | M | cli, commons |
-| `event/publish-to-inboxes` | `--outbox` on event and publish also reaches the author's and tagged people's own relays | partial | M | cli, commons |
+| `event/publish-to-inboxes` | `--outbox` on event and publish also reaches the author's and tagged people's own relays ✅ | partial | M | cli, commons |
 | `event/dead-relay-fails-fast` | Publishing no longer waits 21 seconds for a relay that is down, and says why it failed | bug | M | quartz, cli, release |
 
 ### P2 (60)
@@ -159,9 +159,9 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `pipes/bare-field` | Print one result field bare, ready for $(...) or the next command | partial | S | cli |
 | `pipes/event-references` | Get nevent or naddr codes, with the relay each event came from | missing | S | cli |
 | `pipes/only-missing-ids-only` | Compare relays with a JSONL file and print only the missing events, or only ids | partial | M | cli |
-| `keys-signers/throwaway-and-machine-key` | Use amy with no setup: opt-in ephemeral or per-machine key, and AUTH without an account | missing | S | cli |
+| `keys-signers/throwaway-and-machine-key` | Use amy with no setup: opt-in ephemeral or per-machine key, and AUTH without an account ✅ | missing | S | cli |
 | `keys-signers/gift-decoupled` | Send and open gift wraps that use separate encryption keys (NIP-4E) | missing | L | quartz, commons, cli |
-| `keys-signers/confirm-or-dry-run` | See the signed event and target relays before anything is published | missing | S | cli |
+| `keys-signers/confirm-or-dry-run` | See the signed event and target relays before anything is published ✅ | missing | S | cli |
 | `bunker/client-relay-fallback` | A bunker account keeps working when the signer moves it to relays it cannot reach | bug | S | quartz, cli, commons |
 | `bunker/login-secret-not-burned` | A failed key save no longer uses up a single-use bunker address | bug | S | cli |
 | `bunker/qrcode` | Show the bunker address or login offer as a QR code in the terminal | missing | S | commons, cli |
@@ -211,8 +211,8 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `mcp-fs-spell-pakrr/pakrr-gateways` | Read and announce write relays through pakrr gateways: `amy pakrr resolve\|publish` | missing | L | quartz, commons, cli |
 | `packaging/native-missing-error` | An unsupported platform gives one clear error line instead of a Java stack trace | bug | S | cli |
 | `packaging/pure-kotlin-crypto-fallback` | The jvm tarball signs on Termux, Alpine, FreeBSD and riscv64 | missing | L | quartz, cli, release |
-| `config/data-dir` | Keep all of amy's state in a folder you choose with --data-dir or AMY_HOME | partial | S | cli |
-| `config/run-without-writable-home` | Relay reads and publishes work when the home folder is read-only or missing | missing | S | cli |
+| `config/data-dir` | Keep all of amy's state in a folder you choose with --data-dir or AMY_HOME ✅ | partial | S | cli |
+| `config/run-without-writable-home` | Relay reads and publishes work when the home folder is read-only or missing ✅ | missing | S | cli |
 
 ### P3 (24)
 
@@ -222,7 +222,7 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `pipes/quiet` | Silence notices with --quiet, or all output with --quiet twice | missing | S | cli |
 | `keys-signers/musig2` | Co-sign one event with several people (MuSig2), and combine public keys | missing | L | quartz, cli |
 | `keys-signers/dekey` | Create, rotate and share a separate encryption key between devices with amy dekey | missing | L | commons, cli |
-| `keys-signers/nip07` | Sign with a browser extension (NIP-07) from the command line | missing | M | commons, cli |
+| `keys-signers/nip07` | Sign with a browser extension (NIP-07) from the command line ✅ | missing | M | commons, cli |
 | `query/web-address` | `amy fetch example.com/post` opens Nostr web addresses | missing | M | quartz, cli |
 | `query/fetch-options` | fetch gains a pause between pages, a per-relay limit and unverified output | missing | S | quartz, cli |
 | `serve-admin/serve-ephemeral-listeners` | The relay tells a sender whether anyone received an ephemeral event | missing | M | quartz, geode, cli |

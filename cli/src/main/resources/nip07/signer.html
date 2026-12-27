@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>amy signer</title>
+<style>
+:root { color-scheme: light dark; }
+body { font: 16px/1.5 system-ui, sans-serif; max-width: 44rem; margin: 2rem auto; padding: 0 1rem; }
+li { overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<h1>amy signer</h1>
+<p id="status" role="status">Looking for a NIP-07 extension…</p>
+<ul id="log"></ul>
+<script>
+const statusLine = document.getElementById("status");
+const list = document.getElementById("log");
+
+function log(text) {
+  const item = document.createElement("li");
+  item.textContent = new Date().toLocaleTimeString() + " " + text;
+  list.prepend(item);
+}
+
+function describe(request) {
+  if (request.method !== "signEvent") return request.method;
+  const event = request.params[0];
+  return "signEvent kind " + event.kind + ": " + event.content.slice(0, 80);
+}
+
+// Extensions add window.nostr after the page has loaded.
+async function extension() {
+  for (let i = 0; i < 50 && !window.nostr; i++) await new Promise((done) => setTimeout(done, 100));
+  return window.nostr;
+}
+
+async function ask(request) {
+  const names = request.method.split(".");
+  const name = names.pop();
+  const target = names.length ? window.nostr[names[0]] : window.nostr;
+  if (!target || typeof target[name] !== "function") throw new Error("the extension does not support " + request.method);
+  return await target[name](...request.params);
+}
+
+async function run() {
+  if (!(await extension())) {
+    statusLine.textContent = "No NIP-07 extension found. Install one, then reload this page.";
+    return;
+  }
+  statusLine.textContent = "Connected. Keep this page open while amy runs.";
+  try {
+    while (true) {
+      const response = await fetch("next");
+      if (response.status === 204) continue;
+      if (!response.ok) throw new Error("not served any more");
+      const request = await response.json();
+      const answer = { id: request.id };
+      try {
+        answer.result = await ask(request);
+        log(describe(request));
+      } catch (error) {
+        answer.error = String((error && error.message) || error) || "refused";
+        log(describe(request) + " failed: " + answer.error);
+      }
+      await fetch("result", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(answer) });
+    }
+  } catch (error) {
+    statusLine.textContent = "amy is done. You can close this page.";
+  }
+}
+
+run();
+</script>
+</body>
+</html>

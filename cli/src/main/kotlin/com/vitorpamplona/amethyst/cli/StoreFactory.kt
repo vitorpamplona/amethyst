@@ -45,6 +45,9 @@ enum class StoreBackend {
      * block, so a large corpus balloons. Opt in with `AMY_STORE=fs`.
      */
     FS,
+
+    /** An in-memory SQLite database that ends with the run: nothing is read from disk or left on it. `AMY_STORE=memory`. */
+    MEMORY,
 }
 
 /**
@@ -59,11 +62,13 @@ enum class StoreBackend {
 object StoreFactory {
     const val ENV = "AMY_STORE"
 
-    /** Resolve the configured backend. Unrecognised values fall back to the default. */
+    /** Resolve the configured backend. */
     fun backend(): StoreBackend =
-        when (System.getenv(ENV)?.trim()?.lowercase()) {
+        when (val named = Env[ENV]?.trim()?.lowercase()) {
+            null, "sqlite" -> StoreBackend.SQLITE
             "fs", "file", "files", "filesystem" -> StoreBackend.FS
-            else -> StoreBackend.SQLITE
+            "memory" -> StoreBackend.MEMORY
+            else -> throw BadArgs("$ENV is sqlite, fs or memory, not '$named'")
         }
 
     /**
@@ -75,7 +80,11 @@ object StoreFactory {
      * implementation detail. Callers own [IEventStore.close].
      */
     fun open(dataDir: DataDir): IEventStore =
-        when (backend()) {
+        when (if (dataDir.storeInMemory) StoreBackend.MEMORY else backend()) {
+            StoreBackend.MEMORY -> {
+                EventStore(dbName = null, relay = null)
+            }
+
             StoreBackend.SQLITE -> {
                 // BundledSQLiteDriver won't create parent directories.
                 dataDir.eventsDbFile.parentFile?.let(SecureFileIO::secureMkdirs)
@@ -101,6 +110,10 @@ object StoreFactory {
      */
     fun openExistingShared(rootBase: File): IEventStore? =
         when (backend()) {
+            StoreBackend.MEMORY -> {
+                null
+            }
+
             StoreBackend.SQLITE -> {
                 DataDir
                     .sharedEventsDbFile(rootBase)
