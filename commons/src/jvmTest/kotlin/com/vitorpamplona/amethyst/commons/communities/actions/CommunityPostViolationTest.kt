@@ -18,7 +18,7 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package com.vitorpamplona.amethyst.commons.ui.note.nip22Comments
+package com.vitorpamplona.amethyst.commons.communities.actions
 
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip72ModCommunities.rules.CommunityRulesEvent
@@ -28,14 +28,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Unit tests for the pure NIP-9B draft-validation helper exposed on
- * [CommentPostViewModel]'s companion. The ViewModel itself is too coupled to
- * Compose state, the relay subscription stack, and signers to construct in a
- * unit test, but the helper is the only place where draft size, kind, and
- * author flow into the validator — so testing it covers what matters.
- */
-class CommentPostViewModelTest {
+/** What a community's NIP-9B rules say about a post before it goes out. */
+class CommunityPostViolationTest {
     private val community = "a".repeat(64)
     private val author = "b".repeat(64)
     private val denied = "c".repeat(64)
@@ -69,10 +63,10 @@ class CommentPostViewModelTest {
     @Test
     fun `valid draft passes without violation`() {
         val violation =
-            CommentPostViewModel.validateDraft(
+            CommunityTemplates.postViolation(
                 rules = rules(),
                 author = author,
-                draftContent = "hello world",
+                content = "hello world",
             )
         assertNull(violation)
     }
@@ -80,10 +74,10 @@ class CommentPostViewModelTest {
     @Test
     fun `kind not allowed yields KindNotAllowed`() {
         val violation =
-            CommentPostViewModel.validateDraft(
+            CommunityTemplates.postViolation(
                 rules = rules(allowedKind = 30023), // long-form, not kind:1111
                 author = author,
-                draftContent = "hello",
+                content = "hello",
             )
         assertTrue(violation is CommunityRulesValidator.Violation.KindNotAllowed)
         assertEquals(CommentEvent.KIND, (violation as CommunityRulesValidator.Violation.KindNotAllowed).kind)
@@ -93,10 +87,10 @@ class CommentPostViewModelTest {
     fun `oversize draft yields KindSizeExceeded`() {
         val draft = "x".repeat(120)
         val violation =
-            CommentPostViewModel.validateDraft(
+            CommunityTemplates.postViolation(
                 rules = rules(maxBytes = 100),
                 author = author,
-                draftContent = draft,
+                content = draft,
             )
         assertTrue(violation is CommunityRulesValidator.Violation.KindSizeExceeded)
         val ks = violation as CommunityRulesValidator.Violation.KindSizeExceeded
@@ -107,10 +101,10 @@ class CommentPostViewModelTest {
     @Test
     fun `denied author yields AuthorDenied regardless of content`() {
         val violation =
-            CommentPostViewModel.validateDraft(
+            CommunityTemplates.postViolation(
                 rules = rules(deny = listOf(denied)),
                 author = denied,
-                draftContent = "hello",
+                content = "hello",
             )
         assertTrue(violation is CommunityRulesValidator.Violation.AuthorDenied)
     }
@@ -119,10 +113,10 @@ class CommentPostViewModelTest {
     fun `under-size boundary passes`() {
         val draft = "x".repeat(100) // exactly the cap
         val violation =
-            CommentPostViewModel.validateDraft(
+            CommunityTemplates.postViolation(
                 rules = rules(maxBytes = 100),
                 author = author,
-                draftContent = draft,
+                content = draft,
             )
         assertNull(violation)
     }
@@ -132,10 +126,10 @@ class CommentPostViewModelTest {
         // "🚀" is 4 UTF-8 bytes, so 30 of them = 120 bytes > cap of 100.
         val draft = "🚀".repeat(30)
         val violation =
-            CommentPostViewModel.validateDraft(
+            CommunityTemplates.postViolation(
                 rules = rules(maxBytes = 100),
                 author = author,
-                draftContent = draft,
+                content = draft,
             )
         assertTrue(violation is CommunityRulesValidator.Violation.KindSizeExceeded)
         assertEquals(120, (violation as CommunityRulesValidator.Violation.KindSizeExceeded).sizeBytes)

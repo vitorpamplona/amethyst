@@ -1356,7 +1356,8 @@ private fun printUsage() {
         |  geocache archive|unarchive|lock-ftf|hunt     … the owner's changes, and routes
         |  badge define|edit|delete|award|list|show     NIP-58 badges, and those worn (list --worn)
         |  badge received | accept AWARD | unaccept AWARD   the ones given to you
-        |  community define|approve                     NIP-72 moderated communities
+        |  community show|feed|queue|browse|post        NIP-72 moderated communities
+        |  community join|leave|joined|define|rules|approve
         |  article publish|edit|draft                   NIP-23 articles and NIP-37 drafts
         |  highlight QUOTE --url|--event|--article      a NIP-84 highlight [--comment C]
         |  wiki publish SLUG --title T [BODY]           a NIP-54 wiki article [--fork EVENT]
@@ -1594,32 +1595,43 @@ private fun printUsage() {
         |  dm rename|pin|mark-read R[,R…]             name a group room, pin a room, move the read marker
         |  dm draft save|list|delete                  encrypted drafts the app shows in the room
         |
-        |Relay groups (NIP-29):
-        |  relaygroup list                            joined groups (from kind:10009)
-        |  relaygroup browse RELAY                    every group a relay hosts
-        |  relaygroup info RELAY GID                  a group's metadata + roster
+        |Relay groups (NIP-29; flags in `amy relaygroup --help`):
+        |  relaygroup list [add|remove RELAY GID]     joined groups (from kind:10009)
+        |  relaygroup browse|tree RELAY               every group a relay hosts
+        |  relaygroup discover [--hashtag T] …        groups across relays, by topic, place or follows
+        |  relaygroup info|share RELAY GID            a group's metadata + roster, or its link
         |  relaygroup create RELAY --name NAME        create a group (publishes 9007+9002)
-        |    [--about A] [--private] [--closed]
-        |  relaygroup join RELAY GID [--code CODE]    request to join (kind 9021)
+        |  relaygroup join RELAY GID [--code CODE]    request to join (kind 9021); also an naddr1… link
         |  relaygroup leave RELAY GID                 leave (kind 9022)
         |  relaygroup message RELAY GID TEXT          post a kind-9 chat to the group, as the app does
-        |    [--reply-to ID] [--cw R] [--expiration TS]
         |  relaygroup messages RELAY GID [--limit N]  the group's recent messages
+        |  relaygroup thread RELAY GID TEXT --title T start a forum thread (kind 11)
+        |  relaygroup threads RELAY GID               the group's threads
+        |  relaygroup await message|member|metadata … wait for one of them (exit 124 on timeout)
+        |  relaygroup edit RELAY GID [--name N] …     edit metadata (kind 9002, admin); keeps the rest
+        |  relaygroup archive|unarchive RELAY GID     Buzz: hide a channel, or bring it back
+        |  relaygroup invite RELAY GID [--code CODE]  the invite link, with a code when it needs one
+        |  relaygroup requests|log RELAY GID          who waits to be let in; what moderators did
+        |  relaygroup participants RELAY GID          who is in the audio room (39004)
+        |  relaygroup put-user RELAY GID USER[,USER…] add/promote users (kind 9000)
+        |  relaygroup remove-user RELAY GID USER[,…]  kick users (kind 9001)
+        |  relaygroup pin|unpin RELAY GID REF         pin an event, or unpin it
+        |  relaygroup pins RELAY GID                  the pinned messages
         |  relaygroup delete-event RELAY GID ID[,ID…] remove messages (kind 9005)
         |  relaygroup delete RELAY GID                delete the group (kind 9008)
-        |  relaygroup edit RELAY GID [--name N]       edit metadata (kind 9002, admin);
-        |    [--about A] [--private|--public]         reads current visibility and only
-        |    [--closed|--open]                        changes the axis you specify
-        |  relaygroup invite RELAY GID --code CODE    mint an invite code (kind 9009)
-        |  relaygroup put-user RELAY GID PUBKEY       add/promote a user (kind 9000)
-        |    [--role admin|moderator]
-        |  relaygroup remove-user RELAY GID PUBKEY    kick a user (kind 9001)
+        |  relaygroup moved [RELAY GID]               other relays its admins or your follows list it on
+        |  relaygroup move RELAY GID NEW_RELAY        point your list at the group's new relay
         |
         |Public chats (NIP-28 channels, ephemeral rooms, live-activity chat, geohash cells):
         |  chat send CHANNEL TEXT [--reply-to ID]     post as the app's chat composer does
         |  chat list CHANNEL [--limit N] [--activity] the newest messages
+        |  chat listen CHANNEL [--seconds N]          what arrives live (ephemeral rooms aren't stored)
+        |  chat show|join|leave|mute|unmute CHANNEL   see `amy chat --help`
+        |  chat create|edit|browse|joined|hide-message|mute-user …
         |  geochat send GEOHASH TEXT [--as-self]      your per-cell identity, 8-bit PoW
-        |  geochat listen|keys|nick …                 see `amy geochat --help`
+        |  geochat react GEOHASH EVENT [REACTION]     react to a message `listen` heard
+        |  geochat listen|presence|join|leave|joined|relays|cells|keys|nick …
+        |                                             see `amy geochat --help`
         |
         |Buzz (block/buzz agent workspaces — NIP-29 dialect):
         |  buzz join URL                              redeem a workspace invite link

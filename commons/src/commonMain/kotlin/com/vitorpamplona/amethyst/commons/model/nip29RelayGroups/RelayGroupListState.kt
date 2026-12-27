@@ -25,10 +25,13 @@ import com.vitorpamplona.amethyst.commons.model.NoteState
 import com.vitorpamplona.amethyst.commons.model.cache.ICacheProvider
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
+import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
 import com.vitorpamplona.quartz.nip29RelayGroups.GroupId
+import com.vitorpamplona.quartz.nip51Lists.remove
 import com.vitorpamplona.quartz.nip51Lists.simpleGroupList.GroupTag
 import com.vitorpamplona.quartz.nip51Lists.simpleGroupList.SimpleGroupListEvent
 import com.vitorpamplona.quartz.utils.Log
+import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
@@ -147,12 +150,23 @@ class RelayGroupListState(
         }
     }
 
+    /**
+     * The list without [channel], however its relay is spelled in it (another client may have
+     * written `wss://host` where we write `wss://host/`), or null when there is no list.
+     */
     suspend fun unfollow(channel: RelayGroupChannel): SimpleGroupListEvent? {
         val relayGroupList = getRelayGroupList() ?: return null
-        return SimpleGroupListEvent.remove(
-            earlierVersion = relayGroupList,
-            group = channel.toGroupTag(),
+        val privateTags = relayGroupList.privateTags(signer) ?: throw SignerExceptions.UnauthorizedDecryptionException()
+
+        fun Array<String>.names(groupId: GroupId): Boolean {
+            val tag = GroupTag.parse(this) ?: return false
+            return tag.groupId == groupId.id && (tag.relayUrl == groupId.relayUrl.url || RelayUrlNormalizer.normalizeOrNull(tag.relayUrl) == groupId.relayUrl)
+        }
+        return SimpleGroupListEvent.resign(
+            tags = relayGroupList.tags.remove { it.names(channel.groupId) },
+            privateTags = privateTags.remove { it.names(channel.groupId) },
             signer = signer,
+            createdAt = TimeUtils.nextCreatedAt(relayGroupList.createdAt),
         )
     }
 

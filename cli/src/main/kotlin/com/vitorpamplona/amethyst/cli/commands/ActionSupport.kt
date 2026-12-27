@@ -202,11 +202,30 @@ object ActionSupport {
         notes: OneShotNoteCache = OneShotNoteCache(NoteSupport.access(ctx)),
     ): Int {
         val signed: Event = ctx.signer.sign(template)
-        notes.addUsers(signed.taggedUserIds(), fetchMissing = true)
-        val mine = notes.addMine(signed) ?: return Output.error("runtime", "could not cache ${signed.id}")
-        val targets = NoteSupport.route(ctx, notes) { it.computeRelayListToBroadcast(mine) } + extra
+        return sendLikeTheApp(ctx, signed, emptySet(), fields(signed), alsoTo = extra, notes = notes)
+    }
+
+    /**
+     * Sends an already signed [signed] where the app's broadcast planner sends it plus [alsoTo], or to
+     * [override] alone when given, then emits [fields] and what [after] adds once a relay took it.
+     */
+    suspend fun sendLikeTheApp(
+        ctx: Context,
+        signed: Event,
+        override: Set<NormalizedRelayUrl>,
+        fields: Map<String, Any?>,
+        alsoTo: Set<NormalizedRelayUrl> = emptySet(),
+        notes: OneShotNoteCache = OneShotNoteCache(NoteSupport.access(ctx)),
+        after: suspend () -> Map<String, Any?> = { emptyMap() },
+    ): Int {
+        val targets =
+            override.ifEmpty {
+                notes.addUsers(signed.taggedUserIds(), fetchMissing = true)
+                val mine = notes.addMine(signed) ?: return Output.error("runtime", "could not cache ${signed.id}")
+                NoteSupport.route(ctx, notes) { it.computeRelayListToBroadcast(mine) } + alsoTo
+            }
         if (targets.isEmpty()) return RawEventSupport.noRelays()
-        return RawEventSupport.publishAndEmit(ctx, signed, targets, mapOf("kind" to signed.kind) + fields(signed))
+        return RawEventSupport.publishAndEmit(ctx, signed, targets, mapOf("kind" to signed.kind) + fields, after)
     }
 
     /**

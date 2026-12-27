@@ -30,6 +30,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.vitorpamplona.amethyst.commons.communities.actions.CommunityTemplates
 import com.vitorpamplona.amethyst.commons.drawing.RenderedDrawing
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
@@ -420,8 +421,7 @@ open class CommentPostViewModel :
     /**
      * Runs the NIP-9B validator against the current draft and updates
      * [validationResult]. Web-of-trust gates and per-day quota checks are deferred
-     * to a follow-up (see NIP-9B track), so [postsTodayByKind] and `wot` are null
-     * here; the validator skips those checks cleanly.
+     * to a follow-up (see NIP-9B track); the validator skips those checks cleanly.
      */
     private fun revalidateDraft() {
         val rules = communityRules
@@ -433,34 +433,10 @@ open class CommentPostViewModel :
         if (!::account.isInitialized) return
 
         validationResult =
-            validateDraft(
+            CommunityTemplates.postViolation(
                 rules = rules,
                 author = account.signer.pubKey,
-                draftContent = AttachedMediaState.stripMarkers(message.text.toString()),
-            )
-    }
-
-    companion object {
-        /**
-         * Pure helper that runs the NIP-9B validator for a `kind:1111` reply with
-         * [draftContent]. Sizes are estimated from the content bytes; tags add bytes,
-         * so this can under-count on the boundary, but relays still enforce the real
-         * cap. Good enough for a pre-send preview.
-         *
-         * Web-of-trust gates and per-day quota lookups are deferred to a follow-up;
-         * see the NIP-9B track in the issue tracker.
-         */
-        internal fun validateDraft(
-            rules: CommunityRulesEvent,
-            author: String,
-            draftContent: String,
-        ): CommunityRulesValidator.Violation? =
-            CommunityRulesValidator(rules).validate(
-                author = author,
-                kind = CommentEvent.KIND,
-                sizeBytes = draftContent.encodeToByteArray().size,
-                postsTodayByKind = null,
-                wot = null,
+                content = AttachedMediaState.stripMarkers(message.text.toString()),
             )
     }
 
