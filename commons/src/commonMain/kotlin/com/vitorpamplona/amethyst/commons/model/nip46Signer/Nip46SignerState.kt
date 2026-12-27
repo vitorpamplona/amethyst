@@ -139,8 +139,11 @@ class Nip46SignerState(
     /** Relays contributed by pasted `nostrconnect://` offers this session, unioned with the inbox set. */
     private val extraRelays = MutableStateFlow<Set<NormalizedRelayUrl>>(emptySet())
 
-    /** Relays the front end adds for this session ([listenAlsoOn]); empty in the apps. */
-    private val frontEndRelays = MutableStateFlow<Set<NormalizedRelayUrl>>(emptySet())
+    /** The relays the front end picked for this session ([listenOn]) in place of the inbox; null in the apps. */
+    private val frontEndRelays = MutableStateFlow<Set<NormalizedRelayUrl>?>(null)
+
+    /** Where a `bunker://` address points: the inbox relays, unless the front end picked others. */
+    private fun addressRelays(): Set<NormalizedRelayUrl> = frontEndRelays.value ?: inboxRelays.value
 
     /**
      * One [refreshExtraRelaysFromStore] at a time. Each reads the store, then writes: unserialized,
@@ -207,14 +210,15 @@ class Nip46SignerState(
 
     /** All relays the signer listens on: the account inbox plus any nostrconnect offer relays. */
     val listeningRelays: StateFlow<Set<NormalizedRelayUrl>> =
-        combine(inboxRelays, extraRelays, frontEndRelays) { inbox, extra, frontEnd -> inbox + extra + frontEnd }
+        combine(inboxRelays, extraRelays, frontEndRelays) { inbox, extra, frontEnd -> (frontEnd ?: inbox) + extra }
             .stateIn(scope, SharingStarted.Eagerly, inboxRelays.value)
 
     /**
-     * Also listens on [relays], until changed, and names them in [bunkerUri]: for a front end whose
-     * user picks the bunker's relays for one run (`amy bunker --relay`). Not saved.
+     * Listens on [relays] instead of the inbox relays, until changed, and names them in [bunkerUri]:
+     * for a front end whose user picks the bunker's relays for one run (`amy bunker --relay`). The
+     * relays of paired `nostrconnect://` apps are kept. Not saved.
      */
-    fun listenAlsoOn(relays: Set<NormalizedRelayUrl>) {
+    fun listenOn(relays: Set<NormalizedRelayUrl>) {
         frontEndRelays.value = relays
     }
 
@@ -254,6 +258,7 @@ class Nip46SignerState(
             opConsent = { coordinate, clientPubKey, op, request ->
                 consent.requestOp(coordinate, clientPubKey, op, request, signer)
             },
+            asksEveryOp = { consent.asksEveryOp },
         )
 
     init {
@@ -343,7 +348,8 @@ class Nip46SignerState(
      */
     private suspend fun relaysToMoveTo(clientPubKey: HexKey): Set<NormalizedRelayUrl>? {
         val session = sessionRelays(clientPubKey)
-        val inbox = inboxRelays.value
+        // Only where this run listens too: a front end may have left some of the inbox out.
+        val inbox = inboxRelays.value intersect addressRelays()
         if (session.isEmpty() || inbox.containsAll(session)) return null
 
         // In parallel: each NIP-11 lookup may wait seconds, and the client's request timeout runs meanwhile.
@@ -410,7 +416,7 @@ class Nip46SignerState(
     fun bunkerUri(): String {
         val secret = ensureSecret()
         // Advertise the transport key, not the identity key, so the address doesn't reveal who we are.
-        return NostrConnectURI.buildBunker(transportSigner().pubKey, inboxRelays.value + frontEndRelays.value, secret)
+        return NostrConnectURI.buildBunker(transportSigner().pubKey, addressRelays(), secret)
     }
 
     /** Replaces the pairing secret with a fresh one, revoking the ability of not-yet-connected apps to use the old one. */
@@ -432,7 +438,7 @@ class Nip46SignerState(
         val fresh = KeyPair()
         settings.changeNip46TransportKey(fresh.privKey!!.toHexKey())
         regenerateSecret()
-        return NostrConnectURI.buildBunker(fresh.pubKey.toHexKey(), inboxRelays.value, settings.nip46BunkerSecret.value)
+        return NostrConnectURI.buildBunker(fresh.pubKey.toHexKey(), addressRelays(), settings.nip46BunkerSecret.value)
     }
 
     /** Recomputes [extraRelays] from the persisted client store — the source of truth for nostrconnect relays. */
@@ -497,10 +503,10 @@ class Nip46SignerState(
         // First contact: get informed consent — the app's identity, the perms it declared, and a trust
         // level — BEFORE we publish the ack or grant anything. A re-pair keeps the existing trust and
         // per-op decisions the user may have since changed (e.g. an op set to DENY), so it skips the prompt.
-        val grantedPolicy: AppSignerPolicy? =
+        val granted: AppConnectResult.Connected? =
             if (firstContact) {
                 when (val result = consent.requestNostrConnectConsent(coordinate, offer.name, offer.url, offer.image, requestedOps)) {
-                    is AppConnectResult.Connected -> result.policy
+                    is AppConnectResult.Connected -> result
                     AppConnectResult.Blocked, AppConnectResult.Cancelled -> return ConnectResult.Declined
                 }
             } else {
@@ -508,11 +514,12 @@ class Nip46SignerState(
             }
 
         return try {
-            if (grantedPolicy != null) {
-                ledger.setPolicy(coordinate, grantedPolicy)
+            if (granted != null) {
+                ledger.setPolicy(coordinate, granted.policy)
                 // The user just reviewed and approved these declared perms, so honor them — including
-                // sensitive ones — unless they chose PARANOID (ask every time, pre-grant nothing).
-                if (grantedPolicy != AppSignerPolicy.PARANOID) {
+                // sensitive ones — unless they chose PARANOID (ask every time, pre-grant nothing) or the
+                // front end showed them to nobody.
+                if (granted.grantsRequestedOps && granted.policy != AppSignerPolicy.PARANOID) {
                     requestedOps.forEach { ledger.setOpDecision(coordinate, it, NostrOpDecision.ALLOW) }
                 }
             }

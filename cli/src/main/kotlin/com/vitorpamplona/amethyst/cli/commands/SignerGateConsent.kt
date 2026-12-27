@@ -39,14 +39,18 @@ import kotlin.concurrent.Volatile
  *
  * A first connect is granted [AppSignerPolicy.FULL_TRUST] by an ungated run (amy's default:
  * approve everything) and [AppSignerPolicy.PARANOID] by a gated one, so every operation of that
- * client comes back to the gate. Both are kept in the account's Connected Apps ledger, as the app
- * keeps them; each operation the gate answers is allowed or denied once.
+ * client comes back to the gate; `--trust` names the level itself. It is kept in the account's
+ * Connected Apps ledger, as the app keeps it, so a gated run asks for every op ([asksEveryOp]): a
+ * client an earlier ungated run trusted in full must not pass this run's gate on that. Each
+ * operation the gate answers is allowed or denied once.
  */
 class SignerGateConsent : Nip46ConsentPrompter {
     @Volatile
     var gate: SignerGate? = null
 
-    private fun policy(gate: SignerGate) = if (gate.gated) AppSignerPolicy.PARANOID else AppSignerPolicy.FULL_TRUST
+    override val asksEveryOp: Boolean get() = gate?.decidesEveryOp == true
+
+    private fun policy(gate: SignerGate) = gate.trust ?: if (gate.gated) AppSignerPolicy.PARANOID else AppSignerPolicy.FULL_TRUST
 
     override suspend fun requestConnect(
         coordinate: String,
@@ -66,7 +70,9 @@ class SignerGateConsent : Nip46ConsentPrompter {
         requestedOps: List<NostrSignerOp>,
     ): AppConnectResult {
         val gate = gate ?: return AppConnectResult.Cancelled
-        return if (gate.confirm("${name ?: "a client"} wants to connect")) AppConnectResult.Connected(policy(gate)) else AppConnectResult.Cancelled
+        if (!gate.confirm("${name ?: "a client"} wants to connect")) return AppConnectResult.Cancelled
+        // The client wrote its own list: a `--trust` run grants none of it beyond the level.
+        return AppConnectResult.Connected(policy(gate), grantsRequestedOps = gate.trust == null)
     }
 
     override suspend fun requestOp(

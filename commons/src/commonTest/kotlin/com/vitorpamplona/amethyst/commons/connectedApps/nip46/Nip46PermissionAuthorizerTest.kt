@@ -532,4 +532,34 @@ class Nip46PermissionAuthorizerTest {
             assertEquals(null, ledger.store.loadPolicy(coordinate))
             assertEquals(null, store.load(coordinate))
         }
+
+    @Test
+    fun askingForEveryOpOverridesAStoredAllowButNotADeny() =
+        runTest {
+            val ledger = ledger()
+            ledger.setPolicy(coordinate, AppSignerPolicy.FULL_TRUST)
+            ledger.setOpDecision(coordinate, NostrSignerOp.SignKind(7), NostrOpDecision.DENY)
+            var asksEveryOp = true
+            val asked = mutableListOf<NostrSignerOp>()
+            val authorizer =
+                Nip46PermissionAuthorizer(
+                    ledger,
+                    signerPubKey = signer,
+                    validateSecret = { _, _ -> true },
+                    opConsent = { _, _, op, _ ->
+                        asked += op
+                        if (op == NostrSignerOp.SignKind(22242)) SignerOpGrant.AllowOnce else SignerOpGrant.DenyOnce
+                    },
+                    asksEveryOp = { asksEveryOp },
+                )
+
+            assertFalse(authorizer.authorize(client, signRequest(1)), "full trust from another run is not this run's answer")
+            assertTrue(authorizer.authorize(client, signRequest(22242)))
+            assertFalse(authorizer.authorize(client, signRequest(7)))
+            assertEquals(listOf<NostrSignerOp>(NostrSignerOp.SignKind(1), NostrSignerOp.SignKind(22242)), asked, "a standing deny asks nobody")
+            assertEquals(AppSignerPolicy.FULL_TRUST, ledger.store.loadPolicy(coordinate), "the stored trust is left as it was")
+
+            asksEveryOp = false
+            assertTrue(authorizer.authorize(client, signRequest(1)), "the ledger answers again")
+        }
 }

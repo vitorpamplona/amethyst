@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46PermissionAuthorizer
 import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46PermissionAuthorizer.Companion.toSignerOp
+import com.vitorpamplona.amethyst.commons.connectedApps.signers.AppSignerPolicy
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrSignerOp
 import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerRequest
 import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerRequestSign
@@ -48,7 +49,15 @@ class SignerGate(
     val gated: Boolean,
     /** The log prefix, such as `bunker`. */
     private val tag: String,
+    /**
+     * `--trust`: run by the trust level and overrides stored for each client, giving a new one this
+     * level, and refuse (or ask, when [interactive]) what they don't allow. Null without the flag.
+     */
+    val trust: AppSignerPolicy? = null,
 ) {
+    /** `--perms` / `--interactive` without [trust]: this run's gate decides every op, whatever is stored. */
+    val decidesEveryOp: Boolean get() = gated && trust == null
+
     private val promptLock = Mutex()
 
     /** May [who] do [request]? Metadata ops (ping, get_public_key, get_relays) need no grant. */
@@ -97,6 +106,7 @@ class SignerGate(
     /** Tells the operator which gate is active, so an unexpectedly restrictive run is obvious. */
     fun logPolicy(perms: String?) {
         when {
+            trust != null -> System.err.println("[$tag] gate: each client's stored trust (new clients: ${levelName(trust)}), ${if (interactive) "prompt for" else "reject"} the rest")
             perms != null && interactive -> System.err.println("[$tag] gate: auto-allow [$perms], prompt for the rest")
             perms != null -> System.err.println("[$tag] gate: allow only [$perms], reject the rest")
             interactive -> System.err.println("[$tag] gate: prompt on the terminal for every op")
@@ -111,6 +121,8 @@ class SignerGate(
             tag: String,
         ): SignerGate {
             val perms = permsOf(args)
+            val trust = args.flag("trust")?.let { trustLevel(it) }
+            require(trust == null || perms == null) { "--trust and --perms can't be combined: --perms decides by itself what this run allows" }
             // parsePerms drops a bare `sign_event` (Amethyst grants per kind), so detect it here for "any kind".
             val allowAllSignKinds =
                 perms
@@ -120,12 +132,34 @@ class SignerGate(
                 allowedOps = Nip46PermissionAuthorizer.parsePerms(perms),
                 allowAllSignKinds = allowAllSignKinds,
                 interactive = args.bool("interactive"),
-                gated = perms != null || args.bool("interactive"),
+                gated = perms != null || trust != null || args.bool("interactive"),
                 tag = tag,
+                trust = trust,
             )
         }
 
-        fun permsOf(args: Args): String? = args.flag("perms")?.ifBlank { null }
+        /** The flags of a gate that take a value, for [Args]: bare, `--perms` would run ungated. */
+        val VALUE_FLAGS = setOf("perms", "trust")
+
+        /** `--perms`; empty is an error, since an unset variable in a script would open the signer to everything. */
+        fun permsOf(args: Args): String? =
+            args.flag("perms")?.also {
+                require(it.isNotBlank()) { "--perms is empty; name the allowed operations, or leave it out to approve everything" }
+            }
+
+        /** The levels `--trust` and `bunker trust` take, as typed. */
+        const val TRUST_LEVELS = "full|reasonable|paranoid"
+
+        fun trustLevel(raw: String): AppSignerPolicy =
+            AppSignerPolicy.entries.firstOrNull { levelName(it) == raw.trim().lowercase() }
+                ?: throw IllegalArgumentException("a trust level is $TRUST_LEVELS, got '$raw'")
+
+        fun levelName(policy: AppSignerPolicy): String =
+            when (policy) {
+                AppSignerPolicy.FULL_TRUST -> "full"
+                AppSignerPolicy.REASONABLE -> "reasonable"
+                AppSignerPolicy.PARANOID -> "paranoid"
+            }
 
         /**
          * `--interactive` asks on the terminal, so it needs a real TTY; a piped stdin would make

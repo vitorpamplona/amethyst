@@ -24,6 +24,8 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.SignerRunLock
+import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46ActivityEntry
 import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46SignerState
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
@@ -39,13 +41,12 @@ import com.vitorpamplona.quartz.nip46RemoteSigner.server.BunkerRequestProcessor
 import com.vitorpamplona.quartz.nip46RemoteSigner.server.Nip46ConnectDecision
 import com.vitorpamplona.quartz.nip46RemoteSigner.server.Nip46RequestAuthorizer
 import com.vitorpamplona.quartz.nip46RemoteSigner.server.NostrConnectSignerService
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * `amy bunker [--relay URL[,URL…]] [--secret S] [--perms P] [--interactive] [--timeout SECS]`
+ * `amy bunker [--relay URL[,URL…]] [--secret S] [--perms P] [--interactive] [--trust LEVEL] [--timeout SECS]`
  *
  * Run a NIP-46 remote signer (a "bunker") for the active LOCAL account
  * (nak's `bunker`), the app's own: the account's
@@ -65,12 +66,14 @@ import java.util.concurrent.ConcurrentHashMap
  * interrupt.
  *
  * By default every request is approved (the CLI bunker hosts the operator's own
- * key — the pairing secret is the gate). Two opt-in gates narrow that:
+ * key — the pairing secret is the gate). Opt-in gates narrow that, for clients of earlier runs too:
  *  - `--perms sign_event:1,nip44_encrypt,…` restricts the signer to the listed
  *    ops (anything else is rejected). Fully scriptable/headless.
  *  - `--interactive` prompts `y/N` on the terminal for any op the policy doesn't
  *    already allow, so the operator approves/rejects each one live. Requires a
  *    TTY; composes with `--perms` (perms auto-allow, prompt for the rest).
+ *  - `--trust full|reasonable|paranoid` runs by what is stored for each client ([BunkerAppCommands]
+ *    edits it), as the app does, and gives new clients that level.
  *
  * Thin assembly only: the request dispatch, the encrypted wrapper and the
  * subscribe/serve loop all live in quartz (`BunkerRequestProcessor`,
@@ -79,6 +82,8 @@ import java.util.concurrent.ConcurrentHashMap
  */
 object BunkerCommand {
     private const val DEV_TRANSPORT_SELF = "dev-transport-self"
+
+    private const val NO_TRUST_IN_DEV = "--trust needs the account's stored clients, which --dev-transport-self doesn't use"
 
     /** How long the bunker waits for its listener before printing the address anyway. */
     private const val LISTENER_READY_TIMEOUT_MS = 10_000L
@@ -128,11 +133,17 @@ object BunkerCommand {
         |    [--perms P] [--interactive]    --perms sign_event:1,nip44_encrypt,… restricts which ops
         |                                    are allowed (rest rejected); --interactive prompts y/N on
         |                                    the terminal for anything not pre-allowed (needs a TTY).
-        |                                    Default (neither): approve everything.
+        |                                    Default (neither): approve everything but `bunker deny`.
+        |    [--trust LEVEL]                 run by each client's stored trust and overrides (below),
+        |                                    new clients getting LEVEL (full|reasonable|paranoid);
+        |                                    what they don't allow is rejected, or prompted for
+        |                                    with --interactive
         |                                    Listens on your inbox relays plus --relay, under the
         |                                    account's own bunker transport key and secret (kept).
         |  bunker connect NOSTRCONNECT-URI             act as signer for a client's nostrconnect://
         |    [--perms P] [--interactive] [--timeout SECS]  offer (acks + services; same gating flags)
+        |    [--trust LEVEL]
+        |${BunkerAppCommands.USAGE_LINES}
         |  --dev-transport-self             either form: the account key is the transport key and
         |                                    nothing is kept (an interop driver; the old amy bunker)
         """.trimMargin()
@@ -145,11 +156,11 @@ object BunkerCommand {
             System.err.println(USAGE)
             return 0
         }
-        return if (rest.firstOrNull() == "connect") {
-            connect(dataDir, rest.drop(1).toTypedArray())
-        } else {
-            advertise(dataDir, rest)
-        }
+        val verb = rest.firstOrNull()
+        // Flags alone run the signer. Any other word must be a verb: a typo must not open a signer.
+        if (verb == null || verb.startsWith("--")) return advertise(dataDir, rest)
+        if (verb == "connect") return connect(dataDir, rest.drop(1).toTypedArray())
+        return BunkerAppCommands.dispatch(dataDir, rest)
     }
 
     /** `amy bunker …` — advertise a bunker:// uri and service requests. */
@@ -157,11 +168,14 @@ object BunkerCommand {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest)
+        val args = Args(rest, valueFlags = SignerGate.VALUE_FLAGS)
         val timeoutMs = args.timeoutMsOrNull()
         SignerGate.interactiveTtyError(args)?.let { return it }
         val devSelf = args.bool(DEV_TRANSPORT_SELF)
-        args.rejectUnknown("relay", "secret", "perms")
+        args.rejectUnknown("relay", "secret", "perms", "trust")
+        args.rejectExtraPositionals(0)
+        val gate = SignerGate.fromArgs(args, "bunker")
+        if (devSelf && gate.trust != null) return Output.error("bad_args", NO_TRUST_IN_DEV)
         val accountError = checkHostable(dataDir)
         if (accountError != null) return accountError
 
@@ -170,7 +184,7 @@ object BunkerCommand {
                 return Output.error("read_only", "bunker host needs a local private key (this account is read-only)")
             }
             ctx.prepare()
-            return if (devSelf) advertiseSelf(ctx, args, timeoutMs) else advertiseAccount(ctx, args, timeoutMs)
+            return if (devSelf) advertiseSelf(ctx, args, gate, timeoutMs) else advertiseAccount(ctx, args, gate, timeoutMs)
         }
     }
 
@@ -178,19 +192,19 @@ object BunkerCommand {
     private suspend fun advertiseAccount(
         ctx: Context,
         args: Args,
+        gate: SignerGate,
         timeoutMs: Long?,
     ): Int {
         val account = ctx.account()
         val state = account.nip46Signer
-        val extra = RawEventSupport.relayFlag(args)
-        val relays = ctx.withoutStockRelays(account.nip65RelayList.inboxFlow.value) + extra
+        val relays = bunkerRelays(ctx, args)
         if (relays.isEmpty()) return Output.error("no_relays", "no inbox relays to listen on; pass --relay or run `amy relay inbox add`")
 
-        val gate = SignerGate.fromArgs(args, "bunker")
         ctx.nip46Consent.gate = gate
+        val lock = SignerRunLock.serving(ctx.dataDir.bunkerLockFile)
         try {
             args.flag("secret")?.let { account.settings.changeNip46BunkerSecret(it) }
-            state.listenAlsoOn(extra)
+            state.listenOn(relays)
             state.setEnabled(true)
             // Clients answer the address at once and kind 24133 is ephemeral: print it once the listener is on.
             withTimeoutOrNull(LISTENER_READY_TIMEOUT_MS) { state.subscribedOn.first { it.isNotEmpty() } }
@@ -209,19 +223,32 @@ object BunkerCommand {
             )
             System.err.println("[bunker] listening for ${ctx.identity.pubKeyHex.take(8)}… on ${relays.size} relay(s); paste the bunker:// uri into `amy login`")
             gate.logPolicy(SignerGate.permsOf(args))
-            serveUntil(timeoutMs)
+            serveUntil(state, timeoutMs)
             return 0
         } finally {
             // amy is a bunker only while this verb runs: the next run that loads the account must not answer clients.
             state.setEnabled(false)
             ctx.nip46Consent.gate = null
+            lock.close()
         }
     }
+
+    /** Where the bunker listens and its address points: the account's inbox relays plus `--relay`. */
+    suspend fun bunkerRelays(
+        ctx: Context,
+        args: Args,
+    ): Set<NormalizedRelayUrl> =
+        ctx.withoutStockRelays(
+            ctx
+                .account()
+                .nip65RelayList.inboxFlow.value,
+        ) + RawEventSupport.relayFlag(args)
 
     /** `--dev-transport-self`: the account key as the transport key, pairing in memory for the run. */
     private suspend fun advertiseSelf(
         ctx: Context,
         args: Args,
+        gate: SignerGate,
         timeoutMs: Long?,
     ): Int {
         val relays = RawEventSupport.relayFlag(args).ifEmpty { ctx.outboxRelays() }
@@ -241,8 +268,8 @@ object BunkerCommand {
         )
         System.err.println("[bunker] listening as ${self.take(8)}… on ${relays.size} relay(s); paste the bunker:// uri into `amy login`")
 
-        val authorizer = buildAuthorizer(args, secret)
-        logPolicy(args)
+        val authorizer = CliAuthorizer(secret, gate)
+        gate.logPolicy(SignerGate.permsOf(args))
         serve(ctx, relays, authorizer, timeoutMs)
         return 0
     }
@@ -257,11 +284,14 @@ object BunkerCommand {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest)
+        val args = Args(rest, valueFlags = SignerGate.VALUE_FLAGS)
         val timeoutMs = args.timeoutMsOrNull()
         SignerGate.interactiveTtyError(args)?.let { return it }
         val devSelf = args.bool(DEV_TRANSPORT_SELF)
-        args.rejectUnknown("perms")
+        args.rejectUnknown("perms", "trust")
+        args.rejectExtraPositionals(1)
+        val gate = SignerGate.fromArgs(args, "bunker")
+        if (devSelf && gate.trust != null) return Output.error("bad_args", NO_TRUST_IN_DEV)
         val uri = args.positional(0, "nostrconnect-uri")
         val offer = NostrConnect.parseOffer(uri) ?: return Output.error("bad_args", "not a valid nostrconnect:// uri")
         val accountError = checkHostable(dataDir)
@@ -273,7 +303,7 @@ object BunkerCommand {
             }
             ctx.prepare()
             if (offer.relays.isEmpty()) return Output.error("bad_args", "nostrconnect uri carries no relay")
-            return if (devSelf) connectSelf(ctx, args, offer, timeoutMs) else connectAccount(ctx, args, uri, offer, timeoutMs)
+            return if (devSelf) connectSelf(ctx, args, gate, offer, timeoutMs) else connectAccount(ctx, args, gate, uri, offer, timeoutMs)
         }
     }
 
@@ -281,13 +311,14 @@ object BunkerCommand {
     private suspend fun connectAccount(
         ctx: Context,
         args: Args,
+        gate: SignerGate,
         uri: String,
         offer: NostrConnect.Offer,
         timeoutMs: Long?,
     ): Int {
         val state = ctx.account().nip46Signer
-        val gate = SignerGate.fromArgs(args, "bunker")
         ctx.nip46Consent.gate = gate
+        val lock = SignerRunLock.serving(ctx.dataDir.bunkerLockFile)
         try {
             when (val result = state.connectViaNostrConnect(uri)) {
                 is Nip46SignerState.ConnectResult.Connected -> {}
@@ -323,11 +354,12 @@ object BunkerCommand {
             System.err.println("[bunker] acked nostrconnect from ${offer.clientPubkey.take(8)}…; now servicing requests")
             offer.perms?.let { System.err.println("[bunker] client requested perms: $it") }
             gate.logPolicy(SignerGate.permsOf(args))
-            serveUntil(timeoutMs)
+            serveUntil(state, timeoutMs)
             return 0
         } finally {
             state.setEnabled(false)
             ctx.nip46Consent.gate = null
+            lock.close()
         }
     }
 
@@ -335,6 +367,7 @@ object BunkerCommand {
     private suspend fun connectSelf(
         ctx: Context,
         args: Args,
+        gate: SignerGate,
         offer: NostrConnect.Offer,
         timeoutMs: Long?,
     ): Int {
@@ -355,15 +388,28 @@ object BunkerCommand {
         // --perms/--interactive gate (below), not on the client's self-declared `perms`.
         offer.perms?.let { System.err.println("[bunker] client requested perms: $it") }
 
-        val authorizer = buildAuthorizer(args, offer.secret)
-        logPolicy(args)
+        val authorizer = CliAuthorizer(offer.secret, gate)
+        gate.logPolicy(SignerGate.permsOf(args))
         serve(ctx, offer.relays, authorizer, timeoutMs)
         return 0
     }
 
-    /** Waits for the timeout, or forever (until interrupted) without one. */
-    private suspend fun serveUntil(timeoutMs: Long?) {
-        if (timeoutMs != null) withTimeoutOrNull(timeoutMs) { awaitCancellation() } else awaitCancellation()
+    /** Logs each request [state] serves until the timeout, or forever (until interrupted) without one. */
+    private suspend fun serveUntil(
+        state: Nip46SignerState,
+        timeoutMs: Long?,
+    ) {
+        val log: suspend () -> Unit = {
+            // Snapshots, newest first: what stands before the last one printed is new.
+            var last: Nip46ActivityEntry? = null
+            state.activityLog.entries.collect { entries ->
+                entries.takeWhile { it !== last }.asReversed().forEach {
+                    System.err.println("[bunker] ${it.method}${it.kind?.let { k -> " (kind:$k)" } ?: ""} from ${it.clientPubKey.take(8)}… → ${it.error?.let { e -> "error: $e" } ?: "ok"}")
+                }
+                last = entries.firstOrNull() ?: last
+            }
+        }
+        if (timeoutMs != null) withTimeoutOrNull(timeoutMs) { log() } else log()
     }
 
     /** A remote-signer (bunker) account cannot itself host a bunker. */
@@ -373,15 +419,6 @@ object BunkerCommand {
         } else {
             null
         }
-
-    /** Builds the request gate from `--perms` / `--interactive` (both absent → approve everything). */
-    private fun buildAuthorizer(
-        args: Args,
-        secret: String,
-    ): CliAuthorizer = CliAuthorizer(secret, SignerGate.fromArgs(args, "bunker"))
-
-    /** Tell the operator which gate is active, so an unexpectedly-restrictive run is obvious. */
-    private fun logPolicy(args: Args) = SignerGate.fromArgs(args, "bunker").logPolicy(SignerGate.permsOf(args))
 
     /** Subscribe for kind:24133 requests addressed to us and service them until timeout/interrupt. */
     private suspend fun serve(
