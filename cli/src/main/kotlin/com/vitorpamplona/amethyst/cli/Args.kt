@@ -24,11 +24,11 @@ import com.vitorpamplona.amethyst.commons.util.TimeExpression
 import com.vitorpamplona.amethyst.commons.util.TimeExpression.Bias
 import com.vitorpamplona.amethyst.commons.util.TimeExpression.Bound
 
-/** A `bad_args` failure (exit 2). [didYouMean] is the closest name amy does know, when one is close. */
+/** A `bad_args` failure (exit 2), whose message never repeats a key ([withoutKeys]). [didYouMean] is the closest name amy does know, when one is close. */
 class BadArgs(
     message: String,
     val didYouMean: String? = null,
-) : IllegalArgumentException(if (didYouMean == null) message else "$message (did you mean $didYouMean?)")
+) : IllegalArgumentException(withoutKeys(if (didYouMean == null) message else "$message (did you mean $didYouMean?)"))
 
 /**
  * argv parser: flags (`--key value`, `--key=value`) and positional arguments, with one rule above
@@ -378,7 +378,10 @@ class Args(
     private fun plural(list: List<*>) = if (list.size > 1) "s" else ""
 
     /** A stray argument as an error may repeat it: cut short, so a key pasted in the wrong place stays unreadable. */
-    private fun shown(word: String): String = if (word.length > SHOWN_CHARS) "${word.take(8)}…" else word
+    private fun shown(word: String): String {
+        val safe = withoutKeys(word)
+        return if (safe.length > SHOWN_CHARS) "${safe.take(8)}…" else safe
+    }
 
     companion object {
         private const val TIME = "unix seconds, a date (2024-03-01, yesterday) or a span (2h, 3 days ago)"

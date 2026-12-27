@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.relayClient.oneshot
 
+import com.vitorpamplona.amethyst.commons.model.BroadcastRelayPlanner
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -73,5 +74,57 @@ class DeliveryRelaysTest {
             val access = FakeRelayAccess()
             access.storeAll(listOf(author, relay("author-out") to null), listOf(alice, *(1..40).map { relay("a$it") to null }.toTypedArray()))
             assertEquals(1 + MAX_INBOX_RELAYS_PER_PERSON, access.deliveryRelaysOf(note(arrayOf("p", alice.pubKey))).size)
+        }
+
+    /** To follow or mute someone is not to write to them: a mute list of one must not reach that one. */
+    @Test
+    fun aListOfPeopleGoesToItsAuthorsRelaysAlone() =
+        runTest {
+            val access = FakeRelayAccess()
+            access.storeAll(listOf(author, relay("author-out") to null), listOf(alice, relay("alice-in") to null))
+            val named = arrayOf(arrayOf("p", alice.pubKey, relay("hint").url), arrayOf("p", bob.pubKey))
+            for (kind in listOf(3, 10000, 10040, 30000, 30029, 39002, 39089)) {
+                assertEquals(setOf(relay("author-out")), access.deliveryRelaysOf(author.sign(2000, kind, named, "")), "kind $kind")
+            }
+            assertTrue(access.requests.isEmpty(), "nobody in a list is looked up")
+            for (kind in listOf(1, 7, 1111, 30023, 30311, 31923)) {
+                assertEquals(setOf(relay("author-out"), relay("alice-in")), access.deliveryRelaysOf(author.sign(2000, kind, named, "")), "kind $kind")
+            }
+        }
+
+    @Test
+    fun aCrowdIsAListWhateverTheKind() =
+        runTest {
+            val access = FakeRelayAccess()
+            access.storeAll(listOf(author, relay("author-out") to null), listOf(alice, relay("alice-in") to null))
+            val crowd = (1..BroadcastRelayPlanner.MAX_ADDRESSED_PEOPLE).map { arrayOf("p", it.toString().padStart(64, '0')) }
+            assertEquals(setOf(relay("author-out")), access.deliveryRelaysOf(note(arrayOf("p", alice.pubKey), *crowd.toTypedArray())))
+        }
+
+    @Test
+    fun hintsAreFewAndNeverOnOurOwnNetwork() =
+        runTest {
+            val access = FakeRelayAccess()
+            access.storeAll(listOf(author, relay("author-out") to null))
+            val strangers = (1..30).map { arrayOf("p", it.toString().padStart(64, '0'), relay("hint$it").url) }
+            access.deliveryRelaysOf(note(arrayOf("p", alice.pubKey, "ws://192.168.1.1/"), *strangers.toTypedArray()))
+            val asked = access.requests.single()
+            assertEquals(setOf(relay("bootstrap")) + (1..MAX_HINT_RELAYS).map { relay("hint$it") }, asked.keys)
+            assertEquals(listOf(strangers.first()[1]), asked.getValue(relay("hint1")).single().authors, "a hint is asked about its own person")
+        }
+
+    @Test
+    fun nobodyIsLookedUpTwiceInARun() =
+        runTest {
+            val access = FakeRelayAccess()
+            access.storeAll(listOf(author, relay("author-out") to null))
+            val delivery = DeliveryRelays(access)
+            delivery.of(note(arrayOf("p", alice.pubKey)))
+            delivery.of(note(arrayOf("p", alice.pubKey)))
+            assertEquals(1, access.requests.size)
+
+            access.publish(relay("hint"), listOf(alice, relay("alice-in") to null))
+            assertEquals(setOf(relay("author-out"), relay("alice-in")), delivery.of(note(arrayOf("p", alice.pubKey, relay("hint").url))), "a new hint is worth asking")
+            assertEquals(setOf(relay("hint")), access.requests.last().keys)
         }
 }

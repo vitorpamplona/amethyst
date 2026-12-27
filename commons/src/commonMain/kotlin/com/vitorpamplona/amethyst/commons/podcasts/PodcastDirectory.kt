@@ -89,7 +89,7 @@ class PodcastDirectory(
     private suspend fun outboxesOf(people: Collection<HexKey>): Map<HexKey, Set<NormalizedRelayUrl>> =
         outboxesLock.withLock {
             val unknown = people.filterNot { it in outboxes }
-            if (unknown.isNotEmpty()) outboxes += EventLocator.authorOutboxRelays(access, unknown, timeoutMs)
+            if (unknown.isNotEmpty()) outboxes += EventLocator.authorOutboxes(access, unknown, timeoutMs).mapValues { it.value.relays }
             people.associateWith { outboxes.getValue(it) }
         }
 

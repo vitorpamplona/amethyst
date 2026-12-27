@@ -29,26 +29,29 @@ import com.vitorpamplona.amethyst.cli.secrets.TerminalPrompt
 import com.vitorpamplona.amethyst.cli.secrets.readSecretFile
 import com.vitorpamplona.amethyst.commons.account.LoginKeyParser
 import com.vitorpamplona.amethyst.commons.account.ParsedLogin
-import com.vitorpamplona.amethyst.commons.util.deleteRecursivelyQuietly
 import com.vitorpamplona.quartz.nip19Bech32.Bech32Transcription
 import com.vitorpamplona.quartz.nip46RemoteSigner.NostrConnectURI
 import com.vitorpamplona.quartz.utils.Log
-import okio.FileSystem
-import okio.Path.Companion.toOkioPath
-import java.io.File
-import java.nio.file.Files
+import kotlinx.coroutines.runBlocking
 
 /**
  * A key for one run, never saved: `--sec VALUE`, `--sec-file PATH`, `--prompt-sec`, `--nip07`, or the
  * `AMY_SECRET_KEY` variable. Every verb signs with it as with an account's, through a [DataDir] whose
- * account folder is temporary and goes with [close], also when Ctrl-C ends the run. The event store
- * stays the shared one.
+ * account folder is temporary ([OneOffFolder]) and goes with [close], also when Ctrl-C ends the run. The
+ * event store stays the shared one.
+ *
+ * The key is read when something first needs [identity], and not before: a mistyped command, or one that
+ * signs nothing, opens no browser, dials no bunker and asks for no password.
  */
 class OneOffKey private constructor(
-    val identity: Identity,
-    private val browser: BrowserSigner?,
+    private val source: Source,
+    globals: GlobalArgs,
 ) : AutoCloseable {
-    private val folder: File = Files.createTempDirectory("amy-").toFile().also(SecureFileIO::secureMkdirs)
+    private val found = lazy { runBlocking { resolve(source.text, globals) } }
+    private val key: Lazy<Identity> = lazy { found.value.identity }
+    val identity: Identity by key
+
+    private val folder = lazy { OneOffFolder() }
     private val cleanup =
         Thread {
             // Deleted under a run that is still closing, the folder would be written again.
@@ -56,12 +59,38 @@ class OneOffKey private constructor(
             delete()
         }.also(Runtime.getRuntime()::addShutdownHook)
 
-    fun dataDir(secrets: SecretStore): DataDir = DataDir.forOneOff(folder, identity, secrets)
+    /** Whether the key was given as `nip07`, for `--no-open`. A key in a file or typed in is not looked at for that. */
+    val namesBrowser: Boolean get() = source.shown && source.text == BROWSER
 
-    /** For `whoami` and `status`: whose key this is and how it signs, as added JSON fields. */
+    fun dataDir(secrets: SecretStore): DataDir = DataDir.forOneOff(folder.value.dir, key, secrets)
+
+    /** For `whoami`: whose key this is and how it signs, as added JSON fields. */
     fun describe(): Map<String, Any?> = mapOf("npub" to identity.npub, "hex" to identity.pubKeyHex, "signer" to signerKind())
 
-    fun signerKind(): String =
+    /** The same for `status`, which asks nobody anything: a key that needs a browser, a bunker, a password or typing has no `npub` yet. */
+    fun describeWithoutAsking(): Map<String, Any?> {
+        val signer =
+            when {
+                source.typed -> {
+                    null
+                }
+
+                source.text == BROWSER -> {
+                    "nip07"
+                }
+
+                else -> {
+                    when (LoginKeyParser.parse(Bech32Transcription.normalize(source.text), bareHexIsPrivateKey = true)) {
+                        is ParsedLogin.Bunker -> "bunker"
+                        ParsedLogin.NeedsPassword -> "local"
+                        else -> return describe()
+                    }
+                }
+            }
+        return mapOf("npub" to null, "hex" to null, "signer" to signer)
+    }
+
+    private fun signerKind(): String =
         when {
             identity.browser != null -> "nip07"
             identity.bunker != null -> "bunker"
@@ -69,7 +98,7 @@ class OneOffKey private constructor(
         }
 
     override fun close() {
-        browser?.close()
+        if (found.isInitialized()) found.value.browser?.close()
         delete()
         try {
             Runtime.getRuntime().removeShutdownHook(cleanup)
@@ -79,13 +108,25 @@ class OneOffKey private constructor(
     }
 
     private fun delete() {
-        if (!FileSystem.SYSTEM.deleteRecursivelyQuietly(folder.toOkioPath())) System.err.println("warning: could not delete the temporary folder ${folder.path}")
+        if (folder.isInitialized()) folder.value.close()
     }
 
     /** Where the key comes from. [named] is what the user typed, null for the environment variable. */
     private class Source(
         val named: String?,
-        val read: () -> String,
+        /** The key itself was given, not a file that holds it or a prompt for it. */
+        val shown: Boolean = false,
+        /** It takes a prompt to read it. */
+        val typed: Boolean = false,
+        read: () -> String,
+    ) {
+        val text: String by lazy { read().trim() }
+    }
+
+    /** What the source named: an [identity], and the [browser] page that signs for it. */
+    private class Found(
+        val identity: Identity,
+        val browser: BrowserSigner? = null,
     )
 
     companion object {
@@ -109,9 +150,9 @@ class OneOffKey private constructor(
         /**
          * The key this run was given, or null to use an account. An option that can't apply to [command] is
          * `bad_args`; `AMY_SECRET_KEY` is a default instead, so `--account` and the verbs that take no key
-         * pass it by.
+         * pass it by. The key itself is not read yet.
          */
-        suspend fun open(
+        fun open(
             globals: GlobalArgs,
             command: List<String>,
             usesAccount: Boolean,
@@ -136,27 +177,37 @@ class OneOffKey private constructor(
                 if (source.named == null) return null
                 throw BadArgs(refusal)
             }
-            val key = source.read().trim()
-            if (connectAs != null && !Bech32Transcription.normalize(key).startsWith(NostrConnectURI.BUNKER_SCHEME)) throw BadArgs(CONNECT_AS_ALONE)
-            return resolve(key, globals)
+            // One that has to be read from a file or typed is looked at when it is needed, in [resolve].
+            if (connectAs != null && source.shown && !isBunker(source.text)) throw BadArgs(CONNECT_AS_ALONE)
+            return OneOffKey(source, globals)
         }
 
         private fun sourceOf(globals: GlobalArgs): Source? {
             val given =
                 listOfNotNull(
-                    globals.sec?.let { Source("--sec") { it } },
+                    globals.sec?.let { Source("--sec", shown = true) { it } },
                     globals.secFile?.let { Source("--sec-file") { readSecretFile(it, "--sec-file") } },
-                    if (globals.promptSec) Source("--prompt-sec") { TerminalPrompt.secret("Secret key (nsec, hex, ncryptsec or bunker://): ") ?: throw BadArgs("--prompt-sec needs a terminal to ask on") } else null,
-                    if (globals.nip07) Source("--nip07") { BROWSER } else null,
+                    if (globals.promptSec) Source("--prompt-sec", typed = true) { TerminalPrompt.secret("Secret key (nsec, hex, ncryptsec or bunker://): ") ?: throw BadArgs("--prompt-sec needs a terminal to ask on") } else null,
+                    if (globals.nip07) Source("--nip07", shown = true) { BROWSER } else null,
                 )
             if (given.size > 1) throw BadArgs("${given.joinToString(" and ") { it.named.orEmpty() }} both name a key: use one")
-            return given.singleOrNull() ?: Env[Env.SECRET_KEY]?.let { Source(named = null) { it } }
+            return given.singleOrNull() ?: Env[Env.SECRET_KEY]?.let { Source(named = null, shown = true) { it } }
         }
+
+        private fun isBunker(key: String) = Bech32Transcription.normalize(key).startsWith(NostrConnectURI.BUNKER_SCHEME)
 
         private suspend fun resolve(
             key: String,
             globals: GlobalArgs,
-        ): OneOffKey =
+        ): Found {
+            if ((globals.connectAs ?: globals.connectAsFile) != null && !isBunker(key)) throw BadArgs(CONNECT_AS_ALONE)
+            return find(key, globals)
+        }
+
+        private suspend fun find(
+            key: String,
+            globals: GlobalArgs,
+        ): Found =
             when (key) {
                 EPHEMERAL -> {
                     announced("a new key, for this run only", Identity.create())
@@ -170,7 +221,7 @@ class OneOffKey private constructor(
                     val browser = BrowserSigner.start(open = !RunOptions.noOpen)
                     try {
                         val signer = browser.signer()
-                        OneOffKey(Identity.fromPublicKeyHex(signer.pubKey).copy(browser = signer), browser)
+                        announced("the key of the browser's extension", Identity.fromPublicKeyHex(signer.pubKey).copy(browser = signer), browser)
                     } catch (e: Throwable) {
                         browser.close()
                         throw e
@@ -178,16 +229,17 @@ class OneOffKey private constructor(
                 }
 
                 else -> {
-                    OneOffKey(parse(key, globals), browser = null)
+                    Found(parse(key, globals))
                 }
             }
 
         private fun announced(
             what: String,
             identity: Identity,
-        ): OneOffKey {
+            browser: BrowserSigner? = null,
+        ): Found {
             System.err.println("signing with $what: ${identity.npub}")
-            return OneOffKey(identity, browser = null)
+            return Found(identity, browser)
         }
 
         private suspend fun parse(

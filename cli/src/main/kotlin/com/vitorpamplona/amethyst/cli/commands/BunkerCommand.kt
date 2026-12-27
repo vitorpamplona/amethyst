@@ -207,7 +207,7 @@ object BunkerCommand {
         if (args.flag("secret")?.isBlank() == true) throw BadArgs("--secret needs a value: an empty secret would let anyone in")
         if (devSelf) options.given?.let { throw BadArgs("$it does not go with --$DEV_TRANSPORT_SELF") }
         checkHostable(dataDir)?.let { return it }
-        val keepsNothing = dataDir.oneOff != null
+        val keepsNothing = dataDir.isOneOff
         if (keepsNothing && (named.isEmpty() || withInbox)) throw BadArgs("name the relays to listen on: a one-off key has no inbox relays (amy --sec KEY bunker wss://…)")
 
         if (devSelf) return hosting(dataDir) { ctx -> advertiseSelf(ctx, args, named, timeoutMs) }
@@ -243,7 +243,7 @@ object BunkerCommand {
         running: suspend () -> Int,
         held: suspend (UnixSocketListener?) -> Int,
     ): Int {
-        if (dataDir.oneOff != null) return held(null)
+        if (dataDir.isOneOff) return held(null)
         // Not an account yet: opening it says so, and binding would leave an empty folder of that name.
         if (!dataDir.identityExists()) return Context.open(dataDir).use { Output.error("runtime", "no account") }
         val control = BunkerSocket.claim(dataDir) ?: return running()
@@ -421,7 +421,7 @@ object BunkerCommand {
         args: Args,
         oneTime: Boolean = false,
         clients: Set<HexKey> = emptySet(),
-    ): BunkerRestart? = if (ctx.dataDir.oneOff == null) null else BunkerRestart(relays, SignerGate.permsOf(args), args.bool("interactive"), oneTime, clients)
+    ): BunkerRestart? = if (!ctx.dataDir.isOneOff) null else BunkerRestart(relays, SignerGate.permsOf(args), args.bool("interactive"), oneTime, clients)
 
     /** `--dev-transport-self`: the account key as the transport key, pairing in memory for the run. */
     private suspend fun advertiseSelf(

@@ -169,6 +169,42 @@ class RawEventTest {
             assertEquals("bad_args", amy("--json", "publish", wrap, "--outbox", "--dry-run").error()["error"].asText())
         }
 
+    /** Four go out at once, and the rest must not wait for the same dead relay again. */
+    @Test
+    fun severalEventsWaitForADeadRelayOnceAndAreReportedInOrder() =
+        withSharedAmyHome {
+            initAccount()
+            val author = NostrSignerInternal(KeyPair())
+            val events = (1..12).map { n -> runBlocking { author.sign<Event>(2000L + n, 1, emptyArray(), "n$n") } }
+            ServerSocket(0).use { silent ->
+                val startedAt = System.nanoTime()
+                val dead = "ws://127.0.0.1:${silent.localPort}"
+                val r = amy("--json", "publish", *events.map { it.toJson() }.toTypedArray(), "--relay", relay.url, "--relay", dead, "--timeout", "2")
+                val seconds = (System.nanoTime() - startedAt) / 1_000_000_000
+                assertEquals(0, r.exit, r.stderr)
+                val results = r.stdoutLines.map(JsonNode::parse)
+                assertEquals(events.map { it.id }, results.map { it["event_id"].asText() })
+                results.forEach { result ->
+                    assertEquals(listOf(relay.url.normalized()), result["published_to"].map { it.asText() })
+                    assertEquals(listOf(dead.normalized()), result["rejected_by"].map { it["relay"].asText() }, "a relay that was not tried is still reported")
+                }
+                assertTrue("not tried" in results.last()["rejected_by"][0]["reason"].asText(), "${results.last()}")
+                assertTrue(seconds < 15, "took $seconds s")
+            }
+        }
+
+    @Test
+    fun anErrorAmongSeveralKeepsItsPlaceAndItsIndex() =
+        withSharedAmyHome {
+            initAccount()
+            val good = runBlocking { NostrSignerInternal(KeyPair()).sign<Event>(2000, 1, emptyArray(), "x") }.toJson()
+            val r = amy("--json", "publish", good, good.replace("\"x\"", "\"y\""), good, "--relay", relay.url)
+            assertEquals(1, r.exit)
+            assertEquals(2, r.stdoutLines.size)
+            assertEquals("invalid_event", r.error()["error"].asText())
+            assertEquals(1, r.error()["input_index"].asInt())
+        }
+
     @Test
     fun aGivenEventIsMinedOrTaggedOnlyWhenAsked() =
         withSharedAmyHome {

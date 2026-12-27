@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.Stdin
+import com.vitorpamplona.amethyst.cli.withoutKeys
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.FilterInput
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -134,7 +135,10 @@ object RawEventSupport {
     private val BARE_HOST = Regex("^(localhost|\\[[0-9a-fA-F:]+]|[\\w-]+(\\.[\\w-]+)+|[\\w-]+(?=:[0-9]))(:[0-9]{1,5})?(/\\S*)?$")
 
     /** A stray argument as an error may repeat it: a key pasted in the wrong place stays unreadable. */
-    private fun shortened(word: String) = if (word.length > 40) "${word.take(8)}…" else word
+    private fun shortened(word: String): String {
+        val safe = withoutKeys(word)
+        return if (safe.length > 40) "${safe.take(8)}…" else safe
+    }
 
     /**
      * The exit decision after a publish: `null` when at least one relay (or

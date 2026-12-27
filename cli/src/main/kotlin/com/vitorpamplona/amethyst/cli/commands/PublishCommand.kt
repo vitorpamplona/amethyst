@@ -25,7 +25,6 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.InputReader
 import com.vitorpamplona.amethyst.cli.Output
-import com.vitorpamplona.amethyst.cli.forEachInput
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.crypto.verify
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -50,7 +49,8 @@ object PublishCommand {
         |                                                gives a result, and is kept in amy's store.
         |       [wss://RELAY…]                         relays can also be plain arguments
         |       [--outbox]                             also to the author's write relays and the read
-        |                                                relays of everyone it tags (p, P); instead of
+        |                                                relays of everyone it tags (p, P), unless it is
+        |                                                a list of people (kind 3, a mute list); instead of
         |                                                the account's outbox when no --relay is given
         |       [--dry-run | --confirm]                show the relays and send nothing | ask at
         |                                                the terminal first
@@ -91,35 +91,39 @@ object PublishCommand {
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            return forEachInput(inputs) { publish(ctx, it, relays, sending) }
+            return sending.forEach(inputs, RawPublish::kindIn) { publish(ctx, it, relays, sending) }
         }
     }
 
+    /** Sends [json] and returns how to report it: several are sent at once, and reported in order. */
     private suspend fun publish(
         ctx: Context,
         json: String,
         relays: Set<NormalizedRelayUrl>,
         sending: RawPublish,
-    ): Int {
+    ): suspend () -> Int {
         val event =
             try {
                 Event.fromJson(json)
             } catch (e: Exception) {
-                return Output.error("bad_args", "could not parse event JSON: ${e.message}")
+                return { Output.error("bad_args", "could not parse event JSON: ${e.message}") }
             }
         if (!event.verify()) {
-            return Output.error("invalid_event", "event id/signature does not verify — refusing to publish")
+            return { Output.error("invalid_event", "event id/signature does not verify — refusing to publish") }
         }
 
         val targets = sending.targets(ctx, event, relays)
         val fields = mapOf("event_id" to event.id, "kind" to event.kind)
         if (sending.dryRun) {
-            Output.emit(fields + sending.preview(ctx, event, targets))
-            return 0
+            val preview = sending.preview(ctx, event, targets)
+            return { report(fields + preview) }
         }
         val sent = sending.send(ctx, event, targets)
-        sent.exit?.let { return it }
-        Output.emit(fields + sent.fields)
+        return { sent.failure() ?: report(fields + sent.fields) }
+    }
+
+    private fun report(result: Map<String, Any?>): Int {
+        Output.emit(result)
         return 0
     }
 }

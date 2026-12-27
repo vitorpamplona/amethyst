@@ -44,15 +44,37 @@ async function ask(request) {
   return await target[name](...request.params);
 }
 
+// amy takes its answers from one page only. The tab keeps that page's session, so it can be reloaded.
+async function claimSession() {
+  const kept = sessionStorage.getItem(location.pathname);
+  if (kept) return kept;
+  const response = await fetch("claim", { method: "POST" });
+  if (!response.ok) return null;
+  const session = await response.text();
+  sessionStorage.setItem(location.pathname, session);
+  return session;
+}
+
 async function run() {
   if (!(await extension())) {
-    statusLine.textContent = "No NIP-07 extension found. Install one, then reload this page.";
+    statusLine.textContent = "No NIP-07 extension found. Install one and reload this page, or open its address in a browser that has one.";
+    return;
+  }
+  let session;
+  try {
+    session = await claimSession();
+  } catch (error) {
+    statusLine.textContent = "amy is done. You can close this page.";
+    return;
+  }
+  if (!session) {
+    statusLine.textContent = "Another window already signs for this command, so amy stopped it. Close both and run the command again.";
     return;
   }
   statusLine.textContent = "Connected. Keep this page open while amy runs.";
   try {
     while (true) {
-      const response = await fetch("next");
+      const response = await fetch("next", { headers: { "X-Amy-Session": session } });
       if (response.status === 204) continue;
       if (!response.ok) throw new Error("not served any more");
       const request = await response.json();
@@ -64,7 +86,7 @@ async function run() {
         answer.error = String((error && error.message) || error) || "refused";
         log(describe(request) + " failed: " + answer.error);
       }
-      await fetch("result", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(answer) });
+      await fetch("result", { method: "POST", headers: { "Content-Type": "application/json", "X-Amy-Session": session }, body: JSON.stringify(answer) });
     }
   } catch (error) {
     statusLine.textContent = "amy is done. You can close this page.";

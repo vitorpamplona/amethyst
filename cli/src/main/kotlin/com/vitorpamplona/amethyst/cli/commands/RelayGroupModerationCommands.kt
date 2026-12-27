@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.FlagAlias
+import com.vitorpamplona.amethyst.cli.KindInput
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.actions.RelayGroupLivekit
 import com.vitorpamplona.amethyst.commons.model.BuzzGroupSettings
@@ -94,7 +95,7 @@ object RelayGroupModerationCommands {
         val toRoot = args.bool("orphan") || root
         if (toRoot && newParent != null) throw BadArgs("give --parent or --orphan, not both")
         // An empty list is a value here: a group that takes no kind at all.
-        val kinds = args.listFlagOrNull("supported-kinds")?.map { Args.kindOrNull(it) ?: throw BadArgs("--supported-kinds expects event kinds (0-65535), got '$it'") }
+        val kinds = args.listFlagOrNull("supported-kinds")?.map { KindInput.parse(it, "--supported-kinds") }
         val allKinds = args.bool("all-kinds")
         if (allKinds && kinds != null) throw BadArgs("give --supported-kinds or --all-kinds, not both")
         val changes =

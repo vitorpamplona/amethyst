@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.cli.commands
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.closest
+import com.vitorpamplona.amethyst.cli.withoutKeys
 
 /**
  * Shared sub-verb router used by every `*Commands.dispatch`.
@@ -56,7 +57,7 @@ suspend fun route(
     if (handler == null) {
         val close = closest(verb, routes.keys)
         val hint = close?.let { ", did you mean $it?" }.orEmpty()
-        return Output.error("bad_args", "unknown verb: $name $verb (expected ${routes.keys.joinToString("|")}$hint)", mapOf("did_you_mean" to close))
+        return Output.error("bad_args", "unknown verb: $name ${withoutKeys(verb)} (expected ${routes.keys.joinToString("|")}$hint)", mapOf("did_you_mean" to close))
     }
     return handler(tail.drop(1).toTypedArray())
 }

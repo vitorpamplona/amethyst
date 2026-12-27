@@ -424,6 +424,9 @@ class Context(
         return listOfNotNull(asClient, asAccount)
     }
 
+    /** Which relays asked for a login, for `--pre-auth`: it may start after a relay did. */
+    internal val authChallenges = AuthChallenges().also { client.addConnectionListener(it) }
+
     /**
      * What answers AUTH in a run without an account that was asked to log in (`--auth`, `--pre-auth`): a
      * key of its own, made for this run and used for nothing else.
@@ -838,7 +841,7 @@ class Context(
     private suspend fun askToSwitchRelays(remote: NostrSignerRemote) {
         val bunker = identity.bunker ?: return
         // A one-off key's address is the user's to keep, and says where the signer is.
-        if (dataDir.oneOff != null) return
+        if (dataDir.isOneOff) return
         val now = TimeUtils.now()
         val checkedAt = bunker.relaysCheckedAt
         if (checkedAt != null && now - checkedAt < SWITCH_RELAYS_INTERVAL_SECONDS) return

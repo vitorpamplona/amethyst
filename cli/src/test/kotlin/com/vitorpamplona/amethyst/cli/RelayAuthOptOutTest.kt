@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.cli
 
+import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerSync
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
@@ -27,6 +28,7 @@ import java.io.File
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
@@ -111,6 +113,36 @@ class RelayAuthOptOutTest {
                 assertEquals("no_challenge", outcomes[open.url.normalized()].asText(), "$outcomes")
                 assertTrue("never asked for a login" in r.stderr, r.stderr)
                 assertEquals("bad_args", fetch("--pre-auth", "--no-auth").error()["error"].asText())
+            }
+        }
+
+    /** It asked: saying that it never did sends the user looking in the wrong place. */
+    @Test
+    fun preAuthSaysWhenALoginWasAskedForAndNotSigned() =
+        withSharedAmyHome {
+            assertEquals(0, amy("--json", "--account", "reader", "login", Identity.create().npub).exit)
+            val r = amy("--json", "--account", "reader", "fetch", "--kind", "1", "--relay", gated.url, "--timeout", "3", "--pre-auth")
+            assertFalse("never asked" in r.stderr, r.stderr)
+            assertTrue("asked for a login and got none" in r.stderr, r.stderr)
+        }
+
+    @Test
+    fun severalEventsLogInOncePerRelay() =
+        withSharedAmyHome {
+            OpenRelay().use { open ->
+                initAccount()
+                // Each author has another outbox, so no two events go to the same set of relays.
+                val events =
+                    (1..3).map { n ->
+                        val author = NostrSignerSync(KeyPair())
+                        open.hold(author.sign<Event>(1000, 10002, arrayOf(arrayOf("r", "wss://out$n.invalid/", "write")), ""))
+                        author.sign<Event>(2000, 1, emptyArray(), "hi $n").toJson()
+                    }
+                assertEquals(3, amyJson("fetch", "--kind", "10002", "--relay", open.url)["count"].asInt())
+                val r = amy("--json", "publish", *events.toTypedArray(), "--relay", open.url, "--outbox", "--pre-auth", "--timeout", "2")
+                assertEquals(0, r.exit, r.stderr)
+                assertEquals(1, r.stderr.lines().count { open.url in it && "never asked for a login" in it }, r.stderr)
+                r.stdoutLines.forEach { assertEquals("no_challenge", JsonNode.parse(it)["pre_auth"][open.url.normalized()].asText()) }
             }
         }
 

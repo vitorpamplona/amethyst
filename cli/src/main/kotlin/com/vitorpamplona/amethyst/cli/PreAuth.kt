@@ -27,6 +27,8 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.auth.RelayAuthSnapshot
 import com.vitorpamplona.quartz.nip01Core.relay.client.auth.awaitAuthOutcome
 import com.vitorpamplona.quartz.nip01Core.relay.client.listeners.RelayConnectionListener
 import com.vitorpamplona.quartz.nip01Core.relay.client.single.IRelayClient
+import com.vitorpamplona.quartz.nip01Core.relay.commands.toClient.AuthMessage
+import com.vitorpamplona.quartz.nip01Core.relay.commands.toClient.Message
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -35,7 +37,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * `--pre-auth`: logs in to the relays (NIP-42) before the verb's first request. A relay that serves
@@ -52,6 +57,7 @@ object PreAuth {
     ) {
         AUTHENTICATED(null),
         NO_CHALLENGE("never asked for a login, so its answer may be the one it gives strangers"),
+        NOT_SIGNED("asked for a login and got none: this account can't sign it, or its signer refused or didn't answer"),
         REFUSED("did not accept the login"),
         UNREACHABLE("could not be reached to log in"),
     }
@@ -76,15 +82,47 @@ object PreAuth {
         timeoutMs: Long,
     ): Map<String, Any?> {
         if (!requested) return emptyMap()
+        return field(login(ctx, relays, timeoutMs))
+    }
+
+    private fun field(outcomes: Map<NormalizedRelayUrl, Outcome>) = mapOf("pre_auth" to outcomes.entries.associate { (relay, outcome) -> relay.url to outcome.name.lowercase() })
+
+    /** The logins of a run that sends many events: one per relay, however the events' relays overlap. */
+    class Logins(
+        private val requested: Boolean,
+    ) {
+        private val oneAtATime = Mutex()
+        private val outcomes = mutableMapOf<NormalizedRelayUrl, Outcome>()
+
+        /** [PreAuth.run] for [relays]: it logs in to those this run hasn't been to yet. */
+        suspend fun at(
+            ctx: Context,
+            relays: Set<NormalizedRelayUrl>,
+            timeoutMs: Long,
+        ): Map<String, Any?> {
+            if (!requested) return emptyMap()
+            return oneAtATime.withLock {
+                val new = relays - outcomes.keys
+                if (new.isNotEmpty()) outcomes += login(ctx, new, timeoutMs)
+                field(outcomes.filterKeys { it in relays })
+            }
+        }
+    }
+
+    private suspend fun login(
+        ctx: Context,
+        relays: Set<NormalizedRelayUrl>,
+        timeoutMs: Long,
+    ): Map<NormalizedRelayUrl, Outcome> {
         val dialed = ctx.dialable(relays)
         ctx.signOnFirstChallenge(dialed)
-        val outcomes = login(ctx.client, dialed, timeoutMs)
-        outcomes.forEach { (relay, outcome) -> outcome.warning?.let { Output.warn("${relay.url} $it") } }
-        return mapOf("pre_auth" to outcomes.entries.associate { (relay, outcome) -> relay.url to outcome.name.lowercase() })
+        return login(ctx.client, ctx.authChallenges, dialed, timeoutMs)
+            .onEach { (relay, outcome) -> outcome.warning?.let { Output.warn("${relay.url} $it") } }
     }
 
     private suspend fun login(
         client: INostrClient,
+        challenges: AuthChallenges,
         relays: Set<NormalizedRelayUrl>,
         timeoutMs: Long,
     ): Map<NormalizedRelayUrl, Outcome> {
@@ -106,7 +144,7 @@ object PreAuth {
                             // True once connected, false once a dial failed; still null when neither came in time.
                             val dial = client.connectedRelaysFlow().combine(unreachable) { up, down -> if (relay in up || relay in down) relay in up else null }
                             val connected = withTimeoutOrNull(timeoutMs) { dial.first { it != null } } == true
-                            relay to if (connected) awaitLogin(client, relay, timeoutMs) else Outcome.UNREACHABLE
+                            relay to if (connected) awaitLogin(client, challenges, relay, timeoutMs) else Outcome.UNREACHABLE
                         }
                     }.awaitAll()
                     .toMap()
@@ -118,12 +156,40 @@ object PreAuth {
 
     private suspend fun awaitLogin(
         client: INostrClient,
+        challenges: AuthChallenges,
         relay: NormalizedRelayUrl,
         timeoutMs: Long,
     ): Outcome {
         // `since` is 0: the count starts over with each connection, so any login on this one counts.
         if (client.awaitAuthOutcome(relay, since = 0, graceMs = CHALLENGE_WAIT_MS, settleMs = timeoutMs) == AuthOutcome.AUTHENTICATED) return Outcome.AUTHENTICATED
-        val asked = client.authResponders().any { it.authSnapshot(relay).phase != RelayAuthSnapshot.Phase.IDLE }
-        return if (asked) Outcome.REFUSED else Outcome.NO_CHALLENGE
+        val phases = client.authResponders().map { it.authSnapshot(relay).phase }
+        return when {
+            // Something was signed and sent.
+            phases.any { it != RelayAuthSnapshot.Phase.IDLE && it != RelayAuthSnapshot.Phase.SIGNING } -> Outcome.REFUSED
+
+            // Nobody signing leaves the responders as if they had never been asked.
+            challenges.cameFrom(relay) -> Outcome.NOT_SIGNED
+
+            else -> Outcome.NO_CHALLENGE
+        }
+    }
+}
+
+/** Which relays asked for a login on the connection they have now. */
+class AuthChallenges : RelayConnectionListener {
+    private val asked = ConcurrentHashMap.newKeySet<NormalizedRelayUrl>()
+
+    fun cameFrom(relay: NormalizedRelayUrl): Boolean = relay in asked
+
+    override suspend fun onIncomingMessage(
+        relay: IRelayClient,
+        msgStr: String,
+        msg: Message,
+    ) {
+        if (msg is AuthMessage) asked.add(relay.url)
+    }
+
+    override fun onDisconnected(relay: IRelayClient) {
+        asked.remove(relay.url)
     }
 }

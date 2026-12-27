@@ -227,7 +227,7 @@ class GlobalArgs private constructor(
         }
 
         private fun switch(option: Option): Boolean =
-            when (val value = values[option]) {
+            when (values[option]) {
                 null, "false" -> {
                     false
                 }
@@ -237,7 +237,8 @@ class GlobalArgs private constructor(
                 }
 
                 else -> {
-                    fail("${option.long} takes no value, got '$value'")
+                    // Not echoed: `--prompt-sec=nsec1…` is one mistake away.
+                    fail("${option.long} takes no value")
                     false
                 }
             }

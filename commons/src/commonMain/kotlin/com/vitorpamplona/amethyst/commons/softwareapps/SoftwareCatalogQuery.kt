@@ -78,7 +78,7 @@ class SoftwareCatalogQuery(
     private suspend fun relaysOf(authors: List<HexKey>): Set<NormalizedRelayUrl> {
         val unknown = authors.distinct().filterNot { it in found }
         if (unknown.isNotEmpty()) {
-            val outboxes = EventLocator.authorOutboxRelays(access, unknown, timeoutMs)
+            val outboxes = EventLocator.authorOutboxes(access, unknown, timeoutMs).mapValues { it.value.relays }
             val asked = outboxes.values.flatMapTo(LinkedHashSet()) { it } + access.bootstrapRelays()
             val catalogs =
                 access
