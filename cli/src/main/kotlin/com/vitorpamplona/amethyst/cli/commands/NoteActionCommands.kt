@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.BadArgs
+import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
@@ -292,7 +293,8 @@ object NoteActionCommands {
                     "content" to signed.content,
                     "tags" to signed.tags.map { it.toList() },
                     "target" to NoteSupport.targetFields(target),
-                ) + RawEventSupport.ackFields(ack),
+                    "event" to CliJson.parse(signed.toJson()),
+                ) + EventReferences.field(signed, ack) + RawEventSupport.ackFields(ack),
             )
             return 0
         }

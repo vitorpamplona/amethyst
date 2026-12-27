@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
@@ -98,7 +99,8 @@ object PostCommand {
                     "pow" to if (flags.pow != null) signed.pow() else null,
                     "pow_target" to flags.pow?.target,
                     "pow_millis" to powMillis,
-                ) + RawEventSupport.ackFields(ack),
+                    "event" to CliJson.parse(signed.toJson()),
+                ) + EventReferences.field(signed, ack) + RawEventSupport.ackFields(ack),
             )
             return 0
         }
