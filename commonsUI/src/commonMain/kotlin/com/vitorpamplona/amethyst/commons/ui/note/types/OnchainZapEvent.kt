@@ -46,6 +46,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,13 +56,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -81,6 +84,7 @@ import com.vitorpamplona.amethyst.commons.resources.onchain_zap_in_mempool
 import com.vitorpamplona.amethyst.commons.resources.onchain_zap_tx
 import com.vitorpamplona.amethyst.commons.resources.onchain_zap_verifying
 import com.vitorpamplona.amethyst.commons.resources.wallet_sats
+import com.vitorpamplona.amethyst.commons.ui.components.LocalAnimationsEnabled
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
@@ -211,51 +215,69 @@ private fun HeaderRow(
     }
 }
 
+/**
+ * An infinite [initial]..[target] animation, or [still] when the user turned animations off
+ * (performance mode), so a card on screen asks for no frame per tick. Read it only inside draw or
+ * graphicsLayer lambdas: a read in composition recomposed the card on every frame.
+ */
+@Composable
+private fun rememberPulse(
+    label: String,
+    initial: Float,
+    target: Float,
+    durationMillis: Int,
+    repeatMode: RepeatMode,
+    still: Float,
+): State<Float> =
+    if (LocalAnimationsEnabled.current) {
+        rememberInfiniteTransition(label = label).animateFloat(
+            initialValue = initial,
+            targetValue = target,
+            animationSpec =
+                infiniteRepeatable(
+                    animation = tween(durationMillis, easing = LinearEasing),
+                    repeatMode = repeatMode,
+                ),
+            label = label,
+        )
+    } else {
+        remember(still) { StillValue(still) }
+    }
+
+private val PILL_DASH_INTERVALS = floatArrayOf(8f, 6f)
+
+private class StillValue(
+    override val value: Float,
+) : State<Float>
+
 @Composable
 private fun PulsingBitcoinBadge(orange: Color) {
-    val pulse = rememberInfiniteTransition(label = "btcPulse")
-    val scale by pulse.animateFloat(
-        initialValue = 0.92f,
-        targetValue = 1.08f,
-        animationSpec =
-            infiniteRepeatable(
-                animation = tween(1200, easing = LinearEasing),
-                repeatMode = RepeatMode.Reverse,
-            ),
-        label = "btcScale",
-    )
-    val glow by pulse.animateFloat(
-        initialValue = 0.25f,
-        targetValue = 0.55f,
-        animationSpec =
-            infiniteRepeatable(
-                animation = tween(1200, easing = LinearEasing),
-                repeatMode = RepeatMode.Reverse,
-            ),
-        label = "btcGlow",
-    )
+    val scale = rememberPulse("btcScale", 0.92f, 1.08f, 1200, RepeatMode.Reverse, still = 1f)
+    val glow = rememberPulse("btcGlow", 0.25f, 0.55f, 1200, RepeatMode.Reverse, still = 0.4f)
 
     Box(
         contentAlignment = Alignment.Center,
         modifier =
             Modifier
                 .size(32.dp)
-                .drawBehind {
-                    drawCircle(
-                        brush =
-                            Brush.radialGradient(
-                                colors = listOf(orange.copy(alpha = glow), Color.Transparent),
-                            ),
-                        radius = size.minDimension / 2f,
-                    )
+                .drawWithCache {
+                    // The glow's alpha scales the whole gradient: the same pixels as a gradient
+                    // from orange at that alpha, without a new brush per frame.
+                    val brush = Brush.radialGradient(colors = listOf(orange, Color.Transparent))
+                    val radius = size.minDimension / 2f
+                    onDrawBehind {
+                        drawCircle(brush = brush, radius = radius, alpha = glow.value)
+                    }
                 },
     ) {
         Box(
             modifier =
                 Modifier
                     .size(24.dp)
-                    .scale(scale)
-                    .clip(CircleShape)
+                    .graphicsLayer {
+                        scaleX = scale.value
+                        scaleY = scale.value
+                    }.clip(CircleShape)
                     .background(orange),
             contentAlignment = Alignment.Center,
         ) {
@@ -271,22 +293,13 @@ private fun PulsingBitcoinBadge(orange: Color) {
 
 @Composable
 private fun OnchainPill(orange: Color) {
-    val infinite = rememberInfiniteTransition(label = "pillDash")
-    val phase by infinite.animateFloat(
-        initialValue = 0f,
-        targetValue = 40f,
-        animationSpec =
-            infiniteRepeatable(
-                animation = tween(2500, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart,
-            ),
-        label = "pillPhase",
-    )
+    val phase = rememberPulse("pillPhase", 0f, 40f, 2500, RepeatMode.Restart, still = 0f)
 
     Box(
         modifier =
             Modifier
-                .drawBehind {
+                .drawWithCache {
+                    // Only the dash phase changes per frame.
                     val brush =
                         Brush.sweepGradient(
                             colors =
@@ -296,19 +309,21 @@ private fun OnchainPill(orange: Color) {
                                     orange,
                                 ),
                         )
-                    drawRoundRect(
-                        brush = brush,
-                        style =
-                            Stroke(
-                                width = 1.4.dp.toPx(),
-                                cap = StrokeCap.Round,
-                                join = StrokeJoin.Round,
-                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f), phase),
-                            ),
-                        cornerRadius =
-                            androidx.compose.ui.geometry
-                                .CornerRadius(10.dp.toPx()),
-                    )
+                    val strokeWidth = 1.4.dp.toPx()
+                    val cornerRadius = CornerRadius(10.dp.toPx())
+                    onDrawBehind {
+                        drawRoundRect(
+                            brush = brush,
+                            style =
+                                Stroke(
+                                    width = strokeWidth,
+                                    cap = StrokeCap.Round,
+                                    join = StrokeJoin.Round,
+                                    pathEffect = PathEffect.dashPathEffect(PILL_DASH_INTERVALS, phase.value),
+                                ),
+                            cornerRadius = cornerRadius,
+                        )
+                    }
                 }.padding(horizontal = 8.dp, vertical = 3.dp),
     ) {
         Text(
@@ -395,23 +410,12 @@ private fun ConfirmationPill(
 
 @Composable
 private fun PulsingDot(color: Color) {
-    val infinite = rememberInfiniteTransition(label = "dotPulse")
-    val alpha by infinite.animateFloat(
-        initialValue = 0.35f,
-        targetValue = 1f,
-        animationSpec =
-            infiniteRepeatable(
-                animation = tween(900, easing = LinearEasing),
-                repeatMode = RepeatMode.Reverse,
-            ),
-        label = "dotAlpha",
-    )
+    val alpha = rememberPulse("dotAlpha", 0.35f, 1f, 900, RepeatMode.Reverse, still = 1f)
     Box(
         modifier =
             Modifier
                 .size(8.dp)
-                .clip(CircleShape)
-                .background(color.copy(alpha = alpha)),
+                .drawBehind { drawCircle(color = color, alpha = alpha.value) },
     )
 }
 

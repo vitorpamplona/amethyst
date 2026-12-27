@@ -167,6 +167,7 @@ import com.vitorpamplona.amethyst.service.frontpage.FrontPagePrintingForegroundS
 import com.vitorpamplona.amethyst.service.images.ImageCacheFactory
 import com.vitorpamplona.amethyst.service.images.ImageLoaderSetup
 import com.vitorpamplona.amethyst.service.images.ThumbnailDiskCache
+import com.vitorpamplona.amethyst.service.localRelays.LocalRelaySyncWorkGate
 import com.vitorpamplona.amethyst.service.localRelays.LocalRelaySyncWorker
 import com.vitorpamplona.amethyst.service.location.LocationState
 import com.vitorpamplona.amethyst.service.notifications.AlwaysOnNotificationServiceManager
@@ -247,6 +248,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onCompletion
@@ -774,9 +776,7 @@ class AppModules(
             // ignoreRetryDelays=true) the instant Tor flips to Active.
             // A session bypass ("continue without Tor") drops the SOCKS port, so the Tor client
             // above falls back to a direct one: let those relays dial, or they never connect.
-            canDial = { url ->
-                !torEvaluatorFlow.shouldUseTorForRelay(url) || torManager.isTorReady() || torManager.sessionBypass.value
-            },
+            canDial = { url -> torManager.canDialRelay(viaTor = torEvaluatorFlow.shouldUseTorForRelay(url)) },
         )
 
     // Caches all events in Memory
@@ -1079,8 +1079,9 @@ class AppModules(
     }
 
     // Per-relay cold-start census: connection outcome by cause, REQ/EOSE/CLOSED accounting,
-    // and which relays actually carried the boot (tag: BootRelayDiag).
-    val bootDiagnostics = if (isDebug) BootRelayDiagnostics(client) else null
+    // and which relays actually carried the boot (tag: BootRelayDiag). Benchmark builds keep it:
+    // it is the boot narrative those runs are read by, and it costs a few atomic counters per relay.
+    val bootDiagnostics = if (isDebug || isBenchmark) BootRelayDiagnostics(client) else null
 
     // Coordinates all subscriptions for the Nostr Client
     val sources: RelaySubscriptionsCoordinator get() = graph.sources
@@ -1577,8 +1578,17 @@ class AppModules(
         // Daily Web of Trust upkeep (Wi-Fi only) for accounts that only get push notifications.
         TrustNetworkSyncWorker.schedule(appContext)
 
-        // Every few hours, catch the accounts' local relays up with their own relays.
-        LocalRelaySyncWorker.schedule(appContext)
+        // Every few hours, catch the accounts' local relays up with their own relays: enqueued only
+        // while some saved account has a local relay, so everyone else is not woken every 6h.
+        LocalRelaySyncWorkGate(
+            savedAccounts = LocalPreferences.accountsFlow(),
+            allSavedAccounts = { LocalPreferences.allSavedAccounts() },
+            loadedAccounts = accountsCache.accounts,
+            hasLocalRelayServers = { LocalPreferences.hasLocalRelayServers(it) },
+            scope = applicationIOScope,
+            onLocalRelays = { LocalRelaySyncWorker.schedule(appContext) },
+            onNoLocalRelays = { LocalRelaySyncWorker.cancel(appContext) },
+        ).start()
 
         // "Starting soon" reminders for NIP-52 appointments the user RSVP'd to as
         // ACCEPTED. The 15-min periodic scanner is only scheduled while it can
@@ -1712,7 +1722,11 @@ class AppModules(
         // ui state, robohash) while still landing the warmup well before a typical user can
         // scroll to and tap a video. The previous 10 s delay was long enough that a fast user
         // (or a deep link) could lose the lazy { } race and trigger main-thread init.
+        // Waits for the first time an activity is started: a background start (FCM push, a
+        // worker, boot, the always-on service) never plays a feed video, so it would pay the
+        // index walk for nothing. Background playback still builds it lazily when it needs it.
         applicationIOScope.launch {
+            foregroundTracker.isForeground.first { it }
             delay(1_500)
             videoCache
         }

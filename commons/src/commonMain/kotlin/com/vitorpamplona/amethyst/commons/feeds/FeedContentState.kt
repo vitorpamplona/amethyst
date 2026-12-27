@@ -84,6 +84,14 @@ class FeedContentState(
     private val _feedContent = MutableStateFlow<FeedState>(FeedState.Loading)
     val feedContent = _feedContent.asStateFlow()
 
+    // Only ever goes false -> true: a feed once woken stays current for the rest of the session.
+    // Putting it back to sleep when nothing has collected it for a while would save the per-bundle
+    // work of feeds the user opened once, but it is not safe as things are. Relay subscriptions
+    // that preload a tab wake it ([activate]) and keep loading into it with no collector at all,
+    // and the account subscriptions plan their cursors only from the feeds that are active: a feed
+    // that slept would drop out of that plan, and its [relayCursors] would go on vouching for notes
+    // it stopped keeping. Doing it needs those callers to hold and release the feed, and the
+    // cursors cleared on sleep, which costs the next visit a fetch from scratch.
     @OptIn(ExperimentalAtomicApi::class)
     private val active = AtomicBoolean(!lazy)
 
@@ -288,7 +296,12 @@ class FeedContentState(
             if (writersInFlight > 0) deletedWhileWriting.addAll(deletedNotes)
             val feed = _feedContent.value
             if (feed is FeedState.Loaded) {
-                updateFeed((feed.feed.value.list - deletedNotes).toImmutableList())
+                val current = feed.feed.value.list
+                // Most deletion bundles (pruning, gift-wrap cleanup) touch nothing on screen: skip the
+                // copy and the re-emit, which would recompose and re-index the whole visible list.
+                if (current.any { it in deletedNotes }) {
+                    updateFeed((current - deletedNotes).toImmutableList())
+                }
             }
         }
 
@@ -351,10 +364,9 @@ class FeedContentState(
                                 }.toImmutableList()
                         }
 
-                    localFilter
-                        .updateListWith(oldList, newItems)
-                        .distinctBy { it.idHex }
-                        .toImmutableList()
+                    val updated = localFilter.updateListWith(oldList, newItems)
+                    // The same list back means nothing changed: it is already distinct.
+                    if (updated === oldList) oldList else updated.distinctBy { it.idHex }.toImmutableList()
                 } else if (oldNotesState is FeedState.Empty) {
                     localFilter
                         .updateListWith(emptyList(), newItems)
@@ -430,6 +442,9 @@ class FeedContentState(
             (_feedContent.value is FeedState.Loaded || _feedContent.value is FeedState.Empty)
         ) {
             invalidateInsertData(newNotes)
+        } else if (!localFilter.mayAffect(newNotes)) {
+            // Nothing in this bundle touches the feed (a thread screen and a bundle of other posts).
+            return
         } else if (newNotes.any { cacheProvider.isRecentlyOwn(it) }) {
             // The user's own reply on a thread: rebuild now instead of after the batch window.
             // A full rebuild recomputes from the cache, so one running beside the batched one

@@ -24,16 +24,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
-import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
-import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.taggedAs
-import com.vitorpamplona.amethyst.commons.relays.ui.CountFilter
-import com.vitorpamplona.amethyst.commons.relays.ui.RelayCountResult
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.BasicRelaySetupInfo
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.relaySetupInfoBuilder
 import com.vitorpamplona.amethyst.commons.util.IO
-import com.vitorpamplona.amethyst.commons.util.replace
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
-import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.count
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,53 +42,21 @@ abstract class BasicRelaySetupInfoModel : ViewModel() {
     private val _relays = MutableStateFlow<List<BasicRelaySetupInfo>>(emptyList())
     val relays = _relays.asStateFlow()
 
-    private val _countResults = MutableStateFlow<Map<NormalizedRelayUrl, RelayCountResult>>(emptyMap())
-    val countResults = _countResults.asStateFlow()
-
     var hasModified = false
 
-    /**
-     * When on, every edit is signed and published (debounced by [RelayListAutoSaver]) instead of
-     * waiting for [create]. The all-relays settings screen turns it on; the add-relay dialogs keep
-     * their Save button.
-     */
-    var autoSave = false
-        private set
-
-    private val autoSaver = RelayListAutoSaver<List<NormalizedRelayUrl>>(viewModelScope)
-
-    fun init(
-        accountViewModel: AccountViewModel,
-        autoSave: Boolean = false,
-    ) {
+    fun init(accountViewModel: AccountViewModel) {
         this.accountViewModel = accountViewModel
         this.account = accountViewModel.account
-        this.autoSave = autoSave
     }
 
     fun load() {
-        if (autoSave) {
-            // An edit is waiting or being signed: rebuilding the list from the account now would
-            // put back the list that save is about to replace.
-            if (!autoSaver.isIdle) return
-            // Back from a sub-screen and the account's list is still the one on screen: keep it,
-            // with its paid flags and counts, instead of querying every relay again. A list that
-            // changed meanwhile (a relay feed followed, a relay blocked) reloads, so the next edit
-            // here doesn't publish over it.
-            if (relayListBuilder().map { it.relay } == autoSaver.persisted) return
-        }
-
         clear()
-        autoSaver.persisted = _relays.value.map { it.relay }
         loadRelayDocuments()
-        loadCounts()
     }
 
     abstract fun getRelayList(): List<NormalizedRelayUrl>?
 
     abstract suspend fun saveRelayList(urlList: List<NormalizedRelayUrl>)
-
-    open fun countFilters(relayUrl: NormalizedRelayUrl): List<CountFilter> = emptyList()
 
     fun create() {
         if (hasModified) {
@@ -105,27 +67,13 @@ abstract class BasicRelaySetupInfoModel : ViewModel() {
         }
     }
 
-    /** Publishes the pending auto-save edit now instead of after the debounce, e.g. on leaving. */
-    fun flushAutoSave() {
-        autoSaver.cancelPending()
-        if (!autoSave || !hasModified) return
-        hasModified = false
-
-        autoSaver.save(
-            snapshot = _relays.value.map { it.relay },
-            launch = { save -> accountViewModel.launchSigner { save() } },
-            publish = { saveRelayList(it) },
-        )
-    }
-
     private fun markModified() {
         hasModified = true
-        if (autoSave) autoSaver.schedule(::flushAutoSave)
     }
 
-    fun loadRelayDocuments() {
+    fun loadRelayDocuments(of: List<BasicRelaySetupInfo> = _relays.value) {
         viewModelScope.launch(Dispatchers.IO) {
-            _relays.value.forEach { item ->
+            of.forEach { item ->
                 LocalCache.appHost.nip11Cache.loadRelayInfo(
                     relay = item.relay,
                     onInfo = {
@@ -133,40 +81,6 @@ abstract class BasicRelaySetupInfoModel : ViewModel() {
                     },
                     onError = { _, _, _ -> },
                 )
-            }
-        }
-    }
-
-    private fun loadCounts() {
-        _countResults.value = emptyMap()
-
-        val client = account.client
-        val relayList = _relays.value
-        if (relayList.isEmpty()) return
-
-        relayList.forEach { item ->
-            val filters = countFilters(item.relay)
-            if (filters.isEmpty()) return@forEach
-
-            filters.forEach { countFilter ->
-                viewModelScope.launch(Dispatchers.IO) {
-                    val result = client.taggedAs(SubPurpose.RELAY_INFO).count(item.relay, countFilter.filter)
-                    if (result != null) {
-                        _countResults.update { currentMap ->
-                            val current = currentMap[item.relay] ?: RelayCountResult()
-                            val entries = current.counts.toMutableList()
-                            val newEntry =
-                                RelayCountResult.CountEntry(
-                                    label = countFilter.label,
-                                    count = result.count,
-                                    approximate = result.approximate,
-                                )
-                            val existing = entries.indexOfFirst { it.label == countFilter.label }
-                            if (existing >= 0) entries[existing] = newEntry else entries.add(newEntry)
-                            currentMap + (item.relay to RelayCountResult(entries))
-                        }
-                    }
-                }
             }
         }
     }
@@ -187,6 +101,15 @@ abstract class BasicRelaySetupInfoModel : ViewModel() {
 
     fun clear() {
         _relays.update { relayListBuilder() }
+    }
+
+    /** Brings the list up to [fresh] where it stands: known rows keep their place, new ones go last. */
+    protected fun merge(fresh: List<BasicRelaySetupInfo>) {
+        val freshByUrl = fresh.associateBy { it.relay }
+        val known = _relays.value.mapTo(mutableSetOf()) { it.relay }
+        val added = fresh.filter { it.relay !in known }
+        _relays.update { list -> list.mapNotNull { old -> freshByUrl[old.relay]?.copy(paidRelay = old.paidRelay) } + added }
+        loadRelayDocuments(added)
     }
 
     fun addRelay(relay: BasicRelaySetupInfo) {
@@ -213,19 +136,13 @@ abstract class BasicRelaySetupInfoModel : ViewModel() {
         markModified()
     }
 
-    fun deleteAll() {
-        _relays.update { _ -> emptyList() }
-        markModified()
-    }
-
-    /** Replaces the list with [defaults], what a section's "Default" button does. */
+    /** Replaces the list with [defaults], what a "Default" button does. */
     fun resetTo(defaults: Collection<NormalizedRelayUrl>) {
         val torEvaluation = accountViewModel.host.torRelayEvaluation.value
-        _relays.update {
+        _relays.value =
             defaults
                 .map { relaySetupInfoBuilder(it, forcesTor = torEvaluation.useTor(it)) }
                 .distinctBy { it.relay }
-        }
         markModified()
         loadRelayDocuments()
     }
@@ -234,6 +151,6 @@ abstract class BasicRelaySetupInfoModel : ViewModel() {
         relay: BasicRelaySetupInfo,
         paid: Boolean,
     ) {
-        _relays.update { it.replace(relay, relay.copy(paidRelay = paid)) }
+        _relays.update { list -> list.map { if (it.relay == relay.relay) it.copy(paidRelay = paid) else it } }
     }
 }

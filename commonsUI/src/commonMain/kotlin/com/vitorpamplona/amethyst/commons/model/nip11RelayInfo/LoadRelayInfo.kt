@@ -73,6 +73,8 @@ fun loadRelayInfo(
         nip11Cache.getFromCache(relay),
         relay,
     ) {
+        // The state outlives a change of relay: until this one answers, it must not show the last one's document.
+        value = nip11Cache.getFromCache(relay)
         nip11Cache.loadRelayInfo(
             relay = relay,
             onInfo = {

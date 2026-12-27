@@ -53,10 +53,12 @@ class SpamFlagsState(
     fun start() {
         scope.launch {
             cache.antiSpam.flowSpam.collect { state ->
-                state.cache.spamMessages
-                    .snapshot()
-                    .values
-                    .forEach { if (it.shouldHide()) review(it.pubkeyHex) }
+                reviewAll(
+                    state.cache.spamMessages
+                        .snapshot()
+                        .values
+                        .mapNotNullTo(LinkedHashSet()) { if (it.shouldHide()) it.pubkeyHex else null },
+                )
             }
         }
 
@@ -98,14 +100,36 @@ class SpamFlagsState(
 
     private fun isExempt(pubkeyHex: HexKey) = pubkeyHex == me || hiddenUsers.isNotSpam(pubkeyHex) || pubkeyHex in follows()
 
-    private fun review(pubkeyHex: HexKey) {
-        if (hiddenUsers.isHidden(pubkeyHex) || isExempt(pubkeyHex)) return
-        if (userAssertions.getCard(pubkeyHex) == null) {
-            hide(pubkeyHex)
-            // One that arrived in between went by while they weren't hidden yet.
-            if (userAssertions.getCard(pubkeyHex) == null) return
+    /**
+     * Hides the [spammers] of one pass of the filter that have no card, in one update of the
+     * hidden users (one set copy and one rebuild for the pass, not one per spammer), and reads the
+     * cards of the others.
+     */
+    private fun reviewAll(spammers: Collection<HexKey>) {
+        var toHide: ArrayList<HexKey>? = null
+        var toRead: ArrayList<HexKey>? = null
+        spammers.forEach { pubkeyHex ->
+            if (hiddenUsers.isHidden(pubkeyHex) || isExempt(pubkeyHex)) return@forEach
+            if (userAssertions.getCard(pubkeyHex) == null) {
+                (toHide ?: ArrayList<HexKey>().also { toHide = it }).add(pubkeyHex)
+            } else {
+                (toRead ?: ArrayList<HexKey>().also { toRead = it }).add(pubkeyHex)
+            }
         }
-        readCard(pubkeyHex)
+
+        toHide?.let { hidden ->
+            hiddenUsers.hideUsers(hidden)
+            hidden.forEach { pubkeyHex ->
+                // Cleared or followed in between.
+                if (isExempt(pubkeyHex)) {
+                    hiddenUsers.showUser(pubkeyHex)
+                } else if (userAssertions.getCard(pubkeyHex) != null) {
+                    // One that arrived in between went by while they weren't hidden yet.
+                    readCard(pubkeyHex)
+                }
+            }
+        }
+        toRead?.forEach(::readCard)
     }
 
     private fun hide(pubkeyHex: HexKey) {

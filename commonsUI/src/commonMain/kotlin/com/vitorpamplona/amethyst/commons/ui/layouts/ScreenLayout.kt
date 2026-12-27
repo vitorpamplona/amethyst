@@ -311,10 +311,14 @@ private fun navTransitionRunning(): () -> Boolean {
 fun rememberScreenLayoutSpec(
     windowWidthDp: Int,
     windowHeightDp: Int,
+): ScreenLayoutSpec = remember(windowWidthDp, windowHeightDp) { screenLayoutSpecFor(windowWidthDp, windowHeightDp) }
+
+/** The layout tier for a window of [windowWidthDp] x [windowHeightDp], outside composition. */
+fun screenLayoutSpecFor(
+    windowWidthDp: Int,
+    windowHeightDp: Int,
 ): ScreenLayoutSpec =
-    remember(windowWidthDp, windowHeightDp) {
-        ScreenLayoutSpec(
-            navigationStyle = decideNavigationStyle(windowWidthDp, windowHeightDp),
-            hasRoomForNotificationPanel = hasRoomForNotificationPanel(windowWidthDp),
-        )
-    }
+    ScreenLayoutSpec(
+        navigationStyle = decideNavigationStyle(windowWidthDp, windowHeightDp),
+        hasRoomForNotificationPanel = hasRoomForNotificationPanel(windowWidthDp),
+    )

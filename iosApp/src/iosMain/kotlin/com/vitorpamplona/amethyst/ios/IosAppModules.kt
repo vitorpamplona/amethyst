@@ -411,9 +411,7 @@ class IosAppModules(
                     }
                 torReason ?: jvmNamedFailure(url, e)
             },
-            canDial = { url ->
-                !torRelayState.shouldUseTorForRelay(url) || torManager.isTorReady() || torManager.sessionBypass.value
-            },
+            canDial = { url -> torManager.canDialRelay(viaTor = torRelayState.shouldUseTorForRelay(url)) },
         )
 
     /**

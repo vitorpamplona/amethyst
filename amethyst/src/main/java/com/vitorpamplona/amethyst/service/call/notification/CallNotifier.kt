@@ -26,12 +26,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.drawable.BitmapDrawable
 import androidx.core.app.NotificationCompat
-import coil3.asDrawable
-import coil3.request.ImageRequest
-import coil3.request.allowHardware
-import com.vitorpamplona.amethyst.Amethyst
 import com.vitorpamplona.amethyst.R
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -42,13 +37,10 @@ import com.vitorpamplona.amethyst.commons.resources.call_incoming
 import com.vitorpamplona.amethyst.commons.resources.call_reject
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.service.call.CallNotificationReceiver
+import com.vitorpamplona.amethyst.service.notifications.NotificationBitmaps
 import com.vitorpamplona.amethyst.ui.call.CallActivity
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip19Bech32.toNpub
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.withContext
 
 /**
  * Focused helper for incoming-call notification posting and lifecycle.
@@ -190,25 +182,7 @@ object CallNotifier {
         val uri = "nostr:${callerPubKey.hexToByteArray().toNpub()}"
 
         val callerBitmap =
-            callerUser.profilePicture()?.let { pictureUrl ->
-                withContext(Dispatchers.IO) {
-                    try {
-                        val request =
-                            ImageRequest
-                                .Builder(context)
-                                .data(pictureUrl)
-                                .allowHardware(false)
-                                .build()
-                        // The app's loader, whose image client follows the Tor setting; a fresh
-                        // ImageLoader would fetch the caller's avatar directly, from this device's IP.
-                        val result = Amethyst.instance.imageLoader().execute(request)
-                        (result.image?.asDrawable(context.resources) as? BitmapDrawable)?.bitmap
-                    } catch (_: Exception) {
-                        currentCoroutineContext().ensureActive()
-                        null
-                    }
-                }
-            }
+            callerUser.profilePicture()?.let { NotificationBitmaps.loadAvatar(it, context) }
 
         send(
             callerName = callerName,

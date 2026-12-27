@@ -39,9 +39,9 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.ps1_save_block
 import com.vitorpamplona.amethyst.commons.resources.ps1_save_empty_slot
 import com.vitorpamplona.amethyst.commons.resources.ps1_save_title
+import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.ui.theme.replyModifier
-import org.jetbrains.compose.resources.stringResource
 
 /** Floppy-disk emoji fallback for blocks without a decodable save icon. */
 private const val FLOPPY_PREFIX = "💾 "
@@ -76,7 +76,7 @@ fun Ps1SaveCard(
                 Spacer(Modifier.width(8.dp))
             }
             Text(
-                text = (if (icon == null) FLOPPY_PREFIX else "") + (title ?: stringResource(Res.string.ps1_save_title)),
+                text = (if (icon == null) FLOPPY_PREFIX else "") + (title ?: stringRes(Res.string.ps1_save_title)),
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -87,7 +87,7 @@ fun Ps1SaveCard(
             listOfNotNull(
                 filename,
                 region,
-                blockNumber?.let { stringResource(Res.string.ps1_save_block, it) },
+                blockNumber?.let { stringRes(Res.string.ps1_save_block, it) },
             ).joinToString(" · ")
 
         if (details.isNotEmpty()) {
@@ -104,7 +104,7 @@ fun Ps1SaveCard(
         if (isBlank) {
             Spacer(Modifier.height(6.dp))
             Text(
-                text = stringResource(Res.string.ps1_save_empty_slot),
+                text = stringRes(Res.string.ps1_save_empty_slot),
                 style = MaterialTheme.typography.bodyMedium,
                 fontStyle = FontStyle.Italic,
                 color = MaterialTheme.colorScheme.placeholderText,

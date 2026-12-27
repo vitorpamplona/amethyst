@@ -54,6 +54,7 @@ class OwnedEmojiPacksState(
     val signer: NostrSigner,
     val cache: LocalCache,
     val scope: CoroutineScope,
+    val decryptionCache: EmojiPackDecryptionCache = EmojiPackDecryptionCache(signer),
 ) {
     val user = cache.getOrCreateUser(signer.pubKey)
 
@@ -90,7 +91,7 @@ class OwnedEmojiPacksState(
             description = description(),
             image = image(),
             publicEmojis = publicEmojis(),
-            privateEmojis = privateEmojis(signer) ?: emptyList(),
+            privateEmojis = decryptionCache.privateEmojis(this) ?: emptyList(),
         )
 
     suspend fun List<EmojiPackEvent>.toOwnedEmojiPackFeed() = map { it.toOwnedEmojiPack() }.sortedBy { it.title }

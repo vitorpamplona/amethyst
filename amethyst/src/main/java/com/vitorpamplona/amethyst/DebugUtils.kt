@@ -34,8 +34,22 @@ import com.vitorpamplona.quartz.utils.LogLevel
 import com.vitorpamplona.quartz.utils.bytesUsedInMemory
 import com.vitorpamplona.quartz.utils.pointerSizeInBytes
 
+/**
+ * True only in debug builds: StrictMode, the relay debug listeners, Coil's debug logger, the
+ * Nests trace recorder and every other debug-only path. The `benchmark` build type is NOT debug:
+ * it exists to be measured, and that instrumentation would skew what it measures. It reads
+ * [isBenchmark] for the little it wants on top of a release build.
+ */
+val isDebug = BuildConfig.DEBUG
+
+/**
+ * True in the `benchmark` build type (release codegen: R8 + baseline-profile AOT, never shipped).
+ * It raises the default log level so the INFO boot narrative stays readable
+ * ([Amethyst.DEFAULT_LOG_LEVEL]) and keeps the boot relay census that narrative is made of; it
+ * turns on none of [isDebug]'s other instrumentation.
+ */
 @Suppress("SENSELESS_COMPARISON")
-val isDebug = BuildConfig.DEBUG || BuildConfig.BUILD_TYPE == "benchmark"
+val isBenchmark = BuildConfig.BUILD_TYPE == "benchmark"
 
 data class MemorySnapshot(
     val heapUsedMb: Long,

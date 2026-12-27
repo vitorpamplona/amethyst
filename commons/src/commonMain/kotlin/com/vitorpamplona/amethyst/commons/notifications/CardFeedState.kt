@@ -108,7 +108,7 @@ class MultiSetCard(
             nutzapEvents.minOfOrNull { it.createdAt() ?: Long.MAX_VALUE } ?: Long.MAX_VALUE,
         )
 
-    val likeEventsByType =
+    val likeEventsByType by lazy {
         likeEvents
             .groupBy {
                 it.event
@@ -117,10 +117,14 @@ class MultiSetCard(
                     ?: "+"
             }.mapValues { it.value.toImmutableList() }
             .toImmutableMap()
+    }
 
     override fun createdAt(): Long = maxCreatedAt
 
-    override fun id() = note.idHex + "X" + maxCreatedAt + "X" + minCreatedAt
+    // Built once: distinctBy and the comparator tie-break call id() on every feed update.
+    private val cardId = note.idHex + "X" + maxCreatedAt + "X" + minCreatedAt
+
+    override fun id() = cardId
 }
 
 @Immutable

@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.ui.navigation.drawer
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -38,12 +39,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -281,10 +286,40 @@ private fun DrawerContentBody(
         nav.closeDrawer()
     }
 
+    val listState = rememberLazyListState()
+    // The banner sits behind the status bar on purpose, but rows scrolled up under it would
+    // collide with the clock: once the list moves, a strip of the drawer's color covers that band.
+    val scrolled by remember(listState) {
+        derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0 }
+    }
+
+    Box(Modifier.fillMaxHeight()) {
+        DrawerContentList(listState, nav, openSheet, accountViewModel, accountMenu, onClickUser)
+        if (scrolled) {
+            Spacer(
+                Modifier
+                    .align(Alignment.TopStart)
+                    .fillMaxWidth()
+                    .windowInsetsTopHeight(WindowInsets.statusBars)
+                    .background(MaterialTheme.colorScheme.background),
+            )
+        }
+    }
+}
+
+@Composable
+private fun DrawerContentList(
+    listState: LazyListState,
+    nav: INav,
+    openSheet: () -> Unit,
+    accountViewModel: AccountViewModel,
+    accountMenu: AccountMenu?,
+    onClickUser: () -> Unit,
+) {
     val sections = rememberDrawerSections(accountViewModel)
     val collapsePrefs = LocalAppServices.current.drawerSectionCollapsePrefs
 
-    LazyColumn(Modifier.fillMaxHeight()) {
+    LazyColumn(Modifier.fillMaxHeight(), state = listState) {
         item(key = "header", contentType = "header") {
             // The name opens the account menu, which owns its dialogs: see [KeepComposedOnceShown].
             if (accountMenu != null) KeepComposedOnceShown()

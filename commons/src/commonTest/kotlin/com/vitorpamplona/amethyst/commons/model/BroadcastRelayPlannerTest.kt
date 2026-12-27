@@ -271,6 +271,8 @@ class BroadcastRelayPlannerTest {
                     ),
                 )
             cache.justConsumeMyOwnEvent(repo)
+            // The cache holds notes weakly: without this one a garbage collection loses the repository.
+            val repoNote = cache.getOrCreateAddressableNote(repo.address())
 
             val repoRelays = planner.computeRelayListToBroadcast(repo)
             assertTrue(relay("grasp") in repoRelays, "a GRASP server only hosts what it holds: $repoRelays")
@@ -279,6 +281,7 @@ class BroadcastRelayPlannerTest {
             val issue = bob.sign(GitIssueEvent.build("bug", "it broke", EventHintBundle(repo), emptyList(), emptyList()))
             val issueRelays = planner.computeRelayListToBroadcast(issue)
             assertTrue(relay("grasp") in issueRelays, "the relays the repository monitors for issues: $issueRelays")
+            assertEquals(repo.id, repoNote.event?.id)
         }
 
     /** Bob's private repository (GRASP-08), monitored only on its own relay. */

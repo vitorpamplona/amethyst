@@ -87,6 +87,7 @@ import com.vitorpamplona.amethyst.commons.ui.platform.rememberAppLauncher
 import com.vitorpamplona.amethyst.commons.ui.platform.rememberNappletIconModel
 import com.vitorpamplona.amethyst.commons.ui.platform.runsNappletsInline
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.favorites.FavoriteToggleButton
+import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip5aStaticWebsites.NamedSiteEvent
@@ -95,7 +96,6 @@ import com.vitorpamplona.quartz.nip5aStaticWebsites.tags.PathTag
 import com.vitorpamplona.quartz.nip5dNapplets.NappletManifest
 import com.vitorpamplona.quartz.nip5dNapplets.named.NamedNappletEvent
 import com.vitorpamplona.quartz.nip5dNapplets.root.RootNappletEvent
-import org.jetbrains.compose.resources.stringResource
 
 internal val CardShape = RoundedCornerShape(16.dp)
 internal val IconShape = RoundedCornerShape(14.dp)
@@ -191,7 +191,7 @@ private fun NappletManifestCard(
     // Where napplets run at all, a card without Open says why instead of just lacking the button.
     val notice =
         if (launcher.opensNapplets && info.unsupported.isNotEmpty()) {
-            stringResource(Res.string.napplet_card_unsupported, info.unsupported.joinToString(", "))
+            stringRes(Res.string.napplet_card_unsupported, info.unsupported.joinToString(", "))
         } else {
             null
         }
@@ -276,8 +276,8 @@ fun ObserverPaperCard(
     // The page is ready by now; the web engine that draws it takes longer to start than it does to load.
     LocalAppPlatform.current.WarmPaperSurface()
     StaticWebsiteCard(
-        title = stringResource(Res.string.front_page_title),
-        description = stringResource(Res.string.front_page_printed_by_assistant),
+        title = stringRes(Res.string.front_page_title),
+        description = stringRes(Res.string.front_page_printed_by_assistant),
         source = null,
         servers = emptyList(),
         identifier = event.identifier(),
@@ -320,8 +320,8 @@ fun StaticWebsiteCard(
     // Optional slot under the description: where a napplet runs inside the note.
     stage: @Composable (() -> Unit)? = null,
 ) {
-    val displayTitle = title?.ifBlank { null } ?: identifier?.ifBlank { null } ?: stringResource(Res.string.nsite_root_site)
-    val kindLabel = stringResource(if (isNapplet) Res.string.napplet_card_kind else Res.string.nsite_website_kind)
+    val displayTitle = title?.ifBlank { null } ?: identifier?.ifBlank { null } ?: stringRes(Res.string.nsite_root_site)
+    val kindLabel = stringRes(if (isNapplet) Res.string.napplet_card_kind else Res.string.nsite_website_kind)
 
     Column(
         modifier =
@@ -360,7 +360,7 @@ fun StaticWebsiteCard(
 
             onOpen?.let {
                 Spacer(Modifier.width(8.dp))
-                FilledTonalButton(onClick = it) { Text(stringResource(Res.string.nsite_open)) }
+                FilledTonalButton(onClick = it) { Text(stringRes(Res.string.nsite_open)) }
             }
         }
 
@@ -443,7 +443,7 @@ private fun DetailsDisclosure(
         )
         Spacer(Modifier.width(8.dp))
         Text(
-            text = stringResource(Res.string.napplet_card_permissions),
+            text = stringRes(Res.string.napplet_card_permissions),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
@@ -484,13 +484,13 @@ private fun DetailsDisclosure(
             }
 
             source?.takeIf { it.isNotBlank() }?.let {
-                LabeledUrl(stringResource(Res.string.nsite_source), it)
+                LabeledUrl(stringRes(Res.string.nsite_source), it)
             }
 
             if (servers.isNotEmpty()) {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = stringResource(Res.string.nsite_servers),
+                        text = stringRes(Res.string.nsite_servers),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

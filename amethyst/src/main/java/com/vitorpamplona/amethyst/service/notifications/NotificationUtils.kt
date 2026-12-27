@@ -31,7 +31,6 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
-import android.graphics.drawable.BitmapDrawable
 import android.os.Bundle
 import android.os.SystemClock
 import android.service.notification.StatusBarNotification
@@ -43,9 +42,6 @@ import androidx.core.content.LocusIdCompat
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.IconCompat
 import androidx.core.net.toUri
-import coil3.asDrawable
-import coil3.request.ImageRequest
-import coil3.request.allowHardware
 import com.vitorpamplona.amethyst.Amethyst
 import com.vitorpamplona.amethyst.R
 import com.vitorpamplona.amethyst.commons.model.Account
@@ -62,8 +58,6 @@ import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.ui.MainActivity
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.min
@@ -305,9 +299,9 @@ object NotificationUtils {
         val channelId = category.ensureChannel(applicationContext)
         val notId = id.hashCode()
 
-        val avatar = pictureUrl?.let { loadBitmap(it, applicationContext) }?.let { circleCrop(it) }
+        val avatar = pictureUrl?.let { NotificationBitmaps.loadAvatar(it, applicationContext) }?.let { circleCrop(it) }
         val largeIcon = badgeUrl?.let { overlayBadge(avatar, it, applicationContext) } ?: avatar
-        val bigPicture = bigPictureUrl?.let { loadBitmap(it, applicationContext) }
+        val bigPicture = bigPictureUrl?.let { NotificationBitmaps.loadBigPicture(it, applicationContext) }
 
         val contentPendingIntent = contentIntent(applicationContext, notId, uri)
 
@@ -397,8 +391,8 @@ object NotificationUtils {
         val channelId = category.ensureChannel(applicationContext)
         val notId = id.hashCode()
 
-        val avatar = pictureUrl?.let { loadBitmap(it, applicationContext) }?.let { circleCrop(it) }
-        val accountAvatar = accountPictureUrl?.let { loadBitmap(it, applicationContext) }?.let { circleCrop(it) }
+        val avatar = pictureUrl?.let { NotificationBitmaps.loadAvatar(it, applicationContext) }?.let { circleCrop(it) }
+        val accountAvatar = accountPictureUrl?.let { NotificationBitmaps.loadAvatar(it, applicationContext) }?.let { circleCrop(it) }
 
         val sender =
             Person
@@ -435,7 +429,7 @@ object NotificationUtils {
                     // renders as self with the account's avatar, not a stranger.
                     me
                 } else {
-                    val parentAvatar = parent.pictureUrl?.let { loadBitmap(it, applicationContext) }?.let { circleCrop(it) }
+                    val parentAvatar = parent.pictureUrl?.let { NotificationBitmaps.loadAvatar(it, applicationContext) }?.let { circleCrop(it) }
                     Person
                         .Builder()
                         .setName(parent.senderName)
@@ -453,7 +447,7 @@ object NotificationUtils {
         val shortcutId =
             conversation?.let {
                 val conversationIcon =
-                    it.iconUrl?.let { url -> loadBitmap(url, applicationContext)?.let { bmp -> circleCrop(bmp) } }
+                    it.iconUrl?.let { url -> NotificationBitmaps.loadAvatar(url, applicationContext)?.let { bmp -> circleCrop(bmp) } }
                         ?: avatar.takeUnless { _ -> it.isGroup }
 
                 // A conversation notification takes its title from the shortcut, not the style, so
@@ -678,28 +672,6 @@ object NotificationUtils {
     // Bitmap helpers
     // ---------------------------------------------------------------------
 
-    private suspend fun loadBitmap(
-        pictureUrl: String,
-        applicationContext: Context,
-    ): Bitmap? =
-        withContext(Dispatchers.IO) {
-            try {
-                val request =
-                    ImageRequest
-                        .Builder(applicationContext)
-                        .data(pictureUrl)
-                        .allowHardware(false)
-                        .build()
-                // Waits for startup to install it: before that, Coil hands out a direct, Tor-blind loader.
-                val imageLoader = Amethyst.instance.imageLoader()
-                val result = imageLoader.execute(request)
-                (result.image?.asDrawable(applicationContext.resources) as? BitmapDrawable)?.bitmap
-            } catch (_: Exception) {
-                currentCoroutineContext().ensureActive()
-                null
-            }
-        }
-
     /** Crops [src] to a centered circle so avatars render round in the tray. */
     private suspend fun circleCrop(src: Bitmap): Bitmap =
         withContext(Dispatchers.Default) {
@@ -736,7 +708,7 @@ object NotificationUtils {
         badgeUrl: String,
         applicationContext: Context,
     ): Bitmap? {
-        val badge = loadBitmap(badgeUrl, applicationContext) ?: return base
+        val badge = NotificationBitmaps.loadAvatar(badgeUrl, applicationContext) ?: return base
         if (base == null) return badge
 
         return withContext(Dispatchers.Default) {

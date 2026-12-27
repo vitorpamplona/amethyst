@@ -21,9 +21,11 @@
 package com.vitorpamplona.amethyst.commons.relayClient.event.loaders
 
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
+import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.ICacheProvider
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.IEoseManager
 import com.vitorpamplona.amethyst.commons.relayClient.event.EventFinderQueryState
+import com.vitorpamplona.amethyst.commons.relayClient.user.UserFinderAccount
 import com.vitorpamplona.amethyst.commons.relayClient.user.UserFinderFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.user.UserFinderQueryState
 import com.vitorpamplona.amethyst.commons.service.BundledUpdate
@@ -52,8 +54,10 @@ class AddressableAuthorRelayLoaderSubAssembler(
     // because this file lives in commonMain and must compile for the iOS targets too.
     private val lock = KmpLock()
 
-    // Only ever touched while holding [lock]. See commit() and destroy().
-    private var activeSubscriptions: Set<UserFinderQueryState> = emptySet()
+    // Only ever touched while holding [lock]. See commit() and destroy(). By author and account:
+    // [UserFinderQueryState] compares by identity, so a pass that built new states for the same
+    // authors unsubscribed and resubscribed every one of them, re-planning the user finder each time.
+    private var activeSubscriptions: Map<Pair<User, UserFinderAccount>, UserFinderQueryState> = emptyMap()
     private var destroyed = false
 
     // Keeps the scan off the caller's thread. invalidateFilters() is reached synchronously from
@@ -66,14 +70,14 @@ class AddressableAuthorRelayLoaderSubAssembler(
     }
 
     private fun forceInvalidate() {
-        val needed = mutableSetOf<UserFinderQueryState>()
+        val needed = mutableSetOf<Pair<User, UserFinderAccount>>()
 
         allKeys().forEach { key ->
             val note = key.note
             if (note is AddressableNote && note.event == null) {
                 val author = cache.getOrCreateUser(note.address.pubKeyHex)
                 if (author != null && author.authorRelayList() == null) {
-                    needed.add(UserFinderQueryState(author, key.account))
+                    needed.add(author to key.account)
                 }
             }
         }
@@ -94,14 +98,17 @@ class AddressableAuthorRelayLoaderSubAssembler(
      * ComposeSubscriptionManager's own lock and deferring real work to bundled coroutines — they
      * never call back into this class. Revisit if that changes.
      */
-    private fun commit(needed: Set<UserFinderQueryState>) {
+    private fun commit(needed: Set<Pair<User, UserFinderAccount>>) {
         lock.withLock {
             if (destroyed) return
 
-            userFinder.subscribe((needed - activeSubscriptions).toList())
-            userFinder.unsubscribe((activeSubscriptions - needed).toList())
+            val before = activeSubscriptions
+            // Each author keeps its state while it stays needed: only what changed reaches the user finder.
+            val next = needed.associateWith { before[it] ?: UserFinderQueryState(it.first, it.second) }
+            userFinder.subscribe(next.filterKeys { it !in before }.values.toList())
+            userFinder.unsubscribe(before.filterKeys { it !in next }.values.toList())
 
-            activeSubscriptions = needed
+            activeSubscriptions = next
         }
     }
 
@@ -109,8 +116,8 @@ class AddressableAuthorRelayLoaderSubAssembler(
         lock.withLock {
             destroyed = true
             bundler.cancel()
-            userFinder.unsubscribe(activeSubscriptions.toList())
-            activeSubscriptions = emptySet()
+            userFinder.unsubscribe(activeSubscriptions.values.toList())
+            activeSubscriptions = emptyMap()
         }
     }
 }

@@ -58,11 +58,16 @@ import com.vitorpamplona.amethyst.commons.resources.nip46_signer_manage_apps
 import com.vitorpamplona.amethyst.commons.resources.nip_catalog_title
 import com.vitorpamplona.amethyst.commons.resources.nip_number
 import com.vitorpamplona.amethyst.commons.resources.quiet_follows_title
+import com.vitorpamplona.amethyst.commons.resources.relay_settings_connected_now
+import com.vitorpamplona.amethyst.commons.resources.relay_setup
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.NavBarCatalog
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.settings.nameRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityState
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.displayUrl
 import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
 import com.vitorpamplona.quartz.nip5aStaticWebsites.NamedSiteEvent
 import com.vitorpamplona.quartz.nip5aStaticWebsites.RootSiteEvent
@@ -132,6 +137,22 @@ fun routeTitle(
         // both read "Concord server" before.
         is Route.ConcordServer -> {
             concordCommunityName(route.communityId, accountViewModel)?.let { return it.take(MAX_TITLE) }
+        }
+
+        is Route.EditRelays -> {
+            return stringRes(Res.string.relay_setup)
+        }
+
+        is Route.RelayJobSettings -> {
+            return stringRes(route.job.nameRes())
+        }
+
+        is Route.RelayDetails -> {
+            return (RelayUrlNormalizer.normalizeOrNull(route.url)?.displayUrl() ?: route.url).take(MAX_TITLE)
+        }
+
+        is Route.ConnectedRelays -> {
+            return stringRes(Res.string.relay_settings_connected_now)
         }
 
         is Route.Hashtag -> {

@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.video.dal
 
 import com.vitorpamplona.amethyst.commons.feeds.AdditiveFeedFilter
+import com.vitorpamplona.amethyst.commons.feeds.DefaultFeedMergeOrder
 import com.vitorpamplona.amethyst.commons.feeds.FilterByListParams
 import com.vitorpamplona.amethyst.commons.feeds.OwnedUniverseFeedFilter
 import com.vitorpamplona.amethyst.commons.feeds.SupportedContent
@@ -157,4 +158,6 @@ class VideoFeedFilter(
         )
 
     override fun sort(items: Set<Note>): List<Note> = items.sortedByDefaultFeedOrder()
+
+    override fun mergeOrder() = DefaultFeedMergeOrder
 }

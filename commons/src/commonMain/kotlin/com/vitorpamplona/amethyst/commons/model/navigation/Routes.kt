@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.model.navigation
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.BookmarkType
 import com.vitorpamplona.amethyst.commons.notifications.NotificationTypeFilter
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
+import com.vitorpamplona.amethyst.commons.relays.settings.RelayJob
 import com.vitorpamplona.amethyst.commons.search.QuerySerializer
 import com.vitorpamplona.amethyst.commons.search.SearchQuery
 import com.vitorpamplona.quartz.nip01Core.core.Address
@@ -768,6 +769,19 @@ sealed class Route {
         val role: RelayRole,
         val replacing: String? = null,
     ) : Route()
+
+    /** One job of the relay settings and the relays that do it. */
+    @Serializable data class RelayJobSettings(
+        val job: RelayJob,
+    ) : Route()
+
+    /** One of the user's relays: the jobs it does and how it has been doing. */
+    @Serializable data class RelayDetails(
+        val url: String,
+    ) : Route()
+
+    /** Every relay the app is connected to or wants to be. */
+    @Serializable object ConnectedRelays : Route()
 
     /** Relay Move: copy [roles]' events to [to], verify, then switch from [from]. A null [from] only fills [to] ("Copy missing"). */
     @Serializable data class RelayMove(

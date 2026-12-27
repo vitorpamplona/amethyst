@@ -25,7 +25,13 @@ import android.os.Process
 import android.os.SystemClock
 import android.provider.Settings
 import com.vitorpamplona.quartz.utils.Log
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 import java.io.File
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 
 /**
  * Demotes the app's network/ingest worker threads below the UI thread so a cold-start relay storm
@@ -76,7 +82,11 @@ import java.io.File
  *
  * **Cost.** Each thread is touched once, not once per sweep, and the interval backs off whenever a
  * sweep finds nothing new — the storm front-loads thread creation, so most sweeps after the first
- * few seconds are empty. Threads that exit are pruned so a recycled tid is re-evaluated.
+ * few seconds are empty. Threads that exit are pruned so a recycled tid is re-evaluated. After the
+ * startup burst it settles at [IDLE_INTERVAL_MS], and while no activity is started it does not
+ * sweep at all: there are no frames to protect, and a background start (a push, a worker, boot)
+ * never pays for it. Coming back to the foreground, when relays reconnect and spawn threads again,
+ * sweeps at once and runs a shorter burst ([RETURN_BURST_DURATION_MS]).
  *
  * **Runtime override.** [SETTING_KEY] overrides [DEFAULT_NICE] without a rebuild, and is also the
  * off switch (any value <= 0 disables the governor entirely):
@@ -103,11 +113,18 @@ object WorkerThreadPriorityGovernor {
     /** Ceiling the interval backs off to while a sweep keeps finding nothing new. */
     private const val MAX_BURST_INTERVAL_MS = 2_000L
 
-    /** How long to stay in the adaptive burst before settling at [IDLE_INTERVAL_MS]. */
+    /** How long to stay in the adaptive burst, after the first foreground, before settling at [IDLE_INTERVAL_MS]. */
     private const val BURST_DURATION_MS = 120_000L
 
-    /** Steady-state cadence; relay reconnects still spawn threads long after boot. */
-    private const val IDLE_INTERVAL_MS = 5_000L
+    /** The burst after each later return to the foreground, when relays reconnect. */
+    private const val RETURN_BURST_DURATION_MS = 20_000L
+
+    /**
+     * Steady-state cadence while in the foreground; relay reconnects still spawn threads long
+     * after boot, but a thread that runs at nice 0 for half a minute costs little next to a
+     * /proc walk of ~650 tasks every few seconds for the life of the process.
+     */
+    private const val IDLE_INTERVAL_MS = 45_000L
 
     /**
      * Threads whose scheduling must not be touched. Matched as prefixes against the kernel `comm`
@@ -137,7 +154,26 @@ object WorkerThreadPriorityGovernor {
 
     @Volatile private var started = false
 
-    fun start(context: Context) {
+    /** Guards [foreground] and [foregroundEntries]; the sweep thread waits on it. */
+    private val lock = ReentrantLock()
+
+    /** Signalled whenever [foreground] changes. */
+    private val changed = lock.newCondition()
+
+    private var foreground = false
+
+    /** Bumped on every background-to-foreground transition, so the sweep thread sees each one. */
+    private var foregroundEntries = 0
+
+    /**
+     * [isForeground] is the process's "some activity is started" signal. The governor sweeps only
+     * while it is true and re-sweeps right away each time it turns true.
+     */
+    fun start(
+        context: Context,
+        isForeground: StateFlow<Boolean>,
+        scope: CoroutineScope,
+    ) {
         if (started) return
         val targetNice = resolveTargetNice(context)
         if (targetNice == null) {
@@ -147,11 +183,24 @@ object WorkerThreadPriorityGovernor {
         started = true
         Log.i("ThreadPriority") { "Worker thread governor on, target nice=$targetNice" }
 
+        scope.launch {
+            isForeground.collect { setForeground(it) }
+        }
+
         Thread({ sweepLoop(targetNice) }, "worker-nice-governor")
             .apply {
                 isDaemon = true
                 start()
             }
+    }
+
+    private fun setForeground(value: Boolean) {
+        lock.withLock {
+            if (foreground == value) return
+            foreground = value
+            if (value) foregroundEntries++
+            changed.signalAll()
+        }
     }
 
     /** Returns the nice level to apply, or null when the governor should not run at all. */
@@ -171,7 +220,6 @@ object WorkerThreadPriorityGovernor {
         // slightly above default rather than as background work.
         val _ = runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_FOREGROUND) }
 
-        val startedAt = SystemClock.elapsedRealtime()
         val mainTid = Process.myPid()
         // Tids already dealt with — demoted, or skipped because they are on the denylist. Both are
         // permanent decisions, so keeping them here means a thread costs one `comm` read for its
@@ -179,25 +227,54 @@ object WorkerThreadPriorityGovernor {
         // the governor itself.
         val handled = HashSet<Int>().apply { add(Process.myTid()) }
         var interval = MIN_INTERVAL_MS
+        var burstStartedAt = 0L
+        var burstDuration = BURST_DURATION_MS
+        var seenEntries = 0
 
-        while (true) {
-            val demoted = sweepOnce(mainTid, targetNice, handled)
-            if (demoted > 0) {
-                Log.d("ThreadPriority") { "Demoted $demoted thread(s) to nice $targetNice" }
-            }
-
-            // Thread creation is front-loaded into the connect storm, so once a sweep comes back
-            // empty the next one almost certainly will too — back off instead of spinning.
-            interval =
-                when {
-                    SystemClock.elapsedRealtime() - startedAt >= BURST_DURATION_MS -> IDLE_INTERVAL_MS
-                    demoted > 0 -> MIN_INTERVAL_MS
-                    else -> (interval * 2).coerceAtMost(MAX_BURST_INTERVAL_MS)
+        try {
+            while (true) {
+                // Parks while backgrounded; returns at once while in the foreground.
+                val entries = awaitForeground()
+                if (entries != seenEntries) {
+                    // A new trip to the foreground: start (or restart) the adaptive burst.
+                    burstDuration = if (seenEntries == 0) BURST_DURATION_MS else RETURN_BURST_DURATION_MS
+                    seenEntries = entries
+                    burstStartedAt = SystemClock.elapsedRealtime()
+                    interval = MIN_INTERVAL_MS
                 }
 
-            runCatching { Thread.sleep(interval) }.onFailure { return }
+                val demoted = sweepOnce(mainTid, targetNice, handled)
+                if (demoted > 0) {
+                    Log.d("ThreadPriority") { "Demoted $demoted thread(s) to nice $targetNice" }
+                }
+
+                // Thread creation is front-loaded into the connect storm, so once a sweep comes back
+                // empty the next one almost certainly will too — back off instead of spinning.
+                interval =
+                    when {
+                        SystemClock.elapsedRealtime() - burstStartedAt >= burstDuration -> IDLE_INTERVAL_MS
+                        demoted > 0 -> MIN_INTERVAL_MS
+                        else -> (interval * 2).coerceAtMost(MAX_BURST_INTERVAL_MS)
+                    }
+
+                // Wakes early when the app leaves or re-enters the foreground.
+                lock.withLock {
+                    if (foregroundEntries == seenEntries && foreground) {
+                        val _ = changed.await(interval, TimeUnit.MILLISECONDS)
+                    }
+                }
+            }
+        } catch (_: InterruptedException) {
+            // Daemon thread: nothing to clean up.
         }
     }
+
+    /** Blocks until some activity is started, and returns how many foreground entries there have been. */
+    private fun awaitForeground(): Int =
+        lock.withLock {
+            while (!foreground) changed.await()
+            foregroundEntries
+        }
 
     private fun sweepOnce(
         mainTid: Int,

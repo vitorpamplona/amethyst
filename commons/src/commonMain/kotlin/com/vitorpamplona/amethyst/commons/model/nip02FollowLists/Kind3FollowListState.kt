@@ -103,7 +103,13 @@ class Kind3FollowListState(
     class Kind3Follows(
         val authors: Set<HexKey> = emptySet(),
         val authorsPlusMe: Set<HexKey>,
-    )
+    ) {
+        // By value: a new version of the follow list that changes only a petname or a relay hint
+        // must not hand every outbox map and feed a "new" author set to rebuild from.
+        override fun equals(other: Any?): Boolean = this === other || (other is Kind3Follows && authors == other.authors && authorsPlusMe == other.authorsPlusMe)
+
+        override fun hashCode(): Int = authors.hashCode()
+    }
 
     fun buildKind3Follows(latestContactList: ContactListEvent?): Kind3Follows {
         // makes sure the output include only valid p tags

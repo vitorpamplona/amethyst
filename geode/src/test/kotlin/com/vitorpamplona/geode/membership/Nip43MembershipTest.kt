@@ -186,10 +186,14 @@ class Nip43MembershipTest {
             assertFalse(Nip86Method.CREATE_CLAIM in methods)
             assertNotNull(relay.rpc(Nip86Request.createClaim("code")).error)
 
-            // Open relay: anyone writes; a 28934 is just an ephemeral event.
+            // Open relay: anyone writes, and a 28934 is no membership request. It is still a
+            // protected event (NIP-70), so a client that has not authenticated as its author is
+            // turned away like for any other protected kind.
             val client = Client(relay)
             assertTrue(client.publish(alice.sign(TextNoteEvent.build("hi"))).first)
-            assertTrue(client.publish(join(alice, "code")).first)
+            val (joinOk, joinMsg) = client.publish(join(alice, "code"))
+            assertFalse(joinOk)
+            assertTrue(joinMsg.startsWith("auth-required:"), joinMsg)
             assertNull(relay.memberList())
         }
 

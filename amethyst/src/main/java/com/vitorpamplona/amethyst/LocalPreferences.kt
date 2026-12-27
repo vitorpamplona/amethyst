@@ -862,6 +862,27 @@ object LocalPreferences : AccountSessionStore {
         }
     }
 
+    /**
+     * Whether [npub] has any local relay server configured, without loading the whole account:
+     * the already loaded settings when there are some, else only the identity group from disk.
+     * [com.vitorpamplona.amethyst.service.localRelays.LocalRelaySyncWorkGate] asks it for every
+     * saved account at startup.
+     */
+    suspend fun hasLocalRelayServers(npub: String): Boolean {
+        cachedAccounts[npub]?.let { return it.localRelayServers.value.isNotEmpty() }
+
+        return withContext(Dispatchers.IO) {
+            identityStore(npub)
+                .load()
+                .orIfUnusable {
+                    AccountIdentity(
+                        localRelayServers = encryptedPreferences(npub).getStringSet(PrefKeys.LOCAL_RELAY_SERVERS, null) ?: setOf(),
+                    )
+                }.localRelayServers
+                .isNotEmpty()
+        }
+    }
+
     // Reactive, per-account cache of the "has backed up keys" flag so the home-screen
     // nudge updates the instant the user backs up or dismisses it, without a full
     // account reload. Keyed by npub. Seeded lazily from encrypted storage.
