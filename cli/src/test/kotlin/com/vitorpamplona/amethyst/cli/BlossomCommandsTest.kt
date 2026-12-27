@@ -22,7 +22,6 @@ package com.vitorpamplona.amethyst.cli
 
 import com.vitorpamplona.crypto.sha2.sha256
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
-import java.io.ByteArrayInputStream
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.AfterTest
@@ -69,18 +68,10 @@ class BlossomCommandsTest {
             .filter { it.startsWith("{") }
             .map(JsonNode::parse)
 
-    private fun <T> withStdin(
-        text: String,
-        body: () -> T,
-    ): T {
-        val before = System.`in`
-        System.setIn(ByteArrayInputStream(text.encodeToByteArray()))
-        try {
-            return body()
-        } finally {
-            System.setIn(before)
-        }
-    }
+    private fun piped(
+        stdin: String,
+        vararg argv: String,
+    ) = amyPiped(stdin, "--json", "--secret-backend", "plaintext", *argv)
 
     // ── list ─────────────────────────────────────────────────────────────
 
@@ -184,7 +175,7 @@ class BlossomCommandsTest {
     fun aDirectoryGetsEachBlobUnderItsHash() {
         val one = put("one")
         val out = File(dir, "new")
-        val r = withStdin("$one.txt\n${"0".repeat(64)}\n${a.url}/$one\n") { json("blossom", "download", "--server", a.url, "--out-dir", out.path) }
+        val r = piped("$one.txt\n${"0".repeat(64)}\n${a.url}/$one\n", "blossom", "download", "--server", a.url, "--out-dir", out.path)
         assertEquals(1, r.exit)
         assertEquals(setOf(one, "$one.txt"), out.list()!!.toSet())
         assertEquals(1, r.errors().single()["input_index"].asInt())
@@ -289,12 +280,12 @@ class BlossomCommandsTest {
     fun stdinIsReadWhenAskedForAndNeverEmpty() =
         withAccount {
             val servers = "${a.url},${b.url}"
-            val r = withStdin("piped") { json("blossom", "upload", "-", "--mime-type", "text/plain", "--server", servers) }
+            val r = piped("piped", "blossom", "upload", "-", "--mime-type", "text/plain", "--server", servers)
             assertEquals(0, r.exit, r.stderr)
             assertEquals(hashOf("piped"), r.objects().single()["sha256"].asText())
             assertEquals("text/plain", a.uploads().single().headers["content-type"])
-            assertEquals(2, withStdin("") { json("blossom", "upload", "-", "--server", servers) }.exit)
-            assertEquals(2, withStdin("piped") { json("blossom", "upload", "--server", servers) }.exit)
+            assertEquals(2, piped("", "blossom", "upload", "-", "--server", servers).exit)
+            assertEquals(2, piped("piped", "blossom", "upload", "--server", servers).exit)
             assertEquals(1, a.uploads().size)
         }
 
@@ -305,7 +296,7 @@ class BlossomCommandsTest {
         withAccount {
             val hashes = listOf("one", "two", "three").map(::put)
             val listed = json("blossom", "list", "--server", a.url).stdout
-            val r = withStdin(listed) { json("blossom", "mirror", "--server", b.url) }
+            val r = piped(listed, "blossom", "mirror", "--server", b.url)
             assertEquals(0, r.exit, r.stderr)
             assertEquals(hashes, r.objects().map { it["sha256"].asText() })
             assertEquals(hashes.toSet(), b.blobs.keys)
@@ -326,7 +317,7 @@ class BlossomCommandsTest {
             val one = put("one")
             val two = put("two")
             val lines = "${a.url}/$one.txt\nnot a url\n{\"url\":\"${a.url}/$two\",\n \"sha256\":\"$two\"}\n{\"url\":\"${a.url}/$two\",\"sha256\":\"$one\"}\n"
-            val r = withStdin(lines) { json("blossom", "mirror", "-", "--server", b.url) }
+            val r = piped(lines, "blossom", "mirror", "-", "--server", b.url)
             assertEquals(1, r.exit)
             assertEquals(listOf(one, two), r.objects().map { it["sha256"].asText() })
             assertEquals(listOf(1, 3), r.errors().map { it["input_index"].asInt() })
