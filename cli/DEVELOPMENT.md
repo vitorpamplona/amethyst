@@ -418,8 +418,13 @@ contract.
   (the wallet's info does not offer the method), `payment_unconfirmed` (no
   answer in time: it may still pay, do not pay again). `onchain zap` reuses
   `payment_failed` and `paid_unrecorded` (broadcast, receipt not published).
-- **Blossom / nsite:** `upload_failed`, `hash_mismatch`,
-  `aggregate_mismatch`.
+- **Blossom / nsite:** `upload_failed`, `hash_mismatch` (the bytes are not the
+  ones their name promises; nothing was saved), `served_other_file` (an upload
+  the server changed), `payment_required` (402),
+  `invalid_manifest`, `unresolvable` (a file no server has intact),
+  `hidden_files` (`nsite publish`: files like `.env` would become public).
+- **HTTP (`amy curl`):** `curl_not_found`, `refused` (`AMY_LOCAL_ONLY` and a
+  host it doesn't allow).
 - **Agent keys / scheduled tasks:** `key_rejected` (the provider refused the
   key: 401/403, or a 400 that blames it), `provider_unreachable` (no answer
   from the key's URL), `no_quorum` (not more than half of the NIP-65 write
@@ -427,6 +432,11 @@ contract.
 - **Misc:** `no_follows` (fof), `invalid_identifier` (namecoin),
   `no_tty` (`bunker`/`signer --interactive` without a terminal),
   `socket_in_use` (`signer`: another NIP-5F signer holds the socket).
+
+**Verbs whose stdout isn't the result.** `amy curl` hands stdout, stderr and the
+exit code to curl; only an error found before curl runs is amy's. `blossom
+download --out -` writes the blob to stdout and its result object to stderr.
+`blossom list` is the one Blossom verb that takes `--jsonl` (a descriptor a line).
 
 Old spellings are gone — `bad_event`/`bad_template` collapsed into
 `invalid_event`, `fetch_failed` into `http_error`, `not_in_group` into

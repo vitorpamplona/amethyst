@@ -71,7 +71,7 @@ Status legend: ✅ shipped · 📦 logic lives in `commons/`, needs a command ·
 | CLINK offers + debits (`amy offer` / `amy debit`) | ✅ | `OfferCommands` + `DebitCommands` — pointer decode, NIP-05 discover, kind:21001/21002 round-trips, `offer pay --with NDEBIT` end-to-end settlement. `--timeout` is SECONDS. |
 | Geochat (Bitchat geohash, ephemeral kind:20000) | ✅ | `GeochatCommands` — listen/send/keys with per-geohash throwaway identity + geo-nearest relay routing; doubles as the Bitchat interop harness. |
 | Concord Channels (encrypted communities) | ✅ | `ConcordCommands` — 17 sub-verbs (create/list/import/channels/send/read/invite/revoke/join/recover/rekey/roles/role/grant/ban/unban/refound) over shared `commons` `ConcordActions`; secrets in `concord.json`. |
-| NIP-5A nsites + NIP-5D napplets | ✅ | `NsiteCommands` + `NappletCommands` — fetch/publish/serve/list with sha256 + aggregate-hash verification and `requires` capability reporting. |
+| NIP-5A nsites + NIP-5D napplets | ✅ | `NsiteCommands` + `NappletCommands` — fetch/publish/serve/list, and `nsite download` of a whole site, with sha256 + aggregate-hash verification and `requires` capability reporting. Sites are found by author, `naddr`/`nevent` or root gateway URL; base36 gateway labels wait for a quartz release. |
 | Chess (Jester kind:30) | ✅ | `ChessCommands` — `chess challenge/show/move/resign/play` over commons' `ChessGameSnapshot` and `moveTemplate`; `play` runs a commons `ChessBot` (random or minimax). Harnesses: `cli/tests/chess/`. |
 | Release publishing (NIP-82: desktop updater + Zapstore + Orchard) | ✅ | `ReleasesCommands` — `releases publish` signs the desktop, APK and Flatpak asset + release events (zsp's Android event shape, apksig-checked APKs; header-checked Flatpak bundles for Orchard). |
 | Podcasting 2.0 / podstr (`amy podcast20`) | ✅ | `Podcast20Commands` — kind:30078 metadata, 30054 episodes, 30055 trailers, list. |
@@ -85,7 +85,8 @@ Status legend: ✅ shipped · 📦 logic lives in `commons/`, needs a command ·
 | Long-form (NIP-23) publish / read | 🆕 | |
 | Live activities / chess (NIP-53 / NIP-64) | 🆕 | |
 | Simple Nostr Objects (DECK-0003) | ✅ read-only | `SnoCommands` — `sno parse` (§1.9 verdict + the rule a refusal broke), `sno work` (the §8.10 proof of work an avatar owes), `sno verify` (whether a kind:11333 avatar has paid). Thin over quartz `cyberspace/deck0003Sno/`. Conformance harness at `cli/tests/sno/` diffs all three against the cyberspace project's own `sno-reference.py` and `cyberspace-cli`. Publishing/authoring 🆕. |
-| Blossom blobs (NIP-B7) | ✅ | `BlossomCommands` — upload/download/list/delete/check/mirror on shared `commons` `BlossomClient`; live-server harness at `cli/tests/blossom/`. |
+| Blossom blobs (NIP-B7) | ✅ | `BlossomCommands` — upload/media/download/list/delete/check/mirror/report over many blobs and servers, on shared `commons` `BlossomClient`, `BlossomFanOut` and `ServerUploader`; live-server harness at `cli/tests/blossom/`. |
+| HTTP with NIP-98 (`curl`, `http-auth`), proxies, system CAs | ✅ | `CurlCommand` + `CurlArgs`, `Proxies` (`--proxy`, `HTTPS_PROXY`…), `SystemTrust` (`SSL_CERT_FILE`, the OS's store). |
 | Custom emoji packs (NIP-30) | ✅ | `EmojiCommands` + `EmojiImportCommand` — pack list/show/create/edit/delete, add/remove (public or private), bulk `import` from a folder, `.zip` or `shortcode url` list (Blossom uploads), kind:10030 `list`/`use`/`unuse`. Builders are commons `EmojiPackActions` (shared with the app's `OwnedEmojiPacksState`); file naming and zip reading are commons `EmojiImport` / `extractEmojiArchive`. Harness at `cli/tests/emoji/`. |
 | NIP-51 mute sets and subscriptions | ✅ | `MuteSetCommands` (+ `MuteSetEditCommands`, `MuteSetSubscriptionCommands`, `MuteSetSupport`) — list/show/create/edit/add/remove/delete, `subscriptions`/`subscribe`/`unsubscribe`. Edits and the word rules are commons `MuteSetActions` (shared with the app's `OwnedMuteSetsState` and `SubscribedMuteSetsListState`), the 5,000-word walk is `SubscribedMuteSet.fromSubscriptions` (shared with `SubscribedMuteSetsState`); entries are read through `SubscribedMuteSetsListDecryptionCache`. Harness at `cli/tests/muteset/`. |
 | NIP-60 / 61 Cashu wallet + nutzaps | ✅ | Full surface: `cashu wallet {create,show,export-key,destroy}`, `mint {ping,info}`, `sync`, `balance`, `receive {ln,complete,resume,token,nutzap-sweep}`, `send {ln,token,nutzap}`, `maintenance {scrub,restore,migrate-keysets}`, `mint-rec {show,add,remove}` — all on shared `commons` `CashuWalletOps` + `CashuWalletReader` (the exact path the Android wallet runs). Reads project the local store; `cashu sync` (or `--sync`) is what fills it, paging every relay to exhaustion so a cap can't truncate the proof set. Interop harness pending. Plan: [`cli/plans/2026-05-28-cashu-cli.md`](./plans/2026-05-28-cashu-cli.md). |
@@ -124,7 +125,7 @@ the verb ships, not that it does everything nak does.
 | Relay Checkup | `amy relay checkup` | ✅ | commons' `RelayCheckup` engine over the lists in the local store. |
 | `outbox` | `amy outbox` | ✅ | NIP-65 read/write relays, cache-first. |
 | `filter` | — | 🆕 | nak tests events against a filter. `amy filter` only assembles and prints a filter JSON (`nak req` without relays). |
-| `blossom` | `amy blossom` | ✅ | upload/download/list/delete/check/mirror (reuses commons `BlossomClient`). |
+| `blossom` | `amy blossom` | ✅ | upload/media/download/list/delete/check/mirror/report, stdin and stdout included (reuses commons `BlossomClient`). |
 | `nip` | `amy nip` | ✅ | repo-first lookup + Nostr fallback (NipText kind:30817, wiki:30818, long-form:30023); `nip list`. |
 | `kind` | `amy kind` | ✅ | quartz `KindNames` registry (kind → English label + NIP) covering **every** event kind quartz defines (280 entries); number lookup + name search. |
 | `sync` | `amy sync` | ✅ | NIP-77 Negentropy reconcile with the local store (down/up/both). |
@@ -135,11 +136,12 @@ the verb ships, not that it does everything nak does.
 | `admin` | `amy admin RELAY METHOD` | ✅ | NIP-86 Relay Management over NIP-98 HTTP auth — full method set (ban/allow pubkey + event, NIP-43 roles + invite claims, kinds, IP block, change name/desc/icon, list-*). Reuses quartz `Nip86Client` + shared `commons` `Nip86Retriever`. Interop-verified against `amy serve`. |
 | `serve` | `amy serve` | ✅ | Embeds **geode** (the standalone Ktor relay on quartz's relay-server code) — in-memory by default, `--db FILE` for SQLite, account is admin so `amy admin` works against it. NIP-86 + NIP-77 included. |
 | `wallet` (NIP-60 Cashu) | `amy cashu` | ✅ | See the Cashu row above — full NIP-60/61 wallet + nutzaps. |
-| `mcp` / `fs` / `curl` / `dekey` / `pakrr` / `spell` | — | 🆕 | MCP server, FUSE mount, NIP-98 curl, NIP-4E keys, NIP-0A write relays, saved queries (kind 777). |
+| `curl` | `amy curl`, `amy http-auth` | ✅ | NIP-98 for this URL, method and body; refuses curl options that would send the signature elsewhere. |
+| `mcp` / `fs` / `dekey` / `pakrr` / `spell` | — | 🆕 | MCP server, FUSE mount, NIP-4E keys, NIP-0A write relays, saved queries (kind 777). |
 
 ### Full nak comparison
 
-nak v0.23 has 36 commands. Seven have no amy verb: `dekey`, `mcp`, `curl`, `fs`, `spell`,
+nak v0.23 has 36 commands. Six have no amy verb: `dekey`, `mcp`, `fs`, `spell`,
 `validate`, `pakrr`. `software` exists only for Amethyst's own releases (`amy releases`). Most of the
 others do less than nak's. Command-by-command status, the bugs found and the order of work:
 [plans/2026-12-27-nak-parity.md](./plans/2026-12-27-nak-parity.md).
