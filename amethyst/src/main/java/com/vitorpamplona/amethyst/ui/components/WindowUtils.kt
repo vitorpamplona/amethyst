@@ -37,10 +37,10 @@ tailrec fun Context.getActivity(): ComponentActivity =
         else -> error("Requires a ComponentActivity to run")
     }
 
-fun Context.getActivityOrNull(): ComponentActivity? =
+tailrec fun Context.getActivityOrNull(): ComponentActivity? =
     when (this) {
         is ComponentActivity -> this
-        is ContextWrapper -> baseContext.getActivity()
+        is ContextWrapper -> baseContext.getActivityOrNull()
         else -> null
     }
 
@@ -58,24 +58,36 @@ fun Activity.consumeIntentData(): String? {
 }
 
 private const val INTENT_DATA_CONSUMED = "intentDataConsumed"
+private const val INTENT_SHARE_CONSUMED = "intentShareConsumed"
 
-/** Records in the saved state whether the launch intent's link was already followed; see [dropReplayedIntentData]. */
-fun Activity.saveIntentDataConsumed(outState: Bundle) {
+private fun Intent.isShare() = action == Intent.ACTION_SEND || action == Intent.ACTION_SEND_MULTIPLE
+
+/**
+ * Records in the saved state whether the launch intent's link and share were already acted on;
+ * see [dropReplayedLaunchIntent].
+ */
+fun Activity.saveLaunchIntentConsumed(outState: Bundle) {
     outState.putBoolean(INTENT_DATA_CONSUMED, intent?.data == null)
+    outState.putBoolean(INTENT_SHARE_CONSUMED, intent?.isShare() != true)
 }
 
 /**
- * Drops the link of a launch intent the system is replaying rather than sending: the activity
- * rebuilt after Android reclaimed it (or the process) in the background, or relaunched from Recents.
- * Either way the system hands back the original intent, link included, though the user already went
- * there when they first tapped it. A link not yet followed when the state was saved (a rotation
- * while the account loads) stays. Call in `onCreate`, before the content reads the intent.
+ * Drops the link and the share of a launch intent the system is replaying rather than sending: the
+ * activity rebuilt after Android reclaimed it (or the process) in the background, or relaunched
+ * from Recents. Either way the system hands back the original intent, though the user already went
+ * to its link, or already closed the composer its share opened. One not yet acted on when the state
+ * was saved (a rotation while the account loads) stays. Call in `onCreate`, before the content
+ * reads the intent.
  */
-fun Activity.dropReplayedIntentData(savedInstanceState: Bundle?) {
-    val alreadyConsumed = savedInstanceState?.getBoolean(INTENT_DATA_CONSUMED, false) == true
-    val launchedFromHistory = ((intent?.flags ?: 0) and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
-    if (alreadyConsumed || launchedFromHistory) {
-        intent?.data = null
+fun Activity.dropReplayedLaunchIntent(savedInstanceState: Bundle?) {
+    val intent = intent ?: return
+    val launchedFromHistory = (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
+    if (launchedFromHistory || savedInstanceState?.getBoolean(INTENT_DATA_CONSUMED, false) == true) {
+        intent.data = null
+    }
+    if (intent.isShare() && (launchedFromHistory || savedInstanceState?.getBoolean(INTENT_SHARE_CONSUMED, false) == true)) {
+        // The share readers treat an intent without a share action as no share (AppNavigation).
+        intent.action = null
     }
 }
 
