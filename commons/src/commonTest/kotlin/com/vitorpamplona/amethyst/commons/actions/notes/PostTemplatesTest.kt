@@ -139,4 +139,22 @@ class PostTemplatesTest {
         val tags = edited(thread, arrayOf(arrayOf("p", friend)), arrayOf(arrayOf("p", friend, "wss://r.example"), arrayOf("p", stranger)), "hi")
         assertEquals(thread.map { it.toList() } + listOf(listOf("p", stranger)), tags)
     }
+
+    @Test
+    fun anEditedPollIsReplacedWhole() {
+        val old = arrayOf(arrayOf("option", "0", "Yes"), arrayOf("option", "1", "No"), arrayOf("relay", "wss://old.example"), arrayOf("polltype", "singlechoice"), arrayOf("endsAt", "5"), arrayOf("g", "u4"))
+        val new = arrayOf(arrayOf("option", "0", "Red"), arrayOf("option", "1", "Blue"), arrayOf("relay", "wss://new.example"), arrayOf("polltype", "multiplechoice"))
+        assertEquals(listOf(listOf("g", "u4")) + new.map { it.toList() }, edited(old, emptyArray(), new, "colour?"))
+        // An edit that says nothing of the poll keeps it.
+        assertEquals(old.map { it.toList() }, edited(old, emptyArray(), emptyArray(), "still?"))
+    }
+
+    @Test
+    fun anEditedDraftIsNewerThanTheVersionItReplaces() =
+        runTest {
+            val signer = NostrSignerInternal(KeyPair())
+            val future = 9_999_999_999
+            val template = EventTemplate<TextNoteEvent>(1, 1, emptyArray(), "x")
+            assertEquals(future + 1, DraftTemplates.wrap("tag", template, signer, after = future).wrap.createdAt)
+        }
 }

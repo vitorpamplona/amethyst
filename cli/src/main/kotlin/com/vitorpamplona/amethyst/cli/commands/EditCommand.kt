@@ -85,6 +85,7 @@ object EditCommand {
         return Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
             val access = NoteSupport.access(ctx)
+            ref.filter.ids?.forEach { PrivateNotes.refuseToAsk(ctx, it) }
             val located = EventLocator.locate(access, ref, refresh, timeoutMs) ?: return@use Output.error("not_found", "event not found: $target")
             val original = located.event
             val filter = Filter(kinds = listOf(TextNoteModificationEvent.KIND), tags = mapOf("e" to listOf(original.id)))

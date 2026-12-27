@@ -66,7 +66,8 @@ object DraftCommands {
         |                                                   answers and the flags not given stay
         |  draft list [--kind K,…] [--limit N]              every draft, newest first
         |  draft show TAG                                   one draft, decrypted
-        |  draft publish TAG [--at WHEN] [--pow BITS]       publish it as it is, then remove the draft
+        |  draft publish TAG [--at WHEN] [--pow BITS]       publish it as it is, then remove the draft; one
+        |                                                   in a NIP-29 group needs --relay HOST
         |  draft delete TAG… --yes                          remove drafts
         |  draft delete --all --yes                         remove every draft
         |
@@ -135,17 +136,18 @@ object DraftCommands {
         return DraftTemplates.relays(list.orEmpty(), emptyList())
     }
 
-    /** Saves [template] as the draft [tag] and reports it. */
+    /** Saves [template] as the draft [tag] and reports it. [replacing] is the version it takes the place of, on every relay that has it. */
     suspend fun save(
         ctx: Context,
         tag: String,
         template: EventTemplate<out Event>,
         relays: Set<NormalizedRelayUrl>,
         fields: Map<String, Any?> = emptyMap(),
+        replacing: Saved? = null,
     ): Int {
-        val targets = relays.ifEmpty { privateRelays(ctx) }
+        val targets = relays.ifEmpty { privateRelays(ctx) } + replacing?.seenOn.orEmpty()
         if (targets.isEmpty()) return Output.error("no_relays", "no private storage relays (kind 10013); pass --relay")
-        val wrapped = DraftTemplates.wrap(tag, template, ctx.signer)
+        val wrapped = DraftTemplates.wrap(tag, template, ctx.signer, after = replacing?.wrap?.createdAt)
         return RawEventSupport.publishAndEmit(
             ctx,
             wrapped.wrap,
@@ -250,13 +252,17 @@ object DraftCommands {
                 val how = if (rumor.kind == LongFormContentEvent.KIND) "`article draft --draft-tag $tag` edits it" else "only a note's draft is edited here"
                 return Output.error("bad_args", "the draft '$tag' is of kind ${rumor.kind}: $how")
             }
+            if (flags.pollOptions().isNotEmpty() && (rumor.kind !in POLLS + TextNoteEvent.KIND || rumor.tags.any { it.size > 1 && it[0] == "e" })) {
+                return Output.error("bad_args", "only a note that answers nothing can be made a poll")
+            }
             val delivery = NoteDelivery.of(NoteDelivery.modeOf(rumor), to = rumor.taggedUserIds())
             val notes = OneShotNoteCache(NoteSupport.access(ctx))
             // The same text through the same composer tells which of the draft's tags came from it.
             val before = if (rumor.content.isBlank()) emptyArray() else delivery.compose(ctx, notes, NotePostFlags.parse(Args(emptyArray())), rumor.content).tags
             val after = delivery.compose(ctx, notes, flags, typed ?: rumor.content)
             val tags = DraftTemplates.retagged(rumor, before, after.tags, after.content)
-            return save(ctx, tag, EventTemplate<Event>(TimeUtils.now(), rumor.kind, tags, after.content), relays + draft.seenOn, mapOf("content" to after.content, "sends" to delivery.mode.name.lowercase()))
+            val kind = if (after.kind in POLLS) after.kind else rumor.kind
+            return save(ctx, tag, EventTemplate<Event>(TimeUtils.now(), kind, tags, after.content), relays, mapOf("content" to after.content, "sends" to delivery.mode.name.lowercase()), replacing = draft)
         }
     }
 
@@ -354,6 +360,8 @@ object DraftCommands {
                     .map { it[1] }
                     .distinct()
             if (linked.isNotEmpty()) ctx.store.query<Event>(Filter(ids = linked)).forEach { notes.add(it) }
+            // Without its host the planner would send a group's answer to our public outbox.
+            if (!delivery.isPrivate) NoteSupport.requireGroupHost(notes, rumor, relays)?.let { return it }
             val template = EventTemplate<Event>(TimeUtils.now(), rumor.kind, DraftTemplates.withoutMarkers(rumor.tags), rumor.content)
             if (!delivery.isPrivate) NoteDelivery.refusePrivateCitations(ctx, template)
             return delivery.send(ctx, notes, template, pow, relays, mapOf("draft_tag" to tag)) { mapOf("draft_deleted" to remove(ctx, draft, emptySet())) }
@@ -399,6 +407,7 @@ object DraftCommands {
 
     /** Drafts of plain text, which [edit] can write again. */
     private val EDITABLE = setOf(TextNoteEvent.KIND, CommentEvent.KIND, PollEvent.KIND, ZapPollEvent.KIND, PublicMessageEvent.KIND)
+    private val POLLS = setOf(PollEvent.KIND, ZapPollEvent.KIND)
     private const val PREVIEW = 280
     private val LINKS = setOf("e", "E", "q")
 }

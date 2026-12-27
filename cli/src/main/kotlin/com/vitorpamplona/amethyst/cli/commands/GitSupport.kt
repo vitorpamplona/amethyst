@@ -163,6 +163,7 @@ object GitSupport {
             .query<Event>(filter)
             .firstOrNull()
             ?.let { return it }
+        PrivateNotes.refuseToAsk(ctx, idHex)
         val relays = RawEventSupport.queryTargets(ctx, args) + hints
         ctx.drain(relays.associateWith { listOf(filter) })
         return ctx.store.query<Event>(filter).firstOrNull()

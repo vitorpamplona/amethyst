@@ -20,6 +20,11 @@
  */
 package com.vitorpamplona.amethyst.commons.drafts.actions
 
+import com.vitorpamplona.quartz.experimental.zapPolls.tags.ClosedAtTag
+import com.vitorpamplona.quartz.experimental.zapPolls.tags.ConsensusThresholdTag
+import com.vitorpamplona.quartz.experimental.zapPolls.tags.MaximumTag
+import com.vitorpamplona.quartz.experimental.zapPolls.tags.MinimumTag
+import com.vitorpamplona.quartz.experimental.zapPolls.tags.PollOptionTag
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.TagArray
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -35,6 +40,10 @@ import com.vitorpamplona.quartz.nip40Expiration.ExpirationTag
 import com.vitorpamplona.quartz.nip57Zaps.splits.BaseZapSplitSetup
 import com.vitorpamplona.quartz.nip57Zaps.zapraiser.ZapRaiserTag
 import com.vitorpamplona.quartz.nip59Giftwrap.rumors.RumorAssembler
+import com.vitorpamplona.quartz.nip88Polls.poll.tags.EndsAtTag
+import com.vitorpamplona.quartz.nip88Polls.poll.tags.OptionTag
+import com.vitorpamplona.quartz.nip88Polls.poll.tags.PollTypeTag
+import com.vitorpamplona.quartz.nip88Polls.poll.tags.RelayTag
 import com.vitorpamplona.quartz.nip92IMeta.IMetaTag
 import com.vitorpamplona.quartz.nipA4PublicMessages.PublicMessageEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
@@ -79,7 +88,11 @@ object DraftTemplates {
         content: String,
     ): TagArray {
         val fromOldText = before.mapTo(HashSet()) { it.toList() }
-        val replaced = after.mapNotNullTo(HashSet()) { tag -> tag.firstOrNull()?.takeIf { it in SET_ONCE } }
+        // A poll is replaced whole: its options, deadline and limits belong together.
+        val newPoll = after.any { it.firstOrNull() in POLL_OPTIONS }
+        val setOnce = if (newPoll) SET_ONCE + POLL else SET_ONCE
+        val replaced = if (newPoll) POLL.toHashSet() else HashSet()
+        after.mapNotNullTo(replaced) { tag -> tag.firstOrNull()?.takeIf { it in setOnce } }
         val keepsPeople = draft.kind == PublicMessageEvent.KIND || isPrivateNote(draft) || draft.tags.any { it.isNotEmpty() && it[0] in THREAD }
         val kept =
             draft.tags.filter { tag ->
@@ -92,11 +105,26 @@ object DraftTemplates {
                 }
             }
         val present = kept.mapTo(HashSet()) { it.take(2) }
-        return (kept + after.filter { it.firstOrNull() in SET_ONCE || present.add(it.take(2)) }).toTypedArray()
+        return (kept + after.filter { it.firstOrNull() in setOnce || present.add(it.take(2)) }).toTypedArray()
     }
 
     /** Tags a post has one set of: a new one takes the place of the old. */
     private val SET_ONCE = setOf(ContentWarningTag.TAG_NAME, ExpirationTag.TAG_NAME, GeoHashTag.TAG_NAME, SubjectTag.TAG_NAME, ZapRaiserTag.TAG_NAME, BaseZapSplitSetup.TAG_NAME)
+
+    /** NIP-88's tags, then the zap poll's. */
+    private val POLL =
+        setOf(
+            OptionTag.TAG_NAME,
+            RelayTag.TAG_NAME,
+            PollTypeTag.TAG_NAME,
+            EndsAtTag.TAG_NAME,
+            PollOptionTag.TAG_NAME,
+            ClosedAtTag.TAG_NAME,
+            MinimumTag.TAG_NAME,
+            MaximumTag.TAG_NAME,
+            ConsensusThresholdTag.TAG_NAME,
+        )
+    private val POLL_OPTIONS = setOf(OptionTag.TAG_NAME, PollOptionTag.TAG_NAME)
     private val THREAD = setOf("e", "E", "a", "A", "i", "I")
 
     /** What takes a draft away: an emptied version, for relays that keep replaceables, and the request to delete it. */
@@ -121,14 +149,20 @@ object DraftTemplates {
         val wrap: DraftWrapEvent,
     )
 
-    /** Signs (encrypts) [template] as the draft [draftTag] of [signer]. */
+    /**
+     * Signs (encrypts) [template] as the draft [draftTag] of [signer]. [after] is the date of the
+     * version it replaces, which may come from a device whose clock is ahead: relays drop whatever
+     * is not newer.
+     */
     suspend fun wrap(
         draftTag: String,
         template: EventTemplate<out Event>,
         signer: NostrSigner,
+        after: Long? = null,
     ): Wrapped {
         val rumor = RumorAssembler.assembleRumor(signer.pubKey, template)
-        return Wrapped(rumor, DraftWrapEvent.create(draftTag, rumor, signer))
+        val now = TimeUtils.now()
+        return Wrapped(rumor, DraftWrapEvent.create(draftTag, rumor, signer, if (after != null) maxOf(now, after + 1) else now))
     }
 
     /**
