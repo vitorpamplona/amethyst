@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.commons.connectedApps.signers.AppConnectResult
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.AppSignerPolicy
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.InMemoryNostrSignerPermissionStore
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrConnectPrompt
+import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrOpDecision
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrSignerConsentPrompt
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrSignerOp
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrSignerPermissionLedger
@@ -54,6 +55,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -1041,6 +1043,30 @@ class NappletBrokerTest {
 
             // The broad grant was never written.
             assertNull(signerLedger.store.loadOpDecision("napplet:${signer.pubKey}:${applet.coordinate}", NostrSignerOp.Decrypt))
+        }
+
+    @Test
+    fun aDenyForOneCounterpartyHoldsUnderFullTrust() =
+        runTest {
+            val coordinate = "napplet:${signer.pubKey}:${applet.coordinate}"
+            val signerLedger = NostrSignerPermissionLedger(InMemoryNostrSignerPermissionStore())
+            signerLedger.setPolicy(coordinate, AppSignerPolicy.FULL_TRUST)
+            val alice = NostrSignerInternal(KeyPair("55".repeat(32).hexToByteArray()))
+            val bob = NostrSignerInternal(KeyPair("66".repeat(32).hexToByteArray()))
+            signerLedger.setOpDecision(coordinate, NostrSignerOp.DecryptFrom(alice.pubKey), NostrOpDecision.DENY)
+            val broker =
+                NappletBroker(
+                    signer = signer,
+                    ledger = NappletPermissionLedger(InMemoryNappletPermissionStore()),
+                    consentPrompt = ScriptedPrompt(GrantState.ALLOW_ALWAYS),
+                    signerLedger = signerLedger,
+                    signerConsentPrompt = ScriptedSignerPrompt(SignerOpGrant.AllowOnce),
+                )
+
+            assertIs<NappletResponse.Denied>(broker.handle(applet, NappletRequest.Nip44Decrypt(alice.pubKey, alice.nip44Encrypt("hi", signer.pubKey)), allDeclared))
+            assertIs<NappletResponse.Text>(broker.handle(applet, NappletRequest.Nip44Decrypt(bob.pubKey, bob.nip44Encrypt("hi", signer.pubKey)), allDeclared))
+            assertFalse(broker.mayDecrypt(applet, alice.pubKey))
+            assertTrue(broker.mayDecrypt(applet, bob.pubKey))
         }
 
     @Test

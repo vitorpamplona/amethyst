@@ -4832,6 +4832,10 @@
     <string name="nip46_signer_rotate_confirm_title">要產生新地址嗎？</string>
     <string name="nip46_signer_rotate_confirm_message">這會產生全新的 bunker 地址，並中斷目前所有已連接的應用程式。任何擁有舊地址的人（包括濫發訊息者）都無法再聯絡你。請掃描新的二維碼以重新連接你自己的應用程式。</string>
     <string name="nip46_signer_rotate_confirm_button">產生</string>
+    <string name="nip46_signer_new_secret">新的配對密鑰</string>
+    <string name="nip46_signer_new_secret_confirm_title">產生新的配對密鑰？</string>
+    <string name="nip46_signer_new_secret_confirm_message">此處顯示的連結和 QR 碼會改變。已連線的應用程式會保持連線。尚未被任何應用程式使用的舊連結會失效，你已忘記的應用程式也無法用它重新連線。如要中斷所有應用程式的連線，請使用「%1$s」。</string>
+    <string name="nip46_signer_new_secret_done">已產生新的配對密鑰</string>
     <string name="nip46_signer_cancel">取消</string>
     <string name="nip46_signer_connect_label">連接應用程式</string>
     <string name="nip46_signer_connect_hint">貼上 nostrconnect:// 連結</string>

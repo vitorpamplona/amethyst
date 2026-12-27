@@ -5036,6 +5036,10 @@
     <string name="nip46_signer_rotate_confirm_title">নতুন ঠিকানা তৈরি করবেন?</string>
     <string name="nip46_signer_rotate_confirm_message">এটি একটি নতুন bunker ঠিকানা তৈরি করে এবং বর্তমানে সংযুক্ত প্রতিটি অ্যাপ বিচ্ছিন্ন করে। যার কাছে পুরনো ঠিকানা আছে — স্প্যামারসহ — সে আর আপনার কাছে পৌঁছাতে পারবে না। নতুন কোড স্ক্যান করে আপনার নিজের অ্যাপগুলো আবার সংযুক্ত করুন।</string>
     <string name="nip46_signer_rotate_confirm_button">তৈরি করুন</string>
+    <string name="nip46_signer_new_secret">নতুন পেয়ারিং সিক্রেট</string>
+    <string name="nip46_signer_new_secret_confirm_title">নতুন পেয়ারিং সিক্রেট তৈরি করবেন?</string>
+    <string name="nip46_signer_new_secret_confirm_message">এখানে দেখানো লিংক ও কোড বদলে যাবে। সংযুক্ত অ্যাপগুলো সংযুক্ত থাকবে। পুরোনো লিংকের যে কপি এখনো কোনো অ্যাপ ব্যবহার করেনি তা আর কাজ করবে না, এবং আপনি যে অ্যাপ ভুলে গেছেন সেটি এটি দিয়ে ফিরতে পারবে না। সব অ্যাপের সংযোগ বিচ্ছিন্ন করতে “%1$s” ব্যবহার করুন।</string>
+    <string name="nip46_signer_new_secret_done">নতুন পেয়ারিং সিক্রেট তৈরি হয়েছে</string>
     <string name="nip46_signer_cancel">বাতিল</string>
     <string name="nip46_signer_connect_label">একটি অ্যাপ সংযুক্ত করুন</string>
     <string name="nip46_signer_connect_hint">একটি nostrconnect:// লিংক পেস্ট করুন</string>

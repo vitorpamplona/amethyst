@@ -59,7 +59,7 @@ object CashuSyncCommand {
         args.rejectUnknown()
         args.rejectExtraPositionals(0)
         Context.open(dataDir).use { ctx ->
-            val downloaded = ctx.cashu.sync()
+            val downloaded = ctx.cashu.sync().events
             val settled = ctx.cashu.settleCounters()
             // A relay that ignores deletions hands spent proofs back, which only the mint can tell.
             val scrubbed = if (scrub) CashuMaintenanceCommands.scrubAll(ctx) else null

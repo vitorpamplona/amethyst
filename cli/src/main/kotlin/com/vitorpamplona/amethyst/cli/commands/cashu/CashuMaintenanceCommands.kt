@@ -143,7 +143,7 @@ object CashuMaintenanceCommands {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Output.error("mint_unreachable", e.message ?: "restore failed")
+                Output.error(CashuMelt.codeOf(e), e.message ?: "restore failed")
             }
         }
     }

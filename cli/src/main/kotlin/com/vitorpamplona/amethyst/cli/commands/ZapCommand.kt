@@ -58,6 +58,7 @@ import com.vitorpamplona.quartz.nipB1Bolt12Zaps.zap.Bolt12ZapEvent
 import com.vitorpamplona.quartz.podcasts.PodcastBoostagram
 import com.vitorpamplona.quartz.podcasts.PodcastValue
 import com.vitorpamplona.quartz.podcasts.PodcastValueShare
+import kotlinx.coroutines.CancellationException
 
 /**
  * `amy zap <user|event> <target> <sats>`: a NIP-57 zap through the app's own zap path,
@@ -336,7 +337,7 @@ object ZapCommand {
                 payable.map { recipient ->
                     suspend {
                         val share = ZapPlanner.shareMillisats(opts.sats * 1000L, recipient.weight, totalWeight)
-                        val fields = if (opts.dryRun) preview(recipient, zappedEvent, share) else payRecipient(recipient, zappedEvent, share)
+                        val fields = if (opts.dryRun) preview(recipient, zappedEvent, share) else PayOutcome.share(opts.payer != null) { payRecipient(recipient, zappedEvent, share) }
                         fields?.let { mapOf("pubkey" to recipient.pubKey, "weight" to recipient.weight) + it }
                     }
                 },
@@ -364,14 +365,17 @@ object ZapCommand {
                     suspend {
                         val fields =
                             if (share.recipient.type == PodcastValue.TYPE_NODE) {
-                                keysend(share, boostagram)
+                                PayOutcome.share(paying = true) { keysend(share, boostagram) }.orEmpty()
                             } else {
                                 val address = share.recipient.address.orEmpty()
                                 if (opts.dryRun) {
                                     mapOf("rail" to "bolt11", "ln_address" to address, "amount_sats" to share.amountMilliSats / 1000)
                                 } else {
-                                    val request = V4VPlanner.zapRequest(zc, zappedEvent, share, opts.comment, opts.zapType)
-                                    payBolt11(ZapPlanner.PlannedZap(ZapPlanner.Recipient(null, address), address, share.amountMilliSats, request))
+                                    PayOutcome
+                                        .share(opts.payer != null) {
+                                            val request = V4VPlanner.zapRequest(zc, zappedEvent, share, opts.comment, opts.zapType)
+                                            payBolt11(ZapPlanner.PlannedZap(ZapPlanner.Recipient(null, address), address, share.amountMilliSats, request))
+                                        }.orEmpty()
                                 }
                             }
                         mapOf("name" to share.recipient.name, "weight" to share.recipient.split) + fields
@@ -389,7 +393,7 @@ object ZapCommand {
             if (opts.dryRun) return base
             val session = checkNotNull(nwc)
             val request = V4VPlanner.keysend(share, boostagram) ?: return base + PayOutcome.failed("the value block names no node")
-            return base + NwcCommands.payFields(session.service.keysend(session.wallet.uri, request), session.wallet.name)
+            return base + PayOutcome.orUnknown { NwcCommands.payFields(session.service.keysend(session.wallet.uri, request), session.wallet.name) }
         }
 
         /** What [payRecipient] would do for this recipient, with nothing signed or fetched; null when they can't be paid. */
@@ -486,7 +490,7 @@ object ZapCommand {
             opts.payer?.let { payer ->
                 // NWC-06 names the payee, as the app's payment order does; dropped unless advertised.
                 val metadata = NwcTransactionMetadata.build(zapRequest = invoice.sentRequest, recipientIdentifier = planned.lnAddress, comment = opts.comment)
-                entry.putAll(payer.pay(ctx, dataDir, invoice.bolt11, opts.payTimeoutMs, nwc?.service, metadata))
+                entry.putAll(PayOutcome.orUnknown { payer.pay(ctx, dataDir, invoice.bolt11, opts.payTimeoutMs, nwc?.service, metadata) })
             }
             return entry
         }
@@ -514,15 +518,34 @@ object ZapCommand {
             } catch (e: NwcNotSentException) {
                 // Nothing reached a relay: not paid. BOLT11 would go to the same relay, so no fallback.
                 return Bolt12Result(base + mapOf("paid" to false, "pay_error" to (e.message ?: "the request reached no relay")), false)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                return Bolt12Result(base + PayOutcome.unknown("${e.message ?: e::class.simpleName}; it may still pay, do not zap again"), false)
             }
         val response =
             when (reply) {
                 NwcReply.TimedOut -> return Bolt12Result(base + mapOf("paid" to false, "pay_unconfirmed" to true, "pay_error" to "the wallet did not answer in time; it may still pay, do not zap again"), false)
                 is NwcReply.Answered -> reply.response
             }
-        val outcome = Bolt12ZapSender.complete(prepared, response) { Bolt12ZapActions.validate(it) is Bolt12ZapValidation.Valid }
+        val outcome =
+            try {
+                Bolt12ZapSender.complete(prepared, response) { Bolt12ZapActions.validate(it) is Bolt12ZapValidation.Valid }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // The wallet answered already: what threw is signing the zap of a payment it made.
+                return Bolt12Result(base + PayOutcome.unknown("the wallet answered, but the zap could not be made (${e.message ?: e::class.simpleName}); it may have paid, do not zap again"), false)
+            }
         if (outcome is Bolt12ZapSender.Outcome.Zapped) {
-            val published = nwc.zaps.publish(outcome.zap)
+            val published =
+                try {
+                    nwc.zaps.publish(outcome.zap)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    mapOf("receipt_error" to "the zap could not be published: ${e.message ?: e::class.simpleName}")
+                }
             return Bolt12Result(base + mapOf("paid" to true, "bolt12_zap_id" to outcome.zap.id) + published, false)
         }
         return bolt12Result(outcome, base)

@@ -5704,6 +5704,10 @@
     <string name="nip46_signer_rotate_confirm_title">إنشاء عنوان جديد؟</string>
     <string name="nip46_signer_rotate_confirm_message">ينشئ هذا عنوان bunker جديدًا ويقطع اتصال كل التطبيقات المتصلة حاليًا. لن يتمكن أي شخص يملك العنوان القديم — بمن فيهم مرسلو الرسائل المزعجة — من الوصول إليك. أعد ربط تطبيقاتك بمسح الرمز الجديد.</string>
     <string name="nip46_signer_rotate_confirm_button">إنشاء</string>
+    <string name="nip46_signer_new_secret">سر اقتران جديد</string>
+    <string name="nip46_signer_new_secret_confirm_title">هل تريد إنشاء سر اقتران جديد؟</string>
+    <string name="nip46_signer_new_secret_confirm_message">سيتغير الرابط والرمز المعروضان هنا. تبقى التطبيقات المتصلة متصلة. أي نسخة من الرابط القديم لم يستخدمها أي تطبيق بعد ستتوقف عن العمل، ولن يتمكن تطبيق نسيته من العودة بها. لقطع اتصال جميع التطبيقات بدلًا من ذلك، استخدم «%1$s».</string>
+    <string name="nip46_signer_new_secret_done">تم إنشاء سر اقتران جديد</string>
     <string name="nip46_signer_cancel">إلغاء</string>
     <string name="nip46_signer_connect_label">ربط تطبيق</string>
     <string name="nip46_signer_connect_hint">الصق رابط nostrconnect://</string>

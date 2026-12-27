@@ -5102,6 +5102,10 @@
     <string name="nip46_signer_rotate_confirm_title">Yeni bir adres oluşturulsun mu?</string>
     <string name="nip46_signer_rotate_confirm_message">Bu, yeni bir bunker adresi oluşturur ve şu anda bağlı olan tüm uygulamaların bağlantısını keser. Eski adrese sahip olanlar (spam gönderenler dahil) size artık ulaşamaz. Kendi uygulamalarınızı yeni kodu tarayarak yeniden bağlayın.</string>
     <string name="nip46_signer_rotate_confirm_button">Oluştur</string>
+    <string name="nip46_signer_new_secret">Yeni eşleştirme sırrı</string>
+    <string name="nip46_signer_new_secret_confirm_title">Yeni bir eşleştirme sırrı oluşturulsun mu?</string>
+    <string name="nip46_signer_new_secret_confirm_message">Burada gösterilen bağlantı ve kod değişir. Bağlı uygulamalar bağlı kalır. Eski bağlantının henüz hiçbir uygulamanın kullanmadığı kopyası çalışmaz olur ve unuttuğunuz bir uygulama onunla geri dönemez. Bunun yerine tüm uygulamaların bağlantısını kesmek için “%1$s” seçeneğini kullanın.</string>
+    <string name="nip46_signer_new_secret_done">Yeni bir eşleştirme sırrı oluşturuldu</string>
     <string name="nip46_signer_cancel">İptal</string>
     <string name="nip46_signer_connect_label">Uygulama bağla</string>
     <string name="nip46_signer_connect_hint">Bir nostrconnect:// bağlantısı yapıştırın</string>

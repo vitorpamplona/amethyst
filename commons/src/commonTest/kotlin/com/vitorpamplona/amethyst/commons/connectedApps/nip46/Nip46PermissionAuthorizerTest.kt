@@ -226,6 +226,35 @@ class Nip46PermissionAuthorizerTest {
         }
 
     @Test
+    fun aPerCounterpartyDecryptDenyHoldsWhateverTheBroadGrantSays() =
+        runTest {
+            val ledger = ledger()
+            ledger.setPolicy(coordinate, AppSignerPolicy.FULL_TRUST)
+            var asksEveryOp = false
+            val authorizer =
+                Nip46PermissionAuthorizer(
+                    ledger,
+                    signerPubKey = signer,
+                    validateSecret = { _, _ -> true },
+                    opConsent = { _, _, _, _ -> SignerOpGrant.AllowOnce },
+                    asksEveryOp = { asksEveryOp },
+                )
+            ledger.setOpDecision(coordinate, NostrSignerOp.DecryptFrom(alice), NostrOpDecision.DENY)
+
+            for (policy in AppSignerPolicy.entries) {
+                ledger.setPolicy(coordinate, policy)
+                for (every in listOf(false, true)) {
+                    asksEveryOp = every
+                    assertFalse(authorizer.authorize(client, BunkerRequestNip44Decrypt("1", alice, "ct")), "$policy asksEveryOp=$every")
+                    assertTrue(authorizer.authorize(client, BunkerRequestNip44Decrypt("2", bob, "ct")), "$policy asksEveryOp=$every")
+                }
+            }
+
+            ledger.setTimedOpDecision(coordinate, NostrSignerOp.DecryptFrom(alice), NostrOpDecision.DENY, expiresAt = 1L)
+            assertTrue(authorizer.authorize(client, BunkerRequestNip44Decrypt("3", alice, "ct")), "an expired deny is gone")
+        }
+
+    @Test
     fun aNarrowRememberFromTheDialogIsPersistedAndReusedForThatCounterpartyOnly() =
         runTest {
             val ledger = ledger()

@@ -31,6 +31,9 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip19Bech32.decodeEventIdAsHexOrNull
 import com.vitorpamplona.quartz.nip62RequestToVanish.RequestToVanishEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 
 /** `amy vanish request|list|check` — NIP-62 requests to vanish, as the app's Danger zone makes and tests them. */
 object VanishCommands {
@@ -44,7 +47,7 @@ object VanishCommands {
         |    --yes                                 relays that honour it also refuse the old events later.
         |                                          --before: only what is older than that date
         |  vanish list [--timeout SECS]            the requests you made
-        |  vanish check [EVENT] [--relay URL…]     does a relay still serve what it was asked to delete?
+        |  vanish check [EVENT] [--relay URL…] [--timeout SECS]  does a relay still serve what it was asked to delete?
         |                                          (default: your newest request, on the relays it names)
         """.trimMargin()
 
@@ -171,9 +174,14 @@ object VanishCommands {
             // An all-relays request names none; the ones we use are where it matters.
             val asked = relays.ifEmpty { request.vanishFromRelays().toSet() }.ifEmpty { ctx.anyRelays() }
             val results =
-                asked.map { relay ->
-                    val status = VanishActions.compliance(ctx.client, ctx.identity.pubKeyHex, request.createdAt, relay)
-                    mapOf("relay" to relay.url, "status" to status.name.lowercase())
+                coroutineScope {
+                    asked
+                        .map { relay ->
+                            async {
+                                val status = VanishActions.compliance(ctx.client, ctx.identity.pubKeyHex, request.createdAt, relay, timeoutMs)
+                                mapOf("relay" to relay.url, "status" to status.name.lowercase())
+                            }
+                        }.awaitAll()
                 }
             Output.emit(fields(request) + mapOf("results" to results))
             0

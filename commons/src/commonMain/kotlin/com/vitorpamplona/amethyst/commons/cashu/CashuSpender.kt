@@ -142,6 +142,8 @@ class CashuSpender(
         onProgress: ((Float) -> Unit)? = null,
         onQuote: (MintQuoteStarted) -> Unit = {},
         onFundsMoved: () -> Unit = {},
+        /** Issues the ecash at the target. amy holds its cross-process lock around it. */
+        issue: suspend (MintQuoteStarted) -> Unit = { val _ = ops.completeMintFromLightning(targetMintUrl, it.quoteEvent, sats) },
     ): RebalanceCompleted {
         require(sats > 0) { "Amount must be positive" }
         require(sourceMintUrl != targetMintUrl) { "Source and target mints must differ" }
@@ -203,7 +205,7 @@ class CashuSpender(
             // will be. Leave the kind:7374 so the pending banner can finish it.
             throw IllegalStateException("Paid $targetMintUrl but it hasn't confirmed yet — finish from the pending quote banner")
         }
-        ops.completeMintFromLightning(targetMintUrl, mintFlow.quoteEvent, sats)
+        issue(mintFlow)
         onProgress?.invoke(1.0f)
 
         return RebalanceCompleted(

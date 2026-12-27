@@ -135,6 +135,51 @@ class AccountVerbsTest {
     }
 
     @Test
+    fun aMistypedKeyIsNotEchoed() {
+        withSharedAmyHome {
+            val nsec = amyOk("key", "generate")["nsec"].asText()
+            val typo = nsec.dropLast(3) + if (nsec.endsWith("qqq")) "ppp" else "qqq"
+            for (argv in listOf(arrayOf("--account", "a", "init", "--nsec", typo), arrayOf("key", "public", typo))) {
+                val r = amy(*argv)
+                assertEquals(2, r.exit, r.stderr)
+                assertFalse((r.stdout + r.stderr).contains(typo.take(20)), r.stderr)
+            }
+        }
+    }
+
+    @Test
+    fun aMistypedAccountLeavesNothingBehind() {
+        withSharedAmyHome { home ->
+            amyOk("--account", "main", "init")
+            assertEquals(1, amy("--account", "mian", "whoami").exit)
+            assertEquals(0, amy("--account", "ghost", "login", "--help").exit)
+            assertEquals(1, amy("--account", "ghost", "bunker", "forget", "abcdef").exit)
+            assertEquals(1, amy("--account", "ghost", "bunker", "--timeout", "1").exit)
+            assertEquals(listOf("main"), DataDir.listAccounts(File(home, ".amy")))
+            assertTrue(File(home, ".amy/older").mkdirs())
+            assertEquals("main", amyOk("whoami")["name"].asText(), "a directory with no identity is not a second account")
+        }
+    }
+
+    @Test
+    fun logoffKeepsWhatAnotherLocalAccountWrote() {
+        withSharedAmyHome {
+            amyOk("--account", "a", "init")
+            amyOk("--account", "b", "init")
+            val a = amyOk("--account", "a", "whoami")["hex"].asText()
+            val file = File(it, "events.ndjson")
+            for (account in listOf("a", "b")) {
+                file.appendText(amyOk("--account", account, "event", "--kind", "1", "--content", account, "--tags", """[["p","$a"]]""")["event"].toString() + "\n")
+            }
+            assertEquals(2, amyOk("--account", "b", "store", "import", file.path)["imported"].asInt())
+            val dry = amy("--account", "a", "--json", "logoff", "--offline")
+            assertEquals(1, JsonNode.parse(dry.stdout.trim())["events_to_purge"].asInt(), dry.stdout)
+            assertEquals(1, amyOk("--account", "a", "logoff", "--offline", "--yes")["events_purged"].asInt())
+            assertEquals(1, amyOk("--account", "b", "store", "query", "--kind", "1", "--count")["count"].asInt())
+        }
+    }
+
+    @Test
     fun logoffWithoutYesDeletesNothing() {
         withSharedAmyHome {
             amyOk("--account", "a", "init")

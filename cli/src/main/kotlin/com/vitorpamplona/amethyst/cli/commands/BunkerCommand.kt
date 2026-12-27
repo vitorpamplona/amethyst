@@ -179,12 +179,31 @@ object BunkerCommand {
         val accountError = checkHostable(dataDir)
         if (accountError != null) return accountError
 
-        Context.open(dataDir).use { ctx ->
-            if (!ctx.identity.hasPrivateKey) {
-                return Output.error("read_only", "bunker host needs a local private key (this account is read-only)")
+        return hosting(dataDir, devSelf) { ctx ->
+            if (devSelf) advertiseSelf(ctx, args, gate, timeoutMs) else advertiseAccount(ctx, args, gate, timeoutMs)
+        }
+    }
+
+    /**
+     * Runs [body] with the account open. The account's own bunker holds [SignerRunLock] around all of
+     * it, from before the account is read until its settings are saved: read first, the address, secret
+     * and clients could be the ones a `bunker rotate` or `forget` is replacing, and this run would
+     * serve them and write them back. [devSelf] keeps nothing, so it locks nothing.
+     */
+    private suspend fun hosting(
+        dataDir: DataDir,
+        devSelf: Boolean,
+        body: suspend (Context) -> Int,
+    ): Int {
+        val lock = if (devSelf || !dataDir.identityExists()) null else SignerRunLock.serving(dataDir.bunkerLockFile)
+        return lock.use {
+            Context.open(dataDir).use { ctx ->
+                if (!ctx.identity.hasPrivateKey) {
+                    return Output.error("read_only", "bunker host needs a local private key (this account is read-only)")
+                }
+                ctx.prepare()
+                body(ctx)
             }
-            ctx.prepare()
-            return if (devSelf) advertiseSelf(ctx, args, gate, timeoutMs) else advertiseAccount(ctx, args, gate, timeoutMs)
         }
     }
 
@@ -201,7 +220,6 @@ object BunkerCommand {
         if (relays.isEmpty()) return Output.error("no_relays", "no inbox relays to listen on; pass --relay or run `amy relay inbox add`")
 
         ctx.nip46Consent.gate = gate
-        val lock = SignerRunLock.serving(ctx.dataDir.bunkerLockFile)
         try {
             args.flag("secret")?.let { account.settings.changeNip46BunkerSecret(it) }
             state.listenOn(relays)
@@ -229,7 +247,6 @@ object BunkerCommand {
             // amy is a bunker only while this verb runs: the next run that loads the account must not answer clients.
             state.setEnabled(false)
             ctx.nip46Consent.gate = null
-            lock.close()
         }
     }
 
@@ -297,13 +314,9 @@ object BunkerCommand {
         val accountError = checkHostable(dataDir)
         if (accountError != null) return accountError
 
-        Context.open(dataDir).use { ctx ->
-            if (!ctx.identity.hasPrivateKey) {
-                return Output.error("read_only", "bunker host needs a local private key (this account is read-only)")
-            }
-            ctx.prepare()
-            if (offer.relays.isEmpty()) return Output.error("bad_args", "nostrconnect uri carries no relay")
-            return if (devSelf) connectSelf(ctx, args, gate, offer, timeoutMs) else connectAccount(ctx, args, gate, uri, offer, timeoutMs)
+        if (offer.relays.isEmpty()) return Output.error("bad_args", "nostrconnect uri carries no relay")
+        return hosting(dataDir, devSelf) { ctx ->
+            if (devSelf) connectSelf(ctx, args, gate, offer, timeoutMs) else connectAccount(ctx, args, gate, uri, offer, timeoutMs)
         }
     }
 
@@ -318,7 +331,6 @@ object BunkerCommand {
     ): Int {
         val state = ctx.account().nip46Signer
         ctx.nip46Consent.gate = gate
-        val lock = SignerRunLock.serving(ctx.dataDir.bunkerLockFile)
         try {
             when (val result = state.connectViaNostrConnect(uri)) {
                 is Nip46SignerState.ConnectResult.Connected -> {}
@@ -359,7 +371,6 @@ object BunkerCommand {
         } finally {
             state.setEnabled(false)
             ctx.nip46Consent.gate = null
-            lock.close()
         }
     }
 

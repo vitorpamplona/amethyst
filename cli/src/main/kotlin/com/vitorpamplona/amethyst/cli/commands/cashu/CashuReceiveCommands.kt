@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.cli.commands.cashu
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.CliFailure
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
@@ -156,7 +157,10 @@ object CashuReceiveCommands {
                 // The kind:7374 stores only the quote id; recover the mint amount
                 // from the quote's bolt11 invoice (what the mint settled).
                 val amount = LnInvoiceUtil.getAmountInSats(status.request).toLong()
-                val done = ctx.cashuOps().completeMintFromLightning(mint, quoteEvent, amount)
+                val done =
+                    CashuSpendLock.withLock(dataDir) {
+                        ctx.cashuOps().completeMintFromLightning(mint, quoteEvent, amount)
+                    }
                 Output.emit(
                     mapOf(
                         "status" to "paid",
@@ -169,7 +173,7 @@ object CashuReceiveCommands {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (!e.isMintQuoteGone()) return Output.error("mint_unreachable", describe(e))
+                if (!e.isMintQuoteGone()) return Output.error(CashuMelt.codeOf(e), describe(e))
                 // It expired, or was issued before and its deletion didn't land: drop it, as the app does.
                 ctx.cashuOps().cancelMintQuote(quoteEvent)
                 Output.error("mint_quote_gone", "$mint no longer knows this quote; it was dropped", mapOf("quote_id" to quoteId))
@@ -291,13 +295,15 @@ object CashuReceiveCommands {
                 var mint = ""
                 for (t in parsed) {
                     val redeemed =
-                        ctx.cashuOps().redeemToken(
-                            cashuToken = raw,
-                            proofs = t.proofs,
-                            mintUrl = t.mint,
-                            walletP2pkPrivkeyHex = walletKey,
-                            identityPrivkeyHex = identityKey,
-                        )
+                        CashuSpendLock.withLock(dataDir) {
+                            ctx.cashuOps().redeemToken(
+                                cashuToken = raw,
+                                proofs = t.proofs,
+                                mintUrl = t.mint,
+                                walletP2pkPrivkeyHex = walletKey,
+                                identityPrivkeyHex = identityKey,
+                            )
+                        }
                     total += redeemed.amount
                     lastTokenEventId = redeemed.tokenEvent.id
                     lastHistoryEventId = redeemed.historyEvent.id
@@ -314,6 +320,8 @@ object CashuReceiveCommands {
                 0
             } catch (e: P2PKUnredeemableException) {
                 Output.error("p2pk_locked", "token is P2PK-locked to a key this wallet can't sign for (${e.lockPubKeyHex})")
+            } catch (e: CliFailure) {
+                throw e
             } catch (e: Exception) {
                 Output.error("mint_proofs_spent", describe(e))
             }

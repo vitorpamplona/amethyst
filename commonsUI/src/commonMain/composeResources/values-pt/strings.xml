@@ -1032,6 +1032,10 @@
     <string name="nip46_signer_rotate_confirm_title">Gerar um novo endereço?</string>
     <string name="nip46_signer_rotate_confirm_message">Isto gera um novo endereço bunker e desconecta todos os aplicativos atualmente conectados. Qualquer pessoa que tenha o endereço antigo — inclusive um spammer — não poderá mais alcançá-lo. Reconecte seus próprios aplicativos escaneando o novo código.</string>
     <string name="nip46_signer_rotate_confirm_button">Gerar</string>
+    <string name="nip46_signer_new_secret">Novo segredo de pareamento</string>
+    <string name="nip46_signer_new_secret_confirm_title">Gerar um novo segredo de pareamento?</string>
+    <string name="nip46_signer_new_secret_confirm_message">O link e o código mostrados aqui mudam. Os aplicativos conectados continuam conectados. Uma cópia do link antigo que nenhum aplicativo usou ainda deixa de funcionar, e um aplicativo que você esqueceu não consegue voltar com ela. Para desconectar todos os aplicativos, use “%1$s”.</string>
+    <string name="nip46_signer_new_secret_done">Gerado um novo segredo de pareamento</string>
     <string name="nip46_signer_cancel">Cancelar</string>
     <string name="nip46_signer_connect_label">Conectar um aplicativo</string>
     <string name="nip46_signer_connect_hint">Cole um link nostrconnect://</string>

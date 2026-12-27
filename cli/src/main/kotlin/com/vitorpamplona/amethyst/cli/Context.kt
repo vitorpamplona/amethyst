@@ -1086,11 +1086,13 @@ class Context(
         event: Event,
         relayList: Set<NormalizedRelayUrl>,
         timeoutSecs: Long = 15,
+        /** False for an event that must not count until a relay took it: the caller stores it then. */
+        store: Boolean = true,
     ): Map<NormalizedRelayUrl, PublishResult> {
         // Persist locally before broadcasting. The store is the source of
         // truth — even if every relay rejects, we want our own outbound
         // event in the local cache.
-        verifyAndStore(event)
+        if (store) verifyAndStore(event)
         // A blocked relay, or under AMY_LOCAL_ONLY a refused one, is answered here without dialing
         // it: the user said never to, or the socket would only fail and the pool wait out its timeout.
         val allowed = dialable(relayList)

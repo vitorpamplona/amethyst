@@ -1035,6 +1035,10 @@
     <string name="nip46_signer_rotate_confirm_title">Nieuw adres genereren?</string>
     <string name="nip46_signer_rotate_confirm_message">Dit maakt een nieuw bunker-adres aan en verbreekt de verbinding met elke app die momenteel verbonden is. Iedereen die het oude adres heeft — ook een spammer — kan je niet meer bereiken. Verbind je eigen apps opnieuw door de nieuwe code te scannen.</string>
     <string name="nip46_signer_rotate_confirm_button">Genereren</string>
+    <string name="nip46_signer_new_secret">Nieuw koppelgeheim</string>
+    <string name="nip46_signer_new_secret_confirm_title">Nieuw koppelgeheim genereren?</string>
+    <string name="nip46_signer_new_secret_confirm_message">De link en code die hier staan veranderen. Verbonden apps blijven verbonden. Een kopie van de oude link die nog geen app heeft gebruikt werkt niet meer, en een app die je bent vergeten kan er niet mee terugkomen. Gebruik “%1$s” om in plaats daarvan elke app los te koppelen.</string>
+    <string name="nip46_signer_new_secret_done">Nieuw koppelgeheim gegenereerd</string>
     <string name="nip46_signer_cancel">Annuleren</string>
     <string name="nip46_signer_connect_label">Een app verbinden</string>
     <string name="nip46_signer_connect_hint">Plak een nostrconnect://-link</string>

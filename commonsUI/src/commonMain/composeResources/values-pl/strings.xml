@@ -1066,6 +1066,10 @@
     <string name="nip46_signer_rotate_confirm_title">Wygenerować nowy adres?</string>
     <string name="nip46_signer_rotate_confirm_message">Spowoduje to wygenerowanie nowego adresu bunkra i rozłączenie wszystkich aktualnie podłączonych aplikacji. Każdy, kto posiada stary adres — w tym spamerzy — nie będzie już mógł się z Tobą skontaktować. Aby ponownie połączyć swoje aplikacje, zeskanuj nowy kod.</string>
     <string name="nip46_signer_rotate_confirm_button">Wygeneruj</string>
+    <string name="nip46_signer_new_secret">Nowy sekret parowania</string>
+    <string name="nip46_signer_new_secret_confirm_title">Wygenerować nowy sekret parowania?</string>
+    <string name="nip46_signer_new_secret_confirm_message">Pokazany tu link i kod zmienią się. Połączone aplikacje pozostaną połączone. Kopia starego linku, której żadna aplikacja jeszcze nie użyła, przestanie działać, a zapomniana aplikacja nie wróci za jej pomocą. Aby zamiast tego rozłączyć wszystkie aplikacje, użyj „%1$s”.</string>
+    <string name="nip46_signer_new_secret_done">Wygenerowano nowy sekret parowania</string>
     <string name="nip46_signer_cancel">Anuluj</string>
     <string name="nip46_signer_connect_label">Podłącz aplikację</string>
     <string name="nip46_signer_connect_hint">Wklej link nostrconnect://</string>

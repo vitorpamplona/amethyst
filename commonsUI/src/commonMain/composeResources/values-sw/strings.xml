@@ -5022,6 +5022,10 @@
     <string name="nip46_signer_rotate_confirm_title">Uunde anwani mpya?</string>
     <string name="nip46_signer_rotate_confirm_message">Hii huunda anwani mpya ya bunker na hukata muunganisho wa kila programu iliyounganishwa sasa. Yeyote aliye na anwani ya zamani — hata mtuma taka — hataweza tena kukufikia. Unganisha tena programu zako mwenyewe kwa kuchanganua msimbo mpya.</string>
     <string name="nip46_signer_rotate_confirm_button">Unda</string>
+    <string name="nip46_signer_new_secret">Siri mpya ya kuoanisha</string>
+    <string name="nip46_signer_new_secret_confirm_title">Tengeneza siri mpya ya kuoanisha?</string>
+    <string name="nip46_signer_new_secret_confirm_message">Kiungo na msimbo unaoonyeshwa hapa vitabadilika. Programu zilizounganishwa zitabaki zimeunganishwa. Nakala ya kiungo cha zamani ambayo bado haijatumiwa na programu yoyote itaacha kufanya kazi, na programu uliyoisahau haiwezi kurudi kwa kuitumia. Ili kutenganisha programu zote badala yake, tumia “%1$s”.</string>
+    <string name="nip46_signer_new_secret_done">Siri mpya ya kuoanisha imetengenezwa</string>
     <string name="nip46_signer_cancel">Ghairi</string>
     <string name="nip46_signer_connect_label">Unganisha programu</string>
     <string name="nip46_signer_connect_hint">Bandika kiungo cha nostrconnect://</string>

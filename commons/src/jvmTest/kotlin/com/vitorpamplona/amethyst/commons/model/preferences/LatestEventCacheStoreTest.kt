@@ -86,6 +86,35 @@ class LatestEventCacheStoreTest {
             assertFalse(subject.load().containsKey(LatestEventSlot.MUTE_LIST))
         }
 
+    /** It holds the wallet's backup, maybe the last copy of its key: a save must not replace what can't be read. */
+    @Test
+    fun aDamagedFileIsNotOverwritten() =
+        runTest {
+            val file = File(folder.root, "damaged.preferences_pb")
+            val damaged = byteArrayOf(10, 127, 1, 2, 3)
+            file.writeBytes(damaged)
+            val subject = LatestEventCacheStore(PreferenceDataStoreFactory.createWithPath(scope = CoroutineScope(Dispatchers.IO + SupervisorJob()), produceFile = { file.toOkioPath() }))
+
+            assertTrue(subject.load().isEmpty())
+            assertTrue(runCatching { subject.saveAll(mapOf(LatestEventSlot.CASHU_WALLET to null)) }.isFailure)
+            assertTrue(damaged.contentEquals(file.readBytes()))
+        }
+
+    @Test
+    fun aWalletThatDoesNotParseIsKeptUntilAnotherReplacesIt() =
+        runTest {
+            val subject = store()
+            val wallet = """{"id":"${"a".repeat(64)}","pubkey":"${"b".repeat(64)}","created_at":1,"kind":17375,"tags":[],"content":"x","sig":"${"c".repeat(128)}"}"""
+
+            subject.saveAll(mapOf(LatestEventSlot.CASHU_WALLET to wallet.dropLast(40)))
+            subject.saveAll(mapOf(LatestEventSlot.CASHU_WALLET to null))
+            assertEquals(wallet.dropLast(40), subject.load()[LatestEventSlot.CASHU_WALLET])
+
+            subject.saveAll(mapOf(LatestEventSlot.CASHU_WALLET to wallet))
+            subject.saveAll(mapOf(LatestEventSlot.CASHU_WALLET to null))
+            assertFalse(subject.load().containsKey(LatestEventSlot.CASHU_WALLET))
+        }
+
     @Test
     fun slotsAreIndependent() =
         runTest {

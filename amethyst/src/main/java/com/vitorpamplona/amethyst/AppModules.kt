@@ -121,6 +121,7 @@ import com.vitorpamplona.amethyst.commons.service.http.LocalBlossomMediaCallFact
 import com.vitorpamplona.amethyst.commons.service.http.LocalNetworkRelayWatcher
 import com.vitorpamplona.amethyst.commons.service.http.OnionLocationCache
 import com.vitorpamplona.amethyst.commons.service.http.RoleBasedHttpClientBuilder
+import com.vitorpamplona.amethyst.commons.service.http.SendOnceMintTransport
 import com.vitorpamplona.amethyst.commons.service.images.ImageDiskCacheReconciler
 import com.vitorpamplona.amethyst.commons.service.lnurl.OkHttpLnurlTransport
 import com.vitorpamplona.amethyst.commons.service.namecoin.NamecoinServices
@@ -226,7 +227,6 @@ import com.vitorpamplona.quartz.nip52Calendar.appt.tags.RSVPStatusTag
 import com.vitorpamplona.quartz.nip52Calendar.appt.time.CalendarTimeSlotEvent
 import com.vitorpamplona.quartz.nip52Calendar.rsvp.CalendarRSVPEvent
 import com.vitorpamplona.quartz.nip55AndroidSigner.client.NostrSignerExternal
-import com.vitorpamplona.quartz.nip60Cashu.mintApi.OkHttpMintTransport
 import com.vitorpamplona.quartz.nipB7Blossom.BlossomServersEvent
 import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.OkHttpEsploraTransport
 import com.vitorpamplona.quartz.utils.Log
@@ -858,7 +858,7 @@ class AppModules(
 
             override fun geolocation() = locationManager.geohashStateFlow
 
-            override val cashuMintTransport = OkHttpMintTransport(roleBasedHttpClientBuilder::okHttpClientForMoney)
+            override val cashuMintTransport = SendOnceMintTransport(roleBasedHttpClientBuilder::okHttpClientForMoney)
 
             override fun externalSigner(
                 pubKey: HexKey,

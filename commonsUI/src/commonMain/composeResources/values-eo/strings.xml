@@ -5102,6 +5102,10 @@
     <string name="nip46_signer_rotate_confirm_title">Ĉu generi novan adreson?</string>
     <string name="nip46_signer_rotate_confirm_message">Tio kreas freŝan bunker-adreson kaj malkonektas ĉiun nun konektitan aplikaĵon. Kiu ajn havas la malnovan adreson — ankaŭ spamisto — ne plu povos atingi vin. Rekonektu viajn proprajn aplikaĵojn skanante la novan kodon.</string>
     <string name="nip46_signer_rotate_confirm_button">Generi</string>
+    <string name="nip46_signer_new_secret">Nova parigsekreto</string>
+    <string name="nip46_signer_new_secret_confirm_title">Ĉu krei novan parigsekreton?</string>
+    <string name="nip46_signer_new_secret_confirm_message">La ligilo kaj kodo montrataj ĉi tie ŝanĝiĝos. Konektitaj aplikaĵoj restos konektitaj. Kopio de la malnova ligilo, kiun ankoraŭ neniu aplikaĵo uzis, ĉesos funkcii, kaj aplikaĵo, kiun vi forgesis, ne povos reveni per ĝi. Por malkonekti ĉiujn aplikaĵojn, uzu “%1$s”.</string>
+    <string name="nip46_signer_new_secret_done">Nova parigsekreto kreita</string>
     <string name="nip46_signer_cancel">Nuligi</string>
     <string name="nip46_signer_connect_label">Konekti aplikaĵon</string>
     <string name="nip46_signer_connect_hint">Algluu nostrconnect://-ligilon</string>

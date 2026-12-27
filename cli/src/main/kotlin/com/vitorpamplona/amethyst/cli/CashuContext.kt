@@ -20,7 +20,9 @@
  */
 package com.vitorpamplona.amethyst.cli
 
+import com.vitorpamplona.amethyst.cli.commands.cashu.CashuSpendLock
 import com.vitorpamplona.amethyst.cli.stores.FileCashuKeysetCounterStore
+import com.vitorpamplona.amethyst.commons.cashu.CashuUnsavedClaims
 import com.vitorpamplona.amethyst.commons.cashu.CashuWalletReader
 import com.vitorpamplona.amethyst.commons.cashu.ops.CashuWalletOps
 import com.vitorpamplona.amethyst.commons.cashu.ops.CounterSettlement
@@ -28,14 +30,15 @@ import com.vitorpamplona.amethyst.commons.cashu.ops.RestoreOutcome
 import com.vitorpamplona.amethyst.commons.relayClient.assemblers.cashuInboundNutzapBackfillFilters
 import com.vitorpamplona.amethyst.commons.relayClient.assemblers.cashuOwnEventBackfillFilters
 import com.vitorpamplona.amethyst.commons.relays.dialableFromOthers
+import com.vitorpamplona.amethyst.commons.service.http.SendOnceMintTransport
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PagedFetchResult
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PublishResult
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip60Cashu.history.CashuSpendingHistoryEvent
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.DeterministicSecretFactory
-import com.vitorpamplona.quartz.nip60Cashu.mintApi.OkHttpMintTransport
 import com.vitorpamplona.quartz.nip60Cashu.quote.CashuMintQuoteEvent
 import com.vitorpamplona.quartz.nip60Cashu.seed.CashuDeterministic
 import com.vitorpamplona.quartz.nip60Cashu.token.CashuTokenEvent
@@ -45,6 +48,9 @@ import com.vitorpamplona.quartz.nip61Nutzaps.nutzap.NutzapEvent
 import com.vitorpamplona.quartz.nip87Ecash.recommendation.MintRecommendationEvent
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Cashu (NIP-60 / NIP-61) wiring for the CLI, split out of [Context] — shared
@@ -58,6 +64,9 @@ class CashuContext(
 ) {
     /** Durable NUT-13 counter store at `<data-dir>/cashu.json`. */
     private val counters by lazy { FileCashuKeysetCounterStore.forFile(ctx.dataDir.cashuFile) }
+
+    /** What a mint may have signed that is not saved ([CashuUnsavedClaims]), in the same store. */
+    val unsaved by lazy { CashuUnsavedClaims(counters) }
 
     @Volatile private var cachedSeed: ByteArray? = null
 
@@ -86,7 +95,16 @@ class CashuContext(
             // keypackage — is the CLI's closest analog, so the wallet lands
             // on the same broad relay set the app would use, not just outbox.
             publish = { event -> ctx.publish(event, ctx.anyRelays()) },
-            mintTransport = OkHttpMintTransport { ctx.okhttp },
+            // This process ends with the command, so nothing resends what no relay took. Stored only
+            // once one did: a wallet no relay has must not become the one the next command reads.
+            publishConfirmed = { event ->
+                val ack = ctx.publish(event, ctx.anyRelays(), store = false)
+                walletAck = ack
+                val taken = ack.isEmpty() || ack.values.any { it.accepted }
+                if (taken) ctx.verifyAndStore(event)
+                taken
+            },
+            mintTransport = SendOnceMintTransport { ctx.okhttp },
             secretFactory =
                 DeterministicSecretFactory(
                     seedProvider = { cachedSeed },
@@ -105,12 +123,26 @@ class CashuContext(
             // NIP-61: a nutzap also goes where the recipient's kind:10019 asks for it.
             publishAlsoTo = { event, relays ->
                 val mine = ctx.anyRelays()
-                nutzapAck = ctx.publish(event, mine + relays.dialableFromOthers(mine))
+                val ack = ctx.publish(event, mine + relays.dialableFromOthers(mine))
+                nutzap = SentNutzap(event, ack)
             },
+            unsaved = unsaved,
         )
 
-    /** Which relays took the last nutzap this run sent, or null when it sent none. */
-    var nutzapAck: Map<NormalizedRelayUrl, PublishResult>? = null
+    /** A nutzap and which relays took it. [undelivered] when none did, so its recipient can't see it. */
+    class SentNutzap(
+        val event: Event,
+        val ack: Map<NormalizedRelayUrl, PublishResult>,
+    ) {
+        val undelivered get() = ack.isNotEmpty() && ack.values.none { it.accepted }
+    }
+
+    /** The last nutzap this run sent, or null when it sent none. */
+    var nutzap: SentNutzap? = null
+        private set
+
+    /** What the relays said of the last wallet event ([CashuWalletOps.publishWallet] and the like). */
+    var walletAck: Map<NormalizedRelayUrl, PublishResult> = emptyMap()
         private set
 
     /** Every mint this data dir ever used, whether or not the wallet still lists it or holds anything there. */
@@ -119,8 +151,7 @@ class CashuContext(
     /**
      * Page this account's whole NIP-60/61/87 event set off the relays into the
      * local store, so the next [snapshot] projects a complete wallet rather than
-     * whatever happened to be synced. Returns the number of events delivered
-     * (duplicates across relays already deduped by [Context.drainAllPages]).
+     * whatever happened to be synced.
      *
      * ### Why paging, and why this is opt-in
      *
@@ -139,29 +170,51 @@ class CashuContext(
      * with nothing to indicate it. `drainAllPages` walks each relay on its own
      * `until` cursor to exhaustion, which is the only way to be sure.
      *
-     * Split across relay sets exactly like the Android subscription: own events
-     * from the outbox (where they were published), inbound nutzaps from the
-     * inbox (where senders deliver them).
+     * Split across relay sets exactly like the Android subscription (`CashuWalletEoseManager`): own
+     * events from the outbox (where they were published); inbound nutzaps from the NIP-65 read
+     * relays, which our kind:10019 advertises unless told otherwise, the DM inbox, and the relays
+     * that event names, which another client may have picked.
      */
-    suspend fun sync(): Int {
+    suspend fun sync(): Synced {
         val pk = ctx.identity.pubKeyHex
         val outbox = ctx.outboxRelays()
-        val inbox = ctx.inboxRelays()
+        val advertised = (ctx.latestReplaceable(pk, NutzapInfoEvent.KIND) as? NutzapInfoEvent)?.relays().orEmpty()
+        val inbox = ctx.nip65ReadRelays() + ctx.inboxRelays() + advertised
+        val answered = ConcurrentHashMap.newKeySet<NormalizedRelayUrl>()
 
-        val own =
-            if (outbox.isEmpty()) {
-                emptyList()
-            } else {
-                ctx.drainAllPages(outbox.associateWith { cashuOwnEventBackfillFilters(pk) })
-            }
-        val nutzaps =
-            if (inbox.isEmpty()) {
-                emptyList()
-            } else {
-                ctx.drainAllPages(inbox.associateWith { cashuInboundNutzapBackfillFilters(pk) })
-            }
+        return coroutineScope {
+            val own = async { if (outbox.isEmpty()) emptyList() else ctx.drainAllPages(outbox.associateWith { cashuOwnEventBackfillFilters(pk) }) }
+            val nutzaps =
+                async {
+                    if (inbox.isEmpty()) {
+                        emptyList()
+                    } else {
+                        ctx.drainAllPages(
+                            inbox.associateWith { cashuInboundNutzapBackfillFilters(pk) },
+                            onRelayResult = { relay, result -> if (result.end == PagedFetchResult.End.DRAINED) answered.add(relay) },
+                        )
+                    }
+                }
+            Synced(own.await().size + nutzaps.await().size, inbox, inbox - answered)
+        }
+    }
 
-        return own.size + nutzaps.size
+    /** What [sync] got: the events delivered, and which [nutzapRelays] did not give all they hold. */
+    class Synced(
+        val events: Int,
+        val nutzapRelays: Set<NormalizedRelayUrl>,
+        val unanswered: Set<NormalizedRelayUrl>,
+    ) {
+        /**
+         * The relays without which nobody can say that no nutzap is waiting: any of [advertised],
+         * where senders were told to put them, or all of them when nothing is advertised and none answered.
+         */
+        fun missing(advertised: List<NormalizedRelayUrl>): Set<NormalizedRelayUrl> =
+            when {
+                advertised.isNotEmpty() -> advertised.filterTo(LinkedHashSet()) { it in unanswered }
+                unanswered.size == nutzapRelays.size -> unanswered
+                else -> emptySet()
+            }
     }
 
     /**
@@ -239,8 +292,13 @@ class CashuContext(
      * reuse one — the advance rule is the shared
      * [CashuWalletOps.restoreFromMintAdvancingCounter]. Returns null when the
      * wallet has no seed yet.
+     *
+     * A scan that missed nothing settles the [unsaved] claims at that mint. Under the spend lock,
+     * so a claim another run is making isn't settled by a scan that came before it.
      */
-    suspend fun restore(mintUrl: String): RestoreOutcome? {
+    suspend fun restore(mintUrl: String): RestoreOutcome? = CashuSpendLock.withLock(ctx.dataDir) { restoreLocked(mintUrl) }
+
+    private suspend fun restoreLocked(mintUrl: String): RestoreOutcome? {
         counters.rememberMint(mintUrl)
         val seed = seed() ?: return null
         val existingSecrets =

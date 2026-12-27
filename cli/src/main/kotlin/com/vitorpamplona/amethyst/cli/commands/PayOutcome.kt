@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Output
+import kotlinx.coroutines.CancellationException
 
 /**
  * What became of a payment, in the fields and exit codes every money verb shares. A caller that
@@ -54,6 +55,38 @@ internal object PayOutcome {
         error: String,
         extra: Map<String, Any?> = emptyMap(),
     ): Map<String, Any?> = mapOf("paid" to false, "pay_unconfirmed" to true, "pay_error" to error) + extra
+
+    /**
+     * Runs the call that pays. One that throws may have sent the payment first, so it is [unknown]:
+     * the caller goes on to report it, with whatever else it paid.
+     */
+    suspend fun orUnknown(pay: suspend () -> Map<String, Any?>): Map<String, Any?> =
+        try {
+            pay()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            unknown("${reason(e)}; it may still pay, do not pay it again")
+        }
+
+    /**
+     * Runs one share of a payment with several recipients. A share that throws did so before it
+     * paid ([orUnknown] holds the rest), and must not hide what the others were paid. Without a
+     * payer ([paying] false) the share was only to get an invoice.
+     */
+    suspend fun share(
+        paying: Boolean,
+        step: suspend () -> Map<String, Any?>?,
+    ): Map<String, Any?>? =
+        try {
+            step()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (paying) failed(reason(e)) else mapOf("invoice_error" to reason(e))
+        }
+
+    private fun reason(e: Exception) = e.message ?: e::class.simpleName ?: "error"
 
     fun isUnknown(result: Map<String, Any?>): Boolean = result["pay_unconfirmed"] == true
 

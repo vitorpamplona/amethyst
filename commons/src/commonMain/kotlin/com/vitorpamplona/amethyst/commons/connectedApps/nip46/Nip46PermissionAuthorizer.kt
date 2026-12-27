@@ -218,8 +218,10 @@ class Nip46PermissionAuthorizer(
         // Only a client that paired gets as far as a stored grant or a prompt.
         if (!ledger.hasPolicy(coordinate)) return false
         // A decrypt request also carries a narrower op ("decrypt messages from THIS counterparty").
-        // A standing narrow grant satisfies the request without widening the broad one.
+        // A standing narrow grant satisfies the request without widening the broad one, and a
+        // standing narrow deny refuses it whatever the broad one says.
         val narrowOp = request.toNarrowSignerOp()
+        if (narrowOp != null && ledger.decide(coordinate, narrowOp) == NostrOpDecision.DENY) return false
 
         val asksEveryOp = asksEveryOp()
         val standing = ledger.decide(coordinate, op)
