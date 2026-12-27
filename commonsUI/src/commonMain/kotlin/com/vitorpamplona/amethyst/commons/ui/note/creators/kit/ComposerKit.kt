@@ -230,8 +230,9 @@ fun ComposerOptionIcon(
     Icon(
         symbol,
         contentDescription = null,
-        tint = if (active) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.size(18.dp),
+        tint = composerOptionIconTint(active),
+        // In the toolbar it is one of the tools, at their size; in a badge, smaller.
+        modifier = Modifier.size(if (LocalComposerInlineRow.current != null) 22.dp else 18.dp),
     )
 }
 

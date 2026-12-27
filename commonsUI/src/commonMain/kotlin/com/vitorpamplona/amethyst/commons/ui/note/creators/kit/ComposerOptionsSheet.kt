@@ -28,33 +28,27 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.FlowRowScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -62,6 +56,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -170,7 +166,7 @@ fun ComposerOptionsSection(
     title: String,
     content: @Composable FlowRowScope.() -> Unit,
 ) {
-    // Inline, every section's tiles join the one row of chips: no titles, no rows of their own.
+    // Inline, every section's tiles join the toolbar's row as icons: no titles, no rows of their own.
     val inlineRow = LocalComposerInlineRow.current
     if (inlineRow != null) {
         inlineRow.content()
@@ -215,7 +211,7 @@ fun FlowRowScope.ComposerOptionTile(
     enabled: Boolean = true,
 ) {
     if (LocalComposerInlineRow.current != null) {
-        ComposerOptionChip(label, icon, active, onToggle, enabled)
+        ComposerOptionToolButton(label, icon, active, onToggle, enabled)
         return
     }
     val shape = ComposerTileShape
@@ -251,33 +247,27 @@ fun FlowRowScope.ComposerOptionTile(
 
 // ---------------------------------------------------------------------------------------------
 // Inline: where the window has room (the docked, desktop-sized tier), the options are not behind a
-// button. Their tiles show as a row of toggle chips above the toolbar, the same tiles the sheet
-// holds, in the same order.
+// button. Their tiles are icons in the toolbar's own row, beside the other tools, with their name
+// as a tooltip and the accent when on: the same tiles the sheet holds, in the same order.
 // ---------------------------------------------------------------------------------------------
 
-/** Whether a composer's options show inline as chips rather than behind the options button. */
+/** Whether a composer's options show inline in its toolbar rather than behind the options button. */
 @Composable
 fun composerOptionsInline(): Boolean = LocalScreenLayout.current.navigationStyle == NavigationStyle.PERMANENT_DRAWER
 
 /**
  * A composer's options, put among its [com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerToolbar]'s
- * tools. Where [composerOptionsInline], [content]'s tiles show as chips in a row the toolbar draws
- * above itself; elsewhere they sit behind a [ComposerOptionsButton] badged with [activeCount], in
- * the [ComposerOptionsSheet]. [content] is the sheet's sections ([ComposerOptionsSection]).
+ * tools. Where the toolbar lays its tools out inline ([composerOptionsInline]), [content]'s tiles
+ * are icons in its row; elsewhere they sit behind a [ComposerOptionsButton] badged with
+ * [activeCount], in the [ComposerOptionsSheet]. [content] is the sheet's sections ([ComposerOptionsSection]).
  */
 @Composable
 fun ComposerOptions(
     activeCount: Int,
     content: @Composable () -> Unit,
 ) {
-    val slot = LocalComposerInlineOptionsSlot.current
-    if (slot != null && composerOptionsInline()) {
-        val latest by rememberUpdatedState(content)
-        val forwarder = remember { ComposerOptionsContent { latest() } }
-        DisposableEffect(slot, forwarder) {
-            slot.content = forwarder
-            onDispose { if (slot.content === forwarder) slot.content = null }
-        }
+    if (LocalComposerInlineRow.current != null) {
+        content()
     } else {
         var showOptions by remember { mutableStateOf(false) }
         ComposerOptionsButton(activeCount = activeCount, onClick = { showOptions = true })
@@ -287,73 +277,41 @@ fun ComposerOptions(
     }
 }
 
-/** The options a toolbar draws inline, as a stable holder so the row recomposes only on change. */
-@Stable
-class ComposerOptionsContent(
-    val content: @Composable () -> Unit,
-)
+/**
+ * The toolbar's row, when it lays its tools out inline: [ComposerOptions] puts its tiles in it as
+ * icons. Provided by [com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerToolbar].
+ */
+val LocalComposerInlineRow = staticCompositionLocalOf<FlowRowScope?> { null }
 
-/** Where a toolbar receives the [ComposerOptions] its tools hold, to draw them inline above itself. */
-@Stable
-class ComposerInlineOptionsSlot {
-    var content by mutableStateOf<ComposerOptionsContent?>(null)
-}
-
-val LocalComposerInlineOptionsSlot = staticCompositionLocalOf<ComposerInlineOptionsSlot?> { null }
-
-/** Set inside the inline row: sections pass their tiles through, and tiles draw as chips. */
-private val LocalComposerInlineRow = staticCompositionLocalOf<FlowRowScope?> { null }
-
-/** The row of option chips a toolbar draws above itself, when its tools hold inline [ComposerOptions]. */
-@OptIn(ExperimentalLayoutApi::class)
+/** An option's glyph colour: the accent when on; the toolbar's or the sheet's quiet colour when off. */
 @Composable
-fun ComposerInlineOptionsRow(
-    slot: ComposerInlineOptionsSlot,
-    modifier: Modifier = Modifier,
-) {
-    val options = slot.content ?: return
-    FlowRow(
-        modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        CompositionLocalProvider(LocalComposerInlineRow provides this) {
-            options.content()
-        }
+fun composerOptionIconTint(active: Boolean): Color =
+    if (LocalComposerInlineRow.current != null) {
+        if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground
+    } else {
+        if (active) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
     }
-}
 
-private val ChipShape = RoundedCornerShape(50)
-
-/** One option as an inline toggle chip: its glyph and name; on, the Studio's selected look. */
+/** One option as a toolbar icon: its glyph, its name as a tooltip, the accent when on. */
 @Composable
-private fun ComposerOptionChip(
+private fun ComposerOptionToolButton(
     label: String,
     icon: @Composable () -> Unit,
     active: Boolean,
     onToggle: () -> Unit,
     enabled: Boolean,
 ) {
-    val color = if (active) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-    Row(
-        Modifier
-            .heightIn(min = 32.dp)
-            .clip(ChipShape)
-            .background(if (active) MaterialTheme.colorScheme.primaryContainer else composerTileColor())
-            .border(if (active) 1.5.dp else 0.dp, if (active) MaterialTheme.colorScheme.primary else Color.Transparent, ChipShape)
-            .toggleable(value = active, enabled = enabled, role = Role.Switch, onValueChange = { onToggle() })
-            .padding(start = 4.dp, end = 12.dp, top = 2.dp, bottom = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // The glyph without its badge: a chip is too small for a circle in a pill.
-        Box(Modifier.size(26.dp), contentAlignment = Alignment.Center) { icon() }
-        Spacer(Modifier.width(4.dp))
-        Text(
-            label,
-            color = color.copy(alpha = if (enabled) 1f else 0.5f),
-            fontSize = 13.sp,
-            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
-            maxLines = 1,
-        )
+    HoverTooltip(label) {
+        Box(
+            Modifier
+                .minimumInteractiveComponentSize()
+                .size(40.dp)
+                .clip(CircleShape)
+                .toggleable(value = active, enabled = enabled, role = Role.Switch, onValueChange = { onToggle() })
+                .semantics { contentDescription = label },
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) { icon() }
+        }
     }
 }

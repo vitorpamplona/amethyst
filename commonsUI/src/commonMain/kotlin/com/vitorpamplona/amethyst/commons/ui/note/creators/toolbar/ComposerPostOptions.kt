@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
@@ -48,6 +47,8 @@ import com.vitorpamplona.amethyst.commons.ui.note.creators.expiration.Expiration
 import com.vitorpamplona.amethyst.commons.ui.note.creators.invoice.InvoiceOptionCard
 import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionTile
 import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionsSection
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.LocalComposerInlineRow
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.composerOptionIconTint
 import com.vitorpamplona.amethyst.commons.ui.note.creators.location.LocationOptionCard
 import com.vitorpamplona.amethyst.commons.ui.note.creators.secretEmoji.SecretEmojiOptionCard
 import com.vitorpamplona.amethyst.commons.ui.note.creators.zapraiser.ZapRaiserOptionCard
@@ -91,8 +92,8 @@ fun ComposerPostOptionSheetSections(
             label = stringRes(Res.string.composer_option_zap_split),
             icon = {
                 ZapSplitIcon(
-                    modifier = Modifier.size(18.dp),
-                    tint = if (vm.wantsForwardZapTo) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(if (LocalComposerInlineRow.current != null) 22.dp else 18.dp),
+                    tint = composerOptionIconTint(vm.wantsForwardZapTo),
                 )
             },
             active = vm.wantsForwardZapTo,

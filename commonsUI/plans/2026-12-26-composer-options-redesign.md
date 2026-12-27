@@ -69,9 +69,9 @@ One language, the Studio's, for every option:
     writing help panel.
 - **Toolbar**: the note composer's strip keeps media, voice, emoji, private and poll; subject,
   schedule and PoW moved into the options. Every screen calls `ComposerOptions(activeCount) { sections }`
-  among its tools: on the docked tier (a desktop-sized window, dialog included) the tiles show
-  inline as toggle chips in a row the `ComposerToolbar` draws above itself; elsewhere they sit behind
-  the badged Options button and sheet.
+  among its tools: on the docked tier (a desktop-sized window, dialog included) the tiles are
+  icons in the toolbar's own row (tooltip, accent when on), and that row wraps instead of scrolling;
+  elsewhere they sit behind the badged Options button and sheet.
 - **Other creators**: comments, public messages, long-form, classifieds and group DMs share the
   sheet and the cards (the copied panel blocks are gone). Edit post uses `ComposerToolbar` +
   `ComposerMediaTools` and the invoice card. Voice replies show anonymization and the server as
