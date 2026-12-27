@@ -181,6 +181,17 @@ class EventRendererTest {
         }
 
     @Test
+    fun aThreadHasItsTitle() =
+        runTest {
+            val rendered = EventRendererRegistry.render(raw(11, "body #Tag", arrayOf("title", "The topic")))
+            assertEquals("The topic", rendered.title)
+            assertEquals(listOf("tag"), rendered.hashtags)
+            // Clients before NIP-7D wrote it as a subject.
+            assertEquals("Older", EventRendererRegistry.render(raw(11, "body", arrayOf("subject", "Older"))).title)
+            assertNull(EventRendererRegistry.render(raw(11, "body")).title)
+        }
+
+    @Test
     fun unknownKindsStillRender() =
         runTest {
             val odd = raw(31999, "whatever #Tag", arrayOf("p", bob.pubKey), arrayOf("t", "TAG"))
