@@ -346,52 +346,80 @@ default search relays.
 
 ### Git (NIP-34)
 
-`amy git` mirrors the pure-Nostr surface of [`ngit`](https://github.com/DanConwayDev/ngit-cli)
-and `nak git`: repository announcements + state, patches, pull requests, issues,
-threaded NIP-22 comments, and status updates. The git **packfile** transport
-(`clone`/`fetch`/`push` of real git objects to clone/GRASP servers) is out of
-scope — that needs a git plumbing layer, not an event builder — so `amy git`
-publishes and reads the collaboration events, and you clone/push with `git`
-itself (or `ngit`).
+`amy git` covers what [`ngit`](https://github.com/DanConwayDev/ngit-cli) and `nak git` do: repository
+announcements and signed state, issues, patches, pull requests, comments and statuses, reading a
+repository's files over HTTP, and a local checkout (`clone`, `fetch`, `pull`) that follows the commits
+the maintainers signed. Pushing a branch of your own is not a verb yet: sign the new tip with
+`amy git state REPO --branch main=COMMIT`, then `git push` to the GRASP server's URL. (`pr --source`,
+`edit` and `merge` do push what they make.)
 
-Every write verb accepts `[--relay URL[,URL]]` to override the target relays;
-the default is the repo's advertised relays, else your outbox.
+**Naming a repository.** `REPO` is an naddr, a `nostr://` clone URL, `npub/id` or `name@domain/id`, or
+`kind:pubkey:id`. Inside a checkout you can leave it out: `git init` and `git clone` write the name to
+the checkout's git config (`nostr.repo`, ngit's key) and to nak's `nip34.json`, and one that nak or
+ngit made is recognised too. A `nip34.json` that git tracks is ignored, since the project could use it
+to send your issues elsewhere. `--repo-addr REPO` names one explicitly, and `--repo PATH` runs in
+another checkout. An item `ID` can be the first 4 or more characters of its hex id, and is looked for on that repository's relays too. A repository is
+always asked for on its relays; when none answers, the stored copy is used and the result has
+`stale: true`.
+
+**Where events go.** Every write verb accepts `[--relay URL[,URL]]` to publish there instead of the
+repo's advertised relays (else your outbox). Two exceptions, or work would be lost: a GRASP server
+that took commits from `pr`, `edit` or `merge` still gets the event on its own relay, and `init` and
+`announce` always reach every relay the announcement lists.
 
 **Repository**
 
 | Command | What it does |
 |---|---|
-| `amy git init [--name N] [--description D] [--clone URL[,URL]] [--relay URL[,URL]] [--no-state] [--repo PATH] [--d ID]` | Bootstrap a repo from the local git checkout (like `ngit init`): derive name, clone URL, earliest-unique-commit, and branch/tag state via `git`, then publish the kind:30617 announcement and (unless `--no-state`) the kind:30618 state. Any flag overrides a derived value. |
-| `amy git announce --name N [--description D] [--clone URL[,URL]] [--web URL[,URL]] [--relay URL[,URL]] [--grasp URL[,URL]] [--maintainer USER[,USER]] [--hashtag T[,T]] [--earliest-commit C] [--personal-fork] [--private] [--d ID]` | Publish a kind:30617 repository announcement (manual, no local repo needed), built by the app's `NewGitRepository`: `--grasp` adds GRASP servers (clone URL + relay), `--private` marks it private. |
-| `amy git state REPO\|IDENTIFIER [--head BRANCH] [--branch name=commit[,…]] [--tag name=commit[,…]]` | Publish a kind:30618 repository state (branch/tag tips + HEAD). |
+| `amy git init [--name N] [--description D] [--clone URL[,URL]] [--grasp HOST[,HOST]\|--no-grasp] [--relay URL[,URL]] [--web …] [--maintainer …] [--hashtag …] [--no-state] [--no-local] [--git-init] [--replace] [--repo PATH] [--d ID]` | Announce the local git checkout (like `ngit init`): derives name, clone URL and earliest-unique-commit with `git`, publishes the kind:30617 announcement and, when there is no signed state yet, the first kind:30618. With neither a git remote nor `--clone`, it uses your GRASP servers (kind 10317, else amy's defaults; `grasp_source` says which; `--no-grasp` opts out). It writes the repository's name and its GRASP remotes to the checkout unless `--no-local`. `--git-init` creates the git repository first. |
+| `amy git announce --name N [--description D] [--clone URL[,URL]] [--web URL[,URL]] [--relay URL[,URL]] [--grasp URL[,URL]] [--maintainer USER[,USER]] [--hashtag T[,T]] [--earliest-commit C] [--personal-fork] [--private] [--replace] [--d ID]` | Publish a kind:30617 announcement by hand, no local repo needed. `--grasp` adds GRASP servers (clone URL + relay), `--private` marks it private. |
+| `amy git state [REPO\|IDENTIFIER] [--head BRANCH] [--branch name=commit[,…]] [--tag name=commit[,…]] [--remove REF[,REF]] [--replace]` | Change refs in the signed state (kind:30618). Refs you don't name are kept; `--replace` signs only the ones you name. |
 | `amy git list [USER]` | List a user's repo announcements (defaults to self). |
-| `amy git show NADDR\|kind:pubkey:id` | Print one repo announcement (cache-first). |
+| `amy git show [REPO]` | Print one repo announcement. |
+| `amy git status [REPO]` | For each GRASP server: whether its relay has the newest announcement and state (`current`, `outdated`, `missing`, `unreachable`), and whether each signed branch and tag is there (`synced`, `behind`, `not_pushed`). In a checkout, also how far your branch is from the signed one. |
+| `amy git sync [REPO] [--dry-run] [--from-config]` | Re-send the already signed announcement and state to the servers that lack them (needs no key), then `fetch` in a checkout. `--from-config` first announces what you edited in nak's `nip34.json`; without it a difference is only reported. |
 | `amy git grasp list [USER]` | List a user's kind:10317 GRASP hosting-server list (defaults to self). |
 | `amy git grasp set URL[,URL]` | Publish your GRASP hosting-server list (preference order — where PR tips get pushed). |
 
-**Read repository content** (git smart-HTTP v2, read-only — needs a reachable git host)
+`init` and `announce` change a published announcement instead of replacing it: `--relay` and `--grasp`
+add to it, `--clone`, `--web`, `--maintainer` and `--hashtag` replace that one list (its GRASP clone
+URLs stay), and everything you don't name is kept. When nothing changes, the signed event is sent again
+(`unchanged: true`). `--replace` writes it anew from the flags.
 
-`REPO` here is a repo coordinate/naddr (whose announcement supplies the clone
-URL) **or** a raw `http(s)` clone URL. This is the git-object read side of
-`nak git download` / a shallow clone; pushing objects back is out of scope.
+**A local checkout** (runs your own `git`, 2.32 or newer)
 
 | Command | What it does |
 |---|---|
-| `amy git browse REPO [PATH] [--ref R] [--clone URL]` | List a repo's tree entries at PATH (default: root). |
-| `amy git cat REPO PATH [--ref R] [--out FILE]` | Print a file's contents at a ref (or write raw bytes to `--out`). |
-| `amy git log REPO [--ref R] [--depth N] [--clone URL]` | Recent commit history, most recent first. |
+| `amy git clone REPO\|URL [DIR] [--unverified] [--timeout SECONDS]` | Clone from the repository's servers and check out the commit its maintainers signed. Fails with `signed_commit_missing` when no server has it; `--unverified` checks out what the servers have (`verified: false`). An `http(s)` URL clones without Nostr. |
+| `amy git fetch [REPO] [--force] [--timeout SECONDS]` | Fetch every GRASP server (remotes `nip34/grasp/<host>`, as nak names them). The signed branch tips become `nostr-state/<branch>`, and a tag reaches your tags only when it is the signed one. `--force` replaces a tag of yours that differs. Your own branches and remotes are never touched. |
+| `amy git pull [REMOTE[:LOCAL]] [--rebase\|--ff-only\|--ff\|--no-ff] [--timeout SECONDS]` | `fetch`, then merge or rebase onto the signed commit. Without a flag your `pull.rebase`/`pull.ff` settings decide, else fast-forward only (`not_fast_forward` when it can't). A conflict is left in the files for you to resolve (`merge_conflict`). |
+
+**Read repository content** (git smart-HTTP v2, read-only — needs a reachable git host)
+
+`REPO` here may also be a raw `http(s)` clone URL. Without `--ref` these follow the branch the
+maintainers signed as HEAD; `signed_commit` and `matches_signed` say whether the server is there.
+Private repositories you are a member of are read with your account. `--ref` takes a branch, a tag or a full ref; annotated tags and commit ids need a clone for now.
+
+| Command | What it does |
+|---|---|
+| `amy git browse [REPO] [PATH] [--ref R] [--clone URL]` | List a repo's tree entries at PATH (default: root). |
+| `amy git cat [REPO] PATH [--ref R] [--raw] [--out FILE\|-]` | Print a file's contents at a ref. `--raw` or `--out -` writes its exact bytes to stdout. |
+| `amy git download [REPO] PATH [--ref R] [--out FILE\|-]` | Save a file under its own name. |
+| `amy git log [REPO] [--ref R] [--depth N\|--all] [--clone URL]` | Recent commit history, most recent first; `truncated` says there is more. |
 
 **Issues, patches & pull requests**
 
 | Command | What it does |
 |---|---|
-| `amy git issue REPO --subject S [BODY] [--hashtag T[,T]]` | Publish a kind:1621 issue (the app's `GitTemplates.issue`: tags every co-maintainer's repo and notifies them). BODY from arg or stdin. |
-| `amy git patch REPO [--file PATH] [--root\|--root-revision] [--commit C] [--parent-commit P] [--in-reply-to ID]` | Publish a kind:1617 patch. Body is `git format-patch` output from `--file` or stdin. |
-| `amy git apply PATCH_ID [--check\|--print] [--repo PATH]` | Fetch a kind:1617 patch and apply it to the local working tree (`git am`); `--check` dry-runs, `--print` emits the patch. |
-| `amy git pr REPO --commit TIP --clone URL[,URL] [--subject S] [--branch-name N] [--merge-base C] [--label L[,L]] [DESC]` | Publish a kind:1618 pull request (references a pushed branch tip by clone URL + commit). Goes through the same `GitProposals` path as `git propose` and the app. |
-| `amy git pr-update PR --commit TIP --clone URL[,URL] [--merge-base C]` | Publish a kind:1619 update to a pull request's tip. |
-| `amy git issues\|patches\|prs REPO [--open\|--applied\|--closed\|--draft\|--status a,b] [--limit N]` | List a repo's issues / patches / PRs with their derived status. |
-| `amy git thread EVENT_ID` | Print one item plus its status timeline and comments. |
+| `amy git issue [REPO] --subject S [BODY] [--hashtag T[,T]]` | Publish a kind:1621 issue (the app's `GitTemplates.issue`: tags every co-maintainer's repo and notifies them). BODY from arg or stdin. |
+| `amy git patch [REPO] [--file PATH] [--root\|--root-revision] [--commit C] [--parent-commit P] [--in-reply-to ID]` | Publish a kind:1617 patch. Body is `git format-patch` output from `--file` or stdin. |
+| `amy git apply PATCH_ID [--check\|--print] [--series] [--keep] [--mark-applied] [--repo PATH]` | Commit a kind:1617 patch to the checkout with `git am --3way`. A conflict is undone unless `--keep` leaves it for you to resolve; an am or rebase of your own that is in progress is never touched (`am_in_progress`). `--check` tries it on HEAD only, `--print` emits the patch, `--series` takes the patches after it too, `--mark-applied` publishes the applied status with the new commits. |
+| `amy git pr [REPO] --commit TIP --clone URL[,URL] [--subject S] [--branch-name N] [--merge-base C] [--label L[,L]] [DESC]` | Publish a kind:1618 pull request (references a pushed branch tip by clone URL + commit). Goes through the same `GitProposals` path as `git propose` and the app. |
+| `amy git pr [REPO] --source URL --branch NAME [--into BRANCH] [--subject S] [DESC]` | Push that branch to the repository's GRASP servers, then publish the pull request naming the ones that hold it. |
+| `amy git pr-update PR --commit TIP --clone URL[,URL] [--merge-base C]` | Publish a kind:1619 update to a pull request's tip. `--source URL [--branch NAME]` pushes it first. |
+| `amy git edit [REPO] --path P (--file F \| --text T) --message M [--branch B]` | Commit one file's new content on the branch's signed tip, push it and open it as a pull request. |
+| `amy git issues\|patches\|prs [REPO] [--open\|--applied\|--closed\|--draft\|--status a,b] [--limit N]` | List a repo's issues / patches / PRs with the status, current title, author name and applied commit the app shows. `truncated` says older ones were not looked at. |
+| `amy git thread ID` | Print one item plus its status timeline, its comments with replies (`parent_id`, `depth`) and, for a PR, its current tip and `revisions`. |
 
 **Comments & status**
 
@@ -407,6 +435,22 @@ URL) **or** a raw `http(s)` clone URL. This is the git-object read side of
 | `amy git merge PR_OR_PATCH [--yes]` | Merge a pull request or patch series on the repository's GRASP servers, as gitworkshop does: a merge commit (or the patches applied to the tip), the signed kind:30618 state published to each server's relay, the push, then a kind:1631 status naming the merge commit. Without `--yes` it prints the plan. Needs every clone URL to be a GRASP server and you to be a confirmed maintainer. |
 | `amy git close TARGET [MSG]` | Publish a kind:1632 status (closed). |
 | `amy git draft TARGET [MSG]` | Publish a kind:1633 status (draft). |
+
+Readers ignore a status by anyone but the item's author and the repository's confirmed members, so
+`open`, `applied`, `close` and `draft` refuse one with `not_authorized`; `--force` publishes it anyway.
+
+**Coming from `nak git`**
+
+| `nak git` | `amy git` |
+|---|---|
+| `init` | `init` (add `--git-init` for a folder that is not a git repository yet) |
+| `clone` / `fetch` / `pull` | the same |
+| `push` | not yet: `state REPO --branch main=COMMIT`, then `git push <grasp URL> main` |
+| `sync` | `sync`; it announces edits of `nip34.json` only with `--from-config` |
+| `status` | `status` |
+| `download` | `download`, or `cat --raw` for stdout |
+| `issue`, `patch`, `pr` (list, show, create, reply, close) | `issues`/`patches`/`prs`, `thread`, `issue`/`patch`/`pr`, `comment`, `close` |
+| `patch apply` | `apply` |
 
 ### Podcasts (NIP-F4)
 

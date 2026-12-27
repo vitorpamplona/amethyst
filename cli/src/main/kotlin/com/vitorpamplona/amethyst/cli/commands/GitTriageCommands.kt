@@ -25,7 +25,6 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.nip34Git.actions.GitTemplates
-import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
@@ -50,12 +49,12 @@ object GitTriageCommands {
         val ref = args.positional(0, "target-event-id")
         val title = args.positional(1, "title").trim()
         if (title.isEmpty()) return Output.error("bad_args", "git rename needs a non-empty title")
-        val id = GitSupport.resolveEventId(ref) ?: return Output.error("bad_args", "expected a note/nevent/64-hex target id")
+        val item = GitItemRef.of(args, ref)
         RawEventSupport.rejectUnknown(args)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val target = GitSupport.fetchEvent(ctx, id, args) ?: return@use Output.error("not_found", "no event found for $ref")
-            send(ctx, target, args, GitTemplates.rename(target, null, title), mapOf("title" to title))
+            val target = item.fetch(ctx, args)
+            send(ctx, target, GitSupport.repositoryFor(ctx, target, args), args, GitTemplates.rename(target, null, title), mapOf("title" to title))
         }
     }
 
@@ -68,17 +67,18 @@ object GitTriageCommands {
         val verdictArg = args.positional(1, "verdict")
         val verdict = parseVerdict(verdictArg) ?: return Output.error("bad_args", "verdict must be one of ${GitReviewEvent.Verdict.entries.joinToString { it.code }}")
         val summary = args.flag("summary").orEmpty()
-        val id = GitSupport.resolveEventId(ref) ?: return Output.error("bad_args", "expected a note/nevent/64-hex target id")
+        val item = GitItemRef.of(args, ref)
         RawEventSupport.rejectUnknown(args)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val target = GitSupport.fetchEvent(ctx, id, args) ?: return@use Output.error("not_found", "no event found for $ref")
+            val target = item.fetch(ctx, args)
             // The inline comments this user left on the item: the review quotes them, as the app's does.
             val repliesFilter = Filter(kinds = listOf(CommentEvent.KIND), authors = listOf(ctx.signer.pubKey), tags = mapOf("E" to listOf(target.id)))
-            ctx.drain(GitSupport.readTargets(ctx, repoOf(ctx, target, args), args).associateWith { listOf(repliesFilter) })
+            val repo = GitSupport.repositoryFor(ctx, target, args)
+            ctx.drain((repo?.relays ?: RawEventSupport.queryTargets(ctx, args)).associateWith { listOf(repliesFilter) })
             val mine = GitTemplates.myInlineComments(ctx.store.query<Event>(repliesFilter), ctx.signer.pubKey)
             val template = GitTemplates.review(verdict, summary, ActionSupport.hinted(ctx, target), mine.map { ActionSupport.hinted(ctx, it) })
-            send(ctx, target, args, template, mapOf("verdict" to verdict.code, "quoted_comments" to mine.size))
+            send(ctx, target, repo, args, template, mapOf("verdict" to verdict.code, "quoted_comments" to mine.size))
         }
     }
 
@@ -89,14 +89,14 @@ object GitTriageCommands {
         val args = Args(rest)
         val ref = args.positional(0, "target-event-id")
         val commentRef = args.positional(1, "comment-id")
-        val id = GitSupport.resolveEventId(ref) ?: return Output.error("bad_args", "expected a note/nevent/64-hex target id")
-        val commentId = GitSupport.resolveEventId(commentRef) ?: return Output.error("bad_args", "expected a note/nevent/64-hex comment id")
+        val item = GitItemRef.of(args, ref)
+        val commentItem = GitItemRef.of(args, commentRef)
         RawEventSupport.rejectUnknown(args)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val target = GitSupport.fetchEvent(ctx, id, args) ?: return@use Output.error("not_found", "no event found for $ref")
-            val comment = GitSupport.fetchEvent(ctx, commentId, args) as? CommentEvent ?: return@use Output.error("not_found", "no comment (kind 1111) found for $commentRef")
-            send(ctx, target, args, GitTemplates.resolveThread(ActionSupport.hinted(ctx, target), ActionSupport.hinted(ctx, comment)), mapOf("thread" to comment.id))
+            val target = item.fetch(ctx, args)
+            val comment = commentItem.fetchComment(ctx, args, target)
+            send(ctx, target, GitSupport.repositoryFor(ctx, target, args), args, GitTemplates.resolveThread(ActionSupport.hinted(ctx, target), ActionSupport.hinted(ctx, comment)), mapOf("thread" to comment.id))
         }
     }
 
@@ -106,21 +106,16 @@ object GitTriageCommands {
         return GitReviewEvent.Verdict.entries.firstOrNull { key(it.code) == key(raw) || key(it.name) == key(raw) }
     }
 
-    private suspend fun repoOf(
-        ctx: Context,
-        target: Event,
-        args: Args,
-    ) = GitSupport.repositoryOf(target)?.let { GitSupport.fetchRepo(ctx, Address(it.kind, it.pubKeyHex, it.dTag), args) }
-
     private suspend fun <T : Event> send(
         ctx: Context,
         target: Event,
+        repo: GitSupport.LoadedRepository?,
         args: Args,
         template: EventTemplate<T>,
         extra: Map<String, Any?>,
     ): Int {
         val signed = ctx.signer.sign(template)
-        val targets = GitSupport.deliveryTargets(ctx, repoOf(ctx, target, args), args)
+        val targets = GitSupport.deliveryTargets(ctx, repo?.lead, args)
         val ack = ctx.publish(signed, targets)
         RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
         Output.emit(mapOf("event_id" to signed.id, "kind" to signed.kind, "target" to target.id) + extra + RawEventSupport.ackFields(ack))

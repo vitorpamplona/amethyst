@@ -36,7 +36,8 @@ cli/tests/
 │   ├── setup.sh                    # preflight + identities
 │   └── tests-dm.sh
 ├── git/                   # NIP-34 git collaboration vs embedded `amy serve`
-│   └── git-nip34-headless.sh
+│   ├── git-nip34-headless.sh       # events, apply, status-deriving reads
+│   └── git-grasp-e2e.sh            # GRASP server: PRs, merge, clone/fetch/pull, status/sync, private
 ├── marmot/                # Marmot / MLS group-messaging interop
 │   ├── marmot-interop.sh           # interactive — prompts Amethyst Android UI
 │   ├── marmot-interop-headless.sh  # zero-prompt
@@ -292,6 +293,11 @@ Suite notes:
   the git smart-HTTP reads (`git browse`/`cat`/`log`) against a real public
   repo (`$LIVE_REPO`, default octocat/Hello-World) — skipped by default since
   it needs a reachable git host.
+- **`git/git-grasp-e2e.sh`** does the same with real git objects, against `amy serve --git-root` (a
+  relay that is also a dev GRASP server): signed pushes, `pr --source`, `edit` and `merge`, then a
+  checkout (`git clone`, `fetch`, `pull` with a rebase and a conflict, an unsigned tag, a signed
+  commit no server has), `git status` and `git sync` with a second server that was down, and a private
+  repository. It takes three ports from `--port N`; nothing leaves the machine.
 
 The Marmot harnesses come in two flavours, same scenarios:
 

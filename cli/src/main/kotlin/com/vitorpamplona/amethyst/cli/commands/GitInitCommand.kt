@@ -24,201 +24,198 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
-import com.vitorpamplona.amethyst.commons.nip34Git.create.NewGitRepository
-import com.vitorpamplona.quartz.nip01Core.core.Address
+import com.vitorpamplona.amethyst.commons.nip34Git.local.GitManagedRemotes
+import com.vitorpamplona.amethyst.commons.nip34Git.local.GitMissingException
+import com.vitorpamplona.amethyst.commons.nip34Git.local.GitSafety
+import com.vitorpamplona.amethyst.commons.nip34Git.local.LocalGitCheckout
+import com.vitorpamplona.amethyst.commons.nip34Git.local.LocalGitRepository
+import com.vitorpamplona.amethyst.commons.nip34Git.state.GitRepositoryRefs
+import com.vitorpamplona.amethyst.commons.nip34Git.state.GitSignedState
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
-import com.vitorpamplona.quartz.nip34Git.state.GitRepositoryStateEvent
 import com.vitorpamplona.quartz.nip34Git.state.tags.RefTag
 import java.io.File
-import java.util.concurrent.TimeUnit
-import kotlin.concurrent.thread
 
 /**
  * `amy git init` — bootstrap a NIP-34 repository from the local git checkout,
  * the way `ngit init` does: derive the name, clone URL, earliest-unique-commit,
  * and branch/tag state from `git`, then publish the kind:30617 announcement and
- * (unless `--no-state`) the kind:30618 state in one shot. Every field can be
+ * (unless `--no-state`) the first kind:30618 state in one shot. Every field can be
  * overridden with a flag; when the directory isn't a git repo, the derivation
- * is skipped and you supply `--name` / `--clone` yourself.
+ * is skipped and you supply `--name` / `--clone` yourself, or `--git-init` makes one.
  *
- * This is the one `amy git` verb that shells out to `git` — it's inherently
- * about the local working tree, exactly like the `ngit`/`nak git` `init`.
+ * Run again, it changes what the flags name in the published announcement and sends it to every
+ * relay it lists; a state the maintainers already signed is never touched, since this checkout may
+ * not hold every branch. The checkout remembers the repository (see [LocalGitCheckout]) and gets a
+ * remote per GRASP server, unless `--no-local`.
  */
 object GitInitCommand {
-    /** Safety ceiling for a single local `git` invocation; a normal read-only op finishes in milliseconds. */
-    private const val GIT_TIMEOUT_SEC = 60L
-
     suspend fun init(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val repoDir = File(args.flag("repo") ?: ".").absoluteFile
+        val dir = GitLocal.dir(args.flag("repo"))
+        val nameFlag = args.flag("name")
+        val identifierFlag = args.flagOf("d", "identifier")
+        val earliestCommitFlag = args.flag("earliest-commit")
         val noState = args.bool("no-state")
+        val noLocal = args.bool("no-local")
+        val noGrasp = args.bool("no-grasp")
+        val gitInit = args.bool("git-init")
+        val announcer = GitAnnouncer.of(args)
+        if (noGrasp && args.listFlag("grasp").isNotEmpty()) return Output.error("bad_args", "--grasp and --no-grasp exclude each other")
+        RawEventSupport.rejectUnknown(args)
 
-        val toplevel = git(repoDir, "rev-parse", "--show-toplevel")?.let { File(it) }
-        val derivedName = toplevel?.name
-        val originUrl = git(repoDir, "remote", "get-url", "origin")?.let(::normalizeCloneUrl)
-        // The earliest-unique-commit is the repo's mainline (first-parent) root
-        // commit — the cross-fork identity every NIP-34 client must agree on. A
-        // SHALLOW clone cannot know its true root (`rev-list --max-parents=0`
-        // returns the shallow-boundary commits, not the real first commit), so we
-        // must NOT derive a bogus euc there — that would announce the repo under a
-        // wrong identity and fork it away from ngit's view. `--first-parent` keeps
-        // the mainline root deterministic when a history has merged-in subtree roots.
-        val shallow = git(repoDir, "rev-parse", "--is-shallow-repository") == "true"
-        val euc =
-            if (toplevel == null || shallow) {
+        val git = GitLocal.git
+        val checkout = LocalGitCheckout(git)
+        val existing =
+            try {
+                checkout.root(dir)
+            } catch (e: GitMissingException) {
+                // Announcing a repository by its flags needs no git.
+                if (gitInit || nameFlag == null) throw e
                 null
-            } else {
-                git(repoDir, "rev-list", "--max-parents=0", "--first-parent", "HEAD")?.lineSequence()?.lastOrNull { it.isNotBlank() }
             }
-
-        val name =
-            args.flag("name") ?: derivedName
-                ?: return Output.error("bad_args", "not a git repo and no --name given (run inside a repo, or pass --name)")
-        val identifier = args.flagOf("d", "identifier") ?: GitRepositoryEvent.suggestIdentifier(name)
-        val cloneUrls = args.listFlag("clone").ifEmpty { listOfNotNull(originUrl) }
-        val earliestCommit = args.flag("earliest-commit") ?: euc
-        if (earliestCommit == null && toplevel != null) {
-            System.err.println(
-                "[git init] warning: could not derive the earliest-unique-commit" +
-                    (if (shallow) " (shallow clone)" else "") +
-                    " — the announcement will omit it. Pass --earliest-commit <root-commit-id> so the repo keeps a stable cross-fork identity.",
-            )
+        if (existing == null && !gitInit && nameFlag == null) {
+            return Output.error("bad_args", "not a git repo and no --name given (run inside a repo, pass --name, or pass --git-init to create one here)")
         }
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val announce =
-                NewGitRepository.build(
-                    NewGitRepository.Draft(
-                        name = name,
-                        identifier = identifier,
-                        description = args.flag("description").orEmpty(),
-                        graspServers = args.listFlag("grasp"),
-                        cloneUrls = cloneUrls,
-                        webUrls = args.urlListFlag("web"),
-                        relays = args.listFlag("relay"),
-                        earliestUniqueCommit = earliestCommit.orEmpty(),
-                        hashtags = args.listFlag("hashtag"),
-                        maintainers = args.listFlag("maintainer").map { ctx.requireUserHex(it) },
-                        personalFork = args.bool("personal-fork"),
-                    ),
-                    ctx.identity.pubKeyHex,
-                )
-            val signedAnnounce = ctx.signer.sign(announce)
-            val targets = RawEventSupport.publishTargets(ctx, args)
-            args.rejectUnknown()
-            val ackAnnounce = ctx.publish(signedAnnounce, targets)
-            RawEventSupport.publishGuard(ackAnnounce, signedAnnounce.id)?.let { return it }
+            val root = existing ?: if (gitInit) dir.also { LocalGitRepository.init(git, it, null) } else null
+            val local = root?.let { LocalGitRepository(git, it) }
+            val named = root?.let { checkout.find(it) }?.name
+            val name = nameFlag ?: (root ?: dir).name
+            val identifier = identifierFlag ?: named?.identifier ?: GitRepositoryEvent.suggestIdentifier(name)
+            val earliestCommit = local?.let { earliestCommitOf(it, warn = earliestCommitFlag == null) }
+
+            val derived = GitAnnouncer.Derived(name, local?.config("remote.origin.url")?.let(::publicCloneUrl), earliestCommit, pickServers = !noGrasp)
+            val announced = announcer.announce(ctx, args, identifier, derived)
+            val event = announced.event
+            RawEventSupport.publishGuard(announced.ack, event.id)?.let { return it }
 
             val result =
-                mutableMapOf<String, Any?>(
-                    "event_id" to signedAnnounce.id,
-                    "address" to Address.assemble(signedAnnounce.kind, signedAnnounce.pubKey, identifier),
-                    "name" to name,
-                    "clone" to cloneUrls,
-                    "earliest_commit" to earliestCommit,
-                    "from_git_repo" to (toplevel != null),
+                linkedMapOf<String, Any?>(
+                    "event_id" to event.id,
+                    "address" to GitAnnouncer.coordinate(event),
+                    "name" to event.name(),
+                    "earliest_commit" to event.earliestUniqueCommit(),
+                    "from_git_repo" to (root != null),
                 )
-
-            if (!noState && toplevel != null) {
-                val refs = readRefs(repoDir)
-                val head = git(repoDir, "symbolic-ref", "--short", "HEAD")
-                if (refs.isNotEmpty() || head != null) {
-                    val stateTemplate = GitRepositoryStateEvent.build(dTag = identifier, refs = refs, head = head)
-                    val signedState = ctx.signer.sign(stateTemplate)
-                    // Surface the state publish result separately (state_*) rather than
-                    // dropping it — otherwise a fully-rejected 30618 reads as success.
-                    val stateAck = ctx.publish(signedState, targets)
-                    result["state_event_id"] = signedState.id
-                    result["branches"] = refs.count { it.kind == RefTag.Kind.BRANCH }
-                    result["tags"] = refs.count { it.kind == RefTag.Kind.TAG }
-                    result["head"] = head
-                    result.putAll(RawEventSupport.ackFields(stateAck).mapKeys { "state_${it.key}" })
-                    if (stateAck.isNotEmpty() && stateAck.none { it.value.accepted }) {
-                        System.err.println("[git init] warning: no relay accepted the repository-state (30618) event — branches/tags/HEAD were not delivered.")
-                    }
-                }
-            }
-            Output.emit(result + RawEventSupport.ackFields(ackAnnounce))
+            result.putAll(announced.fields)
+            if (!noState && local != null) result.putAll(publishFirstState(ctx, args, local, announced, announcer.replace))
+            if (!noLocal && root != null && local != null) result.putAll(rememberIn(checkout, root, local, event))
+            Output.emit(result + RawEventSupport.ackFields(announced.ack))
             return 0
         }
     }
 
-    /** Read local branch + tag refs as NIP-34 [RefTag]s via `git for-each-ref`. */
-    private fun readRefs(repoDir: File): List<RefTag> {
-        fun parse(
-            output: String?,
-            builder: (String, String) -> RefTag,
-        ): List<RefTag> =
-            output
-                ?.lineSequence()
-                ?.mapNotNull { line ->
-                    val parts = line.trim().split(' ')
-                    if (parts.size == 2 && parts[0].isNotEmpty() && parts[1].isNotEmpty()) builder(parts[0], parts[1]) else null
-                }?.toList()
-                .orEmpty()
+    /**
+     * The mainline (first-parent) root commit: the cross-fork identity every NIP-34 client must
+     * agree on. A shallow clone can't know it (`rev-list --max-parents=0` returns the shallow
+     * boundary), and a wrong one would announce the repository as another project.
+     */
+    private fun earliestCommitOf(
+        local: LocalGitRepository,
+        warn: Boolean,
+    ): String? {
+        val shallow = local.isShallow()
+        val commit = if (shallow) null else local.rootCommit()
+        if (commit == null && warn) {
+            System.err.println(
+                "[git init] warning: could not derive the earliest-unique-commit" + (if (shallow) " (shallow clone)" else " (no commit yet)") +
+                    ". Pass --earliest-commit <root-commit-id> so the repo keeps a stable cross-fork identity.",
+            )
+        }
+        return commit
+    }
 
-        val branches = parse(git(repoDir, "for-each-ref", "--format=%(refname:short) %(objectname)", "refs/heads")) { n, c -> RefTag.branch(n, c) }
-        val tags = parse(git(repoDir, "for-each-ref", "--format=%(refname:short) %(objectname)", "refs/tags")) { n, c -> RefTag.tag(n, c) }
-        return branches + tags
+    /** Signs this checkout's branches and tags as the repository's state, unless its maintainers already signed one. */
+    private suspend fun publishFirstState(
+        ctx: Context,
+        args: Args,
+        local: LocalGitRepository,
+        announced: GitAnnouncer.Announced,
+        replace: Boolean,
+    ): Map<String, Any?> {
+        val event = announced.event
+        val refs = local.publishableRefs()
+        if (refs.isEmpty()) return emptyMap()
+        val repo = GitSupport.load(ctx, RepoLocator(event.address(), event.relaysNorm().toSet()), args, withStates = true)
+        val signed = GitSignedState.latest(repo.states)
+        if (signed != null && !replace) {
+            System.err.println("[git init] the maintainers already signed a state (${signed.event.id.take(8)}…): left as it is. Change refs in it with `amy git state`.")
+            return emptyMap()
+        }
+        if (!repo.statesServed && !replace) {
+            System.err.println("[git init] warning: no relay answered whether a state is already signed, so none was published. Run this again, or use `amy git state`.")
+            return emptyMap()
+        }
+        val latest = (repo.states + repo.storedStates).maxOfOrNull { it.createdAt } ?: 0
+        val head = local.currentBranch()
+        val state = ctx.signer.sign(GitRepositoryRefs.edit(null, event.dTag(), refs.associate { it.name to it.commit }, head, notBefore = latest))
+        // Surface the state publish result separately (state_*) rather than
+        // dropping it — otherwise a fully-rejected 30618 reads as success.
+        val ack = ctx.publish(state, announced.targets)
+        if (ack.isNotEmpty() && ack.none { it.value.accepted }) {
+            System.err.println("[git init] warning: no relay accepted the repository-state (30618) event — branches/tags/HEAD were not delivered.")
+        } else {
+            GitAnnouncer.warnRefusals(event, ack, "state")
+        }
+        return mapOf(
+            "state_event_id" to state.id,
+            "branches" to refs.count { it.kind == RefTag.Kind.BRANCH },
+            "tags" to refs.count { it.kind == RefTag.Kind.TAG },
+            "head" to head,
+        ) + RawEventSupport.ackFields(ack).mapKeys { "state_${it.key}" }
+    }
+
+    /** Makes [root] the checkout of [event]'s repository: what names it, and a remote per GRASP server. */
+    private fun rememberIn(
+        checkout: LocalGitCheckout,
+        root: File,
+        local: LocalGitRepository,
+        event: GitRepositoryEvent,
+    ): Map<String, Any?> {
+        val other = checkout.write(root, event)
+        if (other != null) {
+            System.err.println("[git init] warning: this checkout belongs to ${other.toValue()} and keeps doing so. To change that, run `git config nostr.repo ${GitAnnouncer.coordinate(event)}`.")
+            return mapOf("checkout" to other.toValue())
+        }
+        val servers = GitManagedRemotes.wanted(event, listOf(event)).filterNot { it.name.startsWith(GitManagedRemotes.PLAIN) }
+        if (servers.isNotEmpty()) local.reconcileRemotes(servers)
+        return mapOf("checkout" to GitAnnouncer.coordinate(event), "remotes" to servers.map { it.name })
     }
 
     /**
-     * Run `git <args>` in [repoDir]; returns trimmed stdout on exit 0, else null
-     * (git missing / not a repo). stderr is discarded straight to the OS so a
-     * chatty command can never fill its stderr pipe and deadlock the stdout read.
+     * What to announce for the checkout's own [url]: the https form of an ssh remote, without the
+     * login or token a URL may carry. Null for one nobody else can fetch (a folder, a nostr:// remote).
      */
-    private fun git(
-        repoDir: File,
-        vararg gitArgs: String,
-    ): String? =
-        try {
-            val proc =
-                ProcessBuilder(listOf("git", *gitArgs))
-                    .directory(repoDir)
-                    .redirectError(ProcessBuilder.Redirect.DISCARD)
-                    .start()
-            // Drain stdout on a side thread and bound the wait: a wedged git (a
-            // hung filter/hook, a credential prompt) must not hang the CLI forever.
-            val sb = StringBuilder()
-            val reader = thread(name = "git-out") { val _ = runCatching { sb.append(proc.inputStream.readBytes().decodeToString()) } }
-            if (!proc.waitFor(GIT_TIMEOUT_SEC, TimeUnit.SECONDS)) {
-                proc.destroyForcibly()
-                reader.join(1_000)
-                null
-            } else {
-                reader.join()
-                if (proc.exitValue() == 0) sb.toString().trim().ifEmpty { null } else null
-            }
-        } catch (_: Exception) {
-            null
-        }
+    internal fun publicCloneUrl(url: String): String? {
+        val public =
+            when {
+                url.startsWith("git@") -> {
+                    val rest = url.removePrefix("git@")
+                    "https://${rest.substringBefore(':')}/${rest.substringAfter(':').trimStart('/')}"
+                }
 
-    /** Convert an ssh remote (`git@host:owner/repo.git`, `ssh://…`) to a browsable https URL; pass others through. */
-    private fun normalizeCloneUrl(url: String): String =
-        when {
-            url.startsWith("git@") -> {
-                val rest = url.removePrefix("git@")
-                val host = rest.substringBefore(':')
-                val path = rest.substringAfter(':')
-                "https://$host/$path"
-            }
+                url.startsWith("ssh://git@") -> {
+                    // The ssh port is no use to https.
+                    val rest = url.removePrefix("ssh://git@")
+                    val host = rest.substringBefore('/').substringBefore(':')
+                    "https://$host/${rest.substringAfter('/', "")}"
+                }
 
-            url.startsWith("ssh://git@") -> {
-                // ssh://git@host[:port]/owner/repo.git → https://host/owner/repo.git
-                // (drop the SSH port; carrying it into the https URL makes it unreachable).
-                val rest = url.removePrefix("ssh://git@")
-                val slash = rest.indexOf('/')
-                val hostPort = if (slash >= 0) rest.take(slash) else rest
-                val path = if (slash >= 0) rest.substring(slash) else ""
-                "https://${hostPort.substringBefore(':')}$path"
-            }
+                HTTP_LOGIN.containsMatchIn(url) -> {
+                    url.replace(HTTP_LOGIN, "$1")
+                }
 
-            else -> {
-                url
+                else -> {
+                    url
+                }
             }
-        }
+        return public.takeIf { "://" in it && !it.startsWith("file:") && !it.startsWith("nostr:") && GitSafety.isSafeRemoteUrl(it) }
+    }
+
+    private val HTTP_LOGIN = Regex("^(https?://)[^/@]*@", RegexOption.IGNORE_CASE)
 }

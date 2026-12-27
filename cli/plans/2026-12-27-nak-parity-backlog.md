@@ -38,16 +38,16 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `http/blossom-many-args` | Blossom upload, download, check and delete handle every argument instead of only the first | bug | M | cli |
 | `http/nsite-publish-all-servers` | nsite publish really uploads the site to every --server it advertises | bug | M | commons, cli |
 | `http/nsite-publish-preflight` | nsite publish shows a plan, refuses hidden files and never ignores a relay or argument | bug | S | commons, cli |
-| `git-sync/state-merge` | `git state` changes only the refs you name instead of dropping every other branch and HEAD | bug | S | cli, commons |
-| `git-sync/init-merge` | Re-running `git init` or `git announce` keeps description, servers, web and maintainers | bug | M | cli, commons |
-| `git-sync/init-reaches-grasp` | `git init --grasp X` and `git announce --grasp X` actually deliver the announcement to X | bug | S | cli, commons |
-| `git-sync/init-skip-bookkeeping-refs` | `git init` no longer publishes nak's private tracking branches as real branches | bug | S | cli |
-| `git-sync/fresh-announcement` | Git verbs read the current announcement from relays, not a stale local copy | bug | S | cli |
-| `git-collab/apply-safe-3way` | `git apply` survives a drifted target and never aborts a `git am` you already had running | bug | S | cli |
-| `git-collab/thread-complete` | `git thread` shows replies to comments and a PR's current tip after updates | bug | M | cli, commons |
-| `git-collab/list-filter-before-limit` | `git issues\|patches\|prs --open` finds older open items, with the same status as the app | bug | S | cli |
-| `git-collab/comment-reply-delivery` | Replies to a comment reach the repository's relays instead of only your outbox | bug | S | cli |
-| `git-collab/relay-flag-honoured` | `git pr`, `pr-update`, `edit` and `merge` publish only where `--relay` says | bug | S | cli |
+| `git-sync/state-merge` | `git state` changes only the refs you name instead of dropping every other branch and HEAD ✅ | bug | S | cli, commons |
+| `git-sync/init-merge` | Re-running `git init` or `git announce` keeps description, servers, web and maintainers ✅ | bug | M | cli, commons |
+| `git-sync/init-reaches-grasp` | `git init --grasp X` and `git announce --grasp X` actually deliver the announcement to X ✅ | bug | S | cli, commons |
+| `git-sync/init-skip-bookkeeping-refs` | `git init` no longer publishes nak's private tracking branches as real branches ✅ | bug | S | cli |
+| `git-sync/fresh-announcement` | Git verbs read the current announcement from relays, not a stale local copy ✅ | bug | S | cli |
+| `git-collab/apply-safe-3way` | `git apply` survives a drifted target and never aborts a `git am` you already had running ✅ | bug | S | cli |
+| `git-collab/thread-complete` | `git thread` shows replies to comments and a PR's current tip after updates ✅ | bug | M | cli, commons |
+| `git-collab/list-filter-before-limit` | `git issues\|patches\|prs --open` finds older open items, with the same status as the app ✅ | bug | S | cli |
+| `git-collab/comment-reply-delivery` | Replies to a comment reach the repository's relays instead of only your outbox ✅ | bug | S | cli |
+| `git-collab/relay-flag-honoured` | `git pr`, `pr-update`, `edit` and `merge` publish only where `--relay` says ✅ | bug | S | cli |
 | `software-group-social/group-edit-safe-merge` | Editing a group can no longer wipe its metadata after a failed read | bug | S | cli |
 | `software-group-social/group-read-honesty` | Group reads say why they failed instead of reporting an empty or missing group | bug | M | commons, cli |
 | `software-group-social/free-text-args` | Group messages, replies and quotes send every word; put-user keeps every role | bug | S | cli |
@@ -116,18 +116,18 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `http/curl` | Run curl with a NIP-98 signature, or just print the header | missing | M | cli |
 | `http/proxy-env` | amy honours HTTPS_PROXY, HTTP_PROXY, ALL_PROXY and NO_PROXY, including SOCKS | missing | M | cli |
 | `http/system-ca` | amy trusts the system's certificate store and SSL_CERT_FILE / SSL_CERT_DIR | missing | M | cli, release |
-| `git-sync/local-git-runner` | Shared, safe helper to run local git, for every working-copy verb | missing | M | commons, cli |
-| `git-sync/repo-address` | Name a repo by nostr:// URL, npub/id or name@domain/id, and find it on its own relays | partial | M | quartz, cli |
-| `git-sync/checkout-context` | Run git verbs inside a checkout without naming the repository | missing | M | cli, commons |
-| `git-sync/fetch` | `amy git fetch` updates a checkout from every GRASP server and records the signed branch tips | missing | M | cli, commons |
-| `git-sync/clone` | `amy git clone REPO [DIR]` clones a Nostr repo and checks it against the maintainers' signature | missing | M | cli, commons |
+| `git-sync/local-git-runner` | Shared, safe helper to run local git, for every working-copy verb ✅ | missing | M | commons, cli |
+| `git-sync/repo-address` | Name a repo by nostr:// URL, npub/id or name@domain/id, and find it on its own relays ✅ | partial | M | quartz, cli |
+| `git-sync/checkout-context` | Run git verbs inside a checkout without naming the repository ✅ | missing | M | cli, commons |
+| `git-sync/fetch` | `amy git fetch` updates a checkout from every GRASP server and records the signed branch tips ✅ | missing | M | cli, commons |
+| `git-sync/clone` | `amy git clone REPO [DIR]` clones a Nostr repo and checks it against the maintainers' signature ✅ | missing | M | cli, commons |
 | `git-sync/push` | `amy git push` signs the new branch tip and pushes it to every GRASP server | missing | L | quartz, commons, cli |
-| `git-sync/pull` | `amy git pull` merges or rebases onto the commit the maintainers signed | missing | S | cli, commons |
+| `git-sync/pull` | `amy git pull` merges or rebases onto the commit the maintainers signed ✅ | missing | S | cli, commons |
 | `git-sync/read-refs` | Browse, cat and log accept short tag names, annotated tags and commit hashes in --ref | bug | S | quartz, cli |
-| `git-sync/cat-raw-download` | Pipe a repo file's exact bytes to stdout, or download it under its own name | partial | S | cli |
+| `git-sync/cat-raw-download` | Pipe a repo file's exact bytes to stdout, or download it under its own name ✅ | partial | S | cli |
 | `git-collab/pr-from-checkout` | Open or update a pull request straight from an unpushed local branch | missing | L | cli, commons |
 | `git-collab/pr-checkout` | Fetch a pull request's current tip into your checkout, as a ref or a branch | missing | M | cli, commons |
-| `git-collab/id-prefix` | Name an issue, patch or PR by a short id prefix | missing | M | cli |
+| `git-collab/id-prefix` | Name an issue, patch or PR by a short id prefix ✅ | missing | M | cli |
 | `software-group-social/release-event-fixes` | Release events carry correct repository, platforms, SDK tags, image URLs and dry-run URLs | bug | S | commons, cli |
 | `software-group-social/group-info-fields` | Group info works with no account and shows all settings and people's names | partial | M | cli |
 | `software-group-social/group-addresses` | Use one address (wisp.chat/rootstock, naddr or relay'id) with every group command | partial | M | quartz, cli |
@@ -183,16 +183,16 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `serve-admin/relay-nip66-event` | `relay probe URL --checks open,read,write,nip11\|all` prints an unsigned NIP-66 event per relay | partial | M | quartz, cli |
 | `http/nsite-publish-options` | nsite publish: default servers, extra tags, outbox plus relays, and the site's address | missing | S | cli |
 | `http/nsite-site-pointers` | Open an nsite by naddr, nevent, base36 label or gateway URL | partial | M | quartz, commons, cli |
-| `git-sync/status` | `amy git status` shows, per server, whether the announcement and pushed branches are current | missing | M | commons, cli |
-| `git-sync/sync` | `amy git sync` repairs GRASP servers that hold an old or missing announcement or state | missing | M | cli, commons |
-| `git-sync/read-signed-head` | Browse, cat and log follow the signed default branch and can read your private repos | partial | S | cli |
-| `git-sync/init-default-grasp` | `git init` picks your GRASP servers when you name none, and says which it used | partial | S | cli |
-| `git-sync/e2e-and-docs` | Working-copy verbs are tested end to end, and the docs stop saying push is out of scope | missing | M | cli |
+| `git-sync/status` | `amy git status` shows, per server, whether the announcement and pushed branches are current ✅ | missing | M | commons, cli |
+| `git-sync/sync` | `amy git sync` repairs GRASP servers that hold an old or missing announcement or state ✅ | missing | M | cli, commons |
+| `git-sync/read-signed-head` | Browse, cat and log follow the signed default branch and can read your private repos ✅ | partial | S | cli |
+| `git-sync/init-default-grasp` | `git init` picks your GRASP servers when you name none, and says which it used ✅ | partial | S | cli |
+| `git-sync/e2e-and-docs` | Working-copy verbs are tested end to end, and the docs stop saying push is out of scope ✅ | missing | M | cli |
 | `git-collab/merge-local` | Merge a pull request into your local branch, with or without a key | partial | M | cli, commons |
-| `git-collab/apply-and-mark` | `git apply` reports the new commits and can mark the patch applied | missing | S | cli |
+| `git-collab/apply-and-mark` | `git apply` reports the new commits and can mark the patch applied ✅ | missing | S | cli |
 | `git-collab/patch-from-commit` | Send commits as patches from the checkout, checked first and sent byte for byte | partial | M | cli, commons |
-| `git-collab/status-authority` | `git close\|open\|draft\|applied` refuse when nobody would honour the status | partial | S | cli |
-| `git-collab/list-details` | Lists show author names, current titles and the commit that applied each item | partial | S | cli, commons |
+| `git-collab/status-authority` | `git close\|open\|draft\|applied` refuse when nobody would honour the status ✅ | partial | S | cli |
+| `git-collab/list-details` | Lists show author names, current titles and the commit that applied each item ✅ | partial | S | cli, commons |
 | `git-collab/dry-run` | `--dry-run` shows the event and target relays before any git write | partial | M | cli, commons |
 | `software-group-social/software-publish` | Publish any Android app's release from a zapstore.yaml, an APK path or URL, and flags | missing | L | commons, cli |
 | `software-group-social/software-list` | List an author's or relay's apps, and an app's releases with their download files | missing | M | commons, cli |
@@ -227,7 +227,7 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `query/fetch-options` | fetch gains a pause between pages, a per-relay limit and unverified output | missing | S | quartz, cli |
 | `serve-admin/serve-ephemeral-listeners` | The relay tells a sender whether anyone received an ephemeral event | missing | M | quartz, geode, cli |
 | `http/stream-large-blobs` | Download blobs of any size without holding them in memory | partial | S | commons, cli |
-| `git-sync/log-all` | `git log --all` prints the whole history, and the default says when it was cut | partial | S | cli |
+| `git-sync/log-all` | `git log --all` prints the whole history, and the default says when it was cut ✅ | partial | S | cli |
 | `git-collab/patch-to-ref` | Save an applied patch as a ref without touching your branch or files | missing | S | cli, commons |
 | `git-collab/editor` | Write issues, PRs, patches and replies in your $EDITOR with `--edit` | missing | M | cli, commons |
 | `software-group-social/apk-label` | An app without a name in the yaml is listed under its own APK label | missing | M | commons |

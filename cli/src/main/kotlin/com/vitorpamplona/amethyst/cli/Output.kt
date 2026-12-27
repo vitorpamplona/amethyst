@@ -27,6 +27,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.selects.select
 import kotlinx.serialization.json.JsonElement
 import java.io.BufferedWriter
+import java.io.IOException
 import java.io.OutputStreamWriter
 import java.time.Instant
 import java.time.ZoneOffset
@@ -150,6 +151,22 @@ object Output {
     /** One event of a live stream: the bare event in every mode, never wrapped. */
     fun streamed(event: Event) {
         if (mode == Mode.JSONL) line(event.toJson()) else emit(CliJson.parse(event.toJson()))
+    }
+
+    /** One line of a `--jsonl` list whose items are not events (`blossom list`). */
+    fun item(result: Any?) = line(CliJson.encode(result))
+
+    /** A result on stderr, for a verb whose stdout is the bytes it was asked for ([bytes]). */
+    fun aside(result: Any?) = System.err.println(if (mode == Mode.TEXT) renderText(result) else CliJson.encode(result))
+
+    /** Raw bytes on stdout, for the few verbs whose result is a file. Throws once the reader is gone. */
+    fun bytes(
+        buffer: ByteArray,
+        count: Int,
+    ) {
+        System.out.write(buffer, 0, count)
+        checkOpen()
+        if (isClosed) throw IOException("stdout is closed")
     }
 
     /** The part of a `--jsonl` result that is not an event. */

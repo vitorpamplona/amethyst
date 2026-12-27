@@ -24,18 +24,14 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
-import com.vitorpamplona.quartz.nip01Core.core.Address
+import com.vitorpamplona.amethyst.commons.nip34Git.authority.GitAuthority
+import com.vitorpamplona.amethyst.commons.nip34Git.thread.GitDiscussion
 import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip01Core.core.HexKey
-import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip34Git.issue.GitIssueEvent
 import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
 import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestEvent
-import com.vitorpamplona.quartz.nip34Git.reply.GitReplyEvent
-import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
-import com.vitorpamplona.quartz.nip34Git.status.GitStatusEvent
+import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestUpdateEvent
+import com.vitorpamplona.quartz.nip34Git.status.GitStatusAppliedEvent
 
 /**
  * Read-side `amy git` verbs — list a repository's issues / patches / pull
@@ -43,19 +39,8 @@ import com.vitorpamplona.quartz.nip34Git.status.GitStatusEvent
  * its status timeline and comments. All read-only (anonymous-capable).
  */
 object GitReadCommands {
-    private val STATUS_KINDS =
-        listOf(
-            GitStatusEvent.KIND_OPEN,
-            GitStatusEvent.KIND_APPLIED,
-            GitStatusEvent.KIND_CLOSED,
-            GitStatusEvent.KIND_DRAFT,
-        )
-
-    /** Idle timeout for the list reads — tighter than `drainAllPages`' 30s default so a dead relay can't stall a list. */
-    private const val READ_TIMEOUT_MS = 12_000L
-
-    /** Max event ids per `#e` status filter — many relays cap tag-filter values around 100, so stay well under. */
-    private const val STATUS_ID_CHUNK = 50
+    /** Items read for a filtered list between two looks at whether it is full. */
+    private const val PAGE = 200
 
     suspend fun issues(
         dataDir: DataDir,
@@ -79,170 +64,108 @@ object GitReadCommands {
         itemKind: Int,
     ): Int {
         val args = Args(rest)
-        val coord = args.positional(0, "repo-naddr-or-coordinates")
-        val addr =
-            GitSupport.resolveAddress(coord)
-                ?: return Output.error("bad_args", "expected an naddr or kind:pubkey:identifier")
+        val repoArg = GitRepoArg.of(args)
         val limit = args.intFlag("limit", 100, min = 0)
         val wanted = statusFilter(args)
         RawEventSupport.rejectUnknown(args)
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            val repoAddress = GitSupport.repoCoordinate(addr)
-            // Fetch the announcement once: it supplies both the maintainer set
-            // (status authority) AND the advertised relays the events actually live
-            // on. Reading only from general relays misses GRASP-hosted repos.
-            val repo = GitSupport.fetchRepo(ctx, addr, args)
-            val relays = GitSupport.readTargets(ctx, repo, args)
+            val repo = GitSupport.load(ctx, repoArg.resolve(ctx), args)
 
-            // Two queries so item volume and status volume never starve each other.
-            // Items are paged to the limit; statuses are fetched separately by the
-            // items' ids so derived status is never truncated by item volume.
-            val itemEvents =
-                ctx
-                    .drainAllPages(
-                        relays.associateWith { listOf(Filter(kinds = listOf(itemKind), tags = mapOf("a" to listOf(repoAddress)), limit = limit)) },
-                        idleTimeoutMs = READ_TIMEOUT_MS,
-                    ).asSequence()
-                    .map { it.second }
-                    .filter { it.kind == itemKind }
-                    .distinctBy { it.id }
-                    .sortedByDescending { it.createdAt }
-                    .take(limit)
-                    .toList()
+            // One more than asked for tells whether there are more. With a filter, --limit counts
+            // what passes it, so older items are looked at until it is full.
+            val scan = if (wanted == null) limit + 1 else GitItems.SCAN_LIMIT
+            val found = if (limit == 0) emptyList() else GitItems.fetch(ctx, repo, listOf(itemKind), scan).items
+            val shown = ArrayList<Pair<Event, Map<String, Any?>>>()
+            var truncated = if (wanted == null) found.size > limit else found.size >= GitItems.SCAN_LIMIT
+            for (page in (if (wanted == null) found.take(limit) else found).chunked(PAGE)) {
+                if (shown.size >= limit) {
+                    truncated = true
+                    break
+                }
+                val threads = GitItems.threadsOf(ctx, repo.relays, page, repo.authority)
+                shown += page.map { it to GitItems.summary(it, threads) }.filter { (_, summary) -> wanted == null || summary["status"] in wanted }
+            }
+            if (shown.size > limit) truncated = true
+            val kept = shown.take(limit)
+            val names = GitItems.namesOf(ctx, repo.relays, kept.mapTo(HashSet()) { it.first.pubKey }, args)
+            val items = kept.map { (event, summary) -> summary + mapOf("author_name" to names[event.pubKey]) }
 
-            val statusesByRoot = fetchStatusesFor(ctx, relays, itemEvents.map { it.id }).groupBy { it.rootEventId() }
-            val authorities = repoAuthorities(repo, addr)
-
-            val items =
-                itemEvents
-                    .map { item -> GitSupport.targetSummary(item) + mapOf("status" to latestStatus(item, statusesByRoot, authorities)) }
-                    .filter { wanted == null || it["status"] in wanted }
-
-            Output.emit(mapOf("repository" to repoAddress, "count" to items.size, "items" to items))
+            Output.emit(mapOf("repository" to GitSupport.repoCoordinate(repo.address), "count" to items.size, "truncated" to truncated, "items" to items) + repo.staleField)
             return 0
         }
     }
 
     /**
-     * `amy git thread TARGET` — the target event plus its status timeline and
-     * NIP-22 comments (and legacy kind:1622 replies).
-     *
-     * Scope: first-level replies/statuses that `e`-reference the target. Nested
-     * comment trees and PR-update (1619) events (which use NIP-22 uppercase `E`)
-     * are out of scope here.
+     * `amy git thread TARGET` — an issue, patch or pull request with its status timeline, its
+     * comments (replies to comments included, and legacy kind:1622 replies) and, for a pull
+     * request, the updates that moved its tip. A comment, status or update shows the item it is about.
      */
-    @Suppress("DEPRECATION") // legacy kind:1622 GitReplyEvent is read for backward compatibility.
     suspend fun thread(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val ref = args.positional(0, "target-event-id")
-        val id =
-            GitSupport.resolveEventId(ref)
-                ?: return Output.error("bad_args", "expected a note/nevent/64-hex event id")
+        val ref = GitItemRef.of(args, args.positional(0, "target-event-id"))
         RawEventSupport.rejectUnknown(args)
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            val target =
-                GitSupport.fetchEvent(ctx, id, args)
-                    ?: return Output.error("not_found", "no event found for $ref")
-            val repoATag = GitSupport.repositoryOf(target)
-            val repo = repoATag?.let { GitSupport.fetchRepo(ctx, Address(it.kind, it.pubKeyHex, it.dTag), args) }
-            val relays = GitSupport.readTargets(ctx, repo, args)
-            // Everything that `e`-references the target: statuses, comments, replies.
-            val related =
-                ctx
-                    .drain(
-                        relays.associateWith {
-                            listOf(Filter(kinds = STATUS_KINDS + listOf(CommentEvent.KIND, GitReplyEvent.KIND), tags = mapOf("e" to listOf(id))))
-                        },
-                        idleTimeoutMs = READ_TIMEOUT_MS,
-                    ).map { it.second }
-                    .distinctBy { it.id }
-
-            val authorities = repoATag?.let { repoAuthorities(repo, Address(it.kind, it.pubKeyHex, it.dTag)) } ?: setOf(target.pubKey)
-            val statuses = related.filterIsInstance<GitStatusEvent>().filter { it.rootEventId() == id }
-            val statusesByRoot = statuses.groupBy { it.rootEventId() }
-            val comments =
-                related
-                    .filter { it.kind == CommentEvent.KIND || it.kind == GitReplyEvent.KIND }
-                    .sortedBy { it.createdAt }
-                    .map { mapOf("event_id" to it.id, "kind" to it.kind, "author" to it.pubKey, "created_at" to it.createdAt, "content" to it.content) }
+            val named = ref.fetch(ctx, args)
+            val item = GitSupport.itemOf(ctx, named, args) ?: named
+            val repo = GitSupport.repositoryFor(ctx, item, args)
+            val relays = repo?.relays ?: RawEventSupport.queryTargets(ctx, args)
+            val threads = GitItems.threadsOf(ctx, relays, listOf(item), repo?.authority ?: GitAuthority.EMPTY)
+            val discussion = GitDiscussion.of(item.id, threads.repliesTo(item))
+            val tip = (item as? GitPullRequestEvent)?.let { threads.tipOf(it) }
 
             Output.emit(
-                GitSupport.targetSummary(target) +
+                GitItems.summary(item, threads) +
                     mapOf(
-                        "content" to target.content,
-                        "status" to latestStatus(target, statusesByRoot, authorities),
+                        "content" to item.content,
                         "status_events" to
-                            statuses.sortedBy { it.createdAt }.map {
-                                mapOf("event_id" to it.id, "status" to GitSupport.statusLabel(it.kind), "author" to it.pubKey, "created_at" to it.createdAt)
+                            threads.statusesOf(item).map { status ->
+                                val applied = status as? GitStatusAppliedEvent
+                                mapOf(
+                                    "event_id" to status.id,
+                                    "status" to GitSupport.statusLabel(status.kind),
+                                    "author" to status.pubKey,
+                                    "created_at" to status.createdAt,
+                                ) + (if (applied == null) emptyMap() else mapOf("merge_commit" to applied.mergeCommit(), "applied_as_commits" to applied.appliedAsCommits()))
                             },
-                        "comments" to comments,
-                    ),
+                        "comments" to
+                            discussion.map {
+                                mapOf(
+                                    "event_id" to it.event.id,
+                                    "kind" to it.event.kind,
+                                    "author" to it.event.pubKey,
+                                    "created_at" to it.event.createdAt,
+                                    "content" to it.event.content,
+                                    "parent_id" to it.parentId,
+                                    "depth" to it.depth,
+                                )
+                            },
+                    ) +
+                    (if (tip == null) emptyMap() else mapOf("revisions" to tip.updates.map(::revision))) +
+                    (if (named.id == item.id) emptyMap() else mapOf("requested_id" to named.id)) +
+                    repo?.staleField.orEmpty(),
             )
             return 0
         }
     }
 
+    private fun revision(update: GitPullRequestUpdateEvent): Map<String, Any?> =
+        mapOf(
+            "event_id" to update.id,
+            "author" to update.pubKey,
+            "created_at" to update.createdAt,
+            "commit" to update.currentCommit(),
+            "merge_base" to update.mergeBase(),
+            "clone" to update.cloneUrls(),
+        )
+
     // ------------------------------------------------------------------
-
-    /**
-     * Fetch the status events that `e`-reference [itemIds]. Chunked to stay under
-     * relay tag-filter value caps, and paged (`drainAllPages`) so a heavily
-     * reopened/closed item's older status can't fall off a single page.
-     */
-    private suspend fun fetchStatusesFor(
-        ctx: Context,
-        relays: Set<NormalizedRelayUrl>,
-        itemIds: List<HexKey>,
-    ): List<GitStatusEvent> {
-        if (itemIds.isEmpty()) return emptyList()
-        return itemIds
-            .chunked(STATUS_ID_CHUNK)
-            .flatMap { chunk ->
-                ctx
-                    .drainAllPages(
-                        relays.associateWith { listOf(Filter(kinds = STATUS_KINDS, tags = mapOf("e" to chunk))) },
-                        idleTimeoutMs = READ_TIMEOUT_MS,
-                    ).map { it.second }
-            }.filterIsInstance<GitStatusEvent>()
-            .distinctBy { it.id }
-    }
-
-    /** The set of pubkeys whose status is authoritative for a repo: the owner + declared maintainers. */
-    private fun repoAuthorities(
-        repo: GitRepositoryEvent?,
-        addr: Address,
-    ): Set<HexKey> =
-        buildSet {
-            add(addr.pubKeyHex)
-            repo?.maintainers()?.let { addAll(it) }
-        }
-
-    /**
-     * The authoritative status label for [item]: the newest status event (by
-     * `created_at`, id as a deterministic tie-break) that `e`-roots this item and
-     * is signed by the item author, the repo owner, or a maintainer. Defaults to
-     * `open` when none exists. [statusesByRoot] is pre-grouped by root event id so
-     * this is an O(1) lookup instead of an O(items × statuses) rescan.
-     */
-    private fun latestStatus(
-        item: Event,
-        statusesByRoot: Map<HexKey?, List<GitStatusEvent>>,
-        authorities: Set<HexKey>,
-    ): String {
-        val allowed = authorities + item.pubKey
-        val newest =
-            statusesByRoot[item.id]
-                ?.filter { it.pubKey in allowed }
-                ?.maxWithOrNull(compareBy({ it.createdAt }, { it.id }))
-        return GitSupport.statusLabel(newest?.kind)
-    }
 
     /** Translate `--status a,b` plus the `--open/--applied/--closed/--draft/--all` bools into a wanted set (null = all). */
     private fun statusFilter(args: Args): Set<String>? {
