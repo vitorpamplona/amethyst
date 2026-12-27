@@ -54,6 +54,25 @@ interface OneShotRelayAccess {
 
     /** Relays that index profiles (kind:0) and relay lists. */
     suspend fun indexRelays(): Set<NormalizedRelayUrl>
+
+    /**
+     * How long the stored relay lists may be used without asking for them again, or null for a front
+     * end that keeps them current some other way: a stored list is then used for as long as it is there.
+     */
+    val relayListTrust: RelayListTrust? get() = null
+}
+
+/**
+ * Until when (unix seconds) each person's stored NIP-65 list counts as current. The list's own
+ * `created_at` can't say it: a list nobody changed is old and right.
+ */
+interface RelayListTrust {
+    suspend fun trustedUntil(pubKey: HexKey): Long?
+
+    suspend fun trust(
+        pubKey: HexKey,
+        until: Long,
+    )
 }
 
 /** [pubKey]'s newest NIP-65 relay list in the store. */
