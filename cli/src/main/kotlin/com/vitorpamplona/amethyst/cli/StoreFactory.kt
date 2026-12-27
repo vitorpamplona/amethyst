@@ -142,4 +142,21 @@ object StoreFactory {
                     ?.let { FsEventStore(root = Path(it.absolutePath), eventToJson = { KiteWriter.toPrettyJson(it) }) }
             }
         }
+
+    /**
+     * Every shared store that is already there, whichever [backend] is in use now, for a caller that must
+     * leave no event behind. Caller owns each [IEventStore.close].
+     */
+    fun openAllExisting(dataDir: DataDir): List<IEventStore> {
+        val db = dataDir.eventsDbFile.takeIf { it.isFile }
+        if (db != null && !NativeLibrary.SQLITE.isBundled()) {
+            throw UnsupportedPlatform("SQLite has no build for ${NativeLibrary.platform()}, so amy can't open $db")
+        }
+        return listOfNotNull(
+            db?.let { EventStore(dbName = it.absolutePath, relay = null) },
+            dataDir.eventsDir
+                .takeIf { it.isDirectory }
+                ?.let { FsEventStore(root = Path(it.absolutePath), eventToJson = { KiteWriter.toPrettyJson(it) }) },
+        )
+    }
 }
