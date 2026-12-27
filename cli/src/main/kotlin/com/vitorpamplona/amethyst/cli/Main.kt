@@ -99,6 +99,7 @@ import com.vitorpamplona.amethyst.cli.commands.PublishCommand
 import com.vitorpamplona.amethyst.cli.commands.RelayCommands
 import com.vitorpamplona.amethyst.cli.commands.RelayGroupCommands
 import com.vitorpamplona.amethyst.cli.commands.RelayMembershipCommands
+import com.vitorpamplona.amethyst.cli.commands.RelayProbeCommand
 import com.vitorpamplona.amethyst.cli.commands.ReleasesCommands
 import com.vitorpamplona.amethyst.cli.commands.ReportCommand
 import com.vitorpamplona.amethyst.cli.commands.ScheduleCommands
@@ -305,7 +306,7 @@ private suspend fun dispatch(globals: GlobalArgs): Int {
     // errors). Everything else resolves optionally: read-only verbs then run
     // anonymously when there is no account, while signing verbs re-assert the
     // requirement through `Context.open`.
-    val dataDir =
+    val resolveDataDir = {
         when {
             // Usage needs no account, and several accounts must not make it an error.
             asksHelp -> DataDir.resolveOptional(accountFlag = null, secrets = secrets)
@@ -314,6 +315,13 @@ private suspend fun dispatch(globals: GlobalArgs): Int {
 
             else -> DataDir.resolveOptional(accountFlag = globals.account, secrets = secrets)
         }
+    }
+
+    // Probing named relays needs no account either, but the census does need the shared store.
+    if (head == "relay" && tail.firstOrNull() == "probe" && !asksHelp) {
+        return RelayProbeCommand.run(tail.drop(1).toTypedArray(), resolveDataDir)
+    }
+    val dataDir = resolveDataDir()
 
     return when (head) {
         "init" -> {
@@ -890,14 +898,22 @@ private fun usageText(): String =
         |  relay remove URL              fan-out remove from those three
         |  relay list                    print every configured relay bucket
         |  relay publish-lists           broadcast every configured relay list
-        |  relay info URL                fetch + print a relay's NIP-11 info document
+        |  relay info URL…|-             print each relay's NIP-11 document as it is served
         |  relay checkup [--roles R,…]   the app's Relay Checkup: every relay tested for its role
-        |  relay probe [--timeout SECS]  relay census: mass-connect every relay the store
-        |    [--concurrency N]            knows and record live/dead + measured rtt-open
-        |                                 into the reachability cache (NIP-66 kind:30166),
-        |                                 so reachability-aware commands (graperank crawl/
+        |  relay probe URL…|-            are these relays up, and how fast? Only the ones named,
+        |    [--checks open,read,write,    with no account and nothing recorded; --checks prints
+        |              nip11|all]          what a NIP-66 monitor would publish, unsigned
+        |  relay probe [--file PATH]     relay census: mass-connect every relay the store
+        |    [--timeout SECS]             knows and record live/dead + measured rtt-open
+        |    [--concurrency N]            into the reachability cache (NIP-66 kind:30166),
+        |    [--only]                     so reachability-aware commands (graperank crawl/
         |                                 refresh) skip dead relays and wait once
-        |                                 (--timeout: per wave, default 15s)
+        |                                 (--timeout: per wave, default 15s; --only: just --file)
+        |  admin RELAY[,RELAY…] METHOD   NIP-86 relay management (`amy admin --help` lists the
+        |        [args] [--dry-run]       methods); --dry-run prints the request and stops
+        |  serve [--port N] [--db FILE]  run a relay on this machine, in memory unless --db;
+        |        [--auth|--no-auth]       needs no account (`amy serve --help` for the rest:
+        |        [--events FILE|-]        --url, --admin, --grasp, --log, --buzz, …)
         |  outbox USER [--refresh]       show USER's NIP-65 read/write relays (outbox model)
         |        [--timeout SECS]         (USER: npub|nprofile|hex|name@domain)
         |
@@ -1411,4 +1427,6 @@ private fun usageText(): String =
         |  store scrub                                fs: rebuild idx/ from canonical events; sqlite: no-op
         |  store compact                              fs: drop dangling idx entries; sqlite: VACUUM
         |  store reindex-fts                          rebuild the NIP-50 search index (after a searchable-kinds change)
+        |  store import FILE|-                        add the events of an NDJSON file (.gz too) or stdin
+        |  store export FILE|-                        write every event as NDJSON to a file or stdout
     """.trimMargin()
