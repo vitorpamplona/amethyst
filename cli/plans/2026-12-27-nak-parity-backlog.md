@@ -85,8 +85,8 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `bunker/state-saved-before-uri` | The bunker address and secret survive a Ctrl-C right after they are printed ✅ | bug | S | cli |
 | `bunker/relay-readiness` | `amy bunker` reports each relay's connection and fails when none can be reached ✅ | partial | S | cli |
 | `bunker/offer-race` | `amy login --nostrconnect` no longer misses a signer that answers immediately ✅ | bug | S | commons, cli |
-| `bunker/control-socket` | `amy bunker connect URI` hands the offer to the bunker already running and returns at once | partial | M | cli |
-| `bunker/clients` | List the apps paired with your bunker and revoke one | missing | S | commons, cli |
+| `bunker/control-socket` | `amy bunker connect URI` hands the offer to the bunker already running and returns at once ✅ | partial | M | cli |
+| `bunker/clients` | List the apps paired with your bunker and revoke one ✅ | missing | S | commons, cli |
 | `bunker/one-time-secret` | Single-use pairing secrets, and a verb to change the bunker's secret or address | missing | M | commons, cli |
 | `bunker/authorized-clients` | Pre-authorize client keys and accept several secrets at once | missing | S | commons, cli |
 | `bunker/auth-relay` | Use a bunker whose relay requires login, instead of timing out or hanging | missing | M | commons, cli |

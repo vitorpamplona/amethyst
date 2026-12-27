@@ -21,7 +21,6 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.LocalOnly
-import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.listeners.RelayConnectionListener
 import com.vitorpamplona.quartz.nip01Core.relay.client.single.IRelayClient
@@ -49,6 +48,9 @@ class BunkerRelays(
     /** Lost since they were connected, so each loss and return is said once. */
     private val lost = ConcurrentHashMap.newKeySet<NormalizedRelayUrl>()
 
+    /** Whether [await] took a hold on the connections, for [close] to give back. */
+    private var holding = false
+
     val connected: Set<NormalizedRelayUrl> get() = relays intersect client.connectedRelaysFlow().value
 
     /** Each relay that is not connected, and why. */
@@ -61,25 +63,27 @@ class BunkerRelays(
         }
 
     /**
-     * Dials the relays and waits for one of them, then a moment for the others. Null once there is
-     * one; the exit code of a `relays_unreachable` error when there is none.
+     * Dials the relays and waits for one of them, then a moment for the others. False when there is
+     * none ([unreachable]).
      */
-    suspend fun await(): Int? {
+    suspend fun await(): Boolean {
         client.addConnectionListener(this)
         relays.forEach(client::keepConnected)
+        holding = true
         client.connect()
 
         val dialable = relays.filterTo(HashSet()) { LocalOnly.allowsRelay(it) }
         val open = client.connectedRelaysFlow()
         if (dialable.isNotEmpty()) withTimeoutOrNull(anyTimeoutMs) { open.first { up -> dialable.any { it in up } } }
-        if (connected.isEmpty()) {
-            return Output.error("relays_unreachable", "none of the bunker's relays could be reached, so no client could reach it", mapOf("failed_relays" to failedJson()))
-        }
+        if (connected.isEmpty()) return false
         withTimeoutOrNull(restTimeoutMs) { open.first { it.containsAll(dialable) } }
         log("connected to ${connected.joinToString { it.url }}")
         failed.forEach { (relay, reason) -> log("not connected to ${relay.url}: $reason") }
-        return null
+        return true
     }
+
+    /** What to answer after an [await] that found no relay. */
+    fun unreachable(): BunkerSocket.Reply = BunkerSocket.Reply.failed("relays_unreachable", "none of the bunker's relays could be reached, so no client could reach it", mapOf("failed_relays" to failedJson()))
 
     /** The JSON keys that say what [await] found. */
     fun json(): Map<String, Any?> = mapOf("connected_relays" to connected.map { it.url }, "failed_relays" to failedJson())
@@ -106,6 +110,8 @@ class BunkerRelays(
     }
 
     override fun close() {
+        if (!holding) return
+        holding = false
         client.removeConnectionListener(this)
         relays.forEach(client::releaseConnection)
     }

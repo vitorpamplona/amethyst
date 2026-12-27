@@ -539,6 +539,25 @@ class Nip46SignerState(
      */
     suspend fun forgetClient(clientPubKey: HexKey) = authorizer.forget(clientPubKey)
 
+    /**
+     * The apps paired with this account's signer, last used first. Read from the ledger, which decides
+     * who is paired: an app that sent no name is in no other store.
+     */
+    suspend fun pairedClients(): List<Nip46PairedClient> {
+        val policies = ledger.store.allPolicies().filterKeys { Nip46PermissionAuthorizer.belongsTo(it, signer.pubKey) }
+        val infos = clientStore.all()
+        return policies
+            .mapNotNull { (coordinate, policy) ->
+                Nip46PairedClient(
+                    pubKey = Nip46PermissionAuthorizer.clientPubKeyOf(coordinate) ?: return@mapNotNull null,
+                    policy = policy,
+                    info = infos[coordinate] ?: Nip46ClientInfo(),
+                    lastUsedAt = ledger.lastUsed(coordinate),
+                    opDecisions = ledger.store.allOpDecisions(coordinate),
+                )
+            }.sortedByDescending { it.lastUsedAt ?: 0L }
+    }
+
     /** Returns the current pairing secret, generating and persisting one the first time. */
     private fun ensureSecret(): String {
         val current = settings.nip46BunkerSecret.value

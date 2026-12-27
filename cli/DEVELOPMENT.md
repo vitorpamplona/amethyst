@@ -427,7 +427,9 @@ contract.
   relays answered a NIP-FA or NIP-FB read, or accepted a NIP-FB write).
 - **Misc:** `no_follows` (fof), `invalid_identifier` (namecoin),
   `no_tty` (`bunker`/`signer --interactive` without a terminal),
-  `socket_in_use` (`signer`: another NIP-5F signer holds the socket).
+  `socket_in_use` (`signer`: another NIP-5F signer holds the socket),
+  `already_running` / `not_running` (`bunker`: another process serves the
+  account's bunker, or none does), `declined` (its operator said no).
 
 Old spellings are gone — `bad_event`/`bad_template` collapsed into
 `invalid_event`, `fetch_failed` into `http_error`, `not_in_group` into
