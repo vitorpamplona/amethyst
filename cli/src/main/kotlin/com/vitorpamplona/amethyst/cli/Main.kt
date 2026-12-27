@@ -1281,23 +1281,27 @@ private fun usageText(): String =
         |Relay groups (NIP-29):
         |  relaygroup list                            joined groups (from kind:10009)
         |  relaygroup browse RELAY                    every group a relay hosts
-        |  relaygroup info RELAY GID                  a group's metadata + roster
+        |  relaygroup info ADDR                       a group's metadata + roster
         |  relaygroup create RELAY --name NAME        create a group (publishes 9007+9002)
         |    [--about A] [--private] [--closed]
-        |  relaygroup join RELAY GID [--code CODE]    request to join (kind 9021)
-        |  relaygroup leave RELAY GID                 leave (kind 9022)
-        |  relaygroup message RELAY GID TEXT          post a kind-9 chat to the group, as the app does
+        |  relaygroup join ADDR [--code CODE]         request to join (kind 9021)
+        |  relaygroup leave ADDR                      leave (kind 9022)
+        |  relaygroup message ADDR TEXT               post a kind-9 chat to the group, as the app does
         |    [--reply-to ID] [--cw R] [--expiration TS]
-        |  relaygroup messages RELAY GID [--limit N]  the group's recent messages
-        |  relaygroup delete-event RELAY GID ID[,ID…] remove messages (kind 9005)
-        |  relaygroup delete RELAY GID                delete the group (kind 9008)
-        |  relaygroup edit RELAY GID [--name N]       edit metadata (kind 9002, admin);
+        |  relaygroup messages ADDR [--limit N]       the group's recent messages
+        |  relaygroup topics ADDR                     the forum's topics; topic, topic-post and
+        |                                             topic-comment read and write one
+        |  relaygroup talk ADDR                       your way into its LiveKit audio/video room
+        |  relaygroup delete-event ADDR ID[,ID…]      remove messages (kind 9005)
+        |  relaygroup delete ADDR                     delete the group (kind 9008)
+        |  relaygroup edit ADDR [--name N]            edit metadata (kind 9002, admin);
         |    [--about A] [--private|--public]         reads current visibility and only
         |    [--closed|--open]                        changes the axis you specify
-        |  relaygroup invite RELAY GID --code CODE    mint an invite code (kind 9009)
-        |  relaygroup put-user RELAY GID PUBKEY       add/promote a user (kind 9000)
+        |  ADDR: RELAY GID, naddr1…, RELAY'GID or a web address (`amy relaygroup --help` for the rest)
+        |  relaygroup invite ADDR --code CODE         mint an invite code (kind 9009)
+        |  relaygroup put-user ADDR PUBKEY            add/promote a user (kind 9000)
         |    [--role admin|moderator]
-        |  relaygroup remove-user RELAY GID PUBKEY    kick a user (kind 9001)
+        |  relaygroup remove-user ADDR PUBKEY         kick a user (kind 9001)
         |
         |Public chats (NIP-28 channels, ephemeral rooms, live-activity chat, geohash cells):
         |  chat send CHANNEL TEXT|- [--reply-to ID]   post as the app's chat composer does

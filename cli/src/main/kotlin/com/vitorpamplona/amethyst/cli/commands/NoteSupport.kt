@@ -33,6 +33,7 @@ import com.vitorpamplona.amethyst.commons.rendering.RenderContext
 import com.vitorpamplona.amethyst.commons.rendering.json.JsonEventFormatter
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.FetchAllResult
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip29RelayGroups.groupId
@@ -50,9 +51,12 @@ object NoteSupport {
     /**
      * [Context]'s store and relay pool as the port the commons one-shot loaders run over.
      * The relay sets are read once: each costs several store reads and one command asks
-     * for them many times.
+     * for them many times. [onResult] hears how each fetch ended, by the relays it asked.
      */
-    fun access(ctx: Context): OneShotRelayAccess =
+    fun access(
+        ctx: Context,
+        onResult: ((asked: Set<NormalizedRelayUrl>, result: FetchAllResult) -> Unit)? = null,
+    ): OneShotRelayAccess =
         object : OneShotRelayAccess {
             private var bootstrap: Set<NormalizedRelayUrl>? = null
             private var index: Set<NormalizedRelayUrl>? = null
@@ -62,7 +66,7 @@ object NoteSupport {
             override suspend fun fetch(
                 filters: Map<NormalizedRelayUrl, List<Filter>>,
                 timeoutMs: Long,
-            ) = ctx.drain(filters, timeoutMs)
+            ) = ctx.drainResult(filters, timeoutMs).also { onResult?.invoke(filters.keys, it) }.events
 
             override suspend fun bootstrapRelays() = bootstrap ?: ctx.bootstrapRelays().also { bootstrap = it }
 

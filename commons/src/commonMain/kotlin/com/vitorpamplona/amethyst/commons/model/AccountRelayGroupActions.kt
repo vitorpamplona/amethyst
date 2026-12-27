@@ -103,7 +103,6 @@ import com.vitorpamplona.quartz.nip29RelayGroups.moderation.previous
 import com.vitorpamplona.quartz.nip29RelayGroups.request.GroupJoinRequestEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.request.GroupLeaveRequestEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.tags.AddressPin
-import com.vitorpamplona.quartz.nip29RelayGroups.tags.BuzzUnlistedTag
 import com.vitorpamplona.quartz.nip29RelayGroups.tags.EventPin
 import com.vitorpamplona.quartz.nip29RelayGroups.tags.GroupIdTag
 import com.vitorpamplona.quartz.nip29RelayGroups.tags.GroupPin
@@ -839,10 +838,10 @@ class AccountRelayGroupActions(
         buzzUnlisted: Boolean? = null,
     ): String? {
         val isBuzz = BuzzRelayDialect.isBuzz(channel.groupId.relayUrl)
-        val edit =
-            GroupEditMetadataEvent.buildEdit(
-                channel.groupId.id,
-                currentMetadata = channel.event,
+        val template =
+            relayGroupEditTemplate(
+                groupId = channel.groupId.id,
+                current = channel.event,
                 isBuzz = isBuzz,
                 name = name,
                 about = about,
@@ -853,15 +852,9 @@ class AccountRelayGroupActions(
                 geohashes = geohashes,
                 parent = parent,
                 children = children,
-                buzzLabels = null,
+                // Buzz's unlisted flag rides the same 9002 only when it changes: an absent tag keeps it as is.
+                buzz = BuzzGroupSettings(unlisted = buzzUnlisted),
             )
-        // Buzz's unlisted flag rides the same 9002 only when it changes: an absent tag keeps it as is.
-        val template =
-            if (isBuzz && buzzUnlisted != null) {
-                EventTemplate(edit.createdAt, edit.kind, edit.tags + BuzzUnlistedTag.assemble(buzzUnlisted), edit.content)
-            } else {
-                edit
-            }
         if (!isBuzz) {
             account.broadcaster.signAndSendPrivatelyOrBroadcast(template) { channel.relays().toList() }
             return null
