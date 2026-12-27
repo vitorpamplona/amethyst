@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.relayClient.gitRepo
 
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.cache.ICacheProvider
+import com.vitorpamplona.amethyst.commons.nip34Git.repository.repositoryRelays
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.SingleSubEoseManager
 import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
@@ -61,13 +62,14 @@ class RepositoryContentSubAssembler(
 
 /**
  * Where a repository's items and their activity are read: the relays its announcement lists, else
- * the relays it was seen on and hinted at.
+ * the relays it was seen on and hinted at. A private repository's (GRASP-08) only on its own.
  */
 fun repositoryRelays(
     cache: ICacheProvider,
     repository: AddressableNote,
     event: GitRepositoryEvent,
 ): Set<NormalizedRelayUrl> {
+    if (event.isPrivate()) return event.repositoryRelays().ifEmpty { repository.relays.toSet() }
     val announcedRelays = event.relays().mapNotNull(RelayUrlNormalizer::normalizeOrNull)
     val hintRelays =
         if (announcedRelays.isEmpty()) {

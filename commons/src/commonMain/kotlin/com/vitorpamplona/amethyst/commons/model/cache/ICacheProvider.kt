@@ -301,6 +301,12 @@ interface ICacheProvider {
     fun consumeEmbedded(event: Event)
 
     /**
+     * GRASP-08: the only relays that may be asked for the announcement or state at [repository], when
+     * this cache knows it belongs to a private repository; null otherwise.
+     */
+    fun privateGitRelaysOf(repository: Address): Set<NormalizedRelayUrl>? = null
+
+    /**
      * Every NIP-29 relay group (kind 39000 metadata + rosters) this cache holds. The discovery
      * filters read it to back-fill metadata for groups whose roster names a follow. Defaults to
      * empty for a cache with no relay-group support (Desktop today, test stubs).

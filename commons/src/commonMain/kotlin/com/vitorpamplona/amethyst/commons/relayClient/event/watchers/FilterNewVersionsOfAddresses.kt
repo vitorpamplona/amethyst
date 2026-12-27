@@ -40,13 +40,21 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
  * relay first asked for an address (its author's outbox just arrived) would be asked only for what
  * came after it answered for other notes.
  */
-fun filterNewVersionsOfAddresses(keys: List<AddressableNote>): List<RelayBasedFilter>? {
+fun filterNewVersionsOfAddresses(
+    keys: List<AddressableNote>,
+    restrictedTo: RestrictedRelays = PrivateGitRelays,
+): List<RelayBasedFilter>? {
     val perRelay = HashMap<NormalizedRelayUrl, MutableSet<Address>>()
     val held = HashMap<Address, Long>()
     keys.forEach { note ->
         // An address with no version yet is the loader's to find.
         val event = note.event ?: return@forEach
         held[note.address] = event.createdAt + 1
+        val restricted = restrictedTo(note)
+        if (restricted != null) {
+            restricted.forEach { relay -> perRelay.getOrPut(relay) { HashSet() }.add(note.address) }
+            return@forEach
+        }
         note.author?.outboxRelays()?.forEach { relay -> perRelay.getOrPut(relay) { HashSet() }.add(note.address) }
         note.relays.forEach { relay -> perRelay.getOrPut(relay) { HashSet() }.add(note.address) }
     }

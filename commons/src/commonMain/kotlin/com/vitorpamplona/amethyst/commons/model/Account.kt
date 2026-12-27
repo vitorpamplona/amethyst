@@ -679,6 +679,8 @@ class Account(
 
     override fun commonRelays(): Set<NormalizedRelayUrl> = followSharedOutboxesOrProxy.flow.value.ifEmpty { Constants.eventFinderRelays }
 
+    override fun privatelyFollowedRepositoryRelays(repository: Address): Set<NormalizedRelayUrl>? = gitRepositoryListState.privatelyFollowedRelays(repository)
+
     override fun cardHomeRelays(): Set<NormalizedRelayUrl> = homeRelays.flow.value
 
     // Profiles on screen ask the providers for their cards even when the trust network holds
