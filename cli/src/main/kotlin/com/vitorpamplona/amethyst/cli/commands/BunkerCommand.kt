@@ -200,7 +200,9 @@ object BunkerCommand {
         ctx.nip46Consent.gate = gate
         // Set before the listener starts, and never cleared: see Nip46SignerState.runGate.
         if (gate.gated) state.runGate = Nip46RunGate { client, request -> gate.allows("${client.take(8)}…", request) }
+        val reach = BunkerRelays(ctx.client, relays)
         try {
+            reach.await()?.let { return it }
             args.flag("secret")?.let { account.settings.changeNip46BunkerSecret(it) }
             // Kept before anyone is told them: the address must outlive an interrupt right after it is printed.
             saveKeys(ctx, state)?.let { return it }
@@ -218,7 +220,7 @@ object BunkerCommand {
                     "transport_pubkey" to parsed?.remoteSignerPubKey,
                     "relays" to relays.map { it.url },
                     "secret" to parsed?.secret,
-                ),
+                ) + reach.json(),
             )
             System.err.println("[bunker] listening for ${ctx.identity.pubKeyHex.take(8)}… on ${relays.size} relay(s); paste the bunker:// uri into `amy login`")
             gate.logPolicy(SignerGate.permsOf(args))
@@ -226,6 +228,7 @@ object BunkerCommand {
             return 0
         } finally {
             state.stopAnswering()
+            reach.close()
         }
     }
 
@@ -241,7 +244,10 @@ object BunkerCommand {
         val secret = args.flag("secret") ?: KeyPair().privKey!!.toHexKey().take(32)
         val self = ctx.identity.pubKeyHex
 
-        // Percent-encoded per the spec/nak convention (relay=wss%3A%2F%2F…).
+        val reach = BunkerRelays(ctx.client, relays)
+        reach.use {
+            reach.await()?.let { return it }
+            // Percent-encoded per the spec/nak convention (relay=wss%3A%2F%2F…).
         val uri = NostrConnectURI.buildBunker(self, relays, secret)
         Output.emit(
             mapOf(
@@ -249,7 +255,7 @@ object BunkerCommand {
                 "pubkey" to self,
                 "relays" to relays.map { it.url },
                 "secret" to secret,
-            ),
+            ) + reach.json(),
         )
         System.err.println("[bunker] listening as ${self.take(8)}… on ${relays.size} relay(s); paste the bunker:// uri into `amy login`")
 
@@ -257,6 +263,7 @@ object BunkerCommand {
         logPolicy(args)
         serve(ctx, relays, authorizer, timeoutMs)
         return 0
+        }
     }
 
     /**
@@ -302,7 +309,10 @@ object BunkerCommand {
         ctx.nip46Consent.gate = gate
         // Set before the listener starts, and never cleared: see Nip46SignerState.runGate.
         if (gate.gated) state.runGate = Nip46RunGate { client, request -> gate.allows("${client.take(8)}…", request) }
+        val reach = BunkerRelays(ctx.client, offer.relays)
         try {
+            // Before the pairing is kept: an app that can't be answered is not paired.
+            reach.await()?.let { return it }
             saveKeys(ctx, state)?.let { return it }
             state.startForRun()
             when (val result = state.connectViaNostrConnect(uri)) {
@@ -334,7 +344,7 @@ object BunkerCommand {
                     "pubkey" to ctx.identity.pubKeyHex,
                     "relays" to offer.relays.map { it.url },
                     "requested_perms" to offer.perms,
-                ),
+                ) + reach.json(),
             )
             System.err.println("[bunker] acked nostrconnect from ${offer.clientPubkey.take(8)}…; now servicing requests")
             offer.perms?.let { System.err.println("[bunker] client requested perms: $it") }
@@ -343,6 +353,7 @@ object BunkerCommand {
             return 0
         } finally {
             state.stopAnswering()
+            reach.close()
         }
     }
 
@@ -353,6 +364,9 @@ object BunkerCommand {
         offer: NostrConnect.Offer,
         timeoutMs: Long?,
     ): Int {
+        val reach = BunkerRelays(ctx.client, offer.relays)
+        reach.use {
+            reach.await()?.let { return it }
         // Send the connect ACK (result == secret) to the client.
         val ack = BunkerResponse(newSubId(), offer.secret, null)
         val reply = NostrConnectEvent.create(ack, offer.clientPubkey, ctx.baseSigner)
@@ -363,7 +377,7 @@ object BunkerCommand {
                 "pubkey" to ctx.identity.pubKeyHex,
                 "relays" to offer.relays.map { it.url },
                 "requested_perms" to offer.perms,
-            ),
+            ) + reach.json(),
         )
         System.err.println("[bunker] acked nostrconnect from ${offer.clientPubkey.take(8)}…; now servicing requests")
         // Surface what the client asked for; whether it's honored depends on this bunker's own
@@ -374,6 +388,7 @@ object BunkerCommand {
         logPolicy(args)
         serve(ctx, offer.relays, authorizer, timeoutMs)
         return 0
+        }
     }
 
     /**

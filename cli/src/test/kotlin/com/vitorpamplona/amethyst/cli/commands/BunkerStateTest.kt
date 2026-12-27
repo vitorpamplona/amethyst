@@ -21,7 +21,9 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.BunkerRig
+import com.vitorpamplona.amethyst.cli.JsonNode
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 
 /** What `amy bunker` printed is what the account keeps. */
@@ -71,5 +73,33 @@ class BunkerStateTest {
             assertEquals(setOf(one, two), relays(one, "--relay", two))
             assertEquals(setOf(one, inbox), relays(one, "--with-inbox"))
             assertEquals(setOf(inbox), relays())
+        }
+
+    @Test
+    fun anAddressNobodyCouldReachIsNotPrinted() =
+        BunkerRig().use { rig ->
+            rig.run("init")
+            val down = "ws://127.0.0.1:1/"
+            for (argv in listOf(arrayOf("bunker", down), arrayOf("bunker", down, "--dev-transport-self"), arrayOf("bunker", "connect", "nostrconnect://${"a".repeat(64)}?relay=$down&secret=s"))) {
+                val bunker = rig.start(*argv)
+                assertEquals(1, bunker.exit(), bunker.log())
+                assertEquals(emptyList(), bunker.stdout.toList())
+                val error = JsonNode.parse(bunker.stderr.single { it.startsWith("{") })
+                assertEquals("relays_unreachable", error["error"].asText())
+                assertEquals(down, error["failed_relays"][0]["relay"].asText())
+            }
+        }
+
+    @Test
+    fun aRelayThatIsDownIsReportedBesideOneThatIsUp() =
+        BunkerRig().use { rig ->
+            rig.run("init")
+            val up = rig.relay()
+            val public = "wss://relay.damus.io/"
+            val out = rig.start("bunker", up, "ws://127.0.0.1:1/", public).json()
+            assertEquals(listOf(up), out["connected_relays"].map { it.asText() })
+            val failed = out["failed_relays"].associate { it["relay"].asText() to it["reason"].asText() }
+            assertEquals(setOf("ws://127.0.0.1:1/", public), failed.keys)
+            assertContains(failed.getValue(public), "AMY_LOCAL_ONLY")
         }
 }
