@@ -26,7 +26,6 @@ import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenUsersState
-import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventLocator
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventRef
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.ProfileLoader
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.ThreadLoader
@@ -51,14 +50,16 @@ object ThreadCommand {
         if (limit <= 0) return Output.error("bad_args", "--limit must be > 0")
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
+        args.rejectExtraPositionals(1)
         val ref = EventRef.parse(refInput)
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            val access = NoteSupport.access(ctx)
-            val focus =
-                EventLocator.locate(access, ref, refresh, timeoutMs)
+            val found =
+                PrivateNotes.locate(ctx, ref, refresh, timeoutMs)
                     ?: return Output.error("not_found", "event not found: $refInput")
+            val access = found.access
+            val focus = found.event
 
             val loader = ThreadLoader(access, timeoutMs)
             val thread =

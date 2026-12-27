@@ -59,10 +59,13 @@ import com.vitorpamplona.quartz.nip29RelayGroups.hTag
 import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
 import com.vitorpamplona.quartz.nip30CustomEmoji.emojis
 import com.vitorpamplona.quartz.nip36SensitiveContent.contentWarning
+import com.vitorpamplona.quartz.nip36SensitiveContent.isSensitiveOrNSFW
 import com.vitorpamplona.quartz.nip40Expiration.expiration
 import com.vitorpamplona.quartz.nip57Zaps.splits.ZapSplitSetup
+import com.vitorpamplona.quartz.nip57Zaps.splits.zapSplitSetup
 import com.vitorpamplona.quartz.nip57Zaps.splits.zapSplits
 import com.vitorpamplona.quartz.nip57Zaps.zapraiser.zapraiser
+import com.vitorpamplona.quartz.nip57Zaps.zapraiser.zapraiserAmount
 import com.vitorpamplona.quartz.nip7DThreads.ThreadEvent
 import com.vitorpamplona.quartz.nip88Polls.poll.PollEvent
 import com.vitorpamplona.quartz.nip88Polls.poll.tags.OptionTag
@@ -373,6 +376,44 @@ class NotePostBuilder(
                 ZapSplitSetup(me.pubkeyHex, me.bestRelayHint(), QUOTER_SHARE),
             )
         }
+
+        /**
+         * What the composer starts from when it opens as a fork of [forked] with [message] typed:
+         * the original's author notified, its sensitive-content mark and zapraiser kept, and its
+         * zap splits, or without any 80% to its author and 20% to [me].
+         */
+        fun forkOptions(
+            forked: Note,
+            message: String,
+            me: User,
+        ): NotePostOptions {
+            val event = forked.event
+            val author = forked.author
+            val shares = event?.zapSplitSetup()?.filterIsInstance<ZapSplitSetup>().orEmpty()
+            val total = shares.sumOf { it.weight }
+            val splits =
+                if (shares.isNotEmpty() && total > 0) {
+                    shares.map { ZapSplitSetup(it.pubKeyHex, it.relay, it.weight / total) }
+                } else if (author != null && author.pubkeyHex != me.pubkeyHex) {
+                    listOf(
+                        ZapSplitSetup(author.pubkeyHex, author.bestRelayHint(), FORKED_AUTHOR_SHARE),
+                        ZapSplitSetup(me.pubkeyHex, me.bestRelayHint(), FORKER_SHARE),
+                    )
+                } else {
+                    null
+                }
+            return NotePostOptions(
+                message = message,
+                audience = listOfNotNull(author),
+                forkedFrom = forked,
+                contentWarning = if (event?.isSensitiveOrNSFW() == true) "" else null,
+                zapRaiser = event?.zapraiserAmount(),
+                zapSplits = splits,
+            )
+        }
+
+        private const val FORKED_AUTHOR_SHARE = 0.8
+        private const val FORKER_SHARE = 0.2
 
         /** The quoted author's share of a quote's zaps ([quoteZapSplits]). */
         const val QUOTED_AUTHOR_SHARE = 0.9

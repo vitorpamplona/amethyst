@@ -25,7 +25,6 @@ import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
-import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventLocator
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventRef
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.ProfileLoader
 
@@ -48,14 +47,16 @@ object NoteShowCommand {
         val raw = args.bool("raw")
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
+        args.rejectExtraPositionals(1)
         val ref = EventRef.parse(refInput)
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            val access = NoteSupport.access(ctx)
-            val located =
-                EventLocator.locate(access, ref, refresh, timeoutMs)
+            val found =
+                PrivateNotes.locate(ctx, ref, refresh, timeoutMs)
                     ?: return Output.error("not_found", "event not found: $refInput")
+            val access = found.access
+            val located = found.event
             val renderCtx = ProfileLoader.renderContext(access, ProfileLoader.peopleIn(listOf(located.event)), fetchMissing = true, timeoutMs = timeoutMs)
 
             Output.emit(

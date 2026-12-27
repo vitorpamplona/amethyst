@@ -36,9 +36,11 @@ import com.vitorpamplona.amethyst.commons.actions.notes.NotePoll
 import com.vitorpamplona.amethyst.commons.actions.notes.NotePollOption
 import com.vitorpamplona.amethyst.commons.actions.notes.NotePostBuilder
 import com.vitorpamplona.amethyst.commons.actions.notes.NotePostOptions
+import com.vitorpamplona.amethyst.commons.actions.notes.PrivateNoteTemplates
 import com.vitorpamplona.amethyst.commons.audio.RecordingResult
 import com.vitorpamplona.amethyst.commons.audio.VoiceAnonymizationController
 import com.vitorpamplona.amethyst.commons.audio.VoicePreset
+import com.vitorpamplona.amethyst.commons.drafts.actions.DraftTemplates
 import com.vitorpamplona.amethyst.commons.drawing.RenderedDrawing
 import com.vitorpamplona.amethyst.commons.media.actions.VoiceMessageTemplates
 import com.vitorpamplona.amethyst.commons.model.Account
@@ -70,7 +72,7 @@ import com.vitorpamplona.amethyst.commons.resources.upload_error_title
 import com.vitorpamplona.amethyst.commons.resources.upload_error_voice_message_exception
 import com.vitorpamplona.amethyst.commons.resources.upload_error_voice_message_failed
 import com.vitorpamplona.amethyst.commons.resources.voice_anonymization_failed
-import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPost
+import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPostTemplates
 import com.vitorpamplona.amethyst.commons.service.ai.WritingAssistant
 import com.vitorpamplona.amethyst.commons.service.ai.WritingAssistantStatus
 import com.vitorpamplona.amethyst.commons.service.ai.WritingResult
@@ -179,8 +181,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okio.Path
 import kotlin.concurrent.Volatile
-import kotlin.uuid.ExperimentalUuidApi
-import kotlin.uuid.Uuid
 
 enum class UserSuggestionAnchor {
     MAIN_MESSAGE,
@@ -201,13 +201,6 @@ private const val AI_STATUS_RECHECK_SECONDS = 30
 
 /** A poll needs two answers to choose between. */
 private const val MIN_POLL_OPTIONS = 2
-
-// Marks a draft of a private note, so it reopens private instead of as a public post. Only
-// the draft carries it (a NIP-37 wrap encrypted to the author): the sent note never does.
-private const val PRIVATE_NOTE_DRAFT_TAG = "amethyst_private_note"
-
-// Marks a draft of an anonymous post, so it reopens anonymous instead of under the account's key.
-private const val ANONYMOUS_POST_DRAFT_TAG = "amethyst_anonymous_post"
 
 /** A new poll stays open for a day after it is sent. */
 private val DEFAULT_POLL_DEADLINE = PollDeadline.After(TimeUtils.ONE_DAY.toLong())
@@ -963,14 +956,14 @@ open class ShortNotePostViewModel :
         // A drafted private reply must come back locked private: the parent
         // rumor's id is inside the draft's e-tags, and posting it publicly
         // would leak that id.
-        val draftWasPrivate = draftEvent.tags.any { it.isNotEmpty() && it[0] == PRIVATE_NOTE_DRAFT_TAG }
+        val draftWasPrivate = DraftTemplates.isPrivateNote(draftEvent)
         // A private reply stays locked even while its parent is not back in the cache yet (a cold
         // start decrypts drafts before gift wraps): an empty note does not say it is a rumor, and
         // unlocked, the reply could be posted publicly with the private audience p-tagged.
         privateNoteLocked = originalNote?.isPrivateRumor() == true || (draftWasPrivate && originalNote != null)
         wantsPrivateNote = privateNoteLocked || draftWasPrivate
         if (wantsPrivateNote) clearModesPrivateCannotHonor()
-        wantsAnonymousPost = !wantsPrivateNote && draftEvent.tags.any { it.isNotEmpty() && it[0] == ANONYMOUS_POST_DRAFT_TAG }
+        wantsAnonymousPost = !wantsPrivateNote && DraftTemplates.isAnonymousPost(draftEvent)
 
         // A muted thread member is simply absent from the draft's p tags, so
         // rebuild the full chip list and mark whoever the draft dropped as muted.
@@ -1360,19 +1353,10 @@ open class ShortNotePostViewModel :
         }
 
         if (scheduledFor != null && !anonymous) {
-            // Re-stamp the template with created_at = scheduled time so the post,
-            // when published later, shows up at its scheduled moment in feeds
-            // rather than as N minutes/hours old (= compose time). Mining
-            // commits the future created_at into the hashed id, and the worker
-            // publishes the stored signed JSON verbatim, so the nonce is still
-            // valid at publish time.
-            val rescheduledTemplate =
-                EventTemplate<Event>(
-                    createdAt = scheduledFor,
-                    kind = template.kind,
-                    tags = template.tags,
-                    content = template.content,
-                )
+            // Dated at the scheduled time. Mining commits that future created_at into the
+            // hashed id, and the worker publishes the stored signed JSON verbatim, so the
+            // nonce is still valid at publish time.
+            val rescheduledTemplate = ScheduledPostTemplates.restamp(template, scheduledFor)
 
             accountViewModel.account.sendMined(
                 rescheduledTemplate,
@@ -1423,7 +1407,6 @@ open class ShortNotePostViewModel :
      * viewModelScope. Returns false, having signed nothing, when this app keeps no
      * scheduled posts ([canSchedulePosts]).
      */
-    @OptIn(ExperimentalUuidApi::class)
     private suspend fun storeScheduledPost(
         template: EventTemplate<out Event>,
         publishAtSec: Long,
@@ -1434,17 +1417,7 @@ open class ShortNotePostViewModel :
             return false
         }
         val (event, relays, extras) = accountViewModel.account.createPostEvent(template)
-        store.add(
-            ScheduledPost(
-                id = Uuid.random().toString(),
-                accountPubkey = event.pubKey,
-                signedEventJson = event.toJson(),
-                relayUrls = relays.map { it.url },
-                extraEventsJson = extras.map { it.toJson() },
-                publishAtSec = publishAtSec,
-                createdAtSec = TimeUtils.now(),
-            ),
-        )
+        store.add(ScheduledPostTemplates.post(event, relays, extras, publishAtSec))
         return true
     }
 
@@ -1492,26 +1465,16 @@ open class ShortNotePostViewModel :
         }
     }
 
-    /**
-     * The p tags of a private note are its recipients. The text also p-tags whoever it names
-     * (`nostr:npub`, the tagger and the quote tags) and the author of every quoted note, which
-     * would wrap the note to people the user never picked, a muted chip included. Recipients are
-     * only the chips on screen.
-     */
-    private fun onlyToAudience(template: EventTemplate<out Event>): EventTemplate<out Event> {
-        val audience = activeAudience().orEmpty().mapTo(HashSet()) { it.pubkeyHex }
-        val tags = template.tags.filter { it.size < 2 || it[0] != "p" || it[1] in audience }.toTypedArray()
-        return if (tags.size == template.tags.size) template else EventTemplate<Event>(template.createdAt, template.kind, tags, template.content)
-    }
+    private fun onlyToAudience(template: EventTemplate<out Event>): EventTemplate<out Event> = PrivateNoteTemplates.onlyTo(template, activeAudience().orEmpty().mapTo(HashSet()) { it.pubkeyHex })
 
     private fun draftTemplate(template: EventTemplate<out Event>): EventTemplate<out Event> {
         val marker =
             when {
-                wantsPrivateNote && template.kind == TextNoteEvent.KIND -> PRIVATE_NOTE_DRAFT_TAG
-                wantsAnonymousPost -> ANONYMOUS_POST_DRAFT_TAG
+                wantsPrivateNote && template.kind == TextNoteEvent.KIND -> DraftTemplates.PRIVATE_NOTE_TAG
+                wantsAnonymousPost -> DraftTemplates.ANONYMOUS_POST_TAG
                 else -> return template
             }
-        return EventTemplate<Event>(template.createdAt, template.kind, template.tags + arrayOf(marker), template.content)
+        return DraftTemplates.marked(template, marker)
     }
 
     private suspend fun createTemplate(): EventTemplate<out Event>? {

@@ -60,6 +60,7 @@ object StatusCommands {
                 "show" to { rest -> show(dataDir, rest) },
                 "set" to { rest -> set(dataDir, rest) },
                 "clear" to { rest -> clear(dataDir, rest) },
+                "show" to { rest -> show(dataDir, rest) },
             ),
             help = USAGE,
         )

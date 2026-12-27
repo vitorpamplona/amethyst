@@ -24,38 +24,38 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
-import com.vitorpamplona.amethyst.commons.model.nip03Timestamp.OtsState
+import com.vitorpamplona.amethyst.commons.model.nip03Timestamp.OtsActions
 import com.vitorpamplona.amethyst.commons.model.nip03Timestamp.TorAwareOkHttpOtsResolverBuilder
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventLocator
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventRef
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
+import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip03Timestamp.OtsEvent
 import com.vitorpamplona.quartz.nip03Timestamp.OtsResolver
 import com.vitorpamplona.quartz.nip03Timestamp.VerificationState
 import com.vitorpamplona.quartz.nip03Timestamp.ots.OtsBlockHeightCache
+import com.vitorpamplona.quartz.nip29RelayGroups.isGroupScoped
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.update
 
 /**
- * `amy ots …` — NIP-03 OpenTimestamps proofs, by the app's own state ([OtsState]): a stamp goes to
- * the calendars and waits in the account's settings until Bitcoin has it, then `upgrade` publishes
- * the finished proof as a kind 1040.
+ * `amy ots <stamp|list|upgrade|verify>`: NIP-03 OpenTimestamps attestations through commons'
+ * [OtsActions], the app's "Timestamp it". The pending proofs live in the account's settings, where
+ * the app keeps them.
  */
 object OtsCommands {
     val USAGE: String =
         """
-        |amy ots — NIP-03 OpenTimestamps: prove an event existed by a Bitcoin block
+        |amy ots: OpenTimestamps attestations of nostr events (NIP-03, kind 1040)
         |
-        |  ots stamp EVENT             send EVENT's id to the public calendars; the proof is ready
-        |                               once Bitcoin has it (hours). EVENT: note|nevent|naddr|64-hex
-        |  ots list                    stamps still waiting
-        |  ots upgrade [--relay URL[,URL…]]
-        |                               publish a kind 1040 for each stamp Bitcoin confirmed
-        |  ots verify EVENT [--relay URL[,URL…]]
-        |                               check the proofs of EVENT (or one kind 1040) against Bitcoin
+        |  ots stamp EVENT           ask the public calendars to commit EVENT's id to Bitcoin; the
+        |                            proof takes hours: `ots upgrade` finishes it
+        |  ots list                  your proofs still waiting for a block
+        |  ots upgrade [--relay URL] publish the kind 1040 of every proof a block now holds
+        |  ots verify EVENT          when EVENT existed, from its published attestations (or check one kind 1040)
         |
-        |  The calendars and a Bitcoin explorer (mempool.space) are asked over https.
+        |stamp and upgrade talk to the public OpenTimestamps calendars, verify to a block explorer.
         """.trimMargin()
 
     suspend fun dispatch(
@@ -66,61 +66,46 @@ object OtsCommands {
             "ots",
             tail,
             "ots <stamp|list|upgrade|verify>",
+            mapOf(
+                "stamp" to { rest -> stamp(dataDir, rest) },
+                "list" to { rest -> list(dataDir, rest) },
+                "upgrade" to { rest -> upgrade(dataDir, rest) },
+                "verify" to { rest -> verify(dataDir, rest) },
+            ),
             help = USAGE,
-            routes =
-                mapOf(
-                    "stamp" to { rest -> stamp(dataDir, rest) },
-                    "list" to { rest -> list(dataDir, rest) },
-                    "upgrade" to { rest -> upgrade(dataDir, rest) },
-                    "verify" to { rest -> verify(dataDir, rest) },
-                ),
         )
 
-    private fun resolver(ctx: Context): OtsResolver = TorAwareOkHttpOtsResolverBuilder({ ctx.okhttp }, { false }, OtsBlockHeightCache()).build()
-
-    /**
-     * [body] over the account's stamps with a resolver that really asks: the account amy loads
-     * has none, so that no other verb goes near a calendar.
-     */
-    private suspend fun <T> withState(
-        ctx: Context,
-        body: suspend (OtsState) -> T,
-    ): T {
-        val account = ctx.account()
-        return coroutineScope { body(OtsState(ctx.signer, account.cache, { resolver(ctx) }, this, account.settings)) }
-    }
+    private fun resolver(ctx: Context): OtsResolver = TorAwareOkHttpOtsResolverBuilder(okHttpClient = { ctx.okhttp }, isTorActive = { false }, cache = OtsBlockHeightCache()).build()
 
     private suspend fun stamp(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val ref = EventRef.parse(args.positional(0, "event"))
+        val input = args.positionalOrNull(0) ?: return Output.error("bad_args", "ots stamp EVENT")
+        val refresh = args.bool("refresh")
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
         args.rejectExtraPositionals(1)
+        val ref = EventRef.parse(input)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val access = NoteSupport.access(ctx)
-            val found = EventLocator.locate(access, ref, refresh = false, timeoutMs) ?: return Output.error("not_found", "event not found: ${ref.input}")
-            val note = OneShotNoteCache(access, timeoutMs).add(found.event, found.seenOn) ?: return Output.error("not_found", "event was deleted: ${ref.input}")
-            return withState(ctx) { state ->
-                if (state.hasPendingAttestations(note)) {
-                    Output.emit(mapOf("event_id" to found.event.id, "stamped" to false, "pending" to true))
-                    return@withState 0
-                }
+            val event = PrivateNotes.locate(ctx, ref, refresh, timeoutMs)?.event?.event ?: return Output.error("not_found", "event not found: $input")
+            // The id goes to public calendars and then into a public kind 1040.
+            if (event.sig.isEmpty() || event.isGroupScoped()) return Output.error("private_note", "a private or group event is not timestamped: its id would become public")
+            val settings = ctx.account().settings
+            if (settings.pendingAttestations.value[event.id] != null) return Output.error("no_change", "${event.id} is already waiting for its proof")
+            val proof =
                 try {
-                    state.timestamp(note)
+                    OtsActions.stamp(event.id, resolver(ctx))
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    return@withState Output.error("http_error", "no calendar took the stamp: ${e.message ?: e::class.simpleName}")
+                    return Output.error("ots_failed", "the OpenTimestamps calendars did not take it: ${e.message}")
                 }
-                // The app never stamps a draft or anything known only in private: the id would leak.
-                if (!state.hasPendingAttestations(note)) return@withState Output.error("bad_args", "that event is private or a draft; its id is not sent to public calendars")
-                Output.emit(mapOf("event_id" to found.event.id, "stamped" to true, "pending" to true))
-                0
-            }
+            settings.addPendingAttestation(event.id, proof)
+            Output.emit(mapOf("event_id" to event.id, "status" to "pending", "pending" to settings.pendingAttestations.value.size))
+            return 0
         }
     }
 
@@ -132,12 +117,12 @@ object OtsCommands {
         args.rejectUnknown()
         args.rejectExtraPositionals(0)
         Context.open(dataDir).use { ctx ->
+            ctx.prepare()
             val pending =
                 ctx
                     .account()
-                    .settings.pendingAttestations.value.keys
-                    .sorted()
-            Output.emit(mapOf("count" to pending.size, "pending" to pending))
+                    .settings.pendingAttestations.value
+            Output.emit(mapOf("count" to pending.size, "pending" to pending.map { (id, proof) -> mapOf("event_id" to id, "proof" to proof) }))
             return 0
         }
     }
@@ -147,34 +132,45 @@ object OtsCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        RawEventSupport.relayFlag(args)
+        val extra = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
         args.rejectExtraPositionals(0)
         Context.open(dataDir).use { ctx ->
-            if (!ctx.signer.isWriteable()) return Output.error("read_only", "this account can't sign (npub-only login)")
             ctx.prepare()
             val settings = ctx.account().settings
-            val before = settings.pendingAttestations.value
-            val targets = RawEventSupport.publishTargets(ctx, args)
-            if (before.isNotEmpty() && targets.isEmpty()) return RawEventSupport.noRelays()
-            val proofs =
-                try {
-                    withState(ctx) { it.updateAttestations() }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    return Output.error("http_error", "could not ask the calendars: ${e.message ?: e::class.simpleName}")
+            val resolver = resolver(ctx)
+            val done = mutableListOf<Map<String, Any?>>()
+            val waiting = mutableListOf<Map<String, Any?>>()
+            for ((id, proof) in settings.pendingAttestations.value) {
+                val target = ctx.store.query<Event>(Filter(ids = listOf(id))).firstOrNull()
+                val attestation =
+                    try {
+                        OtsActions.attest(id, proof, target?.let { ActionSupport.hinted(ctx, it) }, ctx.signer, resolver)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        waiting.add(mapOf("event_id" to id, "error" to e.message))
+                        continue
+                    }
+                if (attestation == null) {
+                    waiting.add(mapOf("event_id" to id, "error" to null))
+                    continue
                 }
-            val rows =
-                proofs.map { proof ->
-                    val ack = ctx.publish(proof, targets)
-                    // A proof nobody took is asked for again next time instead of being lost.
-                    val target = proof.digestEventId()
-                    if (ack.none { it.value.accepted } && target != null) before[target]?.let { settings.addPendingAttestation(target, it) }
-                    mapOf("event_id" to proof.id, "target" to target) + RawEventSupport.ackFields(ack)
+                val notes = OneShotNoteCache(NoteSupport.access(ctx))
+                target?.let { notes.add(it) }
+                val mine = notes.addMine(attestation)
+                val relays = extra + mine?.let { note -> NoteSupport.route(ctx, notes) { it.computeRelayListToBroadcast(note) } }.orEmpty()
+                val ack = ctx.publish(attestation, relays)
+                if (ack.values.none { it.accepted }) {
+                    // Kept: the proof is good, the next run publishes it.
+                    waiting.add(mapOf("event_id" to id, "error" to "no relay took the attestation"))
+                    continue
                 }
-            Output.emit(mapOf("upgraded" to rows, "pending" to settings.pendingAttestations.value.size))
-            return if (rows.isNotEmpty() && rows.all { (it["published_to"] as List<*>).isEmpty() }) 1 else 0
+                settings.pendingAttestations.update { it - id }
+                done.add(mapOf("event_id" to id, "attestation" to attestation.id) + RawEventSupport.ackFields(ack))
+            }
+            Output.emit(mapOf("attested" to done, "waiting" to waiting))
+            return 0
         }
     }
 
@@ -183,40 +179,50 @@ object OtsCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val ref = EventRef.parse(args.positional(0, "event"))
+        val input = args.positionalOrNull(0) ?: return Output.error("bad_args", "ots verify EVENT")
+        val refresh = args.bool("refresh")
         val timeoutMs = args.timeoutMs(8)
-        RawEventSupport.relayFlag(args)
+        val chosen = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
         args.rejectExtraPositionals(1)
+        val ref = EventRef.parse(input)
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            val found = EventLocator.locate(NoteSupport.access(ctx), ref, refresh = false, timeoutMs)
-            val proofs =
-                if (found?.event is OtsEvent) {
-                    listOf(found.event as OtsEvent)
-                } else {
-                    val id = found?.event?.id ?: ref.filter.ids?.singleOrNull() ?: return Output.error("not_found", "event not found: ${ref.input}")
-                    val filter = Filter(kinds = listOf(OtsEvent.KIND), tags = mapOf("e" to listOf(id)))
-                    val relays = QueryTargets.of(ctx, args) { ctx.outboxRelays() + ctx.bootstrapRelays() + found?.seenOn.orEmpty() }.relays
-                    (ctx.drain(relays.associateWith { listOf(filter) }, timeoutMs).map { it.second } + ctx.store.query(filter))
-                        .filterIsInstance<OtsEvent>()
-                        .filter { it.digestEventId() == id }
-                        .distinctBy { it.id }
-                }
-            if (proofs.isEmpty()) return Output.error("not_found", "no OpenTimestamps proof (kind ${OtsEvent.KIND}) for ${ref.input}")
+            val access = NoteSupport.access(ctx)
+            val located = EventLocator.locate(access, ref, refresh, timeoutMs) ?: return Output.error("not_found", "event not found: $input")
+            val event = located.event
+            // A kind 1040 is checked itself; anything else by the attestations published about it.
+            val attestation = event as? OtsEvent
+            val targetId = if (attestation != null) attestation.digestEventId() else event.id
+            val filter = Filter(kinds = listOf(OtsEvent.KIND), tags = mapOf("e" to listOf(event.id)), limit = 50)
+            val relays = chosen.ifEmpty { located.seenOn + ctx.bootstrapRelays() }
+            if (attestation == null) ctx.drain(relays.associateWith { listOf(filter) }, timeoutMs)
             val resolver = resolver(ctx)
-            val rows =
-                proofs.map { proof ->
-                    val base = mapOf("event_id" to proof.id, "author" to proof.pubKey, "target" to proof.digestEventId())
-                    when (val state = proof.verifyState(resolver)) {
-                        is VerificationState.Verified -> base + mapOf("status" to "verified", "timestamp" to state.verifiedTime)
-                        is VerificationState.NetworkError -> base + mapOf("status" to "network_error", "reason" to state.errorMessage)
-                        is VerificationState.Error -> base + mapOf("status" to "invalid", "reason" to state.errorMessage)
-                        else -> base + mapOf("status" to "unknown")
-                    }
+            val attestations =
+                (if (attestation != null) listOf(attestation) else ctx.store.query<Event>(filter).filterIsInstance<OtsEvent>()).map { ots ->
+                    val state = if (ots.digestEventId() == targetId) ots.verifyState(resolver) else VerificationState.Error("attests another event")
+                    mapOf(
+                        "event_id" to ots.id,
+                        "author" to ots.pubKey,
+                        "verified_at" to (state as? VerificationState.Verified)?.verifiedTime,
+                        "error" to
+                            when (state) {
+                                is VerificationState.Error -> state.errorMessage
+                                is VerificationState.NetworkError -> state.errorMessage
+                                else -> null
+                            },
+                    )
                 }
-            // The earliest block any proof reaches is the claim that matters.
-            Output.emit(mapOf("verified" to rows.any { it["status"] == "verified" }, "timestamp" to rows.mapNotNull { it["timestamp"] as? Long }.minOrNull(), "proofs" to rows))
+            Output.emit(
+                mapOf(
+                    "event_id" to targetId,
+                    // The earliest block that holds the id: the event existed by then.
+                    "existed_by" to attestations.mapNotNull { it["verified_at"] as? Long }.minOrNull(),
+                    "claimed_created_at" to event.createdAt.takeIf { attestation == null },
+                    "attestations" to attestations,
+                    "queried_relays" to relays.map { it.url },
+                ),
+            )
             return 0
         }
     }

@@ -85,4 +85,26 @@ class NotePostBuilderTest {
             sameAsBuilt(author.sign(TextNoteEvent.build("in a group") { hTag("room") }), TextNoteEvent.KIND)
             assertEquals(TextNoteEvent.KIND, SlashCommandTarget.ofPost(null).kind)
         }
+
+    @Test
+    fun aForkNamesTheNoteAndSharesItsZaps() =
+        runBlocking<Unit> {
+            val cache = EventCache()
+            val author = NostrSignerInternal(KeyPair())
+            val original = author.sign(TextNoteEvent.build("their version"))
+            cache.justConsume(original, null, true)
+            val note = assertNotNull(cache.getNoteIfExists(original.id))
+            val me = cache.getOrCreateUser(NostrSignerInternal(KeyPair()).pubKey)
+
+            val template = assertNotNull(NotePostBuilder(cache).build(NotePostBuilder.forkOptions(note, "my version", me)))
+
+            assertEquals(1, template.tags.count { it[0] == "e" && it[1] == original.id && "fork" in it })
+            assertEquals(
+                setOf(original.pubKey, me.pubkeyHex),
+                template.tags
+                    .filter { it[0] == "zap" }
+                    .map { it[1] }
+                    .toSet(),
+            )
+        }
 }

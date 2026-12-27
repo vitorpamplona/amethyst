@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.relayClient.oneshot
 import com.vitorpamplona.quartz.nip01Core.core.AddressableEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip09Deletions.DeletionIndex
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 
@@ -60,4 +61,32 @@ suspend fun <T : Event> OneShotRelayAccess.withoutStoredDeletions(events: List<T
     // The store only holds verified events.
     deletions.forEach { index.add(it, wasVerified = true) }
     return events.filter { !index.hasBeenDeleted(it) }
+}
+
+/**
+ * [events] without the deleted ones, asking [relays] for the deletions first: an event already in
+ * the store is served to nobody once deleted, so only the kind 5 says it is gone.
+ */
+suspend fun <T : Event> OneShotRelayAccess.withoutDeletions(
+    events: List<T>,
+    relays: Set<NormalizedRelayUrl>,
+    timeoutMs: Long,
+): List<T> {
+    if (events.isEmpty()) return events
+    if (relays.isNotEmpty()) {
+        val kinds = listOf(DeletionRequestEvent.KIND)
+        val filters =
+            events
+                .map { it.id }
+                .distinct()
+                .chunked(MAX_FILTER_VALUES)
+                .map { Filter(kinds = kinds, tags = mapOf("e" to it)) } +
+                events
+                    .mapNotNull { (it as? AddressableEvent)?.addressTag() }
+                    .distinct()
+                    .chunked(MAX_FILTER_VALUES)
+                    .map { Filter(kinds = kinds, tags = mapOf("a" to it)) }
+        fetch(relays.associateWith { filters }, timeoutMs)
+    }
+    return withoutStoredDeletions(events)
 }

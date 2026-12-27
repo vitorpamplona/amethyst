@@ -55,7 +55,7 @@ Status legend: ✅ shipped · 📦 logic lives in `commons/`, needs a command ·
 | `await` polling (KP / group / member / admin / message / rename / epoch) | ✅ | `AwaitCommands` |
 | NIP-01 note publish (`amy notes post TEXT`) | ✅ | `PostCommand` — outbox via `RelayCommands` configured set. |
 | NIP-13 proof of work (`amy notes post --pow N`, `amy pow check/mine/bench`) | ✅ | `PostCommand` + `PowCommands` — mines pre-signature via quartz `PoWMiner`; `pow mine --pubkey` covers delegated PoW; `pow check` applies the commitment cap. |
-| NIP-01 feed read (`amy notes feed [--following \| --author NPUB \| --hashtag TAG]`) | ✅ | `FeedCommand`; rows carry the shared renderer's fields. A community's feed is `amy community feed`. |
+| NIP-01 feed read (`amy notes feed [--following \| --author NPUB \| --hashtag TAG]`) | ✅ | `FeedCommand`; rows carry the shared renderer's fields. `--global`, `--relay`, `--geohash`, `--list` and `--community` are Home's other top-bar choices (commons `HomeFeedSelections`). |
 | Event view (`amy notes show EVENT`) | ✅ | `NoteShowCommand` over the shared `commons/rendering/` `EventRendererRegistry` + `JsonEventFormatter` (any kind; specialised 0/1/3/5/6/7/16/1111/9735/10002/10050/30023). |
 | NIP-10 / NIP-22 replies (`amy notes reply EVENT TEXT`) | ✅ | `NoteActionCommands` → `commons` `ReplyActions.reply` (kind:1 → NIP-10, anything else → NIP-22 kind:1111), text through the composer's `NewMessageTagger` + `messageTags`. Every interaction is routed by `commons` `BroadcastRelayPlanner` — the app's `EventBroadcaster` routing — with the call the app makes for that action. |
 | NIP-02 follow list add / remove / list, followed hashtags and geohashes, quiet follows | ✅ | `FollowCommand` over `lists/FollowPeople` (commons `FollowActions`, `FollowActivityChecker`) and `lists/ListKinds` — every edit starts from the freshest list. |
@@ -111,6 +111,10 @@ Status legend: ✅ shipped · 📦 logic lives in `commons/`, needs a command ·
 | Profile view (`amy profile show NPUB`) + edit | ✅ | `ProfileCommands`. Cache-first; `--refresh` forces a relay drain. |
 | Thread view (`amy notes thread EVENT`) | ✅ | `ThreadCommand` → commons `relayClient/oneshot/ThreadLoader`, which runs the app's thread code over a per-run `EventCache` (`OneShotNoteCache`): the thread screen's relay filters, `ThreadAssembler`, `ThreadFeedFilter.thread` ordering, `ThreadLevelCalculator` depths. |
 | Notifications feed (`amy notifications`) | ✅ | `NotificationsCommand` → commons `relayClient/oneshot/NotificationsLoader` over `NotificationKinds` (filter + "is it for me") + `NotificationItem.classify` (extracted from Desktop). DMs stay in `amy dm list`. |
+| Composer modes (`notes post --private/--anonymous/--at/--draft/--attach`, `notes fork/comment/message/scheduled`) | ✅ | `NoteDelivery` over commons `actions/notes/` (`NotePostBuilder`, `PrivateNoteTemplates`, `ExternalCommentTemplates`, `PublicMessageTemplates`) and `scheduledposts/`. |
+| Drafts (`amy draft`) | ✅ | `DraftCommands` over commons `drafts/actions/DraftTemplates`. |
+| OpenTimestamps (`amy ots`) | ✅ | `OtsCommands` over commons `model/nip03Timestamp/OtsActions`. |
+| Wiki (`amy wiki`), articles (`amy article`), highlights (`amy highlight`) | ✅ | Write, edit, list, delete; wiki topics, redirects and merge requests. |
 | Search (NIP-50) | ✅ | `SearchCommand` — `search user` (kind:0) + `search note` (`--kind`, `--kinds` alias) + `search emoji` + `search all` over the kind:10007 search-relay list, `--relay` or the local store; default limit 50. |
 | Namecoin NIP-05 resolve (`amy namecoin resolve .bit\|d/\|id/`) | ✅ | `NamecoinCommand` — reuses Quartz `NamecoinNameResolver` + `ElectrumXClient` (also behind every `USER` given as `name@domain.bit`) + the default ElectrumX server set the Android/Desktop apps ship with. Stateless. On-chain `name_history` + Core RPC backend pending separate PRs. |
 
@@ -135,7 +139,6 @@ vs streaming `subscribe`). Stateless verbs run with no account or network.
 | `gift` | `amy gift wrap\|unwrap` | ✅ | NIP-59 seal+wrap / unwrap+unseal. |
 | `relay` (NIP-11) | `amy relay info` | ✅ | stateless NIP-11 doc fetch. |
 | Relay Checkup | `amy relay checkup` | ✅ | commons' `RelayCheckup` engine over the lists in the local store. |
-| — | `amy ots stamp\|list\|upgrade\|verify` | ✅ | NIP-03 timestamps on commons `OtsState`. |
 | — | `amy dvm list\|request\|result\|favorite`, `amy app list\|search\|show\|recommend\|unrecommend` | ✅ | NIP-90 content discovery and NIP-89 handlers. |
 | `outbox` | `amy outbox` | ✅ | NIP-65 read/write relays, cache-first. |
 | `filter` | `amy filter` | ✅ | stateless — assemble + print a filter JSON. |
@@ -197,7 +200,7 @@ move anything, re-audit — you're probably duplicating logic.
 2. **`amy notes post|show|reply|quote|react|repost|thread`, `amy delete`,
    `amy notifications`** — ✅ shipped: the core social loop outside Marmot.
 3. **`amy notes feed`** — `--following`, `--author NPUB`, `--hashtag TAG` ✅;
-   a community's feed is `amy community feed`.
+   `--global`, `--relay`, `--geohash`, `--list`, `--community` ✅.
 4. **`amy follow|unfollow`** (NIP-02) — ✅ shipped, with `follow list`.
 5. **`amy dm send|list`** (NIP-17) — ✅ shipped. Reuses the gift-wrap
    path also exercised by Marmot.

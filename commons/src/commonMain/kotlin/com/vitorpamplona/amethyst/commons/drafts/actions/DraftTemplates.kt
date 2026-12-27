@@ -21,18 +21,42 @@
 package com.vitorpamplona.amethyst.commons.drafts.actions
 
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.core.TagArray
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip37Drafts.DraftWrapEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.rumors.RumorAssembler
+import com.vitorpamplona.quartz.utils.TimeUtils
 
 /**
  * NIP-37 drafts: an unsigned post wrapped, encrypted to oneself, at `31234:<me>:<draftTag>`, as
  * `Account.createAndSendDraft*` and `amy article --draft` save them, and where a draft goes.
  */
 object DraftTemplates {
+    /**
+     * Marks a draft of a private note, so it reopens private instead of as a public post. Only the
+     * draft carries it (it is encrypted to the author): the sent note never does.
+     */
+    const val PRIVATE_NOTE_TAG = "amethyst_private_note"
+
+    /** Marks a draft of an anonymous post, so it reopens anonymous instead of under the account's key. */
+    const val ANONYMOUS_POST_TAG = "amethyst_anonymous_post"
+
+    fun isPrivateNote(draft: Event): Boolean = draft.tags.any { it.isNotEmpty() && it[0] == PRIVATE_NOTE_TAG }
+
+    fun isAnonymousPost(draft: Event): Boolean = draft.tags.any { it.isNotEmpty() && it[0] == ANONYMOUS_POST_TAG }
+
+    /** [template] carrying the [marker] of a draft that is not a plain public post. */
+    fun marked(
+        template: EventTemplate<out Event>,
+        marker: String,
+    ): EventTemplate<Event> = EventTemplate(template.createdAt, template.kind, template.tags + arrayOf(marker), template.content)
+
+    /** [tags] of a draft without its markers: what the sent event carries. */
+    fun withoutMarkers(tags: TagArray): TagArray = tags.filter { it.isEmpty() || (it[0] != PRIVATE_NOTE_TAG && it[0] != ANONYMOUS_POST_TAG) }.toTypedArray()
+
     /** What takes a draft away: an emptied version, for relays that keep replaceables, and the request to delete it. */
     class Deleted(
         val emptied: DraftWrapEvent,
@@ -42,8 +66,11 @@ object DraftTemplates {
     suspend fun delete(
         draftTag: String,
         signer: NostrSigner,
+        /** The date of the version being deleted: a relay keeps the older of two versions of the same second, so the emptied one is dated after it. */
+        after: Long? = null,
     ): Deleted {
-        val emptied = DraftWrapEvent.createDeletedEvent(draftTag, signer)
+        val now = TimeUtils.now()
+        val emptied = DraftWrapEvent.createDeletedEvent(draftTag, signer, if (after != null) maxOf(now, after + 1) else now)
         return Deleted(emptied, signer.sign(DeletionRequestEvent.build(listOf(emptied))))
     }
 

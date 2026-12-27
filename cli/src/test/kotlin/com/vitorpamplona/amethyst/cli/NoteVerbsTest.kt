@@ -48,6 +48,53 @@ class NoteVerbsTest {
             arrayOf("notes", "thread", id, "--limit", "0"),
             arrayOf("notifications", "--type", "likes"),
             arrayOf("notes", "feed", "--following", "--hashtag", "nostr"),
+            arrayOf("notes", "feed", "--global", "--geohash", "u4pru"),
+            arrayOf("notes", "feed", "--since", "yesterday"),
+            arrayOf("notes", "feed", "--type", "songs"),
+            arrayOf("notes", "feed", "extra"),
+            arrayOf("notes", "show", id, "extra"),
+            arrayOf("notes", "thread", id, "extra"),
+            arrayOf("notes", "post", "hello", "world"),
+            arrayOf("notes", "post"),
+            arrayOf("notes", "post", "hi", "--private", "--anonymous"),
+            arrayOf("notes", "post", "hi", "--at", "soon"),
+            arrayOf("notes", "post", "hi", "--attach", "/no/such/file.jpg"),
+            arrayOf("notes", "post", "hi", "--draft-tag", "t"),
+            arrayOf("notes", "fork", id),
+            arrayOf("notes", "unreact"),
+            arrayOf("notes", "unrepost"),
+            arrayOf("notes", "broadcast"),
+            arrayOf("notes", "interactions", id, "--limit", "0"),
+            arrayOf("notes", "comment", "nostr", "no such subject"),
+            arrayOf("notes", "comment", "#nostr"),
+            arrayOf("notes", "comments"),
+            arrayOf("notes", "message", id),
+            arrayOf("notes", "scheduled"),
+            arrayOf("notes", "scheduled", "cancel"),
+            arrayOf("notifications", "extra"),
+            arrayOf("draft"),
+            arrayOf("draft", "save"),
+            arrayOf("draft", "show"),
+            arrayOf("draft", "delete", "tag"),
+            arrayOf("ots", "stamp"),
+            arrayOf("ots", "verify", "not-an-event"),
+            arrayOf("edit", id),
+            arrayOf("edit", id, "two", "words"),
+            arrayOf("edit", "accept"),
+            arrayOf("user-status", "set"),
+            arrayOf("user-status", "set", "two", "words"),
+            arrayOf("user-status", "set", "busy", "--expiration", "soon"),
+            arrayOf("article", "edit", "mine", "body", "--slug", "other"),
+            arrayOf("article", "publish", "--title", "T"),
+            arrayOf("article", "delete", "mine"),
+            arrayOf("wiki", "publish", "slug", "body"),
+            arrayOf("wiki", "edit", "slug"),
+            arrayOf("wiki", "redirect", "slug", "not-an-address"),
+            arrayOf("wiki", "merge-request", "slug"),
+            arrayOf("wiki", "delete", "slug"),
+            arrayOf("highlight", "a quote"),
+            arrayOf("highlight", "a quote", "--event", "30023:$id:post"),
+            arrayOf("highlight", "delete", id),
         )) {
             val r = amy(*argv)
             assertEquals(2, r.exit, "amy ${argv.joinToString(" ")} → ${r.stderr}")
@@ -59,7 +106,7 @@ class NoteVerbsTest {
     fun notesHelpListsTheNewVerbs() {
         val r = amy("notes", "--help")
         assertEquals(0, r.exit)
-        for (verb in listOf("show", "thread", "reply", "quote", "react", "repost", "delete")) {
+        for (verb in listOf("show", "thread", "reply", "quote", "react", "repost", "delete", "fork", "comment", "message", "scheduled", "interactions")) {
             assertTrue(r.stderr.contains("notes $verb"), "help should mention notes $verb")
         }
     }

@@ -247,9 +247,6 @@ class AmyPlatformFactories(
     }
 
     companion object {
-        /** The app-wide settings under [dataDir]'s `app/` directory, without loading the account. */
-        fun sharedSettings(dataDir: DataDir) = Stores.forDir(dataDir).appStores.sharedSettings()
-
         /** What amy names itself: the NIP-46 client metadata and the account's `appVersion`. */
         const val AMY_VERSION = "amy"
 

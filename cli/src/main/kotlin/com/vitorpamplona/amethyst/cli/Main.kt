@@ -48,6 +48,7 @@ import com.vitorpamplona.amethyst.cli.commands.DecodeCommand
 import com.vitorpamplona.amethyst.cli.commands.DecryptCommand
 import com.vitorpamplona.amethyst.cli.commands.DeleteCommand
 import com.vitorpamplona.amethyst.cli.commands.DmCommands
+import com.vitorpamplona.amethyst.cli.commands.DraftCommands
 import com.vitorpamplona.amethyst.cli.commands.DvmCommand
 import com.vitorpamplona.amethyst.cli.commands.EditCommand
 import com.vitorpamplona.amethyst.cli.commands.EmojiCommands
@@ -515,6 +516,14 @@ private suspend fun dispatch(argv: Array<String>): Int {
             NotesCommands.dispatch(dataDir, tail)
         }
 
+        "draft" -> {
+            DraftCommands.dispatch(dataDir, tail)
+        }
+
+        "ots" -> {
+            OtsCommands.dispatch(dataDir, tail)
+        }
+
         "delete" -> {
             DeleteCommand.run(dataDir, tail)
         }
@@ -597,10 +606,6 @@ private suspend fun dispatch(argv: Array<String>): Int {
 
         "publish" -> {
             PublishCommand.run(dataDir, tail)
-        }
-
-        "ots" -> {
-            OtsCommands.dispatch(dataDir, tail)
         }
 
         // `kind usage` asks relays; the rest of `kind` is stateless and answered earlier.
@@ -889,7 +894,7 @@ private fun printVerbList() {
         |  identity:    init create login logoff whoami use status account alias profile nip05 vanish settings
         |  primitives:  decode encode verify key filter nip kind pow ots namecoin sno cyberspace
         |  events:      event publish fetch subscribe count sync encrypt decrypt gift
-        |  social:      notes delete notifications follow unfollow search zap dm outbox mute unmute muteset
+        |  social:      notes draft delete notifications follow unfollow search zap dm outbox mute unmute muteset
         |               nickname feed
         |  groups:      marmot relaygroup concord cordn geochat chat buzz
         |  relays:      relay admin serve store
@@ -1206,26 +1211,34 @@ private fun printUsage() {
         |  profile identities [USER]                   NIP-39 linked accounts and whether each proof holds
         |
         |Notes (NIP-10 kind:1) and interactions (EVENT = hex | note1 | nevent1 | naddr1):
-        |  notes post TEXT [--relay URL]               publish a kind:1 short text note
-        |             [--pow BITS [--pow-timeout SECS]] mine a NIP-13 proof of work first
-        |                                              (exit 124 on timeout, nothing published)
-        |                                              (--relay accepts comma-separated extras)
-        |  notes feed [--author USER]                  fetch kind:1 notes
-        |             [--following | --hashtag TAG]    (default: own; --author: one user;
-        |             [--limit N]                       --following: every contact-list pubkey;
-        |             [--since TS] [--until TS]         --hashtag: anyone's notes tagged TAG)
+        |  notes post TEXT                             publish a kind:1 note. Every verb that writes
+        |             [--pow BITS [--pow-timeout SECS]] text also takes --attach FILE, --cw, --expire,
+        |             [--relay URL]                     --zap-split, --emoji, --private, --anonymous,
+        |                                              --at WHEN and --draft: `amy notes --help`
+        |  notes reply EVENT TEXT                      NIP-10 reply (kind:1) / NIP-22 comment (others)
+        |  notes quote EVENT [TEXT]                    NIP-18 quote post
+        |  notes fork EVENT TEXT                       your version of someone's note
+        |  notes comment|comments SUBJECT              NIP-22 comments on '#hashtag', geo:HASH or a URL
+        |  notes message USER TEXT                     NIP-A4 public message
+        |  notes scheduled list|cancel|publish-now     posts parked with --at (`run-due` sends them)
+        |  notes feed [--author USER|--following       fetch notes (default: yours; also --global,
+        |             |--hashtag TAG|…]                 --relay, --geohash, --list, --community)
+        |             [--type T,…] [--limit N]
+        |             [--since TS] [--until TS]
         |             [--timeout SECS]
         |  notes show EVENT [--raw] [--refresh]        render one event of any kind
         |  notes thread EVENT [--limit N]              the conversation EVENT is in, depth-first
-        |  notes reply EVENT TEXT                      NIP-10 reply (kind:1) / NIP-22 comment (others)
-        |  notes quote EVENT [TEXT]                    NIP-18 quote post
-        |  notes react EVENT [--content +|-|EMOJI]     NIP-25 reaction (default +)
-        |  notes repost EVENT                          NIP-18 repost (kind:6 / kind:16)
+        |  notes interactions EVENT                    who reacted, reposted, zapped, replied, quoted
+        |  notes react EVENT [--content +|-|EMOJI]     NIP-25 reaction (default +); `unreact` undoes it
+        |  notes repost EVENT                          NIP-18 repost (kind:6 / kind:16); `unrepost`
+        |  notes broadcast EVENT                       send an event again, as it is
+        |  draft save|list|show|publish|delete         NIP-37 private drafts of any kind
+        |  ots stamp|list|upgrade|verify               NIP-03 OpenTimestamps attestations
         |  delete EVENT… [--relay URL]                 NIP-09 deletion of your own events
         |                                              (also `notes delete`)
-        |  notifications [--type reply,mention,…]     replies, mentions, reactions, reposts and zaps
-        |                [--limit N] [--since TS]       aimed at you (types: mention reply reaction
-        |                [--until TS]                   repost zap; DMs are `dm list`)
+        |  notifications [--type reply,mention,…|all] replies, mentions, reactions, reposts and zaps
+        |                [--from USER] [--limit N]     aimed at you, less what you muted (DMs are
+        |                [--since TS] [--until TS]     `dm list`)
         |
         |Raw events (build / sign / broadcast):
         |  event --kind N [--content TEXT]             build + sign an arbitrary event with the active
@@ -1363,9 +1376,10 @@ private fun printUsage() {
         |  badge received | accept AWARD | unaccept AWARD   the ones given to you
         |  community show|feed|queue|browse|post        NIP-72 moderated communities
         |  community join|leave|joined|define|rules|approve
-        |  article publish|edit|draft                   NIP-23 articles and NIP-37 drafts
-        |  highlight QUOTE --url|--event|--article      a NIP-84 highlight [--comment C]
+        |  article publish|edit|draft|list|delete       NIP-23 articles and NIP-37 drafts
+        |  highlight QUOTE --url|--event|--article      a NIP-84 highlight [--comment C]; list|delete
         |  wiki publish SLUG --title T [BODY]           a NIP-54 wiki article [--fork EVENT]
+        |  wiki edit|topic|list|redirect|merge-request|delete   (`amy wiki --help`)
         |  goal create --amount SATS [DESCRIPTION]      a NIP-75 zap goal
         |  goal show EVENT | goal list [USER]           a goal and what it raised, someone's goals
         |  workout log|list|stats                       workout records and the My Fitness totals
@@ -1378,7 +1392,7 @@ private fun printUsage() {
         |  label EVENT|USER LABEL[,…] [--namespace NS]  a NIP-32 label (a hashtag by default)
         |  label list EVENT|USER | label find HASHTAG   labels on something; what your follows labeled
         |  user-status show|set|clear                   a NIP-38 user status
-        |  edit EVENT TEXT                              a NIP-41 note edit (or proposal)
+        |  edit EVENT TEXT                              a NIP-41 note edit (or proposal); list|accept
         |  poll list|vote|results                       NIP-88 polls and zap polls
         |  dvm list [--all]                             NIP-90 algo feeds, the ones alive
         |  dvm request DVM [--await] [--pay MAX_SATS]   ask one for a feed (and wait, and pay it)
