@@ -38,6 +38,8 @@ cli/tests/
 ├── git/                   # NIP-34 git collaboration vs embedded `amy serve`
 │   ├── git-nip34-headless.sh       # events, apply, status-deriving reads
 │   └── git-grasp-e2e.sh            # GRASP server: PRs, merge, clone/fetch/pull, status/sync, private
+├── install/               # packaging/install.sh against a stand-in for GitHub — no build, runs in CI
+│   └── install-test.sh
 ├── marmot/                # Marmot / MLS group-messaging interop
 │   ├── marmot-interop.sh           # interactive — prompts Amethyst Android UI
 │   ├── marmot-interop-headless.sh  # zero-prompt

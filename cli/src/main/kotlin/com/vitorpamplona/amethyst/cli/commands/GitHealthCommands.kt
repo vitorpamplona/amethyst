@@ -243,7 +243,7 @@ object GitHealthCommands {
                 }
             val differing = root?.let { configDifferences(it, lead) }.orEmpty()
             if (differing.isNotEmpty() && !fromConfig) {
-                System.err.println("[git] nip34.json differs from the announcement (${differing.joinToString(", ")}): `amy git sync --from-config` announces the file's version")
+                Output.warn("[git] nip34.json differs from the announcement (${differing.joinToString(", ")}): `amy git sync --from-config` announces the file's version")
             }
             val fetched = if (root == null || dryRun) null else fetchHere(ctx, repo, root, timeout, judged.state)
             val result =

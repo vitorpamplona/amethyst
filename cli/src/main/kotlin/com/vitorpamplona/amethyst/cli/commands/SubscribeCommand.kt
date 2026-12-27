@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
+import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
@@ -53,6 +54,11 @@ object SubscribeCommand {
         |         [--since TS] [--until TS] [--limit N]  elapse or the process is interrupted.
         |         [--search TEXT] [--relay URL[,URL…]]  or until nobody reads its output.
         |         [--timeout SECS] [RELAY…]
+        |         [--filter JSON|-]                     NIP-01 filters as JSON, as in fetch; several
+        |                                                go into one subscription. Without a filter
+        |                                                flag they are read from stdin until it ends.
+        |         [--references [--nevent-always]]      a nevent or naddr per event instead of the
+        |                                                event, with the relay it came from as hint
         |
         |  Under --json the output is an NDJSON stream: one raw signed-event
         |  JSON object per line on stdout, in arrival order (not a single
@@ -69,10 +75,35 @@ object SubscribeCommand {
         }
         val args = RawEventSupport.filterArgs(rest)
         val timeoutMs = args.timeoutMsOrNull()
-        val filter = RawEventSupport.buildFilter(args)
+        val references = args.bool("references")
+        val neventAlways = args.bool("nevent-always")
+        val filters = FilterInputs.of(args, RawEventSupport.buildFilter(args))
         val named = RawEventSupport.targetRelays(args)
         args.rejectUnknown()
+        if (neventAlways && !references) throw BadArgs("--nevent-always goes with --references")
+        if (references && Output.mode == Output.Mode.JSONL) throw BadArgs("--jsonl prints the events, --references a code for each: use one")
 
+        return filters.all { stream(dataDir, it, named, timeoutMs) { relay, event -> if (references) reference(relay, event, neventAlways) else Output.streamed(event) } }
+    }
+
+    /** A code per line, as `fetch --references`; an object with it under `--json`. */
+    private fun reference(
+        relay: NormalizedRelayUrl,
+        event: Event,
+        neventAlways: Boolean,
+    ) {
+        val code = EventReferences.code(event, listOf(relay), neventAlways)
+        if (Output.mode == Output.Mode.TEXT) Output.bare(code) else Output.emit(mapOf("reference" to code, "id" to event.id, "relay" to relay.url))
+    }
+
+    /** Prints what matches any of [filters], all in one subscription, until [timeoutMs] or nobody reads any more. */
+    private suspend fun stream(
+        dataDir: DataDir,
+        filters: List<Filter>,
+        named: Set<NormalizedRelayUrl>,
+        timeoutMs: Long?,
+        print: (NormalizedRelayUrl, Event) -> Unit,
+    ): Int {
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
             val relays = RawEventSupport.queryTargets(ctx, named)
@@ -87,11 +118,11 @@ object SubscribeCommand {
                         relay: NormalizedRelayUrl,
                         forFilters: List<Filter>?,
                     ) {
-                        if (event.verify()) Output.streamed(event)
+                        if (event.verify()) print(relay, event)
                     }
                 }
 
-            ctx.client.subscribe(subId, relays.associateWith { listOf(filter) }, listener)
+            ctx.client.subscribe(subId, relays.associateWith { filters }, listener)
             try {
                 Output.whileOpen {
                     if (timeoutMs == null) awaitCancellation()

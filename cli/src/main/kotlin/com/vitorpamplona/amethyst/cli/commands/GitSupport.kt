@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
+import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.nip34Git.authority.GitAuthority
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventLocator
 import com.vitorpamplona.quartz.nip01Core.core.Address
@@ -32,7 +33,6 @@ import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.tags.aTag.ATag
-import com.vitorpamplona.quartz.nip19Bech32.decodeEventIdAsHexOrNull
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip34Git.git.GitHttpAuth
 import com.vitorpamplona.quartz.nip34Git.gitThreadRootId
@@ -53,7 +53,7 @@ import com.vitorpamplona.quartz.nip34Git.status.GitStatusEvent
  */
 object GitSupport {
     /** Decode a `note1…` / `nevent1…` / 64-hex event reference to its raw event id. */
-    fun resolveEventId(input: String): String? = decodeEventIdAsHexOrNull(input.trim().removePrefix("nostr:"))
+    fun resolveEventId(input: String): String? = RawEventSupport.eventIdOrNull(input)
 
     /** The `["a", …]` coordinate value of a repository announcement (`30617:pubkey:identifier`). */
     fun repoCoordinate(addr: Address): String = Address.assemble(GitRepositoryEvent.KIND, addr.pubKeyHex, addr.dTag)
@@ -168,8 +168,8 @@ object GitSupport {
         // Falling back to the account outbox: the repo couldn't be resolved or
         // advertises no relays, so a maintainer watching only the repo's NIP-34
         // relays may never see this event. Say so instead of reporting silent success.
-        System.err.println(
-            "[git] warning: no repository relays known — delivering to your outbox. " +
+        Output.warn(
+            "[git] no repository relays known — delivering to your outbox. " +
                 "A maintainer watching only the repo's relays may not see this; pass --relay to target them.",
         )
         return ctx.outboxRelays()
@@ -267,7 +267,7 @@ object GitSupport {
         val membership = membershipOf(byAuthor)
         val relays = asked + membership?.confirmedAnnouncements.orEmpty().flatMap { it.relaysNorm() }
         val stale = lead != null && !served
-        if (stale) System.err.println("[git] warning: no relay answered for ${address.toValue()}: using the copy stored here, which may be old")
+        if (stale) Output.warn("[git] no relay answered for ${address.toValue()}: using the copy stored here, which may be old")
 
         val stateFilter = membership?.let { Filter(kinds = listOf(GitRepositoryStateEvent.KIND), authors = it.confirmedMaintainers, tags = mapOf("d" to listOf(address.dTag))) }
         val more = listOfNotNull(stateFilter.takeIf { withStates }) + extraFilters

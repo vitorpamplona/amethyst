@@ -122,8 +122,8 @@ object GitInitCommand {
         val shallow = local.isShallow()
         val commit = if (shallow) null else local.rootCommit()
         if (commit == null && warn) {
-            System.err.println(
-                "[git init] warning: could not derive the earliest-unique-commit" + (if (shallow) " (shallow clone)" else " (no commit yet)") +
+            Output.warn(
+                "[git init] could not derive the earliest-unique-commit" + (if (shallow) " (shallow clone)" else " (no commit yet)") +
                     ". Pass --earliest-commit <root-commit-id> so the repo keeps a stable cross-fork identity.",
             )
         }
@@ -144,11 +144,11 @@ object GitInitCommand {
         val repo = GitSupport.load(ctx, RepoLocator(event.address(), event.relaysNorm().toSet()), args, withStates = true)
         val signed = GitSignedState.latest(repo.states)
         if (signed != null && !replace) {
-            System.err.println("[git init] the maintainers already signed a state (${signed.event.id.take(8)}…): left as it is. Change refs in it with `amy git state`.")
+            Output.warn("[git init] the maintainers already signed a state (${signed.event.id.take(8)}…): left as it is. Change refs in it with `amy git state`.")
             return emptyMap()
         }
         if (!repo.statesServed && !replace) {
-            System.err.println("[git init] warning: no relay answered whether a state is already signed, so none was published. Run this again, or use `amy git state`.")
+            Output.warn("[git init] no relay answered whether a state is already signed, so none was published. Run this again, or use `amy git state`.")
             return emptyMap()
         }
         val latest = (repo.states + repo.storedStates).maxOfOrNull { it.createdAt } ?: 0
@@ -158,7 +158,7 @@ object GitInitCommand {
         // dropping it — otherwise a fully-rejected 30618 reads as success.
         val ack = ctx.publish(state, announced.targets)
         if (ack.isNotEmpty() && ack.none { it.value.accepted }) {
-            System.err.println("[git init] warning: no relay accepted the repository-state (30618) event — branches/tags/HEAD were not delivered.")
+            Output.warn("[git init] no relay accepted the repository-state (30618) event — branches/tags/HEAD were not delivered.")
         } else {
             GitAnnouncer.warnRefusals(event, ack, "state")
         }
@@ -179,7 +179,7 @@ object GitInitCommand {
     ): Map<String, Any?> {
         val other = checkout.write(root, event)
         if (other != null) {
-            System.err.println("[git init] warning: this checkout belongs to ${other.toValue()} and keeps doing so. To change that, run `git config nostr.repo ${GitAnnouncer.coordinate(event)}`.")
+            Output.warn("[git init] this checkout belongs to ${other.toValue()} and keeps doing so. To change that, run `git config nostr.repo ${GitAnnouncer.coordinate(event)}`.")
             return mapOf("checkout" to other.toValue())
         }
         val servers = GitManagedRemotes.wanted(event, listOf(event)).filterNot { it.name.startsWith(GitManagedRemotes.PLAIN) }

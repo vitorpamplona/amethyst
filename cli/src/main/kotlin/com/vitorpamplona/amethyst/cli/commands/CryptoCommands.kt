@@ -42,7 +42,9 @@ object EncryptCommand {
         """
         |Encryption (active account's key):
         |  encrypt --to USER [TEXT] [--nip04]    NIP-44 (default) or NIP-04 encrypt. Reads
-        |                                        stdin when TEXT is omitted or `-`.
+        |                                        stdin when TEXT is omitted or `-`. TEXT is
+        |                                        encrypted as it is, spaces included; stdin
+        |                                        loses one line break at its end.
         |                                        USER: npub|nprofile|hex|name@domain.
         """.trimMargin()
 
@@ -58,7 +60,7 @@ object EncryptCommand {
         val nip04 = args.bool("nip04")
         args.positionalOrNull(0)
         args.rejectUnknown()
-        val text = RawEventSupport.readArgOrStdin(args, "plaintext")
+        val text = RawEventSupport.readTextArgOrStdin(args, "plaintext")
         if (text.isEmpty()) return Output.error("bad_args", "no plaintext on the argument or stdin")
 
         Context.open(dataDir).use { ctx ->

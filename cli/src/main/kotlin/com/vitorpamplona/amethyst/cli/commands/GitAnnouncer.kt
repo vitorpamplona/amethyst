@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.cli.commands
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.Context
+import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.nip34Git.DEFAULT_GRASP_SERVERS
 import com.vitorpamplona.amethyst.commons.nip34Git.create.NewGitRepository
 import com.vitorpamplona.amethyst.commons.nip34Git.settings.GitRepositorySettings
@@ -103,7 +104,7 @@ class GitAnnouncer private constructor(
             if (previous == null) {
                 throw GitFailure("timeout", "no relay answered whether '$identifier' is already announced, and announcing it blind could replace what is published: try again, or pass --replace")
             }
-            System.err.println("[git] warning: no relay answered: building on the announcement stored here, which may be old")
+            Output.warn("[git] no relay answered: building on the announcement stored here, which may be old")
         }
 
         if (previous != null && !replace) {
@@ -214,7 +215,7 @@ class GitAnnouncer private constructor(
             GraspTarget.of(event).map { it.relay }.distinct().forEach { relay ->
                 val result = ack[relay]
                 if (result?.accepted != true) {
-                    System.err.println("[git] warning: GRASP server ${relay.url} did not take the $what (${result?.message ?: "not reached"}): it will refuse pushes until it does. Run this again to retry.")
+                    Output.warn("[git] GRASP server ${relay.url} did not take the $what (${result?.message ?: "not reached"}): it will refuse pushes until it does. Run this again to retry.")
                 }
             }
         }

@@ -132,7 +132,7 @@ object GitStatusCommands {
         val authority = repo?.authority ?: GitAuthority.EMPTY
         if (authority.isMemberAt(ctx.identity.pubKeyHex, target, TimeUtils.now())) return true
         if (!authority.canJudge(target)) {
-            System.err.println("[git] warning: no announcement found for the repository, so whether readers will honour this status is unknown")
+            Output.warn("[git] no announcement found for the repository, so whether readers will honour this status is unknown")
             return null
         }
         if (!force) {

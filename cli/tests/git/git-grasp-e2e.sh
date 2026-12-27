@@ -159,6 +159,15 @@ need c_npub "$C_NPUB"
 info "maintainer $M_NPUB, contributor $C_NPUB"
 
 # =============================================================================
+banner "what the server says about itself (GRASP-01)"
+c() { curl -sS --noproxy '*' "$@"; }
+assert_eq "$(c -H 'Accept: application/nostr+json' "$HTTP/" | jq -r '.supported_grasps[0]')" "GRASP-01" grasp.nip11 "its NIP-11 names the GRASP it implements"
+assert_eq "$(c -o /dev/null -w '%{http_code} %header{access-control-allow-origin}' -X OPTIONS "$HTTP/$M_NPUB/demo.git/info/refs")" "204 *" grasp.preflight "a browser's preflight is answered"
+UNLISTED="$(M git announce --name elsewhere --d elsewhere --clone "https://grasp.invalid/$M_NPUB/elsewhere.git" --relay "$RELAY" 2>&1)"
+info "unlisted: $UNLISTED"
+assert_eq "$(c -o /dev/null -w '%{http_code} %header{access-control-allow-origin}' "$HTTP/$M_NPUB/elsewhere.git/info/refs?service=git-upload-pack")" "404 *" grasp.unlisted "a repository that does not list the server is not hosted, and a browser can read why"
+
+# =============================================================================
 banner "repository: announce, sign the state, push main"
 WORK="$STATE_DIR/work"
 g init -q -b main "$WORK"

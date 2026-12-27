@@ -187,7 +187,7 @@ object GitBrowseCommands {
 
         return withSnapshot(dataDir, source, args, historyOnly = true) { opened ->
             if (all && !opened.transport.fetchCapabilities(opened.url).supportsFilter) {
-                System.err.println("[git] warning: ${opened.url} can't leave files out, so the whole history comes with every folder listing")
+                Output.warn("[git] ${opened.url} can't leave files out, so the whole history comes with every folder listing")
             }
             // git's own number for an unlimited depth.
             val commits = opened.http.loadHistory(opened.url, opened.commit, if (all) Int.MAX_VALUE else depthFlag ?: DEFAULT_DEPTH)
@@ -322,7 +322,7 @@ object GitBrowseCommands {
                 return if (refMissing) Output.error("not_found", errors.joinToString("\n")) else Output.error("unreachable", "could not clone any candidate URL:\n${errors.joinToString("\n")}")
             }
             if (best.matches == false) {
-                System.err.println("[git] warning: ${best.url} is at ${best.commit.take(SHORT_ID)}…, not the ${best.signedCommit?.take(SHORT_ID)}… the maintainers signed")
+                Output.warn("[git] ${best.url} is at ${best.commit.take(SHORT_ID)}…, not the ${best.signedCommit?.take(SHORT_ID)}… the maintainers signed")
             }
             return block(best)
         }

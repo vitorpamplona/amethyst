@@ -21,49 +21,47 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.LocalOnly
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.UserArgs
 import com.vitorpamplona.amethyst.commons.relayManagement.Nip86Retriever
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
-import com.vitorpamplona.quartz.nip43RelayMembers.roles.RelayRole
+import com.vitorpamplona.quartz.nip01Core.core.JsonMapper
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip86RelayManagement.Nip86Client
 import com.vitorpamplona.quartz.nip86RelayManagement.rpc.Nip86Request
+import com.vitorpamplona.quartz.nip86RelayManagement.rpc.Nip86Response
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 
 /**
- * `amy admin RELAY METHOD [args]` — NIP-86 Relay Management API (nak's
- * `relay`/admin). Signs a NIP-98 request with the account key and POSTs it to
- * the relay's HTTP endpoint. Reuses quartz's `Nip86Client` (request build +
- * NIP-98 auth + response parse) and the shared `commons` `Nip86Retriever`
- * (the exact HTTP path Amethyst's relay-management screen runs).
+ * `amy admin RELAY[,RELAY…] METHOD [args]`: NIP-86 Relay Management. Signs a NIP-98 request with the
+ * account's key and calls the relay's management endpoint over HTTP. [AdminMethods] is the table of
+ * methods and what each takes.
  *
- *   admin wss://relay supported-methods
- *   admin wss://relay ban-pubkey HEX [--reason R]   / unban-pubkey HEX
- *   admin wss://relay allow-pubkey HEX [--reason R]  / list-allowed-pubkeys
- *   admin wss://relay list-banned-pubkeys
- *   admin wss://relay ban-event ID [--reason R] / unban-event ID / list-banned-events
- *   admin wss://relay allow-event ID [--reason R] / unallow-event ID / list-allowed-events
- *   admin wss://relay list-needing-moderation
- *   admin wss://relay create-role ID [--label L] [--description D] [--color HUE] [--order N]
- *   admin wss://relay edit-role ID [...] / delete-role ID
- *   admin wss://relay assign-role HEX ROLE / unassign-role HEX ROLE
- *   admin wss://relay create-claim CODE / delete-claim CODE / list-claims
- *   admin wss://relay change-name S / change-description S / change-icon URL
- *   admin wss://relay allow-kind N / disallow-kind N / list-allowed-kinds / list-disallowed-kinds
- *   admin wss://relay block-ip IP [--reason R] / unblock-ip IP / list-blocked-ips
+ * Everything is checked before anything is signed or sent. Several relays are called side by side,
+ * each with a signature of its own (it names the relay), and reported in the order they were given,
+ * by the rule every verb with several inputs follows: a result per relay on stdout, a failure on
+ * stderr with its `input_index`, exit 1 if any failed.
  */
 object AdminCommand {
     val USAGE: String =
         """
         |NIP-86 Relay Management (signs a NIP-98 request with the account key):
+        |  admin RELAY[,RELAY…] METHOD [args]         one or more relays, comma-separated
+        |    [--dry-run]                              print the request and stop: no signature, no
+        |                                             connection, and no account unless USER is a name
+        |  USER is an npub, nprofile, hex, NIP-05 or alias; ID is hex, note or nevent
         |  admin RELAY supported-methods              list the methods the relay implements
-        |  admin RELAY ban-pubkey HEX [--reason R]    ban a pubkey
-        |  admin RELAY unban-pubkey HEX [--reason R]  lift a pubkey ban
+        |  admin RELAY ban-pubkey USER [--reason R]   ban a pubkey
+        |  admin RELAY unban-pubkey USER [--reason R] lift a pubkey ban
         |  admin RELAY list-banned-pubkeys            list banned pubkeys
-        |  admin RELAY allow-pubkey HEX [--reason R]  allow-list a pubkey
-        |  admin RELAY unallow-pubkey HEX [--reason R] remove a pubkey from the allow-list
+        |  admin RELAY allow-pubkey USER [--reason R] allow-list a pubkey
+        |  admin RELAY unallow-pubkey USER [--reason R] remove a pubkey from the allow-list
         |  admin RELAY list-allowed-pubkeys           list allowed pubkeys
         |  admin RELAY ban-event ID [--reason R]      ban an event id (drops it from the allow-list)
         |  admin RELAY unban-event ID [--reason R]    lift an event ban (does not allow-list it)
@@ -72,13 +70,15 @@ object AdminCommand {
         |  admin RELAY unallow-event ID [--reason R]  remove an event id from the allow-list
         |  admin RELAY list-allowed-events            list allow-listed events
         |  admin RELAY list-needing-moderation        list events flagged for moderation
-        |  admin RELAY create-role ID [--label L] [--description D] [--color HUE] [--order N]
-        |                                             define a NIP-43 member role (hue 0-360)
-        |  admin RELAY edit-role ID [--label L] [--description D] [--color HUE] [--order N]
-        |                                             replace a role's definition
-        |  admin RELAY delete-role ID                 delete a role
-        |  admin RELAY assign-role HEX ROLE           give a pubkey a role
-        |  admin RELAY unassign-role HEX ROLE         take a role from a pubkey
+        |  admin RELAY create-role ROLE [--label L] [--description D] [--color HUE] [--order N]
+        |                                             define a NIP-43 member role (hue 0-360; order 0
+        |                                             unless given)
+        |  admin RELAY edit-role ROLE [--label L] [--description D] [--color HUE] [--order N]
+        |                                             replace a role's definition: what is not given
+        |                                             is cleared
+        |  admin RELAY delete-role ROLE               delete a role
+        |  admin RELAY assign-role USER ROLE          give a pubkey a role
+        |  admin RELAY unassign-role USER ROLE        take a role from a pubkey
         |  admin RELAY list-claims                    list NIP-43 invite codes the relay accepts
         |  admin RELAY create-claim CODE              create a NIP-43 invite code
         |  admin RELAY delete-claim CODE              revoke a NIP-43 invite code
@@ -90,12 +90,18 @@ object AdminCommand {
         |  admin RELAY list-allowed-kinds             list allowed kinds
         |  admin RELAY list-disallowed-kinds          list disallowed kinds
         |  admin RELAY block-ip IP [--reason R]       block an IP address
-        |  admin RELAY unblock-ip IP                  unblock an IP address
+        |  admin RELAY unblock-ip IP [--reason R]     unblock an IP address
         |  admin RELAY list-blocked-ips               list blocked IPs
+        |  khatru relays only:
+        |  admin RELAY stats                          the relay's own counters
+        |  admin RELAY grant-admin USER --methods A,B let someone else call these methods
+        |  admin RELAY revoke-admin USER --methods A,B take them back
+        |  admin RELAY assign-method USER METHOD      the same, one method at a time
+        |  admin RELAY unassign-method USER METHOD
+        |  admin RELAY call METHOD [--params JSON]    any other method, with its parameters as a JSON
+        |                                             array, sent as given
+        |  The relay's own names (banpubkey, changerelayname, …) work too.
         """.trimMargin()
-
-    private const val EVENT_ID_ARG = "event-id"
-    private const val ROLE_ID_ARG = "role-id"
 
     suspend fun run(
         dataDir: DataDir,
@@ -105,85 +111,63 @@ object AdminCommand {
             return Output.help(USAGE)
         }
         val args = Args(rest)
-        val relayArg = args.positionalOrNull(0) ?: return Output.error("bad_args", "usage: admin RELAY METHOD [args]")
-        val method = args.positionalOrNull(1) ?: return Output.error("bad_args", "missing method; e.g. supported-methods")
-        val relay = RelayUrlNormalizer.normalizeOrNull(relayArg) ?: return Output.invalidRelayUrl(relayArg)
-        val p2 = args.positionalOrNull(2)
-        val p3 = args.positionalOrNull(3)
-        val reason = args.flag("reason")
-        val label = args.flag("label")
-        val description = args.flag("description")
-        val color = args.flag("color")
-        val order = args.flag("order")
-        args.rejectUnknown()
-
-        fun needArg(name: String): String? =
-            p2 ?: run {
-                Output.error("bad_args", "$method requires a $name argument")
-                null
-            }
-
-        fun needSecondArg(name: String): String? =
-            p3 ?: run {
-                Output.error("bad_args", "$method requires a $name argument")
-                null
-            }
-
-        val colorInt =
-            color?.let {
-                it.toIntOrNull()?.takeIf { hue -> RelayRole.isValidHue(hue) }
-                    ?: return Output.error("bad_args", "--color must be a hue between 0 and 360")
-            }
-        val orderInt = order?.let { it.toIntOrNull() ?: return Output.error("bad_args", "--order must be an integer") }
-
-        val request: Nip86Request =
-            when (method) {
-                "supported-methods" -> Nip86Request.supportedMethods()
-                "ban-pubkey" -> Nip86Request.banPubkey(needArg("pubkey") ?: return 2, reason)
-                "unban-pubkey" -> Nip86Request.unbanPubkey(needArg("pubkey") ?: return 2, reason)
-                "list-banned-pubkeys" -> Nip86Request.listBannedPubkeys()
-                "allow-pubkey" -> Nip86Request.allowPubkey(needArg("pubkey") ?: return 2, reason)
-                "unallow-pubkey" -> Nip86Request.unallowPubkey(needArg("pubkey") ?: return 2, reason)
-                "list-allowed-pubkeys" -> Nip86Request.listAllowedPubkeys()
-                "ban-event" -> Nip86Request.banEvent(needArg(EVENT_ID_ARG) ?: return 2, reason)
-                "unban-event" -> Nip86Request.unbanEvent(needArg(EVENT_ID_ARG) ?: return 2, reason)
-                "list-banned-events" -> Nip86Request.listBannedEvents()
-                "allow-event" -> Nip86Request.allowEvent(needArg(EVENT_ID_ARG) ?: return 2, reason)
-                "unallow-event" -> Nip86Request.unallowEvent(needArg(EVENT_ID_ARG) ?: return 2, reason)
-                "list-allowed-events" -> Nip86Request.listAllowedEvents()
-                "list-needing-moderation" -> Nip86Request.listEventsNeedingModeration()
-                "create-role" -> Nip86Request.createRole(needArg(ROLE_ID_ARG) ?: return 2, label, description, colorInt, orderInt)
-                "edit-role" -> Nip86Request.editRole(needArg(ROLE_ID_ARG) ?: return 2, label, description, colorInt, orderInt)
-                "delete-role" -> Nip86Request.deleteRole(needArg(ROLE_ID_ARG) ?: return 2)
-                "assign-role" -> Nip86Request.assignRole(needArg("pubkey") ?: return 2, needSecondArg(ROLE_ID_ARG) ?: return 2)
-                "unassign-role" -> Nip86Request.unassignRole(needArg("pubkey") ?: return 2, needSecondArg(ROLE_ID_ARG) ?: return 2)
-                "list-claims" -> Nip86Request.listClaims()
-                "create-claim" -> Nip86Request.createClaim(needArg("claim") ?: return 2)
-                "delete-claim" -> Nip86Request.deleteClaim(needArg("claim") ?: return 2)
-                "change-name" -> Nip86Request.changeRelayName(needArg("name") ?: return 2)
-                "change-description" -> Nip86Request.changeRelayDescription(needArg("description") ?: return 2)
-                "change-icon" -> Nip86Request.changeRelayIcon(needArg("icon-url") ?: return 2)
-                "allow-kind" -> Nip86Request.allowKind((needArg("kind") ?: return 2).toIntOrNull() ?: return Output.error("bad_args", "kind must be an integer"))
-                "disallow-kind" -> Nip86Request.disallowKind((needArg("kind") ?: return 2).toIntOrNull() ?: return Output.error("bad_args", "kind must be an integer"))
-                "list-allowed-kinds" -> Nip86Request.listAllowedKinds()
-                "list-disallowed-kinds" -> Nip86Request.listDisallowedKinds()
-                "block-ip" -> Nip86Request.blockIp(needArg("ip") ?: return 2, reason)
-                "unblock-ip" -> Nip86Request.unblockIp(needArg("ip") ?: return 2)
-                "list-blocked-ips" -> Nip86Request.listBlockedIps()
-                else -> return Output.error("bad_args", "unknown method: $method")
-            }
-
-        Context.open(dataDir).use { ctx ->
-            val client = Nip86Client(relay, ctx.signer)
-            val http = LocalOnly.httpClientBuilder().build()
-            val retriever = Nip86Retriever { _ -> http }
-            val response = retriever.execute(client, request)
-            if (response.error != null) return Output.error("relay_error", response.error)
-            // Reparse the kotlinx JSON result through Jackson so it renders as
-            // structured JSON (text + --json) instead of a toString blob.
-            val resultNode = response.result?.toString()?.let { CliJson.parse(it) }
-            Output.emit(mapOf("relay" to relay.url, "method" to method, "result" to resultNode))
+        val relays = relays(args.positionalOrNull(0) ?: throw BadArgs("usage: admin RELAY METHOD [args]"))
+        val dryRun = args.bool("dry-run")
+        val call = AdminMethods.read(args, from = 1)
+        val request = call.request(UserArgs.resolve(call.users) { Context.openOrAnonymous(dataDir) })
+        if (dryRun) {
+            val body = CliJson.parse(JsonMapper.toJson(request))
+            relays.forEach { Output.emit(result(it, call) + mapOf("dry_run" to true, "request" to body)) }
+            return 0
         }
+
+        val answers = Context.open(dataDir).use { ctx -> ask(ctx, relays, request) }
+        var failed = 0
+        relays.zip(answers).forEachIndexed { index, (relay, answer) ->
+            val code = Output.forInput(index.takeIf { relays.size > 1 }) { report(relay, call, answer, several = relays.size > 1) }
+            if (code != 0) failed++
+        }
+        return if (failed > 0) 1 else 0
+    }
+
+    private fun relays(argument: String): List<NormalizedRelayUrl> =
+        argument
+            .split(',')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .ifEmpty { throw BadArgs("usage: admin RELAY METHOD [args]") }
+            .map(RawEventSupport::relayUrl)
+            .distinct()
+
+    private suspend fun ask(
+        ctx: Context,
+        relays: List<NormalizedRelayUrl>,
+        request: Nip86Request,
+    ): List<Nip86Response> {
+        // A bunker signs over its own relays, which must be up first. A local key needs none.
+        if (ctx.remoteSigner != null) ctx.prepare()
+        val http = LocalOnly.httpClient()
+        val retriever = Nip86Retriever { _ -> http }
+        return coroutineScope { relays.map { relay -> async { retriever.execute(Nip86Client(relay, ctx.signer), request) } }.awaitAll() }
+    }
+
+    private fun result(
+        relay: NormalizedRelayUrl,
+        call: AdminMethods.Call,
+    ): Map<String, Any?> = linkedMapOf("relay" to relay.url, "method" to call.name)
+
+    private fun report(
+        relay: NormalizedRelayUrl,
+        call: AdminMethods.Call,
+        answer: Nip86Response,
+        several: Boolean,
+    ): Int {
+        // Some relays send an empty error beside a good result.
+        val error = answer.error?.takeIf { it.isNotBlank() }
+        if (error != null) {
+            return Output.error("relay_error", error, mapOf("relay" to relay.url.takeIf { several }, "result" to answer.result))
+        }
+        Output.emit(result(relay, call) + mapOf("result" to answer.result) + (if (call.warning == null) emptyMap() else mapOf("warning" to call.warning)))
         return 0
     }
 }

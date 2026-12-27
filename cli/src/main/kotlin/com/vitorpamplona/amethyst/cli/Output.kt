@@ -25,7 +25,9 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.selects.select
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 import java.io.BufferedWriter
 import java.io.IOException
 import java.io.OutputStreamWriter
@@ -62,6 +64,16 @@ object Output {
 
     @Volatile var mode: Mode = Mode.TEXT
 
+    /** `--quiet`: no [warn] and no `--jsonl` summary on stderr. Errors are still reported. */
+    @Volatile var quiet = false
+
+    /** `--field PATH`: the one part of each result to print, bare. */
+    @Volatile var field: String? = null
+
+    /** The result [field] was not found in, reported once. */
+    @Volatile var fieldMissing = false
+        private set
+
     /** Completed once a write to stdout failed: whoever read it is gone (`amy subscribe | head -1`). */
     @Volatile private var closed = CompletableDeferred<Unit>()
 
@@ -74,6 +86,9 @@ object Output {
     /** A fresh start for one run of the command line; the JVM tests do several in one process. */
     internal fun reset(mode: Mode) {
         this.mode = mode
+        quiet = false
+        field = null
+        fieldMissing = false
         closed = CompletableDeferred()
     }
 
@@ -109,7 +124,44 @@ object Output {
             }
         }
 
+    /**
+     * [text] as a line of its own in every mode, `--json` included: for a result that is itself one
+     * complete value, such as an event passed on as it was read, a code or a websocket message.
+     */
+    fun bare(text: String) {
+        val path = field
+        if (path == null) line(text) else printField(path, CliJson.parseOrNull(text) ?: text)
+    }
+
+    /** One `warning: …` line on stderr, for something the user should know that is not a failure. Silent under `--quiet`. */
+    fun warn(text: String) {
+        if (!quiet) System.err.println("warning: $text")
+    }
+
+    /**
+     * `--field`: the value at [path] of [result], strings unquoted, a list one line per element and an
+     * object as JSON, so `$(amy … --field event_id)` needs no `jq`. A result without it is an error that
+     * names what there is, never an empty line; the run then exits 1.
+     */
+    private fun printField(
+        path: String,
+        result: Any?,
+    ) {
+        val found = FieldPath.find(CliJson.toJsonElement(result), path)
+        if (found == null) {
+            if (fieldMissing) return
+            fieldMissing = true
+            val _ = error("no_such_field", "the result has no $path; it has: ${FieldPath.names(CliJson.toJsonElement(result)).joinToString(", ")}")
+            return
+        }
+        found.forEach { value ->
+            val items = if (value is JsonArray) value else listOf(value)
+            items.forEach { line(if (it is JsonPrimitive) it.content else it.toString()) }
+        }
+    }
+
     fun emit(result: Any?) {
+        field?.let { return printField(it, result) }
         when (mode) {
             Mode.JSON, Mode.JSONL -> line(CliJson.encode(result))
             Mode.TEXT -> line(renderText(result))
@@ -124,12 +176,14 @@ object Output {
         event: Event,
         rest: Map<String, Any?> = emptyMap(),
         key: String = "event",
+        /** The event's own JSON, when it is passed on as it was read or has no signature to show. */
+        json: String = event.toJson(),
     ) {
         if (mode == Mode.JSONL) {
-            line(event.toJson())
+            line(oneLine(json))
             note(rest)
         } else {
-            emit(mapOf(key to CliJson.parse(event.toJson())) + rest)
+            emit(mapOf(key to CliJson.parse(json)) + rest)
         }
     }
 
@@ -147,6 +201,9 @@ object Output {
             emit(head + mapOf(key to events.map { CliJson.parse(it.toJson()) }) + tail)
         }
     }
+
+    /** [json] as it is, or without its line breaks when it was pretty-printed. */
+    fun oneLine(json: String): String = if ('\n' in json) CliJson.parse(json).toString() else json.trim()
 
     /** One event of a live stream: the bare event in every mode, never wrapped. */
     fun streamed(event: Event) {
@@ -169,9 +226,12 @@ object Output {
         if (isClosed) throw IOException("stdout is closed")
     }
 
+    /** A bare event on a line of its own in every mode, text too: for an export, whose reader wants the events. */
+    fun bare(event: Event) = line(event.toJson())
+
     /** The part of a `--jsonl` result that is not an event. */
     private fun note(rest: Map<String, Any?>) {
-        if (rest.isNotEmpty()) System.err.println(CliJson.encode(rest))
+        if (rest.isNotEmpty() && !quiet) System.err.println(CliJson.encode(rest))
     }
 
     /**
@@ -203,6 +263,7 @@ object Output {
         result: Any?,
         text: (Ansi) -> String,
     ) {
+        field?.let { return printField(it, result) }
         when (mode) {
             Mode.JSON, Mode.JSONL -> line(CliJson.encode(result))
             Mode.TEXT -> line(text(Ansi.forStream(isStderr = false)))

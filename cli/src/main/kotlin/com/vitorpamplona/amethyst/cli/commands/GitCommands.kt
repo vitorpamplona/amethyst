@@ -106,7 +106,8 @@ object GitCommands {
         |      Without --ref: the branch the maintainers signed as HEAD.
         |
         |Issues / patches / pull requests:
-        |  git issue REPO --subject S [BODY]              publish a kind:1621 issue
+        |  git issue REPO --subject S [BODY]              publish a kind:1621 issue (BODY arg, --file PATH
+        |                                                  or stdin; "" for none)
         |      [--hashtag T[,T]]
         |  git patch REPO [--file PATH]                   publish a kind:1617 patch (git format-patch
         |      [--root|--root-revision] [--commit C]        from --file or stdin)
@@ -118,7 +119,8 @@ object GitCommands {
         |                                                   publishes the applied status
         |  git merge PR_OR_PATCH_ID [--yes]               merge it on the repo's GRASP servers (merge
         |                                                   commit; without --yes only prints the plan)
-        |  git pr REPO --commit TIP --clone URL[,URL]     publish a kind:1618 pull request [DESC arg]
+        |  git pr REPO --commit TIP --clone URL[,URL]     publish a kind:1618 pull request [DESC|-]
+        |      [--file PATH: the description]
         |      [--subject S] [--branch-name N] [--merge-base C] [--label L[,L]]
         |  git pr-update PR --commit TIP --clone URL[,URL] publish a kind:1619 pull-request update
         |  git pr REPO --source URL --branch NAME          push the branch to the GRASP servers, then
@@ -264,7 +266,7 @@ object GitCommands {
                 return Output.error("timeout", "no relay of the repository answered with its current state, and changing an old one would undo what was signed since: try again, or pass --replace")
             }
             if (repo.membership?.isMaintainer(me) == false) {
-                System.err.println("[git] warning: you are not a confirmed maintainer of ${repo.address.toValue()}: its readers and servers ignore a state you sign")
+                Output.warn("[git] you are not a confirmed maintainer of ${repo.address.toValue()}: its readers and servers ignore a state you sign")
             }
             // Without an announcement nobody else is known to maintain it: the caller's own state is the one.
             val states = if (repo.lead == null) repo.served.filterIsInstance<GitRepositoryStateEvent>().filter { it.pubKey == me } else repo.states
@@ -366,9 +368,15 @@ object GitCommands {
         val args = Args(rest)
         val repoArg = GitRepoArg.of(args, rest = 1, strict = true)
         val subject = args.flag("subject") ?: return Output.error("bad_args", "git issue requires --subject")
-        val body = repoArg.textOrNull(0) ?: ""
+        val word = repoArg.textOrNull(0)
+        val text = TextArg.of(word, args.flag("file"), "file")
         val topics = args.listFlag("hashtag")
         RawEventSupport.rejectUnknown(args)
+        // An empty pipe is a command that failed, so no body has to be asked for, with `""`.
+        val body = text.orStdin("issue body (\"\" for none)")
+        if (body.isBlank() && word?.isEmpty() != true) {
+            return Output.error("bad_args", "the issue body is empty; pass \"\" as BODY to file it without one")
+        }
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()

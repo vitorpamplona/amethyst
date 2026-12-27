@@ -106,12 +106,12 @@ object GitCheckoutCommands {
     }
 
     private fun warn(fetched: Fetched) {
-        fetched.servers.filter { it.error != null }.forEach { System.err.println("[git] warning: ${it.remote.url}: ${it.error}") }
+        fetched.servers.filter { it.error != null }.forEach { Output.warn("[git] ${it.remote.url}: ${it.error}") }
         fetched.signed.branches
             .filterNot { it.present }
-            .forEach { System.err.println("[git] warning: no server has ${it.commit.take(SHORT_ID)}…, the commit signed for ${it.name}") }
+            .forEach { Output.warn("[git] no server has ${it.commit.take(SHORT_ID)}…, the commit signed for ${it.name}") }
         fetched.signed.tags.filter { it.outcome == LocalGitRepository.SignedTag.Outcome.KEPT_LOCAL }.forEach {
-            System.err.println("[git] warning: your tag ${it.name} differs from the signed one: kept (amy git fetch --force replaces it)")
+            Output.warn("[git] your tag ${it.name} differs from the signed one: kept (amy git fetch --force replaces it)")
         }
     }
 
@@ -326,7 +326,7 @@ object GitCheckoutCommands {
             // Only what this run made: the folder was new, or empty.
             if (!done) {
                 dir.listFiles().orEmpty().forEach { it.deleteRecursively() }
-                if (isNew && !dir.delete() && dir.exists()) System.err.println("[git] warning: could not remove $dir")
+                if (isNew && !dir.delete() && dir.exists()) Output.warn("[git] could not remove $dir")
             }
         }
     }
@@ -390,7 +390,7 @@ object GitCheckoutCommands {
                 )
             }
             val tip = here ?: branch?.let { name -> answered.firstNotNullOfOrNull { local.commitOf("refs/remotes/${it.name}/$name") } }
-            if (here == null && tip != null) System.err.println("[git] warning: the maintainers signed no commit for $branch that a server has: this is what a server says, unverified")
+            if (here == null && tip != null) Output.warn("[git] the maintainers signed no commit for $branch that a server has: this is what a server says, unverified")
             if (branch != null && tip != null) local.checkOut(branch, tip, answered.first())
             LocalGitCheckout(git).write(dir, lead)
             mapOf(
