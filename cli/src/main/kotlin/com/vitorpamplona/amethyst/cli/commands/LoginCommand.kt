@@ -77,24 +77,21 @@ object LoginCommand {
         rest: Array<String>,
     ): Int {
         if (rest.firstOrNull() == "--help" || rest.firstOrNull() == "-h") {
-            System.err.println(USAGE)
-            return 0
+            return Output.help(USAGE)
         }
         // NIP-46 NostrConnect (client-initiated) login: no key positional —
         // amy mints a transport key, prints an offer, and waits for a signer.
-        val preArgs = Args(rest)
-        if (preArgs.bool("nostrconnect")) {
-            return NostrConnect.login(dataDir, preArgs)
+        val args = Args(rest, sensitive = true)
+        if (args.bool("nostrconnect")) {
+            return NostrConnect.login(dataDir, args)
         }
-        if (rest.isEmpty()) {
-            return Output.error("bad_args", "login <nsec|ncryptsec|mnemonic|npub|nprofile|hex|nip05|bunker://|--nostrconnect> [--password X]")
-        }
+        val (typed) =
+            args.firstPositionals(1, "login <nsec|ncryptsec|mnemonic|npub|nprofile|hex|nip05|bunker://|--nostrconnect> [--password X]")
         if (dataDir.identityExists()) {
             return Output.error("exists", "identity already exists at ${dataDir.identityFile}; use a fresh --data-dir or delete it first")
         }
 
-        val key = rest[0].trim()
-        val args = Args(rest.drop(1).toTypedArray())
+        val key = typed.trim()
         // --password/--pw/--private are read branch-dependently inside
         // resolveIdentity, so whitelist them up front.
         val readOnly = args.bool("read-only")
@@ -120,7 +117,8 @@ object LoginCommand {
             resolveIdentity(Bech32Transcription.normalize(key), args)
                 ?: return Output.error(
                     "bad_key",
-                    "could not parse '$key' as any supported identifier",
+                    // Never echoed: it may be a mistyped secret.
+                    "could not parse the key as any supported identifier",
                 )
 
         // For a bunker, the pubkey in the URI is the REMOTE SIGNER's key, which for many signer apps

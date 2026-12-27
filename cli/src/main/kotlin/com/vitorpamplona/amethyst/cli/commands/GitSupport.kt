@@ -246,18 +246,6 @@ object GitSupport {
         )
     }
 
-    /** Parse a `--flag a,b,c` CSV flag into a trimmed, non-empty list. */
-    fun csv(
-        args: Args,
-        key: String,
-    ): List<String> =
-        args
-            .flag(key)
-            ?.split(',')
-            ?.map { it.trim() }
-            ?.filter { it.isNotEmpty() }
-            .orEmpty()
-
     /**
      * Parse a `--flag name=commit,other=commit` CSV of `key=value` pairs (used
      * for `git state --branch`/`--tag`). An entry without `=` is a bad-args
@@ -267,7 +255,7 @@ object GitSupport {
         args: Args,
         key: String,
     ): List<Pair<String, String>> =
-        csv(args, key).map { entry ->
+        args.listFlag(key).map { entry ->
             val idx = entry.indexOf('=')
             require(idx > 0 && idx < entry.length - 1) { "--$key expects name=commit pairs, got '$entry'" }
             entry.take(idx).trim() to entry.substring(idx + 1).trim()

@@ -72,16 +72,11 @@ object FollowCommand {
         op: FollowOp,
     ): Int {
         if (rest.firstOrNull() == "--help" || rest.firstOrNull() == "-h") {
-            System.err.println(USAGE)
-            return 0
+            return Output.help(USAGE)
         }
-        if (rest.isEmpty()) {
-            val verb = if (op == FollowOp.FOLLOW) "follow" else "unfollow"
-            return Output.error("bad_args", "$verb <user> [--timeout SECS]")
-        }
-        val userArg = rest[0]
-        val args = Args(rest.drop(1).toTypedArray())
-        val timeoutSecs = args.longFlag("timeout", 8L)
+        val args = Args(rest)
+        val (userArg) = args.firstPositionals(1, "${op.name.lowercase()} <user> [--timeout SECS]")
+        val timeoutSecs = args.longFlag("timeout", 8L, min = 0)
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->

@@ -51,14 +51,14 @@ object EncryptCommand {
         rest: Array<String>,
     ): Int {
         if (rest.firstOrNull() == "--help" || rest.firstOrNull() == "-h") {
-            System.err.println(USAGE)
-            return 0
+            return Output.help(USAGE)
         }
-        val args = Args(rest)
+        val args = Args(rest, sensitive = true)
         val to = args.flag("to") ?: return Output.error("bad_args", "encrypt requires --to USER")
         val nip04 = args.bool("nip04")
+        args.positionalOrNull(0)
         args.rejectUnknown()
-        val text = RawEventSupport.readArgOrStdin(args)
+        val text = RawEventSupport.readArgOrStdin(args, "plaintext")
         if (text.isEmpty()) return Output.error("bad_args", "no plaintext on the argument or stdin")
 
         Context.open(dataDir).use { ctx ->
@@ -87,14 +87,14 @@ object DecryptCommand {
         rest: Array<String>,
     ): Int {
         if (rest.firstOrNull() == "--help" || rest.firstOrNull() == "-h") {
-            System.err.println(USAGE)
-            return 0
+            return Output.help(USAGE)
         }
-        val args = Args(rest)
+        val args = Args(rest, sensitive = true)
         val from = args.flag("from") ?: return Output.error("bad_args", "decrypt requires --from USER")
         val nip04 = args.bool("nip04")
+        args.positionalOrNull(0)
         args.rejectUnknown()
-        val ciphertext = RawEventSupport.readArgOrStdin(args)
+        val ciphertext = RawEventSupport.readArgOrStdin(args, "ciphertext")
         if (ciphertext.isEmpty()) return Output.error("bad_args", "no ciphertext on the argument or stdin")
 
         Context.open(dataDir).use { ctx ->

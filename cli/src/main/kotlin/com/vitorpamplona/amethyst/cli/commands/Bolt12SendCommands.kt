@@ -47,16 +47,15 @@ object Bolt12SendCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val eventMode = rest.firstOrNull() == "event"
-        val body = if (eventMode) rest.drop(1).toTypedArray() else rest
-        if (body.size < 2) {
-            return Output.error("bad_args", "bolt12 intent [event] <user|event> <sats> --offer <lno1> [--comment X] [--anon]")
-        }
-        val target = body[0]
+        val args = Args(rest)
+        val eventMode = args.positionalOrNull(0) == "event"
+        val (target, amount) =
+            args
+                .firstPositionals(if (eventMode) 3 else 2, "bolt12 intent [event] <user|event> <sats> --offer <lno1> [--comment X] [--anon]")
+                .takeLast(2)
         val sats =
-            body[1].toLongOrNull()?.takeIf { it > 0 }
-                ?: return Output.error("bad_args", "sats must be a positive integer (got '${body[1]}')")
-        val args = Args(body.drop(2).toTypedArray())
+            amount.toLongOrNull()?.takeIf { it > 0 }
+                ?: return Output.error("bad_args", "sats must be a positive integer (got '$amount')")
         val offerArg = args.flag("offer") ?: return Output.error("bad_args", "--offer <lno1…> is required")
         val offer = Bolt12ZapActions.canonicalOfferOrNull(offerArg) ?: return Output.error("bad_args", "--offer is not a valid BOLT12 offer")
         val comment = args.flag("comment") ?: ""

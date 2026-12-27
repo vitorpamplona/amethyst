@@ -1656,7 +1656,7 @@ class Context(
          * signing verbs can't run without one. Throws [IllegalArgumentException]
          * (→ exit 2) when no account was resolvable, carrying the "which
          * account?" hint from [DataDir.resolveOptional]; throws
-         * [IllegalStateException] when the account exists but has no identity.
+         * [NoAccountException] when the account has no identity.
          */
         fun open(dataDir: DataDir): Context {
             require(dataDir.hasAccount) {
@@ -1664,10 +1664,7 @@ class Context(
             }
             val identity =
                 dataDir.loadIdentityOrNull()
-                    ?: run {
-                        System.err.println("No identity found at ${dataDir.identityFile}. Run `amy --account ${dataDir.accountName} init` first.")
-                        throw IllegalStateException("no identity")
-                    }
+                    ?: throw NoAccountException(dataDir.accountName)
             return Context(
                 dataDir = dataDir,
                 identity = identity,

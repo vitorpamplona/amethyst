@@ -52,7 +52,7 @@ object GitBrowseCommands {
         val path = args.positionalOrNull(1).orEmpty()
         val ref = args.flag("ref")
         val cloneOverride = args.flag("clone")
-        args.rejectUnknown("relay")
+        RawEventSupport.rejectUnknown(args)
 
         return withSnapshot(dataDir, coord, ref, cloneOverride, args) { _, snapshot ->
             val segments = splitPath(path)
@@ -88,7 +88,7 @@ object GitBrowseCommands {
         val ref = args.flag("ref")
         val cloneOverride = args.flag("clone")
         val out = args.flag("out")
-        args.rejectUnknown("relay")
+        RawEventSupport.rejectUnknown(args)
 
         return withSnapshot(dataDir, coord, ref, cloneOverride, args) { _, snapshot ->
             val entry =
@@ -126,7 +126,7 @@ object GitBrowseCommands {
         val ref = args.flag("ref")
         val cloneOverride = args.flag("clone")
         val depth = args.intFlag("depth", 50)
-        args.rejectUnknown("relay")
+        RawEventSupport.rejectUnknown(args)
 
         return withSnapshot(dataDir, coord, ref, cloneOverride, args) { http, snapshot ->
             val commits = http.loadHistory(snapshot.cloneUrl, snapshot.headCommit, depth)

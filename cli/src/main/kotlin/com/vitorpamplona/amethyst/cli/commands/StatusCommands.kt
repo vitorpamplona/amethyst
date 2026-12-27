@@ -58,9 +58,7 @@ object StatusCommands {
         val text = args.positionalOrNull(0)?.trim()?.ifBlank { null } ?: return Output.error("bad_args", USAGE)
         val type = args.flag("type") ?: UserStatusEvent.GENERAL
         val url = args.flag("url")
-        val expirationRaw = args.flag("expiration")
-        val expiration = expirationRaw?.toLongOrNull()
-        if (expirationRaw != null && expiration == null) return Output.error("bad_args", "--expiration is unix seconds")
+        val expiration = args.futureFlag("expiration")
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
         return Context.open(dataDir).use { ctx ->

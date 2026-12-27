@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.SecureFileIO
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzJobAggregator
 import com.vitorpamplona.amethyst.commons.model.buzz.JobState
 import com.vitorpamplona.amethyst.commons.model.buzz.JobView
@@ -150,8 +151,8 @@ object BuzzAgentCommands {
         if (!File(repo).resolve(".git").exists()) return Output.error("bad_args", "--repo is not a git repository: $repo")
         val approver = args.flag("approver") ?: return Output.error("bad_args", "pass --approver NPUB (the human who signs off each run)")
         val baseRef = args.flag(FLAG_BASE_REF)
-        val poll = args.flag("poll")
-        val timeout = args.flag("timeout")
+        val poll = args.longFlagOrNull("poll", min = 0)
+        val timeout = args.longFlagOrNull("timeout", min = 0)
         val once = args.bool("once")
         val explicitChannel = args.flag("channel")
         args.rejectUnknown("repo", "approver", "channel", FLAG_BASE_REF, "poll", "timeout", "once")
@@ -160,7 +161,7 @@ object BuzzAgentCommands {
             explicitChannel
                 ?: Context.open(dataDir).use { ctx ->
                     ctx.prepare()
-                    resolveSingleChannel(ctx, relay, timeout?.toLongOrNull() ?: 8)
+                    resolveSingleChannel(ctx, relay, timeout ?: 8)
                         ?: return Output.error("bad_args", "couldn't pick a channel automatically — pass --channel GID (this relay hosts none or several)")
                 }
 
@@ -186,11 +187,11 @@ object BuzzAgentCommands {
                 }
                 poll?.let {
                     add("--poll")
-                    add(it)
+                    add(it.toString())
                 }
                 timeout?.let {
                     add("--timeout")
-                    add(it)
+                    add(it.toString())
                 }
                 if (once) add("--once")
             }.toTypedArray()
@@ -216,7 +217,7 @@ object BuzzAgentCommands {
 
     /** Extract the bundled gated wrappers to ~/.amy/buzz-agent and return (agentStepPath, shipStepPath). */
     private fun extractWrappers(): Pair<String, String> {
-        val dir = File(System.getProperty("user.home"), ".amy/buzz-agent").apply { mkdirs() }
+        val dir = File(DataDir.DEFAULT_ROOT, "buzz-agent").also(SecureFileIO::secureMkdirs)
 
         fun extract(name: String): String {
             val out = File(dir, name)
@@ -320,19 +321,17 @@ object BuzzAgentCommands {
         val claimUntargeted = args.bool("claim-untargeted")
         val postProgress = !args.bool("no-progress")
         val once = args.bool("once")
-        val parallel = args.flag("parallel")?.toIntOrNull()?.coerceAtLeast(1) ?: 1
-        val pollSecs = args.flag("poll")?.toLongOrNull() ?: 5
-        val timeoutSecs = args.flag("timeout")?.toLongOrNull() ?: 8
-        val execTimeoutSecs = args.flag("exec-timeout")?.toLongOrNull() ?: 1800
+        val parallel = args.intFlag("parallel", 1, min = 1)
+        val pollSecs = args.longFlag("poll", 5, min = 0)
+        val timeoutSecs = args.longFlag("timeout", 8, min = 0)
+        val execTimeoutSecs = args.longFlag("exec-timeout", 1800, min = 0)
         val worktreeBase = args.flag("worktree")
         val baseRef = args.flag(FLAG_BASE_REF) ?: "HEAD"
         val branchPrefix = args.flag("branch-prefix") ?: "claude/job-"
         val fromChannel = args.bool("accept-from-channel")
         val acceptFrom =
             args
-                .flag("accept-from")
-                ?.split(",")
-                ?.mapNotNull { it.trim().ifBlank { null } }
+                .listFlagOrNull("accept-from")
                 ?.map {
                     decodePublicKeyAsHexOrNull(it)?.takeIf { hex -> hex.isValid() }
                         ?: return Output.error("bad_args", "invalid --accept-from key (npub or 64-char hex): $it")

@@ -86,10 +86,10 @@ object SearchCommand {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.isEmpty()) return Output.error("bad_args", "search user <query> [--limit N] [--timeout SECS]")
-        val query = rest[0]
-        val args = Args(rest.drop(1).toTypedArray())
-        val limit = args.longFlag("limit", 50L).toInt()
+        val args = Args(rest)
+        val given = args.firstPositionals(1, "search user <query> [--limit N] [--timeout SECS]")
+        val query = given[0]
+        val limit = args.longFlag("limit", 50L, min = 0).toInt()
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
 
@@ -127,19 +127,13 @@ object SearchCommand {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.isEmpty()) return Output.error("bad_args", "search note <query> [--limit N] [--timeout SECS] [--kind K[,K…]]")
-        val query = rest[0]
-        val args = Args(rest.drop(1).toTypedArray())
-        val limit = args.longFlag("limit", 50L).toInt()
+        val args = Args(rest)
+        val given = args.firstPositionals(1, "search note <query> [--limit N] [--timeout SECS] [--kind K[,K…]]")
+        val query = given[0]
+        val limit = args.longFlag("limit", 50L, min = 0).toInt()
         val timeoutMs = args.timeoutMs(8L)
-        // `--kind` is canonical (matching fetch/subscribe); `--kinds` stays a silent
-        // alias — read eagerly so passing both spellings doesn't trip rejectUnknown().
-        val kindsAlias = args.flag("kinds")
-        val kindList =
-            (args.flag("kind") ?: kindsAlias)
-                ?.split(',')
-                ?.mapNotNull { it.trim().toIntOrNull() }
-                ?.takeIf { it.isNotEmpty() }
+        // `--kinds` is an older spelling of `--kind`.
+        val kindList = (args.kindListFlag("kind") + args.kindListFlag("kinds")).distinct().ifEmpty { null }
         args.rejectUnknown()
 
         val parsed = QueryParser.parse(query)

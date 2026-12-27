@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
@@ -72,7 +73,7 @@ object RelayGroupModerationCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest)
+        val args = Args(rest, booleanFlags = setOf("root"))
         val usage = "relaygroup edit RELAY GROUP_ID [--name N] [--about A] [--picture URL] [--banner URL] [--parent GID|--root] [--private|--public] [--closed|--open] [--admin-adds true|false] [--unlisted true|false] [--handle H] [--mentionable true|false]"
         val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
         val groupId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
@@ -103,6 +104,16 @@ object RelayGroupModerationCommands {
                 "false" -> false
                 else -> return Output.error("bad_args", "--mentionable takes true or false, not $v")
             }
+        val name = args.flag("name")
+        val about = args.flag("about")
+        val picture = args.flag("picture")
+        val banner = args.flag("banner")
+        val newParent = args.flag("parent")
+        val toRoot = args.bool("root")
+        if (toRoot && newParent != null) return Output.error("bad_args", "give --parent or --root, not both")
+        val wantsPrivate = oneOf(args, "private", "public")
+        val wantsClosed = oneOf(args, "closed", "open")
+        args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -122,22 +133,8 @@ object RelayGroupModerationCommands {
                 )
             }
 
-            val isPrivate =
-                if (args.bool("private")) {
-                    true
-                } else if (args.bool("public")) {
-                    false
-                } else {
-                    (meta?.isPrivate() ?: false)
-                }
-            val isClosed =
-                if (args.bool("closed")) {
-                    true
-                } else if (args.bool("open")) {
-                    false
-                } else {
-                    (meta?.isClosed() ?: false)
-                }
+            val isPrivate = wantsPrivate ?: meta?.isPrivate() ?: false
+            val isClosed = wantsClosed ?: meta?.isClosed() ?: false
 
             // A kind-9002 re-asserts the whole metadata, so omitted fields must be carried over
             // from the current 39000 — otherwise editing only a flag would wipe name/about/tags.
@@ -152,16 +149,16 @@ object RelayGroupModerationCommands {
                     groupId,
                     currentMetadata = meta,
                     isBuzz = isBuzz,
-                    name = args.flag("name") ?: meta?.name(),
-                    about = args.flag("about") ?: meta?.about(),
-                    picture = args.flag("picture") ?: meta?.picture(),
-                    banner = args.flag("banner") ?: meta?.banner(),
+                    name = name ?: meta?.name(),
+                    about = about ?: meta?.about(),
+                    picture = picture ?: meta?.picture(),
+                    banner = banner ?: meta?.banner(),
                     status = groupStatus(isPrivate, isClosed) + carriedStatus(meta),
                     hashtags = meta?.hashtags() ?: emptyList(),
                     geohashes = meta?.geohashes()?.maxByOrNull { it.length }?.let { listOf(it) } ?: emptyList(),
                     // Subgroups: a 9002 without `parent` re-roots the group and one missing a `child` is
                     // rejected, so keep both unless the caller re-parents (--parent) or detaches (--root).
-                    parent = if (args.bool("root")) null else args.flag("parent") ?: meta?.parent(),
+                    parent = if (toRoot) null else newParent ?: meta?.parent(),
                     children = meta?.children() ?: emptyList(),
                     buzzLabels = null,
                 )
@@ -179,7 +176,6 @@ object RelayGroupModerationCommands {
                 } else {
                     EventTemplate<GroupEditMetadataEvent>(edit.createdAt, edit.kind, edit.tags + extra, edit.content)
                 }
-            args.rejectUnknown()
             val signed = ctx.signer.sign(template)
             val ack = ctx.publish(signed, setOf(relay))
             RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
@@ -199,6 +195,18 @@ object RelayGroupModerationCommands {
             )
             return 0
         }
+    }
+
+    /** True for `--[yes]`, false for `--[no]`, null for neither. Both is `bad_args`. */
+    private fun oneOf(
+        args: Args,
+        yes: String,
+        no: String,
+    ): Boolean? {
+        val isYes = args.bool(yes)
+        val isNo = args.bool(no)
+        if (isYes && isNo) throw BadArgs("give --$yes or --$no, not both")
+        return if (isYes || isNo) isYes else null
     }
 
     /** The status flags the CLI has no switch for (`hidden`, `restricted`), carried from [meta]. */
@@ -341,7 +349,7 @@ object RelayGroupModerationCommands {
         val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
         val groupId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
         val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
-        val timeoutMs = (args.flag("timeout")?.toLongOrNull() ?: 6) * 1000
+        val timeoutMs = (args.longFlag("timeout", 6, min = 0)) * 1000
         args.rejectUnknown("timeout")
 
         Context.open(dataDir).use { ctx ->
@@ -424,7 +432,8 @@ object RelayGroupModerationCommands {
         rest: Array<String>,
     ): Int {
         val usage = "relaygroup delete-event RELAY GROUP_ID EVENT_ID[,EVENT_ID…]"
-        val refs = Args(rest).positionalOrNull(2) ?: return Output.error("bad_args", usage)
+        val args = Args(rest)
+        val refs = args.positionalOrNull(2) ?: return Output.error("bad_args", usage)
         val ids =
             refs
                 .split(',')
@@ -432,7 +441,7 @@ object RelayGroupModerationCommands {
                 .filter { it.isNotEmpty() }
                 .map { ChatSupport.eventId(it) ?: return Output.error("bad_args", "not an event id: $it") }
         if (ids.isEmpty()) return Output.error("bad_args", usage)
-        return publishScoped(dataDir, rest, usage) { _, groupId, _ -> relayGroupDeleteEventsTemplate(groupId, ids) }
+        return publishScoped(dataDir, args, usage) { _, groupId -> relayGroupDeleteEventsTemplate(groupId, ids) }
     }
 
     /** `relaygroup invite RELAY GROUP_ID --code CODE` → 9009. */
@@ -440,8 +449,10 @@ object RelayGroupModerationCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val code = Args(rest).flag("code") ?: return Output.error("bad_args", "relaygroup invite RELAY GROUP_ID --code CODE")
-        return publishScoped(dataDir, rest, "relaygroup invite RELAY GROUP_ID --code CODE", allowedFlags = arrayOf("code")) { _, groupId, _ ->
+        val args = Args(rest)
+        val usage = "relaygroup invite RELAY GROUP_ID --code CODE"
+        val code = args.flag("code") ?: return Output.error("bad_args", usage)
+        return publishScoped(dataDir, args, usage) { _, groupId ->
             GroupCreateInviteEvent.build(groupId, code)
         }
     }
@@ -464,11 +475,7 @@ object RelayGroupModerationCommands {
         val user = args.positionalOrNull(2) ?: return Output.error("bad_args", usage)
         val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
         val roles =
-            args
-                .flag("role")
-                ?.split(',')
-                ?.map { it.trim() }
-                ?.filter { it.isNotEmpty() } ?: emptyList()
+            args.listFlag("role")
         val buzzRole = args.flag("buzz-role")?.trim()?.lowercase()
         if (buzzRole != null && buzzRole !in BUZZ_ROLES) return Output.error("bad_args", usage)
         args.rejectUnknown()

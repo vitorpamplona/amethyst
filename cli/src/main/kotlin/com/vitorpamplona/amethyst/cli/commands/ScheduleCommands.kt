@@ -197,7 +197,7 @@ object ScheduleCommands {
         rest: Array<String>,
     ): Int {
         // `--paused` takes no value: `set --paused weekly --cron …` edits `weekly`.
-        val args = Args(rest, booleanFlags = setOf("paused"))
+        val args = Args(rest)
         val dTag = args.positionalOrNull(0) ?: ObserverSchedule.D_TAG
         val cronText = args.requireFlag("cron")
         val zone = args.flag("tz")

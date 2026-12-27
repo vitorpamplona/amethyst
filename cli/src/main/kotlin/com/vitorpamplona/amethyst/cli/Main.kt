@@ -146,6 +146,7 @@ import kotlin.system.exitProcess
  *   1 — runtime error
  *   2 — invalid arguments
  *   124 — await timeout
+ *   141 — nobody reads stdout any more (`amy subscribe | head -1`)
  *
  * Default output is human-readable text on stdout. Pass `--json` to
  * switch to the machine contract: a single JSON object on stdout per
@@ -160,8 +161,8 @@ fun main(argv: Array<String>) {
 /**
  * Everything [main] does except the process exit — the seam the JVM test
  * suite drives (`exitProcess` would kill the test JVM). Note the shared
- * mutable bits ([Output.mode], [Log.minLevel]) persist across calls; tests
- * reset them between invocations.
+ * mutable bits ([Output.mode], [Log.minLevel]) persist across calls; each call
+ * sets them anew.
  */
 fun runCli(argv: Array<String>): Int {
     // Force AWT headless before any class load that might touch ImageIO,
@@ -175,31 +176,30 @@ fun runCli(argv: Array<String>): Int {
     // rejection, throttle notices) by default so it doesn't drown a command's
     // own output; --verbose / -v restores full DEBUG. Set before dispatch so
     // even startup logging is gated.
-    val verbose = argv.any { it == "--verbose" || it == "-v" }
-    Log.minLevel = if (verbose) LogLevel.DEBUG else LogLevel.WARN
+    val globals = GlobalArgs.parse(argv)
+    Log.minLevel = if (globals.verbose) LogLevel.DEBUG else LogLevel.WARN
     QuicLogBridge.install()
     // --verbose also reports how each relay ordered and repeated a paged walk's events.
-    PagingDiagnostics.enabled = verbose
+    PagingDiagnostics.enabled = globals.verbose
 
-    // Set output mode before dispatch so even argument-parsing errors
-    // honour --json.
-    if (argv.any { it == "--json" || it == "--json=true" }) {
-        Output.mode = Output.Mode.JSON
-    }
+    // Set before dispatch so even argument-parsing errors honour --json.
+    Output.reset(globals.mode)
     val code =
         try {
-            runBlocking { dispatch(argv) }
+            globals.error?.let { throw it }
+            runBlocking { dispatch(globals) }
+        } catch (e: BadArgs) {
+            Output.error("bad_args", e.message, mapOf("did_you_mean" to e.didYouMean))
+        } catch (e: NoAccountException) {
+            Output.error("no_account", e.message, mapOf("did_you_mean" to e.didYouMean))
         } catch (e: IllegalArgumentException) {
             Output.error("bad_args", e.message)
-            2
         } catch (e: AwaitTimeout) {
             Output.error("timeout", e.message)
-            124
         } catch (e: Exception) {
-            Output.error("runtime", "${e::class.simpleName}: ${e.message}")
-            1
+            if (Output.isClosed) Output.EXIT_CLOSED else Output.error("runtime", "${e::class.simpleName}: ${e.message}")
         }
-    return code
+    return if (Output.isClosed) Output.EXIT_CLOSED else code
 }
 
 class AwaitTimeout(
@@ -217,56 +217,32 @@ class AwaitTimeout(
 private val STRICT_ACCOUNT_VERBS = setOf("init", "create", "login", "logoff", "whoami")
 
 private const val HELP_FLAG = "--help"
-private const val HELP_FLAG_SHORT = "-h"
 
-private suspend fun dispatch(argv: Array<String>): Int {
-    if (argv.firstOrNull() == HELP_FLAG || argv.firstOrNull() == HELP_FLAG_SHORT) {
-        printUsage()
-        return 0
-    }
+/** The commands with a `--jsonl` form: their result is events, and each has an [Output.event] or a stream. */
+private val JSONL_COMMANDS = setOf("event", "fetch", "subscribe")
 
-    // Pull global flags out of argv before subcommand parsing so subcommands see
-    // only their own args.
-    val filteredArgs = mutableListOf<String>()
-    var accountFlag: String? = null
-    var secretBackendFlag: String? = null
-    var passphraseFileFlag: String? = null
-    var i = 0
-    while (i < argv.size) {
-        val a = argv[i]
-        val (matched, consumed) = extractGlobalFlag(a, argv, i)
-        when (matched) {
-            GlobalFlag.ACCOUNT -> accountFlag = consumed.value
-
-            GlobalFlag.SECRET_BACKEND -> secretBackendFlag = consumed.value
-
-            GlobalFlag.PASSPHRASE_FILE -> passphraseFileFlag = consumed.value
-
-            GlobalFlag.JSON -> Output.mode = Output.Mode.JSON
-
-            // level already applied in main(); just strip it here
-            GlobalFlag.VERBOSE -> Unit
-
-            null -> filteredArgs.add(a)
-        }
-        i += consumed.tokensConsumed
-    }
-    if (filteredArgs.isEmpty()) {
-        Output.error("bad_args", "no subcommand given")
+private suspend fun dispatch(globals: GlobalArgs): Int {
+    // `amy help CMD` is `amy CMD --help`.
+    val asksHelp = globals.help || globals.command.firstOrNull() == "help"
+    val command = if (globals.command.firstOrNull() == "help") globals.command.drop(1) else globals.command
+    if (command.isEmpty()) {
+        if (asksHelp) return Output.help(usageText())
+        val code = Output.error("bad_args", "no subcommand given")
         printVerbList()
-        return 2
+        return code
     }
 
-    val head = filteredArgs[0]
-    var tail = filteredArgs.drop(1).toTypedArray()
-
-    // Central --help hoist: a help request anywhere before a `--` sentinel
-    // becomes a plain leading --help, so `amy notes post "hi" --help` prints
-    // usage instead of publishing, and no command can forget to honor it.
-    // (`--` still lets you pass the literal text: `amy notes post -- --help`.)
-    val helpIdx = tail.indexOfFirst { it == "--" || it == HELP_FLAG || it == HELP_FLAG_SHORT }
-    if (helpIdx >= 0 && tail[helpIdx] != "--") {
-        tail = arrayOf(HELP_FLAG)
+    val head = command[0]
+    // A help request prints the command's usage and does nothing else: no other argument reaches the
+    // command, so none can forget to honour it. Only a marmot group keeps its place, for its own usage.
+    val tail =
+        when {
+            !asksHelp -> command.drop(1).toTypedArray()
+            head == "marmot" && command.getOrNull(1) in MARMOT_GROUPS -> arrayOf(command[1], HELP_FLAG)
+            else -> arrayOf(HELP_FLAG)
+        }
+    if (globals.mode == Output.Mode.JSONL && !asksHelp && head !in JSONL_COMMANDS) {
+        throw BadArgs("--jsonl prints bare events, which `$head` has none of (${JSONL_COMMANDS.joinToString(", ")}); use --json")
     }
 
     // `use` operates on `<root>/current` directly and must work even
@@ -323,22 +299,25 @@ private suspend fun dispatch(argv: Array<String>): Int {
         return DebitCommands.info(tail.drop(1).toTypedArray())
     }
 
-    val secrets = SecretStore.from(backendFlag = secretBackendFlag, passphraseFile = passphraseFileFlag)
+    val secrets = SecretStore.from(backendFlag = globals.secretBackend, passphraseFile = globals.passphraseFile)
     // Identity-lifecycle verbs create / select / delete the account itself, so
     // they need a concrete account and resolve strictly (helpful ambiguity
     // errors). Everything else resolves optionally: read-only verbs then run
     // anonymously when there is no account, while signing verbs re-assert the
     // requirement through `Context.open`.
     val dataDir =
-        if (head in STRICT_ACCOUNT_VERBS) {
-            DataDir.resolve(accountFlag = accountFlag, secrets = secrets)
-        } else {
-            DataDir.resolveOptional(accountFlag = accountFlag, secrets = secrets)
+        when {
+            // Usage needs no account, and several accounts must not make it an error.
+            asksHelp -> DataDir.resolveOptional(accountFlag = null, secrets = secrets)
+
+            head in STRICT_ACCOUNT_VERBS -> DataDir.resolve(accountFlag = globals.account, secrets = secrets)
+
+            else -> DataDir.resolveOptional(accountFlag = globals.account, secrets = secrets)
         }
 
     return when (head) {
         "init" -> {
-            InitCommands.init(dataDir, Args(tail))
+            InitCommands.init(dataDir, tail)
         }
 
         "create" -> {
@@ -354,7 +333,7 @@ private suspend fun dispatch(argv: Array<String>): Int {
         }
 
         "whoami" -> {
-            InitCommands.whoami(dataDir)
+            InitCommands.whoami(dataDir, tail)
         }
 
         "relay" -> {
@@ -690,9 +669,10 @@ private suspend fun dispatch(argv: Array<String>): Int {
         }
 
         else -> {
-            Output.error("bad_args", "unknown subcommand: $head")
+            val close = closest(head, VERBS)
+            val code = Output.error("bad_args", "unknown subcommand: $head" + (close?.let { " (did you mean $it?)" } ?: ""), mapOf("did_you_mean" to close))
             printVerbList()
-            2
+            code
         }
     }
 }
@@ -702,10 +682,10 @@ private suspend fun dispatch(argv: Array<String>): Int {
  * missing subcommand so the error stays readable. `amy --help` still prints
  * the full reference.
  */
-private fun printVerbList() {
-    System.err.println(
-        """
-        |
+private fun printVerbList() = System.err.println("\n$VERB_LIST")
+
+private val VERB_LIST =
+    """
         |Commands (see `amy --help` for the full reference, `amy <cmd> --help` for one group):
         |  identity:    init create login logoff whoami use status settings
         |  primitives:  decode encode verify key filter nip kind pow namecoin
@@ -723,9 +703,18 @@ private fun printVerbList() {
         |  payments:    cashu offer debit nwc bolt12 onchain payment-targets
         |  signing:     bunker signer
         |  agents:      agent schedule
-        """.trimMargin(),
-    )
+    """.trimMargin()
+
+/** Every top-level command, read off the list above, for the "did you mean" of an unknown one. */
+internal val VERBS: List<String> by lazy {
+    VERB_LIST
+        .lines()
+        .drop(1)
+        .flatMap { it.substringAfter(':').trim().split(' ') }
 }
+
+/** The `marmot` sub-verbs that are groups with a usage text of their own. */
+private val MARMOT_GROUPS = setOf("key-package", "pq-key", "pq-suite", "group", "message", "media", "tree-blobs", "devices", "await")
 
 private suspend fun marmotDispatch(
     dataDir: DataDir,
@@ -750,59 +739,15 @@ private suspend fun marmotDispatch(
             ),
     )
 
-private enum class GlobalFlag(
-    val long: String,
-    val takesValue: Boolean = true,
-    val short: String? = null,
-) {
-    ACCOUNT("--account"),
-    SECRET_BACKEND("--secret-backend"),
-    PASSPHRASE_FILE("--passphrase-file"),
-    JSON("--json", takesValue = false),
-    VERBOSE("--verbose", takesValue = false, short = "-v"),
-}
-
-private data class ConsumedFlag(
-    val value: String?,
-    val tokensConsumed: Int,
-)
-
-/**
- * Match a single argv token against the global-flag whitelist. Returns
- * `(matchedFlag, parsed)` — when [matchedFlag] is null the token is a
- * subcommand/positional that the caller should forward untouched.
- */
-private fun extractGlobalFlag(
-    token: String,
-    argv: Array<String>,
-    idx: Int,
-): Pair<GlobalFlag?, ConsumedFlag> {
-    for (flag in GlobalFlag.values()) {
-        if (token == flag.long || token == flag.short) {
-            return if (flag.takesValue) {
-                flag to ConsumedFlag(argv.getOrNull(idx + 1), 2)
-            } else {
-                flag to ConsumedFlag(null, 1)
-            }
-        }
-        val prefix = "${flag.long}="
-        if (token.startsWith(prefix)) {
-            return flag to ConsumedFlag(token.removePrefix(prefix), 1)
-        }
-    }
-    return null to ConsumedFlag(null, 1)
-}
-
-private fun printUsage() {
-    System.err.println(
-        """
+private fun usageText(): String =
+    """
         |amy — Amethyst command-line interface
         |
         |Usage:
         |  amy [--account ACCOUNT]
         |      [--secret-backend auto|keychain|ncryptsec|plaintext]
         |      [--passphrase-file PATH]
-        |      [--json]
+        |      [--json|--jsonl]
         |      [--verbose|-v]
         |      <cmd> [args...]
         |
@@ -811,13 +756,14 @@ private fun printUsage() {
         |  ~/.amy/<account>/ hold identity, cursors, MLS state, and
         |  aliases; every observed Nostr event lands in the shared
         |  store under ~/.amy/shared/ (a SQLite `events.db` by default, or
-        |  the `events-store/` tree when AMY_STORE=fs). ACCOUNT must match
-        |  [a-zA-Z0-9_-]{1,64} (no spaces, no slashes).
+        |  the `events-store/` tree when AMY_STORE=fs). ACCOUNT is 1 to 64 of
+        |  [a-zA-Z0-9_-], not starting with -. Only init, create and login make
+        |  one; elsewhere an unknown name is `no_account`.
         |
         |  Resolution order:
         |    1. --account X if given.
         |    2. ~/.amy/current marker (set by `amy use X`).
-        |    3. Sole subdirectory of ~/.amy/ other than shared/.
+        |    3. The only account under ~/.amy/, when there is one.
         |    4. Read-only verbs (fetch, subscribe, count, publish, outbox,
         |       search, sync, store, profile/git/podcast reads, nsite/napplet
         |       fetch, decode/encode/… primitives, offer/debit info) run
@@ -840,7 +786,18 @@ private fun printUsage() {
         |  --json:  one JSON object per success on stdout, JSON
         |           {"error":...,"detail":...} on stderr for failures
         |           (the stable machine-readable contract — exit codes
-        |           0 success / 1 error / 2 bad args / 124 timeout).
+        |           0 success / 1 error / 2 bad args / 124 timeout /
+        |           141 stdout closed).
+        |  --jsonl: event, fetch and subscribe print bare events, one per
+        |           line; the rest of the result is one object on stderr.
+        |
+        |Arguments:
+        |  Nothing is ignored: an unknown flag, an extra argument, a repeated
+        |  single-value flag or a malformed value is bad_args (exit 2).
+        |  Lists repeat or take commas (--kind 1 --kind 7, --kind 1,7).
+        |  Times are unix seconds, a date (2024-03-01, yesterday) or a span
+        |  (2h, "3 days ago"); a date in --until is the end of that day.
+        |  After `--` everything is text. `amy help CMD` is `amy CMD --help`.
         |
         |Private-key storage:
         |  Default (`auto`) uses the OS keychain when one is available
@@ -1454,6 +1411,4 @@ private fun printUsage() {
         |  store scrub                                fs: rebuild idx/ from canonical events; sqlite: no-op
         |  store compact                              fs: drop dangling idx entries; sqlite: VACUUM
         |  store reindex-fts                          rebuild the NIP-50 search index (after a searchable-kinds change)
-        """.trimMargin(),
-    )
-}
+    """.trimMargin()

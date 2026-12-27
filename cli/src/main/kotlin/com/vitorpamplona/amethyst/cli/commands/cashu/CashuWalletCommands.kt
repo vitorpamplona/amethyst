@@ -24,8 +24,8 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.commands.RawEventSupport
 import com.vitorpamplona.amethyst.cli.commands.route
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 
 /**
  * `amy cashu wallet <create|show|export-key|destroy>`.
@@ -68,22 +68,15 @@ object CashuWalletCommands {
                 ),
         )
 
-    private fun Args.csv(key: String): List<String> =
-        flag(key)
-            ?.split(',')
-            ?.map { it.trim() }
-            ?.filter { it.isNotEmpty() }
-            .orEmpty()
-
     private suspend fun create(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val mints = (args.csv("mint") + args.csv("mints") + args.positional.toList()).distinct()
+        val mints = (args.urlListFlag("mint") + args.urlListFlag("mints") + args.positional).distinct()
         if (mints.isEmpty()) return Output.error("bad_args", "at least one --mint URL is required")
         val privkey = args.flag("privkey")
-        val explicitRelays = args.csv("relay").mapNotNull { RelayUrlNormalizer.normalizeOrNull(it) }
+        val explicitRelays = RawEventSupport.relayFlag(args).toList()
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->

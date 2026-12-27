@@ -226,7 +226,7 @@ internal object StatusReport {
         return Overview(
             root = rootBase,
             currentPin = pin,
-            currentExists = pin != null && File(rootBase, pin).isDirectory,
+            currentExists = pin != null && DataDir.isAccount(rootBase, pin),
             accounts =
                 DataDir.listAccounts(rootBase).map { name ->
                     of(File(rootBase, name), name, name == pin, store)

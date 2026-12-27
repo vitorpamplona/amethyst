@@ -83,9 +83,9 @@ object GitReadCommands {
         val addr =
             GitSupport.resolveAddress(coord)
                 ?: return Output.error("bad_args", "expected an naddr or kind:pubkey:identifier")
-        val limit = args.intFlag("limit", 100)
+        val limit = args.intFlag("limit", 100, min = 0)
         val wanted = statusFilter(args)
-        args.rejectUnknown("relay")
+        RawEventSupport.rejectUnknown(args)
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
@@ -143,7 +143,7 @@ object GitReadCommands {
         val id =
             GitSupport.resolveEventId(ref)
                 ?: return Output.error("bad_args", "expected a note/nevent/64-hex event id")
-        args.rejectUnknown("relay")
+        RawEventSupport.rejectUnknown(args)
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
@@ -246,7 +246,7 @@ object GitReadCommands {
 
     /** Translate `--status a,b` plus the `--open/--applied/--closed/--draft/--all` bools into a wanted set (null = all). */
     private fun statusFilter(args: Args): Set<String>? {
-        val explicit = GitSupport.csv(args, "status").toMutableSet()
+        val explicit = args.listFlag("status").toMutableSet()
         if (args.bool("open")) explicit.add("open")
         if (args.bool("applied")) explicit.add("applied")
         if (args.bool("closed")) explicit.add("closed")

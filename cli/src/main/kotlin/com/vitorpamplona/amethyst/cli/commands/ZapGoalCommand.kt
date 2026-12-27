@@ -45,10 +45,8 @@ object ZapGoalCommand {
     ): Int {
         val args = Args(rest)
         val description = ActionSupport.text(args, 0).orEmpty()
-        val amount = args.flag("amount")?.toLongOrNull() ?: return Output.error("bad_args", "goal create needs --amount SATS")
-        val closedAtRaw = args.flag("closed-at")
-        val closedAt = closedAtRaw?.toLongOrNull()
-        if (closedAtRaw != null && closedAt == null) return Output.error("bad_args", "--closed-at is unix seconds")
+        val amount = args.longFlagOrNull("amount", min = 0) ?: return Output.error("bad_args", "goal create needs --amount SATS")
+        val closedAt = args.futureFlag("closed-at")
         val summary = args.flag("summary")
         val image = args.flag("image")
         val website = args.flag("website")

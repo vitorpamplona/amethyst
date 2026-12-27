@@ -49,6 +49,7 @@ import com.vitorpamplona.quartz.buzz.stream.SystemMessageEvent
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.isValid
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMetadataEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.tags.BuzzMentionableTag
@@ -184,16 +185,16 @@ object BuzzCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val relaysFlag = args.flag("relays")
-        val limit = args.flag("limit")?.toIntOrNull() ?: 50
-        val timeoutSecs = args.flag("timeout")?.toLongOrNull() ?: 8
-        args.rejectUnknown("relays", "limit", "timeout")
+        val relaysFlag = relaysFlag(args)
+        val limit = args.intFlag("limit", 50, min = 0)
+        val timeoutSecs = args.longFlag("timeout", 8, min = 0)
+        args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val me = ctx.identity.pubKeyHex
-            val relays = relaysFor(ctx, relaysFlag)
-            if (relays.isEmpty()) return Output.error("no_relays", noRelaysMsg(relaysFlag))
+            val relays = relaysFlag.ifEmpty { ctx.outboxRelays() }
+            if (relays.isEmpty()) return Output.error("no_relays", NO_RELAYS)
 
             // The deployed Buzz relay does NOT emit kind-41001; instead it (a) confirms a DM's
             // channel id synchronously in the open OK, and (b) addresses each member a kind-44100
@@ -255,14 +256,13 @@ object BuzzCommands {
         val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
 
         val participants = mutableListOf<HexKey>()
-        var i = 1
-        while (true) {
-            val raw = args.positionalOrNull(i) ?: break
+        val others = args.allPositionals(2, usage).drop(1)
+        args.rejectUnknown()
+        for (raw in others) {
             val hex =
                 decodePublicKeyAsHexOrNull(raw.trim())?.takeIf { it.isValid() }
                     ?: return Output.error("bad_args", "invalid public key (npub or 64-char hex): $raw")
             if (hex !in participants) participants.add(hex)
-            i++
         }
         // At most 9 people, me included, but agents don't count: only the relay knows who is an
         // agent, so the cap is its to enforce (`invalid: a DM may hold at most 9 people…`).
@@ -312,7 +312,7 @@ object BuzzCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int =
-        publishScoped(dataDir, rest, "buzz dm hide RELAY CHANNEL") { _, channelId, _ ->
+        publishScoped(dataDir, Args(rest), "buzz dm hide RELAY CHANNEL") { _, channelId ->
             DmHideEvent.build(channelId)
         }
 
@@ -557,16 +557,11 @@ object BuzzCommands {
         val args = Args(rest)
         val text = args.positionalOrNull(2) ?: return Output.error("bad_args", usage)
         if (text.isBlank()) return Output.error("bad_args", "message text must not be blank")
-        val mentions = BuzzMessageCommands.mentionsOf(args.flag("mention")) ?: return Output.error("bad_args", "--mention takes pubkeys (hex or npub), comma separated")
+        val mentions = BuzzMessageCommands.mentionsOf(args) ?: return Output.error("bad_args", "--mention takes pubkeys (hex or npub), comma separated")
         val groupHandles =
-            args
-                .flag("mention-group")
-                ?.split(',')
-                ?.map { it.trim() }
-                ?.filter { it.isNotEmpty() }
-                .orEmpty()
+            args.listFlag("mention-group")
         if (groupHandles.isNotEmpty()) return postMentioningGroups(dataDir, args, usage, text, mentions, groupHandles)
-        return publishScoped(dataDir, rest, usage, allowedFlags = arrayOf("mention", "mention-group")) { _, groupId, _ ->
+        return publishScoped(dataDir, args, usage) { _, groupId ->
             BuzzChatMessage.build(groupId, text, mentions = mentions)
         }
     }
@@ -643,11 +638,12 @@ object BuzzCommands {
         val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
         val groupId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
         val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
-        val limit = args.flag("limit")?.toIntOrNull() ?: 50
-        val timeoutSecs = args.flag("timeout")?.toLongOrNull() ?: 8
+        val limit = args.intFlag("limit", 50, min = 0)
+        val timeoutSecs = args.longFlag("timeout", 8, min = 0)
         val kinds =
-            args.flag("kinds")?.split(',')?.map { it.trim().toIntOrNull() ?: return Output.error("bad_args", "--kinds takes numbers") }
-                ?: listOf(ChatEvent.KIND, StreamMessageV2Event.KIND, SystemMessageEvent.KIND)
+            args.kindListFlag("kinds").ifEmpty {
+                listOf(ChatEvent.KIND, StreamMessageV2Event.KIND, SystemMessageEvent.KIND)
+            }
         val withEdits = args.bool("with-edits")
         args.rejectUnknown("limit", "timeout", "kinds", "with-edits")
 
@@ -708,9 +704,9 @@ object BuzzCommands {
         val agentHex =
             decodePublicKeyAsHexOrNull(agentInput.trim())?.takeIf { it.isValid() }
                 ?: return Output.error("bad_args", "invalid agent public key (npub or 64-char hex): $agentInput")
-        val kind = args.flag("kind")?.let { it.toIntOrNull() ?: return Output.error("bad_args", "kind must be an integer") }
-        val after = args.flag("after")?.let { it.toLongOrNull() ?: return Output.error("bad_args", "after must be a unix time") }
-        val before = args.flag("before")?.let { it.toLongOrNull() ?: return Output.error("bad_args", "before must be a unix time") }
+        val kind = args.kindFlag()
+        val after = args.sinceFlag("after")
+        val before = args.futureFlag("before")
         args.rejectUnknown("kind", "after", "before")
 
         Context.open(dataDir).use { ctx ->
@@ -746,15 +742,15 @@ object BuzzCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val relaysFlag = args.flag("relays")
-        val timeoutSecs = args.flag("timeout")?.toLongOrNull() ?: 15
-        args.rejectUnknown("relays", "timeout")
+        val relaysFlag = relaysFlag(args)
+        val timeoutSecs = args.longFlag("timeout", 15, min = 0)
+        args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val me = ctx.identity.pubKeyHex
-            val relays = relaysFor(ctx, relaysFlag)
-            if (relays.isEmpty()) return Output.error("no_relays", noRelaysMsg(relaysFlag))
+            val relays = relaysFlag.ifEmpty { ctx.outboxRelays() }
+            if (relays.isEmpty()) return Output.error("no_relays", NO_RELAYS)
 
             val filter = Filter(kinds = listOf(AgentTurnMetricEvent.KIND), tags = mapOf("p" to listOf(me)))
             val decrypted =
@@ -803,15 +799,15 @@ object BuzzCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val relaysFlag = args.flag("relays")
-        val timeoutSecs = args.flag("timeout")?.toLongOrNull() ?: 15
-        args.rejectUnknown("relays", "timeout")
+        val relaysFlag = relaysFlag(args)
+        val timeoutSecs = args.longFlag("timeout", 15, min = 0)
+        args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val me = ctx.identity.pubKeyHex
-            val relays = relaysFor(ctx, relaysFlag)
-            if (relays.isEmpty()) return Output.error("no_relays", noRelaysMsg(relaysFlag))
+            val relays = relaysFlag.ifEmpty { ctx.outboxRelays() }
+            if (relays.isEmpty()) return Output.error("no_relays", NO_RELAYS)
 
             val filter = Filter(kinds = listOf(PersonaEvent.KIND), authors = listOf(me))
             val personas =
@@ -881,25 +877,8 @@ object BuzzCommands {
                 ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotBlank) }
         }.getOrNull().orEmpty()
 
-    /**
-     * The `no_relays` detail. Passing `--relays` and having every entry rejected also lands here
-     * (the flag wins, so the outbox is never consulted), and telling that user to pass the flag
-     * they just passed is useless — name the real problem instead.
-     */
-    private fun noRelaysMsg(relaysFlag: String?) =
-        if (relaysFlag == null) {
-            "no relays: pass --relays ws://…"
-        } else {
-            "no usable relays in --relays: expected comma-separated ws:// or wss:// urls, got '$relaysFlag'"
-        }
+    private const val NO_RELAYS = "no relays: pass --relay ws://…"
 
-    /** The `--relays` set if given, else the account's outbox relays. */
-    private suspend fun relaysFor(
-        ctx: Context,
-        relaysFlag: String?,
-    ) = relaysFlag
-        ?.split(",")
-        ?.mapNotNull { normalizeGroupRelay(it) }
-        ?.toSet()
-        ?: ctx.outboxRelays()
+    /** `--relay`, or `--relays` as these verbs first spelled it. */
+    private fun relaysFlag(args: Args): Set<NormalizedRelayUrl> = RawEventSupport.relayFlag(args) + args.listFlag("relays").map(RawEventSupport::relayUrl)
 }

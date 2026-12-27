@@ -35,13 +35,6 @@ import java.io.File
  * thin glue around it.
  */
 internal object StaticSiteFetch {
-    fun commaList(value: String?): List<String> =
-        value
-            ?.split(',')
-            ?.map { it.trim() }
-            ?.filter { it.isNotEmpty() }
-            ?: emptyList()
-
     /**
      * Resolves [requestPath] against the manifest's [paths]/[servers], emitting the
      * verified bytes (inlined for small text, or written to [outFile]) merged with

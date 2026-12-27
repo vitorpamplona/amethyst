@@ -57,12 +57,7 @@ object ClassifiedCommand {
         val location = args.flag("location")
         val category = args.flag("category")
         val images =
-            args
-                .flag("image")
-                ?.split(',')
-                ?.map { it.trim() }
-                ?.filter { it.isNotEmpty() }
-                .orEmpty()
+            args.urlListFlag("image")
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
         return Context.open(dataDir).use { ctx ->

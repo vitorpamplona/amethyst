@@ -26,7 +26,6 @@ import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.communities.actions.CommunityTemplates
 import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip72ModCommunities.definition.CommunityDefinitionEvent
 import com.vitorpamplona.quartz.nip72ModCommunities.definition.tags.ModeratorTag
 import com.vitorpamplona.quartz.nip72ModCommunities.definition.tags.RelayTag
@@ -74,24 +73,14 @@ object CommunityCommands {
         val description = args.flag("description").orEmpty()
         val image = args.flag("image")
         val rules = args.flag("rules")
-        val moderatorsArg = args.flag("moderators")
-        val relaysArg = args.flag("community-relays")
+        val moderatorsArg = args.listFlag("moderators")
+        val relays = args.listFlag("community-relays").map { RelayTag(RawEventSupport.relayUrl(it)) }.ifEmpty { null }
+        RawEventSupport.rejectUnknown(args)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val moderators =
-                moderatorsArg
-                    ?.split(',')
-                    ?.map { it.trim() }
-                    ?.filter { it.isNotEmpty() }
-                    ?.map { ModeratorTag(ctx.requireUserHex(it), null, "moderator") }
-                    .orEmpty()
-            val relays =
-                relaysArg
-                    ?.split(',')
-                    ?.mapNotNull { RelayUrlNormalizer.normalizeOrNull(it.trim()) }
-                    ?.map { RelayTag(it) }
+                moderatorsArg.map { ModeratorTag(ctx.requireUserHex(it), null, "moderator") }
             val targets = RawEventSupport.relayFlag(args).ifEmpty { ctx.outboxRelays() }
-            args.rejectUnknown("relay")
             val signed = ctx.signer.sign(CommunityTemplates.definition(name, description, moderators, image, rules, relays, dTag))
             RawEventSupport.publishAndEmit(ctx, signed, targets, mapOf("kind" to signed.kind, "address" to signed.address().toValue()))
         }
@@ -115,7 +104,7 @@ object CommunityCommands {
             val post: Event = GitSupport.fetchEvent(ctx, postId, args) ?: return@use Output.error("not_found", "no event $postArg")
             val inbox = ActionSupport.inboxesOf(ctx, args, listOf(post.pubKey))
             val targets = RawEventSupport.relayFlag(args).ifEmpty { CommunityTemplates.approvalRelays(ctx.outboxRelays(), community, ref.relays, inbox) }
-            args.rejectUnknown("relay")
+            RawEventSupport.rejectUnknown(args)
             val signed = ctx.signer.sign(CommunityTemplates.approval(ActionSupport.hinted(ctx, post), ActionSupport.hinted(ctx, community)))
             RawEventSupport.publishAndEmit(ctx, signed, targets, mapOf("kind" to signed.kind, "community" to ref.address.toValue(), "post" to post.id))
         }

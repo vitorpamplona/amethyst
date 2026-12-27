@@ -117,7 +117,7 @@ object MarmotPqCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest, booleanFlags = setOf("full"))
+        val args = Args(rest)
         val full = args.bool("full")
         args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
@@ -214,7 +214,7 @@ object MarmotPqCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest, booleanFlags = setOf("clear"))
+        val args = Args(rest)
         val who = args.positional(0, "npub")
         val clear = args.bool("clear")
         val hash = if (clear) null else args.positional(1, "hash").lowercase()
@@ -249,7 +249,7 @@ object MarmotPqCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest, valueFlags = setOf("group"))
+        val args = Args(rest)
         val who = args.positional(0, "npub")
         val rawGid = args.flag("group")
         args.rejectUnknown()
@@ -315,7 +315,7 @@ object MarmotPqCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest, booleanFlags = setOf("drop-v2", "force"))
+        val args = Args(rest)
         val raw = args.positional(0, "gid")
         val dropV2 = args.bool("drop-v2")
         val force = args.bool("force")

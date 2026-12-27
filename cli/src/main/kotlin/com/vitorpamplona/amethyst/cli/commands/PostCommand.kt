@@ -54,7 +54,7 @@ object PostCommand {
     ): Int {
         // Args first, then the positional — so flags may appear anywhere
         // (`amy notes post --relay X "hi"` posts "hi", not "--relay").
-        val args = Args(rest, booleanFlags = setOf("poll-multi"))
+        val args = Args(rest)
         val text =
             args.positionalOrNull(0)
                 ?: return Output.error("bad_args", "post <text> ${NotePostFlags.USAGE} [--relay URL …]")

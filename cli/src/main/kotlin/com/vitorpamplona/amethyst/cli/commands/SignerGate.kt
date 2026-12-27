@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.Stdin
 import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46PermissionAuthorizer
 import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46PermissionAuthorizer.Companion.toSignerOp
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrSignerOp
@@ -132,7 +133,7 @@ class SignerGate(
          * [readlnOrNull] return null and silently deny everything. Fail fast instead.
          */
         fun interactiveTtyError(args: Args): Int? =
-            if (args.bool("interactive") && System.console() == null) {
+            if (args.bool("interactive") && !Stdin.isTerminal()) {
                 Output.error("no_tty", "--interactive needs a terminal (stdin/stdout is not a TTY); use --perms for headless gating")
             } else {
                 null

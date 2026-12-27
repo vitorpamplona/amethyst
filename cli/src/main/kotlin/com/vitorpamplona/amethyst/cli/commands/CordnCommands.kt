@@ -154,14 +154,8 @@ object CordnCommands {
         val args = Args(tail)
         val gid = args.flag("gid") ?: return Output.error("bad_args", "cordn ref encode needs --gid")
         val coordinator = args.flag("coordinator")
-        // The flag map collapses repeats, so several relays arrive comma-separated.
         val relays =
-            args
-                .flag("relay")
-                ?.split(",")
-                ?.map { it.trim() }
-                ?.filter { it.isNotEmpty() }
-                .orEmpty()
+            args.listFlag("relay")
         args.rejectUnknown()
 
         val normalized =
@@ -216,9 +210,9 @@ object CordnCommands {
     private fun exposure(tail: Array<String>): Int {
         val args = Args(tail)
         val coordinator = args.flag("coordinator") ?: return Output.error("bad_args", "cordn exposure needs --coordinator")
-        val groups = args.flag("groups")?.toIntOrNull() ?: 1
-        val published = "published" in args.booleans
-        val fromLink = "from-link" in args.booleans
+        val groups = args.intFlag("groups", 1)
+        val published = args.bool("published")
+        val fromLink = args.bool("from-link")
         args.rejectUnknown("published", "from-link")
 
         if (groups < 1) return Output.error("bad_args", "--groups must be at least 1")

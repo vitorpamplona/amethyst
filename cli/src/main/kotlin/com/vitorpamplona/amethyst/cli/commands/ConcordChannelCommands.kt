@@ -196,10 +196,10 @@ object ConcordChannelCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest)
+        val args = Args(rest, booleanFlags = setOf("history"))
         val handle = args.positional(0, "community")
         val channelRef = args.positional(1, "channel")
-        val limit = args.intFlag("limit", 50)
+        val limit = args.intFlag("limit", 50, min = 0)
         // --history: also page back across every earlier plane this account can read — held prior
         // roots, older channel keys and the planes the Channel's `history` publishes (CORD-03 §2).
         val withHistory = args.bool("history")

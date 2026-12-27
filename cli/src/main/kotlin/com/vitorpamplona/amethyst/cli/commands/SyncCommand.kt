@@ -20,7 +20,6 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
-import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
@@ -30,7 +29,6 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.DeletionSettl
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.NegentropySyncException
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.negentropySettleDeletions
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.negentropySync
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.store.IdAndTime
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -123,17 +121,13 @@ object SyncCommand {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.firstOrNull() == "--help" || rest.firstOrNull() == "-h") {
-            System.err.println(USAGE)
-            return 0
+        if (rest.firstOrNull() == "--help") {
+            return Output.help(USAGE)
         }
-        val args = Args(rest)
-        val relayUrl =
-            args.flag("relay")
-                ?: return Output.error("bad_args", "sync requires --relay URL (one relay per run)")
+        val args = RawEventSupport.filterArgs(rest)
         val relay =
-            RelayUrlNormalizer.normalizeOrNull(relayUrl)
-                ?: return Output.invalidRelayUrl(relayUrl)
+            RawEventSupport.targetRelays(args).singleOrNull()
+                ?: return Output.error("bad_args", "sync requires --relay URL (exactly one relay per run)")
         val timeoutMs = args.timeoutMs(30)
         // Default direction is download; --up adds upload.
         val up = args.bool("up")

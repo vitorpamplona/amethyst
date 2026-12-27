@@ -55,13 +55,13 @@ object PublishCommand {
         rest: Array<String>,
     ): Int {
         if (rest.firstOrNull() == "--help" || rest.firstOrNull() == "-h") {
-            System.err.println(USAGE)
-            return 0
+            return Output.help(USAGE)
         }
         val args = Args(rest)
         if (args.flag("file") != null) return PublishFileCommand.run(dataDir, args)
-        args.rejectUnknown("relay")
-        val json = RawEventSupport.readArgOrStdin(args)
+        args.positionalOrNull(0)
+        RawEventSupport.rejectUnknown(args)
+        val json = RawEventSupport.readArgOrStdin(args, "event JSON")
         if (json.isEmpty()) return Output.error("bad_args", "no event JSON on the argument or stdin")
 
         val event =

@@ -53,7 +53,7 @@ object RelayGroupReadCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val timeoutSecs = args.longFlag("timeout", 8L)
+        val timeoutSecs = args.longFlag("timeout", 8L, min = 0)
         args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -96,7 +96,7 @@ object RelayGroupReadCommands {
         val args = Args(rest)
         val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", "relaygroup browse RELAY")
         val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
-        val timeoutSecs = args.longFlag("timeout", 8L)
+        val timeoutSecs = args.longFlag("timeout", 8L, min = 0)
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
@@ -155,8 +155,8 @@ object RelayGroupReadCommands {
         val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
         val gid = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
         val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
-        val limit = args.intFlag("limit", 50)
-        val until = args.flag("until")?.let { it.toLongOrNull() ?: return Output.error("bad_args", "--until must be a unix time") }
+        val limit = args.intFlag("limit", 50, min = 0)
+        val until = args.untilFlag()
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
 
@@ -188,7 +188,7 @@ object RelayGroupReadCommands {
         val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", "relaygroup info RELAY GROUP_ID")
         val groupId = args.positionalOrNull(1) ?: return Output.error("bad_args", "relaygroup info RELAY GROUP_ID")
         val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
-        val timeoutSecs = args.longFlag("timeout", 8L)
+        val timeoutSecs = args.longFlag("timeout", 8L, min = 0)
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->

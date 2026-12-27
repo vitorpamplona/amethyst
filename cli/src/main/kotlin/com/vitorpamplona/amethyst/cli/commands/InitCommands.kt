@@ -35,15 +35,21 @@ object InitCommands {
         |                                on re-run (prints the existing identity).
         """.trimMargin()
 
+    val WHOAMI_USAGE: String =
+        """
+        |amy whoami — print the current account: name, npub, hex and data directory
+        """.trimMargin()
+
     suspend fun init(
         dataDir: DataDir,
-        args: Args,
+        rest: Array<String>,
     ): Int {
+        val args = Args(rest, sensitive = true)
         if (args.help) {
-            System.err.println(USAGE)
-            return 0
+            return Output.help(USAGE)
         }
-        args.rejectUnknown("nsec")
+        val nsec = args.flag("nsec")
+        args.rejectUnknown()
         // On re-run we return metadata only. Unlocking the stored secret here
         // would trigger a keychain prompt / passphrase dialog even though the
         // caller clearly already has the identity set up.
@@ -63,7 +69,6 @@ object InitCommands {
             )
             return 0
         }
-        val nsec = args.flag("nsec")
         val created = if (nsec != null) Identity.fromNsec(nsec) else Identity.create()
         dataDir.saveIdentity(created)
         // Self-alias: record `<name> -> own npub` so the user can refer
@@ -83,7 +88,13 @@ object InitCommands {
         return 0
     }
 
-    suspend fun whoami(dataDir: DataDir): Int {
+    suspend fun whoami(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        if (args.help) return Output.help(WHOAMI_USAGE)
+        args.rejectUnknown()
         // Intentionally metadata-only so `whoami` doesn't pop a keychain prompt
         // or ask for a NIP-49 passphrase just to echo the npub.
         val file = dataDir.loadIdentityFileOrNull()

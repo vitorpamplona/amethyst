@@ -84,8 +84,35 @@ class ExitCodeContractTest {
         // instant return is the observable proof).
         val r = amy("fetch", "--help")
         assertEquals(0, r.exit)
-        assertTrue(r.stderr.contains("fetch"))
-        assertTrue(r.stdout.isBlank(), "help must not emit a result object")
+        assertTrue(r.stdout.contains("amy fetch"), r.stdout)
+        assertTrue(r.stderr.isBlank(), r.stderr)
+    }
+
+    @Test
+    fun jsonHelpIsOneUsageObject() {
+        val r = amy("--json", "fetch", "--help")
+        assertEquals(0, r.exit)
+        assertTrue(JsonNode.parse(r.stdoutLines.single())["usage"].asText().contains("amy fetch"), r.stdout)
+    }
+
+    @Test
+    fun everyVerbPrintsItsHelpAndDoesNothingElse() {
+        for (verb in VERBS) {
+            val r = amy("--json", verb, "--help")
+            assertEquals(0, r.exit, "amy $verb --help: ${r.stderr}")
+            assertTrue(JsonNode.parse(r.stdoutLines.single()).has("usage"), "amy $verb --help: ${r.stdout}")
+            assertEquals(r.stdout, amy("--json", "help", verb).stdout, "amy help $verb")
+        }
+    }
+
+    @Test
+    fun typosAreAnsweredWithTheClosestName() {
+        for ((argv, meant) in listOf(listOf("fech") to "fetch", listOf("notes", "psot", "x") to "post", listOf("key", "generate", "--limt") to null)) {
+            val r = amy("--json", *argv.toTypedArray())
+            assertEquals(2, r.exit, argv.toString())
+            val error = JsonNode.parse(r.stderr.lines().first { it.startsWith("{") })
+            assertEquals(meant.orEmpty(), error["did_you_mean"].asText(), r.stderr)
+        }
     }
 
     @Test

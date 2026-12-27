@@ -188,7 +188,7 @@ object ChatCommands {
         val ref = parseRef(refInput) ?: return Output.error("bad_args", "not a channel: $refInput (nevent1…/note1…/hex, ROOM@wss://relay, or naddr1…/30311:pk:d)")
         val replyId = args.flag("reply-to")?.let { ChatSupport.eventId(it) ?: return Output.error("bad_args", "not an event id: $it") }
         val warning = args.flag("cw")
-        val expiration = args.flag("expiration")?.let { it.toLongOrNull() ?: return Output.error("bad_args", "--expiration must be a unix time") }
+        val expiration = args.futureFlag("expiration")
         val extra = RawEventSupport.relayFlag(args)
         val timeoutMs = args.timeoutMs(8)
         val pow = NotePostFlags.parsePow(args)
@@ -235,7 +235,7 @@ object ChatCommands {
         val usage = "chat list CHANNEL [--limit N] [--relay URL[,URL…]] [--timeout S]"
         val refInput = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
         val ref = parseRef(refInput) ?: return Output.error("bad_args", "not a channel: $refInput")
-        val limit = args.intFlag("limit", 50)
+        val limit = args.intFlag("limit", 50, min = 0)
         val extra = RawEventSupport.relayFlag(args)
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()

@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
@@ -122,8 +123,9 @@ object RelayCommands {
         |                                 writes, holds your events, privacy, search) as the
         |                                 app's Relay Checkup does; --roles limits it (outbox,
         |                                 inbox, dm, key-package, private, indexer, search, …)
-        |  relay probe [--timeout SECS]  relay census: mass-connect every relay the store
-        |    [--concurrency N]            knows and record live/dead + measured rtt-open
+        |  relay probe [URL…]            relay census: mass-connect every relay the store
+        |    [--timeout SECS]             knows, or only the URLs given,
+        |    [--concurrency N]            and record live/dead + measured rtt-open
         |    [--file PATH]                into the reachability cache (NIP-66 kind:30166),
         |                                 so reachability-aware commands (graperank crawl/
         |                                 refresh) skip dead relays and wait once
@@ -323,8 +325,7 @@ object RelayCommands {
         if (tail.isEmpty()) return Output.error("bad_args", SHORT_USAGE)
         val head = tail[0]
         if (head == "--help" || head == "-h" || head == "help") {
-            System.err.println(USAGE)
-            return 0
+            return Output.help(USAGE)
         }
         val rest = tail.drop(1).toTypedArray()
         return when (head) {
@@ -383,11 +384,8 @@ object RelayCommands {
 
     fun info(rest: Array<String>): Int {
         val args = Args(rest)
+        val normalized = RawEventSupport.relayUrl(args.positional(0, "relay-url"))
         args.rejectUnknown()
-        val raw = args.positional(0, "relay-url")
-        val normalized =
-            raw.normalizeRelayUrlOrNull()
-                ?: return Output.invalidRelayUrl(raw)
         val httpUrl = normalized.toHttp()
 
         val request =
@@ -454,6 +452,8 @@ object RelayCommands {
         // same RelayUrlNormalizer the app uses, so a probe doubles as a census of
         // how a corpus of relay hints normalizes (rejects are counted, not dialed).
         val fromFile = args.flag("file")
+        // Relays named on the command line are the whole census, with --file's added.
+        val named = RawEventSupport.targetRelays(args)
         args.rejectUnknown()
 
         var fileRaw = 0
@@ -484,7 +484,7 @@ object RelayCommands {
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
             val cached = ctx.reachability.snapshot()
-            val universe = RelayProber.knownRelayUniverse(ctx.store) + cached.live + cached.dead + fileRelays
+            val universe = if (named.isNotEmpty()) named + fileRelays else RelayProber.knownRelayUniverse(ctx.store) + cached.live + cached.dead + fileRelays
             if (universe.isEmpty()) {
                 Output.emit(
                     linkedMapOf<String, Any?>(
@@ -552,14 +552,15 @@ object RelayCommands {
     ): Int {
         val verb = rest.getOrNull(0) ?: "list"
         val args = Args(rest.drop(1).toTypedArray())
-        args.rejectUnknown()
         if (verb !in VERBS) return Output.error("bad_args", "relay ${flat.noun} $verb ($VERB_LIST)")
+        val urls = verbUrls(args, verb, "relay ${flat.noun}")
+        args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
             val self = ctx.identity.pubKeyHex
             when (verb) {
                 "add" -> {
-                    val url = urlArg(args) ?: return Output.invalidRelayUrl(args.positional(0, "url"))
+                    val url = urls.first()
                     val existing = flat.readToEdit(ctx, self)
                     // Report what the STORE did, not what we decided to try.
                     // These used to report the decision, so a rejected write
@@ -572,7 +573,7 @@ object RelayCommands {
                 }
 
                 "remove", "rm" -> {
-                    val url = urlArg(args) ?: return Output.invalidRelayUrl(args.positional(0, "url"))
+                    val url = urls.first()
                     val existing = flat.readToEdit(ctx, self)
                     val removed =
                         existing.any { it.url == url.url } &&
@@ -581,11 +582,9 @@ object RelayCommands {
                 }
 
                 "set" -> {
-                    val relays = parseUrls(args.positional) ?: return badUrlIn(args.positional)
-                    if (relays.isEmpty()) return Output.error("bad_args", "set needs at least one URL; use `relay ${flat.noun} clear` to empty it")
-                    val signed = flat.next(ctx, relays)
+                    val signed = flat.next(ctx, urls)
                     ctx.verifyAndStore(signed)
-                    Output.emit(mapOf("noun" to flat.noun, "kind" to flat.kind, "event_id" to signed.id, "relays" to relays.map { it.url }))
+                    Output.emit(mapOf("noun" to flat.noun, "kind" to flat.kind, "event_id" to signed.id, "relays" to urls.map { it.url }))
                 }
 
                 "clear" -> {
@@ -613,15 +612,16 @@ object RelayCommands {
     ): Int {
         val verb = rest.getOrNull(0) ?: "list"
         val args = Args(rest.drop(1).toTypedArray())
-        args.rejectUnknown()
         if (verb !in VERBS) return Output.error("bad_args", "relay ${facet.noun} $verb ($VERB_LIST)")
+        val urls = verbUrls(args, verb, "relay ${facet.noun}")
+        args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
             val self = ctx.identity.pubKeyHex
             when (verb) {
                 "add", "remove", "rm" -> {
                     val present = verb == "add"
-                    val url = urlArg(args) ?: return Output.invalidRelayUrl(args.positional(0, "url"))
+                    val url = urls.first()
                     val changed = mutateNip65(ctx, self) { it.applyFacet(url, facet.rw, present) }
                     Output.emit(
                         mapOf(
@@ -635,15 +635,7 @@ object RelayCommands {
                 }
 
                 "set", "clear" -> {
-                    val relays =
-                        if (verb == "clear") {
-                            emptyList()
-                        } else {
-                            val parsed = parseUrls(args.positional) ?: return badUrlIn(args.positional)
-                            if (parsed.isEmpty()) return Output.error("bad_args", "set needs at least one URL; use `relay ${facet.noun} clear` to empty it")
-                            parsed
-                        }
-                    mutateNip65(ctx, self) { it.setFacet(relays, facet.rw) }
+                    mutateNip65(ctx, self) { it.setFacet(urls, facet.rw) }
                     Output.emit(mapOf("noun" to facet.noun, "kind" to AdvertisedRelayListEvent.KIND, "relays" to facetUrls(ctx, self, facet)))
                 }
 
@@ -662,6 +654,14 @@ object RelayCommands {
     ): Int {
         val verb = rest.getOrNull(0) ?: "list"
         val args = Args(rest.drop(1).toTypedArray())
+        if (verb == "add" || verb == "set") {
+            return Output.error(
+                "bad_args",
+                "nip65 carries read/write markers — use `relay outbox $verb` (write) or `relay inbox $verb` (read)",
+            )
+        }
+        if (verb !in VERBS) return Output.error("bad_args", "relay nip65 $verb (list|remove|clear)")
+        val urls = verbUrls(args, verb, "relay nip65")
         args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             val self = ctx.identity.pubKeyHex
@@ -683,7 +683,7 @@ object RelayCommands {
                 }
 
                 "remove", "rm" -> {
-                    val url = urlArg(args) ?: return Output.invalidRelayUrl(args.positional(0, "url"))
+                    val url = urls.first()
                     val removed = mutateNip65(ctx, self) { infos -> infos.filterNot { it.relayUrl.url == url.url } }
                     Output.emit(mapOf("noun" to "nip65", "kind" to AdvertisedRelayListEvent.KIND, "url" to url.url, "removed" to removed))
                 }
@@ -691,17 +691,6 @@ object RelayCommands {
                 "clear" -> {
                     mutateNip65(ctx, self) { emptyList() }
                     Output.emit(mapOf("noun" to "nip65", "kind" to AdvertisedRelayListEvent.KIND, "relays" to emptyList<String>()))
-                }
-
-                "add", "set" -> {
-                    return Output.error(
-                        "bad_args",
-                        "nip65 carries read/write markers — use `relay outbox $verb` (write) or `relay inbox $verb` (read)",
-                    )
-                }
-
-                else -> {
-                    return Output.error("bad_args", "relay nip65 $verb (list|remove|clear)")
                 }
             }
             return 0
@@ -717,8 +706,8 @@ object RelayCommands {
         args: Args,
         add: Boolean,
     ): Int {
+        val url = urlArg(args)
         args.rejectUnknown()
-        val url = urlArg(args) ?: return Output.invalidRelayUrl(args.positional(0, "url"))
         Context.open(dataDir).use { ctx ->
             val self = ctx.identity.pubKeyHex
             val changed = linkedMapOf<String, Boolean>()
@@ -816,20 +805,30 @@ object RelayCommands {
     private val VERBS = setOf("add", "remove", "rm", "set", "clear", "list")
     private const val VERB_LIST = "add|remove|set|clear|list"
 
-    private fun parseUrl(raw: String): NormalizedRelayUrl? = raw.normalizeRelayUrlOrNull()
+    /** The single relay-URL argument every add/remove verb takes. */
+    private fun urlArg(args: Args): NormalizedRelayUrl = RawEventSupport.relayUrl(args.positional(0, "url"))
 
-    /** The single relay-URL argument every add/remove verb takes, or null if it doesn't parse. */
-    private fun urlArg(args: Args): NormalizedRelayUrl? = parseUrl(args.positional(0, "url"))
+    /** The URLs a list [verb] works on, normalized and deduped in order; only the ones it takes are read. */
+    private fun verbUrls(
+        args: Args,
+        verb: String,
+        bucket: String,
+    ): List<NormalizedRelayUrl> =
+        when (verb) {
+            "add", "remove", "rm" -> {
+                listOf(urlArg(args))
+            }
 
-    /** Normalize + dedupe (order-preserving) a list of raw URLs, or null on any bad one. */
-    private fun parseUrls(raws: List<String>): List<NormalizedRelayUrl>? {
-        val out = mutableListOf<NormalizedRelayUrl>()
-        for (raw in raws) out.add(raw.normalizeRelayUrlOrNull() ?: return null)
-        return out.distinctBy { it.url }
-    }
+            "set" -> {
+                args.positional.map(RawEventSupport::relayUrl).distinctBy { it.url }.ifEmpty {
+                    throw BadArgs("set needs at least one URL; use `$bucket clear` to empty it")
+                }
+            }
 
-    /** Error exit naming the first URL in [raws] that made [parseUrls] fail. */
-    private fun badUrlIn(raws: List<String>): Int = Output.invalidRelayUrl(raws.first { parseUrl(it) == null })
+            else -> {
+                emptyList()
+            }
+        }
 
     private suspend fun readNip65(
         ctx: Context,

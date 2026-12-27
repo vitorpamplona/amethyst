@@ -177,8 +177,7 @@ object SettingsCommand {
         rest: Array<String>,
     ): Int {
         if (rest.firstOrNull() == "--help" || rest.firstOrNull() == "-h") {
-            System.err.println(USAGE)
-            return 0
+            return Output.help(USAGE)
         }
         val verb = rest.firstOrNull() ?: "list"
         val args = Args(rest.drop(1).toTypedArray())
@@ -193,8 +192,9 @@ object SettingsCommand {
             }
 
             "get" -> {
+                val name = args.positional(0, "key")
                 args.rejectUnknown()
-                val key = keyFor(args.positional(0, "key")) ?: return unknownKey(args.positional(0, "key"))
+                val key = keyFor(name) ?: return unknownKey(name)
                 Context.open(dataDir).use { ctx ->
                     Output.emit(mapOf("key" to key.name, "value" to key.read(ctx, ctx.account()), "synced" to key.synced))
                 }
@@ -221,11 +221,11 @@ object SettingsCommand {
         dataDir: DataDir,
         args: Args,
     ): Int {
-        val timeoutMs = args.longFlag("timeout", 8L) * 1000
-        args.rejectUnknown()
+        val timeoutMs = args.timeoutMs(8)
         val name = args.positional(0, "key")
-        val key = keyFor(name) ?: return unknownKey(name)
         val value = args.positional(1, "value").lowercase()
+        args.rejectUnknown()
+        val key = keyFor(name) ?: return unknownKey(name)
         if (!key.accepts(value)) return Output.error("bad_args", "$name takes ${key.values.joinToString("|")}, not '$value'")
 
         Context.open(dataDir).use { ctx ->

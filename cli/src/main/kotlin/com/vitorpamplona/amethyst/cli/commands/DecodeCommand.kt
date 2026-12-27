@@ -22,7 +22,9 @@ package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.CliJson
+import com.vitorpamplona.amethyst.cli.InputReader
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.forEachInput
 import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
 import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
 import com.vitorpamplona.quartz.nip19Bech32.entities.NEmbed
@@ -45,19 +47,23 @@ object DecodeCommand {
     val USAGE: String =
         """
         |NIP-19 / NIP-21 decoding (local, no network, no account):
-        |  decode ENTITY    decode a NIP-19/21 entity (npub|nsec|note|nevent|nprofile|naddr|
-        |                    nrelay|nembed) to its structured parts; accepts a `nostr:` prefix
+        |  decode [ENTITY…]    decode NIP-19/21 entities (npub|nsec|note|nevent|nprofile|naddr|
+        |                       nrelay|nembed) to their structured parts; accepts a `nostr:` prefix.
+        |                       Without one (or with `-`) reads stdin, one per line. Several give one
+        |                       result each; a bad one is an error with its input_index and exit 1.
         """.trimMargin()
 
-    fun run(rest: Array<String>): Int {
+    suspend fun run(rest: Array<String>): Int {
         if (rest.firstOrNull() == "--help" || rest.firstOrNull() == "-h") {
-            System.err.println(USAGE)
-            return 0
+            return Output.help(USAGE)
         }
-        val args = Args(rest)
+        val args = Args(rest, sensitive = true)
+        val inputs = InputReader.lines(args, "entity")
         args.rejectUnknown()
-        val input = args.positional(0, "entity").trim()
+        return forEachInput(inputs) { entity -> decode(entity.trim()) }
+    }
 
+    private fun decode(input: String): Int {
         val entity =
             Nip19Parser.uriToRoute(input)?.entity
                 ?: return Output.error("bad_args", "not a recognized NIP-19 entity (npub, nsec, note, nevent, nprofile, naddr, nrelay, nembed)")

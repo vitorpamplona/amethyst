@@ -226,7 +226,7 @@ class DataDir(
     /** Human-readable reason there is no account, for the signing-verb error. */
     val noAccountDetail: String? = null,
 ) {
-    val identityFile = File(root, "identity.json")
+    val identityFile = File(root, IDENTITY_FILE_NAME)
     val stateFile = File(root, "state.json")
     val aliasesFile = File(root, "aliases.json")
 
@@ -316,7 +316,11 @@ class DataDir(
     fun operatorKeys(): OperatorKeys = OperatorKeys(root.parentFile ?: root, secrets)
 
     init {
-        SecureFileIO.secureMkdirs(root)
+        // `shared/`, and `~/.amy` above it, exist owner-only from the first run. The account's own directory
+        // appears with the first file saved in it (the identity): made here, `--account typo` would leave an
+        // empty account behind.
+        SecureFileIO.secureMkdirs(eventsDir.parentFile ?: root)
+        SecureFileIO.tighten(root)
         // The accountless dir only ever exposes the shared event store; don't
         // seed per-account marmot dirs / tighten identity files under it.
         if (hasAccount) {
@@ -469,14 +473,15 @@ class DataDir(
          * graperank crawl/probe creates — counting it as an account broke
          * single-account auto-selection with "multiple accounts (operator, …)".
          */
-        private val NAME_REGEX = Regex("^[a-zA-Z0-9_-]{1,64}$")
+        private val NAME_REGEX = Regex("^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$")
+        private const val IDENTITY_FILE_NAME = "identity.json"
         private const val SHARED_DIR_NAME = "shared"
         private const val OPERATOR_DIR_NAME = "operator"
         private val RESERVED_NAMES = setOf(SHARED_DIR_NAME, CURRENT_MARKER_NAME, OPERATOR_DIR_NAME)
 
         fun validateName(name: String): String {
             require(NAME_REGEX.matches(name)) {
-                "--account must match [a-zA-Z0-9_-]{1,64} (got '$name')"
+                "--account takes 1 to 64 letters, digits, _ and -, not starting with - (got '$name')"
             }
             require(name !in RESERVED_NAMES) {
                 "'$name' is reserved (cannot be used as an account name)"
@@ -511,7 +516,7 @@ class DataDir(
 
         /**
          * Like [resolve], but never throws when there is no account: read-only
-         * verbs can run without one. When `--account` is given it is honoured;
+         * verbs can run without one. When `--account` is given it must exist ([NoAccountException]);
          * otherwise the pin / sole-account are used if unambiguous. Failing
          * that, returns an *accountless* [DataDir] (`hasAccount = false`) whose
          * [root] is the shared sibling and whose [eventsDir] is still the
@@ -527,6 +532,7 @@ class DataDir(
             val sharedEvents = sharedEventsDir(rootBase)
             if (accountFlag != null) {
                 val name = validateName(accountFlag)
+                if (!isAccount(rootBase, name)) throw NoAccountException(name, closest(name, listAccounts(rootBase)))
                 return DataDir(File(rootBase, name).absoluteFile, sharedEvents, name, secrets)
             }
             val picked = pickAccountOptional(rootBase)
@@ -555,7 +561,7 @@ class DataDir(
             val current = File(rootBase, CURRENT_MARKER_NAME)
             if (current.isFile) {
                 val pinned = current.readText().trim()
-                if (pinned.isNotEmpty() && File(rootBase, pinned).isDirectory) {
+                if (pinned.isNotEmpty() && isAccount(rootBase, pinned)) {
                     return OptionalPick(pinned, null)
                 }
             }
@@ -593,8 +599,8 @@ class DataDir(
                 require(pinned.isNotEmpty()) {
                     "${current.absolutePath} is empty; rewrite with `amy use <name>` or pass --account"
                 }
-                require(File(rootBase, pinned).isDirectory) {
-                    "${current.absolutePath} pins '$pinned' but ${File(rootBase, pinned).absolutePath} doesn't exist; " +
+                require(isAccount(rootBase, pinned)) {
+                    "${current.absolutePath} pins '$pinned' but there is no account at ${File(rootBase, pinned).absolutePath}; " +
                         "rewrite with `amy use <name>` or pass --account"
                 }
                 return pinned
@@ -631,12 +637,24 @@ class DataDir(
 
         fun sharedEventsDbFile(rootBase: File): File = File(rootBase, "$SHARED_DIR_NAME/events.db").absoluteFile
 
-        /** Subdirectories of `<root>/` that look like accounts (excludes `shared/`). */
+        /** Whether `<root>/<name>/` holds an identity. A directory without one is a leftover, not an account. */
+        fun isAccount(
+            rootBase: File,
+            name: String,
+        ): Boolean = File(File(rootBase, name), IDENTITY_FILE_NAME).isFile
+
+        /** The accounts under `<root>/`. */
         fun listAccounts(rootBase: File): List<String> =
             rootBase
-                .listFiles { f -> f.isDirectory && f.name !in RESERVED_NAMES }
+                .listFiles { f -> f.name !in RESERVED_NAMES && isAccount(rootBase, f.name) }
                 ?.map { it.name }
                 ?.sorted()
                 .orEmpty()
     }
 }
+
+/** `--account NAME` with no such account: `no_account`, exit 1, naming the closest account there is. */
+class NoAccountException(
+    name: String,
+    val didYouMean: String? = null,
+) : IllegalStateException("no account named '$name'${didYouMean?.let { " (did you mean $it?)" }.orEmpty()}; create it with `amy --account $name init`, or see `amy use` for the accounts there are")

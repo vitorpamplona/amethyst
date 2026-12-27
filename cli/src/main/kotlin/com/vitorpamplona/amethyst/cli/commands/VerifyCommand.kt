@@ -21,7 +21,9 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.InputReader
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.forEachInput
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.crypto.verifyId
 import com.vitorpamplona.quartz.nip01Core.crypto.verifySignature
@@ -42,31 +44,25 @@ object VerifyCommand {
         """
         |amy verify — check an event's id hash + signature (stateless)
         |
-        |  verify [EVENT-JSON]          reads stdin when the arg is omitted or `-`.
+        |  verify [EVENT-JSON…]         reads stdin when the arg is omitted or `-`: any number of
+        |                                events, one per line or pretty-printed, also the output
+        |                                of `amy --json fetch`. Several give one result each.
         |                                Reports id_ok and signature_ok separately;
         |                                `valid` is the conjunction. Exit stays 0 —
         |                                the result is data (parse errors are bad_args).
         """.trimMargin()
 
-    fun run(rest: Array<String>): Int {
+    suspend fun run(rest: Array<String>): Int {
         if (rest.firstOrNull() == "--help" || rest.firstOrNull() == "-h") {
-            System.err.println(USAGE)
-            return 0
+            return Output.help(USAGE)
         }
         val args = Args(rest)
+        val inputs = InputReader.jsonValues(args, "event JSON")
         args.rejectUnknown()
-        val arg = args.positionalOrNull(0)
-        val json =
-            if (arg == null || arg == "-") {
-                System.`in`
-                    .readBytes()
-                    .decodeToString()
-                    .trim()
-            } else {
-                arg.trim()
-            }
-        if (json.isEmpty()) return Output.error("bad_args", "no event JSON on the argument or stdin")
+        return forEachInput(inputs, ::verify)
+    }
 
+    private fun verify(json: String): Int {
         val event =
             try {
                 Event.fromJson(json)

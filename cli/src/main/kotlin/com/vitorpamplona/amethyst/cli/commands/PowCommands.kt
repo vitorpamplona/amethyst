@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.Stdin
 import com.vitorpamplona.amethyst.commons.service.pow.PoWEstimator
 import com.vitorpamplona.crypto.sha2.sha256
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -80,7 +81,7 @@ object PowCommands {
                 mapOf(
                     "check" to { rest -> check(rest) },
                     "mine" to { rest -> mine(dataDir, rest) },
-                    "bench" to { rest -> bench() },
+                    "bench" to { rest -> bench(rest) },
                 ),
         )
 
@@ -90,7 +91,10 @@ object PowCommands {
      * target and `valid` covers id+signature (a forged id can claim any PoW).
      */
     private fun check(rest: Array<String>): Int {
-        val json = readPayload(rest) ?: return Output.error("bad_args", "pow check <event-json | -> (- reads stdin)")
+        val args = Args(rest)
+        val (payload) = args.firstPositionals(1, "pow check <event-json | -> (- reads stdin)")
+        args.rejectUnknown()
+        val json = readPayload(payload) ?: return Output.error("bad_args", "the event JSON is empty")
         val event =
             try {
                 Event.fromJson(json)
@@ -124,7 +128,7 @@ object PowCommands {
         val args = Args(rest)
         val usage = "pow mine --target N [--pubkey HEX] [--timeout SECS] [--threads N] <template-json | ->"
 
-        val target = args.flag("target")?.toIntOrNull() ?: return Output.error("bad_args", usage)
+        val target = args.intFlagOrNull("target") ?: return Output.error("bad_args", usage)
         if (target < 1 || target > MAX_DIFFICULTY) {
             return Output.error("bad_args", "--target must be between 1 and $MAX_DIFFICULTY")
         }
@@ -134,7 +138,12 @@ object PowCommands {
             return Output.error("bad_args", "--threads must be >= 1")
         }
 
-        val json = readPayload(args.positional.toTypedArray()) ?: return Output.error("bad_args", usage)
+        val pubKeyFlag = args.flag("pubkey")
+        val timeoutSec = args.longFlagOrNull("timeout", min = 0)
+        val (payload) = args.firstPositionals(1, usage)
+        args.rejectUnknown()
+
+        val json = readPayload(payload) ?: return Output.error("bad_args", usage)
         val template =
             try {
                 EventTemplate.fromJson(json)
@@ -147,7 +156,7 @@ object PowCommands {
         // pubkey would mine an id that never matches the signed event.
         val pubKey =
             (
-                args.flag("pubkey")
+                pubKeyFlag
                     ?: try {
                         Context.open(dataDir).use { it.signer.pubKey }
                     } catch (e: Exception) {
@@ -158,9 +167,7 @@ object PowCommands {
             return Output.error("bad_args", "--pubkey must be 64 hex characters")
         }
 
-        val timeoutSec = args.flag("timeout")?.toLongOrNull()
         val deadlineNanos = timeoutSec?.let { System.nanoTime() + it * 1_000_000_000L }
-        args.rejectUnknown()
 
         System.err.println("mining $target bits for ${pubKey.take(8)}… ($threads threads)")
         val startedAt = System.nanoTime()
@@ -208,7 +215,8 @@ object PowCommands {
      * mining time per common target at the all-cores rate (what `pow mine`
      * uses by default).
      */
-    private suspend fun bench(): Int {
+    private suspend fun bench(rest: Array<String>): Int {
+        Args(rest).rejectUnknown()
         val threads = defaultThreads()
         val singleRate = PoWEstimator.hashesPerSecond()
         val parallelRate = PoWEstimator.hashesPerSecond(threads)
@@ -228,9 +236,5 @@ object PowCommands {
 
     private fun defaultThreads(): Int = Runtime.getRuntime().availableProcessors().coerceAtLeast(1)
 
-    private fun readPayload(rest: Array<String>): String? {
-        val arg = rest.firstOrNull() ?: return null
-        val payload = if (arg == "-") System.`in`.readBytes().decodeToString() else arg
-        return payload.trim().ifEmpty { null }
-    }
+    private fun readPayload(arg: String): String? = (if (arg == "-") Stdin.readText() else arg).trim().ifEmpty { null }
 }

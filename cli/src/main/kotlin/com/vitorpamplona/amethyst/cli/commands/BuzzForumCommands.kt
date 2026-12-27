@@ -90,8 +90,9 @@ object BuzzForumCommands {
         rest: Array<String>,
     ): Int {
         val usage = "buzz forum post RELAY GID <text>"
-        val text = Args(rest).positionalOrNull(2)?.takeIf { it.isNotBlank() } ?: return Output.error("bad_args", usage)
-        return publishScoped(dataDir, rest, usage) { _, groupId, _ -> ForumPostEvent.build(groupId, text.trim()) }
+        val args = Args(rest)
+        val text = args.positionalOrNull(2)?.takeIf { it.isNotBlank() } ?: return Output.error("bad_args", usage)
+        return publishScoped(dataDir, args, usage) { _, groupId -> ForumPostEvent.build(groupId, text.trim()) }
     }
 
     private suspend fun comment(
@@ -99,11 +100,12 @@ object BuzzForumCommands {
         rest: Array<String>,
     ): Int {
         val usage = "buzz forum comment RELAY GID ROOT <text> [--parent ID]"
-        val root = Args(rest).positionalOrNull(2) ?: return Output.error("bad_args", usage)
-        val text = Args(rest).positionalOrNull(3)?.takeIf { it.isNotBlank() } ?: return Output.error("bad_args", usage)
-        return publishScoped(dataDir, rest, usage) { _, groupId, args ->
-            // A top-level comment's parent is the root, as ForumReplyNewMessageViewModel writes it.
-            val parent = args.flag("parent") ?: root
+        val args = Args(rest)
+        val root = args.positionalOrNull(2) ?: return Output.error("bad_args", usage)
+        val text = args.positionalOrNull(3)?.takeIf { it.isNotBlank() } ?: return Output.error("bad_args", usage)
+        // A top-level comment's parent is the root, as ForumReplyNewMessageViewModel writes it.
+        val parent = args.flag("parent") ?: root
+        return publishScoped(dataDir, args, usage) { _, groupId ->
             ForumCommentEvent.build(groupId, text.trim(), rootEventId = root, parentEventId = parent)
         }
     }
@@ -113,14 +115,15 @@ object BuzzForumCommands {
         rest: Array<String>,
     ): Int {
         val usage = "buzz forum vote RELAY GID TARGET up|down"
-        val target = Args(rest).positionalOrNull(2) ?: return Output.error("bad_args", usage)
+        val args = Args(rest)
+        val target = args.positionalOrNull(2) ?: return Output.error("bad_args", usage)
         val direction =
-            when (Args(rest).positionalOrNull(3)) {
+            when (args.positionalOrNull(3)) {
                 "up" -> VoteDirection.UP
                 "down" -> VoteDirection.DOWN
                 else -> return Output.error("bad_args", usage)
             }
-        return publishScoped(dataDir, rest, usage) { _, groupId, _ -> ForumVoteEvent.build(groupId, target, direction) }
+        return publishScoped(dataDir, args, usage) { _, groupId -> ForumVoteEvent.build(groupId, target, direction) }
     }
 
     private suspend fun forumRead(
@@ -133,7 +136,7 @@ object BuzzForumCommands {
         val groupId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
         val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
         val root = args.flag("root")
-        val timeoutSecs = args.flag("timeout")?.toLongOrNull() ?: 8
+        val timeoutSecs = args.longFlag("timeout", 8, min = 0)
         args.rejectUnknown("root", "timeout")
 
         Context.open(dataDir).use { ctx ->
@@ -181,7 +184,7 @@ object BuzzForumCommands {
         val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
         val groupId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
         val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
-        val timeoutSecs = args.flag("timeout")?.toLongOrNull() ?: 8
+        val timeoutSecs = args.longFlag("timeout", 8, min = 0)
         args.rejectUnknown("timeout")
         Context.open(dataDir).use { ctx ->
             ctx.prepare()

@@ -77,8 +77,8 @@ object GitInitCommand {
         val name =
             args.flag("name") ?: derivedName
                 ?: return Output.error("bad_args", "not a git repo and no --name given (run inside a repo, or pass --name)")
-        val identifier = args.flag("d") ?: args.flag("identifier") ?: GitRepositoryEvent.suggestIdentifier(name)
-        val cloneUrls = GitSupport.csv(args, "clone").ifEmpty { listOfNotNull(originUrl) }
+        val identifier = args.flagOf("d", "identifier") ?: GitRepositoryEvent.suggestIdentifier(name)
+        val cloneUrls = args.listFlag("clone").ifEmpty { listOfNotNull(originUrl) }
         val earliestCommit = args.flag("earliest-commit") ?: euc
         if (earliestCommit == null && toplevel != null) {
             System.err.println(
@@ -96,13 +96,13 @@ object GitInitCommand {
                         name = name,
                         identifier = identifier,
                         description = args.flag("description").orEmpty(),
-                        graspServers = GitSupport.csv(args, "grasp"),
+                        graspServers = args.listFlag("grasp"),
                         cloneUrls = cloneUrls,
-                        webUrls = GitSupport.csv(args, "web"),
-                        relays = GitSupport.csv(args, "relay"),
+                        webUrls = args.urlListFlag("web"),
+                        relays = args.listFlag("relay"),
                         earliestUniqueCommit = earliestCommit.orEmpty(),
-                        hashtags = GitSupport.csv(args, "hashtag"),
-                        maintainers = GitSupport.csv(args, "maintainer").map { ctx.requireUserHex(it) },
+                        hashtags = args.listFlag("hashtag"),
+                        maintainers = args.listFlag("maintainer").map { ctx.requireUserHex(it) },
                         personalFork = args.bool("personal-fork"),
                     ),
                     ctx.identity.pubKeyHex,

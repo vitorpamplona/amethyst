@@ -56,7 +56,7 @@ object GitLabelCommand {
         val id =
             GitSupport.resolveEventId(targetRef)
                 ?: return Output.error("bad_args", "expected a note/nevent/64-hex target id")
-        args.rejectUnknown("relay")
+        RawEventSupport.rejectUnknown(args)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()

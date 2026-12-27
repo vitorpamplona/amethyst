@@ -46,17 +46,15 @@ object WorkoutCommand {
     ): Int {
         val args = Args(rest)
         val exercise = args.flag("exercise")?.let { ExerciseType.parse(it) } ?: return Output.error("bad_args", USAGE)
-        val duration = args.flag("duration")?.toLongOrNull() ?: return Output.error("bad_args", "--duration SECS")
-        val distanceRaw = args.flag("distance")
-        val distance = distanceRaw?.toDoubleOrNull()
-        if (distanceRaw != null && distance == null) return Output.error("bad_args", "--distance is a number")
+        val duration = args.longFlagOrNull("duration", min = 0) ?: return Output.error("bad_args", "--duration SECS")
+        val distance = args.doubleFlagOrNull("distance")
         val unit =
             when (args.flag("unit")?.lowercase()) {
                 null, "km" -> DistanceTag.KILOMETERS
                 "mi" -> DistanceTag.MILES
                 else -> return Output.error("bad_args", "--unit is km or mi")
             }
-        val calories = args.flag("calories")?.toIntOrNull()
+        val calories = args.intFlagOrNull("calories", min = 0)
         val title = args.flag("title")
         val notes = args.positionalOrNull(0).orEmpty()
         val relays = RawEventSupport.relayFlag(args)

@@ -139,9 +139,9 @@ object GitProposeCommands {
         val branch = args.flag("branch") ?: return Output.error("bad_args", "--branch <name> to propose")
         val into = args.flag("into")
         val subject = args.flag("subject") ?: branch
-        val labels = GitSupport.csv(args, "label")
+        val labels = args.listFlag("label")
         val description = args.positionalOrNull(1) ?: ""
-        args.rejectUnknown("relay")
+        RawEventSupport.rejectUnknown(args)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val (target, proposals) = targetOf(ctx, address, args) ?: return@use Output.error("not_found", "no announcement for ${address.toValue()}")
@@ -161,7 +161,7 @@ object GitProposeCommands {
         val id = GitSupport.resolveEventId(ref) ?: return Output.error("bad_args", "expected a note/nevent/64-hex pull-request id")
         val source = args.flag("source") ?: return Output.error("bad_args", "--source <clone url of the branch>")
         val branchFlag = args.flag("branch")
-        args.rejectUnknown("relay")
+        RawEventSupport.rejectUnknown(args)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val pr = GitSupport.fetchEvent(ctx, id, args) as? GitPullRequestEvent ?: return@use Output.error("not_found", "no pull request (kind 1618) for $ref")
@@ -194,7 +194,7 @@ object GitProposeCommands {
                 ?: return Output.error("bad_args", "--file <local file> or --text <content>")
         val message = args.flag("message") ?: return Output.error("bad_args", "--message <commit message>")
         val branchFlag = args.flag("branch")
-        args.rejectUnknown("relay")
+        RawEventSupport.rejectUnknown(args)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val (target, proposals) = targetOf(ctx, address, args) ?: return@use Output.error("not_found", "no announcement for ${address.toValue()}")

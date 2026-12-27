@@ -27,7 +27,6 @@ import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip5aStaticWebsites.NamedSiteEvent
 import com.vitorpamplona.quartz.nip5aStaticWebsites.RootSiteEvent
 import com.vitorpamplona.quartz.nip5aStaticWebsites.siteAggregateHash
@@ -98,8 +97,8 @@ object NsiteCommands {
     ): Int {
         val args = Args(rest)
         val author = args.positionalOrNull(0) ?: return Output.error("bad_args", "nsite list <author> [--relay R] [--timeout S]")
-        val extraRelays = StaticSiteFetch.commaList(args.flag("relay"))
-        val timeoutSecs = args.longFlag("timeout", 8L)
+        val extraRelays = RawEventSupport.targetRelays(args, from = 1)
+        val timeoutSecs = args.longFlag("timeout", 8L, min = 0)
         args.rejectUnknown()
 
         Context.openOrAnonymous(dataDir).use { ctx ->
@@ -107,8 +106,6 @@ object NsiteCommands {
             val authorHex = ctx.requireUserHex(author)
             val relays =
                 extraRelays
-                    .mapNotNull { RelayUrlNormalizer.normalizeOrNull(it) }
-                    .toSet()
                     .ifEmpty { ctx.bootstrapRelays() }
             val filter = Filter(kinds = listOf(RootSiteEvent.KIND, NamedSiteEvent.KIND), authors = listOf(authorHex))
             val items =
@@ -168,12 +165,11 @@ object NsiteCommands {
     ): Int {
         val args = Args(rest)
         val author = args.positionalOrNull(0) ?: return Output.error("bad_args", "nsite serve <author> [--d ID] [--port N] [--server S] [--relay R]")
-        val identifierAlias = args.flag("identifier")
-        val identifier = args.flag("d") ?: identifierAlias
-        val port = args.intFlag("port", 8080)
-        val extraServers = StaticSiteFetch.commaList(args.flag("server"))
-        val extraRelays = StaticSiteFetch.commaList(args.flag("relay"))
-        val timeoutSecs = args.longFlag("timeout", 8L)
+        val identifier = args.flagOf("d", "identifier")
+        val port = args.intFlag("port", 8080, min = 0)
+        val extraServers = args.urlListFlag("server")
+        val extraRelays = RawEventSupport.targetRelays(args, from = 1)
+        val timeoutSecs = args.longFlag("timeout", 8L, min = 0)
         args.rejectUnknown()
 
         Context.openOrAnonymous(dataDir).use { ctx ->
@@ -181,8 +177,6 @@ object NsiteCommands {
             val authorHex = ctx.requireUserHex(author)
             val relays =
                 extraRelays
-                    .mapNotNull { RelayUrlNormalizer.normalizeOrNull(it) }
-                    .toSet()
                     .ifEmpty { ctx.bootstrapRelays() }
             val manifest =
                 fetchManifest(ctx, authorHex, identifier, relays, timeoutSecs * 1000)
@@ -226,14 +220,13 @@ object NsiteCommands {
     ): Int {
         val args = Args(rest)
         val author = args.positionalOrNull(0) ?: return Output.error("bad_args", "nsite fetch <author> [--d ID] [--path P]")
-        val identifierAlias = args.flag("identifier")
-        val identifier = args.flag("d") ?: identifierAlias
+        val identifier = args.flagOf("d", "identifier")
         val requestPath = args.flag("path", "/")!!
         val outFile = args.flag("out")
-        val timeoutSecs = args.longFlag("timeout", 8L)
+        val timeoutSecs = args.longFlag("timeout", 8L, min = 0)
         val maxInlineBytes = args.longFlag("max-inline-bytes", 65_536L)
-        val extraServers = StaticSiteFetch.commaList(args.flag("server"))
-        val extraRelays = StaticSiteFetch.commaList(args.flag("relay"))
+        val extraServers = args.urlListFlag("server")
+        val extraRelays = RawEventSupport.targetRelays(args, from = 1)
         args.rejectUnknown()
 
         Context.openOrAnonymous(dataDir).use { ctx ->
@@ -242,8 +235,6 @@ object NsiteCommands {
 
             val relays =
                 extraRelays
-                    .mapNotNull { RelayUrlNormalizer.normalizeOrNull(it) }
-                    .toSet()
                     .ifEmpty { ctx.bootstrapRelays() }
 
             val manifest = fetchManifest(ctx, authorHex, identifier, relays, timeoutSecs * 1000)

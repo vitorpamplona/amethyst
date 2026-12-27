@@ -20,8 +20,10 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
+import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
+import com.vitorpamplona.amethyst.cli.FlagAlias
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.domain.nip46.RemoteSignerLogoutUseCase
 import com.vitorpamplona.quartz.nip01Core.kite.KiteWriter
@@ -94,12 +96,14 @@ object LogoffCommand {
         tail: Array<String>,
     ): Int {
         if (tail.firstOrNull() == "--help" || tail.firstOrNull() == "-h") {
-            System.err.println(USAGE)
-            return 0
+            return Output.help(USAGE)
         }
-        val confirmed = tail.any { it == "--yes" || it == "-y" }
-        val keepEvents = tail.any { it == "--keep-events" }
-        val offline = tail.any { it == "--offline" }
+        val args = Args(tail, aliases = mapOf("y" to FlagAlias("yes")))
+        val confirmed = args.bool("yes")
+        val keepEvents = args.bool("keep-events")
+        val offline = args.bool("offline")
+        // Before anything is deleted: `--kep-events --yes` must not purge the cache it meant to keep.
+        args.rejectUnknown()
 
         // Read the on-disk identity metadata only — no SecretStore round-trip,
         // so we never prompt for a passphrase or trip a keychain dialog just

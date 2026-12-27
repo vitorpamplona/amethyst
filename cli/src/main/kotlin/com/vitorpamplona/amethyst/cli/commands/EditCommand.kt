@@ -38,6 +38,7 @@ object EditCommand {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
+        if (args.help) return Output.help("amy $USAGE")
         val target = args.positionalOrNull(0) ?: return Output.error("bad_args", USAGE)
         val text = ActionSupport.text(args, 1) ?: return Output.error("bad_args", USAGE)
         val summary = args.flag("summary")

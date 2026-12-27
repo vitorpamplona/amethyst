@@ -71,7 +71,7 @@ object GitStatusCommands {
     ): Int {
         val args = Args(rest)
         val (targetRef, msg) = args.targetAndMessage() ?: return Output.error("bad_args", "expected a note/nevent/64-hex target id")
-        args.rejectUnknown("relay")
+        RawEventSupport.rejectUnknown(args)
 
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -88,9 +88,9 @@ object GitStatusCommands {
         val args = Args(rest)
         val (targetRef, msg) = args.targetAndMessage() ?: return Output.error("bad_args", "expected a note/nevent/64-hex target id")
         val mergeCommit = args.flag("merge-commit")
-        val appliedAsCommits = GitSupport.csv(args, "commit")
-        val patchRefs = GitSupport.csv(args, "patch")
-        args.rejectUnknown("relay")
+        val appliedAsCommits = args.listFlag("commit")
+        val patchRefs = args.listFlag("patch")
+        RawEventSupport.rejectUnknown(args)
 
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()

@@ -75,12 +75,14 @@ object NipCommand {
 
     suspend fun run(rest: Array<String>): Int {
         if (rest.firstOrNull() == "--help" || rest.firstOrNull() == "-h") {
-            System.err.println(USAGE)
-            return 0
+            return Output.help(USAGE)
         }
-        if (rest.firstOrNull() == "list") return list()
         val args = Args(rest)
         val raw = args.positional(0, "nip-number").trim()
+        if (raw == "list") {
+            args.rejectUnknown()
+            return list()
+        }
         val slug = normalizeSlug(raw)
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()

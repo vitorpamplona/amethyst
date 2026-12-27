@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.Stdin
 import com.vitorpamplona.amethyst.commons.nip34Git.actions.GitTemplates
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
@@ -45,7 +46,7 @@ object GitPatchCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest)
+        val args = Args(rest, booleanFlags = setOf("root"))
         val coord = args.positional(0, "repo-naddr-or-coordinates")
         val addr =
             GitSupport.resolveAddress(coord)
@@ -58,7 +59,7 @@ object GitPatchCommands {
         val replyTo = args.flag("in-reply-to")
         val file = args.flag("file")
         // `--relay` is consumed later by deliveryTargets / fetchRepo's queryTargets.
-        args.rejectUnknown("relay")
+        RawEventSupport.rejectUnknown(args)
 
         val body = readPatch(file)
         if (body.isBlank()) return Output.error("bad_args", "empty patch (pass --file PATH or pipe `git format-patch` to stdin)")
@@ -121,8 +122,6 @@ object GitPatchCommands {
             File(file).takeIf { it.isFile }?.readText()
                 ?: throw IllegalArgumentException("--file not found: $file")
         } else {
-            // Non-interactive: don't block waiting for a human to type a patch.
-            require(System.console() == null) { "no patch given: pass --file PATH or pipe `git format-patch` to stdin" }
-            System.`in`.readBytes().decodeToString()
+            Stdin.readTextInsteadOf("patch (--file PATH, or pipe `git format-patch`)")
         }.trim()
 }

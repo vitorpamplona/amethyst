@@ -21,7 +21,7 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
-import com.vitorpamplona.amethyst.cli.CliJson
+import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
@@ -116,47 +116,48 @@ object FetchCommand {
         |                                                unpaged_relays, `amy sync` gets them all);
         |                                                key:value tokens alone (include:spam) page,
         |                                                except trust-ranked observer:<pubkey>.
-        |  fetch <nevent1…|naddr1…|nprofile1…|npub1…|note1…|name@domain>
+        |  fetch <nevent1…|naddr1…|nprofile1…|npub1…|note1…|ID|name@domain>
         |                                               outbox-model resolution of a shared code.
+        |
+        |  Relays can also be plain arguments: `fetch --kind 1 wss://relay.example`. Short flags:
+        |  -k kind, -a author, -i id, -t NAME=VALUE, -e/-p/-d/-h VALUE for those tags, -s since,
+        |  -u until, -l limit. TS is unix seconds, a date (2024-03-01, yesterday: the whole day)
+        |  or a span (2h, "3 days ago"). A --tag value may hold commas; `--tag e=ID,p=PK` is two.
+        |  With --jsonl, stdout is the bare events, one per line, and the rest goes to stderr.
         """.trimMargin()
 
     suspend fun run(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.firstOrNull() == "--help" || rest.firstOrNull() == "-h") {
-            System.err.println(USAGE)
-            return 0
+        if (rest.firstOrNull() == "--help") {
+            return Output.help(USAGE)
         }
-        val args = Args(rest)
+        val args = RawEventSupport.filterArgs(rest)
         // `--limit`: omitted → DEFAULT_LIMIT on BOTH the plain and --paginate paths;
-        // `0` → unbounded (drain everything — only useful with --paginate); negative
-        // → error. `effectiveLimit == null` means "no cap".
-        val explicitLimit = args.flag("limit")?.toIntOrNull()
-        if (explicitLimit != null && explicitLimit < 0) return Output.error("bad_args", "--limit must be >= 0 (0 = unbounded)")
+        // `0` → unbounded (drain everything — only useful with --paginate).
+        // `effectiveLimit == null` means "no cap".
+        val explicitLimit = args.intFlagOrNull("limit", min = 0)
         val effectiveLimit: Int? = if (explicitLimit == 0) null else (explicitLimit ?: DEFAULT_LIMIT)
         val timeoutMs = args.timeoutMs(8)
-        // The filter/relay/paging flags are read later (buildFilter, queryTargets,
-        // the --paginate branch) and code mode skips them entirely, so whitelist
-        // them here where both paths still share the flow.
-        args.rejectUnknown("kind", "author", "id", "tag", "since", "until", "search", "relay", "paginate", "all", "out")
-
-        // Code mode: a nip19/nip05 positional resolves its own relays via the
-        // outbox model rather than using a hand-built filter. It fetches a single
-        // entity, so it just uses the (positive) default cap.
-        args.positionalOrNull(0)?.takeIf { looksLikeCode(it) }?.let {
-            return fetchByCode(dataDir, it, effectiveLimit ?: DEFAULT_LIMIT, timeoutMs)
-        }
-
+        val paginate = args.bool("paginate") || args.bool("all")
+        val out = args.flag("out")
         // Carry the effective limit on the filter so both paths agree: --paginate
         // pages each relay up to it (or fully drains the filter when unbounded) and a
         // plain fetch asks the relay for that many.
         val filter = RawEventSupport.buildFilter(args).copy(limit = effectiveLimit)
-        val paginate = args.bool("paginate") || args.bool("all")
+        val words = sortWords(args)
+        args.rejectUnknown()
+        if (out != null && Output.mode == Output.Mode.JSONL) return Output.error("bad_args", "--jsonl and --out both say where the events go: use one")
+
+        // Code mode: a nip19/nip05 positional resolves its own relays via the
+        // outbox model rather than using a hand-built filter. It fetches a single
+        // entity, so it just uses the (positive) default cap.
+        words.code?.let { return fetchByCode(dataDir, it, words.relays, effectiveLimit ?: DEFAULT_LIMIT, timeoutMs) }
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            val relays = RawEventSupport.queryTargets(ctx, args)
+            val relays = RawEventSupport.queryTargets(ctx, words.relays)
             if (relays.isEmpty()) return Output.error("no_relays", "no relays available; pass --relay or run `amy relay add`")
 
             val relayErrors = mutableMapOf<NormalizedRelayUrl, RelayError>()
@@ -167,7 +168,6 @@ object FetchCommand {
 
             // Unbounded walk: there is no "newest N" to keep, so nothing needs sorting —
             // write each event out as it arrives instead of holding the whole history.
-            val out = args.flag("out")
             if (paginate && effectiveLimit == null && out != null) return streamAllPagesToFile(ctx, filter, relays, timeoutMs, relayErrors, unpaged, incomplete, onWalkEnd, resumes, File(out))
             if (out != null) return Output.error("bad_args", "--out streams a whole walk: it needs --paginate --limit 0")
             if (paginate && effectiveLimit == null) return streamAllPages(ctx, filter, relays, timeoutMs, relayErrors, unpaged, incomplete, onWalkEnd, resumes)
@@ -194,20 +194,15 @@ object FetchCommand {
                     .sortedByDescending { it.createdAt }
             // effectiveLimit caps the output on both paths; null (--limit 0) is uncapped.
             val capped = if (effectiveLimit != null) ordered.take(effectiveLimit) else ordered
-            val events =
-                capped
-                    .map { CliJson.parse(it.toJson()) }
-                    .toList()
+            val events = capped.toList()
 
             return emitWithRelayErrors(
-                mapOf(
-                    "queried_relays" to relays.map { it.url },
-                    "count" to events.size,
-                    "events" to events,
-                ) + unpagedField(unpaged) + resumes.field(),
+                mapOf("queried_relays" to relays.map { it.url }, "count" to events.size),
                 relays,
                 relayErrors,
                 incomplete,
+                events,
+                tail = unpagedField(unpaged) + resumes.field(),
             )
         }
     }
@@ -235,9 +230,11 @@ object FetchCommand {
         val stream = Output.listStream(mapOf("queried_relays" to relays.map { it.url }), "events")
         val count =
             try {
-                ctx.streamAllPages(relays.associateWith { listOf(filter) }, timeoutMs, onRelayResult = onWalkEnd, resumeBackoff = PageRetryBackoff.RESUME, onRelayResume = resumes::heard) { _, event ->
-                    stream.item({ event.toJson() }, { eventAsMap(event) })
-                }
+                Output.whileOpen {
+                    ctx.streamAllPages(relays.associateWith { listOf(filter) }, timeoutMs, onRelayResult = onWalkEnd, resumeBackoff = PageRetryBackoff.RESUME, onRelayResume = resumes::heard) { _, event ->
+                        stream.item({ event.toJson() }, { eventAsMap(event) })
+                    }
+                } ?: return Output.EXIT_CLOSED
             } catch (e: Throwable) {
                 // Close the half-written object (with an `error`) before anything else reports:
                 // a second JSON object after a cut-off one is unparseable either way. The relays
@@ -251,7 +248,7 @@ object FetchCommand {
         // Nothing arrived, so nothing was written: answer exactly as the buffered path would
         // (an empty result, or `no_relay_served` when every relay refused).
         if (!stream.started) {
-            return emitWithRelayErrors(mapOf("queried_relays" to relays.map { it.url }, "count" to 0, "events" to emptyList<Any>()) + unpagedField(unpaged), relays, relayErrors)
+            return emitWithRelayErrors(mapOf("queried_relays" to relays.map { it.url }, "count" to 0), relays, relayErrors, events = emptyList(), tail = unpagedField(unpaged))
         }
 
         // The incomplete error names every relay itself; a warning first would say each twice.
@@ -454,7 +451,7 @@ object FetchCommand {
         }
 
     /**
-     * Emits [result] plus `relay_errors` (relay URL → `{reason, message}`) and warns on
+     * Emits [result], [events] and [tail] plus `relay_errors` (relay URL → `{reason, message}`) and warns on
      * stderr for each of those relays that refused while another one served. When none of the queried relays served the request
      * and nothing came back, it is an error (`no_relay_served`, exit 1) rather than an
      * empty success. When a walk gave up after delivering events ([incomplete]), the result is
@@ -465,6 +462,9 @@ object FetchCommand {
         relays: Set<NormalizedRelayUrl>,
         relayErrors: Map<NormalizedRelayUrl, RelayError>,
         incomplete: Map<NormalizedRelayUrl, Int> = emptyMap(),
+        /** The events of the result, or null when they went to a file. */
+        events: List<Event>? = null,
+        tail: Map<String, Any?> = emptyMap(),
     ): Int {
         val sorted = relayErrors.entries.sortedBy { it.key.url }
         val errors = sorted.associate { it.key.url to it.value.toMap() }
@@ -478,7 +478,8 @@ object FetchCommand {
 
         if (incomplete.isEmpty()) sorted.forEach { (relay, error) -> System.err.println("warning: ${relay.url} ${error.describe()}") }
 
-        Output.emit(if (errors.isEmpty()) result else result + ("relay_errors" to errors))
+        val rest = if (errors.isEmpty()) tail else tail + ("relay_errors" to errors)
+        if (events == null) Output.emit(result + rest) else Output.events(result, events, rest)
         return if (incomplete.isEmpty()) 0 else incompleteError(result, relayErrors, incomplete)
     }
 
@@ -517,21 +518,54 @@ object FetchCommand {
     private const val UNREACHABLE = "unreachable"
     private const val TIMEOUT = "timeout"
 
+    /** What the plain arguments of a fetch are: at most one code, and relays to ask. */
+    private class Words(
+        val code: String?,
+        val relays: Set<NormalizedRelayUrl>,
+    )
+
+    /**
+     * Sorts the positionals. One that is neither a code nor a relay is `bad_args`: it used to be
+     * dropped, and the fetch then asked for everything. A bare domain can be a name, a page or a
+     * relay; next to a filter or a code it can only be the relay.
+     */
+    private fun sortWords(args: Args): Words {
+        val filterFlags = (RawEventSupport.FILTER_FLAGS - "limit").filter(args::given)
+        val (codes, others) = args.positional.partition(::looksLikeCode)
+        if (codes.size > 1) throw BadArgs("fetch takes one code per run, got ${codes.size}")
+        if (codes.isNotEmpty()) {
+            (filterFlags + listOf("paginate", "all", "out").filter(args::given)).firstOrNull()?.let { throw BadArgs("--$it can't be combined with a code, which is the whole query") }
+        }
+        val relays =
+            others.map { word ->
+                val relay = RawEventSupport.relayArgument(word) ?: throw BadArgs("unexpected argument: ${word.take(40)} (not a NIP-19 code, event id, name@domain or relay url)")
+                if (codes.isEmpty() && filterFlags.isEmpty() && BARE_DOMAIN.matches(word)) {
+                    throw BadArgs("$word could be a name, a page or a relay: write wss://$word for the relay, or _@$word for the name")
+                }
+                relay
+            }
+        return Words(codes.firstOrNull(), RawEventSupport.relayFlag(args) + relays)
+    }
+
+    private val BARE_DOMAIN = Regex("^[\\w-]+(\\.[\\w-]+)+$")
+    private val EVENT_ID = Regex("^[0-9a-fA-F]{64}$")
+
     private fun looksLikeCode(s: String): Boolean {
         val t = s.removePrefix("nostr:")
         return t.startsWith("npub1") || t.startsWith("nprofile1") || t.startsWith("nevent1") ||
-            t.startsWith("naddr1") || t.startsWith("note1") || ('@' in t && '.' in t)
+            t.startsWith("naddr1") || t.startsWith("note1") || EVENT_ID.matches(t) || ("://" !in t && '@' in t && '.' in t)
     }
 
     /**
      * Outbox-model fetch from a nip19/nip05 code: decode it into a filter +
      * relay hints + author, then query the hint relays UNION the author's
      * NIP-65 write relays — the same resolution the Android app uses to open a
-     * shared `nevent`/`naddr`/profile link.
+     * shared `nevent`/`naddr`/profile link — UNION the relays [named] by the user.
      */
     private suspend fun fetchByCode(
         dataDir: DataDir,
         codeArg: String,
+        named: Set<NormalizedRelayUrl>,
         limit: Int,
         timeoutMs: Long,
     ): Int {
@@ -540,13 +574,15 @@ object FetchCommand {
             ctx.prepare()
 
             var filter: Filter
-            val hintRelays = mutableSetOf<NormalizedRelayUrl>()
+            val hintRelays = named.toMutableSet()
             var author: String? = null
 
             if ('@' in code) {
                 // nip05 → pubkey, then fetch that author's profile metadata.
                 author = ctx.requireUserHex(code)
                 filter = Filter(authors = listOf(author), kinds = listOf(0), limit = 1)
+            } else if (EVENT_ID.matches(code)) {
+                filter = Filter(ids = listOf(code.lowercase()), limit = 1)
             } else {
                 val entity = Nip19Parser.uriToRoute(code)?.entity ?: return Output.error("bad_args", "could not decode: $codeArg")
                 filter =
@@ -596,7 +632,6 @@ object FetchCommand {
                     .distinctBy { it.id }
                     .sortedByDescending { it.createdAt }
                     .take(limit)
-                    .map { CliJson.parse(it.toJson()) }
                     .toList()
 
             return emitWithRelayErrors(
@@ -605,10 +640,10 @@ object FetchCommand {
                     "resolved_author" to author,
                     "queried_relays" to relays.map { it.url },
                     "count" to events.size,
-                    "events" to events,
                 ),
                 relays,
                 relayErrors,
+                events = events,
             )
         }
     }

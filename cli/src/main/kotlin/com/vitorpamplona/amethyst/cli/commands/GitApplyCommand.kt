@@ -54,7 +54,7 @@ object GitApplyCommand {
         val id =
             GitSupport.resolveEventId(patchRef)
                 ?: return Output.error("bad_args", "expected a note/nevent/64-hex patch id")
-        args.rejectUnknown("relay")
+        RawEventSupport.rejectUnknown(args)
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()

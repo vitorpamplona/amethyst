@@ -125,7 +125,7 @@ amy buzz agent grants RELAY (--agent P | --group G)     the current grants (with
         val relay = args.positionalOrNull(0)?.let { normalizeGroupRelay(it) } ?: return Output.error("bad_args", usage)
         val agent = args.flag("agent")?.let { pubkeyArg(it) ?: return Output.error("bad_args", "invalid --agent public key") }
         val group = args.flag("group")?.trim()?.takeIf { it.isNotEmpty() }
-        val timeoutMs = args.intFlag("timeout", 8) * 1000L
+        val timeoutMs = args.intFlag("timeout", 8, min = 0) * 1000L
         args.rejectUnknown()
         if ((agent == null) == (group == null)) return Output.error("bad_args", usage)
 

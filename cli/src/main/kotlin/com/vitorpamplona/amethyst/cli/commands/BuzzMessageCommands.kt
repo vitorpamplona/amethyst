@@ -66,7 +66,7 @@ object BuzzMessageCommands {
         val parentId = args.positionalOrNull(2) ?: return Output.error("bad_args", usage)
         val text = args.positionalOrNull(3) ?: return Output.error("bad_args", usage)
         if (text.isBlank()) return Output.error("bad_args", "message text must not be blank")
-        val extra = mentionsOf(args.flag("mention")) ?: return Output.error("bad_args", "--mention takes pubkeys (hex or npub), comma separated")
+        val extra = mentionsOf(args) ?: return Output.error("bad_args", "--mention takes pubkeys (hex or npub), comma separated")
         val broadcast = args.bool("broadcast")
         args.rejectUnknown()
 
@@ -97,7 +97,7 @@ object BuzzMessageCommands {
         val msg = args.positionalOrNull(2) ?: return Output.error("bad_args", usage)
         val text = args.positionalOrNull(3) ?: return Output.error("bad_args", usage)
         if (text.isBlank()) return Output.error("bad_args", "the new text must not be blank")
-        return publishScoped(dataDir, rest, usage) { _, groupId, _ ->
+        return publishScoped(dataDir, args, usage) { _, groupId ->
             StreamMessageEditEvent.build(groupId, msg, text)
         }
     }
@@ -129,9 +129,9 @@ object BuzzMessageCommands {
         rest: Array<String>,
     ): Int {
         val usage = "buzz delete RELAY GID MSG [MSG…]"
-        val ids = Args(rest).positional.drop(2)
-        if (ids.isEmpty()) return Output.error("bad_args", usage)
-        return publishScoped(dataDir, rest, usage) { _, groupId, _ ->
+        val args = Args(rest)
+        val ids = args.allPositionals(3, usage).drop(2)
+        return publishScoped(dataDir, args, usage) { _, groupId ->
             GroupDeleteEventEvent.build(groupId, ids)
         }
     }
@@ -148,11 +148,11 @@ object BuzzMessageCommands {
         val args = Args(rest)
         val usage = "buzz mentions RELAY [--live SECS] [--since T] [--limit N] [--kinds K,K]"
         val relay = args.positionalOrNull(0)?.let(::normalizeGroupRelay) ?: return Output.error("bad_args", usage)
-        val liveSecs = args.longFlag("live", 0)
-        val since = args.flag("since")?.toLongOrNull()
-        val limit = args.intFlag("limit", 50)
+        val liveSecs = args.longFlag("live", 0, min = 0)
+        val since = args.sinceFlag()
+        val limit = args.intFlag("limit", 50, min = 0)
         val kinds =
-            args.flag("kinds")?.split(',')?.map { it.trim().toIntOrNull() ?: return Output.error("bad_args", "--kinds takes numbers") }
+            args.kindListFlag("kinds").ifEmpty { null }
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
@@ -198,8 +198,8 @@ object BuzzMessageCommands {
         val args = Args(rest)
         val usage = "buzz membership RELAY [--live SECS] [--since T]"
         val relay = args.positionalOrNull(0)?.let(::normalizeGroupRelay) ?: return Output.error("bad_args", usage)
-        val liveSecs = args.longFlag("live", 0)
-        val since = args.flag("since")?.toLongOrNull()
+        val liveSecs = args.longFlag("live", 0, min = 0)
+        val since = args.sinceFlag()
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
@@ -244,11 +244,8 @@ object BuzzMessageCommands {
             "tags" to event.tags.map { it.toList() },
         )
 
-    /** Comma-separated hex/npub pubkeys, or null when one is not a pubkey. */
-    internal fun mentionsOf(raw: String?): List<HexKey>? {
-        if (raw.isNullOrBlank()) return emptyList()
-        return raw.split(',').map { decodePublicKeyAsHexOrNull(it.trim()) ?: return null }
-    }
+    /** `--mention P,P`: null when one is no pubkey. */
+    internal fun mentionsOf(args: Args): List<HexKey>? = args.listFlag("mention").map { decodePublicKeyAsHexOrNull(it) ?: return null }
 
     internal suspend fun fetchById(
         ctx: Context,

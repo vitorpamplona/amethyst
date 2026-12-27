@@ -245,7 +245,7 @@ object BuzzWorkflowCommands {
         val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
         val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
         val channel = args.flag("channel") ?: return Output.error("bad_args", MISSING_CHANNEL_MSG)
-        val timeoutSecs = args.flag("timeout")?.toLongOrNull() ?: 8
+        val timeoutSecs = args.longFlag("timeout", 8, min = 0)
         args.rejectUnknown("channel", "timeout")
 
         Context.open(dataDir).use { ctx ->
@@ -265,7 +265,7 @@ object BuzzWorkflowCommands {
         val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
         val runId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
         val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
-        val timeoutSecs = args.flag("timeout")?.toLongOrNull() ?: 8
+        val timeoutSecs = args.longFlag("timeout", 8, min = 0)
         args.rejectUnknown("timeout")
 
         Context.open(dataDir).use { ctx ->
@@ -376,14 +376,12 @@ object BuzzWorkflowCommands {
         val worktreeBase = args.flag("worktree") ?: System.getProperty("user.dir")
         val baseRef = args.flag("base-ref") ?: "HEAD"
         val once = args.bool("once")
-        val pollSecs = args.flag("poll")?.toLongOrNull() ?: 5
-        val timeoutSecs = args.flag("timeout")?.toLongOrNull() ?: 8
+        val pollSecs = args.longFlag("poll", 5, min = 0)
+        val timeoutSecs = args.longFlag("timeout", 8, min = 0)
         val fromChannel = args.bool("accept-from-channel")
         val explicitAccept =
             args
-                .flag("accept-from")
-                ?.split(",")
-                ?.mapNotNull { it.trim().ifBlank { null } }
+                .listFlagOrNull("accept-from")
                 ?.map {
                     decodePublicKeyAsHexOrNull(it)?.takeIf { hex -> hex.isValid() } ?: return Output.error("bad_args", "invalid --accept-from key: $it")
                 }?.toSet()

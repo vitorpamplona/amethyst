@@ -155,13 +155,8 @@ object GitCommands {
     ): Int {
         val args = Args(rest)
         val name = args.flag("name") ?: return Output.error("bad_args", "git announce requires --name")
-        // `--private true` would read as a value and leave the repository public: a flag, no value.
-        if (args.flag("private") != null) return Output.error("bad_args", "--private takes no value")
         val private = args.bool("private")
-        // `--identifier` is the spelled-out alias of `--d` (the d-tag) — read
-        // eagerly so passing both spellings doesn't trip rejectUnknown().
-        val identifierAlias = args.flag("identifier")
-        val identifier = args.flag("d") ?: identifierAlias ?: name
+        val identifier = args.flagOf("d", "identifier") ?: name
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -172,13 +167,13 @@ object GitCommands {
                         name = name,
                         identifier = identifier,
                         description = args.flag("description").orEmpty(),
-                        graspServers = GitSupport.csv(args, "grasp"),
-                        cloneUrls = GitSupport.csv(args, "clone"),
-                        webUrls = GitSupport.csv(args, "web"),
-                        relays = GitSupport.csv(args, "relay"),
+                        graspServers = args.listFlag("grasp"),
+                        cloneUrls = args.listFlag("clone"),
+                        webUrls = args.urlListFlag("web"),
+                        relays = args.listFlag("relay"),
                         earliestUniqueCommit = args.flag("earliest-commit").orEmpty(),
-                        hashtags = GitSupport.csv(args, "hashtag"),
-                        maintainers = GitSupport.csv(args, "maintainer").map { ctx.requireUserHex(it) },
+                        hashtags = args.listFlag("hashtag"),
+                        maintainers = args.listFlag("maintainer").map { ctx.requireUserHex(it) },
                         personalFork = args.bool("personal-fork"),
                         isPrivate = private,
                     ),
@@ -210,7 +205,7 @@ object GitCommands {
         val head = args.flag("head")
         val branches = GitSupport.keyValueCsv(args, "branch")
         val tagRefs = GitSupport.keyValueCsv(args, "tag")
-        args.rejectUnknown("relay")
+        RawEventSupport.rejectUnknown(args)
         if (branches.isEmpty() && tagRefs.isEmpty() && head == null) {
             return Output.error("bad_args", "git state needs at least one --branch, --tag, or --head")
         }
@@ -273,7 +268,7 @@ object GitCommands {
         val args = Args(rest)
         val coord = args.positional(0, "naddr-or-coordinates")
         // `--relay` is read later inside fetchRepo's queryTargets.
-        args.rejectUnknown("relay")
+        RawEventSupport.rejectUnknown(args)
         val addr = GitSupport.resolveAddress(coord) ?: return Output.error("bad_args", "expected an naddr or kind:pubkey:identifier (or pubkey:identifier)")
         if (addr.kind != GitRepositoryEvent.KIND) {
             return Output.error("bad_args", "not a git repository address (expected kind ${GitRepositoryEvent.KIND}, got ${addr.kind})")
@@ -296,9 +291,9 @@ object GitCommands {
         val subject = args.flag("subject") ?: return Output.error("bad_args", "git issue requires --subject")
         val addr = GitSupport.resolveAddress(coord) ?: return Output.error("bad_args", "expected an naddr or kind:pubkey:identifier")
         val body = args.positionalOrNull(1) ?: ""
-        val topics = GitSupport.csv(args, "hashtag")
+        val topics = args.listFlag("hashtag")
         // `--relay` is read later (deliveryTargets + fetchRepo's queryTargets).
-        args.rejectUnknown("relay")
+        RawEventSupport.rejectUnknown(args)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()

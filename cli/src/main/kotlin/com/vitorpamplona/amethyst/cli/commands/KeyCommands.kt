@@ -80,9 +80,9 @@ object KeyCommands {
      * branch on the field rather than the exit code.
      */
     private fun validate(rest: Array<String>): Int {
-        val args = Args(rest)
-        args.rejectUnknown()
+        val args = Args(rest, sensitive = true)
         val input = args.positional(0, "pubkey").trim()
+        args.rejectUnknown()
         val hex =
             when {
                 input.startsWith("npub") -> runCatching { input.bechToBytes().toHexKey() }.getOrNull()
@@ -109,7 +109,7 @@ object KeyCommands {
         }
 
     private fun encrypt(rest: Array<String>): Int {
-        val args = Args(rest)
+        val args = Args(rest, sensitive = true)
         val priv = privHexOrNull(args.positional(0, "secret-key").trim()) ?: return Output.error("bad_args", "expected an nsec or 64-char hex secret key")
         // Read both spellings eagerly so passing both doesn't trip rejectUnknown().
         val pwAlias = args.flag("pw")
@@ -121,7 +121,7 @@ object KeyCommands {
     }
 
     private fun decrypt(rest: Array<String>): Int {
-        val args = Args(rest)
+        val args = Args(rest, sensitive = true)
         val ncryptsec = Bech32Transcription.normalize(args.positional(0, "ncryptsec"))
         if (!ncryptsec.startsWith("ncryptsec")) return Output.error("bad_args", "expected an ncryptsec1… string")
         // Read both spellings eagerly so passing both doesn't trip rejectUnknown().
@@ -140,7 +140,7 @@ object KeyCommands {
     }
 
     private fun generate(rest: Array<String>): Int {
-        Args(rest).rejectUnknown()
+        Args(rest, sensitive = true).rejectUnknown()
         val id = Identity.create()
         Output.emit(
             mapOf(
@@ -154,9 +154,9 @@ object KeyCommands {
     }
 
     private fun public(rest: Array<String>): Int {
-        val args = Args(rest)
-        args.rejectUnknown()
+        val args = Args(rest, sensitive = true)
         val input = args.positional(0, "secret-key").trim()
+        args.rejectUnknown()
         val id =
             try {
                 when {

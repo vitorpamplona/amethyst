@@ -93,7 +93,7 @@ object NoteActionCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest, booleanFlags = setOf("poll-multi"))
+        val args = Args(rest)
         val ref = args.positionalOrNull(0) ?: return Output.error("bad_args", "notes quote EVENT [TEXT] ${NotePostFlags.USAGE}")
         val text = args.positionalOrNull(1).orEmpty()
         val flags = NotePostFlags.parse(args)

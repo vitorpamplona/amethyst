@@ -68,41 +68,27 @@ object FofCommand {
     suspend fun dispatch(
         dataDir: DataDir,
         rest: Array<String>,
-    ): Int {
-        val head = rest.firstOrNull() ?: return usage()
-        val tail = rest.drop(1).toTypedArray()
-        return when (head) {
-            "--help", "-h", "help" -> {
-                System.err.println(USAGE)
-                0
-            }
-
-            "get" -> {
-                get(dataDir, tail)
-            }
-
-            "list" -> {
-                list(dataDir, tail)
-            }
-
-            "sync" -> {
-                sync(dataDir, tail)
-            }
-
-            else -> {
-                usage()
-            }
-        }
-    }
-
-    private fun usage(): Int = Output.error("bad_args", "fof <get|list|sync>")
+    ): Int =
+        route(
+            "fof",
+            rest,
+            "fof <get|list|sync>",
+            help = USAGE,
+            routes =
+                mapOf(
+                    "get" to { tail -> get(dataDir, tail) },
+                    "list" to { tail -> list(dataDir, tail) },
+                    "sync" to { tail -> sync(dataDir, tail) },
+                ),
+        )
 
     private suspend fun get(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.isEmpty()) return Output.error("bad_args", "fof get <pubkey|npub>")
-        val userArg = rest[0]
+        val args = Args(rest)
+        val userArg = args.positional(0, "user")
+        args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val target = ctx.requireUserHex(userArg)
@@ -122,8 +108,8 @@ object FofCommand {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val threshold = args.flag("threshold")?.toIntOrNull() ?: 1
-        val limit = args.flag("limit")?.toIntOrNull() ?: 50
+        val threshold = args.intFlag("threshold", 1, min = 0)
+        val limit = args.intFlag("limit", 50, min = 0)
         args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()

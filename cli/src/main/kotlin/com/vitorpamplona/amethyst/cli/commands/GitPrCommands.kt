@@ -49,15 +49,15 @@ object GitPrCommands {
             GitSupport.resolveAddress(coord)
                 ?: return Output.error("bad_args", "expected an naddr or kind:pubkey:identifier")
         val currentCommit = args.flag("commit") ?: return Output.error("bad_args", "git pr requires --commit <tip-commit-id>")
-        val cloneUrls = GitSupport.csv(args, "clone")
+        val cloneUrls = args.listFlag("clone")
         if (cloneUrls.isEmpty()) return Output.error("bad_args", "git pr requires --clone <url>[,<url>] where the branch tip can be fetched")
         val subject = args.flag("subject")
         val branchName = args.flag("branch-name")
         val mergeBase = args.flag("merge-base")
-        val labels = GitSupport.csv(args, "label")
+        val labels = args.listFlag("label")
         val eucOverride = args.flag("earliest-commit")
         val description = args.positionalOrNull(1) ?: ""
-        args.rejectUnknown("relay")
+        RawEventSupport.rejectUnknown(args)
 
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -99,11 +99,11 @@ object GitPrCommands {
             GitSupport.resolveEventId(prRef)
                 ?: return Output.error("bad_args", "expected a note/nevent/64-hex pull-request id")
         val currentCommit = args.flag("commit") ?: return Output.error("bad_args", "git pr-update requires --commit <new-tip-commit-id>")
-        val cloneUrls = GitSupport.csv(args, "clone")
+        val cloneUrls = args.listFlag("clone")
         if (cloneUrls.isEmpty()) return Output.error("bad_args", "git pr-update requires --clone <url>[,<url>]")
         val mergeBase = args.flag("merge-base")
         val eucOverride = args.flag("earliest-commit")
-        args.rejectUnknown("relay")
+        RawEventSupport.rejectUnknown(args)
 
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()

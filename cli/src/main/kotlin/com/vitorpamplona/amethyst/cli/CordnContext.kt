@@ -194,14 +194,10 @@ class CordnContext(
         return (remembered ?: CoordinatorConfig(pubKey = requested, relays = relays)).copy(relays = relays)
     }
 
-    /** `--relay URL[,URL…]`; the flag map collapses repeats, so they arrive comma-separated. */
+    /** `--relay URL[,URL…]`; repeated or comma-separated. */
     fun relayFlag(args: Args): List<NormalizedRelayUrl> =
         args
-            .flag("relay")
-            ?.split(",")
-            ?.map { it.trim() }
-            ?.filter { it.isNotEmpty() }
-            .orEmpty()
+            .listFlag("relay")
             .map { url ->
                 RelayUrlNormalizer.normalizeOrNull(url) ?: throw CordnArgException("not a relay URL: $url")
             }

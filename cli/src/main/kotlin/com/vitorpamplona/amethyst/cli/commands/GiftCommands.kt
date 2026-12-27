@@ -87,7 +87,9 @@ object GiftCommands {
         val args = Args(rest)
         val to = args.flag("to") ?: return Output.error("bad_args", "gift wrap requires --to USER")
         val backdate = !args.bool("no-backdate")
-        val json = RawEventSupport.readArgOrStdin(args)
+        val targets = RawEventSupport.relayFlag(args)
+        val json = RawEventSupport.readArgOrStdin(args, "inner event JSON")
+        args.rejectUnknown()
         if (json.isEmpty()) return Output.error("bad_args", "no inner event JSON on the argument or stdin")
         val inner =
             try {
@@ -103,8 +105,6 @@ object GiftCommands {
             val giftWrap = GiftWrapEvent.create(event = seal, recipientPubKey = peer, createdAt = layerCreatedAt(backdate))
             val wrapNode = CliJson.parse(giftWrap.toJson())
 
-            val targets = RawEventSupport.relayFlag(args)
-            args.rejectUnknown()
             if (targets.isEmpty()) {
                 Output.emit(mapOf("event" to wrapNode, "published" to false))
                 return 0
@@ -129,8 +129,8 @@ object GiftCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
+        val json = RawEventSupport.readArgOrStdin(args, "gift wrap JSON")
         args.rejectUnknown()
-        val json = RawEventSupport.readArgOrStdin(args)
         if (json.isEmpty()) return Output.error("bad_args", "no gift wrap JSON on the argument or stdin")
         val giftWrap =
             try {

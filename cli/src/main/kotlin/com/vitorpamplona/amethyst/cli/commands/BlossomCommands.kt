@@ -195,7 +195,7 @@ object BlossomCommands {
         rest: Array<String>,
         media: Boolean,
     ): Int {
-        val args = Args(rest, booleanFlags = setOf("mirror"))
+        val args = Args(rest)
         val verb = if (media) "media" else "upload"
         val serverFlag = args.flag("server")
         val mirror = args.bool("mirror")
@@ -312,11 +312,12 @@ object BlossomCommands {
     ): Int {
         val args = Args(rest)
         val server = args.flag("server") ?: return Output.error("bad_args", "blossom list requires --server URL")
+        val user = args.positionalOrNull(0)
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val pubkey = args.positionalOrNull(0)?.let { ctx.requireUserHex(it) } ?: ctx.identity.pubKeyHex
+            val pubkey = user?.let { ctx.requireUserHex(it) } ?: ctx.identity.pubKeyHex
             val auth = BlossomAuth.createListAuth("List blobs", ctx.signer, servers = listOf(server))
             val blobs = ctx.blossom.list(server, pubkey, auth)
             Output.emit(mapOf("server" to server, "pubkey" to pubkey, "count" to blobs.size, "blobs" to blobs))

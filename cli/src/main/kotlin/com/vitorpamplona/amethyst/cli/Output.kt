@@ -20,6 +20,11 @@
  */
 package com.vitorpamplona.amethyst.cli
 
+import com.vitorpamplona.quartz.nip01Core.core.Event
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.selects.select
 import kotlinx.serialization.json.JsonElement
 import java.io.BufferedWriter
 import java.io.OutputStreamWriter
@@ -35,6 +40,11 @@ import java.time.format.DateTimeFormatter
  * successful command, JSON `{"error": ..., "detail": ...}` on stderr for
  * failures. The JSON shape is the public API — the text shape is not.
  *
+ * Two shapes hold several objects on stdout, one per line: `subscribe` and a verb given several
+ * inputs ([forEachInput]) under `--json`, and `--jsonl`, where a verb whose result is events prints
+ * each bare event JSON and nothing else ([event], [events]); the rest of its result goes to stderr as
+ * one JSON object. `--jsonl` implies JSON errors.
+ *
  * The text renderer:
  *   - aligns sibling keys at each indentation level (YAML-ish columns),
  *   - rewrites unix-second timestamps under `*_at` keys to a readable
@@ -47,15 +57,116 @@ import java.time.format.DateTimeFormatter
 private const val EMPTY_LABEL = "(empty)"
 
 object Output {
-    enum class Mode { TEXT, JSON }
+    enum class Mode { TEXT, JSON, JSONL }
 
     @Volatile var mode: Mode = Mode.TEXT
 
+    /** Completed once a write to stdout failed: whoever read it is gone (`amy subscribe | head -1`). */
+    @Volatile private var closed = CompletableDeferred<Unit>()
+
+    /** True once nobody reads stdout any more. The process then ends with [EXIT_CLOSED], silently. */
+    val isClosed: Boolean get() = closed.isCompleted
+
+    /** The shell's code for a process that SIGPIPE ended (128 + 13). */
+    const val EXIT_CLOSED = 141
+
+    /** A fresh start for one run of the command line; the JVM tests do several in one process. */
+    internal fun reset(mode: Mode) {
+        this.mode = mode
+        closed = CompletableDeferred()
+    }
+
+    /**
+     * Every line of stdout goes through here: a `PrintStream` swallows a write to a closed pipe, so
+     * without the check a stream would run on forever with nobody reading.
+     */
+    @Synchronized
+    private fun line(text: String) {
+        if (isClosed) return
+        System.out.println(text)
+        checkOpen()
+    }
+
+    private fun checkOpen() {
+        if (System.out.checkError()) closed.complete(Unit)
+    }
+
+    /**
+     * Runs [work] until it ends or stdout closes, whichever is first; null in the second case, with
+     * [work] cancelled. Wrap every loop that streams to stdout in it. An idle stream only notices at
+     * its next write, as any program in a pipe does.
+     */
+    suspend fun <T : Any> whileOpen(work: suspend () -> T): T? =
+        coroutineScope {
+            val running = async { work() }
+            select {
+                running.onAwait { it }
+                closed.onAwait {
+                    running.cancel()
+                    null
+                }
+            }
+        }
+
     fun emit(result: Any?) {
         when (mode) {
-            Mode.JSON -> println(CliJson.encode(result))
-            Mode.TEXT -> println(renderText(result))
+            Mode.JSON, Mode.JSONL -> line(CliJson.encode(result))
+            Mode.TEXT -> line(renderText(result))
         }
+    }
+
+    /**
+     * A result that is one event: `{"[key]": {…}, …[rest]}`, or under `--jsonl` the bare event on
+     * stdout, as it was signed or received, and [rest] on stderr.
+     */
+    fun event(
+        event: Event,
+        rest: Map<String, Any?> = emptyMap(),
+        key: String = "event",
+    ) {
+        if (mode == Mode.JSONL) {
+            line(event.toJson())
+            note(rest)
+        } else {
+            emit(mapOf(key to CliJson.parse(event.toJson())) + rest)
+        }
+    }
+
+    /** A result that is a list of events, between the keys of [head] and [tail]; `--jsonl` as in [event]. */
+    fun events(
+        head: Map<String, Any?>,
+        events: List<Event>,
+        tail: Map<String, Any?> = emptyMap(),
+        key: String = "events",
+    ) {
+        if (mode == Mode.JSONL) {
+            events.forEach { line(it.toJson()) }
+            note(head + tail)
+        } else {
+            emit(head + mapOf(key to events.map { CliJson.parse(it.toJson()) }) + tail)
+        }
+    }
+
+    /** One event of a live stream: the bare event in every mode, never wrapped. */
+    fun streamed(event: Event) {
+        if (mode == Mode.JSONL) line(event.toJson()) else emit(CliJson.parse(event.toJson()))
+    }
+
+    /** The part of a `--jsonl` result that is not an event. */
+    private fun note(rest: Map<String, Any?>) {
+        if (rest.isNotEmpty()) System.err.println(CliJson.encode(rest))
+    }
+
+    /**
+     * Requested usage text: stdout, exit 0. Under `--json` it is one object, `{"usage": "…"}`. Usage
+     * shown because of a mistake is part of the error and goes to stderr instead.
+     */
+    fun help(text: String): Int {
+        when (mode) {
+            Mode.JSON, Mode.JSONL -> line(CliJson.encode(mapOf("usage" to text)))
+            Mode.TEXT -> line(text)
+        }
+        return 0
     }
 
     /**
@@ -76,8 +187,8 @@ object Output {
         text: (Ansi) -> String,
     ) {
         when (mode) {
-            Mode.JSON -> println(CliJson.encode(result))
-            Mode.TEXT -> println(text(Ansi.forStream(isStderr = false)))
+            Mode.JSON, Mode.JSONL -> line(CliJson.encode(result))
+            Mode.TEXT -> line(text(Ansi.forStream(isStderr = false)))
         }
     }
 
@@ -87,7 +198,8 @@ object Output {
      * then the tail keys passed to [ListStream.finish]. Under `--json` it is still ONE JSON
      * object on one line — just written incrementally, so nothing but the current item is
      * ever held. Nothing is written until the first [ListStream.item], so a command that
-     * ends up with no items can still answer with a plain [emit] or an [error] instead.
+     * ends up with no items can still answer with a plain [emit] or an [error] instead. Under
+     * `--jsonl` each item is a line and the head and tail go to stderr at the end.
      */
     internal fun listStream(
         head: Map<String, Any?>,
@@ -132,6 +244,8 @@ object Output {
                     out.write(":[")
                 }
 
+                Mode.JSONL -> {}
+
                 Mode.TEXT -> {
                     val body = StringBuilder()
                     renderMapBody(body, unwrap(head) as Map<*, *>, "", color)
@@ -150,12 +264,18 @@ object Output {
             json: () -> String,
             asMap: () -> Map<*, *>,
         ) {
-            if (finished) return
+            if (finished || isClosed) return
             if (!started) start()
             when (mode) {
                 Mode.JSON -> {
                     if (!first) out.write(",")
                     out.write(json())
+                }
+
+                Mode.JSONL -> {
+                    out.write(json())
+                    out.write("\n")
+                    out.flush()
                 }
 
                 Mode.TEXT -> {
@@ -168,6 +288,7 @@ object Output {
             }
             first = false
             items++
+            checkOpen()
         }
 
         /**
@@ -195,6 +316,10 @@ object Output {
                     out.write(",\"error\":")
                     out.write(CliJson.encode(mapOf("code" to "aborted", "detail" to reason)))
                     out.write("}\n")
+                }
+
+                Mode.JSONL -> {
+                    note(head + mapOf("count" to items) + extra + mapOf("error" to "aborted", "detail" to reason))
                 }
 
                 Mode.TEXT -> {
@@ -227,6 +352,10 @@ object Output {
                     out.write("}\n")
                 }
 
+                Mode.JSONL -> {
+                    note(head + tail)
+                }
+
                 Mode.TEXT -> {
                     val body = StringBuilder()
                     renderMapBody(body, unwrap(tail) as Map<*, *>, "", color)
@@ -234,6 +363,23 @@ object Output {
                 }
             }
             out.flush()
+            checkOpen()
+        }
+    }
+
+    /** Which input of several is being worked on, for its errors. */
+    private var inputIndex: Int? = null
+
+    /** Runs [work] with `input_index` added to every error it reports. */
+    internal suspend fun <T> forInput(
+        index: Int?,
+        work: suspend () -> T,
+    ): T {
+        inputIndex = index
+        try {
+            return work()
+        } finally {
+            inputIndex = null
         }
     }
 
@@ -248,9 +394,9 @@ object Output {
         detail: String? = null,
         extra: Map<String, Any?> = emptyMap(),
     ): Int {
-        val cleanExtra = extra.filterValues { it != null }
+        val cleanExtra = (extra + mapOf("input_index" to inputIndex)).filterValues { it != null }
         when (mode) {
-            Mode.JSON -> {
+            Mode.JSON, Mode.JSONL -> {
                 val payload = mutableMapOf<String, Any?>("error" to code)
                 if (detail != null) payload["detail"] = detail
                 payload.putAll(cleanExtra)
@@ -262,9 +408,10 @@ object Output {
                 val prefix = color.bold(color.red("error"))
                 val codePart = color.yellow(code)
                 val base = if (detail != null) "$prefix: $codePart: $detail" else "$prefix: $codePart"
+                // `did_you_mean` is for scripts: the detail already says it in words.
                 // Scalars ride on the error line; structured extras (fetch's per-relay `relay_errors`) get the
                 // same indented rendering as normal output underneath, instead of a Kotlin `{a={b=c}}` dump.
-                val (structured, scalar) = cleanExtra.entries.partition { unwrap(it.value).let { v -> v is Map<*, *> || v is List<*> } }
+                val (structured, scalar) = cleanExtra.entries.filter { it.key != "did_you_mean" }.partition { unwrap(it.value).let { v -> v is Map<*, *> || v is List<*> } }
                 val suffix = if (scalar.isEmpty()) "" else scalar.joinToString(", ", " (", ")") { "${it.key}=${it.value}" }
                 System.err.println(base + suffix)
                 if (structured.isNotEmpty()) {

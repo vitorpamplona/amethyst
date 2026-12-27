@@ -286,7 +286,7 @@ object GrapeRankCrawl {
                             relays = relays,
                             // Default null → pull EVERY follower each relay holds; --max
                             // N caps the total per relay for a quick spot check.
-                            maxPerRelay = args.flag("max")?.toIntOrNull(),
+                            maxPerRelay = args.intFlagOrNull("max", min = 0),
                             idleTimeoutMs = args.timeoutMs(15),
                             maxConcurrentRelays = relayConcurrency,
                             insertBatchSize = args.intFlag(FLAG_INSERT_BATCH, INSERT_BATCH_DEFAULT),

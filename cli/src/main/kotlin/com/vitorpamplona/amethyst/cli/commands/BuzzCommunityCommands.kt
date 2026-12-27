@@ -84,7 +84,7 @@ object BuzzCommunityCommands {
         val usage = "buzz community members RELAY [--timeout SECS]"
         val args = Args(rest)
         val relay = args.positionalOrNull(0)?.let { normalizeGroupRelay(it) } ?: return Output.error("bad_args", usage)
-        val timeoutMs = args.intFlag("timeout", 8) * 1000L
+        val timeoutMs = args.intFlag("timeout", 8, min = 0) * 1000L
         args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()

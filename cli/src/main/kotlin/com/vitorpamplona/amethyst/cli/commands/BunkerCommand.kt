@@ -123,13 +123,14 @@ object BunkerCommand {
     val USAGE: String =
         """
         |Remote signing (NIP-46):
-        |  bunker [--relay URL[,URL…]]  run a remote signer for this (local-key) account; prints a
+        |  bunker [RELAY…] [--relay URL[,URL…]]
+        |                               run a remote signer for this (local-key) account; prints a
         |    [--secret S] [--timeout SECS]  bunker:// uri and signs requests until interrupt/timeout.
         |    [--perms P] [--interactive]    --perms sign_event:1,nip44_encrypt,… restricts which ops
         |                                    are allowed (rest rejected); --interactive prompts y/N on
         |                                    the terminal for anything not pre-allowed (needs a TTY).
         |                                    Default (neither): approve everything.
-        |                                    Listens on your inbox relays plus --relay, under the
+        |                                    Listens on your inbox relays plus those named, under the
         |                                    account's own bunker transport key and secret (kept).
         |  bunker connect NOSTRCONNECT-URI             act as signer for a client's nostrconnect://
         |    [--perms P] [--interactive] [--timeout SECS]  offer (acks + services; same gating flags)
@@ -142,8 +143,7 @@ object BunkerCommand {
         rest: Array<String>,
     ): Int {
         if (rest.firstOrNull() == "--help" || rest.firstOrNull() == "-h") {
-            System.err.println(USAGE)
-            return 0
+            return Output.help(USAGE)
         }
         return if (rest.firstOrNull() == "connect") {
             connect(dataDir, rest.drop(1).toTypedArray())
@@ -161,7 +161,8 @@ object BunkerCommand {
         val timeoutMs = args.timeoutMsOrNull()
         SignerGate.interactiveTtyError(args)?.let { return it }
         val devSelf = args.bool(DEV_TRANSPORT_SELF)
-        args.rejectUnknown("relay", "secret", "perms")
+        val named = RawEventSupport.targetRelays(args)
+        args.rejectUnknown("secret", "perms")
         val accountError = checkHostable(dataDir)
         if (accountError != null) return accountError
 
@@ -170,7 +171,7 @@ object BunkerCommand {
                 return Output.error("read_only", "bunker host needs a local private key (this account is read-only)")
             }
             ctx.prepare()
-            return if (devSelf) advertiseSelf(ctx, args, timeoutMs) else advertiseAccount(ctx, args, timeoutMs)
+            return if (devSelf) advertiseSelf(ctx, args, named, timeoutMs) else advertiseAccount(ctx, args, named, timeoutMs)
         }
     }
 
@@ -178,19 +179,19 @@ object BunkerCommand {
     private suspend fun advertiseAccount(
         ctx: Context,
         args: Args,
+        named: Set<NormalizedRelayUrl>,
         timeoutMs: Long?,
     ): Int {
         val account = ctx.account()
         val state = account.nip46Signer
-        val extra = RawEventSupport.relayFlag(args)
-        val relays = account.nip65RelayList.inboxFlow.value + extra
+        val relays = account.nip65RelayList.inboxFlow.value + named
         if (relays.isEmpty()) return Output.error("no_relays", "no inbox relays to listen on; pass --relay or run `amy relay inbox add`")
 
         val gate = SignerGate.fromArgs(args, "bunker")
         ctx.nip46Consent.gate = gate
         try {
             args.flag("secret")?.let { account.settings.changeNip46BunkerSecret(it) }
-            state.listenAlsoOn(extra)
+            state.listenAlsoOn(named)
             state.setEnabled(true)
             // Clients answer the address at once and kind 24133 is ephemeral: print it once the listener is on.
             withTimeoutOrNull(LISTENER_READY_TIMEOUT_MS) { state.subscribedOn.first { it.isNotEmpty() } }
@@ -222,9 +223,10 @@ object BunkerCommand {
     private suspend fun advertiseSelf(
         ctx: Context,
         args: Args,
+        named: Set<NormalizedRelayUrl>,
         timeoutMs: Long?,
     ): Int {
-        val relays = RawEventSupport.relayFlag(args).ifEmpty { ctx.outboxRelays() }
+        val relays = named.ifEmpty { ctx.outboxRelays() }
         if (relays.isEmpty()) return Output.error("no_relays", "no relays available; pass --relay or run `amy relay add`")
         val secret = args.flag("secret") ?: KeyPair().privKey!!.toHexKey().take(32)
         val self = ctx.identity.pubKeyHex
@@ -261,8 +263,8 @@ object BunkerCommand {
         val timeoutMs = args.timeoutMsOrNull()
         SignerGate.interactiveTtyError(args)?.let { return it }
         val devSelf = args.bool(DEV_TRANSPORT_SELF)
-        args.rejectUnknown("perms")
         val uri = args.positional(0, "nostrconnect-uri")
+        args.rejectUnknown("perms")
         val offer = NostrConnect.parseOffer(uri) ?: return Output.error("bad_args", "not a valid nostrconnect:// uri")
         val accountError = checkHostable(dataDir)
         if (accountError != null) return accountError

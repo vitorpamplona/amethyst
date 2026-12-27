@@ -20,27 +20,32 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
+import com.vitorpamplona.amethyst.cli.ArgNames
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
+import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
+import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * `amy event --kind N [--content TEXT] [--tags JSON] [--created-at TS]
- *            [--publish] [--relay URL[,URL…]]` — build and sign an arbitrary
- * Nostr event (nak's `event`).
+ * `amy event` — build and sign an arbitrary Nostr event (nak's `event`).
  *
  * Signs with the active account. By default it only prints the signed event
  * (no relay traffic). Pass `--publish` to broadcast to the account's outbox,
- * or `--relay` to broadcast to a specific set (implies publish).
+ * or name relays (`--relay URL` or plain `wss://…` arguments), which implies publishing.
  *
- * `--tags` takes a JSON array-of-arrays, e.g.
+ * Tags come from `--tag NAME=VALUE` (nak's `-t`, `;` between further entries), the `-e`/`-p`/`-d`/`-h`/`-a`
+ * shortcuts, and `--tags` with a JSON array of arrays for anything else, e.g.
  *   --tags '[["p","<hex>"],["t","nostr"],["e","<id>","","root"]]'
  *
  * Thin assembly only: event construction + signing live in quartz
@@ -52,65 +57,76 @@ object EventCommand {
         |amy event — build + sign an arbitrary event with the active account
         |
         |  event --kind N [--content TEXT]             prints the signed event; add --publish
-        |        [--tags JSON] [--created-at TS]        (or --relay) to broadcast. --tags takes a
-        |        [--publish] [--relay URL[,URL…]]       JSON array-of-arrays, e.g. '[["t","nostr"]]'.
+        |        [--tag NAME=VALUE]… [--tags JSON]      or relays (--relay, or plain wss://…
+        |        [--created-at TS] [--publish]          arguments) to broadcast it.
+        |        [--relay URL[,URL…]] [wss://RELAY…]
+        |
+        |  --tag repeats; `;` adds entries: --tag 'e=ID;wss://hint;reply'. --tags takes a JSON
+        |  array of arrays: '[["t","nostr"]]'. Short flags: -k kind, -c content, -t tag,
+        |  --ts/--time created-at, -e/-p/-d/-h/-a VALUE for those tags. TS is unix seconds, a
+        |  date (2024-03-01) or a span back from now (2h, "3 days ago").
         """.trimMargin()
 
     suspend fun run(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.firstOrNull() == "--help" || rest.firstOrNull() == "-h") {
-            System.err.println(USAGE)
-            return 0
+        if (rest.firstOrNull() == "--help") {
+            return Output.help(USAGE)
         }
-        val args = Args(rest)
-        val kind =
-            args.flag("kind")?.toIntOrNull()
-                ?: return Output.error("bad_args", "event requires --kind N")
+        val args = Args(rest, aliases = ArgNames.EVENT_ALIASES)
+        val kind = args.kindFlag() ?: throw BadArgs("event requires --kind N")
         val content = args.flag("content", "") ?: ""
-        val createdAt = args.flag("created-at")?.toLongOrNull() ?: TimeUtils.now()
+        val createdAt = args.timeFlag("created-at") ?: TimeUtils.now()
+        if (createdAt < 0) throw BadArgs("--created-at must not be before 1970")
 
-        val tags: Array<Array<String>> =
+        val jsonTags =
             try {
-                args
-                    .flag("tags")
-                    ?.let { parseTags(it) }
-                    ?: emptyArray()
-            } catch (e: Exception) {
-                return Output.error("bad_args", "--tags must be a JSON array of string arrays: ${e.message}")
+                args.flag("tags")?.let(::parseTags) ?: emptyArray()
+            } catch (e: IllegalArgumentException) {
+                throw BadArgs("--tags must be a JSON array of string arrays: ${e.message}")
             }
-
-        // Publish when explicitly asked (--publish) or when a relay set is given.
-        val wantPublish = args.bool("publish") || args.flag("relay") != null
+        // nak's `-a` is an address to tag or the pubkey to sign as; amy signs as the account only.
+        val (addresses, authors) = args.flagAll("author").partition { Address.parse(it) != null || it.startsWith("naddr1") }
+        val tags = jsonTags + args.flagAll("tag").map(::parseTag) + addresses.map { arrayOf("a", addressOf(it)) }
+        val relays = RawEventSupport.targetRelays(args, schemeRequired = true)
+        val wantPublish = args.bool("publish") || relays.isNotEmpty()
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
+            authors.forEach { author ->
+                if (decodePublicKeyAsHexOrNull(author) != ctx.identity.pubKeyHex) {
+                    throw BadArgs("--author must be an address to tag or the account's own pubkey: choose who signs with --account")
+                }
+            }
             ctx.prepare()
             val signed: Event = ctx.signer.sign(createdAt, kind, tags, content)
-            val eventNode = CliJson.parse(signed.toJson())
 
             if (!wantPublish) {
-                Output.emit(mapOf("event" to eventNode, "published" to false))
+                Output.event(signed, mapOf("published" to false))
                 return 0
             }
 
-            val targets = RawEventSupport.publishTargets(ctx, args)
+            val targets = relays.ifEmpty { ctx.outboxRelays() }
             if (targets.isEmpty()) {
                 return Output.error("no_relays", "no outbox relays configured; pass --relay or run `amy relay add`")
             }
             val ack = ctx.publish(signed, targets)
             RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
-            Output.emit(
-                mapOf(
-                    "event" to eventNode,
-                    "published" to true,
-                ) + RawEventSupport.ackFields(ack),
-            )
+            Output.event(signed, mapOf("published" to true) + RawEventSupport.ackFields(ack))
             return 0
         }
     }
 }
+
+/** `--tag NAME=VALUE`, nak's `-t`: `;` separates the entries after the name. */
+private fun parseTag(raw: String): Array<String> {
+    val name = raw.substringBefore('=', "").trim()
+    if (name.isEmpty()) throw BadArgs("--tag expects NAME=VALUE, got '$raw'")
+    return arrayOf(name) + raw.substringAfter('=').split(';')
+}
+
+private fun addressOf(raw: String): String = (Nip19Parser.uriToRoute(raw)?.entity as? NAddress)?.aTag() ?: raw
 
 /**
  * `--tags`: a JSON array of string arrays. A number or boolean inside a tag reads as its text,

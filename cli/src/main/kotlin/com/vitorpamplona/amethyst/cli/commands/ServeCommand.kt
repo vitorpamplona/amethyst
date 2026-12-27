@@ -75,8 +75,7 @@ object ServeCommand {
         rest: Array<String>,
     ): Int {
         if (rest.firstOrNull() == "--help" || rest.firstOrNull() == "-h") {
-            System.err.println(USAGE)
-            return 0
+            return Output.help(USAGE)
         }
         val args = Args(rest)
         val host = args.flag("host") ?: "127.0.0.1"
@@ -85,21 +84,10 @@ object ServeCommand {
         val dbFile = args.flag("db")
         // A dev GRASP server: git smart HTTP for announced repositories, on the relay's port.
         val gitRoot = args.flag("git-root")
-        val maxMessageLength =
-            args.flag("max-message-length")?.let {
-                it.toIntOrNull()?.takeIf { n -> n > 0 } ?: return Output.error("bad_args", "--max-message-length takes a positive number of bytes")
-            }
-
-        fun csv(name: String) =
-            args
-                .flag(name)
-                ?.split(',')
-                ?.map { it.trim() }
-                ?.filter { it.isNotEmpty() }
-                .orEmpty()
-        val extraAdmins = csv("admin")
+        val maxMessageLength = args.intFlagOrNull("max-message-length", min = 1)
+        val extraAdmins = args.listFlag("admin")
         val buzz = args.bool("buzz")
-        val extraMembers = csv("members")
+        val extraMembers = args.listFlag("members")
         args.rejectUnknown()
 
         // Resolve admin + member pubkeys (self + --admin [+ --members]) up front, then drop the

@@ -280,10 +280,8 @@ object ConcordCommands {
         val args = Args(rest)
         val name = args.requireFlag("name")
         val about = args.flag("about")
-        // `--relay` is the canonical spelling; `--relays` stays as a silent alias —
-        // read eagerly so passing both spellings doesn't trip rejectUnknown().
-        val relaysAlias = args.flag("relays")
-        val relayArg = parseRelays(args.flag("relay") ?: relaysAlias)
+        // `--relays` is an older spelling of `--relay`.
+        val relayArg = (args.listFlag("relay") + args.listFlag("relays")).map { RawEventSupport.relayUrl(it).url }.distinct()
         val rolesV2 = args.bool("roles-v2")
         args.rejectUnknown()
         // CORD-02 §6 caps, which every reader also enforces at fold.
@@ -513,7 +511,7 @@ object ConcordCommands {
         val handle = args.positional(0, "community")
         val base = args.flag("base", "https://vector.chat")!!
         val to = args.flag("to")
-        val expiresInSecs = args.flag("expires-in")?.let { it.toLongOrNull()?.takeIf { secs -> secs > 0 } ?: throw IllegalArgumentException("--expires-in expects a positive number of seconds, got '$it'") }
+        val expiresInSecs = args.longFlagOrNull("expires-in", min = 1)
         val deliverTo = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
 
@@ -1070,8 +1068,6 @@ object ConcordCommands {
         val wraps = ctx.drain(relays.associateWith { listOf(ConcordActions.planeFilter(grave.publicKeyHex)) }, pendingOnAuthRequired = true).map { it.second }
         return ConcordDissolution.isDissolved(wraps, sc.communityId, sc.owner)
     }
-
-    fun parseRelays(csv: String?): List<String> = csv?.split(",")?.map { it.trim() }?.filter { it.isNotBlank() } ?: emptyList()
 
     fun normalize(urls: List<String>): Set<NormalizedRelayUrl> = urls.mapNotNull { RelayUrlNormalizer.normalizeOrNull(it) }.toSet()
 

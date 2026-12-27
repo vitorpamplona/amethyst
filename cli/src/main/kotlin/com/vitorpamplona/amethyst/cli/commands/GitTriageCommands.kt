@@ -51,7 +51,7 @@ object GitTriageCommands {
         val title = args.positional(1, "title").trim()
         if (title.isEmpty()) return Output.error("bad_args", "git rename needs a non-empty title")
         val id = GitSupport.resolveEventId(ref) ?: return Output.error("bad_args", "expected a note/nevent/64-hex target id")
-        args.rejectUnknown("relay")
+        RawEventSupport.rejectUnknown(args)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val target = GitSupport.fetchEvent(ctx, id, args) ?: return@use Output.error("not_found", "no event found for $ref")
@@ -69,7 +69,7 @@ object GitTriageCommands {
         val verdict = parseVerdict(verdictArg) ?: return Output.error("bad_args", "verdict must be one of ${GitReviewEvent.Verdict.entries.joinToString { it.code }}")
         val summary = args.flag("summary").orEmpty()
         val id = GitSupport.resolveEventId(ref) ?: return Output.error("bad_args", "expected a note/nevent/64-hex target id")
-        args.rejectUnknown("relay")
+        RawEventSupport.rejectUnknown(args)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val target = GitSupport.fetchEvent(ctx, id, args) ?: return@use Output.error("not_found", "no event found for $ref")
@@ -91,7 +91,7 @@ object GitTriageCommands {
         val commentRef = args.positional(1, "comment-id")
         val id = GitSupport.resolveEventId(ref) ?: return Output.error("bad_args", "expected a note/nevent/64-hex target id")
         val commentId = GitSupport.resolveEventId(commentRef) ?: return Output.error("bad_args", "expected a note/nevent/64-hex comment id")
-        args.rejectUnknown("relay")
+        RawEventSupport.rejectUnknown(args)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val target = GitSupport.fetchEvent(ctx, id, args) ?: return@use Output.error("not_found", "no event found for $ref")

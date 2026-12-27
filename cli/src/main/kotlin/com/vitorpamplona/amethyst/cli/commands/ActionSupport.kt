@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.cli.commands
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.Stdin
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventLocator
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.amethyst.commons.relays.dialableReadRelays
@@ -126,9 +127,10 @@ object ActionSupport {
         args: Args,
         index: Int,
     ): String? {
-        args.flag("file")?.let { return File(it).readText() }
+        val file = args.flag("file")
+        if (file != null) return File(file).readText()
         val arg = args.positionalOrNull(index) ?: return null
-        return if (arg == "-") System.`in`.readBytes().decodeToString() else arg
+        return if (arg == "-") Stdin.readText() else arg
     }
 
     /**

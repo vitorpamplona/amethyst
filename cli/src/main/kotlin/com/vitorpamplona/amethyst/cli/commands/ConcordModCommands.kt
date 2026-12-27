@@ -162,7 +162,7 @@ object ConcordModCommands {
             } else {
                 1L
             }
-        val permBits = if (deleteId == null) args.positional.drop(3).mapNotNull { permByName(it) } else emptyList()
+        val permBits = if (deleteId == null) args.positional.drop(3).map { permByName(it) ?: return Output.error("bad_args", "unknown permission: $it") } else emptyList()
         args.rejectUnknown()
         // The CORD-04 §2/§3 rules every reader enforces at fold, refused here as bad input.
         if (!ConcordLimits.nameFits(name)) return Output.error("bad_args", "role name exceeds ${ConcordLimits.NAME_MAX_BYTES} bytes").let { 2 }
@@ -607,7 +607,7 @@ object ConcordModCommands {
     ): Int {
         val args = Args(rest)
         val handle = args.positional(0, "community")
-        val removeArg = args.flag("remove")
+        val removeArg = args.listFlagOrNull("remove")
         // CORD-06 §3 "converting a Public Community to Private": a Refounding that removes nobody,
         // owed when the last live invite link is retired (CORD-05 §2/§5).
         val privatize = args.bool("privatize")
@@ -619,9 +619,6 @@ object ConcordModCommands {
             ctx.prepare()
             val removed =
                 removeArg
-                    ?.split(',')
-                    ?.map { it.trim() }
-                    ?.filter { it.isNotEmpty() }
                     ?.map { ctx.requireUserHex(it).lowercase() }
                     ?.toSet()
                     .orEmpty()

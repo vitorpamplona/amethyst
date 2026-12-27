@@ -60,7 +60,7 @@ class NoteVerbsTest {
         val r = amy("notes", "--help")
         assertEquals(0, r.exit)
         for (verb in listOf("show", "thread", "reply", "quote", "react", "repost", "delete")) {
-            assertTrue(r.stderr.contains("notes $verb"), "help should mention notes $verb")
+            assertTrue(r.stdout.contains("notes $verb"), "help should mention notes $verb")
         }
     }
 }

@@ -142,7 +142,7 @@ object RelayGroupCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest)
+        val args = Args(rest, booleanFlags = setOf("group", "admin-adds", "unlisted", "mentionable"))
         val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", "relaygroup create RELAY --name NAME [--about A] [--private] [--closed]")
         val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
         val name = args.flag("name") ?: return Output.error("bad_args", "relaygroup create requires --name")
@@ -342,7 +342,7 @@ object RelayGroupCommands {
         val replyInput = args.flag("reply-to")
         val replyId = replyInput?.let { ChatSupport.eventId(it) ?: return Output.error("bad_args", "not an event id: $it") }
         val warning = args.flag("cw")
-        val expiration = args.flag("expiration")?.let { it.toLongOrNull() ?: return Output.error("bad_args", "--expiration must be a unix time") }
+        val expiration = args.futureFlag("expiration")
         val timeoutMs = args.timeoutMs(8)
         val pow = NotePostFlags.parsePow(args)
         args.rejectUnknown()
@@ -508,25 +508,23 @@ internal fun groupStatus(
  * Shared skeleton for the group-scoped write verbs: parse RELAY + GROUP_ID from
  * positionals 0/1, build a template pinned to that group, sign, publish to the
  * host relay, and emit the ack. The [build] lambda returns the event template.
- * [allowedFlags] names flags a caller consumed on a *separate* [Args] instance
- * (e.g. invite's `--code`), so [Args.rejectUnknown] doesn't flag them here.
+ * The caller reads its own flags and positionals from [args] first: this ends with
+ * [Args.rejectUnknown], before it opens anything.
  */
 internal suspend fun publishScoped(
     dataDir: DataDir,
-    rest: Array<String>,
+    args: Args,
     usage: String,
-    allowedFlags: Array<String> = emptyArray(),
-    build: (relay: NormalizedRelayUrl, groupId: String, args: Args) -> EventTemplate<out Event>,
+    build: (relay: NormalizedRelayUrl, groupId: String) -> EventTemplate<out Event>,
 ): Int {
-    val args = Args(rest)
     val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
     val groupId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
     val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
+    args.rejectUnknown()
 
     Context.open(dataDir).use { ctx ->
         ctx.prepare()
-        val template = build(relay, groupId, args)
-        args.rejectUnknown(*allowedFlags)
+        val template = build(relay, groupId)
         val signed = ctx.signer.sign(template)
         val ack = ctx.publish(signed, setOf(relay))
         RawEventSupport.publishGuard(ack, signed.id)?.let { return it }

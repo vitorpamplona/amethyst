@@ -73,7 +73,7 @@ object NestCommands {
             mapOf(
                 "create" to { rest -> create(dataDir, rest) },
                 "edit" to { rest -> edit(dataDir, rest) },
-                "close" to { rest -> withRoom(dataDir, rest) { ctx, room, _ -> ctx.send(NestTemplates.close(room)) } },
+                "close" to { rest -> withRoom(dataDir, Args(rest)) { ctx, room -> ctx.send(NestTemplates.close(room)) } },
                 "presence" to { rest -> presence(dataDir, rest) },
                 "hand" to { rest -> hand(dataDir, rest) },
                 "react" to { rest -> react(dataDir, rest) },
@@ -96,13 +96,14 @@ object NestCommands {
                 serviceUrl = args.flag("service").orEmpty(),
                 endpointUrl = args.flag("endpoint").orEmpty(),
             )
-        val startsAt = args.flag("starts")?.let { it.toLongOrNull() ?: return Output.error("bad_args", "--starts takes a unix time") }
+        val startsAt = args.futureFlag("starts")
+        val relays = RawEventSupport.relayFlag(args)
+        args.rejectUnknown()
         NestTemplates.problem(room, startsAt)?.let { return Output.error("bad_args", problemText(it)) }
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val outbox = ctx.outboxRelays()
-            val targets = RawEventSupport.relayFlag(args).ifEmpty { outbox }
-            args.rejectUnknown("relay")
+            val targets = relays.ifEmpty { outbox }
             // The app writes the host's outbox as the room's relays: so does amy.
             val signed = ctx.signer.sign(NestTemplates.create(room, ctx.signer.pubKey, outbox.toList(), startsAt))
             RawEventSupport.publishAndEmit(ctx, signed, targets, mapOf("kind" to signed.kind, "address" to signed.address().toValue(), "status" to signed.status()?.code))
@@ -112,60 +113,75 @@ object NestCommands {
     private suspend fun edit(
         dataDir: DataDir,
         rest: Array<String>,
-    ): Int =
-        withRoom(dataDir, rest) { ctx, room, args ->
+    ): Int {
+        val args = Args(rest)
+        val name = args.flag("name")
+        val summary = args.flag("summary")
+        val image = args.flag("image")
+        val service = args.flag("service")
+        val endpoint = args.flag("endpoint")
+        val newStatus =
+            args.flag("status")?.let { raw -> StatusTag.STATUS.entries.firstOrNull { it.code.equals(raw, true) } ?: return Output.error("bad_args", "--status live|planned|ended") }
+        return withRoom(dataDir, args) { ctx, room ->
             val current = NestTemplates.roomOf(room)
             val edited =
                 NestTemplates.Room(
-                    name = args.flag("name") ?: current.name,
-                    summary = args.flag("summary") ?: current.summary,
-                    imageUrl = args.flag("image") ?: current.imageUrl,
-                    serviceUrl = args.flag("service") ?: current.serviceUrl,
-                    endpointUrl = args.flag("endpoint") ?: current.endpointUrl,
+                    name = name ?: current.name,
+                    summary = summary ?: current.summary,
+                    imageUrl = image ?: current.imageUrl,
+                    serviceUrl = service ?: current.serviceUrl,
+                    endpointUrl = endpoint ?: current.endpointUrl,
                 )
-            val status =
-                args.flag("status")?.let { raw -> StatusTag.STATUS.entries.firstOrNull { it.code.equals(raw, true) } ?: return@withRoom Output.error("bad_args", "--status live|planned|ended") }
-                    ?: room.status()
-                    ?: StatusTag.STATUS.LIVE
+            val status = newStatus ?: room.status() ?: StatusTag.STATUS.LIVE
             NestTemplates.problem(edited)?.let { return@withRoom Output.error("bad_args", problemText(it)) }
             ctx.send(NestTemplates.edit(room, edited, status))
         }
+    }
 
     private suspend fun presence(
         dataDir: DataDir,
         rest: Array<String>,
-    ): Int =
-        withRoom(dataDir, rest) { ctx, room, args ->
-            val muted =
-                if (args.bool("muted")) {
-                    true
-                } else if (args.bool("unmuted")) {
-                    false
-                } else {
-                    null
-                }
+    ): Int {
+        val args = Args(rest)
+        val isMuted = args.bool("muted")
+        val isUnmuted = args.bool("unmuted")
+        if (isMuted && isUnmuted) return Output.error("bad_args", "give --muted or --unmuted, not both")
+        val muted =
+            if (isMuted) {
+                true
+            } else if (isUnmuted) {
+                false
+            } else {
+                null
+            }
+        val hand = args.bool("hand")
+        val publishing = args.bool("publishing")
+        val onstage = args.bool("onstage")
+        return withRoom(dataDir, args) { ctx, room ->
             val template =
                 NestTemplates.presence(
                     room,
-                    handRaised = args.bool("hand"),
+                    handRaised = hand,
                     muted = muted,
-                    publishing = args.bool("publishing").takeIf { it },
-                    onstage = args.bool("onstage").takeIf { it },
+                    publishing = publishing.takeIf { it },
+                    onstage = onstage.takeIf { it },
                 )
             ctx.send(template)
         }
+    }
 
     private suspend fun hand(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
+        val args = Args(rest)
         val up =
-            when (rest.getOrNull(1)?.lowercase()) {
+            when (args.positionalOrNull(1)?.lowercase()) {
                 "up" -> true
                 "down" -> false
                 else -> return Output.error("bad_args", "nest hand ROOM up|down")
             }
-        return withRoom(dataDir, rest.filterIndexed { i, _ -> i != 1 }.toTypedArray()) { ctx, room, _ ->
+        return withRoom(dataDir, args) { ctx, room ->
             ctx.send(NestTemplates.presence(room, handRaised = up))
         }
     }
@@ -174,8 +190,9 @@ object NestCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val reaction = rest.getOrNull(1)?.takeIf { it.isNotBlank() } ?: return Output.error("bad_args", "nest react ROOM EMOJI")
-        return withRoom(dataDir, rest.filterIndexed { i, _ -> i != 1 }.toTypedArray()) { ctx, room, _ ->
+        val args = Args(rest)
+        val reaction = args.positionalOrNull(1)?.takeIf { it.isNotBlank() } ?: return Output.error("bad_args", "nest react ROOM EMOJI")
+        return withRoom(dataDir, args) { ctx, room ->
             ctx.send(NestTemplates.reactAllowingRepeat(EventHintBundle<Event>(room), reaction))
         }
     }
@@ -184,16 +201,16 @@ object NestCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val user = rest.getOrNull(1) ?: return Output.error("bad_args", "nest role ROOM USER speaker|moderator|listener")
-        val roleArg = rest.getOrNull(2)?.lowercase() ?: return Output.error("bad_args", "nest role ROOM USER speaker|moderator|listener")
+        val args = Args(rest)
+        val (_, user, roleArg) = args.firstPositionals(3, "nest role ROOM USER speaker|moderator|listener")
         val newRole =
-            when (roleArg) {
+            when (roleArg.lowercase()) {
                 "speaker" -> ROLE.SPEAKER
                 "moderator" -> ROLE.MODERATOR
                 "listener", "participant" -> null
                 else -> return Output.error("bad_args", "role must be speaker, moderator or listener")
             }
-        return withRoom(dataDir, arrayOf(rest[0]) + rest.drop(3)) { ctx, room, _ ->
+        return withRoom(dataDir, args) { ctx, room ->
             val target = ctx.requireUserHex(user)
             val template =
                 (if (newRole == null) RoomParticipantActions.demoteToListener(room, target) else RoomParticipantActions.setRole(room, target, newRole))
@@ -206,8 +223,9 @@ object NestCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val user = rest.getOrNull(1) ?: return Output.error("bad_args", "nest remove ROOM USER")
-        return withRoom(dataDir, arrayOf(rest[0]) + rest.drop(2)) { ctx, room, _ ->
+        val args = Args(rest)
+        val (_, user) = args.firstPositionals(2, "nest remove ROOM USER")
+        return withRoom(dataDir, args) { ctx, room ->
             val template =
                 RoomParticipantActions.removeParticipant(room, ctx.requireUserHex(user))
                     ?: return@withRoom Output.error("no_change", "not a participant, or the host")
@@ -215,22 +233,20 @@ object NestCommands {
         }
     }
 
-    /** Loads the room the first positional names, then runs [block] with it. */
+    /** Loads the room the first positional names, then runs [block] with it. The caller has read everything else from [args]. */
     private suspend fun withRoom(
         dataDir: DataDir,
-        rest: Array<String>,
-        block: suspend (RoomCall, MeetingSpaceEvent, Args) -> Int,
+        args: Args,
+        block: suspend (RoomCall, MeetingSpaceEvent) -> Int,
     ): Int {
-        val args = Args(rest)
         val ref = ActionSupport.address(args.positional(0, "room")) ?: return Output.error("bad_args", "ROOM is an naddr1… or 30312:<pubkey>:<d>")
         if (ref.address.kind != MeetingSpaceEvent.KIND) return Output.error("bad_args", "not an audio room (kind ${MeetingSpaceEvent.KIND})")
+        RawEventSupport.rejectUnknown(args)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val room = ActionSupport.load(ctx, ref, args) as? MeetingSpaceEvent ?: return@use Output.error("not_found", "no room at ${ref.address.toValue()}")
             val targets = RawEventSupport.relayFlag(args).ifEmpty { room.relays().toSet() + ref.relays + ctx.outboxRelays() }
-            val code = block(RoomCall(ctx, room, targets), room, args)
-            args.rejectUnknown("relay")
-            code
+            block(RoomCall(ctx, room, targets), room)
         }
     }
 

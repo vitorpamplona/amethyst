@@ -21,10 +21,12 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
+import com.vitorpamplona.quartz.nip01Core.core.isAddressable
+import com.vitorpamplona.quartz.nip01Core.core.isReplaceable
+import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyOnlyAsHexOrNull
 import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
 import com.vitorpamplona.quartz.nip19Bech32.entities.NEvent
 import com.vitorpamplona.quartz.nip19Bech32.entities.NNote
@@ -56,65 +58,48 @@ object EncodeCommand {
         |  encode note ID               encode an event id
         |  encode nevent ID [--author HEX] [--kind N] [--relay URL[,URL…]]
         |  encode nprofile HEX [--relay URL[,URL…]]
-        |  encode naddr --kind N --pubkey HEX --identifier D [--relay URL[,URL…]]
+        |  encode naddr [D] --kind N --pubkey HEX [--identifier D] [--relay URL[,URL…]]
+        |
+        |  --author and --pubkey also take an npub or nprofile. naddr needs an addressable kind
+        |  (30000-39999) and its identifier, `--identifier ''` for an empty one; a replaceable
+        |  kind (0, 3, 10000-19999) has none.
         """.trimMargin()
 
     fun run(rest: Array<String>): Int {
         if (rest.firstOrNull() == "--help" || rest.firstOrNull() == "-h") {
-            System.err.println(USAGE)
-            return 0
+            return Output.help(USAGE)
         }
         if (rest.isEmpty()) return Output.error("bad_args", "encode <npub|nsec|note|nevent|nprofile|naddr> …")
-        val type = rest[0]
-        val args = Args(rest.drop(1).toTypedArray())
-        // Flags are read branch-dependently below, so whitelist the union.
-        args.rejectUnknown("author", "kind", "relay", "pubkey", "identifier")
+        val args = Args(rest, sensitive = true)
+        val type = args.positional(0, "type")
 
         return when (type) {
             "npub" -> {
-                emit("npub", NPub.create(hex32(args.positional(0, "pubkey-hex"))))
+                emit("npub", NPub.create(onlyHex(args, "pubkey-hex")))
             }
 
             "nsec" -> {
-                emit("nsec", hex32(args.positional(0, "private-key-hex")).hexToByteArray().toNsec())
+                emit("nsec", onlyHex(args, "private-key-hex").hexToByteArray().toNsec())
             }
 
             "note" -> {
-                emit("note", NNote.create(hex32(args.positional(0, "event-id-hex"))))
+                emit("note", NNote.create(onlyHex(args, "event-id-hex")))
             }
 
             "nevent" -> {
-                emit(
-                    "nevent",
-                    NEvent.create(
-                        idHex = hex32(args.positional(0, "event-id-hex")),
-                        author = args.flag("author"),
-                        kind = args.flag("kind")?.toIntOrNull(),
-                        relays = relays(args),
-                    ),
-                )
+                val author = pubkeyFlag(args, "author")
+                val kind = args.kindFlag()
+                val relays = RawEventSupport.relayFlag(args).toList()
+                emit("nevent", NEvent.create(idHex = onlyHex(args, "event-id-hex"), author = author, kind = kind, relays = relays))
             }
 
             "nprofile" -> {
-                emit(
-                    "nprofile",
-                    NProfile.create(
-                        authorPubKeyHex = hex32(args.positional(0, "pubkey-hex")),
-                        relays = relays(args),
-                    ),
-                )
+                val relays = RawEventSupport.relayFlag(args).toList()
+                emit("nprofile", NProfile.create(authorPubKeyHex = onlyHex(args, "pubkey-hex"), relays = relays))
             }
 
             "naddr" -> {
-                emit(
-                    "naddr",
-                    NAddress.create(
-                        kind = args.requireFlag("kind").toIntOrNull() ?: return Output.error("bad_args", "--kind must be an integer"),
-                        pubKeyHex = hex32(args.requireFlag("pubkey")),
-                        dTag = args.flag("identifier", "") ?: "",
-                        relays = relays(args),
-                    ),
-                )
+                naddr(args)
             }
 
             else -> {
@@ -123,21 +108,47 @@ object EncodeCommand {
         }
     }
 
-    /** Validate a 64-char hex key/id; bare-hex only — bech32 inputs go through `decode` first. */
+    private fun naddr(args: Args): Int {
+        val kind = args.kindFlag() ?: throw BadArgs("missing required flag: --kind")
+        val pubKey = pubkeyFlag(args, "pubkey") ?: throw BadArgs("missing required flag: --pubkey")
+        val relays = RawEventSupport.relayFlag(args).toList()
+        val word = args.positionalOrNull(1)
+        val flag = args.flag("identifier")
+        args.rejectUnknown()
+        if (word != null && flag != null) throw BadArgs("give the identifier once: as an argument or as --identifier")
+        val identifier = word ?: flag
+        when {
+            kind.isAddressable() -> if (identifier == null) throw BadArgs("kind $kind needs an identifier (--identifier '' for an empty one)")
+            kind.isReplaceable() -> if (!identifier.isNullOrEmpty()) throw BadArgs("kind $kind is replaceable and has no identifier")
+            else -> throw BadArgs("naddr needs a replaceable or addressable kind, got $kind")
+        }
+        return emit("naddr", NAddress.create(kind = kind, pubKeyHex = pubKey, dTag = identifier.orEmpty(), relays = relays))
+    }
+
+    /** The one value of a form that takes just that, once its flags are read. */
+    private fun onlyHex(
+        args: Args,
+        name: String,
+    ): String {
+        val value = hex32(args.positional(1, name))
+        args.rejectUnknown()
+        return value
+    }
+
+    /** Validate a 64-char hex key/id; bare-hex only — bech32 inputs go through `decode` first. Never echoed: it may be a secret. */
     private fun hex32(value: String): String {
         val v = value.trim().lowercase()
-        require(v.length == 64 && v.all { it in "0123456789abcdef" }) {
-            "expected 64-char hex, got '$value'"
-        }
+        if (v.length != 64 || !v.all { it in "0123456789abcdef" }) throw BadArgs("expected 64-char hex, got ${value.length} characters")
         return v
     }
 
-    private fun relays(args: Args): List<NormalizedRelayUrl> =
-        args
-            .flag("relay")
-            ?.split(',')
-            ?.mapNotNull { RelayUrlNormalizer.normalizeOrNull(it.trim()) }
-            .orEmpty()
+    private fun pubkeyFlag(
+        args: Args,
+        name: String,
+    ): String? =
+        args.flag(name)?.let { raw ->
+            decodePublicKeyOnlyAsHexOrNull(raw.trim()) ?: throw BadArgs("--$name expects an npub, nprofile or 64-char hex")
+        }
 
     private fun emit(
         key: String,

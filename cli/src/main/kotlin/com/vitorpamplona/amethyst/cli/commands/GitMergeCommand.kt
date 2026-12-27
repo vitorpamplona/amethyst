@@ -62,7 +62,7 @@ object GitMergeCommand {
         val args = Args(rest)
         val ref = args.positional(0, "pr-or-patch-id")
         val confirm = args.bool("yes")
-        args.rejectUnknown("relay")
+        RawEventSupport.rejectUnknown(args)
 
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()

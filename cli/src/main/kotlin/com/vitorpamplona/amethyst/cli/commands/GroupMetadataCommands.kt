@@ -48,9 +48,11 @@ object GroupMetadataCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.size < 2) return Output.error("bad_args", "group rename <gid> <name>")
-        return commit(dataDir, rest[0]) { ctx, gid, view ->
-            ctx.marmot.setGroupProfile(gid, rest[1], view.description)
+        val args = Args(rest)
+        val given = args.firstPositionals(2, "group rename <gid> <name>")
+        args.rejectUnknown()
+        return commit(dataDir, given[0]) { ctx, gid, view ->
+            ctx.marmot.setGroupProfile(gid, given[1], view.description)
         }
     }
 
@@ -59,9 +61,11 @@ object GroupMetadataCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.size < 2) return Output.error("bad_args", "group set-description <gid> <text>")
-        return commit(dataDir, rest[0]) { ctx, gid, view ->
-            ctx.marmot.setGroupProfile(gid, view.name, rest.drop(1).joinToString(" "))
+        val args = Args(rest)
+        val given = args.allPositionals(2, "group set-description <gid> <text>")
+        args.rejectUnknown()
+        return commit(dataDir, given[0]) { ctx, gid, view ->
+            ctx.marmot.setGroupProfile(gid, view.name, given.drop(1).joinToString(" "))
         }
     }
 
@@ -69,9 +73,11 @@ object GroupMetadataCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.size < 2) return Output.error("bad_args", "group promote <gid> <npub>")
-        return commit(dataDir, rest[0]) { ctx, gid, view ->
-            val newAdmin = ctx.requireUserHex(rest[1])
+        val args = Args(rest)
+        val given = args.firstPositionals(2, "group promote <gid> <npub>")
+        args.rejectUnknown()
+        return commit(dataDir, given[0]) { ctx, gid, view ->
+            val newAdmin = ctx.requireUserHex(given[1])
             ctx.marmot.setGroupAdmins(gid, (view.adminPubkeys + newAdmin).distinct())
         }
     }
@@ -80,9 +86,11 @@ object GroupMetadataCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.size < 2) return Output.error("bad_args", "group demote <gid> <npub>")
-        return commit(dataDir, rest[0]) { ctx, gid, view ->
-            val target = ctx.requireUserHex(rest[1])
+        val args = Args(rest)
+        val given = args.firstPositionals(2, "group demote <gid> <npub>")
+        args.rejectUnknown()
+        return commit(dataDir, given[0]) { ctx, gid, view ->
+            val target = ctx.requireUserHex(given[1])
             ctx.marmot.setGroupAdmins(gid, view.adminPubkeys.filter { it != target })
         }
     }
@@ -213,8 +221,10 @@ object GroupMetadataCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.isEmpty()) return Output.error("bad_args", "group clear-image <gid>")
-        return commit(dataDir, rest[0]) { ctx, gid, _ -> ctx.marmot.setGroupImage(gid, null) }
+        val args = Args(rest)
+        val given = args.firstPositionals(1, "group clear-image <gid>")
+        args.rejectUnknown()
+        return commit(dataDir, given[0]) { ctx, gid, _ -> ctx.marmot.setGroupImage(gid, null) }
     }
 
     /**
@@ -283,8 +293,10 @@ object GroupMetadataCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.isEmpty()) return Output.error("bad_args", "group clear-avatar-url <gid>")
-        return commit(dataDir, rest[0]) { ctx, gid, _ -> ctx.marmot.setGroupAvatarUrl(gid, null) }
+        val args = Args(rest)
+        val given = args.firstPositionals(1, "group clear-avatar-url <gid>")
+        args.rejectUnknown()
+        return commit(dataDir, given[0]) { ctx, gid, _ -> ctx.marmot.setGroupAvatarUrl(gid, null) }
     }
 
     /**

@@ -155,8 +155,8 @@ object BuzzJobCommands {
         val channel = args.flag("channel")
         val mine = args.bool("mine")
         val assigned = args.bool("assigned")
-        val limit = args.flag("limit")?.toIntOrNull() ?: 50
-        val timeoutSecs = args.flag("timeout")?.toLongOrNull() ?: 8
+        val limit = args.intFlag("limit", 50, min = 0)
+        val timeoutSecs = args.longFlag("timeout", 8, min = 0)
         args.rejectUnknown("channel", "mine", "assigned", "limit", "timeout")
 
         Context.open(dataDir).use { ctx ->
@@ -186,7 +186,7 @@ object BuzzJobCommands {
         val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
         val jobId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
         val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
-        val timeoutSecs = args.flag("timeout")?.toLongOrNull() ?: 8
+        val timeoutSecs = args.longFlag("timeout", 8, min = 0)
         args.rejectUnknown("timeout")
 
         Context.open(dataDir).use { ctx ->

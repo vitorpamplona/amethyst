@@ -47,7 +47,7 @@ object ThreadCommand {
         val args = Args(rest)
         val refInput = args.positionalOrNull(0) ?: return Output.error("bad_args", "notes thread EVENT [--limit N]")
         val refresh = args.bool("refresh")
-        val limit = args.intFlag("limit", 500)
+        val limit = args.intFlag("limit", 500, min = 0)
         if (limit <= 0) return Output.error("bad_args", "--limit must be > 0")
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()

@@ -102,14 +102,10 @@ object ReleasesCommands {
         val yaml = File(args.flag("zapstore-yaml") ?: "zapstore.yaml")
         val blossom = args.flag("blossom")?.trimEnd('/')
         val flavorName = args.flag("android-flavor") ?: AndroidRelease.Flavor.GOOGLE_PLAY.fileTag
-        val abisFlag = args.flag("android-abis") ?: "arm64-v8a"
+        val abisFlag = args.listFlag("android-abis").ifEmpty { listOf("arm64-v8a") }
         val urlBase = args.flag("url-base")
         val relayOverride =
-            args
-                .flag("relay")
-                ?.split(',')
-                ?.map(String::trim)
-                ?.filter { RelayUrlNormalizer.normalizeOrNull(it) != null }
+            RawEventSupport.relayFlag(args).map { it.url }.ifEmpty { null }
         val dryRun = args.bool("dry-run")
         val anyKey = args.bool("any-key")
         args.rejectUnknown()
@@ -117,9 +113,8 @@ object ReleasesCommands {
         if (!dir.isDirectory) return Output.error("bad_args", "not a directory: $dir")
         if (only != null && only !in APPS) return Output.error("bad_args", "--only takes ${APPS.joinToString(", ")}")
         val flavor = AndroidRelease.Flavor.parse(flavorName) ?: return Output.error("bad_args", "--android-flavor takes googleplay or fdroid")
-        val abis = if (abisFlag == "all") AndroidRelease.ABIS else abisFlag.split(',').map(String::trim)
+        val abis = if (abisFlag == listOf("all")) AndroidRelease.ABIS else abisFlag
         abis.firstOrNull { it !in AndroidRelease.ABIS }?.let { return Output.error("bad_args", "unknown ABI $it (expected ${AndroidRelease.ABIS.joinToString(",")})") }
-        if (relayOverride?.isEmpty() == true) return Output.error("bad_args", "no valid relay")
         if (notesFile != null && !notesFile.isFile) return Output.error("bad_args", "no notes file at $notesFile")
         val notes = notesFile?.readText() ?: ""
 

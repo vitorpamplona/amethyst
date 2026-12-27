@@ -26,7 +26,6 @@ import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.service.upload.StaticSitePublisher
 import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip5aStaticWebsites.SiteAggregateHash
 import com.vitorpamplona.quartz.nip5aStaticWebsites.tags.PathTag
@@ -76,21 +75,20 @@ object StaticSitePublish {
         val source = File(dirArg)
         if (!source.exists()) return Output.error("bad_args", "no such file or directory: $dirArg")
 
-        val servers = StaticSiteFetch.commaList(args.flag("server"))
+        val servers = args.urlListFlag("server")
         if (servers.isEmpty()) return Output.error("bad_args", "publish requires --server <blossom-url> (comma-separated for mirrors)")
 
-        val identifierAlias = args.flag("identifier")
-        val identifier = args.flag("d") ?: identifierAlias
-        val requires = StaticSiteFetch.commaList(args.flag("requires"))
+        val identifier = args.flagOf("d", "identifier")
+        val requires = args.listFlag("requires")
         val title = args.flag("title")
         val description = args.flag("description")
         val sourceUrl = args.flag("source")
         val icon = args.flag("icon")
-        val optional = if (napplet) StaticSiteFetch.commaList(args.flag("optional")) else emptyList()
+        val optional = if (napplet) args.listFlag("optional") else emptyList()
         val iconMime = if (napplet) args.flag("icon-mime") else null
-        val archetypes = if (napplet) StaticSiteFetch.commaList(args.flag("archetypes")) else emptyList()
-        val intents = if (napplet) StaticSiteFetch.commaList(args.flag("intents")).map { it.split(' ').filter(String::isNotBlank) } else emptyList()
-        val extraRelays = StaticSiteFetch.commaList(args.flag("relay"))
+        val archetypes = if (napplet) args.listFlag("archetypes") else emptyList()
+        val intents = if (napplet) args.listFlag("intents").map { it.split(' ').filter(String::isNotBlank) } else emptyList()
+        val extraRelays = RawEventSupport.targetRelays(args, from = 1, schemeRequired = true)
         args.rejectUnknown()
 
         if (napplet) {
@@ -137,8 +135,6 @@ object StaticSitePublish {
 
             val relays =
                 extraRelays
-                    .mapNotNull { RelayUrlNormalizer.normalizeOrNull(it) }
-                    .toSet()
                     .ifEmpty { ctx.outboxRelays() }
                     .ifEmpty { ctx.bootstrapRelays() }
 

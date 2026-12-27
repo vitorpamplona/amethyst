@@ -20,7 +20,6 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
-import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.Output
 
@@ -46,12 +45,13 @@ object FilterCommand {
         """.trimMargin()
 
     fun run(rest: Array<String>): Int {
-        if (rest.firstOrNull() == "--help" || rest.firstOrNull() == "-h") {
-            System.err.println(USAGE)
-            return 0
+        if (rest.firstOrNull() == "--help") {
+            return Output.help(USAGE)
         }
-        val args = Args(rest)
+        val args = RawEventSupport.filterArgs(rest)
         val filter = RawEventSupport.buildFilter(args)
+        // Checked so a pasted `fetch` line works here, but a filter names no relay.
+        RawEventSupport.targetRelays(args)
         args.rejectUnknown()
         Output.emit(CliJson.parse(filter.toJson()))
         return 0

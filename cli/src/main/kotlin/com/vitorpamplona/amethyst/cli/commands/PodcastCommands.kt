@@ -80,13 +80,8 @@ object PodcastCommands {
         val image = args.flag("image") ?: return Output.error("bad_args", "podcast metadata requires --image")
         val description = args.flag("description") ?: return Output.error("bad_args", "podcast metadata requires --description")
         val websites =
-            args
-                .flag("website")
-                ?.split(',')
-                ?.map { it.trim() }
-                ?.filter { it.isNotEmpty() }
-                .orEmpty()
-        args.rejectUnknown("relay")
+            args.urlListFlag("website")
+        RawEventSupport.rejectUnknown(args)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -113,14 +108,11 @@ object PodcastCommands {
         val description = args.flag("description") ?: return Output.error("bad_args", "podcast publish requires --description")
         val audioType = args.flag("audio-type")
         val audios =
-            args
-                .flag("audio")
-                ?.split(',')
-                ?.map { it.trim() }
-                ?.filter { it.isNotEmpty() }
-                ?.map { AudioTag(it, audioType) }
-                .orEmpty()
+            args.urlListFlag("audio").map { AudioTag(it, audioType) }
         if (audios.isEmpty()) return Output.error("bad_args", "podcast publish requires --audio URL[,URL…]")
+        val markdown = args.flag("content", "") ?: ""
+        val image = args.flag("image")
+        RawEventSupport.rejectUnknown(args)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -129,10 +121,9 @@ object PodcastCommands {
                     title = title,
                     description = description,
                     audios = audios,
-                    markdownContent = args.flag("content", "") ?: "",
-                    image = args.flag("image"),
+                    markdownContent = markdown,
+                    image = image,
                 )
-            args.rejectUnknown("relay")
             val signed = ctx.signer.sign(template)
             val ack = ctx.publish(signed, RawEventSupport.publishTargets(ctx, args))
             RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
@@ -153,13 +144,14 @@ object PodcastCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val limit = args.intFlag("limit", 50)
-        args.rejectUnknown("relay")
+        val limit = args.intFlag("limit", 50, min = 0)
+        val user = args.positionalOrNull(0)
+        RawEventSupport.rejectUnknown(args)
         // Read-only: runs anonymously when there is no account (pass a USER to
         // list someone else's podcasts).
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            val author = args.positionalOrNull(0)?.let { ctx.requireUserHex(it) } ?: ctx.identity.pubKeyHex
+            val author = user?.let { ctx.requireUserHex(it) } ?: ctx.identity.pubKeyHex
             val relays = RawEventSupport.queryTargets(ctx, args)
             val received =
                 ctx.drain(

@@ -20,8 +20,6 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
-import com.vitorpamplona.amethyst.cli.Args
-import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
@@ -53,30 +51,31 @@ object SubscribeCommand {
         |  subscribe [--kind K[,K]] [--author U[,U]]   same filter flags as fetch. Does not stop
         |         [--id ID[,ID]] [--tag e=ID,p=PK,…]    at EOSE; streams until --timeout SECS
         |         [--since TS] [--until TS] [--limit N]  elapse or the process is interrupted.
-        |         [--search TEXT] [--relay URL[,URL…]]
-        |         [--timeout SECS]
+        |         [--search TEXT] [--relay URL[,URL…]]  or until nobody reads its output.
+        |         [--timeout SECS] [RELAY…]
         |
         |  Under --json the output is an NDJSON stream: one raw signed-event
         |  JSON object per line on stdout, in arrival order (not a single
-        |  wrapping object). Bad-signature events are dropped.
+        |  wrapping object). --jsonl prints each event exactly as its relay
+        |  sent it. Bad-signature events are dropped.
         """.trimMargin()
 
     suspend fun run(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.firstOrNull() == "--help" || rest.firstOrNull() == "-h") {
-            System.err.println(USAGE)
-            return 0
+        if (rest.firstOrNull() == "--help") {
+            return Output.help(USAGE)
         }
-        val args = Args(rest)
+        val args = RawEventSupport.filterArgs(rest)
         val timeoutMs = args.timeoutMsOrNull()
         val filter = RawEventSupport.buildFilter(args)
-        args.rejectUnknown("relay")
+        val named = RawEventSupport.targetRelays(args)
+        args.rejectUnknown()
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            val relays = RawEventSupport.queryTargets(ctx, args)
+            val relays = RawEventSupport.queryTargets(ctx, named)
             if (relays.isEmpty()) return Output.error("no_relays", "no relays available; pass --relay or run `amy relay add`")
 
             val subId = newSubId()
@@ -88,13 +87,16 @@ object SubscribeCommand {
                         relay: NormalizedRelayUrl,
                         forFilters: List<Filter>?,
                     ) {
-                        if (event.verify()) Output.emit(CliJson.parse(event.toJson()))
+                        if (event.verify()) Output.streamed(event)
                     }
                 }
 
             ctx.client.subscribe(subId, relays.associateWith { listOf(filter) }, listener)
             try {
-                if (timeoutMs != null) withTimeoutOrNull(timeoutMs) { awaitCancellation() } else awaitCancellation()
+                Output.whileOpen {
+                    if (timeoutMs == null) awaitCancellation()
+                    val _ = withTimeoutOrNull(timeoutMs) { awaitCancellation() }
+                }
             } finally {
                 ctx.client.unsubscribe(subId)
             }

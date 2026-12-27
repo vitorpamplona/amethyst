@@ -46,12 +46,13 @@ object KindCommand {
 
     fun run(rest: Array<String>): Int {
         if (rest.firstOrNull() == "--help" || rest.firstOrNull() == "-h") {
-            System.err.println(USAGE)
-            return 0
+            return Output.help(USAGE)
         }
         val args = Args(rest)
+        // A name may be several words: `kind relay list`.
+        val arg = args.positional.joinToString(" ").trim()
         args.rejectUnknown()
-        val arg = args.positional(0, "kind-number-or-name").trim()
+        if (arg.isEmpty()) return Output.error("bad_args", "missing positional arg: kind-number-or-name")
         val n = arg.toIntOrNull()
         if (n != null) {
             val info = KindNames.infoFor(n)

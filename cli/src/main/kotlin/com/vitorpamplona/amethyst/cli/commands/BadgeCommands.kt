@@ -78,7 +78,7 @@ object BadgeCommands {
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val targets = RawEventSupport.relayFlag(args).ifEmpty { ctx.outboxRelays() }
-            args.rejectUnknown("relay")
+            RawEventSupport.rejectUnknown(args)
             val signed = ctx.signer.sign(template)
             RawEventSupport.publishAndEmit(ctx, signed, targets, mapOf("kind" to signed.kind, "address" to signed.address().toValue()))
         }
@@ -105,7 +105,7 @@ object BadgeCommands {
                     .map { PTag(ctx.requireUserHex(it)) }
             val template = BadgeTemplates.award(definition, awardees) ?: return@use Output.error("bad_args", "no one to award")
             val targets = RawEventSupport.relayFlag(args).ifEmpty { BadgeTemplates.awardRelays(ctx.outboxRelays(), ActionSupport.inboxesOf(ctx, args, awardees.map { it.pubKey })) }
-            args.rejectUnknown("relay")
+            RawEventSupport.rejectUnknown(args)
             val signed = ctx.signer.sign(template)
             RawEventSupport.publishAndEmit(ctx, signed, targets, mapOf("kind" to signed.kind, "badge" to ref.address.toValue(), "awardees" to awardees.map { it.pubKey }))
         }
@@ -144,7 +144,7 @@ object BadgeCommands {
                     BadgeTemplates.unaccept(current, awardId, latest)
                 } ?: return@use Output.error("no_change", if (accept) "already on your profile" else "not on your profile")
             val targets = RawEventSupport.relayFlag(args).ifEmpty { ctx.outboxRelays() }
-            args.rejectUnknown("relay")
+            RawEventSupport.rejectUnknown(args)
             val signed = ctx.signer.sign(template)
             RawEventSupport.publishAndEmit(ctx, signed, targets, mapOf("kind" to signed.kind, "badges" to signed.acceptedBadges().size))
         }

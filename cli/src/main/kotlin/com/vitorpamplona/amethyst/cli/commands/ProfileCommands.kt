@@ -93,14 +93,15 @@ object ProfileCommands {
     ): Int {
         val args = Args(rest)
         val refresh = args.bool("refresh")
-        val timeoutSecs = args.longFlag("timeout", 8L)
+        val timeoutSecs = args.longFlag("timeout", 8L, min = 0)
+        val user = args.positionalOrNull(0)
         args.rejectUnknown()
         // Read-only: runs anonymously when there is no account (an explicit
         // USER is then required, since there is no "own" profile to default to).
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
             val pubKey =
-                args.positionalOrNull(0)?.let { ctx.requireUserHex(it) }
+                user?.let { ctx.requireUserHex(it) }
                     ?: ctx.identity.pubKeyHex
             val isSelf = pubKey == ctx.identity.pubKeyHex
 
@@ -189,7 +190,7 @@ object ProfileCommands {
             } catch (e: IllegalArgumentException) {
                 return Output.error("bad_args", e.message ?: "bad image metadata")
             }
-        val timeoutSecs = args.longFlag("timeout", 8L)
+        val timeoutSecs = args.longFlag("timeout", 8L, min = 0)
         args.rejectUnknown()
 
         // A non-blank --clink-offer must be a real noffer; pass "" to clear the field.

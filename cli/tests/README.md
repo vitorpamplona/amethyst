@@ -182,7 +182,7 @@ Suite notes:
   nothing (`no_relay_served`); more sets take the subscriber past 5,000 words
   (the crossing set and every one after it `over_limit`, back to `applied` after
   an `unsubscribe`); `edit`, `remove`, `delete` (then `show` is `not_found` and
-  the subscription `unavailable`); `create --subscribe`; repeated flags and bad
+  the subscription `unavailable`); `create --subscribe`; repeated single-value flags and bad
   arguments exit 2; every verb's `--json` keys. Loopback is enough (`--host` to
   change it): no check reads another account's relay list.
 - **`notes/notes-headless.sh`** runs the core social loop between two

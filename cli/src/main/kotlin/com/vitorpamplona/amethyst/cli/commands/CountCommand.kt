@@ -20,7 +20,6 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
-import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
@@ -46,25 +45,25 @@ object CountCommand {
         |         [--id ID[,ID]] [--tag e=ID,p=PK,…]     filter. Same filter flags as fetch;
         |         [--since TS] [--until TS] [--limit N]  --author/--id accept npub/nevent/note/hex.
         |         [--search TEXT] [--relay URL[,URL…]]   `total` is the per-relay max (counts can't
-        |         [--timeout SECS]                       be deduplicated across relays).
+        |         [--timeout SECS] [RELAY…]              be deduplicated across relays).
         """.trimMargin()
 
     suspend fun run(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.firstOrNull() == "--help" || rest.firstOrNull() == "-h") {
-            System.err.println(USAGE)
-            return 0
+        if (rest.firstOrNull() == "--help") {
+            return Output.help(USAGE)
         }
-        val args = Args(rest)
+        val args = RawEventSupport.filterArgs(rest)
         val timeoutMs = args.timeoutMs(15)
         val filter = RawEventSupport.buildFilter(args)
-        args.rejectUnknown("relay")
+        val named = RawEventSupport.targetRelays(args)
+        args.rejectUnknown()
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            val relays = RawEventSupport.queryTargets(ctx, args)
+            val relays = RawEventSupport.queryTargets(ctx, named)
             if (relays.isEmpty()) return Output.error("no_relays", "no relays available; pass --relay or run `amy relay add`")
 
             val results = ctx.client.count(relays.associateWith { listOf(filter) }, timeoutMs)

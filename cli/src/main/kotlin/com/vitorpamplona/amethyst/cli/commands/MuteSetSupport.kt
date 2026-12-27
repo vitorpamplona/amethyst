@@ -20,7 +20,6 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
-import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.commands.RawEventSupport.AddressRef
@@ -42,19 +41,6 @@ import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.SubscribedMute
  * entries through commons [SubscribedMuteSetsListDecryptionCache].
  */
 internal object MuteSetSupport {
-    /**
-     * [rest] parsed, refusing a repeated flag (several values go comma-separated in one) and more
-     * than [positionals] positionals. `--subscribe` takes no value.
-     */
-    fun args(
-        rest: Array<String>,
-        positionals: Int,
-    ): Args =
-        Args(rest, booleanFlags = setOf("subscribe")).also {
-            it.rejectRepeated()
-            it.rejectExtraPositionals(positionals)
-        }
-
     /** A comma-separated list, trimmed, without empty items. */
     fun commaList(raw: String): List<String> = raw.split(',').map { it.trim() }.filter { it.isNotEmpty() }
 
