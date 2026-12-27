@@ -81,6 +81,8 @@ import com.vitorpamplona.amethyst.commons.resources.concord_typing_many
 import com.vitorpamplona.amethyst.commons.resources.concord_typing_one
 import com.vitorpamplona.amethyst.commons.resources.concord_typing_two
 import com.vitorpamplona.amethyst.commons.resources.nest_chat_send_failed_title
+import com.vitorpamplona.amethyst.commons.service.upload.SuspendableConfirmation
+import com.vitorpamplona.amethyst.commons.service.upload.ui.StrippingFailureDialog
 import com.vitorpamplona.amethyst.commons.ui.actions.rememberUrlUserTagOutputTransformation
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.SelectFromGallery
 import com.vitorpamplona.amethyst.commons.ui.components.EditFieldLeadingIcons
@@ -725,6 +727,9 @@ private fun ConcordFileUploadDialog(
 ) {
     val longNotice = rememberLongNotice()
     val scope = rememberCoroutineScope()
+    val strippingFailure = remember { SuspendableConfirmation() }
+
+    StrippingFailureDialog(strippingFailure)
 
     ChatFileUploadDialog(
         state = state,
@@ -744,6 +749,7 @@ private fun ConcordFileUploadDialog(
                         scope.launch(Dispatchers.Main) { longNotice.show("$title: $message") }
                     },
                     uploader = accountViewModel.mediaUploader,
+                    onStrippingFailed = strippingFailure::awaitConfirmation,
                     onceUploaded = { uploads ->
                         accountViewModel.reportSignerErrors {
                             val imetas = uploads.mapNotNull { it.toConcordImeta() }

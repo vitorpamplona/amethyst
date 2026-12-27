@@ -45,8 +45,18 @@ class PowJobRestorer(
     private val store: PoWJobStore,
     private val scheduledPostStore: ScheduledPostStore,
 ) {
-    /** Restores each of [accounts] as it loads, for as long as this is collected. */
-    suspend fun restoreAsAccountsLoad(accounts: Flow<Map<HexKey, Account>>) = accounts.collect { loaded -> loaded.values.forEach { restore(it) } }
+    /**
+     * Restores each of [accounts] once, as it loads, for as long as this is collected. Not again when
+     * another one loads: a job that just finished may still be listed, and would go out twice.
+     */
+    suspend fun restoreAsAccountsLoad(accounts: Flow<Map<HexKey, Account>>) {
+        var restored = emptyMap<HexKey, Account>()
+        accounts.collect { loaded ->
+            val before = restored
+            restored = loaded
+            loaded.forEach { (pubKey, account) -> if (before[pubKey] !== account) restore(account) }
+        }
+    }
 
     suspend fun restore(account: Account) {
         val records = store.listFor(account.signer.pubKey)

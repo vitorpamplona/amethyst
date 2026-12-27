@@ -89,6 +89,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -285,6 +286,9 @@ class ShortNoteTemplatePinTest {
             vm.pollOptions.add(PollOptionDraft("opt001", "first ${NPub.create(dave.pubKey.toHex())}"))
             vm.pollOptions.add(PollOptionDraft("opt002", "second"))
             vm.pollDeadline = PollDeadline.Never
+            // The account works out its relays in the background.
+            accountViewModel.account.outboxRelays.flow
+                .first { it.isNotEmpty() }
 
             val note = post()
             assertEquals(1068, note.kind)

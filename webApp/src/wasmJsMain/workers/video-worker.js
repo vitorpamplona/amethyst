@@ -3,8 +3,8 @@
 // loads the first time it has a video to prepare; `BrowserVideoTranscoder.kt` is its only caller.
 //
 // Containers and codecs' plumbing are Mediabunny's, the codecs the browser's own (WebCodecs). A file
-// is read in pieces from the disk and written out in pieces, so a long video never sits in memory
-// decoded, nor whole.
+// is read in pieces from the disk, so a long video never sits in memory decoded. The one written does,
+// until it is done: an MP4's index goes in front, and is known only then.
 //
 // In:  { id, op, file, ...options }
 // Out: { id, progress } any number of times, then { id, result } or { id, error }. A result's `blob`
@@ -12,10 +12,13 @@
 
 import {
     ADTS, AdtsOutputFormat, BlobSource, BufferTarget, CanvasSource, Conversion, EncodedPacketSink, FLAC,
-    FlacOutputFormat, Input,
+    FlacOutputFormat, Input, InputTrack,
     MATROSKA, MkvOutputFormat, MovOutputFormat, MP3, MP4, Mp3OutputFormat, Mp4OutputFormat, OGG, OggOutputFormat,
     Output, QTFF, Quality, StreamTarget, WAVE, WavOutputFormat, WEBM, WebMOutputFormat, canEncodeAudio,
 } from 'mediabunny'
+
+// A track's own title is metadata too, and the only one a conversion takes along by itself.
+InputTrack.prototype.getName = async () => null
 
 const FORMATS = [MP4, QTFF, WEBM, MATROSKA, MP3, WAVE, OGG, FLAC, ADTS]
 

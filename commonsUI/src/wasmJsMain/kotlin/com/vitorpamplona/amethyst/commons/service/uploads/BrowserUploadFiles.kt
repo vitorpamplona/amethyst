@@ -26,6 +26,9 @@ import com.vitorpamplona.amethyst.commons.ui.actions.uploads.PickedFiles
 import com.vitorpamplona.amethyst.commons.ui.platform.BrowserFile
 import com.vitorpamplona.amethyst.commons.ui.platform.JsBytes
 import com.vitorpamplona.amethyst.commons.ui.platform.toByteArray
+import com.vitorpamplona.amethyst.commons.ui.platform.toJsBytes
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okio.IOException
 import okio.Path
@@ -38,7 +41,9 @@ import kotlin.js.ExperimentalWasmJsInterop
  */
 object BrowserUploadFiles : UploadFiles() {
     /** A browser refuses an array of 1 GB. */
-    private const val MAX_ARRAY_BYTES = 1_000_000_000.0
+    private const val MAX_ARRAY_BYTES = 1_000_000_000L
+
+    override val maxBytes = MAX_ARRAY_BYTES
 
     private const val CHUNK_BYTES = 8 * 1024 * 1024
 
@@ -56,6 +61,11 @@ object BrowserUploadFiles : UploadFiles() {
         val file = PickedFiles.fileAt(path) ?: return super.readRange(path, offset, length)
         return readChunks(file, offset, minOf(length.toLong(), file.size.toLong() - offset).coerceAtLeast(0).toInt())
     }
+
+    override suspend fun hashOf(bytes: ByteArray): HexKey =
+        suspendCancellableCoroutine<JsBytes?> { continuation ->
+            digest(bytes.toJsBytes()) { if (continuation.isActive) continuation.resume(it) }
+        }?.toByteArray()?.toHexKey() ?: super.hashOf(bytes)
 
     override fun size(path: Path): Long? = PickedFiles.fileAt(path)?.size?.toLong() ?: super.size(path)
 
@@ -83,6 +93,19 @@ object BrowserUploadFiles : UploadFiles() {
         return bytes
     }
 }
+
+// Null outside https, where the browser keeps its cryptography to itself.
+private fun digest(
+    bytes: JsBytes,
+    onDone: (JsBytes?) -> Unit,
+): Unit =
+    js(
+        """{
+            const subtle = globalThis.crypto && globalThis.crypto.subtle
+            if (!subtle) onDone(null)
+            else subtle.digest('SHA-256', bytes).then(hash => onDone(new Uint8Array(hash)), () => onDone(null))
+        }""",
+    )
 
 private fun readSlice(
     file: BrowserFile,

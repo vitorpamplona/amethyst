@@ -96,6 +96,9 @@ internal fun isMeteredConnection(): Boolean =
         })()""",
     )
 
+/** What the connection runs on (`wifi`, `cellular`, …), where the browser says; most computers' don't. */
+internal fun connectionType(): String = js("globalThis.navigator.connection && globalThis.navigator.connection.type || ''")
+
 /** Whether the browser tells pages about the connection at all; Safari and Firefox don't. */
 internal fun describesConnection(): Boolean = js("!!globalThis.navigator.connection")
 

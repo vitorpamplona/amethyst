@@ -20,6 +20,7 @@
   var nativeGetAttribute = Element.prototype.getAttribute;
   var nativeRemoveAttribute = Element.prototype.removeAttribute;
   var nativeWrite = Document.prototype.write;
+  var nativeLoad = HTMLMediaElement.prototype.load;
   var nativeFetch = window.fetch.bind(window);
   var parser = new DOMParser();
   var parse = DOMParser.prototype.parseFromString.bind(parser);
@@ -43,7 +44,8 @@
   // ---- files ----
 
   var asked = new Map();
-  var next = 1;
+  // Not from 1: an answer to the page before may still come, and must match nothing here.
+  var next = 1 + Math.floor(Math.random() * 1e9);
   var files = new Map();
   function file(path, isPage) {
     var key = (isPage ? 'page ' : '') + path;
@@ -248,7 +250,7 @@
     if (!u) {
       var out;
       try { out = new URL(String(value), base); } catch (_) { throw new DOMException('Invalid URL', 'SyntaxError'); }
-      if (cfg.links && /^(https?|nostr):$/.test(out.protocol)) tell({ amyFrame: 'link', url: out.href });
+      if (cfg.links && /^(https?|nostr):$/.test(out.protocol)) frame.leave(out.href);
       return;
     }
     if (sameDocument(u) && u.hash !== page.hash) return toHash(u, replace);
@@ -542,6 +544,9 @@
     job.then(function (url) {
       if (given.get(el)[name] !== String(value)) return;
       apply(nativeSetAttribute, el, [name, url || 'data:,']);
+      // A film looks at its sources only as they are added.
+      var film = el.localName === 'source' && name === 'src' ? el.parentElement : null;
+      if (film instanceof HTMLMediaElement && (film.networkState === 0 || film.networkState === 3) && !film.hasAttribute('src')) apply(nativeLoad, film, []);
     });
     return true;
   }
@@ -620,9 +625,18 @@
 
   // Elements the app made from markup, which no setter saw.
   var REFS = ['src', 'href', 'srcset', 'poster', 'xlink:href'];
+  // What an element of the page's own markup still waits for: { attribute: address }.
+  var LATER = 'data-amy-later';
+  var MEDIA_WAIT_MS = 250;
   function adopt(el) {
     if (el.nodeType !== 1) return;
     if (el.localName === 'style') return styled(el);
+    var waiting = apply(nativeGetAttribute, el, [LATER]);
+    if (waiting !== null) {
+      apply(nativeRemoveAttribute, el, [LATER]);
+      var refs = JSON.parse(waiting);
+      for (var name in refs) give(el, name, refs[name]);
+    }
     for (var i = 0; i < REFS.length; i++) {
       var v = apply(nativeGetAttribute, el, [REFS[i]]);
       if (v !== null && !standsFor.has(v)) give(el, REFS[i], v);
@@ -652,7 +666,7 @@
       r.addedNodes.forEach(function (n) {
         if (n.nodeType !== 1) return;
         adopt(n);
-        n.querySelectorAll('[src],[href],[srcset],[poster],[style],style').forEach(adopt);
+        n.querySelectorAll('[src],[href],[srcset],[poster],[style],[' + LATER + '],style').forEach(adopt);
       });
     });
   });
@@ -688,7 +702,10 @@
 
   // ---- the page itself ----
 
-  function failed(message) { document.body.textContent = message; }
+  function failed(message) {
+    document.body.textContent = message;
+    moved();
+  }
 
   async function start() {
     var f = await file(page.pathname, true);
@@ -714,6 +731,19 @@
     });
 
     var jobs = [];
+    // Pictures and films don't hold the page up: one that isn't here soon is given to its element later.
+    var media = [];
+    var later = async function (n, name, value, job) {
+      n.removeAttribute(name);
+      var refs = JSON.parse(n.getAttribute(LATER) || '{}');
+      refs[name] = value;
+      n.setAttribute(LATER, JSON.stringify(refs));
+      var url = await job;
+      refs = JSON.parse(n.getAttribute(LATER) || '{}');
+      delete refs[name];
+      if (Object.keys(refs).length) n.setAttribute(LATER, JSON.stringify(refs)); else n.removeAttribute(LATER);
+      n.setAttribute(name, url || 'data:,');
+    };
     var each = function (list, run) { list.forEach(function (n) { jobs.push(run(n)); }); };
     each(doc.querySelectorAll('script'), async function (n) {
       var type = (n.getAttribute('type') || '').trim().toLowerCase();
@@ -742,7 +772,7 @@
         var kind = kindOf(n, REFS[i]);
         if (v === null || !kind || kind === 'script' || kind === 'link') continue;
         var job = resolve(n, kind, v, base);
-        if (job) n.setAttribute(REFS[i], (await job) || 'data:,');
+        if (job) media.push(later(n, REFS[i], v, job));
       }
     });
     // Handlers written in the markup use location too.
@@ -754,6 +784,7 @@
     });
     await Promise.all(jobs);
     await settled();
+    await Promise.race([Promise.all(media), new Promise(function (done) { setTimeout(done, MEDIA_WAIT_MS); })]);
     mapModules();
     doc.querySelectorAll('script[type="module" i]').forEach(function (n) {
       var src = n.getAttribute('src');

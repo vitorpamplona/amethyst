@@ -33,6 +33,10 @@ import kotlin.js.ExperimentalWasmJsInterop
 
 private const val TAG = "WebRtcPeer"
 
+/** How long the other side has to answer an ICE restart before the call ends. */
+private const val RESTART_ANSWER_MS = 30_000
+private val LOST = setOf("disconnected", "failed")
+
 /**
  * One `RTCPeerConnection`, as Android's `WebRtcCallSession` and iOS' `WebRtcPeer`: one ICE restart
  * on failure before giving up, and the peer's picture reported with its frames, so the shared
@@ -49,6 +53,7 @@ internal class WebRtcPeer(
 ) : RtcPeer {
     private var connection: RtcConnection?
     private var iceRestartAttempted = false
+    private var restartTimer: Int? = null
     private var wantsCamera = false
     private var maxVideoBitrateBps = 0
     private var sent: MediaTrack? = null
@@ -69,6 +74,10 @@ internal class WebRtcPeer(
 
     fun addMicrophone(track: MediaTrack) {
         connection?.let { sendAudio(it, track) }
+    }
+
+    fun replaceMicrophone(track: MediaTrack) {
+        connection?.let { replaceAudio(it, track) }
     }
 
     fun playOn(outputId: String) {
@@ -157,10 +166,11 @@ internal class WebRtcPeer(
     // ---- ICE ----
 
     private fun onIceState(state: String) {
-        Log.d(TAG) { "ICE connection state: $state" }
+        Log.d(TAG) { "Connection state: $state" }
         when (state) {
-            "connected", "completed" -> {
+            "connected" -> {
                 iceRestartAttempted = false
+                stopRestartTimer()
                 listener.onConnected()
             }
 
@@ -177,13 +187,26 @@ internal class WebRtcPeer(
 
     private fun restartIce() {
         val open = connection ?: return
+        // An offer nobody answers changes nothing: no second "failed" comes to end the call.
+        stopRestartTimer()
+        restartTimer =
+            startTimer(RESTART_ANSWER_MS) {
+                restartTimer = null
+                if (connection != null && connectionState(open) in LOST) giveUp()
+            }
         describe(open, offer = true, restartIce = true, onDescribed = { if (connection != null) listener.onIceRestartOffer(it) }) {
             Log.w(TAG) { "ICE restart failed: $it" }
             if (connection != null) giveUp()
         }
     }
 
+    private fun stopRestartTimer() {
+        restartTimer?.let(::cancelTimer)
+        restartTimer = null
+    }
+
     private fun giveUp() {
+        stopRestartTimer()
         listener.onError("Connection failed")
         listener.onDisconnected()
     }
@@ -197,6 +220,7 @@ internal class WebRtcPeer(
         val open = connection ?: return
         connection = null
         sent = null
+        stopRestartTimer()
         closeRtcConnection(open)
         onDisposed(this)
     }

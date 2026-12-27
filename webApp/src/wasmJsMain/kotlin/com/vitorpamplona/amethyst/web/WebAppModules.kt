@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.web
 
+import com.vitorpamplona.amethyst.commons.service.connectivity.networkIdentityChanges
 import com.vitorpamplona.agents.agentFile
 import com.vitorpamplona.amethyst.commons.account.AccountCacheState
 import com.vitorpamplona.amethyst.commons.account.AccountSessionHooks
@@ -76,7 +77,7 @@ import com.vitorpamplona.amethyst.commons.service.georelay.KtorGeoRelayCsvLoader
 import com.vitorpamplona.amethyst.commons.service.http.DualKtorClients
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
 import com.vitorpamplona.amethyst.commons.service.http.KtorEsploraTransport
-import com.vitorpamplona.amethyst.commons.service.http.KtorHttpPort
+import com.vitorpamplona.amethyst.commons.service.http.uploadHttpPort
 import com.vitorpamplona.amethyst.commons.service.http.KtorLnurlTransport
 import com.vitorpamplona.amethyst.commons.service.http.KtorMintTransport
 import com.vitorpamplona.amethyst.commons.service.http.KtorNip05Fetcher
@@ -231,7 +232,9 @@ class WebAppModules private constructor(
 
     val keyCache = EncryptionKeyCache()
 
-    val blossom by lazy { BlossomClient(KtorHttpPort(roleBasedHttpClientBuilder::ktorClientForUploads)) }
+    private val uploadPort = uploadHttpPort(roleBasedHttpClientBuilder::ktorClientForUploads)
+
+    val blossom by lazy { BlossomClient(uploadPort) }
 
     val blossomResolver by lazy { webBlossomResolver(this) }
 
@@ -240,7 +243,7 @@ class WebAppModules private constructor(
         val tempDir = platformTempDirectory / "uploads"
         StillImageMediaUploader(
             blossom = blossom,
-            nip96 = HttpPortNip96(KtorHttpPort(roleBasedHttpClientBuilder::ktorClientForUploads)),
+            nip96 = HttpPortNip96(uploadPort),
             tempDir = tempDir,
             transcoder = SkiaImageTranscoder,
             pickedName = ::pickedFileName,
@@ -486,7 +489,7 @@ class WebAppModules private constructor(
         ).also { it.start() }
 
     /** Voice and video calls, over the browser's own WebRTC. */
-    val calls by lazy { WebCallCoordinator(notifications) }
+    val calls by lazy { WebCallCoordinator(notifications, connectivity.status.networkIdentityChanges()) }
 
     init {
         startCalendarReminders(appStores, notifications, graph, applicationIOScope)
@@ -517,6 +520,8 @@ class WebAppModules private constructor(
 
     private inner class SessionHooks : AccountSessionHooks {
         override fun cashuCountersFor(npub: String) = this@WebAppModules.cashuCountersFor(npub)
+
+        override fun onSessionEnding() = calls.leaveCall()
 
         override suspend fun onAccountRemoved(pubkey: HexKey) {
             powPublishQueue.cancelForOwner(pubkey)

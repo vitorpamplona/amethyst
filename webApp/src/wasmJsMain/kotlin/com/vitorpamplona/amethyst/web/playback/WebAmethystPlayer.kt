@@ -67,7 +67,7 @@ internal class CaptionFile(
  */
 internal class WebAmethystPlayer(
     override val mediaId: String,
-    private val source: String,
+    private var source: String,
     private val mimeType: String?,
     private val isAudio: Boolean,
 ) : AmethystPlayer {
@@ -331,8 +331,18 @@ internal class WebAmethystPlayer(
         sync()
     }
 
+    /** While [source] is an address no browser opens, because no server was found for it: looks again. */
+    var findSource: ((onFound: (String) -> Unit) -> Unit)? = null
+
     override fun prepare() {
         if (released) return
+        triedReading = false
+        findSource?.invoke { found ->
+            if (findSource == null) return@invoke
+            findSource = null
+            source = found
+            prepare()
+        }
         val position = if (ended) 0.0 else maxOf(element.currentTime.takeIf { element.duration.isFinite() } ?: 0.0, resumeAt)
         resumeAt = 0.0
         ended = false
@@ -355,15 +365,18 @@ internal class WebAmethystPlayer(
      * that doesn't allow that is asked again without, and remembered.
      */
     private fun loadFile(position: Double) {
-        asksForReading = isAudio && source.startsWith("http") && serverOf(source) !in serversWithoutCors
+        asksForReading = isAudio && source.startsWith("http") && !triedReading && serverOf(source) !in serversWithoutCors
         askToRead(element, asksForReading)
         loadMedia(element, source, position)
     }
 
     private var asksForReading = false
 
+    // The server is remembered once the file did open without: it may have been any other failure.
+    private var triedReading = false
+
     private fun loadWithoutReading() {
-        serversWithoutCors += serverOf(source)
+        triedReading = true
         val position = element.currentTime
         loadFile(position)
         if (wantsToPlay) start()
@@ -599,6 +612,8 @@ internal class WebAmethystPlayer(
             "play" -> if (!element.paused) setWantsToPlay(true)
 
             "ended" -> onEnded()
+
+            "loadedmetadata" -> if (triedReading && !asksForReading) serversWithoutCors += serverOf(source)
 
             "error" -> if (mediaErrorCode(element) != 0) onMediaError(failureOf(mediaErrorCode(element), mediaErrorMessage(element)))
 

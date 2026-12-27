@@ -30,6 +30,8 @@ import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nipACWebRtcCalls.tags.CallType
 import com.vitorpamplona.quartz.utils.Log
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.delay
@@ -113,8 +115,26 @@ class IosCallCoordinator(
         watchJob = null
         attached = null
         callKitCallId?.let { callKit?.reportEnded(it, CallKitEndReason.FAILED) }
+        leaveCall(accountViewModel.callManager)
         finishCall()
         _active.value = null
+    }
+
+    /** Tells the others in the call, and leaves nothing that would refuse the account's next one as busy. */
+    private fun leaveCall(callManager: CallManager) {
+        when (callManager.state.value) {
+            is CallState.Offering, is CallState.Connecting, is CallState.Connected -> {
+                // Its start runs now, before the account is torn down.
+                CoroutineScope(Dispatchers.Unconfined).launch { callManager.hangup() }
+            }
+
+            // It may still be answered on another device.
+            is CallState.IncomingCall -> {
+                callManager.reset()
+            }
+
+            else -> {}
+        }
     }
 
     // ---- Starting a call ----

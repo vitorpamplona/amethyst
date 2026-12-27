@@ -20,7 +20,12 @@
  */
 package com.vitorpamplona.amethyst.commons.service.upload.blossom.bud10
 
+import com.vitorpamplona.quartz.nipB7Blossom.BlossomServersEvent
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -96,5 +101,37 @@ class BlossomUriResolverTest {
             resolver.findServers(uri)
             assertEquals(before, asked.size)
             assertEquals(good, resolver.cachedFindServer(uri)?.serverUrl)
+        }
+
+    /** The author's own list names [server], with no server in the link; the flow never ends, as the app's. */
+    private fun TestScope.byAuthor(
+        server: String,
+        answers: Map<String, BlobAnswer>,
+    ): BlossomUriResolver {
+        val list = BlossomServersEvent("00".repeat(32), author, 1L, arrayOf(arrayOf("server", server)), "", "00".repeat(64))
+        return BlossomUriResolver(
+            loggedInUsers = { emptyList() },
+            blossomServers = {
+                listOf(
+                    flow {
+                        emit(list)
+                        awaitCancellation()
+                    },
+                )
+            },
+            scope = backgroundScope,
+            head = { url, _ -> answers[url] ?: BlobAnswer.Missing(lasting = true) },
+        )
+    }
+
+    private val author = "ab".repeat(32)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aServerOfTheAuthorsThatHidesItsAnswerDoesNotTakeTheWholeWait() =
+        runTest {
+            val found = byAuthor("https://hiding.example", mapOf(hiding to BlobAnswer.Unreadable)).findServers("blossom:$sha.jpg?as=$author")
+            assertEquals(hiding, found?.serverUrl)
+            assertTrue(currentTime < 5_000, "took $currentTime ms")
         }
 }

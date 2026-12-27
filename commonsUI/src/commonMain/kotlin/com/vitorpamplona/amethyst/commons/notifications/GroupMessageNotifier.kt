@@ -151,8 +151,8 @@ class GroupMessageNotifier(
         account: Account,
     ) {
         if (!isNews(innerEvent.createdAt) || innerEvent.pubKey == account.signer.pubKey) return
-        if (account.isHidden(innerEvent.pubKey)) return
         val sender = LocalCache.getOrCreateUser(innerEvent.pubKey)
+        if (!GroupMessageComposer.isShown(account, innerEvent, sender)) return
         val room = account.marmotGroupList.getOrCreateGroup(nostrGroupId)
         offer(
             account,
@@ -163,7 +163,8 @@ class GroupMessageNotifier(
                 sender = sender,
                 stillWanted = {
                     !account.marmotChatSettings.state.value
-                        .isMuted(nostrGroupId) && !account.marmotGroupList.isAdminRemoved(nostrGroupId, innerEvent.id)
+                        .isMuted(nostrGroupId) && !account.marmotGroupList.isAdminRemoved(nostrGroupId, innerEvent.id) &&
+                        GroupMessageComposer.isShown(account, innerEvent, sender)
                 },
             ) { showText -> GroupMessageComposer.message(room.displayName.value, sender.toBestDisplayName(), innerEvent.content, showText) },
         )
@@ -238,6 +239,7 @@ class GroupMessageNotifier(
         val room = runtime.groups.get(arrival.coordinatorPubKey, arrival.gid) ?: return
         val conversation = CordnGroupChatroom.rowIdHex(arrival.coordinatorPubKey, arrival.gid)
         val sender = LocalCache.getOrCreateUser(envelope.pubKey)
+        if (!watch.account.isAcceptable(sender)) return
         shown.update { it + conversation }
         offer(
             watch.account,

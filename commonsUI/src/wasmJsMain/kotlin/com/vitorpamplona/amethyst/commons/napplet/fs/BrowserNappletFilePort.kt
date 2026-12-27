@@ -28,20 +28,33 @@ import com.vitorpamplona.amethyst.commons.ui.platform.downloadFile
 import com.vitorpamplona.amethyst.commons.ui.platform.pickBrowserFiles
 import com.vitorpamplona.amethyst.commons.ui.platform.readBytes
 import com.vitorpamplona.amethyst.commons.ui.platform.write
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * NAP-FS in a browser: its file dialog to open, its "save as" dialog to save. Without such a dialog
- * (Firefox, Safari, phones) each write is one more download. A picked file can be read, never written.
+ * (Firefox, Safari, phones) what it wrote is downloaded once it stops writing. A picked file can be read, never written.
  * One port per session, so what a launch picked goes with it.
  */
-class BrowserNappletFilePort : NappletFilePort {
+class BrowserNappletFilePort(
+    private val scope: CoroutineScope,
+) : NappletFilePort {
     private class Picked(
         val name: String,
         val source: BrowserFile?,
         val target: SaveTarget?,
-        // What a save wrote so far, or the picked file once read.
+        // What a save wrote so far, or the picked file once read: its first [size] bytes, with room to
+        // grow, so an app that appends in small pieces doesn't copy the file each time.
         var content: ByteArray?,
-    )
+    ) {
+        var size = content?.size ?: 0
+        var downloading: Job? = null
+        val writing = Mutex()
+    }
 
     private val picked = HashMap<String, Picked>()
 
@@ -69,7 +82,7 @@ class BrowserNappletFilePort : NappletFilePort {
 
     override suspend fun size(handle: String): Long? {
         val file = entryOf(handle)
-        return file.source?.size?.toLong() ?: file.content?.size?.toLong()
+        return file.source?.size?.toLong() ?: file.content?.let { file.size.toLong() }
     }
 
     override suspend fun read(
@@ -77,10 +90,12 @@ class BrowserNappletFilePort : NappletFilePort {
         offset: Long,
         length: Int,
     ): NappletFsChunk {
-        val bytes = contentOf(entryOf(handle))
-        if (offset >= bytes.size) return NappletFsChunk(ByteArray(0), bytes.size.toLong())
-        val end = minOf(offset + length, bytes.size.toLong()).toInt()
-        return NappletFsChunk(bytes.copyOfRange(offset.toInt(), end), bytes.size.toLong())
+        val file = entryOf(handle)
+        val bytes = contentOf(file)
+        val size = file.size.toLong()
+        if (offset >= size) return NappletFsChunk(ByteArray(0), size)
+        val end = minOf(offset + length, size).toInt()
+        return NappletFsChunk(bytes.copyOfRange(offset.toInt(), end), size)
     }
 
     override suspend fun write(
@@ -90,37 +105,57 @@ class BrowserNappletFilePort : NappletFilePort {
     ): Long? {
         val file = entryOf(handle)
         if (file.source != null) throw NappletFsException(NappletFsError.PERMISSION_DENIED)
-        val old = contentOf(file)
-        val new =
+        // In turn, so two appends don't land on the same place.
+        return file.writing.withLock { write(file, data, mode) }
+    }
+
+    private suspend fun write(
+        file: Picked,
+        data: ByteArray,
+        mode: NappletFsWriteMode,
+    ): Long {
+        val start =
             when (mode) {
-                NappletFsWriteMode.Replace -> {
-                    data
-                }
-
-                NappletFsWriteMode.Append -> {
-                    old + data
-                }
-
-                is NappletFsWriteMode.Patch -> {
-                    if (mode.offset + data.size > MAX_BYTES) throw NappletFsException(NappletFsError.TOO_LARGE)
-                    val start = mode.offset.toInt()
-                    old.copyOf(maxOf(old.size, start + data.size)).also { data.copyInto(it, start) }
-                }
+                NappletFsWriteMode.Replace -> 0L
+                NappletFsWriteMode.Append -> file.size.toLong()
+                is NappletFsWriteMode.Patch -> mode.offset
             }
-        if (new.size > MAX_BYTES) throw NappletFsException(NappletFsError.TOO_LARGE)
-        if (file.target == null) {
-            downloadFile(file.name, "application/octet-stream", new)
-        } else if (file.target.write(new) != null) {
+        val replaces = mode == NappletFsWriteMode.Replace
+        val end = start + data.size
+        if (end > MAX_BYTES) throw NappletFsException(NappletFsError.TOO_LARGE)
+        if (file.target != null && file.target.write(data, if (replaces) -1 else start.toInt()) != null) {
             throw NappletFsException(NappletFsError.IO_ERROR)
         }
-        file.content = new
-        return new.size.toLong()
+        val size = if (replaces) data.size else maxOf(file.size, end.toInt())
+        val old = contentOf(file)
+        file.content =
+            when {
+                replaces -> data
+                size <= old.size -> old.also { data.copyInto(it, start.toInt()) }
+                else -> old.copyOf(minOf(maxOf(size.toLong(), old.size * 2L), MAX_BYTES.toLong()).toInt()).also { data.copyInto(it, start.toInt()) }
+            }
+        file.size = size
+        if (file.target == null) downloadSoon(file)
+        return size.toLong()
+    }
+
+    /** One download for an app that writes a file in pieces, not one for each. */
+    private fun downloadSoon(file: Picked) {
+        file.downloading?.cancel()
+        file.downloading =
+            scope.launch {
+                delay(DOWNLOAD_DELAY_MS)
+                file.content?.let { downloadFile(file.name, "application/octet-stream", it.copyOf(file.size)) }
+            }
     }
 
     private suspend fun contentOf(file: Picked): ByteArray {
         file.content?.let { return it }
         if ((file.source?.size ?: 0.0) > MAX_BYTES) throw NappletFsException(NappletFsError.TOO_LARGE)
-        return (file.source?.readBytes() ?: throw NappletFsException(NappletFsError.NOT_FOUND)).also { file.content = it }
+        return (file.source?.readBytes() ?: throw NappletFsException(NappletFsError.NOT_FOUND)).also {
+            file.content = it
+            file.size = it.size
+        }
     }
 
     private fun remember(file: Picked): String {
@@ -134,5 +169,6 @@ class BrowserNappletFilePort : NappletFilePort {
     private companion object {
         /** The page holds the whole file while the app works on it. */
         const val MAX_BYTES = 256 * 1024 * 1024
+        const val DOWNLOAD_DELAY_MS = 1_000L
     }
 }

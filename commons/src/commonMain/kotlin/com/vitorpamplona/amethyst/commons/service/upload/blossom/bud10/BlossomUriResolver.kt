@@ -39,9 +39,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.withTimeoutOrNull
@@ -123,7 +125,8 @@ open class BlossomUriResolver(
                 inFlight.getOrPut(uriStr) { scope.async(Dispatchers.IO) { resolve(uriStr, clientMimeType) } }
             }
 
-        return resolution.await()
+        // It is good enough for now; a better one is found for the next time.
+        return known ?: resolution.await()
     }
 
     private suspend fun resolve(
@@ -209,9 +212,14 @@ open class BlossomUriResolver(
             }
 
         if (flows.isEmpty()) return null
-        // With a server to fall back on, a better one gets a few seconds, not the whole wait.
-        val patience = if (unreadable.value != null) UNREADABLE_PATIENCE_MS else RESOLVE_TIMEOUT_MS
-        return withTimeoutOrNull(patience) { merge(*flows.toTypedArray()).firstOrNull() }?.let { BlossomUriServer(uri, it) }
+        // Once there is a server to fall back on, a better one gets a few seconds, not the whole wait.
+        val patience =
+            flow {
+                unreadable.first { it != null }
+                delay(UNREADABLE_PATIENCE_MS)
+                emit(null)
+            }
+        return merge(patience, *flows.toTypedArray()).first()?.let { BlossomUriServer(uri, it) }
     }
 
     fun canResolve(scheme: String) = scheme.equals(SCHEME, ignoreCase = true)

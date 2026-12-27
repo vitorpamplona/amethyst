@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.service.uploads
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
 import com.vitorpamplona.amethyst.commons.notices.UploadNotice
+import com.vitorpamplona.amethyst.commons.service.http.HttpBody
 import com.vitorpamplona.amethyst.commons.service.http.IRoleBasedHttpClientBuilder
 import com.vitorpamplona.amethyst.commons.service.image.BlurhashWrapper
 import com.vitorpamplona.amethyst.commons.service.image.ThumbhashWrapper
@@ -40,6 +41,7 @@ import com.vitorpamplona.quartz.nip94FileMetadata.tags.DimensionTag
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okio.IOException
 import okio.Path
 import okio.Path.Companion.toPath
 import kotlin.coroutines.cancellation.CancellationException
@@ -125,6 +127,9 @@ class StillImageMediaUploader(
     ): Prepared? {
         val source = pathOf(uri)
         val type = mimeType ?: mimeType(uri) ?: OCTET_STREAM
+        // Said now, not after minutes of rewriting a file that comes out as long.
+        val limit = files.maxBytes
+        if (limit != null && quality == CompressorQuality.UNCOMPRESSED && (files.size(source) ?: 0) > limit) throw IOException("The file is too large to send")
         if (videoPreparer != null) {
             val isPlayed = isPlayed(type)
             val owesStrip = stripMetadata && isPlayed && source !in clean
@@ -241,12 +246,10 @@ class StillImageMediaUploader(
                     prepare(uri, mimeType, quality, useH265, stripMetadata, convertGifToMp4, onStrippingFailed, compressing(progress))
                         ?: return progress.error(UploadError.UPLOAD_CANCELLED)
                 notices = prepared.notices
-                withContext(Dispatchers.Default) {
-                    if (cipher == null) {
-                        UploadBlob.of(prepared.bytes, prepared.mimeType, prepared.local, pathOf(uri).name)
-                    } else {
-                        UploadBlob.encrypted(prepared.bytes, prepared.mimeType, cipher, prepared.local)
-                    }
+                if (cipher == null) {
+                    UploadBlob(HttpBody.of(prepared.bytes, prepared.mimeType), files.hashOf(prepared.bytes), pathOf(uri).name, prepared.local)
+                } else {
+                    withContext(Dispatchers.Default) { UploadBlob.encrypted(prepared.bytes, prepared.mimeType, cipher, prepared.local) }
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -478,15 +481,23 @@ class StillImageMediaUploader(
                 "heif" to "image/heif",
                 "avif" to "image/avif",
                 "svg" to "image/svg+xml",
+                "tif" to "image/tiff",
+                "tiff" to "image/tiff",
+                "dng" to "image/x-adobe-dng",
                 "mp4" to "video/mp4",
                 "m4v" to "video/x-m4v",
                 "mov" to "video/quicktime",
                 "webm" to "video/webm",
+                "mkv" to "video/x-matroska",
+                "3gp" to "video/3gpp",
+                "avi" to "video/x-msvideo",
                 "m4a" to "audio/mp4",
                 "mp3" to "audio/mpeg",
                 "ogg" to "audio/ogg",
                 "opus" to "audio/opus",
                 "wav" to "audio/wav",
+                "aac" to "audio/aac",
+                "flac" to "audio/flac",
                 "pdf" to "application/pdf",
             )
     }

@@ -109,7 +109,7 @@ internal class WebNappletSession(
                 shellHtml = { NappletWebResources.shellHtml() },
                 shimJs = { NappletWebResources.shimJs().decodeToString() },
                 links = Links(),
-                filePort = if (inline) null else BrowserNappletFilePort(),
+                filePort = if (inline) null else BrowserNappletFilePort(host.scope),
                 attendedWhenShown = false,
                 toPage = engine::deliver,
                 onClosed = host::trimBlobCache,

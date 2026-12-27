@@ -226,7 +226,8 @@ internal fun newRtcConnection(
                 const candidate = event.candidate
                 if (candidate && candidate.candidate) onIceCandidate(candidate.candidate, candidate.sdpMid || '', candidate.sdpMLineIndex || 0)
             }
-            pc.oniceconnectionstatechange = () => onIceState(pc.iceConnectionState)
+            /* Not iceConnectionState: Chromium leaves that at 'disconnected' when the other side is gone. */
+            pc.onconnectionstatechange = () => onIceState(pc.connectionState)
             /* Before the first answer the offer under way already carries every track. */
             pc.onnegotiationneeded = () => { if (pc.remoteDescription) onNegotiationNeeded() }
             const countFrames = () => connection.receiver && connection.receiver.getStats().then(report => {
@@ -256,6 +257,17 @@ internal fun newRtcConnection(
         })()""",
     )
 
+/** The `RTCPeerConnectionState`: `failed` once the other side can't be reached. */
+internal fun connectionState(connection: RtcConnection): String = js("connection.pc.connectionState")
+
+/** Calls [run] once, unless [cancelTimer] is called first. */
+internal fun startTimer(
+    millis: Int,
+    run: () -> Unit,
+): Int = js("setTimeout(() => run(), millis)")
+
+internal fun cancelTimer(id: Int): Unit = js("{ clearTimeout(id); }")
+
 /** The `RTCSignalingState` once what was asked for so far is done. */
 internal fun signalingState(connection: RtcConnection): String = js("connection.coming || connection.pc.signalingState")
 
@@ -263,6 +275,18 @@ internal fun sendAudio(
     connection: RtcConnection,
     track: MediaTrack,
 ): Unit = js("{ connection.pc.addTrack(track); }")
+
+/** Sends [track] in place of a microphone that went away. */
+internal fun replaceAudio(
+    connection: RtcConnection,
+    track: MediaTrack,
+): Unit =
+    js(
+        """{
+            const sender = connection.pc.getSenders().find(it => it.track && it.track.kind === 'audio')
+            if (sender) sender.replaceTrack(track).catch(error => console.warn('The microphone was not replaced:', String(error)))
+        }""",
+    )
 
 /**
  * Sends [track] as the picture, or none. A second track takes the first one's place, so turning the
@@ -381,7 +405,7 @@ internal fun closeRtcConnection(connection: RtcConnection): Unit =
     js(
         """{
             const pc = connection.pc
-            pc.onicecandidate = pc.oniceconnectionstatechange = pc.onnegotiationneeded = pc.ontrack = null
+            pc.onicecandidate = pc.onconnectionstatechange = pc.onnegotiationneeded = pc.ontrack = null
             clearInterval(connection.timer)
             connection.receiver = null
             if (connection.audio) {

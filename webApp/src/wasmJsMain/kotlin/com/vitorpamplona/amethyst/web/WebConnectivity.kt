@@ -31,17 +31,24 @@ import kotlinx.coroutines.flow.stateIn
 /**
  * The network as the browser tells a page about it: online or not, and, in Chromium, whether it is
  * mobile data or the user asked to save data. A browser never says which network this is, so coming
- * back online counts as a new one.
+ * back online counts as a new one, and so does another kind of connection.
  */
 class WebConnectivity(
     scope: CoroutineScope,
 ) {
     private var networkId = 0L
+    private var type = connectionType()
 
     private fun read(): ConnectivityStatus = if (isOnline()) ConnectivityStatus.Active(networkId, isMeteredConnection()) else ConnectivityStatus.Off
 
+    private fun noteType() {
+        val now = connectionType()
+        if (now != type) networkId++
+        type = now
+    }
+
     val status: StateFlow<ConnectivityStatus> =
-        merge(onlineEvents().map { networkId++ }, offlineEvents(), networkInformationChanges())
+        merge(onlineEvents().map { networkId++ }, offlineEvents(), networkInformationChanges().map { noteType() })
             .map { read() }
             .stateIn(scope, SharingStarted.Eagerly, read())
 

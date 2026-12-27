@@ -91,7 +91,7 @@ class BrowserWebTransportFactory(
                         if (isWebSocket) socketWon += authority
                         val session = BrowserWebTransportSession(transport, isWebSocket)
                         // Cancelled between the browser's answer and now: nobody will close it.
-                        if (continuation.isActive) continuation.resume(session) else closeTransport(transport, 0, "")
+                        if (continuation.isActive) continuation.resume(session) { _, _, _ -> closeTransport(transport, 0, "") } else closeTransport(transport, 0, "")
                     },
                     onFailed = { reason ->
                         if (continuation.isActive) {

@@ -64,7 +64,8 @@ internal object WebPlayerPool {
 
     /**
      * The player of [url], made now if there is none. A new one plays [objectUrl] when there is a
-     * decrypted copy, or [source], where a `blossom:` [url] was found.
+     * decrypted copy, or [source], where a `blossom:` [url] was found. [findSource] looks for one again
+     * when there was none.
      */
     fun obtain(
         url: String,
@@ -72,6 +73,7 @@ internal object WebPlayerPool {
         isAudio: Boolean,
         objectUrl: String? = null,
         source: String = url,
+        findSource: (suspend () -> String?)? = null,
     ): PooledPlayer {
         // The last one used goes last, so trimming drops the oldest.
         entries.remove(url)?.let { existing ->
@@ -80,6 +82,7 @@ internal object WebPlayerPool {
             return existing
         }
         val player = WebAmethystPlayer(url, objectUrl ?: source, mimeType, isAudio)
+        if (findSource != null) player.findSource = { onFound -> scope.launch { findSource()?.let(onFound) } }
         // What the player measured replaces the event's `dim` for the card's shape, as on the other platforms.
         player.addListener(
             object : AmethystPlayer.Listener {

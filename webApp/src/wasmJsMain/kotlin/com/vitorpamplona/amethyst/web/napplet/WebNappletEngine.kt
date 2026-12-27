@@ -113,8 +113,11 @@ internal class WebNappletEngine(
                 onFile = ::onFile,
                 onStore = { jar?.apply(it) },
                 onDepth = {
-                    mutableDepth.value = it
-                    mutablePainted.value = true
+                    // The others have no pages of their own: a depth from one would only take the user's Back.
+                    if (plan.profile == HostProfile.WEBSITE || plan.profile == HostProfile.WEBXDC) {
+                        mutableDepth.value = it
+                        mutablePainted.value = true
+                    }
                 },
                 onLink = { core.openLink(it) },
                 onWheel = { dx, dy, mode, x, y -> onWheel(dx, dy, mode, x, y) },

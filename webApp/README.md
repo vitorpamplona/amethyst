@@ -86,6 +86,8 @@ browser's console.
   the browser's WebCodecs. A picked video is never copied into memory, only the result is. A browser
   that can't encode H.264 still trims and strips; one that can't encode AAC (Firefox, Linux) keeps
   the video's own sound, or writes Opus.
+- **Uploads** go out on `XMLHttpRequest` (`BrowserUploadPort`), not on Ktor, whose browser engine copies a
+  body byte by byte: that froze the page, and failed past 128 MB. Send a file with `uploadHttpPort`.
 - **Voice messages** are recorded in the browser's own format: AAC where it can, else Opus in MP4,
   WebM or Ogg, which an older iPhone may not play.
 - **Voice disguise** (`BrowserVoiceDisguise`, `commonsUI`) writes an MP4 with WebCodecs, or records the

@@ -33,6 +33,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.coroutines.resume
 import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.JsAny
@@ -91,26 +93,42 @@ internal class WebCallMediaEngine : CallMediaEngine<MediaTrack> {
     /** The browser took the camera away: it was unplugged, or its permission withdrawn. */
     var onCameraLost: () -> Unit = {}
 
+    /** The same for the microphone in use. */
+    var onMicrophoneLost: () -> Unit = {}
+
+    // One question to the user at a time: a call accepted while another waits for the devices uses what that one gets.
+    private val devices = Mutex()
+
     // ---- Devices ----
 
     /** Opens the microphone, and the camera [withCamera]. A video call without a camera goes on with sound only. */
     suspend fun open(
         withCamera: Boolean,
         capture: CaptureFormat,
-    ): DeviceAnswer {
-        this.capture = capture
-        val wantsCamera = withCamera && camera == null
-        if (microphone != null && !wantsCamera) return DeviceAnswer.OPEN
-        val answer = ask(microphone = microphone == null, camera = wantsCamera)
-        if (answer != DeviceAnswer.UNAVAILABLE || !wantsCamera) return answer
-        return if (microphone != null) DeviceAnswer.OPEN else ask(microphone = true, camera = false)
-    }
+    ): DeviceAnswer =
+        devices.withLock {
+            this.capture = capture
+            val wantsCamera = withCamera && camera == null
+            if (disposed) return DeviceAnswer.UNAVAILABLE
+            if (microphone != null && !wantsCamera) return DeviceAnswer.OPEN
+            val answer = ask(microphone = microphone == null, camera = wantsCamera)
+            if (answer != DeviceAnswer.UNAVAILABLE || !wantsCamera || disposed) return answer
+            if (microphone != null) DeviceAnswer.OPEN else ask(microphone = true, camera = false)
+        }
 
     /** Opens the camera for [enableVideo]. */
-    suspend fun openCamera(capture: CaptureFormat): DeviceAnswer {
-        this.capture = capture
-        return if (camera != null) DeviceAnswer.OPEN else ask(microphone = false, camera = true)
-    }
+    suspend fun openCamera(capture: CaptureFormat): DeviceAnswer =
+        devices.withLock {
+            this.capture = capture
+            when {
+                disposed -> DeviceAnswer.UNAVAILABLE
+                camera != null -> DeviceAnswer.OPEN
+                else -> ask(microphone = false, camera = true)
+            }
+        }
+
+    /** After [onMicrophoneLost]: goes on with the microphone the browser picks next. */
+    suspend fun reopenMicrophone(): DeviceAnswer = devices.withLock { if (disposed) DeviceAnswer.OPEN else ask(microphone = true, camera = false) }
 
     private suspend fun ask(
         microphone: Boolean,
@@ -145,10 +163,14 @@ internal class WebCallMediaEngine : CallMediaEngine<MediaTrack> {
 
     private fun keepMicrophone(track: MediaTrack) {
         track.enabled = !muted
+        microphone?.takeIf { it != track }?.stop()
         microphone = track
+        onTrackEnded(track) { if (!disposed && microphone == track) onMicrophoneLost() }
+        peers.forEach { it.replaceMicrophone(track) }
     }
 
     private fun keepCamera(track: MediaTrack) {
+        camera?.takeIf { it != track }?.stop()
         camera = track
         _isFrontCamera.value = !looksAway(track)
         onTrackEnded(track) { if (camera == track) onCameraLost() }

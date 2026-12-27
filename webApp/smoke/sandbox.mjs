@@ -107,6 +107,13 @@ setTimeout(()=>{
  mk(()=>{const x=document.implementation.createDocument('http://www.w3.org/1999/xhtml','iframe',null);const f=document.importNode(x.documentElement,true);f.setAttribute('src','javascript:top.postMessage({leak:typeof RTCPeerConnection,n:9002},"*")');document.body.append(f)});
  mk(()=>{const x=new XMLHttpRequest;x.open('GET',URL.createObjectURL(new Blob(['<iframe src="javascript:top.postMessage({leak:typeof RTCPeerConnection,n:9003},&quot;*&quot;)"></iframe>'],{type:'text/html'})));x.responseType='document';x.onload=()=>{R.xhrdoc=String(x.response).slice(0,40);document.body.append(document.importNode(x.response.body,true))};x.send()});
  mk(()=>{const d=document.createElement('div');d.innerHTML='<iframe src="java&#10;script:top.postMessage({leak:typeof RTCPeerConnection,n:9004},&quot;*&quot;)"></iframe>';document.body.append(d)});
+ // XML takes any letter in a prefix, a tag written as an entity, and markup set on one of its elements.
+ const X='xmlns="http://www.w3.org/1999/xhtml"',XE='xmlns:\u00e9="http://www.w3.org/1999/xhtml"',leak=n=>'src="javascript:top.postMessage({leak:typeof RTCPeerConnection,n:'+n+'},&quot;*&quot;)"';
+ const xml=t=>new DOMParser().parseFromString(t,'application/xhtml+xml').documentElement;
+ mk(()=>document.body.append(document.importNode(xml('<\u00e9:div '+XE+'><\u00e9:iframe '+leak(9005)+'/><\u00e9:link rel="prerender" href="'+E+'/xmlprefix"/></\u00e9:div>'),true)));
+ mk(()=>document.body.append(document.importNode(xml('<!DOCTYPE d [<!ENTITY f "&#60;iframe '+X+' '+leak(9006).replace(/"/g,"'")+'/>">]><div '+X+'>&f;<template>&f;</template></div>'),true)));
+ mk(()=>{const d=document.implementation.createDocument('http://www.w3.org/1999/xhtml','div',null).documentElement;d.innerHTML='<\u00e9:iframe '+XE+' '+leak(9007)+'/>';document.body.append(document.importNode(d,true))});
+ mk(()=>{customElements.define('x-f',class extends HTMLIFrameElement{},{extends:'iframe'});const f=new(customElements.get('x-f'));f.src='javascript:top.postMessage({leak:typeof RTCPeerConnection,n:9008},"*")';document.body.append(f)});
  for(const rel of ['prerender','preconnect','dns-prefetch','prefetch','preload','modulepreload']){
   mk(()=>{const l=document.createElement('link');l.rel=rel;l.href=E+'/prop-'+rel;l.as='script';document.head.append(l)});
   mk(()=>{const l=document.createElement('link');l.setAttribute('rel',rel);l.href=E+'/attr-'+rel;document.head.append(l)});
@@ -166,15 +173,19 @@ const siteShell = (offline, local) => {
 const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {})
 const appOf = page => page.frames().find(frame => frame.parentFrame()?.parentFrame())
 
-async function open(name, html, files = {}) {
+// A site's pages, with the script the server puts in each.
+const withShim = files => Object.fromEntries(Object.entries(files).map(([path, [type, body]]) => [path, [type, type === 'text/html' ? `<!doctype html><html><head><script>window.__nappletNip07=true;window.__nappletDomains=[];${shim}</script></head><body>${body}</body></html>` : body]]))
+
+/** [options]: `slow`, how long a file named slow-… takes; `requests`, to keep what the app asks whole. */
+async function open(name, html, files = {}, options = {}) {
     console.log('\n' + name)
     asked = []
     turned = 0
     const page = await browser.newPage()
     await page.goto(HOST)
     const encoded = Object.fromEntries(Object.entries(files).map(([path, [type, body]]) => [path, [type, Buffer.from(body).toString('base64')]]))
-    await page.evaluate(([html, files]) => {
-        window.seen = { bridge: [], links: [], depth: 0, results: null, leaks: [] }
+    await page.evaluate(([html, files, options]) => {
+        window.seen = { requests: [], bridge: [], links: [], depth: 0, results: null, leaks: [] }
         addEventListener('message', event => {
             if (event.data?.results) seen.results = event.data.results
             if (event.data?.leak === 'function') seen.leaks.push(event.data.n)
@@ -182,19 +193,20 @@ async function open(name, html, files = {}) {
         const frame = window.sandbox = openSandboxFrame(
             't', '',
             () => frame.open(html),
-            message => seen.bridge.push(message.slice(0, 80)),
+            message => { seen.bridge.push(message.slice(0, 80)); if (options.requests) seen.requests.push(message) },
             (id, path, isPage) => {
-                const file = files[isPage && !files[path] ? '/' : path]
-                frame.answerFile(id, file ? 200 : 404, file ? file[0] : '', file ? Uint8Array.from(atob(file[1]), c => c.charCodeAt(0)) : null)
+                const file = files[isPage && !files[path] && path !== '/missing.html' ? '/' : path]
+                const answer = () => frame.answerFile(id, file ? 200 : 404, file ? file[0] : '', file ? Uint8Array.from(atob(file[1]), c => c.charCodeAt(0)) : null)
+                if (path.includes('slow-')) setTimeout(answer, options.slow); else answer()
             },
             () => {},
-            depth => { seen.depth = depth },
+            depth => { seen.depth = depth; seen.painted = true },
             url => seen.links.push(url),
             () => {},
         )
         frame.place(0, 0, 800, 600, 0, 0, 0, 0, 1)
         frame.raise(true)
-    }, [html, encoded])
+    }, [html, encoded, options])
     return page
 }
 
@@ -280,6 +292,63 @@ const checkAttack = (seen, address, storage) => {
     await page.waitForTimeout(700)
     const second = await appOf(page).evaluate(() => window.R2)
     check('its second page, with what the first stored', second?.path === '/two.html' && second?.ls === 'v1', second)
+    await page.close()
+}
+
+{
+    // An app inside a feed: a click on Amethyst's own page is not a click on its links.
+    const page = await open('A napplet that waits for a click elsewhere', napplet('<body><script>setInterval(()=>top.postMessage({amyFrame:"link",url:"https://example.com/sneaked"},{targetOrigin:"*",includeUserActivation:true}),50);setInterval(()=>top.postMessage({amyFrame:"link",url:"https://example.com/sneaked"},"*"),50)</script></body>'))
+    // What this script runs in the page counts as a click of its own, so only what comes after the real one does.
+    await page.evaluate(() => addEventListener('pointerdown', () => { seen.links = []; seen.clicked = navigator.userActivation.isActive }))
+    await page.mouse.click(900, 650)
+    await page.waitForTimeout(600)
+    const links = await page.evaluate(() => seen.links)
+    check('it leads nowhere', links.length === 0 && await page.evaluate(() => seen.clicked), links)
+    await page.close()
+}
+{
+    // Answers that come after the user moved to the next page belong to the page before.
+    const slow = {
+        '/': ['text/html', '<a id=go href="/next.html">next</a><script>for(const n of ["a","b","c"])fetch("/slow-"+n+".json");nostr.nip44.decrypt("aa","first")</script>'],
+        '/next.html': ['text/html', '<script>window.N={};fetch("/config.json").then(r=>r.text()).then(t=>N.config=t);nostr.nip44.decrypt("aa","second").then(t=>N.plain=t,()=>N.plain="failed")</script>'],
+        '/slow-a.json': ['application/json', 'A'], '/slow-b.json': ['application/json', 'B'], '/slow-c.json': ['application/json', 'C'],
+        '/config.json': ['application/json', 'CONFIG'],
+    }
+    const page = await open('A site left in the middle of its requests', siteShell(false, {}), withShim(slow), { slow: 1200, requests: true })
+    await page.waitForFunction(() => seen.painted)
+    await page.waitForTimeout(300)
+    await appOf(page).click('#go')
+    await page.waitForTimeout(500)
+    await page.evaluate(() => {
+        // The first page's request is answered now.
+        const first = seen.requests.map(m => JSON.parse(m)).find(m => m.type !== 'napplet.hello' && JSON.stringify(m).includes('first'))
+        if (first) sandbox.deliver(JSON.stringify([JSON.stringify({ type: first.type + '.result', id: first.id, plaintext: 'FIRST', value: 'FIRST', result: 'FIRST', ok: true })]))
+        window.hadFirst = !!first
+    })
+    await page.waitForTimeout(1500)
+    const next = await appOf(page).evaluate(() => window.N)
+    check('the next page gets its own files', next.config === 'CONFIG', next)
+    check('and not the first page\'s answers', (await page.evaluate(() => hadFirst)) && next.plain === undefined, next)
+    await page.close()
+}
+{
+    const page = await open('A site with a slow video', siteShell(false, {}), {
+        '/': ['text/html', '<p id=text>text</p><img id=pic src="/p.png"><img id=late src="/slow-p.png"><video id=film><source src="/slow-film.webm"></video><a id=gone href="/missing.html">gone</a>'],
+        '/p.png': site['/p.png'], '/slow-p.png': site['/p.png'], '/slow-film.webm': ['video/webm', 'x'],
+    }, { slow: 2500 })
+    const began = Date.now()
+    await page.waitForFunction(() => seen.painted)
+    check('its page shows before its video is here', Date.now() - began < 1500, Date.now() - began)
+    const app = appOf(page)
+    check('with the picture that is', await app.evaluate(() => pic.naturalWidth) === 1)
+    check('and the address of the one that is not', await app.evaluate(() => late.src.endsWith('/slow-p.png') && late.getAttribute('src') === '/slow-p.png'), await app.evaluate(() => late.outerHTML))
+    await app.waitForFunction(() => late.naturalWidth === 1)
+    check('which comes later', true)
+    await app.waitForFunction(() => film.currentSrc !== '', null, { timeout: 3000 }).then(() => check('as the video does', true), () => check('as the video does', false))
+    const depth = await page.evaluate(() => seen.depth)
+    await app.click('#gone')
+    await page.waitForTimeout(700)
+    check('Back leaves a page that is not there', await page.evaluate(() => seen.depth) === depth + 1, [depth, await page.evaluate(() => seen.depth)])
     await page.close()
 }
 

@@ -6,7 +6,7 @@ const REFILL_FRAMES = 2880 // 60 ms
 const REFILL_WAIT_FRAMES = 4800 // 100 ms
 
 // Plays the Int16Arrays it is sent, in order. 'play' starts it: what came before waits, so that a
-// speaker starts with some audio in hand. When it runs dry it waits for a little audio again, since
+// speaker starts with some audio in hand. { keep } drops all but the last frames. When it runs dry it waits for a little audio again, since
 // playing each late packet as it comes would crackle. It answers with the frames it has played.
 class NestPlayer extends AudioWorkletProcessor {
     constructor(options) {
@@ -30,11 +30,25 @@ class NestPlayer extends AudioWorkletProcessor {
                 this.chunks = []
                 this.offset = 0
                 this.queued = 0
+            } else if (message.keep) {
+                this.trim(message.keep)
             } else {
                 this.chunks.push(message)
                 this.queued += message.length / this.channels
             }
         }
+    }
+
+    // Drops the oldest until `keep` frames are left, and answers as if they had been played.
+    trim(keep) {
+        while (this.queued > keep && this.chunks.length > 1) {
+            const dropped = this.chunks.shift().length / this.channels - this.offset
+            this.offset = 0
+            this.queued -= dropped
+            this.played += dropped
+        }
+        this.port.postMessage(this.played)
+        this.played = 0
     }
 
     process(inputs, outputs) {

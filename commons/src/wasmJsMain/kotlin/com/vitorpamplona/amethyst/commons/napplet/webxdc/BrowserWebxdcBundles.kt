@@ -49,6 +49,7 @@ class BrowserWebxdcBundles(
     override val fileSystem: FileSystem = platformFileSystem,
 ) : WebxdcBundleSource {
     private val unpacking = Mutex()
+    private val loading = HashMap<Path, Mutex>()
 
     // How many launches have each directory open. One thread: no lock.
     private val open = HashMap<Path, Int>()
@@ -60,27 +61,42 @@ class BrowserWebxdcBundles(
         cancelled: () -> Boolean,
         onProgress: (bytes: Long, total: Long?) -> Unit,
         retain: Boolean,
-    ): Path? =
-        unpacking.withLock {
-            val dir = root / (hash?.lowercase() ?: ("u" + sha256(url.encodeToByteArray()).toHexKey()))
+    ): Path? {
+        val dir = root / (hash?.lowercase() ?: ("u" + sha256(url.encodeToByteArray()).toHexKey()))
+        if (isComplete(dir)) return dir.also { if (retain) reserve(it) }
+        // Two launches of one app share its download; another app's doesn't wait for it.
+        return loading.getOrPut(dir) { Mutex() }.withLock {
             try {
-                if (!fileSystem.exists(dir / WebxdcArchiveRules.COMPLETE)) {
+                if (!isComplete(dir)) {
                     val urls = listOf(url) + (hash?.let { StaticSiteResolver.candidateUrls(servers, it) } ?: emptyList())
                     val archive = download(urls.distinct(), hash, cancelled, onProgress) ?: return@withLock null
-                    dropUnused()
-                    if (!unpack(archive, dir, cancelled)) return@withLock null
+                    unpacking.withLock {
+                        dropUnused()
+                        try {
+                            if (!unpack(archive, dir, cancelled)) return null
+                        } finally {
+                            if (fileSystem.exists(dir) && !isComplete(dir)) fileSystem.deleteRecursively(dir)
+                        }
+                        if (retain) reserve(dir)
+                    }
+                } else if (retain) {
+                    reserve(dir)
                 }
-                if (retain) open[dir] = (open[dir] ?: 0) + 1
                 dir
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.w(TAG, "Could not unpack $url", e)
                 null
-            } finally {
-                if (fileSystem.exists(dir) && !fileSystem.exists(dir / WebxdcArchiveRules.COMPLETE)) fileSystem.deleteRecursively(dir)
             }
         }
+    }
+
+    private fun isComplete(dir: Path) = fileSystem.exists(dir / WebxdcArchiveRules.COMPLETE)
+
+    private fun reserve(dir: Path) {
+        open[dir] = (open[dir] ?: 0) + 1
+    }
 
     override fun release(dir: Path) {
         val left = (open[dir] ?: return) - 1

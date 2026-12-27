@@ -86,7 +86,8 @@ class SandboxStorage(
             if (saving?.isActive == true) return
             saving =
                 scope.launch {
-                    delay(SAVE_DELAY_MS)
+                    // Each save writes all of it, so an app that stores a lot is saved less often.
+                    delay(SAVE_DELAY_MS + size / CHARS_PER_DELAY_MS)
                     save()
                 }
         }
@@ -143,6 +144,7 @@ class SandboxStorage(
     private companion object {
         const val TAG = "SandboxStorage"
         const val SAVE_DELAY_MS = 500L
+        const val CHARS_PER_DELAY_MS = 1_500L
         const val MAX_CHARS = 6L * 1024 * 1024
     }
 }

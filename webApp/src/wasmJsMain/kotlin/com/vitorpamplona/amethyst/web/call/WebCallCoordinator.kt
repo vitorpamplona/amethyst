@@ -38,7 +38,6 @@ import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.web.WebNotifications
 import com.vitorpamplona.amethyst.web.isPageFocused
-import com.vitorpamplona.amethyst.web.onlineEvents
 import com.vitorpamplona.amethyst.web.playback.WebPlayerPool
 import com.vitorpamplona.amethyst.web.warnBeforeUnloadWhile
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -48,6 +47,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -86,6 +86,8 @@ enum class CallObstacle {
  */
 class WebCallCoordinator(
     private val notifications: WebNotifications,
+    /** Another network, or this one back. */
+    networkChanges: Flow<*>,
 ) {
     private val scope = MainScope()
 
@@ -114,7 +116,7 @@ class WebCallCoordinator(
         if (callsAvailable) {
             warnBeforeUnloadWhile { isCallUp() }
             onPageHide(::hangUpNow)
-            scope.launch { onlineEvents().collect { media?.session?.restartIceOnAllPeers() } }
+            scope.launch { networkChanges.collect { media?.session?.restartIceOnAllPeers() } }
         }
     }
 
@@ -150,8 +152,31 @@ class WebCallCoordinator(
         watchJob?.cancel()
         watchJob = null
         attached = null
+        leaveCall(accountViewModel.callManager)
         finishCall()
         _active.value = null
+    }
+
+    /** The logged-in account is about to go: its call ends while the account can still sign that. */
+    fun leaveCall() {
+        attached?.let { leaveCall(it.callManager) }
+    }
+
+    /** Tells the others in the call, and leaves nothing that would refuse the account's next one as busy. */
+    private fun leaveCall(callManager: CallManager) {
+        when (callManager.state.value) {
+            is CallState.Offering, is CallState.Connecting, is CallState.Connected -> {
+                // Its start runs now, before the account is torn down.
+                CoroutineScope(Dispatchers.Unconfined).launch { callManager.hangup() }
+            }
+
+            // It may still be answered on another device.
+            is CallState.IncomingCall -> {
+                callManager.reset()
+            }
+
+            else -> {}
+        }
     }
 
     // ---- Starting a call ----
@@ -201,6 +226,12 @@ class WebCallCoordinator(
             )
         val controls = Controls(viewModel, session, engine, audioRouter)
         engine.onCameraLost = { if (engine.isVideoEnabled.value) session.toggleVideo() }
+        engine.onMicrophoneLost = {
+            scope.launch {
+                val answer = engine.reopenMicrophone()
+                if (answer != DeviceAnswer.OPEN && media?.engine === engine) report(answer)
+            }
+        }
         val shown = ActiveWebCall(viewModel, viewModel.callManager, controls, WebCallVideo(session), if (canShareScreen()) controls::startScreenShare else null)
         return Media(session, engine, audioRouter, shown).also { media = it }
     }

@@ -49,6 +49,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -174,6 +175,9 @@ class AssistantChat(
     private var connection: AgentConnection? = null
     private var running: AgentBackend? = null
     private var events: Job? = null
+
+    /** The reply so far. The state follows it every [STREAM_PUBLISH_MS]: each change lays the whole reply out again. */
+    private val streamed = MutableStateFlow("")
     private var sessionId: String? = null
     private var loaded = false
     private var counter = 0L
@@ -286,7 +290,17 @@ class AssistantChat(
         running = chosen
         _state.update { it.copy(agentName = chosen.displayName) }
         events?.cancel()
-        events = scope.launch { started.events.collect(::onEvent) }
+        events =
+            scope.launch {
+                launch {
+                    streamed.collect {
+                        // Read inside the update, so a reply that ended meanwhile isn't shown again.
+                        _state.update { it.copy(streaming = streamed.value) }
+                        delay(STREAM_PUBLISH_MS)
+                    }
+                }
+                started.events.collect(::onEvent)
+            }
         return started
     }
 
@@ -297,14 +311,16 @@ class AssistantChat(
             }
 
             is AgentEvent.ReplyStarted -> {
+                streamed.value = ""
                 _state.update { it.copy(streaming = "") }
             }
 
             is AgentEvent.ReplyDelta -> {
-                _state.update { it.copy(streaming = it.streaming + event.text) }
+                streamed.value += event.text
             }
 
             is AgentEvent.Reply -> {
+                streamed.value = ""
                 _state.update { it.copy(items = it.items + replyItems(event.content), streaming = "") }
             }
 
@@ -321,6 +337,7 @@ class AssistantChat(
             }
 
             is AgentEvent.TurnEnded -> {
+                streamed.value = ""
                 _state.update {
                     val failure = event.failure?.takeIf { !event.interrupted }
                     // A call the turn ended without answering won't be: it stops showing as running.
@@ -468,6 +485,7 @@ class AssistantChat(
                 connection = null
                 sessionId = null
                 running = null
+                streamed.value = ""
                 _state.update { AssistantChatState(status = if (agent() == null) AssistantStatus.NO_AGENT else AssistantStatus.IDLE, agentName = agent()?.displayName) }
             }
         }
@@ -481,6 +499,7 @@ class AssistantChat(
     }
 
     private fun fail(message: String) {
+        streamed.value = ""
         _state.update {
             it.copy(
                 items = it.items + AssistantItem.Notice(nextId(), message, isError = true),
@@ -552,6 +571,7 @@ class AssistantChat(
 
     companion object {
         private const val TAG = "AssistantChat"
+        private const val STREAM_PUBLISH_MS = 80L
 
         /** `mcp__amethyst_social__react_to_note` → `react_to_note`. */
         fun toolLabel(name: String): String = if (name.startsWith("mcp__")) name.substringAfter("__").substringAfter("__") else name

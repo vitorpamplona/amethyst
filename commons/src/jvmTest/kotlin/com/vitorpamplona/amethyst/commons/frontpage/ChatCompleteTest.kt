@@ -22,7 +22,12 @@ package com.vitorpamplona.amethyst.commons.frontpage
 
 import com.vitorpamplona.amethyst.commons.service.http.RoleBasedOkHttpClients
 import com.vitorpamplona.quartz.nipFAAgentKeys.tags.AgentKeyTag
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -30,6 +35,9 @@ import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import okio.Buffer
+import java.net.InetAddress
+import java.net.ServerSocket
+import kotlin.concurrent.thread
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -65,7 +73,11 @@ class ChatCompleteTest {
                             .build()
                     },
                 ).build()
-        return object : RoleBasedOkHttpClients {
+        return directClients(client)
+    }
+
+    private fun directClients(client: OkHttpClient) =
+        object : RoleBasedOkHttpClients {
             override fun proxyPortForVideo(url: String): Int? = null
 
             override fun okHttpClientForNip05(url: String) = client
@@ -82,7 +94,6 @@ class ChatCompleteTest {
 
             override fun okHttpClientForPushRegistration(url: String) = client
         }
-    }
 
     private val key = AgentKeyTag("sk-or-v1-x", "https://openrouter.ai/api/v1")
     private val messages = listOf(ChatMessage("user", "hi"))
@@ -226,5 +237,42 @@ class ChatCompleteTest {
             assertEquals(whole, answer)
             assertEquals("""{"model":"m"}""", requests.last())
             assertEquals(2, requests.size)
+        }
+
+    @Test
+    fun stopEndsAPageThatWaitsForTheModel() = stops { clients, local, heard -> clients.chatComplete(local, "m", messages) { if (it is WriterEvent.Text) heard() } }
+
+    @Test
+    fun stopEndsAnAssistantsAnswerThatWaitsForTheModel() = stops { clients, local, heard -> clients.postChatCompletion(local, "{\"model\":\"m\"}") { heard() } }
+
+    /** That [ask] ends as soon as it is cancelled, on a provider that goes silent after its first words. */
+    private fun stops(ask: suspend (clients: RoleBasedOkHttpClients, local: AgentKeyTag, heard: () -> Unit) -> Unit) =
+        runBlocking {
+            // Sends its headers at once, then thinks for as long as the test runs.
+            val server = ServerSocket(0, 1, InetAddress.getLoopbackAddress())
+            val reading = CompletableDeferred<Unit>()
+            val thinking =
+                thread(isDaemon = true) {
+                    val _ =
+                        runCatching {
+                            server.accept().use { socket ->
+                                socket.getInputStream().read(ByteArray(64 * 1024))
+                                socket.getOutputStream().run {
+                                    write("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\n\r\ndata: {\"choices\":[{\"delta\":{\"content\":\"a\"}}]}\n\n".toByteArray())
+                                    flush()
+                                }
+                                Thread.sleep(20_000)
+                            }
+                        }
+                }
+            try {
+                val local = AgentKeyTag("k", "http://127.0.0.1:${server.localPort}/v1")
+                val job = launch(Dispatchers.IO) { ask(directClients(OkHttpClient()), local) { reading.complete(Unit) } }
+                withTimeout(10_000) { reading.await() }
+                withTimeout(3_000) { job.cancelAndJoin() }
+            } finally {
+                server.close()
+                thinking.interrupt()
+            }
         }
 }

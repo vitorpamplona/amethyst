@@ -68,6 +68,8 @@ import com.vitorpamplona.amethyst.commons.resources.chat_minichat_title
 import com.vitorpamplona.amethyst.commons.resources.chat_send_image_title
 import com.vitorpamplona.amethyst.commons.resources.concord_open_channel
 import com.vitorpamplona.amethyst.commons.resources.reply_here
+import com.vitorpamplona.amethyst.commons.service.upload.SuspendableConfirmation
+import com.vitorpamplona.amethyst.commons.service.upload.ui.StrippingFailureDialog
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.SelectFromGallery
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.ThinPaddingTextField
@@ -254,6 +256,10 @@ fun MinichatScreen(
             // channel is end-to-end); public-chat (NIP-28/NIP-29) minichats upload in plaintext and carry
             // the URL + `imeta` on the kind-1111 comment. [Account.sendMinichatReply] routes by backend.
             uploadState.multiOrchestrator?.let {
+                val strippingFailure = remember { SuspendableConfirmation() }
+
+                StrippingFailureDialog(strippingFailure)
+
                 ChatFileUploadDialog(
                     state = uploadState,
                     title = { Text(stringRes(Res.string.chat_send_image_title)) },
@@ -268,6 +274,7 @@ fun MinichatScreen(
                                     launch(Dispatchers.Main) { longNotice.show("$title: $message") }
                                 },
                                 uploader = accountViewModel.mediaUploader,
+                                onStrippingFailed = strippingFailure::awaitConfirmation,
                                 onceUploaded = { uploads ->
                                     accountViewModel.reportSignerErrors {
                                         val caption = uploadState.caption

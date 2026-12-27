@@ -71,6 +71,8 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_out_of_sync_confirm_b
 import com.vitorpamplona.amethyst.commons.resources.marmot_out_of_sync_confirm_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_out_of_sync_reset
 import com.vitorpamplona.amethyst.commons.resources.marmot_poll_create
+import com.vitorpamplona.amethyst.commons.service.upload.SuspendableConfirmation
+import com.vitorpamplona.amethyst.commons.service.upload.ui.StrippingFailureDialog
 import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.ui.actions.rememberUrlUserTagOutputTransformation
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.SelectFromGallery
@@ -395,6 +397,9 @@ private fun MarmotGroupFileUploadDialog(
     val shortNotice = rememberShortNotice()
     val longNotice = rememberLongNotice()
     val scope = rememberCoroutineScope()
+    val strippingFailure = remember { SuspendableConfirmation() }
+
+    StrippingFailureDialog(strippingFailure)
 
     ChatFileUploadDialog(
         state = state,
@@ -424,6 +429,7 @@ private fun MarmotGroupFileUploadDialog(
                         }
                     },
                     uploader = accountViewModel.mediaUploader,
+                    onStrippingFailed = strippingFailure::awaitConfirmation,
                     onceUploaded = { uploads ->
                         MarmotFileSender(nostrGroupId, key.epoch, accountViewModel).send(uploads)
                         onUpload()

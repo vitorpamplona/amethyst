@@ -50,6 +50,8 @@ import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.BasicOkHttpWebSoc
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip03Timestamp.EmptyOtsResolverBuilder
+import com.vitorpamplona.quartz.nip56Reports.ReportEvent
+import com.vitorpamplona.quartz.nip56Reports.ReportType
 import com.vitorpamplona.quartz.nip59Giftwrap.rumors.RumorAssembler
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.OkHttpMintTransport
 import com.vitorpamplona.quartz.utils.TimeUtils
@@ -224,6 +226,17 @@ class GroupMessageNotifierTest {
             withTimeout(5_000) { while (all !in dismissed) delay(20) }
             account.marmot.setMarmotChatSetting(chat, MarmotChatSetting.MUTE, false)
 
+            arrives(message("news"))
+            assertTrue(sentOnce().body.endsWith(": news"))
+        }
+
+    @Test
+    fun aMessageTheChatHidesIsSilent() =
+        watched {
+            val reported = KeyPair()
+            val report = NostrSignerInternal(me).sign(ReportEvent.build(reported.pubKey.toHexKey(), ReportType.SPAM))
+            LocalCache.justConsumeMyOwnEvent(report)
+            arrives(message("buy now", author = reported))
             arrives(message("news"))
             assertTrue(sentOnce().body.endsWith(": news"))
         }

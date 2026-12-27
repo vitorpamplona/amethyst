@@ -23,9 +23,6 @@ package com.vitorpamplona.amethyst.commons.frontpage
 import com.vitorpamplona.amethyst.commons.service.http.IRoleBasedHttpClientBuilder
 import com.vitorpamplona.quartz.nipFAAgentKeys.tags.AgentKeyTag
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
@@ -61,7 +58,8 @@ actual suspend fun IRoleBasedHttpClientBuilder.postChatCompletion(
             }
         val client = okHttpClientForMoney(url).newBuilder().readTimeout(3, TimeUnit.MINUTES).build()
         if (onText != null) {
-            client.newCall(request(streamingRequestBody(body))).executeAsync().use { response ->
+            val call = client.newCall(request(streamingRequestBody(body)))
+            call.executeAsync().use { response ->
                 val isStream =
                     response.body
                         .contentType()
@@ -69,12 +67,13 @@ actual suspend fun IRoleBasedHttpClientBuilder.postChatCompletion(
                         .orEmpty()
                         .contains("text/event-stream")
                 when {
-                    response.isSuccessful && isStream -> return@withContext readStream(response, onText)
-                    response.code !in STREAM_REFUSALS -> return@withContext readWhole(response)
+                    response.isSuccessful && isStream -> return@withContext call.stoppable { readStream(response, onText) }
+                    response.code !in STREAM_REFUSALS -> return@withContext call.stoppable { readWhole(response) }
                 }
             }
         }
-        client.newCall(request(body)).executeAsync().use { readWhole(it) }
+        val call = client.newCall(request(body))
+        call.executeAsync().use { response -> call.stoppable { readWhole(response) } }
     }
 
 private fun readWhole(response: Response): String {
@@ -83,25 +82,17 @@ private fun readWhole(response: Response): String {
     return text
 }
 
-/** Interruptible, so Stop also ends a read that waits for a model to go on. */
-private suspend fun readStream(
+private fun readStream(
     response: Response,
     onText: (String) -> Unit,
-): String =
-    try {
-        runInterruptible {
-            val stream = ChatCompletionStream(onText)
-            val source = response.body.source()
-            while (true) {
-                val line = source.readUtf8Line() ?: break
-                if (stream.read(line)) break
-            }
-            stream.finish()
-        }
-    } catch (e: IOException) {
-        // An interrupted read fails as an I/O error; it is the user who stopped it.
-        currentCoroutineContext().ensureActive()
-        throw e
+): String {
+    val stream = ChatCompletionStream(onText)
+    val source = response.body.source()
+    while (true) {
+        val line = source.readUtf8Line() ?: break
+        if (stream.read(line)) break
     }
+    return stream.finish()
+}
 
 private val JSON_TYPE = "application/json".toMediaType()

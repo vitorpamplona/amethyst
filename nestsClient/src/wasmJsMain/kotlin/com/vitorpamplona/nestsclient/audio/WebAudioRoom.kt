@@ -106,6 +106,8 @@ private class WebAudioPlayer(
                 clearPlayer(current)
                 break
             }
+            // A burst after a stall: what is oldest goes, or the room would stay that much behind.
+            trimPlayer(current, KEPT_FRAMES)
             // Suspended while it waited: this frame is late by now anyway.
             withTimeoutOrNull(DRAIN_TIMEOUT_MS) { played.receive() } ?: return
         }
@@ -134,6 +136,7 @@ private class WebAudioPlayer(
     private companion object {
         /** 400 ms: the room's 200 ms pre-roll and as much again for a late group, without a growing delay. */
         const val MAX_QUEUED_FRAMES = AudioFormat.SAMPLE_RATE_HZ * 2 / 5
+        const val KEPT_FRAMES = AudioFormat.SAMPLE_RATE_HZ / 5
         const val DRAIN_TIMEOUT_MS = 1_000L
     }
 }
@@ -265,6 +268,11 @@ private fun clearPlayer(player: JsPlayer): Unit =
             else player.pending = player.pending.filter(message => typeof message === 'string')
         }""",
     )
+
+private fun trimPlayer(
+    player: JsPlayer,
+    keep: Int,
+): Unit = js("{ if (player.node) player.node.port.postMessage({ keep: keep }); }")
 
 private fun queuedFrames(player: JsPlayer): Int = js("player.queued")
 

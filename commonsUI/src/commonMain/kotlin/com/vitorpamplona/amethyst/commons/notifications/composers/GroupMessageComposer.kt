@@ -20,12 +20,16 @@
  */
 package com.vitorpamplona.amethyst.commons.notifications.composers
 
+import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.model.User
+import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.app_notification_added_to_group
 import com.vitorpamplona.amethyst.commons.resources.app_notification_new_message
 import com.vitorpamplona.amethyst.commons.resources.notification_added_to_private_group
 import com.vitorpamplona.amethyst.commons.resources.notification_private_group
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
+import com.vitorpamplona.quartz.nip01Core.core.Event
 
 /** What a notification from a private group says, on every platform. */
 object GroupMessageComposer {
@@ -33,6 +37,15 @@ object GroupMessageComposer {
         val title: String,
         val body: String,
     )
+
+    /** Whether the chat of a Marmot group shows [message]: not one from someone blocked, nor one that was reported. */
+    fun isShown(
+        account: Account,
+        message: Event,
+        sender: User,
+    ): Boolean =
+        !account.isHidden(message.pubKey) &&
+            (LocalCache.getNoteIfExists(message.id)?.let(account::isAcceptable) ?: account.isAcceptable(sender))
 
     /**
      * A message in the group named [groupName] (null or blank when it has no name). Its text shows

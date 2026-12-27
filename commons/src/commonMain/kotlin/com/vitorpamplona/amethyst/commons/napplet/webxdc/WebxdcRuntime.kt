@@ -94,7 +94,7 @@ object WebxdcRuntime {
         } catch (e) { ready(); }
         // The serial is taken inside the write: two documents of one app never take the same one.
         function append(u) {
-          if (!db) { u.serial = last() + 1; updates.push(u); if (kept) kept.save(u); tell([u]); return; }
+          if (!db) { u.serial = last() + 1; updates.push(u); if (kept) try { kept.save(u); } catch (e) { console.warn('webxdc: update not saved', e); } tell([u]); return; }
           try {
             var tx = db.transaction('updates', 'readwrite'), store = tx.objectStore('updates');
             var top = store.openCursor(null, 'prev');

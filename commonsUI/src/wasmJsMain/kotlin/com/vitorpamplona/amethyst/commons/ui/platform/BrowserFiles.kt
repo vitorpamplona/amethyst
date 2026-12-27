@@ -122,10 +122,13 @@ internal suspend fun askWhereToSave(suggestedName: String): SaveChoice =
     }
 
 /** Writes [bytes] to the file the user chose; null once written, the browser's reason otherwise. */
-internal suspend fun SaveTarget.write(bytes: ByteArray): String? {
+internal suspend fun SaveTarget.write(
+    bytes: ByteArray,
+    offset: Int = -1,
+): String? {
     val target = this
     return suspendCancellableCoroutine { continuation ->
-        writeToTarget(target, bytes.toJsBytes()) { error -> if (continuation.isActive) continuation.resume(error) }
+        writeToTarget(target, bytes.toJsBytes(), offset) { error -> if (continuation.isActive) continuation.resume(error) }
     }
 }
 
@@ -241,12 +244,13 @@ private fun showSaveDialog(
 private fun writeToTarget(
     target: SaveTarget,
     bytes: JsBytes,
+    offset: Int,
     onDone: (String?) -> Unit,
 ): Unit =
     js(
         """{
-            target.createWritable()
-                .then(stream => stream.write(bytes).then(() => stream.close()))
+            target.createWritable({ keepExistingData: offset >= 0 })
+                .then(stream => stream.write(offset >= 0 ? { type: 'write', position: offset, data: bytes } : bytes).then(() => stream.close()))
                 .then(() => onDone(null), error => onDone(String(error)))
         }""",
     )

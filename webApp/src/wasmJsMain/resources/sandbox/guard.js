@@ -37,9 +37,10 @@ function amyGuard() {
   gone('XSLTProcessor');
 
   // Markup. HTML has one way to write a tag's name, so renaming the tags is enough: bgsound is an
-  // element with no content that does nothing.
-  var FRAME_TAGS = fixed(/<(\/?)(?:[\w.\-]+:)?(?:iframe|frameset|fencedframe|portal|controlledframe|webview|object)(?![\w\-])/gi);
-  var EMPTY_TAGS = fixed(/<(?:[\w.\-]+:)?(?:link|meta|frame|embed)(?![\w\-])/gi);
+  // element with no content that does nothing. Markup set on an element of an XML document is XML, where
+  // a tag may have a prefix of any letters.
+  var FRAME_TAGS = fixed(/<(\/?)(?:[^\s<>\/:]+:)?(?:iframe|frameset|fencedframe|portal|controlledframe|webview|object)(?![\w\-])/gi);
+  var EMPTY_TAGS = fixed(/<(?:[^\s<>\/:]+:)?(?:link|meta|frame|embed)(?![\w\-])/gi);
   var SHADOW = fixed(/shadowrootmode/gi);
   var RULES = fixed(/speculationrules/gi);
   function clean(markup) {
@@ -106,7 +107,43 @@ function amyGuard() {
     wrap(p, 'insertAdjacentHTML', cleanArg(1));
   });
   wrap(Range.prototype, 'createContextualFragment', cleanArg(0));
-  wrap(DOMParser.prototype, 'parseFromString', cleanArg(0));
+  // A whole XML document can also write a tag as an entity, so it is cleaned once it is elements.
+  var all = Document.prototype.querySelectorAll, allIn = DocumentFragment.prototype.querySelectorAll;
+  var count = describe(NodeList.prototype, 'length').get;
+  var localName = describe(Element.prototype, 'localName').get;
+  var contentOf = describe(HTMLTemplateElement.prototype, 'content').get;
+  var getAttribute = Element.prototype.getAttribute, removeElement = Element.prototype.remove;
+  function cleanTree(root, find) {
+    var list = apply(find, root, ['*']);
+    var n = apply(count, list, []);
+    for (var i = 0; i < n; i++) {
+      var el = list[i];
+      var name = lower(apply(localName, el, []));
+      if (name === 'template') {
+        var content = null;
+        try { content = apply(contentOf, el, []); } catch (_) {}
+        if (content) cleanTree(content, allIn);
+      } else if (name in FRAMES || name === 'link' || name === 'meta' || (name === 'script' && allowed('type', str(apply(getAttribute, el, ['type']))) === 'text/plain')) {
+        apply(removeElement, el, []);
+      }
+    }
+  }
+  wrap(DOMParser.prototype, 'parseFromString', function (native) {
+    return function (markup, type) {
+      var kind = str(type);
+      var doc = apply(native, this, [clean(markup), kind]);
+      if (kind !== 'text/html') cleanTree(doc, all);
+      return doc;
+    };
+  });
+  // An element with a frame's own class, under another name.
+  wrap(window.CustomElementRegistry && CustomElementRegistry.prototype, 'define', function (native) {
+    return function (name, type, options) {
+      var base = options ? options.extends : undefined;
+      if (base === undefined) return apply(native, this, [name, type]);
+      return apply(native, this, [name, type, { __proto__: null, extends: elementName(str(base)) }]);
+    };
+  });
   wrap(Document.prototype, 'execCommand', cleanArg(2));
   // A request can parse its answer into a document as well.
   wrapSetter(XMLHttpRequest.prototype, 'responseType', function (v) { return str(v) === 'document' ? null : v; });

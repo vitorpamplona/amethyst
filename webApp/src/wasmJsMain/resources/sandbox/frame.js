@@ -7,6 +7,9 @@ function amyFrame(options) {
   var post = app.postMessage.bind(app);
   function tell(message) { post(message, '*'); }
 
+  // The browser itself says that the user is using this frame, where it can (SandboxFrame.kt).
+  function leave(url) { post({ amyFrame: 'link', url: url }, { targetOrigin: '*', includeUserActivation: true }); }
+
   function linkOf(e) {
     var path = e.composedPath ? e.composedPath() : [];
     for (var i = 0; i < path.length; i++) {
@@ -30,7 +33,7 @@ function amyFrame(options) {
       var target = id ? document.getElementById(id) || document.getElementsByName(id)[0] : document.documentElement;
       if (target) target.scrollIntoView();
     } else if (options.links && /^(https?|nostr):/i.test(href.trim())) {
-      tell({ amyFrame: 'link', url: href.trim() });
+      leave(href.trim());
     }
   }
 
@@ -60,5 +63,5 @@ function amyFrame(options) {
     addEventListener('dragover', function (e) { if (!e.defaultPrevented && e.dataTransfer) e.dataTransfer.dropEffect = 'none'; });
   }
   listen();
-  return { tell: tell, listen: listen, app: app };
+  return { tell: tell, leave: leave, listen: listen, app: app };
 }

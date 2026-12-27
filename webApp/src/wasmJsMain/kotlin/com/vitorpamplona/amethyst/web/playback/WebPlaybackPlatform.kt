@@ -98,10 +98,20 @@ class WebPlaybackPlatform(
             val keys = remember { keyCache.get(mediaItem.videoUri) }
             if (keys == null && BlossomUriResolver.isBlossomUri(mediaItem.videoUri)) {
                 val entry by produceState(WebPlayerPool.find(mediaItem.videoUri)) {
-                    if (value == null) {
-                        // With no server it keeps the address no player opens, and says it can't play.
-                        val source = resolve(mediaItem.videoUri) ?: mediaItem.videoUri
-                        value = WebPlayerPool.obtain(mediaItem.videoUri, mediaItem.mimeType, isAudio(mediaItem, mediaItem.mimeType), source = source)
+                    val known = value
+                    if (known == null) {
+                        // With no server it keeps the address no player opens, and says it can't play, until a retry finds one.
+                        val found = resolve(mediaItem.videoUri)
+                        value =
+                            WebPlayerPool.obtain(
+                                mediaItem.videoUri,
+                                mediaItem.mimeType,
+                                isAudio(mediaItem, mediaItem.mimeType),
+                                source = found ?: mediaItem.videoUri,
+                                findSource = if (found == null) ({ resolve(mediaItem.videoUri) }) else null,
+                            )
+                    } else if (known.player.findSource != null) {
+                        known.player.prepare()
                     }
                 }
                 entry?.let { HoldPlayer(it, mediaItem, muted, play, inner) }

@@ -59,6 +59,7 @@ object GroupMessageNotification {
 
         val chatroom = account.marmotGroupList.getOrCreateGroup(nostrGroupId)
         val sender = LocalCache.getOrCreateUser(innerEvent.pubKey)
+        if (!GroupMessageComposer.isShown(account, innerEvent, sender)) return
         val locked = privateMessagesLocked()
         val groupName = GroupMessageComposer.titleOf(chatroom.displayName.value)
 

@@ -104,7 +104,21 @@ internal fun openSandboxFrame(
                 if (data.amy === 'ready') onReady()
                 else if (data.amy === 'bridge' && typeof data.data === 'string') onBridge(data.data)
             }
-            const fromApp = data => {
+            // The last click or key press on this page that wasn't on the frame's own place.
+            let elsewhere = -Infinity
+            const onGesture = event => {
+                if (!event.isTrusted) return
+                const place = holder.getBoundingClientRect()
+                const inside = event.type === 'pointerdown' && event.clientX >= place.left && event.clientX < place.right && event.clientY >= place.top && event.clientY < place.bottom
+                if (!inside) elsewhere = performance.now()
+            }
+            // An app may lead away right after a click or a key press of the user's in it. This page's own
+            // state is also active after one anywhere else, so the frame's counts, and where the browser
+            // doesn't tell it, there must have been none elsewhere for as long as one lasts.
+            const isUsed = activation => activation
+                ? activation.isActive
+                : (!navigator.userActivation || navigator.userActivation.isActive) && performance.now() - elsewhere > 5000
+            const fromApp = (data, activation) => {
                 switch (data.amyFrame) {
                     case 'file':
                         if (Number.isInteger(data.id) && Math.abs(data.id) < 2147483648 && typeof data.path === 'string') onFile(data.id, data.path, data.page === true)
@@ -116,8 +130,7 @@ internal fun openSandboxFrame(
                         onDepth(Number.isInteger(data.depth) ? Math.max(0, Math.min(data.depth, 100000)) : 0)
                         break
                     case 'link':
-                        // A page may only lead away right after a click or a key press of the user's.
-                        if (typeof data.url === 'string' && data.url.length < 8192 && (!navigator.userActivation || navigator.userActivation.isActive)) onLink(data.url)
+                        if (typeof data.url === 'string' && data.url.length < 8192 && isUsed(activation)) onLink(data.url)
                         break
                     case 'wheel':
                         onWheel(wide(data.dx), wide(data.dy), data.mode === 1 ? 1 : data.mode === 2 ? 2 : 0, wide(data.x), wide(data.y))
@@ -129,9 +142,10 @@ internal fun openSandboxFrame(
                 const data = event.data
                 if (!shell || event.origin !== 'null' || !data || typeof data !== 'object') return
                 if (event.source === shell) fromShell(data)
-                else if (event.source && shell.length > 0 && event.source === shell[0]) fromApp(data)
+                else if (event.source && shell.length > 0 && event.source === shell[0]) fromApp(data, event.userActivation)
             }
             window.addEventListener('message', onMessage)
+            for (const name of ['pointerdown', 'keydown']) window.addEventListener(name, onGesture, true)
             holder.appendChild(frame)
             document.body.appendChild(holder)
             const say = (target, message, transfer) => { if (target) target.postMessage(message, '*', transfer || []) }
@@ -162,6 +176,7 @@ internal fun openSandboxFrame(
                 hide: () => { holder.style.visibility = 'hidden' },
                 remove: () => {
                     window.removeEventListener('message', onMessage)
+                    for (const name of ['pointerdown', 'keydown']) window.removeEventListener(name, onGesture, true)
                     holder.remove()
                 }
             }

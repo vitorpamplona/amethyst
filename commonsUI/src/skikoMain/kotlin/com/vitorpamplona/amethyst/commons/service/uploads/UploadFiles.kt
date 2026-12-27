@@ -22,6 +22,9 @@ package com.vitorpamplona.amethyst.commons.service.uploads
 
 import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.util.platformFileSystem
+import com.vitorpamplona.crypto.sha2.sha256
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okio.Path
@@ -48,6 +51,12 @@ open class UploadFiles {
                 if (read <= 0) ByteArray(0) else out.copyOf(read)
             }
         }
+
+    /** The sha256 of [bytes], which a page can have worked out off its only thread. */
+    open suspend fun hashOf(bytes: ByteArray): HexKey = withContext(Dispatchers.Default) { sha256(bytes).toHexKey() }
+
+    /** The largest file [read] takes; null for no limit. */
+    open val maxBytes: Long? = null
 
     /** In bytes; null when there is no such file. */
     open fun size(path: Path): Long? = platformFileSystem.metadataOrNull(path)?.size
