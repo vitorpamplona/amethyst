@@ -401,7 +401,12 @@ one pipeline. The Quartz library releases from its own repo
      [`RELEASE_OPS.md` § Crash reports](RELEASE_OPS.md#7-crash-reports--retrace).
    - **10 amy** — `tar.gz` (macOS arm64, Linux x64, Linux arm64),
      `deb` + `rpm` per Linux arch, portable `zip` per Windows arch, and the
-     one arch-independent no-JRE `amy-<ver>-jvm.tar.gz` for Homebrew-core.
+     one no-JRE `amy-<ver>-jvm.tar.gz` for Homebrew-core, which runs on Java 21 or newer. Its
+     native libraries (secp256k1, SQLite) cover Linux x64 and arm64 with glibc, macOS and Windows
+     x64; on a macOS Intel machine there is no SQLite, so amy keeps its events as files.
+     Every leg runs its build before uploading it (`scripts/amy-smoke-test.sh`), and the Linux legs
+     install the `.deb` in Debian and the `.rpm` in Fedora. The Windows arm64 zips of amy and geode hold
+     an x64 runtime, which Windows emulates.
    - **10 geode** — same shape as amy.
    - Asset sizes look sane (see §Enforce asset size budget — CI auto-fails at 1 GB/asset)
    - Android flow unchanged
@@ -700,47 +705,22 @@ auto-submits new version bumps on each stable release — *that* is where
 > homebrew-**core**; both are "mainline." A private tap is only the *fallback*
 > if Homebrew ever rejects the (now signed + notarized) cask.
 
-### Homebrew-core formula for the `amy` CLI (one-time initial PR)
+### Homebrew-core formula for the `amy` CLI
 
-The CLI goes to **homebrew-core** (mainline formulae), not homebrew-cask —
-casks are for GUI apps. homebrew-core builds in a **network-sandboxed**
-environment, so a from-source Gradle build can't resolve its Maven
-dependencies there. Instead the formula downloads the pre-built **no-JRE jar
-bundle** `amy-<version>-jvm.tar.gz` (published by `create-release.yml`) and
-`depends_on "openjdk"`. The reference formula lives at
-[`cli/packaging/homebrew/amy.rb`](cli/packaging/homebrew/amy.rb).
+Live: `brew install amy` ([formulae.brew.sh/formula/amy](https://formulae.brew.sh/formula/amy)). The CLI
+is in **homebrew-core** (mainline formulae), not homebrew-cask, which is for GUI apps. BrewTestBot
+opens and merges the version PR after each stable release; nothing on our side pushes there. The
+reference copy is [`cli/packaging/homebrew/amy.rb`](cli/packaging/homebrew/amy.rb), kept at the released
+version by `bump-homebrew-formula.yml`.
 
-To submit:
+homebrew-core builds in a **network-sandboxed** environment, so a from-source Gradle build can't
+resolve its Maven dependencies there. The formula instead downloads the pre-built **no-JRE jar
+bundle** `amy-<version>-jvm.tar.gz` (published by `create-release.yml`) and `depends_on "openjdk"`.
+A change to it goes to homebrew-core as a PR (`brew edit amy`, `brew audit --strict amy`,
+`brew install --build-from-source amy`, `brew test amy`) and into the reference copy.
 
-```bash
-# 1. Grab the published asset's sha256
-curl -fsSL -o amy-jvm.tar.gz \
-  https://github.com/vitorpamplona/amethyst/releases/download/v1.12.1/amy-1.12.1-jvm.tar.gz
-shasum -a 256 amy-jvm.tar.gz
-
-# 2. Fill the url + sha256 into cli/packaging/homebrew/amy.rb, then open the PR
-brew create --set-name amy --tap homebrew/core \
-  https://github.com/vitorpamplona/amethyst/releases/download/v1.12.1/amy-1.12.1-jvm.tar.gz
-#    (paste the reference formula body, run `brew audit --new amy`,
-#     `brew install --build-from-source amy`, `brew test amy`, then PR it.)
-```
-
-Caveats that the maintainer must weigh before submitting:
-
-- **Name collision.** `amy` may already exist in homebrew-core — check with
-  `brew search amy` first. If taken, fall back to `amethyst-cli`.
-- **Pre-built-jar scrutiny.** homebrew-core prefers source builds; downloading
-  a jar bundle is an accepted-but-reviewed pattern for JVM tools. Be ready to
-  justify it (sandboxed Gradle can't fetch Maven deps).
-- **Bundle size.** The bundle used to be ~70 MB because `:commons` leaked
-  Compose/Skiko jars onto the CLI classpath. Compose UI now lives in
-  `:commonsUI`, which `:cli` does not depend on: the JVM tarball is ~85 MB
-  and the jlink image tarball ~123 MB (1.22.0, Linux x64, bundling JDK 25).
-  The release workflow caps every amy asset at 160 MB.
-
-After the formula merges, the `livecheck` block lets homebrew-core's BrewTestBot
-auto-open version-bump PRs on each stable release — no token or workflow on our
-side (unlike the cask/winget bumps).
+The bundle is ~92 MB and the image tarball, with its own Java and AOT cache, ~148 MB (Linux x64, after
+1.22.2); the release workflow caps every amy asset at 160 MB.
 
 ### Winget (one-time initial submission)
 

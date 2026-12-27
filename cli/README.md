@@ -19,20 +19,55 @@ Nostr-client ecosystem.
 
 ## Install
 
-`amy` builds from this repository — no package manager yet.
+**macOS and Linux, with Homebrew** (it brings its own Java):
 
 ```bash
-# build the runnable distribution
-./gradlew :cli:installDist
-
-# the launch script
-./cli/build/install/amy/bin/amy --help
-
-# put it on your PATH if you want
-ln -s "$PWD/cli/build/install/amy/bin/amy" ~/.local/bin/amy
+brew install amy
 ```
 
-Requires **JDK 21**. All state lives under `~/.amy/` — delete to reset.
+**Linux and macOS on Apple silicon, without Homebrew.** The script needs no root and no Java. It puts
+the newest release in `~/.local/share/amy`, makes `~/.local/bin/amy` run it, and edits no shell
+profile: it tells you when that folder is not on your `PATH`. Run it again to update; delete the two to
+uninstall.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/vitorpamplona/amethyst/main/cli/packaging/install.sh | sh
+```
+
+`INSTALL_DIR` picks another folder for the command and `AMY_VERSION=X.Y.Z` another release, set for the
+`sh`: `curl … | AMY_VERSION=1.22.2 sh`. The script checks the download against the SHA-256 GitHub
+recorded for it, which catches a damaged file, not a replaced release: file and checksum come from the
+same place. On an Intel Mac it installs the jars alone, which need your own Java 21 or newer.
+
+**From the [releases page](https://github.com/vitorpamplona/amethyst/releases)**, for the version `X.Y.Z`:
+
+| System | File | Install |
+|---|---|---|
+| Debian, Ubuntu | `amy-X.Y.Z-linux-x64.deb`, `…-arm64.deb` | `sudo apt install ./amy-X.Y.Z-linux-x64.deb` |
+| Fedora, openSUSE | `amy-X.Y.Z-linux-x64.rpm`, `…-arm64.rpm` | `sudo dnf install ./amy-X.Y.Z-linux-x64.rpm` |
+| Any Linux with glibc | `amy-X.Y.Z-linux-x64.tar.gz`, `…-arm64.tar.gz` | unpack anywhere, link `amy/bin/amy` into your `PATH` |
+| macOS, Apple silicon | `amy-X.Y.Z-macos-arm64.tar.gz` | the same |
+| Windows | `amy-X.Y.Z-windows-x64.zip`, `…-arm64.zip` | unpack, run `amy\bin\amy.bat` |
+| Your own Java, 21 or newer | `amy-X.Y.Z-jvm.tar.gz` | unpack, run `bin/amy` |
+
+All but the last bring their own Java. What to know:
+
+- **Up to 1.22.2**, the tarballs don't run through a symlink, and the `.deb` and `.rpm` leave `amy` at
+  `/opt/amy/bin/amy`, off the `PATH`. The install script works with those releases too.
+- **Windows** reads arguments in the system's own code page, so a letter or an emoji outside it is lost
+  before amy sees it. The arm64 zip holds an x64 runtime, which Windows emulates.
+- **macOS on Intel** has no SQLite library, so amy keeps the events it stores as files
+  (`~/.amy/shared/events-store`) there. Releases up to 1.22.2 need `AMY_STORE=fs` for that.
+- **Alpine, Termux, FreeBSD and riscv64** don't work: the cryptography library has no build for them.
+
+**From source**, with JDK 25:
+
+```bash
+./gradlew :cli:installDist                                          # builds it
+ln -s "$PWD/cli/build/install/amy/bin/amy" ~/.local/bin/amy         # puts it on your PATH
+```
+
+All state lives under `~/.amy/`; delete it to reset.
 
 ---
 
@@ -373,7 +408,7 @@ the default is the repo's advertised relays, else your outbox.
 
 `REPO` here is a repo coordinate/naddr (whose announcement supplies the clone
 URL) **or** a raw `http(s)` clone URL. This is the git-object read side of
-`nak git download` / a shallow clone; pushing objects back is out of scope.
+`nak git download` / a shallow clone; amy can't push objects back yet.
 
 | Command | What it does |
 |---|---|
@@ -505,12 +540,14 @@ NIP-5D migration: legacy path-aggregate manifests must be bundled into one `inde
 
 | Command | What it does |
 |---|---|
-| `amy blossom upload --server URL FILE [--mime-type M]` | Upload a file (BUD-01, authed). Prints the blob URL + sha256. |
+| `amy blossom upload [--server URL] FILE [--mime-type M] [--mirror]` | Upload a file as the apps do: to `--server` (default: the first server of your kind:10063 list), falling back through the rest of that list and checking what the server serves. Prints the blob URL + sha256. `--mirror` then mirrors it to the others. |
+| `amy blossom media [--server URL] FILE [--mime-type M] [--mirror]` | The same through BUD-05 `/media`: the server may transcode the file or strip its metadata. |
 | `amy blossom download URL [--out FILE]` | Download a blob (public). Accepts a full URL, or a `HASH` plus `--server URL`. |
-| `amy blossom list --server URL [USER]` | List a user's blobs (BUD-04). USER defaults to the active account. |
-| `amy blossom delete HASH --server URL` | Delete a blob you own (BUD-02). |
+| `amy blossom list --server URL [USER]` | List a user's blobs. USER defaults to the active account. |
+| `amy blossom delete HASH --server URL` | Delete a blob you own. |
 | `amy blossom check --server URL HASH[,HASH]` | HEAD-check the server has each blob; exit 1 if any is missing. |
-| `amy blossom mirror --server URL SOURCE-URL` | Ask the server to mirror a blob from SOURCE-URL (BUD-04). |
+| `amy blossom mirror [--server URL] SOURCE-URL` | Ask `--server` (default: every server of your kind:10063 list but the source's) to mirror a blob (BUD-04), downloading and re-uploading it where the server has no `/mirror`. |
+| `amy blossom report --server URL HASH [--type T] [--comment C] [--uploader HEX]` | Send the server a signed NIP-56 report of a blob (BUD-09). `--type` is a NIP-56 code (`spam`, `illegal`, `nudity`, `malware`, …; default `other`). |
 
 ### Custom emoji packs (NIP-30)
 
@@ -615,7 +652,7 @@ HTTP endpoint. Reuses quartz's `Nip86Client` and the shared `Nip86Retriever`
 
 | Command | What it does |
 |---|---|
-| `amy serve [--host H] [--port N] [--path P] [--db FILE] [--admin NPUBS] [--buzz [--members NPUBS]]` | Run a Nostr relay by embedding **geode** (the standalone Ktor relay on quartz's relay-server code). In-memory by default; `--db FILE` for SQLite. The active account is always an admin, so `amy admin ws://host:port …` works against it. `--buzz` makes it a **private Buzz workspace relay** (`BuzzMembershipPolicy`): NIP-42 required, and only members (admins + `--members`) or NIP-OA-attested agents may read/write — so a team can self-host the agent channel on one JVM process instead of Block's Rust `buzz-relay` + Postgres/Redis/MinIO. Blocks until interrupted. |
+| `amy serve [--host H] [--port N] [--path P] [--db FILE] [--admin NPUBS] [--buzz [--members NPUBS]]` | Run a Nostr relay by embedding **geode** (the standalone Ktor relay on quartz's relay-server code). In-memory by default; `--db FILE` for SQLite. (Without a SQLite library, on an Intel Mac, both keep the events as files: `--db` then names a folder.) The active account is always an admin, so `amy admin ws://host:port …` works against it. `--buzz` makes it a **private Buzz workspace relay** (`BuzzMembershipPolicy`): NIP-42 required, and only members (admins + `--members`) or NIP-OA-attested agents may read/write — so a team can self-host the agent channel on one JVM process instead of Block's Rust `buzz-relay` + Postgres/Redis/MinIO. Blocks until interrupted. |
 
 ### Identity
 
@@ -1326,6 +1363,11 @@ Notable error codes (the full canonical list is in
   and malformed numbers, times, kinds, relay URLs, `--author` and `--id`
   values all fail before anything is signed or sent. A name one typo away
   from a known one is suggested (`did_you_mean` under `--json`).
+- **`unsupported_platform`** (exit 1) — amy ships no build of a library it
+  needs (secp256k1, SQLite) for this system and CPU.
+- **`native_load_failed`** (exit 1) — it has the build, but loading it failed;
+  the detail gives the reason and the temporary folder it is unpacked into,
+  which must be writable and allow running files.
 - **`no_account`** (exit 1) — `--account NAME` or `amy use NAME` with no
   such account. Only `init`, `create` and `login` make one.
 - **`timeout`** (exit 124) — every timeout error, not just `await`.

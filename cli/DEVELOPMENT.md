@@ -126,6 +126,8 @@ cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/
 │                              #   for Welcomes, the account's GroupEventHandler
 │                              #   catch-up for kind:445
 ├── StoreFactory.kt            # AMY_STORE backend pick: sqlite | fs
+├── NativeLibrary.kt           # which platforms secp256k1 and SQLite have a build for
+├── AotTraining.kt             # not a command: records the release image's AOT cache
 ├── StoreStats.kt              # shared store-size reporting (status, store stat)
 ├── OperatorKeys.kt            # ~/.amy/operator/ GrapeRank operator keys
 ├── RelayDiagnostics.kt        # per-relay OK/REJECT stderr traces
@@ -143,8 +145,16 @@ cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/
 
 **Dependencies:** quartz (`libs.quartz`) + `:commons` (+ `:geode` for `amy serve`) +
 kotlinx-coroutines + kotlinx-serialization + OkHttp + SnakeYAML. **No Android, no Compose.** Amy
-compiles on any JDK 21 host. Never add a Gradle dependency on `:amethyst`
+builds with JDK 25, to Java 21 bytecode: the jvm tarball and Homebrew's amy run on 21 or newer. Never add a Gradle dependency on `:amethyst`
 or `:desktopApp`.
+
+**The release builds** are `:cli:amyImage` (the tree in the tarballs and zips) and `:cli:jpackageDeb` /
+`:cli:jpackageRpm`, made from that tree. The launchers' shell parts are files in `packaging/launcher/`,
+shared by the image, the `installDist` script and the packages' `/usr/bin/amy`. On Linux the image holds
+an AOT cache (`scripts/train-amy-aot-cache.sh`, which runs `AotTraining.kt`): the JVM skips it, without a
+word, when a jar's size, time or place in the classpath changes, so anything that touches `lib/` runs
+before the training. `scripts/amy-smoke-test.sh <launcher>` and `scripts/check-amy-aot-cache.sh
+<launcher>` test a finished build; the release runs both on what it publishes.
 
 **`Context.kt` is the backbone.** Most commands follow this template:
 
@@ -380,6 +390,8 @@ contract.
   `rejected` (every targeted relay refused a publish AND at least one
   actually answered `OK false`; payload carries `event_id` + `rejected_by` —
   when every failure is transport-level the code is `timeout`/124 instead), `runtime` (uncaught exception),
+  `unsupported_platform` (no build of a native library for this OS and CPU),
+  `native_load_failed` (there is one, but it did not load; both come from `NativeLibrary`),
   `invalid_event` (event/template fails id or signature checks),
   `http_error`, `bad_response`, `not_found`, `exists`, `read_only`,
   `no_identity`, `no_account` (no account of that name; `did_you_mean` names the closest),
@@ -551,6 +563,11 @@ the `AMY_STORE` environment variable; both implement quartz's
   deliberate "I never saw this"; dangling indexes are skipped at query
   time and cleaned up with `amy store scrub` / `amy store compact`
   (on sqlite those verbs are a no-op / `VACUUM` respectively).
+
+Where sqlite-bundled has no build (`NativeLibrary.SQLITE.isBundled`: macOS on Intel, Windows arm64), an
+unset `AMY_STORE` means `fs`, unless an `events.db` is already there: then amy stops with
+`unsupported_platform` rather than show an empty store. A library that has a build and fails to load is
+always an error, never a reason to switch.
 
 Both backends implement the full feature set — NIP-01 replaceable /
 addressable uniqueness, NIP-09 deletion tombstones, NIP-40 expiration,

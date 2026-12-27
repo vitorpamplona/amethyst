@@ -54,8 +54,8 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `software-group-social/reply-emoji` | Custom emoji given to `notes reply --emoji` are written on the reply | bug | S | commons, cli |
 | `software-group-social/listing-merge` | Republishing an app listing keeps co-publishers, zap splits and older platforms | bug | M | commons, cli |
 | `mcp-fs-spell-pakrr/search-correct-results` | `amy search` finds the right person first, honours --limit and accepts a key | bug | M | cli, commons |
-| `packaging/launcher-symlink-locale` | Release amy runs through a symlink and signs non-ASCII text correctly in any locale | bug | S | cli, geode, release |
-| `packaging/release-smoke-and-winarm` | Every published amy build is run before release, and the Windows arm64 zip works | bug | S | release, cli, geode |
+| `packaging/launcher-symlink-locale` | Release amy runs through a symlink and signs non-ASCII text correctly in any locale ✅ | bug | S | cli, geode, release |
+| `packaging/release-smoke-and-winarm` | Every published amy build is run before release, and the Windows arm64 zip works ✅ | bug | S | release, cli, geode |
 
 ### P1 (87)
 
@@ -138,12 +138,12 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `mcp-fs-spell-pakrr/kind-names-in-flags` | Use kind names in every --kind flag: `amy fetch --kind reaction` | missing | S | cli |
 | `mcp-fs-spell-pakrr/validate` | Check events against the registry of kinds with `amy validate` | missing | L | quartz, commons, cli |
 | `mcp-fs-spell-pakrr/nip-verb` | `amy nip` rejects bad numbers, lists NIPs as data and opens one in the browser | bug | S | cli |
-| `packaging/clean-jvm-stderr` | stderr holds only amy's own messages, without JVM warnings | bug | S | cli, release |
-| `packaging/fs-store-fallback` | amy works on macOS Intel and other machines that have no bundled SQLite library | partial | M | cli, release |
-| `packaging/linux-package-path` | `amy` is on PATH after installing the .deb or .rpm | bug | S | cli, release |
-| `packaging/startup-aot-cache` | Signing commands start in about 0.4 s instead of 0.9 s in the release builds | partial | M | cli, geode, release |
-| `packaging/install-script` | Install the latest amy with one curl command on Linux and macOS | missing | S | cli, release |
-| `packaging/docs-refresh` | README, ROADMAP and packaging docs say what amy really ships and what nak really has | bug | S | cli, release |
+| `packaging/clean-jvm-stderr` | stderr holds only amy's own messages, without JVM warnings ✅ | bug | S | cli, release |
+| `packaging/fs-store-fallback` | amy works on macOS Intel and other machines that have no bundled SQLite library ✅ | partial | M | cli, release |
+| `packaging/linux-package-path` | `amy` is on PATH after installing the .deb or .rpm ✅ | bug | S | cli, release |
+| `packaging/startup-aot-cache` | Signing commands start in about 0.4 s instead of 0.9 s in the Linux release builds ✅ | partial | M | cli, geode, release |
+| `packaging/install-script` | Install the latest amy with one curl command on Linux and macOS ✅ | missing | S | cli, release |
+| `packaging/docs-refresh` | README, ROADMAP and packaging docs say what amy really ships and what nak really has ✅ | bug | S | cli, release |
 | `event/pow` | `amy event --pow BITS` mines, signs and publishes an event of any kind in one call | partial | S | cli |
 | `event/tag-flags` | Add tags to `amy event` with --tag, -e, -p, -d, -h and -a, decoding npub, nevent and naddr | partial | M | cli, commons |
 | `event/publish-to-inboxes` | `--outbox` on event and publish also reaches the author's and tagged people's own relays | partial | M | cli, commons |
@@ -209,7 +209,7 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `mcp-fs-spell-pakrr/spell-run` | Run a saved query published on Nostr with `amy spell run` | missing | L | quartz, commons, cli |
 | `mcp-fs-spell-pakrr/spell-create` | Turn any filter into a shareable spell | missing | S | quartz, commons, cli |
 | `mcp-fs-spell-pakrr/pakrr-gateways` | Read and announce write relays through pakrr gateways: `amy pakrr resolve\|publish` | missing | L | quartz, commons, cli |
-| `packaging/native-missing-error` | An unsupported platform gives one clear error line instead of a Java stack trace | bug | S | cli |
+| `packaging/native-missing-error` | An unsupported platform gives one clear error line instead of a Java stack trace ✅ | bug | S | cli |
 | `packaging/pure-kotlin-crypto-fallback` | The jvm tarball signs on Termux, Alpine, FreeBSD and riscv64 | missing | L | quartz, cli, release |
 | `config/data-dir` | Keep all of amy's state in a folder you choose with --data-dir or AMY_HOME | partial | S | cli |
 | `config/run-without-writable-home` | Relay reads and publishes work when the home folder is read-only or missing | missing | S | cli |
