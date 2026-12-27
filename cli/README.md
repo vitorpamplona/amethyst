@@ -1680,6 +1680,9 @@ matches that:
     └── …
 ```
 
+A `concord.json` or `concord-invites.json` that is there but does not read stops the command with
+`unreadable_file` and is left as it is, since the next save would replace the keys in it.
+
 **Account selection** when you don't pass `--account`:
 
 1. If `~/.amy/current` is set, use it.

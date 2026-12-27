@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.cli.stores
 
 import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.SecureFileIO
+import com.vitorpamplona.amethyst.cli.readStoredOrNull
 import com.vitorpamplona.amethyst.commons.model.concord.ConcordDirectInviteInbox
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -45,12 +46,8 @@ data class StoredInviteInbox(
 class ConcordInviteInboxStore(
     private val file: File,
 ) {
-    fun load(): StoredInviteInbox =
-        if (file.exists()) {
-            runCatching { CliJson.files.decodeFromString<StoredInviteInbox>(file.readText()) }.getOrDefault(StoredInviteInbox())
-        } else {
-            StoredInviteInbox()
-        }
+    /** Fails with `unreadable_file` when the file is there but cannot be read. */
+    fun load(): StoredInviteInbox = readStoredOrNull(file, "the Concord invites you declined and blocked") ?: StoredInviteInbox()
 
     fun declined(): Set<String> = load().declined.toSet()
 

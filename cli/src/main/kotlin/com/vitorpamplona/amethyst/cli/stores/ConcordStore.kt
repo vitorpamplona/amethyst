@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.cli.stores
 
 import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.SecureFileIO
+import com.vitorpamplona.amethyst.cli.readStoredOrNull
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
@@ -126,12 +127,8 @@ data class StoredHeldRoot(
 class ConcordStore(
     private val file: File,
 ) {
-    fun load(): List<StoredCommunity> =
-        if (file.exists()) {
-            runCatching { CliJson.files.decodeFromString<List<StoredCommunity>>(file.readText()) }.getOrDefault(emptyList())
-        } else {
-            emptyList()
-        }
+    /** Every stored community. Fails with `unreadable_file` when the file is there but cannot be read. */
+    fun load(): List<StoredCommunity> = readStoredOrNull(file, "the keys of your Concord communities") ?: emptyList()
 
     fun save(list: List<StoredCommunity>) = SecureFileIO.writeTextAtomic(file, CliJson.files.encodeToString(list))
 

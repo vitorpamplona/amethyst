@@ -361,6 +361,8 @@ object ConcordCommands {
         // CORD-02 §6 caps, which every reader also enforces at fold.
         if (!ConcordLimits.nameFits(name)) return Output.error("bad_args", "community name exceeds ${ConcordLimits.NAME_MAX_BYTES} bytes").let { 2 }
         if (!ConcordLimits.descriptionFits(about)) return Output.error("bad_args", "description exceeds ${ConcordLimits.DESCRIPTION_MAX_BYTES} bytes").let { 2 }
+        // Read before anything is published: with nowhere to keep them, the new community's keys would be lost.
+        val store = ConcordStore(dataDir.concordFile).also { it.load() }
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -386,7 +388,7 @@ object ConcordCommands {
                 if (ctx.publish(everyone, publishTo).values.none { it.accepted }) return Output.error("publish_failed", "no relay accepted the Roles v2 switch (@everyone)")
             }
 
-            ConcordStore(dataDir.concordFile).upsert(
+            store.upsert(
                 StoredCommunity(
                     name = name,
                     communityId = community.communityIdHex,
