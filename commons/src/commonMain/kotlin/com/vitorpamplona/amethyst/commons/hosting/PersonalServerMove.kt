@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.hosting
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip86RelayManagement.rpc.Nip86Method
 import com.vitorpamplona.quartz.utils.Log
+import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonArray
@@ -55,6 +56,8 @@ class PersonalServerMove(
     private val rpc: PersonalServerRpc,
     private val fetchStatus: suspend (PersonalServerAddresses) -> Result<PersonalServerStatus>,
     private val pollMs: Long = 5_000,
+    /** How long the new server may go without reporting its copy before the move stops and says so. */
+    private val silentLimitMs: Long = 10 * 60_000,
 ) {
     enum class Problem {
         /** The new server runs a geode from before moves: it has no key to sign in with. */
@@ -91,9 +94,21 @@ class PersonalServerMove(
                 if (e.message?.contains("already running") != true) throw e
             }
         }
+        var heardAt = TimeUtils.nowMillis()
+        var lastFailure: String? = null
         while (true) {
             delay(pollMs)
-            val transfer = fetchStatus(to).getOrNull()?.transfer ?: continue
+            val read = fetchStatus(to)
+            val transfer = read.getOrNull()?.transfer
+            if (transfer == null) {
+                lastFailure = read.exceptionOrNull()?.message ?: lastFailure
+                // A restart or a slow answer is fine; a server silent this long won't finish the copy.
+                if (TimeUtils.nowMillis() - heardAt > silentLimitMs) {
+                    throw MoveException(Problem.COPY_FAILED, "${to.host} stopped reporting the copy" + (lastFailure?.let { ": $it" } ?: ""))
+                }
+                continue
+            }
+            heardAt = TimeUtils.nowMillis()
             progress(transfer)
             if (!transfer.running) {
                 if (transfer.failed) throw MoveException(Problem.COPY_FAILED, transfer.error)
