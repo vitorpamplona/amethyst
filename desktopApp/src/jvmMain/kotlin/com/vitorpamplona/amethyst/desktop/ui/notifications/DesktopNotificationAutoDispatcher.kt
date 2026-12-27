@@ -32,7 +32,10 @@ import com.vitorpamplona.amethyst.commons.moderation.notifications.PermissionSta
 import com.vitorpamplona.amethyst.commons.moderation.notifications.nowEpochSeconds
 import com.vitorpamplona.amethyst.commons.moderation.notifications.sanitizeForToast
 import com.vitorpamplona.amethyst.commons.notifications.NotificationMessage
+import com.vitorpamplona.amethyst.commons.notifications.NotificationTopic
+import com.vitorpamplona.amethyst.commons.notifications.dal.NotificationFeedFilter
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.app_notification_new_message
 import com.vitorpamplona.amethyst.commons.resources.calendar_reminder_default_title
 import com.vitorpamplona.amethyst.commons.resources.claude_code_notify_finished
 import com.vitorpamplona.amethyst.commons.resources.desktop_notification_dm
@@ -48,6 +51,7 @@ import com.vitorpamplona.amethyst.commons.resources.front_page_ready_title
 import com.vitorpamplona.amethyst.commons.resources.notification_for_account
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.crypto.verify
 import com.vitorpamplona.quartz.nip04Dm.messages.EncryptedDmEvent
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip17Dm.files.ChatMessageEncryptedFileHeaderEvent
@@ -138,12 +142,16 @@ class DesktopNotificationAutoDispatcher(
         val event = note.event ?: return
         val eid = event.id
         // Fast-path rejections — cheapest first.
-        if (event.kind !in NotificationKinds.SUBSCRIPTION_KINDS) {
+        val isRelayGroupChat = NotificationFeedFilter.isRelayGroupChatKind(event)
+        if (event.kind !in NotificationKinds.SUBSCRIPTION_KINDS && !isRelayGroupChat) {
             // Skip logging: most events aren't notification kinds and would spam.
             return
         }
 
-        val kind = notifKindFor(event)
+        // Asked first for a group message: most of a busy group's chat is for nobody in particular.
+        if (isRelayGroupChat && !NotificationFeedFilter.isRelayGroupMessageForMe(note, myPubKeyHex)) return
+
+        val kind = if (isRelayGroupChat) relayGroupKindFor(note) else notifKindFor(event)
         if (kind == null) {
             logSkip(eid, "kind=${event.kind}") { "unmapped-kind" }
             return
@@ -184,17 +192,25 @@ class DesktopNotificationAutoDispatcher(
         }
 
         val accepts =
-            NotificationKinds.tagsAnEventForUser(
-                event = event,
-                myPubKeyHex = myPubKeyHex,
-                isTargetAuthoredByMe = { targetId -> authorOf(targetId) == myPubKeyHex },
-            )
+            isRelayGroupChat ||
+                NotificationKinds.tagsAnEventForUser(
+                    event = event,
+                    myPubKeyHex = myPubKeyHex,
+                    isTargetAuthoredByMe = { targetId -> authorOf(targetId) == myPubKeyHex },
+                )
         if (!accepts) {
             logSkip(eid, kind.name) { "not-tagged-for-user (author=${event.pubKey.take(8)})" }
             return
         }
         if (!isAcceptable(note)) {
             logSkip(eid, kind.name) { "not-acceptable (author=${event.pubKey.take(8)})" }
+            return
+        }
+
+        // A private group's decrypted kind 9 is an unsigned rumor; one naming a relay group must not
+        // pass for that group's message. Last, because it hashes and verifies.
+        if (isRelayGroupChat && !event.verify()) {
+            logSkip(eid, kind.name) { "unsigned" }
             return
         }
 
@@ -234,6 +250,13 @@ class DesktopNotificationAutoDispatcher(
             null
         }
 
+    private fun relayGroupKindFor(note: Note): NotifKind =
+        when (NotificationFeedFilter.relayGroupMessageTopic(note, myPubKeyHex)) {
+            NotificationTopic.DIRECT_MESSAGE -> NotifKind.DM
+            NotificationTopic.REPLY -> NotifKind.REPLY
+            else -> NotifKind.MENTION
+        }
+
     private fun notifKindFor(event: Event): NotifKind? =
         when (event) {
             is ReactionEvent -> NotifKind.REACTION
@@ -269,9 +292,11 @@ class DesktopNotificationAutoDispatcher(
         val displayName = displayNameOf(effectivePubKey) ?: loadStringRes(Res.string.desktop_notification_someone)
 
         // With previews on, show what Android shows; DMs and replies keep the generic line
-        // (the DM pipeline isn't decrypted here and the reply composer is Android's).
+        // (the DM pipeline isn't decrypted here and the reply composer is Android's). Relay-group
+        // messages of every kind are plain text with a shared composer.
+        val isRelayGroupChat = NotificationFeedFilter.isRelayGroupChatKind(event)
         val composed =
-            if (settings.previewInToast.value && kind != NotifKind.DM && kind != NotifKind.REPLY) {
+            if (settings.previewInToast.value && (isRelayGroupChat || (kind != NotifKind.DM && kind != NotifKind.REPLY))) {
                 composeOrNull(event)
             } else {
                 null
@@ -289,7 +314,8 @@ class DesktopNotificationAutoDispatcher(
                 }
 
                 NotifKind.DM -> {
-                    loadStringRes(Res.string.desktop_notification_dm)
+                    // A Buzz DM is not encrypted.
+                    loadStringRes(if (isRelayGroupChat) Res.string.app_notification_new_message else Res.string.desktop_notification_dm)
                 }
 
                 NotifKind.REPLY -> {
@@ -332,9 +358,10 @@ class DesktopNotificationAutoDispatcher(
         // isn't wired yet.
         val body =
             when {
-                kind == NotifKind.DM -> ""
                 !settings.previewInToast.value -> ""
                 composed != null -> sanitizeForToast(composed.body, maxLen = 120)
+                // The composer is what honors the privacy lock, so without it a group message shows no text.
+                kind == NotifKind.DM || isRelayGroupChat -> ""
                 else -> sanitizeForToast(event.content, maxLen = 120)
             }
 

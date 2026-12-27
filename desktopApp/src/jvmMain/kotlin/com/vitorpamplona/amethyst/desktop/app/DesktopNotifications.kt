@@ -47,6 +47,7 @@ import com.vitorpamplona.amethyst.commons.moderation.notifications.SendResult
 import com.vitorpamplona.amethyst.commons.moderation.notifications.nowEpochSeconds
 import com.vitorpamplona.amethyst.commons.notifications.NotificationMessage
 import com.vitorpamplona.amethyst.commons.notifications.composers.MentionNotificationComposer
+import com.vitorpamplona.amethyst.commons.notifications.composers.RelayGroupNotificationComposer
 import com.vitorpamplona.amethyst.commons.notifications.composers.StandardNotificationComposer
 import com.vitorpamplona.amethyst.commons.notifications.dal.NotificationFeedFilter
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -84,6 +85,8 @@ import kotlinx.coroutines.withContext
  */
 class DesktopNotifications(
     private val scope: CoroutineScope,
+    /** True while the privacy lock covers messages: a group message's text stays out of its toast. */
+    private val messagesLocked: () -> Boolean = { false },
 ) {
     val settings: NotificationSettings = PreferencesNotificationSettings()
 
@@ -168,16 +171,16 @@ class DesktopNotifications(
             }
         }
 
-    /** A new top-level note that tags the user is a mention; every other kind goes to its shared composer. */
+    /** A new top-level note that tags the user is a mention; a relay-group message and every other kind go to their shared composers. */
     private suspend fun composeNotification(
         account: Account,
         event: Event,
     ): NotificationMessage? {
         val draft =
-            if (event is TextNoteEvent) {
-                MentionNotificationComposer.compose(account, event)
-            } else {
-                StandardNotificationComposer.compose(account, event)
+            when {
+                event is TextNoteEvent -> MentionNotificationComposer.compose(account, event)
+                NotificationFeedFilter.isRelayGroupChatKind(event) -> RelayGroupNotificationComposer.compose(account, event, hideText = messagesLocked())
+                else -> StandardNotificationComposer.compose(account, event)
             }
         return draft?.render()
     }
