@@ -34,6 +34,7 @@ import com.vitorpamplona.amethyst.commons.chats.privateDM.send.Nip17SendPort
 import com.vitorpamplona.amethyst.commons.chats.privateDM.send.dmFileTemplate
 import com.vitorpamplona.amethyst.commons.chats.privateDM.send.dmHiddenLinkTemplate
 import com.vitorpamplona.amethyst.commons.chats.privateDM.send.dmMessageTemplate
+import com.vitorpamplona.amethyst.commons.chats.privateDM.send.privateDeletion
 import com.vitorpamplona.amethyst.commons.chats.privateDM.send.privateDeletionRecipients
 import com.vitorpamplona.amethyst.commons.model.BroadcastRelayPlanner
 import com.vitorpamplona.amethyst.commons.model.chats.ChatFeedType
@@ -58,7 +59,6 @@ import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
-import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip14Subject.subject
 import com.vitorpamplona.quartz.nip17Dm.NIP17Factory
 import com.vitorpamplona.quartz.nip17Dm.base.BaseDMGroupEvent
@@ -360,7 +360,7 @@ object DmCommands {
             val sender = CliSender(ctx, NoteSupport.planner(ctx, notes, everywhere = false), strict, pow = 0)
             if (remove) {
                 if (existing == null) return Output.error("not_found", "you have no '$emoji' reaction to $targetId")
-                val deletion = PrivateWraps.signAndWrap(DeletionRequestEvent.build(listOf(existing.rumor)), room, ctx.signer)
+                val deletion = privateDeletion(listOf(existing.rumor), target, ctx.signer)
                 return sender.publish(deletion, extra = fields + mapOf("removed" to existing.rumor.id))
             }
             if (existing != null) {
@@ -413,7 +413,7 @@ object DmCommands {
             val recipients = privateDeletionRecipients(target, ctx.signer.pubKey)
             val notes = roomCache(ctx, recipients + ctx.signer.pubKey)
             val sender = CliSender(ctx, NoteSupport.planner(ctx, notes, everywhere = false), strict, pow = 0)
-            val result = PrivateWraps.signAndWrap(DeletionRequestEvent.build(listOf(target)), recipients, ctx.signer)
+            val result = privateDeletion(listOf(target), target, ctx.signer)
             return sender.publish(result, extra = mapOf("target" to targetId))
         }
     }

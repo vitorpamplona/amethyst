@@ -14,7 +14,6 @@
 1 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/BuzzReportCommands.kt
 11 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/BuzzWorkflowCommands.kt
 2 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/ConcordCommands.kt
-1 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/DmCommands.kt
 2 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/EmojiCommands.kt
 1 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/EncodeCommand.kt
 1 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/GeochatCommands.kt
@@ -75,7 +74,7 @@
 1 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/nests/room/screen/NestFullScreen.kt
 1 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/nests/room/stage/HandRaiseQueueSection.kt
 1 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/newUser/ImportFollowListPickFollowsScreen.kt
-2 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/notifications/publicMessages/NewPublicMessageViewModel.kt
+1 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/notifications/publicMessages/NewPublicMessageViewModel.kt
 1 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/podcasts/PodcastAuthors.kt
 1 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/podcasts/PodcastScreen.kt
 1 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/podcasts/authoring/EditPodcastShowViewModel.kt
@@ -88,9 +87,7 @@
 1 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/wiki/ui/WikiPostViewModel.kt
 2 mirrors cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/Context.kt
 1 mirrors cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/ConcordModCommands.kt
-1 mirrors cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/GitCommands.kt
 1 mirrors cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/LoginCommand.kt
-1 mirrors cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/LogoffCommand.kt
 1 mirrors cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/MarmotResetCommand.kt
 1 mirrors cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/NotesCommands.kt
 1 mirrors cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/StaticSiteServe.kt
