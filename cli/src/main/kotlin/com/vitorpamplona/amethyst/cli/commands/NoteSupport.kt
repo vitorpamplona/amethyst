@@ -139,7 +139,7 @@ object NoteSupport {
         notes.user(me)
         val account = ctx.account()
         AccountSync.awaitRoutingLists(ctx, account, everywhere)
-        val source = AccountBroadcastRelaySource(account) { notes.user(me) }
+        val source = overrideStockRelays(ctx, AccountBroadcastRelaySource(account) { notes.user(me) })
         // With no kind:10086 the account indexes on the apps' default set, which
         // `AMY_BOOTSTRAP_RELAYS` replaces in amy, as everywhere amy falls back to a public set.
         val ownIndex = account.indexerRelayList.getIndexerRelayList() != null
@@ -155,6 +155,27 @@ object NoteSupport {
                 }
             },
         )
+    }
+
+    /** [source] with `AMY_BOOTSTRAP_RELAYS` in place of the stock relays, or as it is when that is not set. */
+    private suspend fun overrideStockRelays(
+        ctx: Context,
+        source: BroadcastRelaySource,
+    ): BroadcastRelaySource {
+        if (Context.bootstrapOverride() == null) return source
+        val notification = ctx.withoutStockRelays(source.notificationRelays())
+        val outbox = ctx.withoutStockRelays(source.outboxRelays())
+        val personal = ctx.withoutStockRelays(source.personalOutboxRelays())
+        val everywhere = ctx.withoutStockRelays(source.everywhereRelays())
+        return object : BroadcastRelaySource by source {
+            override fun notificationRelays() = notification
+
+            override fun outboxRelays() = outbox
+
+            override fun personalOutboxRelays() = personal
+
+            override fun everywhereRelays() = everywhere
+        }
     }
 
     fun render(

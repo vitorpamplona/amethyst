@@ -22,7 +22,8 @@ package com.vitorpamplona.amethyst.cli
 
 /**
  * Minimal argv parser. Splits flags (--key value or --key=value) from positional args.
- * Boolean flags are those whose next token starts with "--" or is absent.
+ * Boolean flags are the ones in [BOOLEAN_FLAGS] or the command's own set; any other flag takes the
+ * next token unless that one starts with "--" or is absent.
  *
  * A literal `--` token ends flag parsing: every later token is positional even if
  * it starts with `--` (the same escape hatch getopt-style tools offer, so
@@ -34,9 +35,10 @@ package com.vitorpamplona.amethyst.cli
 class Args(
     argv: Array<String>,
     /**
-     * Flags this command knows take no value: one never swallows the token after it, so
-     * `--paused weekly` is the flag and then the positional `weekly`, and `--paused=x` is a
-     * `bad_args` when read ([bool]).
+     * Flags this command knows take no value, on top of [BOOLEAN_FLAGS], which are boolean in
+     * every command: one never swallows the token after it, so `--paused weekly` is the flag and
+     * then the positional `weekly`, and `--paused=x` is a `bad_args` when read ([bool]). Name one
+     * here only when another command gives the same name a value.
      */
     private val booleanFlags: Set<String> = emptySet(),
     /** Flags this command knows need a value: given bare (`--key-file` and nothing after), [flag] fails. */
@@ -51,6 +53,8 @@ class Args(
 
     /** Flag names a command declared support for by reading them. */
     private val consumed = mutableSetOf<String>()
+
+    private fun takesNoValue(name: String) = name in booleanFlags || (name in BOOLEAN_FLAGS && name !in valueFlags)
 
     init {
         val f = mutableMapOf<String, String>()
@@ -75,7 +79,7 @@ class Args(
                     val key = a.substring(2)
                     if (key in f || key in b) r.add(key)
                     val next = argv.getOrNull(i + 1)
-                    if (next == null || next.startsWith("--") || key in booleanFlags) {
+                    if (next == null || next.startsWith("--") || takesNoValue(key)) {
                         b.add(key)
                         i++
                     } else {
@@ -148,7 +152,8 @@ class Args(
     fun bool(name: String): Boolean {
         consumed.add(name)
         // `--key-stdin=x`: a flag that takes no value was given one. Not echoed (it may be a secret).
-        require(name !in booleanFlags || name !in flags) { "--$name takes no value" }
+        // Refused whatever the flag: read as absent, `--private=true` would publish in the open.
+        require(name !in flags) { "--$name takes no value" }
         return name in booleans
     }
 
@@ -195,4 +200,112 @@ class Args(
             ?: throw IllegalArgumentException("missing positional arg: $name")
 
     fun positionalOrNull(index: Int): String? = positional.getOrNull(index)
+
+    companion object {
+        /**
+         * The flags that take no value in every command that has them. `ArgsBooleanFlagsTest` reads
+         * the sources and fails when a `bool("x")` is missing here, or when one listed here is read
+         * as a value somewhere: that name is ambiguous and each command declares it instead.
+         */
+        val BOOLEAN_FLAGS: Set<String> =
+            setOf(
+                "accept-from-channel",
+                "accept-policy",
+                "all",
+                "allow-fallback",
+                "anon",
+                "any-key",
+                "applied",
+                "as-self",
+                "assigned",
+                "broadcast",
+                "buzz",
+                "check",
+                "claim-untargeted",
+                "clear",
+                "closed",
+                "complete",
+                "default",
+                "dev-transport-self",
+                "diagnose",
+                "down",
+                "draft",
+                "drop-v2",
+                "dry-run",
+                "existing",
+                "explicit",
+                "follow",
+                "following",
+                "force",
+                "forum",
+                "from-link",
+                "full",
+                "hand",
+                "help",
+                "ids",
+                "include-history",
+                "interactive",
+                "keep-metadata",
+                "key-stdin",
+                "last-resort",
+                "legacy",
+                "listing",
+                "locked",
+                "mine",
+                "mirror",
+                "multiple",
+                "muted",
+                "new",
+                "nip04",
+                "no-aggregators",
+                "no-backdate",
+                "no-fetch",
+                "no-key",
+                "no-preconnect",
+                "no-probe",
+                "no-progress",
+                "no-reachability-cache",
+                "no-state",
+                "no-sync-deletions",
+                "no-verify",
+                "nonzap",
+                "nostrconnect",
+                "offer-draw",
+                "offline",
+                "once",
+                "onstage",
+                "open",
+                "paginate",
+                "paused",
+                "personal-fork",
+                "poll-multi",
+                "print",
+                "private",
+                "privatize",
+                "public",
+                "publish",
+                "published",
+                "publishing",
+                "raw",
+                "read-only",
+                "redownload",
+                "refresh",
+                "rejoin",
+                "replace",
+                "revoke",
+                "roles-v2",
+                "root-revision",
+                "strict",
+                "subscribe",
+                "sync",
+                "teleport",
+                "thread",
+                "unchecked",
+                "unmuted",
+                "up",
+                "update",
+                "with-edits",
+                "yes",
+            )
+    }
 }

@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.cli.commands.graperank
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.CliFailure
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
@@ -261,7 +262,14 @@ object GrapeRankPublish {
         if (observer != ctx.identity.pubKeyHex) return null
         val service = ProviderTypes.rank
         val outbox = ctx.outboxRelays()
-        val latest = fetchLatestProviderList(ctx, observer, outbox, 8_000)
+        val latest =
+            try {
+                ownProviderListToEdit(ctx, 8_000)
+            } catch (e: CliFailure) {
+                // The cards are out already: leave the list alone rather than fail the publish.
+                System.err.println("[graperank] provider list not updated: ${e.message}")
+                return null
+            }
         val alreadyListed =
             latest?.serviceProviders()?.any {
                 it.service == service && it.pubkey == providerPubkey && it.relayUrl == relay

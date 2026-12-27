@@ -369,7 +369,7 @@ object GrapeRankOperator {
                     ?: outbox.firstOrNull()
                     ?: return Output.error("no_relays", "no relay hint; pass --relay URL or configure outbox relays")
 
-            val latest = fetchLatestProviderList(ctx, self, outbox, timeoutMs)
+            val latest = ownProviderListToEdit(ctx, timeoutMs)
             val alreadyListed =
                 latest?.serviceProviders()?.any {
                     it.service == service && it.pubkey == provider && it.relayUrl == relay
@@ -455,7 +455,7 @@ object GrapeRankOperator {
             val outbox = ctx.outboxRelays()
 
             val latest =
-                fetchLatestProviderList(ctx, ctx.identity.pubKeyHex, outbox, timeoutMs)
+                ownProviderListToEdit(ctx, timeoutMs)
                     ?: return Output.error("not_found", "no kind:10040 provider list found for this account")
 
             fun matches(tag: ServiceProviderTag) =

@@ -251,6 +251,13 @@ Inside a handler, the `Args` contract does the policing for you:
 - Read every supported flag through an accessor (`flag`, `bool`, `intFlag`,
   `longFlag`, `requireFlag`), then call **`args.rejectUnknown()`** — any
   leftover `--typo` becomes `bad_args` (exit 2) instead of a silent no-op.
+- A flag that takes no value goes in `Args.BOOLEAN_FLAGS`, so it never swallows
+  the word after it (`ArgsBooleanFlagsTest` fails when one is missing). If the
+  name takes a value in another command, pass it as `booleanFlags` instead.
+- Before replacing one of the user's own lists or addressable events, read the
+  base with **`ActionSupport.newestOwn`** (or `load` / `latestAddressable`): it
+  asks the relays even when the store has a copy, and fails with `no_relays`
+  when none answered, so an edit never wipes what it could not read.
 - `intFlag`/`longFlag` throw `bad_args` on non-numeric values; use
   `RawEventSupport.relayFlag` / `Output.invalidRelayUrl` for relay URLs so
   malformed inputs fail the same way everywhere.

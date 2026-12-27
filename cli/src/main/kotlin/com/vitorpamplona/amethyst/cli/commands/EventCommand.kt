@@ -82,7 +82,9 @@ object EventCommand {
             }
 
         // Publish when explicitly asked (--publish) or when a relay set is given.
-        val wantPublish = args.bool("publish") || args.flag("relay") != null
+        // Both are read either way: a flag nobody read counts as unknown below.
+        val relays = args.flag("relay")
+        val wantPublish = args.bool("publish") || relays != null
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->

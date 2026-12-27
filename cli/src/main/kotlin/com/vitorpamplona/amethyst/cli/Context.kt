@@ -30,8 +30,10 @@ import com.vitorpamplona.amethyst.commons.cashu.ops.CashuWalletOps
 import com.vitorpamplona.amethyst.commons.cashu.ops.RestoreOutcome
 import com.vitorpamplona.amethyst.commons.defaults.Constants
 import com.vitorpamplona.amethyst.commons.defaults.DefaultDMRelayList
+import com.vitorpamplona.amethyst.commons.defaults.DefaultGlobalRelays
 import com.vitorpamplona.amethyst.commons.defaults.DefaultIndexerRelayList
 import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65RelaySet
+import com.vitorpamplona.amethyst.commons.defaults.DefaultSearchRelayList
 import com.vitorpamplona.amethyst.commons.graph.AppGraph
 import com.vitorpamplona.amethyst.commons.marmot.MarmotPostQuantumSuiteSwitch
 import com.vitorpamplona.amethyst.commons.model.AMETHYST_CLIENT_TAG_NAME
@@ -853,6 +855,32 @@ class Context(
         return account.marmot.keyPackageRelayChoice(fallbackRelays(Constants.eventFinderRelays)).relays
     }
 
+    /**
+     * [relays], a set the loaded account's own routing answered, without the stock relays that
+     * stand in for a list this account never published: `AMY_BOOTSTRAP_RELAYS` replaces those, as
+     * [fallbackRelays] does for amy's own reads. Unchanged when it is not set. A stock relay the
+     * user's own lists name stays.
+     */
+    suspend fun withoutStockRelays(relays: Set<NormalizedRelayUrl>): Set<NormalizedRelayUrl> {
+        val override = bootstrapOverride() ?: return relays
+        return replaceStockRelays(relays, declaredRelays(), override)
+    }
+
+    /** The relays this account's own published lists name, no default among them. */
+    private suspend fun declaredRelays(): Set<NormalizedRelayUrl> {
+        val me = identity.pubKeyHex
+        return buildSet {
+            relaysOf(me)?.relaysNorm()?.let { addAll(it) }
+            dmInboxOf(me)?.allRelays()?.let { addAll(it) }
+            keyPackageRelaysOf(me)?.allRelays()?.let { addAll(it) }
+            loadedAccount?.let {
+                addAll(it.privateStorageRelayList.flow.value)
+                addAll(it.broadcastRelayList.flow.value)
+                addAll(it.localRelayList.flow.value)
+            }
+        }
+    }
+
     /** Union of all three buckets. */
     suspend fun anyRelays(): Set<NormalizedRelayUrl> = outboxRelays() + inboxRelays() + keyPackageRelays()
 
@@ -1560,6 +1588,20 @@ class Context(
          * an offline harness's accounts stay on its own relays even when nobody advertised a list.
          */
         fun fallbackRelays(defaults: Set<NormalizedRelayUrl>): Set<NormalizedRelayUrl> = bootstrapOverride() ?: defaults
+
+        /** The public relays the apps fall back to for a list an account never published. */
+        private val STOCK_RELAYS: Set<NormalizedRelayUrl> =
+            DefaultNIP65RelaySet + DefaultDMRelayList + DefaultIndexerRelayList + DefaultSearchRelayList + DefaultGlobalRelays + Constants.eventFinderRelays
+
+        /** [relays] with every stock relay not in [declared] dropped, and [override] in when any was. */
+        internal fun replaceStockRelays(
+            relays: Set<NormalizedRelayUrl>,
+            declared: Set<NormalizedRelayUrl>,
+            override: Set<NormalizedRelayUrl>,
+        ): Set<NormalizedRelayUrl> {
+            val stock = relays.filterTo(HashSet()) { it in STOCK_RELAYS && it !in declared && it !in override }
+            return if (stock.isEmpty()) relays else relays - stock + override
+        }
 
         /** How long [account] waits for its relay-list states to settle, and [close] for its settings to save. */
         private const val ACCOUNT_SETTLE_TIMEOUT_MS = 2_000L

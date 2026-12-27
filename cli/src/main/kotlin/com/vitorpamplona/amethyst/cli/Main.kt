@@ -192,6 +192,8 @@ fun runCli(argv: Array<String>): Int {
         } catch (e: IllegalArgumentException) {
             Output.error("bad_args", e.message)
             2
+        } catch (e: CliFailure) {
+            Output.error(e.code, e.message)
         } catch (e: AwaitTimeout) {
             Output.error("timeout", e.message)
             124
@@ -201,6 +203,12 @@ fun runCli(argv: Array<String>): Int {
         }
     return code
 }
+
+/** A failure a helper found deep in a verb, ending it as `return Output.error(code, message)` would. */
+class CliFailure(
+    val code: String,
+    message: String,
+) : RuntimeException(message)
 
 class AwaitTimeout(
     message: String,

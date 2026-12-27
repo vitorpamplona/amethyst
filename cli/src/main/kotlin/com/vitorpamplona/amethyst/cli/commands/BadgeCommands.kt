@@ -123,12 +123,9 @@ object BadgeCommands {
             ctx.prepare()
             val me = ctx.identity.pubKeyHex
             // The current list: the profile badges event, else the legacy accepted-badge set, as the app reads it.
-            val lists =
-                ActionSupport.collect<Event>(
-                    ctx,
-                    args,
-                    Filter(kinds = listOf(ProfileBadgesEvent.KIND, AcceptedBadgeSetEvent.KIND), authors = listOf(me)),
-                )
+            val listsFilter = Filter(kinds = listOf(ProfileBadgesEvent.KIND, AcceptedBadgeSetEvent.KIND), authors = listOf(me))
+            ActionSupport.newestOwn(ctx, args, listsFilter)
+            val lists = ctx.store.query<Event>(listsFilter)
             val profile = lists.filterIsInstance<ProfileBadgesEvent>().maxByOrNull { it.createdAt }
             val legacy = lists.filterIsInstance<AcceptedBadgeSetEvent>().maxByOrNull { it.createdAt }
             val current = profile?.acceptedBadges() ?: legacy?.acceptedBadges() ?: emptyList()

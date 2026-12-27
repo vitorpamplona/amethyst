@@ -116,10 +116,8 @@ object RelayGroupModerationCommands {
                     .filterIsInstance<GroupMetadataEvent>()
                     .maxByOrNull { it.createdAt }
             if (meta == null) {
-                System.err.println(
-                    "warning: could not read current metadata for $groupId on ${relay.url}; " +
-                        "visibility will be set from the flags given only",
-                )
+                // The edit re-asserts every field, so without the current ones it would erase them.
+                return Output.error("not_found", "could not read the group's current metadata for $groupId on ${relay.url}; nothing was changed")
             }
 
             val isPrivate =
@@ -128,7 +126,7 @@ object RelayGroupModerationCommands {
                 } else if (args.bool("public")) {
                     false
                 } else {
-                    (meta?.isPrivate() ?: false)
+                    meta.isPrivate()
                 }
             val isClosed =
                 if (args.bool("closed")) {
@@ -136,7 +134,7 @@ object RelayGroupModerationCommands {
                 } else if (args.bool("open")) {
                     false
                 } else {
-                    (meta?.isClosed() ?: false)
+                    meta.isClosed()
                 }
 
             // A kind-9002 re-asserts the whole metadata, so omitted fields must be carried over
@@ -152,17 +150,17 @@ object RelayGroupModerationCommands {
                     groupId,
                     currentMetadata = meta,
                     isBuzz = isBuzz,
-                    name = args.flag("name") ?: meta?.name(),
-                    about = args.flag("about") ?: meta?.about(),
-                    picture = args.flag("picture") ?: meta?.picture(),
-                    banner = args.flag("banner") ?: meta?.banner(),
+                    name = args.flag("name") ?: meta.name(),
+                    about = args.flag("about") ?: meta.about(),
+                    picture = args.flag("picture") ?: meta.picture(),
+                    banner = args.flag("banner") ?: meta.banner(),
                     status = groupStatus(isPrivate, isClosed) + carriedStatus(meta),
-                    hashtags = meta?.hashtags() ?: emptyList(),
-                    geohashes = meta?.geohashes()?.maxByOrNull { it.length }?.let { listOf(it) } ?: emptyList(),
+                    hashtags = meta.hashtags(),
+                    geohashes = meta.geohashes().maxByOrNull { it.length }?.let { listOf(it) } ?: emptyList(),
                     // Subgroups: a 9002 without `parent` re-roots the group and one missing a `child` is
                     // rejected, so keep both unless the caller re-parents (--parent) or detaches (--root).
-                    parent = if (args.bool("root")) null else args.flag("parent") ?: meta?.parent(),
-                    children = meta?.children() ?: emptyList(),
+                    parent = if (args.bool("root")) null else args.flag("parent") ?: meta.parent(),
+                    children = meta.children(),
                     buzzLabels = null,
                 )
             // Buzz's settings: an absent tag leaves the setting as it is (NOSTR.md).
@@ -190,10 +188,10 @@ object RelayGroupModerationCommands {
                     "relay" to relay.url,
                     "private" to isPrivate,
                     "closed" to isClosed,
-                    "admin_adds" to (adminAdds ?: meta?.buzzAdminAdds()),
-                    "unlisted" to (unlisted ?: meta?.buzzUnlisted()),
-                    "handle" to (handle ?: meta?.buzzGroupHandle()),
-                    "mentionable" to (mentionable ?: meta?.isBuzzMentionableGroup()),
+                    "admin_adds" to (adminAdds ?: meta.buzzAdminAdds()),
+                    "unlisted" to (unlisted ?: meta.buzzUnlisted()),
+                    "handle" to (handle ?: meta.buzzGroupHandle()),
+                    "mentionable" to (mentionable ?: meta.isBuzzMentionableGroup()),
                     "published" to ack.values.any { it.accepted },
                 ),
             )

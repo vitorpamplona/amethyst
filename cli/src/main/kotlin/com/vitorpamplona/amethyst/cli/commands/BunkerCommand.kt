@@ -183,7 +183,7 @@ object BunkerCommand {
         val account = ctx.account()
         val state = account.nip46Signer
         val extra = RawEventSupport.relayFlag(args)
-        val relays = account.nip65RelayList.inboxFlow.value + extra
+        val relays = ctx.withoutStockRelays(account.nip65RelayList.inboxFlow.value) + extra
         if (relays.isEmpty()) return Output.error("no_relays", "no inbox relays to listen on; pass --relay or run `amy relay inbox add`")
 
         val gate = SignerGate.fromArgs(args, "bunker")

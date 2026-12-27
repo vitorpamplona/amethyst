@@ -7,6 +7,7 @@ _Audited 2026-06-30. 6 plans: 5 shipped (archived), 1 in-progress, 0 queued, 0 a
 | ---- | ------- |
 | [2026-05-28-cashu-cli.md](2026-05-28-cashu-cli.md) | NIP-60/61/87 Cashu wallet verbs in amy; full command surface ships, production-mint interop harness still pending. |
 | [2026-12-22-amy-real-account.md](2026-12-22-amy-real-account.md) | amy builds the apps' AppGraph and a real Account (`ctx.account()`): NIP-42 ledger, blocked and index relays, `amy settings`; Marmot, login and bunker still to move. |
+| [2026-12-27-amy-completeness.md](2026-12-27-amy-completeness.md) | Audit of every command group: bugs to fix, and the list, show, edit, undo and create verbs amy lacks, by priority. |
 
 ## Archived (shipped)
 | Plan | Summary |
