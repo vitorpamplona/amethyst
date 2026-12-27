@@ -214,6 +214,7 @@ class Args(
                 "all",
                 "allow-fallback",
                 "anon",
+                "anonymous",
                 "any-key",
                 "applied",
                 "as-self",
@@ -240,6 +241,7 @@ class Args(
                 "forum",
                 "from-link",
                 "full",
+                "global",
                 "hand",
                 "help",
                 "ids",
@@ -261,6 +263,7 @@ class Args(
                 "no-backdate",
                 "no-fetch",
                 "no-key",
+                "no-notify",
                 "no-preconnect",
                 "no-probe",
                 "no-progress",
@@ -306,6 +309,7 @@ class Args(
                 "update",
                 "with-edits",
                 "yes",
+                "zap-poll",
             )
     }
 }

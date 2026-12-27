@@ -24,107 +24,45 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
-import com.vitorpamplona.amethyst.commons.actions.notes.NotePostBuilder
-import com.vitorpamplona.amethyst.commons.actions.notes.NotePostOptions
-import com.vitorpamplona.amethyst.commons.actions.notes.signTemplate
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
-import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
-import com.vitorpamplona.quartz.nip01Core.tags.people.taggedUserIds
-import com.vitorpamplona.quartz.nip13Pow.pow
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import kotlin.coroutines.cancellation.CancellationException
 
 /**
- * `amy post <text> [composer flags] [--relay URL …]` — publish a short note to the user's
- * outbox relays, built by the app composer's own `NotePostBuilder`: its `NewMessageTagger`
- * (bare `npub`/`note` words become `nostr:` references, cited users are `p`-tagged), its
- * `messageTags` (`t`, `r`, `q`) and every option the composer offers ([NotePostFlags]: content
- * warning, expiration, geohash, zap splits, zapraiser, subject, custom emoji, imeta, a NIP-88
- * poll), then `BroadcastRelayPlanner` routing (our outbox plus the inboxes of everyone it
- * cites). `--pow` mines a NIP-13 proof of work first; mining blocks the invocation and
- * `--pow-timeout` aborts with exit 124, publishing nothing. Replies and quotes are their own
- * verbs: `notes reply` / `notes quote`.
+ * `amy post TEXT|- [composer flags] [--private|--anonymous|--at] [--relay URL …]`: a short note,
+ * built by the app composer's own `NotePostBuilder`: its `NewMessageTagger` (bare `npub`/`note`
+ * words become `nostr:` references, cited users are `p`-tagged), its `messageTags` (`t`, `r`, `q`)
+ * and every option the composer offers ([NotePostFlags]), then sent as [NoteDelivery] says. A proof
+ * of work (`--pow`, or the account's settings) is mined first; mining blocks the invocation and
+ * `--pow-timeout` aborts with exit 124, publishing nothing. Replies and quotes are their own verbs:
+ * `notes reply` / `notes quote`.
  */
 object PostCommand {
+    const val USAGE = "post TEXT|- [--file PATH] ${NotePostFlags.USAGE} ${NoteDelivery.USAGE} [--relay URL …]"
+
     suspend fun run(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        // Args first, then the positional — so flags may appear anywhere
+        // Args first, then the positional, so flags may appear anywhere
         // (`amy notes post --relay X "hi"` posts "hi", not "--relay").
-        val args = Args(rest, booleanFlags = setOf("poll-multi"))
-        val text =
-            args.positionalOrNull(0)
-                ?: return Output.error("bad_args", "post <text> ${NotePostFlags.USAGE} [--relay URL …]")
-        if (text.isBlank()) return Output.error("bad_args", "post text must not be blank")
-
-        // Strictly validated like every other `--relay` in amy — a malformed
+        val args = Args(rest)
+        // Strictly validated like every other `--relay` in amy: a malformed
         // entry is a bad_args failure, not a silent drop.
         val extraRelays = RawEventSupport.relayFlag(args)
         val flags = NotePostFlags.parse(args)
+        val delivery = NoteDelivery.parse(args)
+        val text = ActionSupport.text(args, 0) ?: "".takeIf { !flags.attachments.isEmpty() } ?: return Output.error("bad_args", USAGE)
+        if (text.isBlank() && flags.attachments.isEmpty()) return Output.error("bad_args", "post text must not be blank")
         args.rejectUnknown()
+        args.rejectExtraPositionals(1)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            if (ctx.outboxRelays().isEmpty() && extraRelays.isEmpty()) {
+            if (!delivery.isPrivate && ctx.outboxRelays().isEmpty() && extraRelays.isEmpty()) {
                 return Output.error("no_relays", "no outbox relays configured; pass --relay or run `amy relay add`")
             }
-
-            // The composer's path: its builder over the trimmed text, its tags, its routing.
             val notes = OneShotNoteCache(NoteSupport.access(ctx))
-            val message = text.trim()
-            notes.loadMentions(message)
-            flags.pollOptions().forEach { notes.loadMentions(it) }
-            val options = flags.applyTo(NotePostOptions(message), ctx, notes)
-            val template =
-                NotePostBuilder(notes.cache, emojiTags = flags::emojiTags).build(options)
-                    ?: return Output.error("bad_args", "nothing to post")
-
-            val (signed, powMillis) = signMined(ctx, flags, template) ?: return 124
-            val planner = NoteSupport.planner(ctx, notes)
-            notes.addUsers(signed.taggedUserIds(), fetchMissing = true)
-            val mine = notes.addMine(signed) ?: return Output.error("runtime", "could not cache ${signed.id}")
-            val ack = ctx.publish(signed, planner.computeRelayListToBroadcast(mine) + extraRelays)
-            RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
-
-            Output.emit(
-                mapOf(
-                    "event_id" to signed.id,
-                    "kind" to signed.kind,
-                    "created_at" to signed.createdAt,
-                    "content" to signed.content,
-                    "tags" to signed.tags.map { it.toList() },
-                    "pow" to if (flags.pow != null) signed.pow() else null,
-                    "pow_target" to flags.pow?.target,
-                    "pow_millis" to powMillis,
-                ) + RawEventSupport.ackFields(ack),
-            )
-            return 0
-        }
-    }
-
-    /**
-     * Signs [template], mined at `--pow` when the app's policy mines its kind. Null (after
-     * reporting `timeout`) when `--pow-timeout` ran out: nothing may be published then.
-     */
-    suspend fun signMined(
-        ctx: Context,
-        flags: NotePostFlags,
-        template: EventTemplate<out Event>,
-    ): Pair<Event, Long?>? {
-        val signer = flags.signer(ctx.signer, template.kind)
-        if (signer === ctx.signer) return ctx.signer.signTemplate(template) to null
-        val startedAt = System.nanoTime()
-        return try {
-            val signed = withContext(Dispatchers.Default) { signer.signTemplate(template) }
-            val millis = (System.nanoTime() - startedAt) / 1_000_000
-            System.err.println("mined in ${millis}ms")
-            signed to millis
-        } catch (e: CancellationException) {
-            Output.error("timeout", "pow: did not reach ${flags.pow?.target} bits within ${flags.pow?.timeoutSec}s; nothing was published")
-            null
+            val template = delivery.compose(ctx, notes, flags, text)
+            return delivery.send(ctx, notes, template, flags.pow, extraRelays)
         }
     }
 }

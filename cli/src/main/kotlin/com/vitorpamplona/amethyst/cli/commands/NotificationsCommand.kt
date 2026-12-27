@@ -28,15 +28,19 @@ import com.vitorpamplona.amethyst.cli.lnurlTransport
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationItem
 import com.vitorpamplona.amethyst.commons.moderation.notifications.effectiveAuthorPubKey
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.NotificationsLoader
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.ProfileLoader
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.loadHiddenUsers
 import com.vitorpamplona.amethyst.commons.rendering.RenderSupport
 import com.vitorpamplona.amethyst.commons.rendering.json.JsonEventFormatter
 import com.vitorpamplona.amethyst.commons.service.lnurl.HttpLnurlEndpointResolver
 
 /**
- * `amy notifications [--type reply,mention,reaction,repost,zap] [--limit N]
+ * `amy notifications [--type reply,mention,reaction,repost,zap,…|all] [--from USER] [--limit N]
  * [--since TS] [--until TS] [--timeout SECS]` — what other people did that
- * involves you: replies, mentions, reactions and reposts of your notes, zaps.
+ * involves you: replies, mentions, reactions and reposts of your notes, zaps, and by name what else
+ * the app's Notifications tab shows ([NotificationsLoader.ACTIVITY_KINDS]; `all` for everything).
+ * Whoever and whatever the mute and block lists hide is left out, as in the app.
  *
  * Loaded by commons' [NotificationsLoader] (the Desktop inbox's subscription filter,
  * its "is this really for me" rule and the shared classifier) and rendered by the
@@ -59,10 +63,14 @@ object NotificationsCommand {
                 .flag("type")
                 ?.split(',')
                 ?.map { it.trim().lowercase() }
-                ?.toSet() ?: TYPES
-        (types - TYPES).firstOrNull()?.let { return Output.error("bad_args", "unknown --type '$it' (expected ${TYPES.joinToString(",")})") }
+                ?.toSet()
+                ?.let { if ("all" in it) NotificationsLoader.ALL_TYPES + (it - "all") else it }
+                ?: TYPES
+        val fromArg = args.flag("from")
+        (types - NotificationsLoader.ALL_TYPES).firstOrNull()?.let { return Output.error("bad_args", "unknown --type '$it' (expected ${NotificationsLoader.ALL_TYPES.joinToString(",")} or all)") }
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
+        args.rejectExtraPositionals(0)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -70,9 +78,17 @@ object NotificationsCommand {
             val access = NoteSupport.access(ctx)
             val relays = ctx.nip65ReadRelays() + ctx.outboxRelays()
 
+            val from = fromArg?.let { ctx.requireUserHex(it) }
+            val notes = OneShotNoteCache(access, timeoutMs)
+            val hidden = loadHiddenUsers(access, notes, me, ctx.signer.takeIf { it.isWriteable() }, timeoutMs)
+            val hides = { item: NotificationItem ->
+                val author = item.effectiveAuthorPubKey
+                (from != null && author != from) || author in hidden.hiddenUsers || author in hidden.spammers || notes.add(item.event)?.isHiddenFor(hidden) == true
+            }
+
             // Receipts are judged as LocalCache judges them (NIP-57 Appendix F): forged ones are dropped.
             val receiptCheck = NotificationsLoader.receiptCheck(access, HttpLnurlEndpointResolver(ctx.lnurlTransport()), timeoutMs)
-            val items = NotificationsLoader.load(access, me, relays, ctx.outboxRelays(), limit, since, until, types, timeoutMs, receiptCheck)
+            val items = NotificationsLoader.load(access, me, relays, ctx.outboxRelays(), limit, since, until, types, timeoutMs, receiptCheck, hides)
             val renderCtx =
                 ProfileLoader.renderContext(access, items.map { it.effectiveAuthorPubKey } + items.map { it.event.pubKey }, fetchMissing = true, timeoutMs = timeoutMs)
 

@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.commons.model.BroadcastRelaySource
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.LocatedEvent
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotRelayAccess
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.withoutDeletions
 import com.vitorpamplona.amethyst.commons.rendering.EventRendererRegistry
 import com.vitorpamplona.amethyst.commons.rendering.RenderContext
 import com.vitorpamplona.amethyst.commons.rendering.json.JsonEventFormatter
@@ -68,6 +69,17 @@ object NoteSupport {
 
             override suspend fun indexRelays() = index ?: ctx.indexRelays().also { index = it }
         }
+
+    /** What [filter] matches on [relays] and in the store, less what its authors deleted since. */
+    suspend fun read(
+        ctx: Context,
+        filter: Filter,
+        relays: Set<NormalizedRelayUrl>,
+        timeoutMs: Long,
+    ): List<Event> {
+        ctx.drain(relays.associateWith { listOf(filter) }, timeoutMs)
+        return access(ctx).withoutDeletions(ctx.store.query<Event>(filter), relays, timeoutMs)
+    }
 
     /** Whom [event] is addressed to ([BroadcastRelayPlanner.addressedPeople], the planner's rule). */
     fun addressedPeople(event: Event): List<HexKey> = BroadcastRelayPlanner.addressedPeople(event)
