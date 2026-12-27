@@ -338,10 +338,19 @@ class PersonalServer(
         puller?.start(scope)
     }
 
-    override fun close() {
-        // First: a stop that runs out of time afterwards still counts as clean.
+    /**
+     * What a stop must do before anything slow: the clean-stop mark and the puller's cursors. The
+     * shutdown hook runs it before the web server's own stop, which waits on open sockets for
+     * longer than Docker waits before it kills the process.
+     */
+    fun stopping() {
         health.stop()
         puller?.save()
+    }
+
+    override fun close() {
+        // First: a stop that runs out of time afterwards still counts as clean.
+        stopping()
         transfer.close()
         scope.cancel()
         relayClient.disconnect()

@@ -185,7 +185,7 @@ object SetupScript {
         mkdir -p /opt/amethyst/update
         chown "§(docker run --rm --entrypoint id "§IMAGE" -u)" /opt/amethyst/update
         docker rm -f geode >>$QUIET 2>&1 || true
-        docker run -d --name geode --restart unless-stopped --network personal \
+        docker run -d --name geode --restart unless-stopped --network personal --stop-timeout 30 \
           -e MALLOC_ARENA_MAX=2 -e JAVA_OPTS=-XX:MaxRAMPercentage=50 \
           -p 127.0.0.1:7447:7447 \
           -v geode-data:/var/lib/geode \

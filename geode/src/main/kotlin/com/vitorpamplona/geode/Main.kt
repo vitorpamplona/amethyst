@@ -599,6 +599,8 @@ private fun servePersonal(
 
     Runtime.getRuntime().addShutdownHook(
         Thread {
+            // The clean-stop mark and the cursors first: server.stop() can outlast Docker's grace.
+            val _ = runCatching { personal.stopping() }
             val _ = runCatching { server.stop() }
             val _ = runCatching { ask?.close() }
             val _ = runCatching { personal.close() }
