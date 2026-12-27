@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.actions.SearchActions
+import com.vitorpamplona.amethyst.commons.model.LiveHiddenUsers
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenUsersState
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventRef
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
@@ -50,6 +51,8 @@ import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
 import com.vitorpamplona.quartz.nip19Bech32.entities.NSec
 import com.vitorpamplona.quartz.nip30CustomEmoji.pack.EmojiPackEvent
 import com.vitorpamplona.quartz.nip50Search.SearchRelayListEvent
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 
 /**
  * `amy search <user|note|emoji|all> <query>` — NIP-50 full-text search across the
@@ -191,9 +194,8 @@ object SearchCommand {
             // Authors the query names win: `from:x --follows` asks about x, and only shows them if followed.
             fun List<Filter>.byFollows() = if (follows == null) this else flatMap { filter -> if (filter.authors != null) listOf(filter) else follows.chunked(MAX_AUTHORS).map { filter.copy(authors = it) } }
 
-            val hits = ask(ctx, args, options, userFilters.byFollows() + noteFilters.byFollows()) ?: return Output.error("no_relays", "no search relays available (no kind:10007 and no default)")
+            val (hits, screen) = askScreened(ctx, args, options, userFilters.byFollows() + noteFilters.byFollows(), follows) ?: return Output.error("no_relays", "no search relays available (no kind:10007 and no default)")
             if (hits.noneServed) return RelayError.noneServed(hits.errors)
-            val screen = Screen.of(ctx, options, hits, follows)
 
             val users =
                 screen
@@ -241,9 +243,8 @@ object SearchCommand {
             ctx.prepare()
             val follows = if (options.follows) follows(ctx, options) ?: return Output.error("not_found", "you follow nobody, so --follows matches nothing") else null
             val filter = Filter(kinds = listOf(EmojiPackEvent.KIND), search = options.query.trim(':'), limit = PACKS)
-            val hits = ask(ctx, args, options, listOf(filter)) ?: return Output.error("no_relays", "no search relays available (no kind:10007 and no default)")
+            val (hits, screen) = askScreened(ctx, args, options, listOf(filter), follows) ?: return Output.error("no_relays", "no search relays available (no kind:10007 and no default)")
             if (hits.noneServed) return RelayError.noneServed(hits.errors)
-            val screen = Screen.of(ctx, options, hits, follows)
             val cache = OneShotNoteCache(NoteSupport.access(ctx))
             val packs = screen.shown(hits.events.sortedByDescending { it.createdAt }).mapNotNull { cache.add(it) }.distinct()
             val found =
@@ -298,6 +299,28 @@ object SearchCommand {
         return hits
     }
 
+    /** [ask], with the account's mutes asked for beside the search rather than after it. */
+    private suspend fun askScreened(
+        ctx: Context,
+        args: Args,
+        options: Options,
+        filters: List<Filter>,
+        follows: Set<HexKey>?,
+    ): Pair<Hits, Screen>? =
+        coroutineScope {
+            val applies = !ctx.anonymous && !options.includeMuted
+            val access = access(ctx, options)
+            val notes = OneShotNoteCache(access)
+            val mutes = if (applies) async { loadHiddenUsers(access, notes, ctx.identity.pubKeyHex, ctx.signer.takeIf { it.isWriteable() }, options.timeoutMs) } else null
+            val hits = ask(ctx, args, options, filters)
+            if (hits == null || hits.events.isEmpty()) {
+                // Nothing to hide anything from.
+                mutes?.cancel()
+                return@coroutineScope hits?.let { it to Screen(follows, { false }, applies) }
+            }
+            hits to (mutes?.let { Screen.of(notes, it.await(), follows) } ?: Screen(follows, { false }, applies))
+        }
+
     /** What the account doesn't want to see: its mutes, and anybody it does not follow under `--follows`. */
     private class Screen(
         private val follows: Set<HexKey>?,
@@ -317,16 +340,11 @@ object SearchCommand {
         fun fields(): Map<String, Any?> = if (applies) mapOf("muted" to muted) else emptyMap()
 
         companion object {
-            suspend fun of(
-                ctx: Context,
-                options: Options,
-                hits: Hits,
+            fun of(
+                notes: OneShotNoteCache,
+                hidden: LiveHiddenUsers,
                 follows: Set<HexKey>?,
             ): Screen {
-                if (ctx.anonymous || options.includeMuted || hits.events.isEmpty()) return Screen(follows, { false }, applies = !ctx.anonymous && !options.includeMuted)
-                val access = access(ctx, options)
-                val notes = OneShotNoteCache(access)
-                val hidden = loadHiddenUsers(access, notes, ctx.identity.pubKeyHex, ctx.signer.takeIf { it.isWriteable() }, options.timeoutMs)
                 val words = hidden.hiddenWordsMatcher
                 return Screen(
                     follows,
@@ -445,7 +463,7 @@ object SearchCommand {
                     if (options.local) {
                         ctx.store.query<Event>(code.ref.filter).take(1)
                     } else {
-                        listOfNotNull(PrivateNotes.locatePublic(ctx, code.ref, refresh = false, options.timeoutMs)?.event)
+                        listOfNotNull(PrivateNotes.locatePublic(ctx, code.ref, refresh = false, options.timeoutMs, only = options.relays)?.event)
                     }
                 }
             }

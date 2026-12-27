@@ -29,6 +29,7 @@ import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import java.io.File
 import java.io.IOException
+import java.io.RandomAccessFile
 
 /**
  * What this account recently heard (and said) in chats whose messages relays pass on but never
@@ -48,7 +49,7 @@ class HeardChatStore(
     /** What was heard in [chat] with the relay that sent it, oldest first. */
     fun read(chat: String): List<Pair<NormalizedRelayUrl?, Event>> {
         val file = fileOf(chat)?.takeIf { it.exists() } ?: return emptyList()
-        val since = TimeUtils.now() - TimeUtils.ONE_DAY
+        val now = TimeUtils.now()
         return file
             .readLines()
             .mapNotNull { line ->
@@ -56,7 +57,7 @@ class HeardChatStore(
                 if (space < 0) return@mapNotNull null
                 val event = Event.fromJsonOrNull(line.substring(space + 1)) ?: return@mapNotNull null
                 RelayUrlNormalizer.normalizeOrNull(line.substring(0, space)) to event
-            }.filter { it.second.createdAt >= since }
+            }.filter { it.second.createdAt in now - TimeUtils.ONE_DAY..now + MAX_AHEAD_SECS }
     }
 
     /** Adds [heard] to [chat]. Callers pass verified events only. */
@@ -65,21 +66,42 @@ class HeardChatStore(
         heard: Collection<Pair<NormalizedRelayUrl, Event>>,
     ) {
         val file = fileOf(chat) ?: return
-        if (heard.isEmpty()) return
-        val kept =
-            (read(chat) + heard)
-                .distinctBy { it.second.id }
-                .sortedBy { it.second.createdAt }
-                .takeLast(MAX_PER_CHAT)
+        val latest = TimeUtils.now() + MAX_AHEAD_SECS
+        val believable = heard.filter { it.second.createdAt <= latest }
+        if (believable.isEmpty()) return
         try {
             SecureFileIO.secureMkdirs(file.parentFile)
-            SecureFileIO.writeTextAtomic(file, kept.joinToString("\n", postfix = "\n") { (relay, event) -> "${relay?.url ?: "-"} ${event.toJson()}" })
+            // Another amy listening to the same chat reads, merges and writes this file too.
+            locked(file.parentFile) {
+                val kept =
+                    (read(chat) + believable)
+                        .distinctBy { it.second.id }
+                        .sortedBy { it.second.createdAt }
+                        .takeLast(MAX_PER_CHAT)
+                SecureFileIO.writeTextAtomic(file, kept.joinToString("\n", postfix = "\n") { (relay, event) -> "${relay?.url ?: "-"} ${event.toJson()}" })
+            }
         } catch (e: IOException) {
             Log.w("HeardChatStore", "could not keep what was heard in $chat", e)
         }
     }
 
+    /** One writer at a time, in this process (a file lock is held per JVM) and across processes. */
+    private fun locked(
+        dir: File,
+        write: () -> Unit,
+    ) = synchronized(LOCK) {
+        RandomAccessFile(File(dir, ".lock"), "rw").use { file -> file.channel.lock().use { write() } }
+    }
+
     companion object {
         const val MAX_PER_CHAT = 500
+
+        /**
+         * How far ahead of this clock a message may be dated. Anyone can post in these rooms, and the
+         * newest are kept: enough of them dated next year would push out everything said today.
+         */
+        const val MAX_AHEAD_SECS = 15L * TimeUtils.ONE_MINUTE
+
+        private val LOCK = Any()
     }
 }

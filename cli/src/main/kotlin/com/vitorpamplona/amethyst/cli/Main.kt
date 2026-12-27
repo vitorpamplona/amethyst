@@ -169,7 +169,7 @@ import kotlin.system.exitProcess
  * shape is not. Diagnostic logs always go to stderr.
  */
 fun main(argv: Array<String>) {
-    exitProcess(runCli(argv))
+    exitProcess(if (System.getProperty(WarmUp.PROPERTY) != null) WarmUp.run() else runCli(argv))
 }
 
 /**

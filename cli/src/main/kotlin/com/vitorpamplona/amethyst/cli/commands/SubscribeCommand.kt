@@ -28,10 +28,15 @@ import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.verify
+import com.vitorpamplona.quartz.nip01Core.relay.client.reqs.CaughtUpResume
+import com.vitorpamplona.quartz.nip01Core.relay.client.reqs.ResumePolicy
 import com.vitorpamplona.quartz.nip01Core.relay.client.reqs.SubscriptionListener
+import com.vitorpamplona.quartz.nip01Core.relay.client.reqs.resume
 import com.vitorpamplona.quartz.nip01Core.relay.client.single.newSubId
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
+import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
@@ -67,6 +72,8 @@ object SubscribeCommand {
         |  Under --json the output is an NDJSON stream: one raw signed-event
         |  JSON object per line on stdout, in arrival order (not a single
         |  wrapping object), each event once. Bad-signature events are dropped.
+        |  When a relay drops and comes back, what it received meanwhile is
+        |  asked for and printed too, with --new as well.
         |  Refusing relays are named on stderr; exits 1 `no_relay_served` when
         |  every relay refused and nothing came.
         """.trimMargin()
@@ -92,9 +99,8 @@ object SubscribeCommand {
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            // --new: one stored event is the least every relay understands to ask for (`limit: 0`
-            // means "no limit" to some); whatever comes before EOSE is then dropped.
-            val filters = query.filters(ctx).map { if (onlyNew) it.copy(limit = 1) else it }
+            val resume = StreamResume()
+            val filters = query.filters(ctx).map { if (onlyNew) resume.onlyNewest(it) else it }
             val targets = QueryTargets.of(ctx, args)
             if (targets.all.isEmpty()) return Output.error("no_relays", "no relays available; pass --relay or run `amy relay add`")
             if (targets.relays.isEmpty()) return RelayError.noneServed(targets.refused)
@@ -116,6 +122,11 @@ object SubscribeCommand {
 
             val listener =
                 object : SubscriptionListener {
+                    override fun filtersForSync(
+                        relay: NormalizedRelayUrl,
+                        filters: List<Filter>,
+                    ): List<Filter>? = resume.filtersFor(relay, filters)
+
                     override suspend fun onEvent(
                         event: Event,
                         isLive: Boolean,
@@ -123,7 +134,8 @@ object SubscribeCommand {
                         forFilters: List<Filter>?,
                     ) {
                         errors.remove(relay)
-                        if (isLive || !onlyNew) events.trySend(event)
+                        resume.onEvent(relay, event, isLive)
+                        if (!onlyNew || resume.isNew(relay, event, isLive)) events.trySend(event)
                     }
 
                     override fun onEose(
@@ -131,6 +143,7 @@ object SubscribeCommand {
                         forFilters: List<Filter>?,
                     ) {
                         errors.remove(relay)
+                        resume.onEose(relay, forFilters)
                     }
 
                     override fun onClosed(
@@ -174,4 +187,75 @@ object SubscribeCommand {
             return 0
         }
     }
+}
+
+/**
+ * What a stream asks a relay for when the client sends its REQ again (a reconnect, the replay after
+ * an AUTH). The first REQ goes as given; once the relay finished answering it, a later one asks for
+ * everything since the newest event the relay sent, without `limit`, so nothing it received during
+ * the outage is missed. A relay that had nothing is asked from the moment the stream began.
+ */
+internal class StreamResume(
+    private val startedAt: Long = TimeUtils.now(),
+) : ResumePolicy {
+    private val newest = CaughtUpResume()
+    private val caughtUp = ConcurrentHashMap.newKeySet<NormalizedRelayUrl>()
+
+    /** What each relay had stored when the stream began, which it may send again after a reconnect. */
+    private val storedBefore = ConcurrentHashMap<NormalizedRelayUrl, MutableSet<HexKey>>()
+
+    /** False for what [relay] already had when the stream began: all it sends before the first EOSE. */
+    fun isNew(
+        relay: NormalizedRelayUrl,
+        event: Event,
+        isLive: Boolean,
+    ): Boolean {
+        if (isLive) return true
+        val known = storedBefore.getOrPut(relay) { ConcurrentHashMap.newKeySet() }
+        if (relay in caughtUp) return event.id !in known
+        known.add(event.id)
+        return false
+    }
+
+    /**
+     * [filter] for a stream that skips the stored events. One is the least every relay understands
+     * to ask for (`limit: 0` means "no limit" to some). Gift wraps are backdated by up to two days,
+     * so a reconnect looks that far back ([resume]): the ones already there have to be known.
+     */
+    fun onlyNewest(filter: Filter): Filter =
+        if (filter.kinds?.contains(GiftWrapEvent.KIND) == true) {
+            filter.copy(since = maxOf(filter.since ?: 0, startedAt - TimeUtils.twoDays()))
+        } else {
+            filter.copy(limit = 1)
+        }
+
+    fun filtersFor(
+        relay: NormalizedRelayUrl,
+        filters: List<Filter>,
+    ): List<Filter>? {
+        if (relay !in caughtUp) return null
+        val unlimited = filters.withoutLimit()
+        return resume(relay, unlimited) ?: unlimited
+    }
+
+    override fun onEvent(
+        relay: NormalizedRelayUrl,
+        event: Event,
+        isLive: Boolean,
+    ) = newest.onEvent(relay, event, isLive)
+
+    override fun onEose(
+        relay: NormalizedRelayUrl,
+        filters: List<Filter>?,
+    ) {
+        newest.onEose(relay, filters?.withoutLimit())
+        caughtUp.add(relay)
+    }
+
+    override fun resumeFrom(
+        relay: NormalizedRelayUrl,
+        filters: List<Filter>,
+    ): Long = newest.resumeFrom(relay, filters) ?: startedAt
+
+    private fun List<Filter>.withoutLimit() = map { it.copy(limit = null) }
 }

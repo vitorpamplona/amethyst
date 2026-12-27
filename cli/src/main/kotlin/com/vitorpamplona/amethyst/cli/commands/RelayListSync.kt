@@ -25,9 +25,12 @@ import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.SecureFileIO
 import com.vitorpamplona.amethyst.commons.relays.settings.RelayListDrafts
 import com.vitorpamplona.amethyst.commons.relays.settings.RelayListPublishCheck
+import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageRelayListEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip17Dm.settings.DmRelayListEvent
+import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import kotlinx.serialization.json.Json
 import java.io.File
 
@@ -41,6 +44,33 @@ internal class OwnRelayList(
     /** Remembers the version held now; the result makes it again on top of whatever is held then. */
     val capture: suspend (Context) -> (suspend (Context) -> Unit),
 )
+
+/** What an edit does to a relay list, whatever version of it is the published one. */
+internal fun interface RelayListEdit {
+    operator fun invoke(relays: List<NormalizedRelayUrl>): List<NormalizedRelayUrl>
+
+    companion object {
+        /**
+         * The change from [held] to [wanted], for a caller that only drops relays. A list it would
+         * leave empty is left as it is: the caller kept the last relay of the list it knew.
+         */
+        fun removing(
+            held: List<NormalizedRelayUrl>,
+            wanted: List<NormalizedRelayUrl>,
+        ): RelayListEdit {
+            val dropped = held.toSet() - wanted.toSet()
+            return RelayListEdit { relays -> relays.filterNot { it in dropped }.ifEmpty { relays } }
+        }
+
+        /** [relay] in the place of [replacing], or at the end when that isn't given or isn't in the list. */
+        fun replacing(
+            relay: NormalizedRelayUrl,
+            replacing: NormalizedRelayUrl?,
+        ) = RelayListEdit { relays ->
+            (if (replacing != null && replacing in relays) relays.map { if (it == replacing) relay else it } else relays + relay).distinct()
+        }
+    }
+}
 
 /** The account's unpublished relay-list edits, in its `app/` directory. */
 internal class RelayListDraftFile(
@@ -107,6 +137,16 @@ internal class RelayListSync(
 
     /** Where the account's own lists are looked for: what it writes to, and where such lists are indexed. */
     private suspend fun lookupRelays(): Set<NormalizedRelayUrl> = (Context.bootstrapOverride() ?: (ctx.bootstrapRelays() + ctx.indexRelays())) + ctx.nip65WriteRelays()
+
+    /**
+     * Where a new version of one of the lists other people route by (NIP-65, DM inbox, KeyPackage)
+     * goes besides the account's own relays: where such lists are looked up, and every relay it or
+     * [previous] names. A copy left behind there keeps sending people to a relay the user left.
+     */
+    suspend fun lookupTargets(
+        event: Event,
+        previous: Event?,
+    ): Set<NormalizedRelayUrl> = if (event.kind in ROUTING_KINDS) lookupRelays() + advertisedIn(event) + advertisedIn(previous) else emptySet()
 
     /** Reads [lists] from the relays into the local store; best effort, [Refreshed.answered] says whether anyone did. */
     suspend fun refresh(
@@ -176,5 +216,16 @@ internal class RelayListSync(
     companion object {
         /** NIP-01's order: of two versions from the same second, the lowest id is the current one. */
         private val NEWEST_FIRST = compareByDescending<Event> { it.createdAt }.thenBy { it.id }
+
+        private val ROUTING_KINDS = setOf(AdvertisedRelayListEvent.KIND, DmRelayListEvent.KIND, KeyPackageRelayListEvent.KIND)
+
+        /** The relays a routing list names, local ones included: it is the account's own list. */
+        internal fun advertisedIn(event: Event?): Set<NormalizedRelayUrl> =
+            when (event) {
+                is AdvertisedRelayListEvent -> event.relaysNorm().toSet()
+                is DmRelayListEvent -> event.allRelays().toSet()
+                is KeyPackageRelayListEvent -> event.allRelays().toSet()
+                else -> emptySet()
+            }
     }
 }

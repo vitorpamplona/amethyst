@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.lnurlTransport
+import com.vitorpamplona.amethyst.commons.model.LiveHiddenUsers
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationItem
 import com.vitorpamplona.amethyst.commons.moderation.notifications.effectiveAuthorPubKey
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.NotificationsLoader
@@ -34,6 +35,8 @@ import com.vitorpamplona.amethyst.commons.relayClient.oneshot.loadHiddenUsers
 import com.vitorpamplona.amethyst.commons.rendering.RenderSupport
 import com.vitorpamplona.amethyst.commons.rendering.json.JsonEventFormatter
 import com.vitorpamplona.amethyst.commons.service.lnurl.HttpLnurlEndpointResolver
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 
 /**
  * `amy notifications [--type reply,mention,reaction,repost,zap,…|all] [--from USER] [--limit N]
@@ -80,15 +83,23 @@ object NotificationsCommand {
 
             val from = fromArg?.let { ctx.requireUserHex(it) }
             val notes = OneShotNoteCache(access, timeoutMs)
-            val hidden = loadHiddenUsers(access, notes, me, ctx.signer.takeIf { it.isWriteable() }, timeoutMs)
-            val hides = { item: NotificationItem ->
+
+            suspend fun hides(
+                item: NotificationItem,
+                hidden: LiveHiddenUsers,
+            ): Boolean {
                 val author = item.effectiveAuthorPubKey
-                (from != null && author != from) || author in hidden.hiddenUsers || author in hidden.spammers || notes.add(item.event)?.isHiddenFor(hidden) == true
+                return (from != null && author != from) || author in hidden.hiddenUsers || author in hidden.spammers || notes.add(item.event)?.isHiddenFor(hidden) == true
             }
 
             // Receipts are judged as LocalCache judges them (NIP-57 Appendix F): forged ones are dropped.
             val receiptCheck = NotificationsLoader.receiptCheck(access, HttpLnurlEndpointResolver(ctx.lnurlTransport()), timeoutMs)
-            val items = NotificationsLoader.load(access, me, relays, ctx.outboxRelays(), limit, since, until, types, timeoutMs, receiptCheck, hides)
+            val items =
+                coroutineScope {
+                    // The mutes are asked for beside the notifications, not before them.
+                    val hidden = async { loadHiddenUsers(access, notes, me, ctx.signer.takeIf { it.isWriteable() }, timeoutMs) }
+                    NotificationsLoader.load(access, me, relays, ctx.outboxRelays(), limit, since, until, types, timeoutMs, receiptCheck) { hides(it, hidden.await()) }
+                }
             val renderCtx =
                 ProfileLoader.renderContext(access, items.map { it.effectiveAuthorPubKey } + items.map { it.event.pubKey }, fetchMissing = true, timeoutMs = timeoutMs)
 

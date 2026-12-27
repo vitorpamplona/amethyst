@@ -107,13 +107,15 @@ object EventLocator {
      * newest match — an `naddr` names a replaceable slot — or null when nobody has it or a
      * deletion in the store covers it. [LocatedEvent.seenOn] is where it came from: on a store
      * hit the reference's hints, or without any its author's write relays ([storedHints]; none for
-     * NIP-29 group content), else the relays that served it.
+     * NIP-29 group content), else the relays that served it. With [only], a store miss asks those
+     * relays and no others.
      */
     suspend fun locate(
         access: OneShotRelayAccess,
         ref: EventRef,
         refresh: Boolean,
         timeoutMs: Long,
+        only: Set<NormalizedRelayUrl> = emptySet(),
     ): LocatedEvent? {
         if (!refresh) {
             access.query(ref.filter).maxByOrNull { it.createdAt }?.let {
@@ -123,7 +125,7 @@ object EventLocator {
             }
         }
 
-        val relays = ref.hints + (ref.author?.let { authorOutboxRelays(access, it, timeoutMs) } ?: emptySet()) + access.bootstrapRelays()
+        val relays = only.ifEmpty { ref.hints + (ref.author?.let { authorOutboxRelays(access, it, timeoutMs) } ?: emptySet()) + access.bootstrapRelays() }
         val received = access.fetch(relays, ref.filter, timeoutMs).filter { (_, event) -> ref.filter.match(event) }
         val live = access.withoutStoredDeletions(received.map { it.second }.distinctBy { it.id }).mapTo(HashSet()) { it.id }
         val matches = received.filter { it.second.id in live }

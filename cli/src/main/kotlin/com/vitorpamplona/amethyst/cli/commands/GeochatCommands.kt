@@ -61,7 +61,9 @@ import com.vitorpamplona.quartz.utils.runCatchingCancellable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -166,11 +168,14 @@ object GeochatCommands {
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            val heard = LiveListen.collect(ctx, relays.associateWith { listOf(filter) }, seconds)
+            val (heard, hidden) =
+                coroutineScope {
+                    val hidden = if (includeHidden) null else async { ChatSupport.hiddenUsers(ctx, 8_000) }
+                    LiveListen.collect(ctx, relays.associateWith { listOf(filter) }, seconds) to hidden?.await()
+                }
             ctx.heardChats.add(heardKey(geohash), heard.filter { it.second is GeohashChatEvent })
             val notes = OneShotNoteCache(NoteSupport.access(ctx))
             notes.addAll(heard)
-            val hidden = if (includeHidden) null else ChatSupport.hiddenUsers(ctx, 8_000)
             val chats = heard.map { it.second }.filterIsInstance<GeohashChatEvent>()
             val shown = chats.filter { event -> hidden == null || notes.cache.getNoteIfExists(event.id)?.isHiddenFor(hidden) != true }
             val messages = shown.sortedBy { it.createdAt }.takeLast(limit).map { messageJson(it) }

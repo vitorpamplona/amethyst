@@ -150,9 +150,10 @@ object PrivateNotes {
         ref: EventRef,
         refresh: Boolean,
         timeoutMs: Long,
+        only: Set<NormalizedRelayUrl> = emptySet(),
     ): LocatedEvent? {
         ref.filter.ids?.forEach { refuseToAsk(ctx, it) }
-        return EventLocator.locate(NoteSupport.access(ctx), ref, refresh, timeoutMs)
+        return EventLocator.locate(NoteSupport.access(ctx), ref, refresh, timeoutMs, only)
     }
 
     /** The private note [id], from what is stored here; null when it is a public one or not known. */

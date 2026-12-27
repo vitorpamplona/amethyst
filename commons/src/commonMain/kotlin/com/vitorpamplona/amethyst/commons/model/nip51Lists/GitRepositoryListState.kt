@@ -111,6 +111,10 @@ class GitRepositoryListState(
     suspend fun removeRepository(note: AddressableNote): GitRepositoryListEvent? {
         val list = getList() ?: return null
         val bookmark = AddressBookmark(note.address, note.relayHintUrl())
-        return GitRepositoryFollows.unfollow(list, bookmark, note.address in privateRepositoryAddressSet.value, signer)
+        // Not known as followed at all: it may be in the private section the signer didn't let us read.
+        val followedPrivately =
+            note.address in privateRepositoryAddressSet.value ||
+                (list.publicRepositories().none { it.address == note.address } && list.privateTagsForEdit(signer).any { AddressBookmark.parse(it)?.address == note.address })
+        return GitRepositoryFollows.unfollow(list, bookmark, followedPrivately, signer)
     }
 }

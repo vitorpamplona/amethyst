@@ -349,7 +349,7 @@ object GrapeRankOperator {
         val providerFlag = args.flag("provider")
         val providerArg = args.positionalOrNull(0) ?: providerFlag
         val serviceArg = args.flag("service")
-        val relayArg = args.flag("relay")
+        val relayArg = args.valueFlag("relay")
         val isPrivate = args.bool("private")
         val timeoutMs = args.timeoutMs(8L)
         args.rejectUnknown()
@@ -443,7 +443,7 @@ object GrapeRankOperator {
                 ?: providerFlag
                 ?: return Output.error("bad_args", "usage: amy graperank unregister PROVIDER [--service KIND:TAG] [--relay URL]")
         val serviceArg = args.flag("service")
-        val relayArg = args.flag("relay")
+        val relayArg = args.valueFlag("relay")
         val timeoutMs = args.timeoutMs(8L)
         args.rejectUnknown()
 

@@ -85,7 +85,8 @@ object OutboxCommand {
                 val filters = wanted.map { Filter(authors = listOf(pubkey), kinds = listOf(it), limit = 1) }
                 ctx.drain(ctx.bootstrapRelays().associateWith { filters }, timeoutMs)
                 // The other two lists live on their author's own relays, not on the shared ones.
-                val still = missing().filter { it != AdvertisedRelayListEvent.KIND }
+                // With --refresh both are asked for there again: a copy held here says nothing about its age.
+                val still = (if (refresh) wanted else missing()).filter { it != AdvertisedRelayListEvent.KIND }
                 val own = ctx.relaysOf(pubkey)?.dialableWriteRelays().orEmpty()
                 if (still.isNotEmpty() && own.isNotEmpty()) {
                     ctx.drain(own.associateWith { still.map { kind -> Filter(authors = listOf(pubkey), kinds = listOf(kind), limit = 1) } }, timeoutMs)

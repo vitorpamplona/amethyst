@@ -111,12 +111,21 @@ class Args(
         return flags[name] ?: default
     }
 
+    /**
+     * [flag] for one that means nothing bare: `--relay` followed by nothing (an unset shell
+     * variable) would otherwise read as absent, and the command would go to its default relays.
+     */
+    fun valueFlag(name: String): String? {
+        consumed.add(name)
+        require(name !in booleans) { "--$name needs a value" }
+        return flags[name]
+    }
+
     fun intFlag(
         name: String,
         default: Int,
     ): Int {
-        consumed.add(name)
-        val raw = flags[name] ?: return default
+        val raw = valueFlag(name) ?: return default
         return raw.toIntOrNull()
             ?: throw IllegalArgumentException("--$name expects a number, got '$raw'")
     }
@@ -125,8 +134,7 @@ class Args(
         name: String,
         default: Long,
     ): Long {
-        consumed.add(name)
-        val raw = flags[name] ?: return default
+        val raw = valueFlag(name) ?: return default
         return raw.toLongOrNull()
             ?: throw IllegalArgumentException("--$name expects a number, got '$raw'")
     }
@@ -136,7 +144,7 @@ class Args(
 
     /** Like [timeoutMs] but with no default: null when `--timeout` is absent; non-numeric input is bad_args. */
     fun timeoutMsOrNull(): Long? {
-        val raw = flag("timeout") ?: return null
+        val raw = valueFlag("timeout") ?: return null
         val secs =
             raw.toLongOrNull()
                 ?: throw IllegalArgumentException("--timeout expects a number, got '$raw'")

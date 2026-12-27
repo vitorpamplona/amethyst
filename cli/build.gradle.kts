@@ -140,6 +140,16 @@ application {
     applicationDefaultJvmArgs = listOf("-Djava.awt.headless=true")
 }
 
+/** The part of a POSIX launcher that makes and uses the class archive, before its `exec` of java. */
+val classArchiveSh = layout.projectDirectory.file("launcher/class-archive.sh")
+
+fun classArchiveSnippet(
+    script: File,
+    java: String,
+    home: String,
+    classpath: String,
+): String = "AMY_CDS_JAVA=$java\nAMY_CDS_HOME=$home\nAMY_CDS_CP=$classpath\n" + script.readText().trimEnd() + "\n\n"
+
 // Inject `LANG=C.UTF-8` (and the matching Windows code page) into the
 // launcher scripts when `LANG`/`LC_ALL` aren't already set. Without this,
 // running amy under a POSIX/C locale leaves `sun.jnu.encoding` as
@@ -158,6 +168,7 @@ val patchAmyLauncherCharset = tasks.register("patchAmyLauncherCharset") {
     val appName = application.applicationName
     val startScriptsTask = tasks.named("startScripts")
     dependsOn(startScriptsTask)
+    inputs.file(classArchiveSh)
     // Patch the scripts at their source location so installDist (and any
     // downstream packaging like jpackage) copies the patched copies.
     doLast {
@@ -189,6 +200,14 @@ val patchAmyLauncherCharset = tasks.register("patchAmyLauncherCharset") {
                         injected.trimStart('\n') + text
                     }
                 unixScript.writeText(patched)
+            }
+            val withCharset = unixScript.readText()
+            if (!withCharset.contains("AMY_CDS_JAVA=")) {
+                val exec = "exec \"${'$'}JAVACMD\" \"${'$'}@\""
+                val at = withCharset.lastIndexOf(exec)
+                check(at >= 0) { "the start script no longer ends in `$exec`" }
+                val archive = classArchiveSnippet(classArchiveSh.asFile, "${'$'}JAVACMD", "${'$'}APP_HOME", "${'$'}CLASSPATH")
+                unixScript.writeText(withCharset.substring(0, at) + archive + withCharset.substring(at))
             }
         }
         val batScript = layout.buildDirectory.file("scripts/$appName.bat").get().asFile
@@ -330,6 +349,9 @@ val jlinkRuntime =
                 "--strip-debug",
                 // JDK 21+: --compress <int> is deprecated; use zip-<level>.
                 "--compress", "zip-6",
+                // The JDK's own class archive (7 MB compressed): without it java can't make one of amy's
+                // classes either (launcher/class-archive.sh).
+                "--generate-cds-archive",
                 "--output", outDir.get().asFile.absolutePath,
             )
         }
@@ -408,8 +430,11 @@ val amyImage =
             #!/bin/sh
             # amy launcher — uses the bundled jlink'd JRE so no system Java is required.
             DIR="${'$'}(cd "${'$'}(dirname "${'$'}0")/.." && pwd)"
-            exec "${'$'}DIR/runtime/bin/java" -Djava.awt.headless=true -cp "${'$'}DIR/lib/*" $mainClass "${'$'}@"
-            """.trimIndent() + "\n"
+            set -- -Djava.awt.headless=true -cp "${'$'}DIR/lib/*" $mainClass "${'$'}@"
+            """.trimIndent() + "\n" +
+                classArchiveSnippet(classArchiveSh.asFile, "${'$'}DIR/runtime/bin/java", "${'$'}DIR", "${'$'}DIR/lib/*") +
+                "exec \"${'$'}DIR/runtime/bin/java\" \"${'$'}@\"\n"
+        inputs.file(classArchiveSh)
         // Windows launcher. Uses %~dp0 (drive+path of this .bat, always ending in
         // a backslash) so it resolves the app root without depending on CWD, then
         // execs the bundled JRE against lib\*. `chcp 65001` pins the console to

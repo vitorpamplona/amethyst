@@ -24,12 +24,15 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.model.LiveHiddenUsers
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.emphChat.EphemeralChatChannel
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip13Pow.pow
 import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 
 /**
  * `amy chat …`: the public chats other than NIP-29 groups and geohash cells, on the app's own code:
@@ -194,14 +197,20 @@ object ChatCommands {
                     if (since == null && until == null) relayFilter else RelayBasedFilter(relayFilter.relay, relayFilter.filter.copy(since = since ?: relayFilter.filter.since, until = until))
                 }
             if (filters.isEmpty()) return Output.error("no_relays", "no relay known for ${channel.toBestDisplayName()}; pass --relay")
-            ChatSupport.loadAllPages(ctx, notes, filters, timeoutMs, atLeast = limit)
+            val hidden =
+                coroutineScope {
+                    // Asked for beside the messages, not after them.
+                    val hidden = if (includeHidden) null else async { ChatSupport.hiddenUsers(ctx, timeoutMs) }
+                    ChatSupport.loadAllPages(ctx, notes, filters, timeoutMs, atLeast = limit)
+                    hidden?.await()
+                }
             val kind = ChatChannels.messageKind(channel)
             val all =
                 ChatSupport.messages(channel, Int.MAX_VALUE).filter {
                     val event = it.event
                     event != null && (activity || event.kind == kind) && (since == null || event.createdAt >= since) && (until == null || event.createdAt <= until)
                 }
-            emitMessages(ctx, notes, all, limit, includeHidden, timeoutMs, ChatChannels.json(channel))
+            emitMessages(ctx, all, limit, hidden, timeoutMs, ChatChannels.json(channel))
             return 0
         }
     }
@@ -232,28 +241,30 @@ object ChatCommands {
             val since = TimeUtils.now()
             val filters = ChatChannels.filtersOf(channel).groupBy({ it.relay }, { it.filter.copy(since = since) })
             if (filters.isEmpty()) return Output.error("no_relays", "no relay known for ${channel.toBestDisplayName()}; pass --relay")
-            val heard = LiveListen.collect(ctx, filters, seconds)
+            val (heard, hidden) =
+                coroutineScope {
+                    val hidden = if (includeHidden) null else async { ChatSupport.hiddenUsers(ctx, timeoutMs) }
+                    LiveListen.collect(ctx, filters, seconds) to hidden?.await()
+                }
             notes.addAll(heard)
             if (channel is EphemeralChatChannel) ctx.heardChats.add(ChatChannels.heardKey(channel.roomId), heard)
             val ids = heard.mapTo(HashSet()) { it.second.id }
             val kind = ChatChannels.messageKind(channel)
             val messages = ChatSupport.messages(channel, Int.MAX_VALUE).filter { it.idHex in ids && it.event?.kind == kind }
-            emitMessages(ctx, notes, messages, limit, includeHidden, timeoutMs, ChatChannels.json(channel) + mapOf("listened_seconds" to seconds))
+            emitMessages(ctx, messages, limit, hidden, timeoutMs, ChatChannels.json(channel) + mapOf("listened_seconds" to seconds))
             return 0
         }
     }
 
-    /** The newest [limit] of [all] the account doesn't hide, with [fields] in front. */
+    /** The newest [limit] of [all] [hidden] doesn't hide, with [fields] in front. */
     private suspend fun emitMessages(
         ctx: Context,
-        notes: OneShotNoteCache,
         all: List<Note>,
         limit: Int,
-        includeHidden: Boolean,
+        hidden: LiveHiddenUsers?,
         timeoutMs: Long,
         fields: Map<String, Any?>,
     ) {
-        val hidden = if (includeHidden) null else ChatSupport.hiddenUsers(ctx, timeoutMs)
         val shown = if (hidden == null) all else all.filter { !it.isHiddenFor(hidden) }
         val messages = shown.takeLast(limit)
         val renderCtx = ChatSupport.renderContext(ctx, messages, timeoutMs)

@@ -21,7 +21,9 @@
 package com.vitorpamplona.amethyst.commons.model.nip51Lists.relayLists
 
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
+import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
 import com.vitorpamplona.quartz.nip51Lists.PrivateTagArrayEvent
 import com.vitorpamplona.quartz.nip51Lists.PrivateTagArrayEventCache
 import com.vitorpamplona.quartz.nip51Lists.relayLists.tags.relaySet
@@ -41,7 +43,23 @@ open class GenericRelayListCache<T : PrivateTagArrayEvent>(
 
     fun cachedRelays(event: T) = cachedPrivateLists.mergeTagListPrecached(event).relaySet()
 
+    /** The relays the signer let the app read: without the private ones while it can't. For showing, never for an edit. */
     suspend fun relays(event: T) = cachedPrivateLists.mergeTagList(event).relaySet()
+
+    /**
+     * Every relay of [event], for an edit that saves the whole list. After a signer timed out or
+     * refused, the cache answers as if there were no private relays: this asks once more, and
+     * throws when the signer still can't, so the edit never drops the relays it did not see.
+     */
+    suspend fun listedRelays(event: T?): Set<NormalizedRelayUrl> {
+        if (event == null) return emptySet()
+        if (event.content.isBlank()) return event.tags.relaySet()
+        val privateTags =
+            cachedPrivateLists.privateTags(event)
+                ?: event.privateTags(signer)
+                ?: throw SignerExceptions.UnauthorizedDecryptionException()
+        return (event.tags + privateTags).relaySet()
+    }
 
     @Suppress("UNCHECKED_CAST")
     fun fastStartValueForRelayList(note: Note): RelayListCard {

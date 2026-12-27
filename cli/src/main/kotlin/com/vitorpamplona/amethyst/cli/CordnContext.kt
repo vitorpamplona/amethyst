@@ -262,7 +262,7 @@ class CordnContext(
     /** `--relay URL[,URL…]`; the flag map collapses repeats, so they arrive comma-separated. */
     fun relayFlag(args: Args): List<NormalizedRelayUrl> =
         args
-            .flag("relay")
+            .valueFlag("relay")
             ?.split(",")
             ?.map { it.trim() }
             ?.filter { it.isNotEmpty() }

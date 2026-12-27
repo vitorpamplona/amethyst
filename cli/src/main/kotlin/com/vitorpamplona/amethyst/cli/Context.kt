@@ -73,6 +73,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PagedFetchRes
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PublishResult
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllPagesFromPoolWithHooks
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllWithHooks
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.publishAndCollectResults
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.publishAndConfirm
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.publishAwaitingOkThroughAuth
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.streamAllPagesFromPoolWithHooks
@@ -80,6 +81,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.auth.RelayAuthenticator
 import com.vitorpamplona.quartz.nip01Core.relay.client.reqs.SubscriptionListener
 import com.vitorpamplona.quartz.nip01Core.relay.client.single.newSubId
 import com.vitorpamplona.quartz.nip01Core.relay.commands.toClient.CachingEventDecoder
+import com.vitorpamplona.quartz.nip01Core.relay.commands.toClient.MachineReadablePrefix
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
@@ -97,6 +99,7 @@ import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.resolveUserHexOrNull
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
 import com.vitorpamplona.quartz.nip17Dm.settings.DmRelayListEvent
+import com.vitorpamplona.quartz.nip34Git.grasp.UserGraspListEvent
 import com.vitorpamplona.quartz.nip42RelayAuth.RelayAuthEvent
 import com.vitorpamplona.quartz.nip46RemoteSigner.signer.NostrSignerRemote
 import com.vitorpamplona.quartz.nip51Lists.relayLists.BlockedRelayListEvent
@@ -114,8 +117,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
@@ -131,6 +136,7 @@ import okhttp3.coroutines.executeAsync
 import okio.Path.Companion.toOkioPath
 import java.io.File
 import java.lang.management.ManagementFactory
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
@@ -448,6 +454,21 @@ class Context(
         accountValue?.let { return it }
         return accountLock.withLock { accountValue ?: buildAccount().also { accountValue = it } }
     }
+
+    /** The account's own settings, read without loading the account when nothing else needs it. */
+    private suspend fun savedSettings(): AccountSettings? = loadedAccount?.settings ?: (graph.platform as AmyPlatformFactories).sessionStore.loadAccountConfigFromEncryptedStorage(identity.npub)
+
+    /** The relays on this machine or network that keep a copy: a setting, not an event. */
+    suspend fun localRelays(): List<NormalizedRelayUrl> =
+        savedSettings()
+            ?.localRelayServers
+            ?.value
+            .orEmpty()
+            .mapNotNull(RelayUrlNormalizer::normalizeOrNull)
+            .distinct()
+
+    /** The account's GRASP servers (kind 10317), as `GraspRelayListState` reads them; empty without a list. */
+    suspend fun graspRelays(): List<NormalizedRelayUrl> = (latestReplaceable(identity.pubKeyHex, UserGraspListEvent.KIND) as? UserGraspListEvent ?: savedSettings()?.backupGraspList)?.graspsNorm()?.distinct().orEmpty()
 
     private suspend fun buildAccount(): Account {
         check(!anonymous) { "this command needs an account: run `amy login` or `amy create` first" }
@@ -1086,10 +1107,42 @@ class Context(
         // `duplicate:`. [publishAwaitingOkThroughAuth] keeps one OK listener open across the AUTH and
         // warms it up with a `pendingOnAuthRequired` read, the same code the app runs. A relay that
         // refuses our AUTH `blocked:` (a banned key) answers with that at once.
-        return client.publishAwaitingOkThroughAuth(event, allowed, timeoutSecs) { needAuth ->
+        return publishToDialable(event, allowed, timeoutSecs) + refusedResults
+    }
+
+    /**
+     * [publish] for events that don't depend on each other, each with its relays, all at once: one
+     * after another, a relay that never answers was waited for once per event. Answers in [sends]' order.
+     */
+    suspend fun publishAll(sends: List<Pair<Event, Set<NormalizedRelayUrl>>>): List<Map<NormalizedRelayUrl, PublishResult>> = coroutineScope { sends.map { (event, relays) -> async { publish(event, relays) } }.awaitAll() }
+
+    /** What this run learned about relays that don't answer; a client's failed dials cost it the full wait only once. */
+    private val quietRelays = QuietRelays()
+
+    /** [publish] to the relays it may dial: those that were quiet before get a short wait, beside the others. */
+    private suspend fun publishToDialable(
+        event: Event,
+        relays: Set<NormalizedRelayUrl>,
+        timeoutSecs: Long,
+    ): Map<NormalizedRelayUrl, PublishResult> {
+        suspend fun send(
+            to: Set<NormalizedRelayUrl>,
+            secs: Long,
+        ) = client.publishAwaitingOkThroughAuth(event, to, secs) { needAuth ->
             val warmFilter = listOf(Filter(kinds = listOf(event.kind), limit = 1))
             drain(needAuth.associateWith { warmFilter }, idleTimeoutMs = if (bunkerAuth != null) REMOTE_AUTH_TIMEOUT_MS else 8_000, pendingOnAuthRequired = true)
-        } + refusedResults
+        }
+
+        val split = quietRelays.split(relays, timeoutSecs * 1000)
+        if (split.quiet.isEmpty()) return send(relays, timeoutSecs).also { quietRelays.learn(it, timeoutSecs * 1000) }
+        return coroutineScope {
+            val full = async { if (split.full.isEmpty()) emptyMap() else send(split.full, timeoutSecs).also { quietRelays.learn(it, timeoutSecs * 1000) } }
+            val quick = client.publishAndCollectResults(event, split.quiet, QuietRelays.SHORT_PUBLISH_SECS, transportRetries = 0)
+            quietRelays.afterShortWait(quick)
+            // One that asks for AUTH is back: it gets the whole exchange.
+            val back = quick.filterValues { MachineReadablePrefix.parse(it.message) == MachineReadablePrefix.AUTH_REQUIRED }.keys
+            quick + (if (back.isEmpty()) emptyMap() else send(back, timeoutSecs)) + full.await()
+        }
     }
 
     /**
@@ -1138,12 +1191,35 @@ class Context(
         filters: Map<NormalizedRelayUrl, List<Filter>>,
         idleTimeoutMs: Long = 8_000,
         pendingOnAuthRequired: Boolean = true,
-    ): FetchAllResult =
-        client.fetchAllWithHooks(
-            filters = dialable(filters),
-            idleTimeoutMs = idleTimeoutMs,
+    ): FetchAllResult {
+        val allowed = dialable(filters)
+        val accepted = ConcurrentHashMap<HexKey, Event>()
+
+        suspend fun fetch(
+            relays: Set<NormalizedRelayUrl>,
+            windowMs: Long,
+        ) = client.fetchAllWithHooks(
+            filters = if (relays.size == allowed.size) allowed else allowed.filterKeys { it in relays },
+            idleTimeoutMs = windowMs,
             pendingOnAuthRequired = pendingOnAuthRequired,
-        ) { _, event -> verifyAndStore(event) }
+        ) { _, event ->
+            // Most events come from several relays: a copy equal to one already verified is taken as it is.
+            val known = accepted[event.id]
+            if (known != null && known.hasSameContentAs(event)) true else verifyAndStore(event).also { if (it) accepted[event.id] = event }
+        }
+
+        val split = quietRelays.split(allowed.keys, idleTimeoutMs)
+        if (split.quiet.isEmpty()) return fetch(allowed.keys, idleTimeoutMs).also { quietRelays.learn(it, idleTimeoutMs) }
+        // On their own: an unreachable relay's failed dials would restart the others' idle window.
+        return coroutineScope {
+            val full = async { if (split.full.isEmpty()) null else fetch(split.full, idleTimeoutMs).also { quietRelays.learn(it, idleTimeoutMs) } }
+            val short =
+                listOf(split.silent, split.unreachable)
+                    .filter { it.isNotEmpty() }
+                    .map { relays -> async { quietRelays.afterShortWait(fetch(relays, QuietRelays.SHORT_WAIT_MS)) } }
+            QuietRelays.merge(listOfNotNull(full.await()) + short.awaitAll())
+        }
+    }
 
     /**
      * Like [drain], but paginates every relay to completion via
@@ -1281,12 +1357,18 @@ class Context(
             // what it replays on connecting, and again right after. A wallet pays the first copy and
             // answers the second "already paid", and whichever answer lands first is the one we
             // report. Once the relay has answered our subscription, the request goes out once.
-            withTimeoutOrNull(minOf(timeoutMs, LISTENING_TIMEOUT_MS)) { listening.values.awaitAll() }
-            RequestOutcome.settle(publish(request, reachable), reply, timeoutMs, ::verifyAndStore)
+            // Each relay waits for its own answer only: a dead one holds up neither the others nor a reply.
+            RequestOutcome.exchange(reachable, reply, timeoutMs, ::verifyAndStore) { relay ->
+                withTimeoutOrNull(minOf(timeoutMs, LISTENING_TIMEOUT_MS)) { listening.getValue(relay).await() }
+                publish(request, setOf(relay))
+            }
         } finally {
             client.unsubscribe(subId)
         }
     }
+
+    /** Whether [other] is this event in every field, so that this one's verification holds for it too. */
+    private fun Event.hasSameContentAs(other: Event) = this === other || (id == other.id && sig == other.sig && pubKey == other.pubKey && createdAt == other.createdAt && kind == other.kind && content == other.content && tags.contentDeepEquals(other.tags))
 
     /**
      * Verify [event]'s NIP-01 id+signature and, if valid, persist it to [store].

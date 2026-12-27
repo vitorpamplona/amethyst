@@ -223,7 +223,9 @@ object RelayCheckupCommand {
         // The run's own client (it logs in as the account); the run must not close it.
         override fun crawlClient(): INostrClient = BorrowedClient(ctx.client)
 
-        override suspend fun saveLists(lists: Map<RelayRole, List<NormalizedRelayUrl>>): Set<RelayRole> = RelayCommands.saveAndPublish(ctx, lists)
+        override suspend fun saveLists(lists: Map<RelayRole, List<NormalizedRelayUrl>>): Set<RelayRole> =
+            // The checkup only drops relays, from the lists as they were when it started.
+            RelayCommands.saveAndPublish(ctx, lists.mapValues { (role, wanted) -> RelayListEdit.removing(relaysIn(role), wanted) })
 
         override fun anonymousClient(): INostrClient = NostrClient(BasicOkHttpWebSocket.Builder { ctx.okhttp })
 

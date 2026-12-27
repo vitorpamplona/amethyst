@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.cli.secrets.SecretStore
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlin.concurrent.thread
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -58,6 +59,24 @@ class HeardChatStoreTest {
         assertEquals(listOf("hi 3", "hi 1"), read.map { it.second.content })
         assertEquals(relay, read.first().first)
         assertEquals(listOf("hi 4"), store().read("b").map { it.second.content })
+    }
+
+    @Test
+    fun messagesDatedAheadDoNotPushOutTheRealOnes() {
+        val now = TimeUtils.now()
+        store().add("a", listOf(message('1', now - 10)))
+        val ahead = (1..HeardChatStore.MAX_PER_CHAT).map { i -> relay to Event(i.toString().padStart(64, '0'), "f".repeat(64), now + TimeUtils.ONE_DAY + i, 23333, arrayOf(arrayOf("d", "room")), "later", "0".repeat(128)) }
+        store().add("a", ahead + message('2', now))
+        assertEquals(listOf("hi 1", "hi 2"), store().read("a").map { it.second.content })
+    }
+
+    @Test
+    fun writersAtTheSameTimeLoseNothing() {
+        val now = TimeUtils.now()
+        "123456789abcdef"
+            .map { id -> thread { store().add("a", listOf(message(id, now - 100 + id.code))) } }
+            .forEach { it.join() }
+        assertEquals(15, store().read("a").size)
     }
 
     @Test

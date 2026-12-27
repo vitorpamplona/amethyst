@@ -202,7 +202,7 @@ object CordnCommands {
         // The flag map collapses repeats, so several relays arrive comma-separated.
         val relays =
             args
-                .flag("relay")
+                .valueFlag("relay")
                 ?.split(",")
                 ?.map { it.trim() }
                 ?.filter { it.isNotEmpty() }

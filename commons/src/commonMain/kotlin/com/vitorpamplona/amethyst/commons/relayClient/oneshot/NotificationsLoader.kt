@@ -140,7 +140,7 @@ object NotificationsLoader {
         types: Set<String> = TYPES,
         timeoutMs: Long = 8_000,
         receiptCheck: (suspend (ZapReceiptEvent) -> ZapReceiptCheck.Verdict)? = null,
-        hides: (NotificationItem) -> Boolean = { false },
+        hides: suspend (NotificationItem) -> Boolean = { false },
     ): List<NotificationItem> {
         val kinds = kindsFor(types)
         if (kinds.isEmpty()) return emptyList()
@@ -157,9 +157,10 @@ object NotificationsLoader {
                 .asSequence()
                 .filter { NotificationKinds.tagsAnEventForUser(it, me) { id -> id in authoredByMe } }
                 .mapNotNull(::itemOf)
-                .filter { it.type in types && !hides(it) }
+                .filter { it.type in types }
                 .sortedByDescending { it.timestamp }
                 .toList()
+                .filterNot { hides(it) }
         if (receiptCheck == null) return items.take(limit)
 
         // NIP-57 Appendix F, as LocalCache judges every receipt: a forged one is dropped, one

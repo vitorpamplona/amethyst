@@ -166,4 +166,13 @@ class QueryAndEventArgsTest {
         assertTrue(json.contains("\"#t\":[\"a,b\"]"), json)
         assertTrue(json.contains("\"&p\":[\"$key\"]"), json)
     }
+
+    // The last --relay used to win, so the event never reached the first one.
+    @Test
+    fun publishingEventJsonNamesTheRelayFlagOnce() {
+        val json = "{\"id\":\"$key\",\"pubkey\":\"$key\",\"created_at\":1,\"kind\":1,\"tags\":[],\"content\":\"\",\"sig\":\"$key$key\"}"
+        val argv = arrayOf("publish", json, "--relay", "ws://127.0.0.1:1", "--relay", "ws://127.0.0.1:2")
+        refused(argv.toList())
+        assertTrue(amy(*argv).stderr.contains("--relay"))
+    }
 }
