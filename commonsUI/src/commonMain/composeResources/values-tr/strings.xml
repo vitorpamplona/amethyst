@@ -4909,7 +4909,7 @@
     <string name="quick_action_request_deletion_alert_body_channel">Amethyst, bu kanaldaki herkesten bu mesajı silmesini isteyecek. Uygulamaları mesajı kaldırmalıdır, ancak her üyenin kendi kopyasını sileceğinin garantisi yoktur.</string>
     <string name="quick_action_request_deletion_alert_body_private">Amethyst, bu konuşmadaki kişilere şifreli bir silme isteği gönderecek. Uygulamaları mesajı kaldırmalıdır, ancak her kopyanın silineceğinin garantisi yoktur.</string>
     <string name="muted_chat_content_description">Bu sohbetin bildirimleri susturuldu</string>
-    <string name="report_dialog_reminder_group">Bu gruptaki herkes bu raporu ve sizin gönderdiğinizi görecek. Yöneticiler inceleyebilir.</string>
+    <string name="report_dialog_reminder_group">Raporunuz adınızla birlikte bu gruptaki herkese gider. Üyeler mesajı işaretlenmiş olarak görür, yöneticiler de inceleyebilir.</string>
     <string name="app_definition_categories">Kategoriler</string>
     <string name="app_definition_related">İlgili</string>
     <string name="app_definition_implements">Uyguladıkları</string>
@@ -8728,7 +8728,7 @@
     <string name="cordn_info_coordinator_nprofile">Koordinatör bağlantısı</string>
     <string name="cordn_info_copy_nprofile">Koordinatörün nprofile'ını kopyala</string>
     <string name="cordn_info_edit_details">Ayrıntıları düzenle</string>
-    <string name="cordn_info_egalitarian">Bu grubun yöneticisi yok: herkes kalıcı olarak ekleyebilir, çıkarabilir ve yeniden adlandırabilir.</string>
+    <string name="cordn_info_egalitarian">Bu grubun yöneticisi yok: gruptaki herkes üye ekleyebilir, çıkarabilir ve yönetici atamak dahil ayrıntıları değiştirebilir.</string>
     <string name="cordn_info_epoch">Dönem (epoch)</string>
     <string name="cordn_info_gid">Grup kimliği</string>
     <string name="cordn_info_has_key_package">Bu koordinatörde eklenebilir</string>

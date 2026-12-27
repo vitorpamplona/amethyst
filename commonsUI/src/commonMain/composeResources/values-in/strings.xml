@@ -4745,7 +4745,7 @@
     <string name="quick_action_request_deletion_alert_body_channel">Amethyst akan meminta semua orang di kanal ini menghapus pesan ini. Aplikasi mereka seharusnya menghapusnya, tetapi tidak ada jaminan setiap anggota akan menghapus salinannya.</string>
     <string name="quick_action_request_deletion_alert_body_private">Amethyst akan mengirim permintaan penghapusan terenkripsi kepada orang-orang dalam percakapan ini. Aplikasi mereka seharusnya menghapus pesan ini, tetapi tidak ada jaminan setiap salinan akan dihapus.</string>
     <string name="muted_chat_content_description">Notifikasi obrolan ini dibisukan</string>
-    <string name="report_dialog_reminder_group">Semua orang di grup ini akan melihat laporan ini dan bahwa Anda yang mengirimnya. Admin dapat meninjaunya.</string>
+    <string name="report_dialog_reminder_group">Laporan Anda dikirim ke semua orang di grup ini, dengan nama Anda. Anggota melihat pesan itu ditandai, dan admin dapat meninjaunya.</string>
     <string name="app_definition_categories">Kategori</string>
     <string name="app_definition_related">Terkait</string>
     <string name="app_definition_implements">Mengimplementasikan</string>
@@ -8382,7 +8382,7 @@
     <string name="cordn_info_coordinator_nprofile">Tautan koordinator</string>
     <string name="cordn_info_copy_nprofile">Salin nprofile koordinator</string>
     <string name="cordn_info_edit_details">Edit detail</string>
-    <string name="cordn_info_egalitarian">Grup ini tidak memiliki admin: semua orang dapat menambah, mengeluarkan, dan mengganti nama, secara permanen.</string>
+    <string name="cordn_info_egalitarian">Grup ini tidak memiliki admin: siapa pun di dalamnya dapat menambah, mengeluarkan, dan mengubah detailnya, termasuk menunjuk admin.</string>
     <string name="cordn_info_epoch">Epoch</string>
     <string name="cordn_info_gid">Id grup</string>
     <string name="cordn_info_has_key_package">Dapat ditambahkan di koordinator ini</string>

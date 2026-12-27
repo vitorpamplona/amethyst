@@ -4737,7 +4737,7 @@
     <string name="quick_action_request_deletion_alert_body_channel">Amethyst sẽ yêu cầu mọi người trong kênh này xóa tin nhắn. Ứng dụng của họ nên xóa nó, nhưng không có gì đảm bảo mọi thành viên sẽ xóa bản sao của mình.</string>
     <string name="quick_action_request_deletion_alert_body_private">Amethyst sẽ gửi yêu cầu xóa được mã hóa đến những người trong cuộc trò chuyện này. Ứng dụng của họ nên xóa tin nhắn, nhưng không có gì đảm bảo mọi bản sao đều bị xóa.</string>
     <string name="muted_chat_content_description">Thông báo của cuộc trò chuyện này đã tắt</string>
-    <string name="report_dialog_reminder_group">Mọi người trong nhóm này sẽ thấy báo cáo và biết bạn đã gửi. Quản trị viên có thể xem xét.</string>
+    <string name="report_dialog_reminder_group">Báo cáo của bạn được gửi đến mọi người trong nhóm này, kèm tên bạn. Các thành viên thấy tin nhắn bị gắn cờ, và quản trị viên có thể xem xét.</string>
     <string name="app_definition_categories">Danh mục</string>
     <string name="app_definition_related">Liên quan</string>
     <string name="app_definition_implements">Triển khai</string>
@@ -8648,7 +8648,7 @@
     <string name="cordn_info_coordinator_nprofile">Liên kết điều phối viên</string>
     <string name="cordn_info_copy_nprofile">Sao chép nprofile của điều phối viên</string>
     <string name="cordn_info_edit_details">Sửa thông tin</string>
-    <string name="cordn_info_egalitarian">Nhóm này không có quản trị viên: mọi người đều có thể thêm, xóa và đổi tên, vĩnh viễn.</string>
+    <string name="cordn_info_egalitarian">Nhóm này không có quản trị viên: bất kỳ ai trong nhóm đều có thể thêm, xóa thành viên và thay đổi thông tin nhóm, kể cả chỉ định quản trị viên.</string>
     <string name="cordn_info_epoch">Epoch</string>
     <string name="cordn_info_gid">Mã nhóm</string>
     <string name="cordn_info_has_key_package">Có thể thêm trên điều phối viên này</string>

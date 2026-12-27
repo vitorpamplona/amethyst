@@ -4809,7 +4809,7 @@
     <string name="quick_action_request_deletion_alert_body_channel">Amethyst chiederà a tutti in questo canale di eliminare questo messaggio. Le loro app dovrebbero rimuoverlo, ma non c'è garanzia che ogni membro elimini la propria copia.</string>
     <string name="quick_action_request_deletion_alert_body_private">Amethyst invierà una richiesta di eliminazione cifrata alle persone in questa conversazione. Le loro app dovrebbero rimuovere il messaggio, ma non c'è garanzia che ogni copia venga eliminata.</string>
     <string name="muted_chat_content_description">Le notifiche di questa chat sono silenziate</string>
-    <string name="report_dialog_reminder_group">Tutti in questo gruppo vedranno la segnalazione e che l'hai inviata tu. Gli amministratori possono esaminarla.</string>
+    <string name="report_dialog_reminder_group">La tua segnalazione arriva a tutti in questo gruppo, con il tuo nome. I membri vedono il messaggio segnalato e gli amministratori possono esaminarla.</string>
     <string name="app_definition_categories">Categorie</string>
     <string name="app_definition_related">Correlate</string>
     <string name="app_definition_implements">Implementa</string>
@@ -8737,7 +8737,7 @@
     <string name="cordn_info_coordinator_nprofile">Link del coordinatore</string>
     <string name="cordn_info_copy_nprofile">Copia l'nprofile del coordinatore</string>
     <string name="cordn_info_edit_details">Modifica dettagli</string>
-    <string name="cordn_info_egalitarian">Questo gruppo non ha amministratori: tutti possono aggiungere, rimuovere e rinominare, per sempre.</string>
+    <string name="cordn_info_egalitarian">Questo gruppo non ha amministratori: chiunque ne faccia parte può aggiungere, rimuovere e modificarne i dettagli, compreso nominare amministratori.</string>
     <string name="cordn_info_epoch">Epoca</string>
     <string name="cordn_info_gid">Id del gruppo</string>
     <string name="cordn_info_has_key_package">Può essere aggiunto su questo coordinatore</string>
