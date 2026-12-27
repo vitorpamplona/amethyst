@@ -211,14 +211,25 @@ class PersonalServerHosting(
     /** How many server screens show it now: the popup stays away while one does. */
     val watched: StateFlow<Int> = _watched.asStateFlow()
 
-    /** A server screen showing; the returned function says it closed. Seeing it counts as seeing how it ended. */
+    /**
+     * Set once the user saw how the last setup or move ended (on its screen, or by the popup's ×),
+     * so a later step of the same stopped work doesn't bring the popup back. A new setup or move
+     * clears it.
+     */
+    private val endSeen = MutableStateFlow(false)
+
+    /**
+     * A server screen showing; the returned function says it closed. An end the screen shows,
+     * one there when it opened or one that comes while it is open, counts as seen.
+     */
     fun watch(): () -> Unit {
         _watched.update { it + 1 }
-        _work.update { it?.takeUnless { work -> work.ended } }
+        seeEnd()
         var closed = false
         return {
             if (!closed) {
                 closed = true
+                seeEnd()
                 _watched.update { (it - 1).coerceAtLeast(0) }
             }
         }
@@ -226,7 +237,19 @@ class PersonalServerHosting(
 
     /** The popup's ×: a running one goes out of sight until it ends, an ended one goes. */
     fun hideWork() {
-        _work.update { it?.takeUnless { work -> work.ended }?.copy(hidden = true) }
+        if (_work.value?.ended == true) seeEnd()
+        _work.update { it?.copy(hidden = true) }
+    }
+
+    private fun seeEnd() {
+        _work.update { work ->
+            if (work != null && work.ended) {
+                endSeen.value = true
+                null
+            } else {
+                work
+            }
+        }
     }
 
     private var started: Job? = null
@@ -258,8 +281,13 @@ class PersonalServerHosting(
                     else -> null
                 }
             working = kind == Work.Kind.SETTING_UP || kind == Work.Kind.MOVING
+            if (working) endSeen.value = false
+            // An end that happens on the screen is seen there: the popup needn't say it again.
+            if (kind != null && !working && _watched.value > 0) endSeen.value = true
             _work.update { last ->
                 when {
+                    kind != null && !working && endSeen.value -> null
+
                     kind != null -> Work(kind, step, hidden = last?.kind == kind && last.hidden)
 
                     // An end stays until it's seen, while the server it is about still shows.

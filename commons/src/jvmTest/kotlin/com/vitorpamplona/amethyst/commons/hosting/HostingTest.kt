@@ -264,6 +264,38 @@ class HostingTest {
         }
 
     @Test
+    fun anEndSeenOnTheScreenDoesNotPopUpWhenTheScreenCloses() =
+        runTest {
+            var probes = 0
+            val http =
+                ScriptedHttp { _, url, _ ->
+                    when (url) {
+                        "https://203.0.113.7/" -> HostingHttpResponse(if (++probes < 4) 502 else 200, "{}")
+                        else -> HostingHttpResponse(404, "")
+                    }
+                }
+            val vault = InMemoryVault()
+            val unfinished = Deployment(Deployment.EXISTING, "", "", "", "geode-personal", "", 0, "", 0, host = "203.0.113.7", joinOnFirstAnswer = true)
+            HostingSecrets(vault).saveRecord(owner, DeploymentRecord(unfinished, 1))
+            val status = PersonalServerStatus.parse(Json.parseToJsonElement("""{"version":"1.23.0","disk":null,"stores":{},"blobs":null,"trust":null,"pull":null}""").jsonObject)
+            val hosting = PersonalServerHosting(owner, emptyList(), HostingSecrets(vault), http, { settings }, { Result.success(status) }, pollMs = 1, lists = FakeLists())
+            withContext(Dispatchers.Default) {
+                val scope = CoroutineScope(coroutineContext + Job())
+                // The screen is open the whole time the setup runs and ends.
+                val closed = hosting.watch()
+                assertTrue(hosting.start(scope))
+                withTimeout(10_000) { hosting.step.first { it is PersonalServerHosting.Step.Running } }
+                closed()
+                // Leaving it: the popup has nothing to say about an end the screen already showed.
+                assertNull(hosting.work.value)
+                // Nor once the step updates again.
+                hosting.refreshStatus()
+                assertNull(hosting.work.value)
+                scope.cancel()
+            }
+        }
+
+    @Test
     fun theCloseButtonHasNothingToHideWhenNothingRuns() {
         val hosting = PersonalServerHosting(owner, emptyList(), HostingSecrets(InMemoryVault()), ScriptedHttp { _, _, _ -> HostingHttpResponse(404, "") }, { settings }, { Result.failure(IllegalStateException()) }, pollMs = 1)
         // Nothing under way: the × has nothing to put away.
