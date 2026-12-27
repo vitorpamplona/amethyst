@@ -39,6 +39,7 @@ import com.vitorpamplona.amethyst.commons.claudecode.ApprovalCards
 import com.vitorpamplona.amethyst.commons.claudecode.UndoableTools
 import com.vitorpamplona.amethyst.commons.claudecode.tidied
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.util.KmpLock
 import com.vitorpamplona.amethyst.commons.util.platformFileSystem
 import com.vitorpamplona.amethyst.commons.util.withLock
@@ -47,7 +48,6 @@ import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

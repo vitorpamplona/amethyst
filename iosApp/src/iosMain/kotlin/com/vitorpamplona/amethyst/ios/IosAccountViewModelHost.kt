@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.ios
 
 import com.vitorpamplona.amethyst.commons.account.AccountInfo
 import com.vitorpamplona.amethyst.commons.model.location.DeviceLocation
+import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationDismissal
 import com.vitorpamplona.amethyst.commons.relays.eventsync.FileCopyCheckpoints
 import com.vitorpamplona.amethyst.commons.relays.health.RelayHealthStore
 import com.vitorpamplona.amethyst.commons.service.lnurl.LnurlHttpTransport
@@ -101,8 +102,18 @@ class IosAccountViewModelHost(
         value: Boolean,
     ) = modules.sessionStore.setHasBackedUpKeys(value, npub)
 
-    // Notifications come with B6.
-    override fun dismissNotificationFor(eventId: HexKey) = Unit
+    override fun dismissNotificationFor(eventId: HexKey) = IosNotificationSubjects.dismiss(NotificationDismissal.OfEvent(eventId))
+
+    override fun dismissNotificationsReadUpTo(
+        npub: String,
+        createdAt: Long,
+    ) = IosNotificationSubjects.dismiss(NotificationDismissal.OfTab(npub.bechToBytes().toHexKey(), createdAt))
+
+    override fun dismissConversationReadUpTo(
+        npub: String,
+        route: String,
+        readUpTo: Long,
+    ) = IosNotificationSubjects.dismiss(NotificationDismissal.OfConversation(npub.bechToBytes().toHexKey(), route, readUpTo))
 
     override fun openLightningWallet(invoice: String): Boolean {
         val url = NSURL.URLWithString("lightning:$invoice") ?: return false

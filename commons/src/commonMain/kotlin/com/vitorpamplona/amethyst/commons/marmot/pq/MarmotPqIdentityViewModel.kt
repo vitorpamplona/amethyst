@@ -24,9 +24,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
+import com.vitorpamplona.amethyst.commons.keystorage.PasswordPqSeedStore
+import com.vitorpamplona.amethyst.commons.keystorage.PqSeedState
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotPostQuantumSuite
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotPqIdentity
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.AccountPqKeyShare
+import com.vitorpamplona.amethyst.commons.model.marmot.pqSeedState
 import com.vitorpamplona.amethyst.commons.model.onMarmotHeldWelcomesRetried
 import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.marmot.appComponents.accountIdentityProof.AccountPqIdentity
@@ -36,11 +40,14 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -54,6 +61,9 @@ enum class PqActionFailure {
 
     /** The post-quantum suite setting could not be saved or applied. */
     SUITE,
+
+    /** The key could not be created, so none is used. */
+    CREATE,
 }
 
 /**
@@ -103,23 +113,46 @@ sealed interface PqKeyShareState {
  * device pinned: the own key's fingerprint and state, the alerts raised when a peer's key changed
  * or vanished, and the invites held until the user confirms such a change.
  *
- * [status] is null when this account carries no post-quantum identity at all (a read-only login,
- * or a front end without a key store).
+ * [status] is null while this account carries no post-quantum identity: a read-only login, or one
+ * whose key this device does not keep ([seedState] says which).
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class MarmotPqIdentityViewModel(
     private val account: Account?,
     private val manager: MarmotManager?,
 ) : ViewModel() {
     constructor(account: Account) : this(account, account.marmotManager)
 
-    private val identity: AccountPqIdentity? = manager?.pqIdentity
-    private val pinStore: PeerPqKeyPins? = manager?.peerPqKeyPins
+    // Null until the user creates the key, where a device waits for that ([create]).
+    private val identity = MutableStateFlow(manager?.pqIdentity)
+    private val pinStore: PeerPqKeyPins? get() = manager?.peerPqKeyPins
+    private val passwordSeeds: PasswordPqSeedStore? = account?.marmotPqSeedStore as? PasswordPqSeedStore
 
-    val status: StateFlow<AccountPqIdentity.Status>? = identity?.status
+    val status: StateFlow<AccountPqIdentity.Status?> = identity.flatMapLatest { it?.status ?: flowOf(null) }.stateIn(viewModelScope, SharingStarted.Eagerly, identity.value?.status?.value)
 
-    val alerts: StateFlow<List<PeerPqKeyPins.Alert>> = pinStore?.alerts ?: MutableStateFlow(emptyList<PeerPqKeyPins.Alert>()).asStateFlow()
+    val alerts: StateFlow<List<PeerPqKeyPins.Alert>> =
+        identity
+            .flatMapLatest { pinStore?.alerts ?: flowOf(emptyList()) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, pinStore?.alerts?.value ?: emptyList())
 
-    val pins: StateFlow<Map<HexKey, PeerPqKeyPins.Pin>> = pinStore?.pins ?: MutableStateFlow(emptyMap<HexKey, PeerPqKeyPins.Pin>()).asStateFlow()
+    val pins: StateFlow<Map<HexKey, PeerPqKeyPins.Pin>> =
+        identity
+            .flatMapLatest { pinStore?.pins ?: flowOf(emptyMap()) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, pinStore?.pins?.value ?: emptyMap())
+
+    /** Whether this device keeps a seed for this account; null when the account can't have one here. */
+    val seedState: StateFlow<PqSeedState?> = identity.map { account?.pqSeedState() }.stateIn(viewModelScope, SharingStarted.Eagerly, account?.pqSeedState())
+
+    /** The key is here under a password that was not typed: [retry] asks for it. */
+    val seedLocked: StateFlow<Boolean> =
+        status
+            .map { it is AccountPqIdentity.Status.Unavailable && passwordSeeds?.isLocked == true }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    private val _creating = MutableStateFlow(false)
+
+    /** The key is being created: the password asked for, the seed stored. */
+    val creating: StateFlow<Boolean> = _creating.asStateFlow()
 
     /** Invites whose tree shows a member with another key than the pinned one. */
     val heldInvites: StateFlow<Set<HexKey>> = manager?.heldWelcomeGroupIds ?: MutableStateFlow(emptySet<HexKey>()).asStateFlow()
@@ -187,21 +220,55 @@ class MarmotPqIdentityViewModel(
     }
 
     init {
-        if (identity?.status?.value is AccountPqIdentity.Status.Unknown) load()
+        if (identity.value?.status?.value is AccountPqIdentity.Status.Unknown) load()
     }
 
     /** Loads (or, when the store confirms it is absent, generates) the key, so the screen can show it. */
     fun load() {
-        val id = identity ?: return
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO) { loadNow() }
+    }
+
+    private suspend fun loadNow(): Boolean {
+        val id = identity.value ?: return false
+        return try {
+            val _ = id.keyPair()
+            true
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            // The status already says why; the notice only reports the retry failed.
+            Log.w(TAG, "could not load the post-quantum key", e)
+            if (!MarmotPqIdentity.isUsersChoice(e)) _failure.value = PqActionFailure.LOAD
+            false
+        }
+    }
+
+    /** The user tries again: a locked key asks for its password, and the KeyPackages held back meanwhile follow. */
+    fun retry() {
+        // The app's scope of the account, not the screen's: leaving must not drop the KeyPackages.
+        (account?.scope ?: viewModelScope).launch(Dispatchers.IO) {
+            if (passwordSeeds?.isLocked == true) passwordSeeds.askAgain()
+            if (loadNow()) account?.marmot?.ensureMarmotKeyPackagePublished()
+        }
+    }
+
+    /** The user creates this account's key on a device that waits for that ([PqSeedState.NOT_SET_UP]). */
+    fun create() {
+        val a = account ?: return
+        if (_creating.value) return
+        _creating.value = true
+        a.scope.launch(Dispatchers.IO) {
             try {
-                id.keyPair()
+                a.marmot.createMarmotPqIdentity()
+                identity.value = manager?.pqIdentity
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                // The status already says why; the notice only reports the retry failed.
-                Log.w(TAG, "could not load the post-quantum key", e)
-                _failure.value = PqActionFailure.LOAD
+                Log.w(TAG, "could not create the post-quantum key", e)
+                if (!MarmotPqIdentity.isUsersChoice(e)) _failure.value = PqActionFailure.CREATE
+                return@launch
+            } finally {
+                _creating.value = false
             }
+            a.marmot.ensureMarmotKeyPackagePublished()
         }
     }
 

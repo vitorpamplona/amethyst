@@ -54,6 +54,8 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.media_failed_gone_detail
 import com.vitorpamplona.amethyst.commons.resources.media_failed_gone_gif
 import com.vitorpamplona.amethyst.commons.resources.media_failed_gone_image
+import com.vitorpamplona.amethyst.commons.resources.media_failed_not_for_pages
+import com.vitorpamplona.amethyst.commons.resources.media_failed_not_for_pages_detail
 import com.vitorpamplona.amethyst.commons.resources.media_failed_not_media_gif
 import com.vitorpamplona.amethyst.commons.resources.media_failed_not_media_image
 import com.vitorpamplona.amethyst.commons.resources.media_failed_open_in_browser
@@ -66,6 +68,7 @@ import com.vitorpamplona.amethyst.commons.resources.media_failed_unreachable
 import com.vitorpamplona.amethyst.commons.resources.media_failed_unreachable_detail
 import com.vitorpamplona.amethyst.commons.resources.retry
 import com.vitorpamplona.amethyst.commons.service.MediaLoadFailure
+import com.vitorpamplona.amethyst.commons.service.http.HiddenFromPagesException
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.quartz.nipB7Blossom.BlossomUri
 import okio.IOException
@@ -80,6 +83,8 @@ fun mediaLoadFailureOf(throwable: Throwable?): MediaLoadFailure =
         throwable == null -> MediaLoadFailure.UNKNOWN
 
         throwable is HttpException -> MediaLoadFailure.fromHttpStatus(throwable.response.code)
+
+        throwable is HiddenFromPagesException -> MediaLoadFailure.NOT_FOR_PAGES
 
         // Android's ImageDecoder.DecodeException is an IOException too, but the bytes arrived.
         throwable is IOException && throwable::class.simpleName?.contains("Decode") != true -> MediaLoadFailure.UNREACHABLE
@@ -134,6 +139,14 @@ private fun failureWords(
                 MaterialSymbols.Lock,
                 stringRes(Res.string.media_failed_refused, host),
                 stringRes(Res.string.media_failed_refused_detail),
+            )
+        }
+
+        MediaLoadFailure.NOT_FOR_PAGES -> {
+            FailureWords(
+                MaterialSymbols.Lock,
+                stringRes(Res.string.media_failed_not_for_pages, host),
+                stringRes(Res.string.media_failed_not_for_pages_detail),
             )
         }
 

@@ -20,12 +20,14 @@
  */
 package com.vitorpamplona.amethyst.web
 
+import com.vitorpamplona.agents.agentFile
 import com.vitorpamplona.amethyst.commons.account.AccountCacheState
 import com.vitorpamplona.amethyst.commons.account.AccountSessionHooks
 import com.vitorpamplona.amethyst.commons.account.AccountSessionManager
 import com.vitorpamplona.amethyst.commons.account.AccountState
 import com.vitorpamplona.amethyst.commons.account.BrowserAccountStores
 import com.vitorpamplona.amethyst.commons.account.StoreAccountSessionStore
+import com.vitorpamplona.amethyst.commons.assistant.AssistantRuntime
 import com.vitorpamplona.amethyst.commons.browser.BrowserHistoryRegistry
 import com.vitorpamplona.amethyst.commons.browser.BrowserIconRegistry
 import com.vitorpamplona.amethyst.commons.cashu.DataStoreCashuCounterStore
@@ -52,16 +54,17 @@ import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotHistoryBlob
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.marmotHistoryBlobsOf
 import com.vitorpamplona.amethyst.commons.model.nip03Timestamp.OtsSettings
 import com.vitorpamplona.amethyst.commons.model.nip03Timestamp.TorAwareKtorOtsResolverBuilder
-import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46ConsentPrompter
 import com.vitorpamplona.amethyst.commons.model.preferences.AppPreferenceStores
 import com.vitorpamplona.amethyst.commons.model.preferences.DrawerSectionCollapsePreferences
 import com.vitorpamplona.amethyst.commons.model.preferences.NamecoinSettingsStore
 import com.vitorpamplona.amethyst.commons.model.preferences.OtsSettingsStore
 import com.vitorpamplona.amethyst.commons.model.preferences.PaneWidthPreferences
 import com.vitorpamplona.amethyst.commons.model.preferences.UiSettingsStore
+import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationDismissal
 import com.vitorpamplona.amethyst.commons.napplet.permissions.DataStoreNappletPermissionStore
 import com.vitorpamplona.amethyst.commons.napplet.permissions.NappletPermissionLedger
 import com.vitorpamplona.amethyst.commons.privacylock.DataStorePrivacyLockSettings
+import com.vitorpamplona.amethyst.commons.privacylock.hidesPrivateMessages
 import com.vitorpamplona.amethyst.commons.relayClient.RelayProxyClientConnector
 import com.vitorpamplona.amethyst.commons.relayClient.diagnostics.relayFrameDecoder
 import com.vitorpamplona.amethyst.commons.relays.eventsync.FileCopyCheckpoints
@@ -83,6 +86,9 @@ import com.vitorpamplona.amethyst.commons.service.http.browserHttpClient
 import com.vitorpamplona.amethyst.commons.service.pow.PoWPublishQueue
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
 import com.vitorpamplona.amethyst.commons.service.upload.blossom.BlossomMirrorQueue
+import com.vitorpamplona.amethyst.commons.service.upload.blossom.bud10.BlossomUriResolver
+import com.vitorpamplona.amethyst.commons.service.uploads.BrowserUploadFiles
+import com.vitorpamplona.amethyst.commons.service.uploads.BrowserVideoTranscoder
 import com.vitorpamplona.amethyst.commons.service.uploads.MediaUploader
 import com.vitorpamplona.amethyst.commons.service.uploads.SkiaImageTranscoder
 import com.vitorpamplona.amethyst.commons.service.uploads.StillImageMediaUploader
@@ -92,14 +98,18 @@ import com.vitorpamplona.amethyst.commons.tor.TorRelayState
 import com.vitorpamplona.amethyst.commons.tor.TorSettings
 import com.vitorpamplona.amethyst.commons.tor.TorSettingsFlow
 import com.vitorpamplona.amethyst.commons.tor.TorType
+import com.vitorpamplona.amethyst.commons.ui.actions.uploads.pickedFileName
 import com.vitorpamplona.amethyst.commons.ui.components.animated.AnimatedImageFetcher
 import com.vitorpamplona.amethyst.commons.ui.components.animated.DecryptingAnimatedImageFetcher
+import com.vitorpamplona.amethyst.commons.ui.connectedApps.consent.QueuedNip46Consent
 import com.vitorpamplona.amethyst.commons.util.BrowserStorageException
 import com.vitorpamplona.amethyst.commons.util.PersistentFiles
 import com.vitorpamplona.amethyst.commons.util.isDebug
 import com.vitorpamplona.amethyst.commons.util.platformTempDirectory
 import com.vitorpamplona.amethyst.commons.wot.network.checkPeriodically
+import com.vitorpamplona.amethyst.web.call.WebCallCoordinator
 import com.vitorpamplona.cordn.client.CordnBlobCipher
+import com.vitorpamplona.amethyst.web.napplet.WebNappletHost
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.NostrClient
@@ -155,8 +165,8 @@ class WebStartupSettings(
 
 /**
  * The web's service graph: the shared [AppGraph] on the browser's transports (`fetch` and `WebSocket`
- * through Ktor) and storage. There is no Tor (a page can't pick a proxy), no scheduled posts, no
- * reminders and no in-app browser. Built by [load], once the browser's storage is open.
+ * through Ktor) and storage. There is no Tor (a page can't pick a proxy), no scheduled posts
+ * and no in-app browser. Built by [load], once the browser's storage is open.
  */
 class WebAppModules private constructor(
     val applicationIOScope: CoroutineScope,
@@ -221,13 +231,19 @@ class WebAppModules private constructor(
 
     val blossom by lazy { BlossomClient(KtorHttpPort(roleBasedHttpClientBuilder::ktorClientForUploads)) }
 
-    /** Pictures are re-encoded by Skia; picked files and temporary copies are in the page's memory. */
+    val blossomResolver by lazy { webBlossomResolver(this) }
+
+    /** Pictures are re-encoded by Skia, videos by the browser. Their files are in the page's memory, videos aside. */
     val mediaUploader: MediaUploader by lazy {
+        val tempDir = platformTempDirectory / "uploads"
         StillImageMediaUploader(
             blossom = blossom,
             nip96 = HttpPortNip96(KtorHttpPort(roleBasedHttpClientBuilder::ktorClientForUploads)),
-            tempDir = platformTempDirectory / "uploads",
+            tempDir = tempDir,
             transcoder = SkiaImageTranscoder,
+            pickedName = ::pickedFileName,
+            videos = BrowserVideoTranscoder(tempDir),
+            files = BrowserUploadFiles,
         )
     }
 
@@ -242,7 +258,8 @@ class WebAppModules private constructor(
         client: HttpClient,
     ): ByteArray? =
         try {
-            val response = client.get(url)
+            val address = if (BlossomUriResolver.isBlossomUri(url)) blossomResolver.findServers(url)?.serverUrl ?: return null else url
+            val response = client.get(address)
             if (response.status.isSuccess()) response.bodyAsBytes() else null
         } catch (e: CancellationException) {
             throw e
@@ -252,7 +269,7 @@ class WebAppModules private constructor(
         }
 
     init {
-        WebImageLoaderSetup.setup(httpClients.direct, keyCache, ::downloadImageBytes)
+        WebImageLoaderSetup.setup(httpClients.direct, keyCache, ::downloadImageBytes) { blossomResolver }
         AnimatedImageFetcher.installed = DecryptingAnimatedImageFetcher(keyCache, ::downloadImageBytes)
     }
 
@@ -338,10 +355,9 @@ class WebAppModules private constructor(
 
             override val encryptionKeyCache get() = keyCache
 
-            // Group messages raise no system notification yet, as on the desktop.
-            override fun marmotNotifier(): MarmotGroupNotifier = MarmotGroupNotifier.None
+            override fun marmotNotifier(): MarmotGroupNotifier = notifications.groups
 
-            override val nip46Consent = Nip46ConsentPrompter.Unanswered
+            override val nip46Consent get() = this@WebAppModules.nip46Consent
 
             override fun geohashIdentityStore(pubKey: HexKey) = sessionStore.geohashIdentityStore(pubKey)
 
@@ -360,8 +376,8 @@ class WebAppModules private constructor(
 
             override val marmotHistoryBlobs: (Account) -> MarmotHistoryBlobs? = { account -> marmotHistoryBlobsOf(account, roleBasedHttpClientBuilder) }
 
-            // The seed is a key that must outlive the session, and a browser has no keychain for it.
-            override val marmotPqSeedStore = null
+            // Beside the private keys, under the same password, and only where the user keeps one.
+            override val marmotPqSeedStore by lazy { keyStorage.pqSeedStore() }
 
             override val marmotCiphersuites: List<Int>? = null
 
@@ -384,6 +400,9 @@ class WebAppModules private constructor(
         )
 
     val signerPermissionStore by lazy { DataStoreNostrSignerPermissionStore(appStores) }
+
+    /** What the NIP-46 bunker asks the user; [WebAppRoot] shows it. */
+    val nip46Consent by lazy { QueuedNip46Consent(clientStore = { nip46ClientStore }) }
 
     val nip46ClientStore by lazy { DataStoreNip46ClientStore(appStores.getDataStore(DataStoreNip46ClientStore.FILE_NAME)) }
 
@@ -442,7 +461,36 @@ class WebAppModules private constructor(
     /** The password prompts, and Key Backup's Unlock and Save keys, for the shared UI. */
     val keyStorageController: KeyStorageController by lazy { WebKeyStorage(keyStorage, keyPrompts, sessionStore, sessionManager, applicationIOScope) }
 
-    val notifications = WebNotifications(applicationIOScope, sharedSettingsStore, sessionManager.accountContent).also { it.start() }
+    /** The audio room the user is in (NIP-53 nests): its sound, and its screen over the app. */
+    val nestRooms by lazy { WebNestRoomCoordinator(roleBasedHttpClientBuilder, connectivity.status, calls.active.map { it != null }, applicationIOScope) }
+
+    /** Napplets, nSites and webxdc apps, in sandboxed frames of the page. */
+    internal val nappletHost by lazy { WebNappletHost(this) }
+
+    val notifications: WebNotifications =
+        WebNotifications(
+            scope = applicationIOScope,
+            store = sharedSettingsStore,
+            accountContent = sessionManager.accountContent,
+            privateMessagesLocked = privacyLockSettings::hidesPrivateMessages,
+            userFinder = { graph.sources.userFinder },
+        ).also { it.start() }
+
+    /** Voice and video calls, over the browser's own WebRTC. */
+    val calls by lazy { WebCallCoordinator(notifications) }
+
+    init {
+        startCalendarReminders(appStores, notifications, graph, applicationIOScope)
+    }
+
+    init {
+        applicationIOScope.launchSignerAlerts(nip46Consent.queues, notifications)
+    }
+
+    /** The Amethyst assistant: one conversation on the user's own AI key, as on Android (no agent program runs here). */
+    val assistant by lazy { AssistantRuntime(agentFile((filesPath / "assistant").toString()), filesPath / "assistant-sessions") }
+
+    val routstr = webRoutstr(this).also { it.start(accountsCache.accounts) }
 
     // Web of Trust: keeps the active account's network index up to date while the tab is shown, as iOS does.
     init {
@@ -459,6 +507,9 @@ class WebAppModules private constructor(
 
         override suspend fun onAccountRemoved(pubkey: HexKey) {
             powPublishQueue.cancelForOwner(pubkey)
+            routstr.forget(pubkey)
+            nappletHost.removeAccount(pubkey)
+            notifications.dispatcher.dismiss(NotificationDismissal.OfAccount(pubkey))
             FileCopyCheckpoints.ofAccount(filesPath, pubkey).clear()
         }
     }

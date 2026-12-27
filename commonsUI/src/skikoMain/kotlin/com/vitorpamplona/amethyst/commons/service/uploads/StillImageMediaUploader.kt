@@ -22,13 +22,15 @@ package com.vitorpamplona.amethyst.commons.service.uploads
 
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
+import com.vitorpamplona.amethyst.commons.notices.UploadNotice
 import com.vitorpamplona.amethyst.commons.service.http.IRoleBasedHttpClientBuilder
 import com.vitorpamplona.amethyst.commons.service.image.BlurhashWrapper
 import com.vitorpamplona.amethyst.commons.service.image.ThumbhashWrapper
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
 import com.vitorpamplona.amethyst.commons.service.upload.FileHeader
+import com.vitorpamplona.amethyst.commons.service.uploads.video.VideoHdrInfo
+import com.vitorpamplona.amethyst.commons.service.uploads.video.VideoInfo
 import com.vitorpamplona.amethyst.commons.ui.uploads.uploadFailureText
-import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.util.platformFileSystem
 import com.vitorpamplona.crypto.SymmetricCipher
 import com.vitorpamplona.crypto.sha2.sha256
@@ -40,25 +42,42 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okio.Path
 import okio.Path.Companion.toPath
-import okio.use
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.random.Random
 
 /**
- * Uploads where the platform re-encodes still pictures only (iOS, the web): the shared
+ * Uploads where Skia or the system re-encodes still pictures (iOS, the web): the shared
  * [ServerUploader] (Blossom with fallback servers, `/media`, the served-file check, mirrors, Buzz
  * workspaces, NIP-96), as Android and the desktop run it. Pictures are re-encoded by [transcoder],
- * which applies the quality slider and drops location and camera metadata. Videos and audio go up as
- * they are: when the user asked for metadata to be stripped, [MediaUploader.upload]'s
- * `onStrippingFailed` asks first.
+ * which applies the quality slider and drops location and camera metadata.
+ *
+ * Videos and audio go through [videos] where there is one (the web): compressed, trimmed, or
+ * rewritten without their metadata. Without one (iOS), or when it can't, they go up as they are:
+ * when the user asked for metadata to be stripped, [MediaUploader.upload]'s `onStrippingFailed` asks
+ * first.
  */
 class StillImageMediaUploader(
     private val blossom: BlossomClient,
     nip96: Nip96Port,
     private val tempDir: Path,
     private val transcoder: StillImageTranscoder,
+    /** What the user calls the file at a path, where that is not the path's own name (the web's copies). */
+    private val pickedName: (Path) -> String? = { null },
+    private val videos: VideoTranscoder? = null,
+    private val files: UploadFiles = UploadFiles(),
 ) : MediaUploader {
     private val fs = platformFileSystem
+
+    private val videoPreparer = videos?.let { VideoPreparer(it, files) }
+
+    /** The temp files [videos] wrote, which hold no metadata: a strip leaves them alone. */
+    private val clean = HashSet<Path>()
+
+    override val videoCompression: VideoCompressionSupport get() = videos?.support ?: VideoCompressionSupport.Unsupported
+
+    override val encodesH265: Boolean get() = videos?.encodesH265 ?: false
+
+    override val videoTrim: Boolean get() = videos != null
 
     private val servers =
         ServerUploader(
@@ -84,6 +103,7 @@ class StillImageMediaUploader(
         val dim: DimensionTag?,
         val blurhash: String?,
         val thumbhash: String?,
+        val notices: List<UploadNotice> = emptyList(),
     ) {
         val local get() = PreviewHashes(blurhash?.let { BlurhashWrapper(it) }, thumbhash?.let { ThumbhashWrapper(it) }, dim)
     }
@@ -91,17 +111,32 @@ class StillImageMediaUploader(
     /**
      * Reads [uri] and gets it ready to send: a still re-encoded when the slider or [stripMetadata]
      * asks for it. Null when the user declined to send a file whose metadata this platform cannot
-     * strip: a video, audio, or a picture it can't write again (HEIC in a browser, AVIF).
+     * strip: a video or audio without [videos], or a picture it can't write again (HEIC in a browser, AVIF).
      */
     private suspend fun prepare(
         uri: MediaUri,
         mimeType: String?,
         quality: CompressorQuality,
+        useH265: Boolean,
         stripMetadata: Boolean,
+        convertGifToMp4: Boolean,
         onStrippingFailed: suspend () -> Boolean,
+        onProgress: (Double) -> Unit,
     ): Prepared? {
-        val bytes = withContext(Dispatchers.IO) { fs.read(pathOf(uri)) { readByteArray() } }
+        val source = pathOf(uri)
         val type = mimeType ?: mimeType(uri) ?: OCTET_STREAM
+        if (videoPreparer != null) {
+            val isPlayed = isPlayed(type)
+            val owesStrip = stripMetadata && isPlayed && source !in clean
+            val video = videoPreparer.prepare(source, type, quality, useH265, owesStrip, convertGifToMp4, onProgress)
+            try {
+                if (owesStrip && video?.stripped != true && !onStrippingFailed()) return null
+                if (video != null || isPlayed) return readVideo(video ?: PreparedVideo(source, type, stripped = false))
+            } finally {
+                if (video != null && video.path != source) files.delete(video.path)
+            }
+        }
+        val bytes = files.read(source)
         if (transcoder.reencodes(type) && (stripMetadata || quality != CompressorQuality.UNCOMPRESSED)) {
             val image =
                 withContext(Dispatchers.Default) {
@@ -120,6 +155,19 @@ class StillImageMediaUploader(
         val described = if (type.startsWith("image")) withContext(Dispatchers.Default) { transcoder.describe(sent, type) } else null
         return Prepared(sent, type, described?.let { DimensionTag(it.width, it.height) }, described?.blurhash, described?.thumbhash)
     }
+
+    /** The bytes of [video] with its size and the preview hashes of its first frame, as Android sends them. */
+    private suspend fun readVideo(video: PreparedVideo): Prepared {
+        val isVideo = isVideo(video.mimeType)
+        val frame = if (isVideo) videos?.frames(video.path, listOf(0L), HASHED_FRAME_EDGE)?.firstOrNull() else null
+        val described = frame?.let { withContext(Dispatchers.Default) { transcoder.describe(it, JPEG) } }
+        val size = if (isVideo) videos?.probe(video.path)?.info?.resolution else null
+        return Prepared(files.read(video.path), video.mimeType, size?.let { DimensionTag(it.width, it.height) }, described?.blurhash, described?.thumbhash, video.notices)
+    }
+
+    private fun isPlayed(type: String?) = type != null && (isVideo(type) || type.startsWith("audio", ignoreCase = true))
+
+    private fun isVideo(type: String) = type.startsWith("video", ignoreCase = true)
 
     /** Whether a file sent as it is may say where it was made. A picture that is re-encoded was dealt with before. */
     private fun mayHoldMetadata(type: String): Boolean {
@@ -145,7 +193,7 @@ class StillImageMediaUploader(
         onStrippingFailed: suspend () -> Boolean,
         convertGifToMp4: Boolean,
         forcedSigner: NostrSigner?,
-    ): UploadingState.UploadingFinalState = send(progress, uri, mimeType, alt, contentWarningReason, compressionQuality, null, server, account, stripMetadata, onStrippingFailed, forcedSigner)
+    ): UploadingState.UploadingFinalState = send(progress, uri, mimeType, alt, contentWarningReason, compressionQuality, null, server, account, useH265, stripMetadata, onStrippingFailed, convertGifToMp4, forcedSigner)
 
     override suspend fun uploadEncrypted(
         progress: UploadOrchestrator,
@@ -162,7 +210,7 @@ class StillImageMediaUploader(
         onStrippingFailed: suspend () -> Boolean,
         convertGifToMp4: Boolean,
         forcedSigner: NostrSigner?,
-    ): UploadingState.UploadingFinalState = send(progress, uri, mimeType, alt, contentWarningReason, compressionQuality, encrypt, server, account, stripMetadata, onStrippingFailed, forcedSigner)
+    ): UploadingState.UploadingFinalState = send(progress, uri, mimeType, alt, contentWarningReason, compressionQuality, encrypt, server, account, useH265, stripMetadata, onStrippingFailed, convertGifToMp4, forcedSigner)
 
     /**
      * Gets the file ready here (re-encoded, encrypted) and hands it to the shared [ServerUploader],
@@ -179,14 +227,20 @@ class StillImageMediaUploader(
         cipher: SymmetricCipher?,
         server: ServerName,
         account: Account,
+        useH265: Boolean,
         stripMetadata: Boolean,
         onStrippingFailed: suspend () -> Boolean,
+        convertGifToMp4: Boolean,
         forcedSigner: NostrSigner?,
     ): UploadingState.UploadingFinalState {
+        var notices = emptyList<UploadNotice>()
         val blob =
             try {
                 progress.updateState(0.0, UploadingState.Compressing)
-                val prepared = prepare(uri, mimeType, quality, stripMetadata, onStrippingFailed) ?: return progress.error(UploadError.UPLOAD_CANCELLED)
+                val prepared =
+                    prepare(uri, mimeType, quality, useH265, stripMetadata, convertGifToMp4, onStrippingFailed, compressing(progress))
+                        ?: return progress.error(UploadError.UPLOAD_CANCELLED)
+                notices = prepared.notices
                 withContext(Dispatchers.Default) {
                     if (cipher == null) {
                         UploadBlob.of(prepared.bytes, prepared.mimeType, prepared.local, pathOf(uri).name)
@@ -200,7 +254,49 @@ class StillImageMediaUploader(
                 Log.w(TAG, "Could not prepare $uri", e)
                 return progress.error(UploadError.FAILED_TO_UPLOAD_MEDIA, e.message ?: e::class.simpleName.orEmpty())
             }
-        return servers.upload(progress, blob, server, account.uploadAccount(), alt, contentWarningReason, forcedSigner)
+        val sent = servers.upload(progress, blob, server, account.uploadAccount(), alt, contentWarningReason, forcedSigner)
+        val result = (sent as? UploadingState.Finished)?.result as? UploadOrchestrator.OrchestratorResult.ServerResult
+        if (result == null || notices.isEmpty()) return sent
+        return progress.finish(notices.fold(result) { told, notice -> told.withNotice(notice) })
+    }
+
+    /** Shows an encoder's 0 to 1 on the part of the bar before the upload's own. */
+    private fun compressing(progress: UploadOrchestrator): (Double) -> Unit = { fraction -> progress.updateState(COMPRESSING_START + (COMPRESSING_END - COMPRESSING_START) * fraction.coerceIn(0.0, 1.0), UploadingState.Compressing) }
+
+    override suspend fun probeVideo(uri: MediaUri): VideoInfo? = videos?.probe(pathOf(uri))?.info
+
+    // The encoders here write 8-bit video, so HDR is always tone mapped.
+    override suspend fun probeHdr(uri: MediaUri): VideoHdrInfo? = videos?.probe(pathOf(uri))?.let { VideoHdrInfo(isHdr = it.isHdr, canKeepHdr = false) }
+
+    override suspend fun videoDurationMs(uri: MediaUri): Long? = videos?.probe(pathOf(uri))?.durationMs
+
+    override suspend fun videoFrame(
+        uri: MediaUri,
+        atMs: Long,
+        maxEdge: Int,
+    ): ByteArray? = videoFrames(uri, listOf(atMs), maxEdge).firstOrNull()
+
+    override suspend fun videoFrames(
+        uri: MediaUri,
+        times: List<Long>,
+        maxEdge: Int,
+    ): List<ByteArray?> = videos?.frames(pathOf(uri), times, maxEdge) ?: times.map { null }
+
+    override suspend fun trimVideo(
+        uri: MediaUri,
+        mimeType: String?,
+        trim: VideoTrim,
+    ): MediaCompressorResult? = videos?.trim(pathOf(uri), trim)?.let { cleanResult(it) }
+
+    /** A file [videos] wrote, which its caller discards with [discardTempFile]. */
+    private fun cleanResult(video: TranscodedVideo): MediaCompressorResult = cleanResult(video.path, video.mimeType)
+
+    private fun cleanResult(
+        path: Path,
+        mimeType: String,
+    ): MediaCompressorResult {
+        clean += path
+        return MediaCompressorResult(StringMediaUri(path.toString()), mimeType, files.size(path))
     }
 
     override suspend fun compressIfNeeded(
@@ -211,10 +307,14 @@ class StillImageMediaUploader(
         useH265: Boolean,
         convertGifToMp4: Boolean,
     ): MediaCompressorResult {
+        val source = pathOf(uri)
+        val type = mimeType ?: mimeType(uri) ?: OCTET_STREAM
+        val video = videoPreparer?.prepare(source, type, compressionQuality, useH265, stripMetadata = false, convertGifToMp4, compressing(progress))
+        if (video != null && video.path != source) return cleanResult(video.path, video.mimeType)
         if (compressionQuality == CompressorQuality.UNCOMPRESSED || !transcoder.reencodes(mimeType)) return MediaCompressorResult(uri, mimeType, fileSize(uri))
         val image =
             withContext(Dispatchers.Default) {
-                val bytes = fs.read(pathOf(uri)) { readByteArray() }
+                val bytes = files.read(source)
                 transcoder.reencode(bytes, mimeType, compressionQuality.imageMaxDimension, compressionQuality.imageQuality)
             } ?: return MediaCompressorResult(uri, mimeType, fileSize(uri))
         val written = writeTemp(image.bytes, image.mimeType)
@@ -232,27 +332,33 @@ class StillImageMediaUploader(
     ): MediaCompressorResult? {
         val image =
             withContext(Dispatchers.Default) {
-                val bytes = runCatching { fs.read(pathOf(uri)) { readByteArray() } }.getOrNull() ?: return@withContext null
+                val bytes = readBytes(uri) ?: return@withContext null
                 transcoder.crop(bytes, mimeType, crop, CROP_JPEG_QUALITY, CROP_MAX_PIXELS)
             } ?: return null
         val written = writeTemp(image.bytes, image.mimeType)
         return MediaCompressorResult(written, image.mimeType, image.bytes.size.toLong())
     }
 
-    override fun canStripMetadata(mimeType: String?): Boolean = mimeType.equals(WEBP, ignoreCase = true) || !mayHoldMetadata(mimeType ?: OCTET_STREAM)
+    override fun canStripMetadata(mimeType: String?): Boolean = mimeType.equals(WEBP, ignoreCase = true) || !mayHoldMetadata(mimeType ?: OCTET_STREAM) || (videos != null && isPlayed(mimeType))
 
     override suspend fun stripMetadata(
         uri: MediaUri,
         mimeType: String?,
     ): MediaUri {
+        if (videos != null && isPlayed(mimeType)) {
+            val source = pathOf(uri)
+            if (source in clean) return uri
+            // Never the original: its caller was told it would be clean (canStripMetadata).
+            return cleanResult(videos.strip(source) ?: error("The location and camera details of this file could not be removed")).uri
+        }
         if (mimeType.equals(WEBP, ignoreCase = true)) {
-            val bytes = fs.read(pathOf(uri)) { readByteArray() }
+            val bytes = files.read(pathOf(uri))
             return webpWithoutMetadata(bytes)?.let { writeTemp(it, WEBP) } ?: uri
         }
         if (!transcoder.reencodes(mimeType)) return uri
         val image =
             withContext(Dispatchers.Default) {
-                transcoder.reencode(fs.read(pathOf(uri)) { readByteArray() }, mimeType, null, LOSSLESS_ENOUGH)
+                transcoder.reencode(files.read(pathOf(uri)), mimeType, null, LOSSLESS_ENOUGH)
             } ?: return uri
         return writeTemp(image.bytes, image.mimeType)
     }
@@ -288,11 +394,13 @@ class StillImageMediaUploader(
         )
     }
 
+    override fun displayName(uri: MediaUri): String? = pickedName(pathOf(uri)) ?: super.displayName(uri)
+
     override fun mimeType(uri: MediaUri): String? = MIME_BY_EXTENSION[pathOf(uri).name.substringAfterLast('.', "").lowercase()]
 
     override suspend fun readBytes(uri: MediaUri): ByteArray? =
         try {
-            withContext(Dispatchers.IO) { fs.read(pathOf(uri)) { readByteArray() } }
+            files.read(pathOf(uri))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -306,13 +414,7 @@ class StillImageMediaUploader(
         length: Int,
     ): ByteArray? =
         try {
-            withContext(Dispatchers.IO) {
-                fs.openReadOnly(pathOf(uri)).use { handle ->
-                    val out = ByteArray(length)
-                    val read = handle.read(offset, out, 0, length)
-                    if (read <= 0) ByteArray(0) else out.copyOf(read)
-                }
-            }
+            files.readRange(pathOf(uri), offset, length)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -320,13 +422,14 @@ class StillImageMediaUploader(
             null
         }
 
-    override fun fileSize(uri: MediaUri): Long? = runCatching { fs.metadataOrNull(pathOf(uri))?.size }.getOrNull()
+    override fun fileSize(uri: MediaUri): Long? = runCatching { files.size(pathOf(uri)) }.getOrNull()
 
     override fun discardTempFile(uri: MediaUri) {
         val path = pathOf(uri)
-        if (path.parent != tempDir) return
+        if (path.parent != tempDir && path !in clean) return
+        clean -= path
         try {
-            fs.delete(path, mustExist = false)
+            files.delete(path)
         } catch (e: Exception) {
             Log.w(TAG, "Could not delete $path", e)
         }
@@ -346,6 +449,14 @@ class StillImageMediaUploader(
     companion object {
         private const val TAG = "StillImageMediaUploader"
         private const val WEBP = "image/webp"
+        private const val JPEG = "image/jpeg"
+
+        // The frame a video's preview hashes are read from: they hold a few colors.
+        private const val HASHED_FRAME_EDGE = 320
+
+        // The upload's own part of the bar starts at COMPRESSING_END, as on the desktop.
+        private const val COMPRESSING_START = 0.02
+        private const val COMPRESSING_END = 0.2
         private val WITHOUT_LOCATION = setOf("image/gif", "image/svg+xml")
         private const val OCTET_STREAM = "application/octet-stream"
 

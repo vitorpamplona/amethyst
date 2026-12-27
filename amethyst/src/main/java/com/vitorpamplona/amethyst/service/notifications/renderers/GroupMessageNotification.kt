@@ -24,10 +24,7 @@ import android.content.Context
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.notifications.NotificationRoutes
-import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.app_notification_added_to_group
-import com.vitorpamplona.amethyst.commons.resources.app_notification_new_message
-import com.vitorpamplona.amethyst.commons.ui.loadStringRes
+import com.vitorpamplona.amethyst.commons.notifications.composers.GroupMessageComposer
 import com.vitorpamplona.amethyst.service.notifications.NotificationCategory
 import com.vitorpamplona.amethyst.service.notifications.NotificationEnricher
 import com.vitorpamplona.amethyst.service.notifications.NotificationUtils.Conversation
@@ -61,10 +58,9 @@ object GroupMessageNotification {
         if (innerEvent.pubKey == account.signer.pubKey) return
 
         val chatroom = account.marmotGroupList.getOrCreateGroup(nostrGroupId)
-        val groupName = chatroom.displayName.value?.takeIf { it.isNotBlank() } ?: DEFAULT_GROUP_NAME
         val sender = LocalCache.getOrCreateUser(innerEvent.pubKey)
         val locked = privateMessagesLocked()
-        val fallbackBody = innerEvent.content.takeIf { it.isNotBlank() && !locked } ?: loadStringRes(Res.string.app_notification_new_message)
+        val groupName = GroupMessageComposer.titleOf(chatroom.displayName.value)
 
         val accountNpub = NotificationRoutes.accountNpub(account)
         val uri = NotificationRoutes.marmotUri(nostrGroupId, accountNpub)
@@ -105,7 +101,7 @@ object GroupMessageNotification {
                 senderName = groupName,
                 marmotGroupId = nostrGroupId,
                 pictureUrl = sender.profilePicture(),
-                messageBody = "${sender.toBestDisplayName()}: $fallbackBody",
+                messageBody = GroupMessageComposer.message(groupName, sender.toBestDisplayName(), innerEvent.content, showText = !locked).body,
                 time = innerEvent.createdAt,
                 uri = uri,
                 applicationContext = context,
@@ -146,7 +142,6 @@ object GroupMessageNotification {
 
         val nostrGroupId = event.nostrGroupId() ?: return
         val chatroom = account.marmotGroupList.getOrCreateGroup(nostrGroupId)
-        val groupName = chatroom.displayName.value?.takeIf { it.isNotBlank() } ?: DEFAULT_PRIVATE_GROUP
         val inviter = LocalCache.getOrCreateUser(event.pubKey)
 
         val accountNpub = NotificationRoutes.accountNpub(account)
@@ -161,13 +156,14 @@ object GroupMessageNotification {
             notes = emptyList(),
             isComplete = { inviter.metadataOrNull()?.bestName() != null },
         ) {
+            val text = GroupMessageComposer.joined(chatroom.displayName.value, inviter.toBestDisplayName())
             nm.postConversation(
                 category = NotificationCategory.DIRECT_MESSAGE,
                 forAccount = notificationAccountFor(account),
                 id = event.id,
-                senderName = inviter.toBestDisplayName(),
+                senderName = text.title,
                 pictureUrl = inviter.profilePicture(),
-                messageBody = loadStringRes(Res.string.app_notification_added_to_group, groupName),
+                messageBody = text.body,
                 time = event.createdAt,
                 uri = uri,
                 applicationContext = context,
@@ -192,17 +188,17 @@ object GroupMessageNotification {
         if (MainActivity.isResumed) return
 
         val chatroom = account.marmotGroupList.getOrCreateGroup(nostrGroupId)
-        val groupName = chatroom.displayName.value?.takeIf { it.isNotBlank() } ?: DEFAULT_PRIVATE_GROUP
         val accountNpub = NotificationRoutes.accountNpub(account)
         val uri = NotificationRoutes.marmotUri(nostrGroupId, accountNpub)
 
+        val text = GroupMessageComposer.joined(chatroom.displayName.value, inviterName = null)
         context.notificationManager().postConversation(
             category = NotificationCategory.DIRECT_MESSAGE,
             forAccount = notificationAccountFor(account),
             id = notificationId,
-            senderName = chatroom.displayName.value?.takeIf { it.isNotBlank() } ?: DEFAULT_GROUP_NAME,
+            senderName = text.title,
             pictureUrl = null,
-            messageBody = loadStringRes(Res.string.app_notification_added_to_group, groupName),
+            messageBody = text.body,
             time = TimeUtils.now(),
             uri = uri,
             applicationContext = context,
@@ -210,7 +206,4 @@ object GroupMessageNotification {
             replyAction = null,
         )
     }
-
-    private const val DEFAULT_GROUP_NAME = "Private group"
-    private const val DEFAULT_PRIVATE_GROUP = "a private group"
 }

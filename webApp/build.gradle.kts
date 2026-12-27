@@ -33,6 +33,7 @@ kotlin {
             dependencies {
                 implementation(project(":commons"))
                 implementation(project(":commonsUI"))
+                implementation(project(":assistantUI"))
                 implementation(libs.quartz)
                 implementation(libs.marmot)
                 implementation(libs.cordn)
@@ -51,6 +52,10 @@ kotlin {
                 implementation(libs.ktor.client.websockets)
                 implementation(libs.coil.compose)
                 implementation(libs.coil.network.ktor3)
+                // HLS streams in browsers that can't play them (Apache-2.0). Fetched when one is opened.
+                implementation(npm("hls.js", "1.7.5"))
+                // Reads and writes video files for workers/video-worker.js (MPL-2.0), in its own file.
+                implementation(npm("mediabunny", "1.66.8"))
             }
         }
     }

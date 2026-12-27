@@ -1573,8 +1573,8 @@
     <!-- Elapsed call time. %1$d is minutes and %2$d seconds in the short form; in the long
          form %1$d is hours, %2$d minutes and %3$d seconds. Separator and field order are the
          translator's to change. -->
-    <string name="call_duration_minutes_seconds">%1$02d:%2$02d</string>
-    <string name="call_duration_hours_minutes_seconds">%1$d:%2$02d:%3$02d</string>
+    <string name="call_duration_minutes_seconds">%1$s:%2$s</string>
+    <string name="call_duration_hours_minutes_seconds">%1$d:%2$s:%3$s</string>
     <string name="call_dismiss">Verwerfen</string>
     <string name="call_switch_camera">Kamera wechseln</string>
     <string name="call_voice">Sprachanruf</string>
@@ -12739,4 +12739,32 @@
     <string name="web_notifications_description">Erwähnungen, Antworten, Reaktionen, Zaps und Nachrichten anzeigen, während Amethyst in einem anderen Tab geöffnet ist.</string>
     <string name="web_notifications_blocked">Der Browser hat Benachrichtigungen von Amethyst blockiert. Erlaube sie in seinen Einstellungen für diese Website.</string>
     <string name="assistant_watching_relays">Assistent beobachtet %1$s</string>
+    <string name="web_calendar_reminders_need_tab">Erinnerungen erscheinen nur, solange Amethyst in einem Browser-Tab geöffnet ist. Eine verpasste erscheint beim nächsten Öffnen, wenn der Termin noch nicht begonnen hat.</string>
+    <string name="web_calendar_reminders_need_notifications">Für Erinnerungen müssen sie eingeschaltet sein.</string>
+    <string name="web_calendar_reminders_unsupported">Dieser Browser kann keine Benachrichtigungen anzeigen, daher erscheint hier keine Erinnerung. Füge Amethyst auf einem iPhone oder iPad zuerst zum Home-Bildschirm hinzu.</string>
+    <string name="nip46_signer_foreground_hint">Amethyst beantwortet Signaturanfragen nur, solange es geöffnet ist.</string>
+    <string name="browser_wallet">Browser-Wallet</string>
+    <string name="browser_wallet_confirm">Bestätige die Zahlung in der Wallet-Erweiterung deines Browsers. Eventuell musst du sie zuerst entsperren.</string>
+    <string name="browser_wallet_declined">Du hast die Zahlung in deiner Browser-Wallet abgelehnt.</string>
+    <string name="browser_wallet_unconfirmed">Die Zahlung ist nicht bestätigt. Prüfe deine Wallet, bevor du erneut bezahlst.</string>
+    <string name="browser_wallet_unconfirmed_reason">Deine Browser-Wallet hat die Zahlung nicht bestätigt. Prüfe sie, bevor du erneut bezahlst. Ihre Meldung: %1$s</string>
+    <string name="agent_keys_web_local">Dein KI-Programm muss diese Seite zulassen. Starte Ollama mit OLLAMA_ORIGINS=%1$s oder schalte CORS in den Servereinstellungen von LM Studio ein.</string>
+    <string name="agent_keys_web_unanswered">Im Browser antwortet ein Anbieter auf einen falschen Schlüssel manchmal nicht, oder er lässt keine Webseiten zu.</string>
+    <string name="media_server_status_not_for_pages">Nicht für Web-Apps</string>
+    <string name="media_failed_not_for_pages">%1$s erlaubt Web-Apps nicht, seine Dateien anzuzeigen</string>
+    <string name="media_failed_not_for_pages_detail">In einem neuen Tab lässt sie sich trotzdem öffnen</string>
+    <string name="routstr_err_not_for_pages">Dieser Knoten lässt sich nicht aus Web-Apps nutzen. Mit den Apps für Handy und Desktop geht es.</string>
+    <string name="error_video_refused_to_web_apps">Der Server dieses Videos erlaubt Web-Apps nicht, es zu lesen. Versuche, es in einem eigenen Tab zu öffnen.</string>
+    <string name="notification_private_group">Private Gruppe</string>
+    <string name="notification_added_to_private_group">Du wurdest zu einer privaten Gruppe hinzugefügt</string>
+    <string name="share_received_as_dm">Als DM senden</string>
+    <string name="share_received_as_video">Neues Video</string>
+    <string name="share_received_title">Mit Amethyst geteilt</string>
+    <string name="share_received_files_lost">Der Browser hatte keinen Platz für die geteilten Dateien, daher sind sie verloren gegangen. Gib Speicherplatz frei und teile sie erneut.</string>
+    <string name="web_start_sent_to_other_tab">Amethyst ist bereits in einem anderen Tab geöffnet. Was du geschickt hast, wartet dort.</string>
+    <string name="marmot_pq_status_not_kept">Dein privater Schlüssel ist auf diesem Gerät nicht gespeichert, daher wird hier auch kein Post-Quanten-Schlüssel aufbewahrt. Deine Marmot-Gruppen verwenden nur deinen Nostr-Schlüssel. Um einen zu bekommen, melde dich hier erneut an und speichere deinen Schlüssel.</string>
+    <string name="marmot_pq_status_not_set_up">Dieses Konto hat hier noch keinen Post-Quanten-Schlüssel. Du kannst einen erstellen. Er wird unter einem Passwort aufbewahrt, das du bei jedem Besuch eingibst.</string>
+    <string name="marmot_pq_status_locked">Deine Schlüssel sind gesperrt, daher werden keine Einladungen oder Gruppenaktualisierungen gesendet. Versuche es erneut und gib dein Passwort ein.</string>
+    <string name="marmot_pq_create">Schlüssel erstellen</string>
+    <string name="web_call_blocked">Der Browser lässt diese Website das Mikrofon oder die Kamera nicht verwenden. Erlaube sie in seinen Einstellungen für diese Website und versuche es erneut.</string>
 </resources>

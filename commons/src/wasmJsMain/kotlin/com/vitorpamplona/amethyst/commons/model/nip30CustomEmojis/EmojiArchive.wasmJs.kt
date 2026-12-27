@@ -20,5 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis
 
-// okio's zip reader is not built for the web.
-actual suspend fun extractEmojiArchive(zip: ByteArray): ExtractedEmojiArchive? = null
+import com.vitorpamplona.amethyst.commons.util.platformFileSystem
+import com.vitorpamplona.amethyst.commons.util.platformTempDirectory
+
+// The files are in the page's memory, as every file of the web app is.
+actual suspend fun extractEmojiArchive(zip: ByteArray): ExtractedEmojiArchive? = extractEmojiArchive(zip, platformFileSystem, platformTempDirectory)

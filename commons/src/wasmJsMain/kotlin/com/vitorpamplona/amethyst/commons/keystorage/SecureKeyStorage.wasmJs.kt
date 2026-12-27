@@ -73,6 +73,33 @@ actual class SecureKeyStorage private actual constructor() {
 
     actual suspend fun hasPrivateKey(npub: String): Boolean = keys.has(npub)
 
+    /**
+     * The accounts' post-quantum seeds, beside the private keys and under the same password. Each is on
+     * disk when its save returns ([BrowserPasswordKeys.write]), before anything is published with it.
+     */
+    fun pqSeedStore() =
+        PasswordPqSeedStore(
+            object : PasswordPqSeedStore.PasswordSlots {
+                override fun has(alias: String) = keys.has(alias)
+
+                override val isUnlocked get() = keys.isUnlocked
+
+                override suspend fun askAgain() {
+                    allowKeepingKeys()
+                    unlock()
+                }
+
+                override suspend fun save(
+                    alias: String,
+                    secretHex: String,
+                ) = savePrivateKey(alias, secretHex)
+
+                override suspend fun loadOrThrow(alias: String) = getPrivateKeyOrThrow(alias)
+
+                override suspend fun delete(alias: String) = deletePrivateKey(alias)
+            },
+        )
+
     /** Takes back this visit's "Don't save" (Save keys). */
     fun allowKeepingKeys() {
         keys.allowKeeping()

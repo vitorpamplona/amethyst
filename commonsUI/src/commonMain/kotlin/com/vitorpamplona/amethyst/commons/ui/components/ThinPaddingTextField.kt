@@ -60,7 +60,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import com.vitorpamplona.amethyst.commons.service.uploads.MediaUri
+import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.ui.components.imageContentReceiver
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
 import com.vitorpamplona.amethyst.commons.ui.privacylock.LocalUserActivity
@@ -70,6 +70,7 @@ import com.vitorpamplona.amethyst.commons.ui.spellcheck.VisualOffsetMapping
 import com.vitorpamplona.amethyst.commons.ui.spellcheck.rememberSpellCheckFieldState
 import com.vitorpamplona.amethyst.commons.ui.text.TransformedTextInputGuard
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.drop
 
 // COPIED FROM TEXT FIELD
@@ -82,7 +83,7 @@ fun ThinPaddingTextField(
     state: TextFieldState,
     modifier: Modifier = Modifier,
     onTextChanged: (() -> Unit)? = null,
-    onContentReceived: ((MediaUri, String?) -> Unit)? = null,
+    onContentReceived: ((ImmutableList<SelectedMedia>) -> Unit)? = null,
     enabled: Boolean = true,
     readOnly: Boolean = false,
     textStyle: TextStyle = LocalTextStyle.current,

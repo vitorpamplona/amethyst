@@ -1896,10 +1896,12 @@ open class ShortNotePostViewModel :
         onError: (title: String, message: String) -> Unit,
     ) {
         val recording = voiceRecording ?: return
-        val fileToUpload = activeFile ?: recording.file
+        val fileToUpload = voiceAnonymization.fileToSend(recording.file)
+        val mimeType = voiceAnonymization.mimeTypeToSend(recording.mimeType)
         val waveform = activeWaveform ?: recording.amplitudes
         val uploadErrorTitle = loadStringRes(Res.string.upload_error_title)
         val uploadVoiceFailed = loadStringRes(Res.string.upload_error_voice_message_failed)
+        if (fileToUpload == null) return onError(uploadErrorTitle, uploadVoiceFailed)
 
         isUploadingVoice = true
 
@@ -1911,7 +1913,7 @@ open class ShortNotePostViewModel :
             val result =
                 orchestrator.upload(
                     uri = uri,
-                    mimeType = recording.mimeType,
+                    mimeType = mimeType,
                     alt = null,
                     contentWarningReason = null,
                     compressionQuality = CompressorQuality.UNCOMPRESSED,
@@ -1929,7 +1931,7 @@ open class ShortNotePostViewModel :
                             voiceMetadata =
                                 AudioMeta(
                                     url = orchestratorResult.url,
-                                    mimeType = recording.mimeType,
+                                    mimeType = mimeType,
                                     hash = orchestratorResult.fileHeader.hash,
                                     duration = recording.duration,
                                     waveform = waveform,

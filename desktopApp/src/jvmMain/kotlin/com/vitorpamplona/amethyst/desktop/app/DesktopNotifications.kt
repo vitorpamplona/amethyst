@@ -26,9 +26,11 @@ import com.vitorpamplona.amethyst.commons.claudecode.ChatAttention
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeService
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
 import com.vitorpamplona.amethyst.commons.moderation.notifications.AwtTrayNotifier
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotifKind
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationClickRouter
+import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationDismissal
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationDispatcher
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationSettings
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationSpec
@@ -36,6 +38,7 @@ import com.vitorpamplona.amethyst.commons.moderation.notifications.NucleusNotifi
 import com.vitorpamplona.amethyst.commons.moderation.notifications.PreferencesNotificationSettings
 import com.vitorpamplona.amethyst.commons.moderation.notifications.SendResult
 import com.vitorpamplona.amethyst.commons.notifications.AccountNotifier
+import com.vitorpamplona.amethyst.commons.relayClient.user.UserFinderFilterAssembler
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.claude_code_notify_asks
 import com.vitorpamplona.amethyst.commons.resources.claude_code_notify_finished
@@ -63,6 +66,8 @@ import kotlinx.coroutines.withContext
  */
 class DesktopNotifications(
     private val scope: CoroutineScope,
+    privateMessagesLocked: () -> Boolean,
+    userFinder: () -> UserFinderFilterAssembler?,
 ) {
     val settings: NotificationSettings = PreferencesNotificationSettings()
 
@@ -70,18 +75,36 @@ class DesktopNotifications(
     val clicks = NotificationClickRouter()
 
     // Built on first use: it loads the native notifier.
-    val dispatcher: NotificationDispatcher by lazy {
-        NucleusNotificationDispatcher(
-            bundleId = BUNDLE_ID,
-            appLabel = APP_LABEL,
-            fallback = AwtTrayNotifier(),
-            scope = scope,
-            openActionLabel = { loadStringRes(Res.string.desktop_notification_open) },
-            onClick = clicks::onClick,
-        )
+    private val lazyDispatcher: Lazy<NotificationDispatcher> =
+        lazy {
+            NucleusNotificationDispatcher(
+                bundleId = BUNDLE_ID,
+                appLabel = APP_LABEL,
+                fallback = AwtTrayNotifier(),
+                scope = scope,
+                openActionLabel = { loadStringRes(Res.string.desktop_notification_open) },
+                onClick = clicks::onClick,
+            )
+        }
+
+    val dispatcher: NotificationDispatcher by lazyDispatcher
+
+    /** Withdraws what the user has read. A notifier not built yet has nothing up, and this must not load it. */
+    fun dismiss(what: NotificationDismissal) {
+        if (lazyDispatcher.isInitialized()) dispatcher.dismiss(what)
     }
 
-    private val accountNotifier = AccountNotifier(scope, settings, dispatcher = { withContext(Dispatchers.IO) { dispatcher } })
+    private val accountNotifier =
+        AccountNotifier(
+            scope = scope,
+            settings = settings,
+            dispatcher = { withContext(Dispatchers.IO) { dispatcher } },
+            privateMessagesLocked = privateMessagesLocked,
+            userFinder = userFinder,
+        )
+
+    /** Where the accounts report their private groups' messages and invites. */
+    val groups: MarmotGroupNotifier get() = accountNotifier.groups
 
     /** Notifies [account] of new events for it: see [AccountNotifier.watch]. */
     fun watch(

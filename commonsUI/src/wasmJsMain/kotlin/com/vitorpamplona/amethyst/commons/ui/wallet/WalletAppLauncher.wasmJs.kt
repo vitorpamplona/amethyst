@@ -18,8 +18,6 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-@file:OptIn(ExperimentalWasmJsInterop::class)
-
 package com.vitorpamplona.amethyst.commons.ui.wallet
 
 import androidx.compose.runtime.Composable
@@ -27,38 +25,73 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import kotlin.js.ExperimentalWasmJsInterop
 
 /**
- * Hands the payment link to the browser and, since a page never learns whether a wallet took it,
- * also shows the payment as a QR code and text ([PayElsewhereDialog]). `onPaid` never runs for the
- * same reason.
+ * Pays an invoice through the browser's wallet extension when there is one ([BrowserWallet]):
+ * `onPaid` then means paid. Anything else, and every payment without an extension, goes to the
+ * browser as a link and, since a page never learns whether a wallet took it, also shows as a QR
+ * code and text ([PayElsewhereDialog]); `onPaid` never runs for the same reason.
  */
 @Composable
 actual fun rememberWalletAppLauncher(): WalletAppLauncher {
-    var shown by remember { mutableStateOf<String?>(null) }
+    var shown by remember { mutableStateOf<ShownPayment?>(null) }
 
-    shown?.let { uri -> PayElsewhereDialog(uri, onDismiss = { shown = null }) }
+    shown?.let { payment ->
+        PayElsewhereDialog(
+            payment.uri,
+            onDismiss = {
+                shown = null
+                payment.onResult(WalletAppResult.Elsewhere)
+            },
+        )
+    }
 
-    return remember {
-        WalletAppLauncher { uri, _, _, _ ->
-            // Only payment links: the browser would run a `javascript:` one.
-            if (PAYMENT_SCHEMES.any { uri.startsWith(it, ignoreCase = true) }) openInWallet(uri)
-            shown = uri
+    return remember { BrowserWalletLauncher { shown = it } }
+}
+
+private class ShownPayment(
+    val uri: String,
+    val onResult: (WalletAppResult) -> Unit,
+)
+
+private class BrowserWalletLauncher(
+    private val show: (ShownPayment) -> Unit,
+) : WalletAppLauncher {
+    override fun openPaymentUri(
+        uri: String,
+        noWalletFound: String,
+        onPaid: () -> Unit,
+        onError: (String) -> Unit,
+    ) = pay(uri, noWalletFound) { result ->
+        when (result) {
+            is WalletAppResult.Paid, WalletAppResult.HandedOver -> {
+                onPaid()
+            }
+
+            is WalletAppResult.Failed -> {
+                onError(result.message)
+            }
+
+            is WalletAppResult.NotConfirmed -> {
+                onError(result.message)
+            }
+
+            WalletAppResult.Elsewhere -> {}
         }
+    }
+
+    override fun pay(
+        uri: String,
+        noWalletFound: String,
+        onResult: (WalletAppResult) -> Unit,
+    ) {
+        if (uri.startsWith(LIGHTNING, ignoreCase = true) && BrowserWallet.pay(uri.substring(LIGHTNING.length), onResult)) return
+        // Only payment links: the browser would run a `javascript:` one.
+        if (PAYMENT_SCHEMES.any { uri.startsWith(it, ignoreCase = true) }) openInWallet(uri)
+        show(ShownPayment(uri, onResult))
     }
 }
 
-private val PAYMENT_SCHEMES = listOf("lightning:", "bitcoin:")
+private const val LIGHTNING = "lightning:"
 
-// In a hidden frame: a browser with no wallet registered shows its error page there, not over the app.
-private fun openInWallet(uri: String): Unit =
-    js(
-        """{
-            const frame = document.createElement('iframe')
-            frame.style.display = 'none'
-            frame.src = uri
-            document.body.appendChild(frame)
-            setTimeout(() => frame.remove(), 3000)
-        }""",
-    )
+private val PAYMENT_SCHEMES = listOf(LIGHTNING, "bitcoin:")

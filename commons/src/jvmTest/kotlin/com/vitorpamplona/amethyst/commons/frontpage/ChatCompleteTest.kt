@@ -202,4 +202,29 @@ class ChatCompleteTest {
         val failure = assertFailsWith<WriterException> { runBlocking { clients(Answer(200, "text/event-stream", sse)).chatComplete(key, "m", messages) {} } }
         assertEquals(WriterFailure.CUT_OFF, failure.failure)
     }
+
+    @Test
+    fun theAssistantHearsItsAnswerAsItIsWritten() =
+        runBlocking {
+            val sse =
+                listOf(
+                    """data: {"choices":[{"delta":{"content":"Hel"}}]}""",
+                    """data: {"choices":[{"delta":{"content":"lo"},"finish_reason":"stop"}]}""",
+                    "data: [DONE]",
+                ).joinToString("\n\n")
+            val heard = mutableListOf<String>()
+            val answer = clients(Answer(200, "text/event-stream", sse)).postChatCompletion(key, """{"model":"m"}""") { heard += it }
+            assertEquals(listOf("Hel", "lo"), heard)
+            assertEquals("Hello", readCompletion(answer).text)
+        }
+
+    @Test
+    fun theAssistantAsksAgainWithoutAStreamWhereOneIsRefused() =
+        runBlocking {
+            val whole = """{"choices":[{"message":{"content":"Hello"}}]}"""
+            val answer = clients(Answer(400, "application/json", "{}"), Answer(200, "application/json", whole)).postChatCompletion(key, """{"model":"m"}""") {}
+            assertEquals(whole, answer)
+            assertEquals("""{"model":"m"}""", requests.last())
+            assertEquals(2, requests.size)
+        }
 }

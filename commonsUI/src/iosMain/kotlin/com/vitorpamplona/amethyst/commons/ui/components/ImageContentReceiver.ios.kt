@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.ui.components
 
 import androidx.compose.ui.Modifier
-import com.vitorpamplona.amethyst.commons.service.uploads.MediaUri
+import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
+import kotlinx.collections.immutable.ImmutableList
 
-actual fun Modifier.imageContentReceiver(onImage: (MediaUri, String?) -> Unit): Modifier = this
+actual fun Modifier.imageContentReceiver(onMedia: (ImmutableList<SelectedMedia>) -> Unit): Modifier = this

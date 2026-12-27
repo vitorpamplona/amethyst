@@ -47,7 +47,7 @@ import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiSuggestio
 import com.vitorpamplona.amethyst.commons.nip30CustomEmojis.ui.ShowEmojiSuggestionList
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cordn_composer_hint
-import com.vitorpamplona.amethyst.commons.service.uploads.MediaUri
+import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.ui.actions.UrlUserTagOutputTransformation
 import com.vitorpamplona.amethyst.commons.ui.actions.rememberUrlUserTagOutputTransformation
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.SelectFromGallery
@@ -68,6 +68,7 @@ import com.vitorpamplona.amethyst.commons.ui.theme.SuggestionListDefaultHeightCh
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nipA0VoiceMessages.AudioMeta
+import kotlinx.collections.immutable.ImmutableList
 
 /**
  * The cordn room's composer, on the same field every other Amethyst chat uses.
@@ -93,7 +94,7 @@ fun CordnComposer(
     attaching: Boolean,
     pendingVoice: RecordingResult?,
     accountViewModel: AccountViewModel,
-    onAttach: (MediaUri, String?) -> Unit,
+    onAttach: (ImmutableList<SelectedMedia>) -> Unit,
     onVoiceNote: (RecordingResult) -> Unit,
     onRemoveVoice: () -> Unit,
     onSend: (String) -> Unit,
@@ -227,7 +228,7 @@ fun CordnComposer(
             },
             // Anything the keyboard or a paste hands over as content — a GIF, a shared
             // image — takes the same encrypted-upload path as the file picker.
-            onContentReceived = { uri, mimeType -> onAttach(uri, mimeType) },
+            onContentReceived = onAttach,
             inputTransformation = MentionPreservingInputTransformation,
             outputTransformation = rememberUrlUserTagOutputTransformation(),
             modifier = Modifier.fillMaxWidth(),
@@ -257,7 +258,7 @@ fun CordnComposer(
                         enabled = !attaching,
                         tint = MaterialTheme.colorScheme.placeholderText,
                         modifier = Modifier,
-                        onImageChosen = { picked -> picked.forEach { onAttach(it.uri, it.mimeType) } },
+                        onImageChosen = onAttach,
                     )
                     VoiceNoteButton(enabled = !attaching, onRecorded = onVoiceNote)
                 }

@@ -248,6 +248,8 @@ data class PlayerFailure(
      * refused to play rather than go direct. Neither a retry nor a browser helps; the Tor settings do.
      */
     val isTorRefusal: Boolean = false,
+    /** The media's server doesn't let web pages read it (CORS), so only the app in a browser fails. */
+    val isRefusedToWebApps: Boolean = false,
     /**
      * The engine's full account for the logs (media3: the error code and the nested cause chain,
      * which tells "format truly unsupported" from "decoder failed to start"). Never shown to the user.

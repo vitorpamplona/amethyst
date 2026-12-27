@@ -78,10 +78,14 @@ import com.vitorpamplona.quartz.utils.runCatchingCancellable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.launch
@@ -162,6 +166,14 @@ class CordnRuntime(
 
     /** Every cordn room this account is in, for the inbox and the screens. */
     val groups = CordnGroupList(accountSigner.pubKey)
+
+    private val mutableArrivals = MutableSharedFlow<CordnArrival>(extraBufferCapacity = ARRIVALS_KEPT, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    /**
+     * Each message a coordinator delivers, live or in a catch-up, once it is in its room: what a
+     * notifier listens to. A re-sync may deliver one again, and what the disk held is never here.
+     */
+    val arrivals: SharedFlow<CordnArrival> = mutableArrivals.asSharedFlow()
 
     /**
      * A running sync loop, the manager it was built over, and its log watcher.
@@ -1025,7 +1037,9 @@ class CordnRuntime(
             // `delivered` carries the media key of the message's own epoch,
             // which is what opens its attachments after the next Commit.
             is CordnGroupManager.Delivery.Message -> {
-                groups.add(coordinatorPubKey, delivery.gid, delivery.delivered)
+                if (groups.add(coordinatorPubKey, delivery.gid, delivery.delivered)) {
+                    mutableArrivals.tryEmit(CordnArrival(coordinatorPubKey, delivery.gid, delivery.delivered))
+                }
             }
 
             // The rest still get a room. A group whose history we cannot
@@ -1069,6 +1083,8 @@ class CordnRuntime(
     ) {
         groups.getOrCreate(coordinatorPubKey, gid).addAll(messages)
         sessionOrNull(coordinatorPubKey)?.let { refreshIfStale(it, gid) }
+        // The newest are the last: a long history leaves only those in the buffer.
+        messages.forEach { mutableArrivals.tryEmit(CordnArrival(coordinatorPubKey, gid, it)) }
     }
 
     /** One coordinator's encrypted stores on disk, for [CordnLocalState]. */
@@ -1129,8 +1145,16 @@ class CordnRuntime(
 
     companion object {
         private const val TAG = "CordnRuntime"
+        private const val ARRIVALS_KEPT = 64
     }
 }
+
+/** A message that reached this device, and the room it was filed in. */
+data class CordnArrival(
+    val coordinatorPubKey: HexKey,
+    val gid: String,
+    val message: CordnDeliveredMessage,
+)
 
 /** A group that now exists, and how its invitations went. */
 data class CordnGroupCreation(

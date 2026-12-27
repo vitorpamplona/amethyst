@@ -48,6 +48,7 @@ import com.vitorpamplona.amethyst.commons.frontpage.listChatModelIds
 import com.vitorpamplona.amethyst.commons.frontpage.postChatCompletion
 import com.vitorpamplona.amethyst.commons.frontpage.rankModels
 import com.vitorpamplona.amethyst.commons.util.ConcurrentSet
+import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.util.KmpLock
 import com.vitorpamplona.amethyst.commons.util.platformFileSystem
 import com.vitorpamplona.amethyst.commons.util.withLock
@@ -59,7 +60,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -98,6 +98,13 @@ interface ChatCompletionsApi {
         key: AgentKeyTag,
         body: String,
     ): String
+
+    /** [complete], telling [onText] the answer's text as the provider writes it, where it streams. */
+    suspend fun stream(
+        key: AgentKeyTag,
+        body: String,
+        onText: (String) -> Unit,
+    ): String = complete(key, body)
 }
 
 /** A completion the endpoint refused or couldn't give, in words the chat shows. */
@@ -131,6 +138,12 @@ class OnlineAgentBackend(
                                 key: AgentKeyTag,
                                 body: String,
                             ) = accountViewModel.httpClientBuilder.postChatCompletion(key, body)
+
+                            override suspend fun stream(
+                                key: AgentKeyTag,
+                                body: String,
+                                onText: (String) -> Unit,
+                            ) = accountViewModel.httpClientBuilder.postChatCompletion(key, body, onText)
                         },
                 )
         }
@@ -565,7 +578,14 @@ class OnlineAgentConnection(
                 if (isAnthropic(key.url)) put("max_tokens", MAX_OUTPUT_TOKENS)
                 if (isOpenAI(key.url)) put("max_completion_tokens", MAX_OUTPUT_TOKENS)
             }
-        val response = Json.parseToJsonElement(api.complete(key, body.toString())).jsonObject
+        out.send(AgentEvent.ReplyStarted)
+        val answer = api.stream(key, body.toString()) { out.trySend(AgentEvent.ReplyDelta(it)) }
+        val response =
+            try {
+                Json.parseToJsonElement(answer).jsonObject
+            } catch (e: IllegalArgumentException) {
+                throw ChatCompletionsException("The provider's answer couldn't be read.")
+            }
         (response["error"] as? JsonObject)?.let { throw ChatCompletionsException(it.str("message") ?: it.toString()) }
         val choice = (response["choices"] as? JsonArray)?.firstOrNull() as? JsonObject ?: throw ChatCompletionsException("The provider sent no answer.")
         val message = choice["message"] as? JsonObject ?: throw ChatCompletionsException("The provider sent no answer.")

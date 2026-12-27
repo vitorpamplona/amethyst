@@ -3,8 +3,15 @@
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
-  Content-Security-Policy: frame-ancestors 'none'
-  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'self'
+  X-Frame-Options: SAMEORIGIN
+
+# Napplets, nSites and webxdc apps run in this page, framed by the app. It is no part of the site's
+# origin, however it is opened. (These hosts send this policy next to the one above; both hold.)
+/sandbox.html
+  Content-Security-Policy: sandbox allow-scripts allow-forms
+/sandbox
+  Content-Security-Policy: sandbox allow-scripts allow-forms
 
 # No Cache-Control above: these hosts then have the browser check each file at each visit, and rules that
 # overlap would send two values.

@@ -37,7 +37,6 @@ import androidx.core.content.IntentCompat
 import androidx.core.util.Consumer
 import com.vitorpamplona.amethyst.commons.account.AccountSessionManager
 import com.vitorpamplona.amethyst.commons.account.ui.AddAccountDialog
-import com.vitorpamplona.amethyst.commons.model.navigation.MediaFeedRoute
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.navigation.isSameRoute
 import com.vitorpamplona.amethyst.commons.model.navigation.limitToRouteTextArg
@@ -57,6 +56,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.host.composableFromEnd
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.composableFromEndArgs
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.composer
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.Nav
+import com.vitorpamplona.amethyst.commons.ui.navigation.openShare
 import com.vitorpamplona.amethyst.commons.ui.navigation.routes.consumesSharesInPlace
 import com.vitorpamplona.amethyst.commons.ui.navigation.routes.getRouteWithArguments
 import com.vitorpamplona.amethyst.commons.ui.navigation.routes.isBaseRoute
@@ -73,7 +73,6 @@ import com.vitorpamplona.amethyst.ui.screen.loggedIn.settings.ResourceUsageScree
 import com.vitorpamplona.amethyst.ui.screen.loggedIn.video.hls.NewHlsVideoScreen
 import com.vitorpamplona.amethyst.ui.screen.loggedIn.workouts.fitness.MyFitnessScreen
 import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
-import com.vitorpamplona.quartz.nip84Highlights.parse.SharedHighlightParser
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.net.URI
@@ -132,21 +131,6 @@ private fun Intent.sharedStreamUris(): List<String> =
         listOfNotNull(IntentCompat.getParcelableExtra(this, Intent.EXTRA_STREAM, Uri::class.java)?.toString())
     }
 
-/**
- * Opens a media feed on a share. Sharing again while an earlier share is still on screen replaces
- * it instead of stacking a second copy of the feed — but only when the entry on top is itself a
- * share (it carries attachments). A feed the user opened from the bottom bar carries none, so it
- * stays put underneath and keeps its tab-root marker.
- */
-private inline fun <reified T> Nav.navToSharedFeed(route: T) where T : Route, T : MediaFeedRoute {
-    val current = getRouteWithArguments(T::class, this)
-    if (current is MediaFeedRoute && current.attachments.isNotEmpty()) {
-        popUpTo(route, T::class)
-    } else {
-        newStack(route)
-    }
-}
-
 @Composable
 internal fun NavigateIfIntentRequested(
     nav: Nav,
@@ -194,45 +178,7 @@ internal fun NavigateIfIntentRequested(
         val message = remember { activity.intent.sharedText() }
         val attachments = remember { activity.intent.sharedStreamUris() }
 
-        when (target) {
-            ShareTarget.HIGHLIGHT -> {
-                val parsed = message?.let { SharedHighlightParser.parse(it) }
-                nav.newStack(
-                    Route.NewHighlight(
-                        quote = parsed?.quote,
-                        url = parsed?.url,
-                        prefix = parsed?.prefix,
-                        suffix = parsed?.suffix,
-                    ),
-                )
-            }
-
-            // The single-file composers take the first URI: only the media targets declare
-            // SEND_MULTIPLE, so anything else can only be carrying one.
-            ShareTarget.DIRECT_MESSAGE -> {
-                nav.newStack(Route.ShareToDM(message = message, attachment = attachments.firstOrNull()))
-            }
-
-            ShareTarget.PICTURE -> {
-                nav.navToSharedFeed(Route.Pictures(attachments = attachments, message = message))
-            }
-
-            ShareTarget.SHORT_VIDEO -> {
-                nav.navToSharedFeed(Route.Shorts(attachments = attachments, message = message))
-            }
-
-            ShareTarget.VIDEO -> {
-                nav.navToSharedFeed(Route.Video(attachments = attachments, message = message))
-            }
-
-            ShareTarget.NEW_POST -> {
-                nav.newStack(Route.NewShortNote(message = message, attachment = attachments.firstOrNull()))
-            }
-
-            ShareTarget.SCAN_QR -> {
-                attachments.firstOrNull()?.let { nav.newStack(Route.ScanQrImage(it)) }
-            }
-        }
+        nav.openShare(target, message, attachments)
 
         // Consume the launch intent so a later recomposition can't re-fire
         // newStack for the same share (the isBaseRoute guard is a non-reactive
@@ -302,56 +248,20 @@ internal fun NavigateIfIntentRequested(
                         val target = ShareIntentRouting.targetOf(intent.component?.className)
                         val message = intent.sharedText()
                         val attachments = intent.sharedStreamUris()
-                        val attachment = attachments.firstOrNull()
 
                         // avoids restarting the destination screen when the intent is for the screen.
                         // Microsoft's swift key sends Gifs as new actions.
                         // The media targets land on a feed the user may well be standing on already, so
                         // they always navigate: the route carries the attachment, so the composer opens
                         // on the newly shared file even when the feed itself is already on screen.
-                        when (target) {
-                            ShareTarget.HIGHLIGHT -> {
-                                if (!isBaseRoute<Route.NewHighlight>(nav)) {
-                                    val parsed = message?.let { SharedHighlightParser.parse(it) }
-                                    nav.newStack(
-                                        Route.NewHighlight(
-                                            quote = parsed?.quote,
-                                            url = parsed?.url,
-                                            prefix = parsed?.prefix,
-                                            suffix = parsed?.suffix,
-                                        ),
-                                    )
-                                }
+                        val stays =
+                            when (target) {
+                                ShareTarget.HIGHLIGHT -> isBaseRoute<Route.NewHighlight>(nav)
+                                ShareTarget.DIRECT_MESSAGE -> isBaseRoute<Route.ShareToDM>(nav)
+                                ShareTarget.NEW_POST -> consumesSharesInPlace(nav) || (message == null && attachments.isEmpty())
+                                ShareTarget.PICTURE, ShareTarget.SHORT_VIDEO, ShareTarget.VIDEO, ShareTarget.SCAN_QR -> false
                             }
-
-                            ShareTarget.DIRECT_MESSAGE -> {
-                                if (!isBaseRoute<Route.ShareToDM>(nav)) {
-                                    nav.newStack(Route.ShareToDM(message = message, attachment = attachment))
-                                }
-                            }
-
-                            ShareTarget.PICTURE -> {
-                                nav.navToSharedFeed(Route.Pictures(attachments = attachments, message = message))
-                            }
-
-                            ShareTarget.SHORT_VIDEO -> {
-                                nav.navToSharedFeed(Route.Shorts(attachments = attachments, message = message))
-                            }
-
-                            ShareTarget.VIDEO -> {
-                                nav.navToSharedFeed(Route.Video(attachments = attachments, message = message))
-                            }
-
-                            ShareTarget.NEW_POST -> {
-                                if (!consumesSharesInPlace(nav) && (message != null || attachment != null)) {
-                                    nav.newStack(Route.NewShortNote(message = message, attachment = attachment))
-                                }
-                            }
-
-                            ShareTarget.SCAN_QR -> {
-                                attachment?.let { nav.newStack(Route.ScanQrImage(it)) }
-                            }
-                        }
+                        if (!stays) nav.openShare(target, message, attachments)
                     } else {
                         val uri = intent.data?.toString()
 

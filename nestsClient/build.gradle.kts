@@ -87,23 +87,25 @@ kotlin {
             // validated Maven coordinates / minimum versions before adding.
         }
 
-        // Explicit, because the jvmAndroid edge above turns the default hierarchy template off.
-        val iosMain =
-            maybeCreate("iosMain").apply {
+        // iOS and the web: the nests server's token mint (KtorNestsClient), over the app's own
+        // clients (NSURLSession, fetch). Apache-2.0, already in the app.
+        val ktorMain =
+            create("ktorMain") {
                 dependsOn(commonMain.get())
-                dependencies {
-                    // The nests server's token mint (KtorNestsClient), over the app's NSURLSession
-                    // clients. Apache-2.0, already in the app.
-                    implementation(libs.ktor.client.core)
-                }
+                dependencies { implementation(libs.ktor.client.core) }
             }
+
+        // Explicit, because the jvmAndroid edge above turns the default hierarchy template off.
+        val iosMain = maybeCreate("iosMain").apply { dependsOn(ktorMain) }
         getByName("iosArm64Main").dependsOn(iosMain)
         getByName("iosSimulatorArm64Main").dependsOn(iosMain)
 
         if (webTarget) {
             getByName("wasmJsMain") {
+                dependsOn(ktorMain)
                 dependencies {
-                    implementation(libs.ktor.client.core)
+                    // Streams over a WebSocket, where the browser's WebTransport can't be used. MIT or Apache-2.0.
+                    implementation(npm("@moq/qmux", "0.4.1"))
                 }
             }
         }

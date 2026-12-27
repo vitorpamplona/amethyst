@@ -4392,4 +4392,33 @@
     <string name="web_notifications_blocked">Tarayıcı, Amethyst bildirimlerini engelledi. Tarayıcı ayarlarında bu site için izin verin.</string>
     <string name="assistant_watching_relays">Asistan izliyor: %1$s</string>
     <string name="key_storage_create_password_description_browser">Bu parolayı her açılışta gireceksiniz. Sıfırlanamaz, bu yüzden anahtarınızın bir kopyasını saklayın.</string>
+    <string name="web_calendar_reminders_need_tab">Hatırlatıcılar yalnızca Amethyst bir tarayıcı sekmesinde açıkken görünür. Kaçırdığınız hatırlatıcı, etkinlik başlamadıysa yeniden açtığınızda görünür.</string>
+    <string name="web_calendar_reminders_need_notifications">Hatırlatıcılar için bunların açık olması gerekir.</string>
+    <string name="web_calendar_reminders_unsupported">Bu tarayıcı bildirim gösteremediği için burada hatırlatıcı görünmez. iPhone veya iPad'de önce Amethyst'i Ana Ekrana ekleyin.</string>
+    <string name="nip46_signer_foreground_hint">Amethyst imzalama isteklerini yalnızca açıkken yanıtlar.</string>
+    <string name="browser_wallet">Tarayıcı cüzdanı</string>
+    <string name="browser_wallet_confirm">Ödemeyi tarayıcınızın cüzdan uzantısında onaylayın. Önce kilidini açmanızı isteyebilir.</string>
+    <string name="browser_wallet_declined">Ödemeyi tarayıcı cüzdanınızda reddettiniz.</string>
+    <string name="browser_wallet_unconfirmed">Ödeme onaylanmadı. Yeniden ödemeden önce cüzdanınızı kontrol edin.</string>
+    <string name="browser_wallet_unconfirmed_reason">Tarayıcı cüzdanınız ödemeyi onaylamadı. Yeniden ödemeden önce kontrol edin. Mesajı: %1$s</string>
+    <string name="pay_elsewhere_title">Başka bir cüzdanla öde</string>
+    <string name="agent_keys_web_local">Yapay zekâ programınız bu sayfaya izin vermelidir. Ollama'yı OLLAMA_ORIGINS=%1$s ile başlatın veya LM Studio sunucu ayarlarında CORS'u açın.</string>
+    <string name="agent_keys_web_unanswered">Tarayıcıda bir sağlayıcı yanlış anahtara yanıt vermeyebilir veya web sayfalarının kullanmasına izin vermeyebilir.</string>
+    <string name="error_video_refused_to_web_apps">Bu videonun sunucusu web uygulamalarının onu okumasına izin vermiyor. Kendi sekmesinde açmayı deneyin.</string>
+    <string name="notification_private_group">Özel grup</string>
+    <string name="notification_added_to_private_group">Özel bir gruba eklendiniz</string>
+    <string name="share_received_as_dm">DM Olarak Gönder</string>
+    <string name="share_received_as_video">Yeni Video</string>
+    <string name="share_received_title">Amethyst ile paylaşıldı</string>
+    <string name="share_received_files_lost">Tarayıcıda paylaşılan dosyalar için yer yoktu, bu yüzden kayboldular. Biraz yer açıp yeniden paylaşın.</string>
+    <string name="web_start_sent_to_other_tab">Amethyst zaten başka bir sekmede açık ve gönderdiğiniz şey orada sizi bekliyor.</string>
+    <string name="marmot_pq_status_not_kept">Özel anahtarın bu cihazda kayıtlı değil, bu yüzden burada kuantum sonrası anahtar da saklanmıyor. Marmot grupların yalnızca Nostr anahtarını kullanıyor. Bir tane edinmek için burada yeniden giriş yap ve anahtarını kaydet.</string>
+    <string name="marmot_pq_status_not_set_up">Bu hesabın burada henüz kuantum sonrası anahtarı yok. Bir tane oluşturabilirsin. Her ziyarette yazdığın bir parolayla korunur.</string>
+    <string name="marmot_pq_status_locked">Anahtarların kilitli, bu yüzden davet veya grup güncellemesi gönderilmiyor. Tekrar dene ve parolanı gir.</string>
+    <string name="marmot_pq_create">Anahtar oluştur</string>
+    <string name="web_call_blocked">Tarayıcı bu sitenin mikrofonu veya kamerayı kullanmasına izin vermiyor. Tarayıcı ayarlarında bu site için izin verin, sonra yeniden deneyin.</string>
+    <string name="media_server_status_not_for_pages">Web uygulamaları için değil</string>
+    <string name="media_failed_not_for_pages">%1$s, web uygulamalarının dosyalarını göstermesine izin vermiyor</string>
+    <string name="media_failed_not_for_pages_detail">Yine de yeni sekmede açılabilir</string>
+    <string name="routstr_err_not_for_pages">Bu düğüm web uygulamalarından kullanıma izin vermiyor. Telefon ve masaüstü uygulamaları kullanabilir.</string>
 </resources>

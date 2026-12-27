@@ -21,10 +21,12 @@
 package com.vitorpamplona.amethyst.commons.ui.components
 
 import androidx.compose.ui.Modifier
-import com.vitorpamplona.amethyst.commons.service.uploads.MediaUri
+import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
+import kotlinx.collections.immutable.ImmutableList
 
 /**
- * Accepts images pasted or dragged into the field (keyboard GIFs, stickers, clipboard images),
- * reporting each one's address and MIME type. Android only for now; elsewhere it adds nothing.
+ * Accepts media pasted or dragged into the field, reporting what came in together as one list: on
+ * Android images (keyboard GIFs, stickers, clipboard images), in a browser any files. On iOS and the
+ * desktop it adds nothing for now.
  */
-expect fun Modifier.imageContentReceiver(onImage: (MediaUri, String?) -> Unit): Modifier
+expect fun Modifier.imageContentReceiver(onMedia: (ImmutableList<SelectedMedia>) -> Unit): Modifier

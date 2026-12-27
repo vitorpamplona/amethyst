@@ -4210,4 +4210,33 @@
     <string name="web_notifications_blocked">Trình duyệt đã chặn thông báo từ Amethyst. Hãy cho phép trong cài đặt của trình duyệt cho trang này.</string>
     <string name="assistant_watching_relays">Trợ lý đang theo dõi %1$s</string>
     <string name="key_storage_create_password_description_browser">Bạn sẽ nhập mật khẩu này mỗi lần mở ứng dụng. Không thể đặt lại mật khẩu này, vì vậy hãy giữ một bản sao khóa của bạn.</string>
+    <string name="web_calendar_reminders_need_tab">Lời nhắc chỉ xuất hiện khi Amethyst đang mở trong một thẻ trình duyệt. Lời nhắc bị lỡ sẽ xuất hiện khi bạn mở lại, nếu sự kiện chưa bắt đầu.</string>
+    <string name="web_calendar_reminders_need_notifications">Lời nhắc cần bật các thông báo này.</string>
+    <string name="web_calendar_reminders_unsupported">Trình duyệt này không thể hiển thị thông báo nên sẽ không có lời nhắc nào ở đây. Trên iPhone hoặc iPad, trước tiên hãy thêm Amethyst vào Màn hình chính.</string>
+    <string name="nip46_signer_foreground_hint">Amethyst chỉ trả lời yêu cầu ký khi đang mở.</string>
+    <string name="browser_wallet">Ví trình duyệt</string>
+    <string name="browser_wallet_confirm">Xác nhận thanh toán trong tiện ích ví của trình duyệt. Tiện ích có thể yêu cầu bạn mở khóa trước.</string>
+    <string name="browser_wallet_declined">Bạn đã từ chối thanh toán trong ví trình duyệt.</string>
+    <string name="browser_wallet_unconfirmed">Thanh toán chưa được xác nhận. Hãy kiểm tra ví trước khi thanh toán lại.</string>
+    <string name="browser_wallet_unconfirmed_reason">Ví trình duyệt không xác nhận thanh toán. Hãy kiểm tra ví trước khi thanh toán lại. Thông báo của ví: %1$s</string>
+    <string name="pay_elsewhere_title">Thanh toán bằng ví khác</string>
+    <string name="agent_keys_web_local">Chương trình AI của bạn phải cho phép trang này. Khởi động Ollama với OLLAMA_ORIGINS=%1$s, hoặc bật CORS trong cài đặt máy chủ của LM Studio.</string>
+    <string name="agent_keys_web_unanswered">Trong trình duyệt, nhà cung cấp có thể không trả lời khi khóa sai, hoặc không cho trang web sử dụng.</string>
+    <string name="error_video_refused_to_web_apps">Máy chủ của video này không cho phép ứng dụng web đọc video. Hãy thử mở trong một thẻ riêng.</string>
+    <string name="notification_private_group">Nhóm riêng tư</string>
+    <string name="notification_added_to_private_group">Bạn đã được thêm vào một nhóm riêng tư</string>
+    <string name="share_received_as_dm">Gửi qua DM</string>
+    <string name="share_received_as_video">Video mới</string>
+    <string name="share_received_title">Đã chia sẻ với Amethyst</string>
+    <string name="share_received_files_lost">Trình duyệt không còn chỗ cho các tệp được chia sẻ nên chúng đã bị mất. Hãy giải phóng dung lượng rồi chia sẻ lại.</string>
+    <string name="web_start_sent_to_other_tab">Amethyst đang mở trong một thẻ khác, và nội dung bạn gửi đang chờ ở đó.</string>
+    <string name="marmot_pq_status_not_kept">Khóa riêng của bạn không được lưu trên thiết bị này, nên khóa hậu lượng tử cũng không được giữ ở đây. Các nhóm Marmot của bạn chỉ dùng khóa Nostr. Để có khóa đó, hãy đăng nhập lại tại đây và lưu khóa của bạn.</string>
+    <string name="marmot_pq_status_not_set_up">Tài khoản này chưa có khóa hậu lượng tử ở đây. Bạn có thể tạo một khóa. Khóa được giữ dưới một mật khẩu bạn nhập mỗi lần truy cập.</string>
+    <string name="marmot_pq_status_locked">Các khóa của bạn đang bị khóa, nên không lời mời hay cập nhật nhóm nào được gửi. Hãy thử lại và nhập mật khẩu của bạn.</string>
+    <string name="marmot_pq_create">Tạo khóa</string>
+    <string name="web_call_blocked">Trình duyệt không cho trang này dùng micrô hoặc máy ảnh. Hãy cho phép trong cài đặt của trình duyệt cho trang này, rồi thử lại.</string>
+    <string name="media_server_status_not_for_pages">Không dùng được với ứng dụng web</string>
+    <string name="media_failed_not_for_pages">%1$s không cho phép ứng dụng web hiển thị tệp của mình</string>
+    <string name="media_failed_not_for_pages_detail">Vẫn có thể mở trong thẻ mới</string>
+    <string name="routstr_err_not_for_pages">Nút này không cho phép ứng dụng web sử dụng. Ứng dụng trên điện thoại và máy tính thì dùng được.</string>
 </resources>

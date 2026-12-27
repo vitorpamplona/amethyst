@@ -62,12 +62,16 @@ internal object WebPlayerPool {
 
     fun find(url: String): PooledPlayer? = entries[url]
 
-    /** The player of [url], made now if there is none. A new one plays [objectUrl] when there is a decrypted copy. */
+    /**
+     * The player of [url], made now if there is none. A new one plays [objectUrl] when there is a
+     * decrypted copy, or [source], where a `blossom:` [url] was found.
+     */
     fun obtain(
         url: String,
         mimeType: String?,
         isAudio: Boolean,
         objectUrl: String? = null,
+        source: String = url,
     ): PooledPlayer {
         // The last one used goes last, so trimming drops the oldest.
         entries.remove(url)?.let { existing ->
@@ -75,7 +79,7 @@ internal object WebPlayerPool {
             if (objectUrl != null && objectUrl != existing.objectUrl) revokeObjectUrl(objectUrl)
             return existing
         }
-        val player = WebAmethystPlayer(url, objectUrl ?: url, mimeType, isAudio)
+        val player = WebAmethystPlayer(url, objectUrl ?: source, mimeType, isAudio)
         // What the player measured replaces the event's `dim` for the card's shape, as on the other platforms.
         player.addListener(
             object : AmethystPlayer.Listener {
@@ -108,6 +112,9 @@ internal object WebPlayerPool {
         entry.player.pause()
         trimSoon()
     }
+
+    /** Everything falls silent: a call rings or starts. */
+    fun pauseAll() = entries.values.forEach { it.player.pause() }
 
     /** It plays on in a picture-in-picture window. */
     private fun isInBackground(entry: PooledPlayer) = BackgroundMedia.isMutex(entry.state) || isInPictureInPicture(entry.player.element)

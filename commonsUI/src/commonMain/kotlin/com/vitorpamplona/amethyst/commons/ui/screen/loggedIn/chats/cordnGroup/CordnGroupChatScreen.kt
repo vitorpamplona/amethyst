@@ -160,7 +160,7 @@ import com.vitorpamplona.cordn.spec02Envelopes.CordnStreamRows
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip94FileMetadata.tags.DimensionTag
 import com.vitorpamplona.quartz.utils.Log
-import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -690,8 +690,8 @@ private fun CordnGroupChat(
                 // uploaded and announced to the room in one irreversible action, so it
                 // gets the same confirm-first treatment as anything else that cannot be
                 // taken back.
-                onAttach = { uri, mimeType ->
-                    uploadState.load(persistentListOf(SelectedMedia(uri, mimeType ?: uploader.mimeType(uri))))
+                onAttach = { picked ->
+                    uploadState.load(picked.map { if (it.mimeType == null) SelectedMedia(it.uri, uploader.mimeType(it.uri)) else it }.toImmutableList())
                 },
                 // Recording no longer sends. It goes to the preview above the field,
                 // where it can be played back, re-recorded or dropped first.

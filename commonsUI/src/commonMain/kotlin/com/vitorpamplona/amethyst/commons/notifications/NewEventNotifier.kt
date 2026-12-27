@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.notifications
 
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.ICacheEventStream
+import com.vitorpamplona.amethyst.commons.model.privateChatLastReadRoute
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotifKind
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationDispatcher
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationKinds
@@ -31,7 +32,9 @@ import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationT
 import com.vitorpamplona.amethyst.commons.moderation.notifications.PermissionState
 import com.vitorpamplona.amethyst.commons.moderation.notifications.sanitizeForToast
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.app_notification_new_message
 import com.vitorpamplona.amethyst.commons.resources.calendar_reminder_default_title
+import com.vitorpamplona.amethyst.commons.resources.call_incoming
 import com.vitorpamplona.amethyst.commons.resources.claude_code_notify_finished
 import com.vitorpamplona.amethyst.commons.resources.desktop_notification_dm
 import com.vitorpamplona.amethyst.commons.resources.desktop_notification_follow
@@ -43,11 +46,13 @@ import com.vitorpamplona.amethyst.commons.resources.desktop_notification_someone
 import com.vitorpamplona.amethyst.commons.resources.desktop_notification_zap
 import com.vitorpamplona.amethyst.commons.resources.desktop_notification_zap_amount
 import com.vitorpamplona.amethyst.commons.resources.front_page_ready_title
+import com.vitorpamplona.amethyst.commons.resources.nip46_signer_notif_sign_title
 import com.vitorpamplona.amethyst.commons.resources.notification_for_account
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip04Dm.messages.EncryptedDmEvent
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
+import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKeyable
 import com.vitorpamplona.quartz.nip17Dm.files.ChatMessageEncryptedFileHeaderEvent
 import com.vitorpamplona.quartz.nip17Dm.messages.ChatMessageEvent
 import com.vitorpamplona.quartz.nip18Reposts.GenericRepostEvent
@@ -211,6 +216,8 @@ class NewEventNotifier(
         scope.launch {
             try {
                 val spec = buildSpec(event, kind)
+                // Composing takes a moment, in which the user may have come back and read it.
+                if (isWindowFocused.value) return@launch
                 val result = dispatcher.send(spec)
                 Log.d(TAG) { "FIRED kind=$kind id=${eid.take(8)} result=$result" }
             } catch (e: CancellationException) {
@@ -313,7 +320,7 @@ class NewEventNotifier(
                     loadStringRes(Res.string.desktop_notification_follow, displayName)
                 }
 
-                // Posted by DesktopCalendarReminders, never classified from an event here.
+                // Posted by CalendarReminders, never classified from an event here.
                 NotifKind.CALENDAR -> {
                     loadStringRes(Res.string.calendar_reminder_default_title)
                 }
@@ -326,6 +333,21 @@ class NewEventNotifier(
                 // Posted by the front page printer, never classified from an event here.
                 NotifKind.FRONT_PAGE -> {
                     loadStringRes(Res.string.front_page_ready_title)
+                }
+
+                // Posted by GroupMessageNotifier, never classified from an event here.
+                NotifKind.GROUP_MESSAGE -> {
+                    loadStringRes(Res.string.app_notification_new_message)
+                }
+
+                // Posted by the web app, never classified from an event.
+                NotifKind.SIGNER -> {
+                    loadStringRes(Res.string.nip46_signer_notif_sign_title)
+                }
+
+                // Posted by the web app's call layer, never classified from an event here.
+                NotifKind.CALL -> {
+                    loadStringRes(Res.string.call_incoming)
                 }
             }
 
@@ -346,6 +368,16 @@ class NewEventNotifier(
             threadId = event.id,
             target = NotificationTarget.Note(event.id),
             account = myPubKeyHex,
+            createdAt = event.createdAt,
+            conversation = conversationOf(event),
         )
     }
+
+    /** The last-read route of the chat [event] was said in, as the chat screens mark it. */
+    private fun conversationOf(event: Event): String? =
+        when (event) {
+            is ChannelMessageEvent -> event.channelId()?.let { "Channel/$it" }
+            is ChatroomKeyable -> privateChatLastReadRoute(event.chatroomKey(myPubKeyHex))
+            else -> null
+        }
 }

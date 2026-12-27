@@ -20,8 +20,70 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.components
 
+import androidx.compose.foundation.draganddrop.dragAndDropTarget
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import com.vitorpamplona.amethyst.commons.service.uploads.MediaUri
+import androidx.compose.ui.composed
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.onFocusEvent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
+import com.vitorpamplona.amethyst.commons.ui.actions.uploads.copyToTemp
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.launch
 
-/** Compose hands no pasted or dropped image to a text field on the web: images come in through the picker. */
-actual fun Modifier.imageContentReceiver(onImage: (MediaUri, String?) -> Unit): Modifier = this
+/**
+ * Compose hands no pasted or dropped file to a text field on the web, so the page's own events do
+ * ([PageFiles]). While files are dragged over the page, the field that would take them is outlined.
+ */
+actual fun Modifier.imageContentReceiver(onMedia: (ImmutableList<SelectedMedia>) -> Unit): Modifier =
+    composed {
+        val currentOnMedia by rememberUpdatedState(onMedia)
+        val scope = rememberCoroutineScope()
+        val field =
+            remember(scope) {
+                FileField { files ->
+                    scope.launch {
+                        val media = files.copyToTemp()
+                        if (media.isNotEmpty()) currentOnMedia(media.toImmutableList())
+                    }
+                }
+            }
+        DisposableEffect(field) {
+            PageFiles.add(field)
+            onDispose { PageFiles.remove(field) }
+        }
+        val highlight = MaterialTheme.colorScheme.primary
+
+        onGloballyPositioned { field.bounds = it.boundsInWindow() }
+            .onFocusEvent { field.focused = it.hasFocus }
+            // Takes no drag: Compose asks it, and only when no dialog or menu covers it, if it would.
+            .dragAndDropTarget(shouldStartDragAndDrop = { field.answerProbe() }, target = field)
+            .drawWithContent {
+                drawContent()
+                if (field.hovered) {
+                    val stroke = 2.dp.toPx()
+                    val corner = CornerRadius(12.dp.toPx())
+                    drawRoundRect(highlight, cornerRadius = corner, alpha = 0.08f)
+                    drawRoundRect(
+                        color = highlight,
+                        topLeft = Offset(stroke / 2, stroke / 2),
+                        size = Size(size.width - stroke, size.height - stroke),
+                        cornerRadius = corner,
+                        style = Stroke(stroke),
+                    )
+                }
+            }
+    }

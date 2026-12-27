@@ -1041,7 +1041,7 @@ private fun VideoQuality(
                 onClick = { item.options = item.options.copy(quality = level) },
             )
         }
-        if (chosen != CompressorQuality.UNCOMPRESSED) {
+        if (chosen != CompressorQuality.UNCOMPRESSED && uploader.encodesH265) {
             SwitchRow(stringRes(Res.string.media_studio_h265), stringRes(Res.string.media_studio_h265_description), item.options.useH265, MaterialSymbols.Movie) {
                 item.options = item.options.copy(useH265 = it)
             }

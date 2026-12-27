@@ -3812,8 +3812,8 @@
     <string name="bolt12_pay_with_wallet">接続済みのウォレットで支払う</string>
     <string name="geo_post_posting_to">投稿先</string>
     <string name="geo_post_change_place">変更</string>
-    <string name="call_duration_minutes_seconds">%1$02d:%2$02d</string>
-    <string name="call_duration_hours_minutes_seconds">%1$d:%2$02d:%3$02d</string>
+    <string name="call_duration_minutes_seconds">%1$s:%2$s</string>
+    <string name="call_duration_hours_minutes_seconds">%1$d:%2$s:%3$s</string>
     <string name="call_settings_off_with_nip17">通話はオフです。通話はプライベートメッセージ (NIP-17) と同じ暗号化チャネルを使用しますが、メッセージ設定でオフになっています。</string>
     <string name="open_messages_settings">メッセージ設定を開く</string>
     <string name="chat_composer_off_with_nip17">メッセージ設定でプライベートメッセージ (NIP-17) がオフになっているため、ここではメッセージを送信できません。</string>
@@ -11101,4 +11101,32 @@
     <string name="web_notifications_description">別のタブで Amethyst が開いている間、メンション、返信、リアクション、zap、メッセージを表示します。</string>
     <string name="web_notifications_blocked">ブラウザが Amethyst の通知をブロックしました。ブラウザの設定でこのサイトに許可してください。</string>
     <string name="assistant_watching_relays">アシスタントが %1$s を監視中</string>
+    <string name="web_calendar_reminders_need_tab">リマインダーは、Amethyst をブラウザのタブで開いている間だけ表示されます。見逃したものは、イベントがまだ始まっていなければ、次に開いたときに表示されます。</string>
+    <string name="web_calendar_reminders_need_notifications">リマインダーにはこれをオンにする必要があります。</string>
+    <string name="web_calendar_reminders_unsupported">このブラウザは通知を表示できないため、ここではリマインダーは表示されません。iPhone や iPad では、先に Amethyst をホーム画面に追加してください。</string>
+    <string name="nip46_signer_foreground_hint">Amethyst が署名リクエストに応答するのは、開いている間だけです。</string>
+    <string name="browser_wallet">ブラウザウォレット</string>
+    <string name="browser_wallet_confirm">ブラウザのウォレット拡張機能で支払いを確認してください。先にロックの解除を求められることがあります。</string>
+    <string name="browser_wallet_declined">ブラウザウォレットで支払いを拒否しました。</string>
+    <string name="browser_wallet_unconfirmed">支払いが確認されていません。もう一度支払う前にウォレットを確認してください。</string>
+    <string name="browser_wallet_unconfirmed_reason">ブラウザウォレットは支払いを確認しませんでした。もう一度支払う前に確認してください。メッセージ: %1$s</string>
+    <string name="agent_keys_web_local">AI プログラム側でこのページを許可する必要があります。OLLAMA_ORIGINS=%1$s を指定して Ollama を起動するか、LM Studio のサーバー設定で CORS を有効にしてください。</string>
+    <string name="agent_keys_web_unanswered">ブラウザーでは、キーが間違っているとプロバイダーが応答しないことや、ウェブページからの利用が許可されていないことがあります。</string>
+    <string name="media_server_status_not_for_pages">ウェブアプリ非対応</string>
+    <string name="media_failed_not_for_pages">%1$s はウェブアプリでのファイル表示を許可していません</string>
+    <string name="media_failed_not_for_pages_detail">新しいタブでは開けます</string>
+    <string name="routstr_err_not_for_pages">このノードはウェブアプリからの利用を許可していません。スマホ版とデスクトップ版では使えます。</string>
+    <string name="error_video_refused_to_web_apps">この動画のサーバーは、ウェブアプリによる読み取りを許可していません。別のタブで開いてみてください。</string>
+    <string name="notification_private_group">プライベートグループ</string>
+    <string name="notification_added_to_private_group">プライベートグループに追加されました</string>
+    <string name="share_received_as_dm">DM として送信</string>
+    <string name="share_received_as_video">新しい動画</string>
+    <string name="share_received_title">Amethyst に共有されました</string>
+    <string name="share_received_files_lost">ブラウザに共有ファイルを保存する空きがなかったため、失われました。空き容量を増やしてから、もう一度共有してください。</string>
+    <string name="web_start_sent_to_other_tab">Amethyst はすでに別のタブで開いています。送った内容はそのタブで待っています。</string>
+    <string name="marmot_pq_status_not_kept">秘密鍵がこのデバイスに保存されていないため、耐量子鍵もここには保存されません。Marmotグループでは、Nostrの鍵だけが使われます。耐量子鍵を持つには、ここでもう一度ログインして鍵を保存してください。</string>
+    <string name="marmot_pq_status_not_set_up">このアカウントの耐量子鍵はまだここにありません。作成できます。鍵は、アクセスのたびに入力するパスワードで保護されます。</string>
+    <string name="marmot_pq_status_locked">鍵がロックされているため、招待やグループの更新は送信されません。もう一度試して、パスワードを入力してください。</string>
+    <string name="marmot_pq_create">鍵を作成</string>
+    <string name="web_call_blocked">ブラウザがこのサイトにマイクやカメラの使用を許可していません。ブラウザの設定でこのサイトに許可してから、もう一度お試しください。</string>
 </resources>

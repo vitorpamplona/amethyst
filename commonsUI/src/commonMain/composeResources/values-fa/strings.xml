@@ -4392,4 +4392,33 @@
     <string name="web_notifications_blocked">مرورگر اعلان‌های Amethyst را مسدود کرده است. در تنظیمات آن برای این سایت اجازه دهید.</string>
     <string name="assistant_watching_relays">دستیار در حال پایش %1$s است</string>
     <string name="key_storage_create_password_description_browser">این گذرواژه را هر بار هنگام اجرا وارد می‌کنید. قابل بازنشانی نیست، پس یک نسخه از کلید خود را نگه دارید.</string>
+    <string name="web_calendar_reminders_need_tab">یادآوری‌ها فقط وقتی نمایش داده می‌شوند که Amethyst در یک زبانهٔ مرورگر باز باشد. اگر یکی را از دست بدهید و رویداد هنوز شروع نشده باشد، با باز کردن دوباره نمایش داده می‌شود.</string>
+    <string name="web_calendar_reminders_need_notifications">برای یادآوری‌ها باید روشن باشند.</string>
+    <string name="web_calendar_reminders_unsupported">این مرورگر نمی‌تواند اعلان نمایش دهد، پس هیچ یادآوری اینجا ظاهر نمی‌شود. در iPhone یا iPad ابتدا Amethyst را به صفحهٔ اصلی اضافه کنید.</string>
+    <string name="nip46_signer_foreground_hint">Amethyst فقط وقتی باز است به درخواست‌های امضا پاسخ می‌دهد.</string>
+    <string name="browser_wallet">کیف پول مرورگر</string>
+    <string name="browser_wallet_confirm">پرداخت را در افزونه کیف پول مرورگر خود تأیید کنید. ممکن است ابتدا از شما بخواهد قفل آن را باز کنید.</string>
+    <string name="browser_wallet_declined">شما پرداخت را در کیف پول مرورگر رد کردید.</string>
+    <string name="browser_wallet_unconfirmed">پرداخت تأیید نشده است. پیش از پرداخت دوباره، کیف پول خود را بررسی کنید.</string>
+    <string name="browser_wallet_unconfirmed_reason">کیف پول مرورگر پرداخت را تأیید نکرد. پیش از پرداخت دوباره آن را بررسی کنید. پیام آن: %1$s</string>
+    <string name="pay_elsewhere_title">پرداخت با کیف پول دیگر</string>
+    <string name="agent_keys_web_local">برنامهٔ هوش مصنوعی شما باید به این صفحه اجازه دهد. Ollama را با OLLAMA_ORIGINS=%1$s اجرا کنید، یا CORS را در تنظیمات سرور LM Studio روشن کنید.</string>
+    <string name="agent_keys_web_unanswered">در مرورگر، ممکن است ارائه‌دهنده به کلید نادرست پاسخی ندهد، یا به صفحه‌های وب اجازهٔ استفاده ندهد.</string>
+    <string name="error_video_refused_to_web_apps">سرور این ویدیو به برنامه‌های وب اجازهٔ خواندن آن را نمی‌دهد. سعی کنید آن را در زبانهٔ جداگانه‌ای باز کنید.</string>
+    <string name="notification_private_group">گروه خصوصی</string>
+    <string name="notification_added_to_private_group">شما به یک گروه خصوصی اضافه شدید</string>
+    <string name="share_received_as_dm">ارسال به عنوان DM</string>
+    <string name="share_received_as_video">ویدیوی جدید</string>
+    <string name="share_received_title">هم‌رسانی‌شده با Amethyst</string>
+    <string name="share_received_files_lost">مرورگر برای پرونده‌های هم‌رسانی‌شده جا نداشت، بنابراین از دست رفتند. کمی فضا آزاد کنید و دوباره هم‌رسانی کنید.</string>
+    <string name="web_start_sent_to_other_tab">Amethyst در زبانه دیگری باز است و آنچه فرستادید آنجا منتظر است.</string>
+    <string name="marmot_pq_status_not_kept">کلید خصوصی شما روی این دستگاه ذخیره نشده، پس کلید پساکوانتومی هم اینجا نگه داشته نمی‌شود. گروه‌های Marmot شما فقط از کلید Nostr استفاده می‌کنند. برای داشتن آن، دوباره اینجا وارد شوید و کلیدتان را ذخیره کنید.</string>
+    <string name="marmot_pq_status_not_set_up">این حساب هنوز اینجا کلید پساکوانتومی ندارد. می‌توانید یکی بسازید. این کلید با گذرواژه‌ای نگه داشته می‌شود که در هر بازدید وارد می‌کنید.</string>
+    <string name="marmot_pq_status_locked">کلیدهای شما قفل هستند، پس هیچ دعوت یا به‌روزرسانی گروهی فرستاده نمی‌شود. دوباره تلاش کنید و گذرواژه را وارد کنید.</string>
+    <string name="marmot_pq_create">ساختن کلید</string>
+    <string name="web_call_blocked">مرورگر به این سایت اجازه استفاده از میکروفون یا دوربین را نمی‌دهد. در تنظیمات آن برای این سایت اجازه دهید و دوباره امتحان کنید.</string>
+    <string name="media_server_status_not_for_pages">برای برنامه‌های وب نیست</string>
+    <string name="media_failed_not_for_pages">%1$s اجازه نمی‌دهد برنامه‌های وب فایل‌هایش را نشان دهند</string>
+    <string name="media_failed_not_for_pages_detail">همچنان می‌توان آن را در زبانه‌ای تازه باز کرد</string>
+    <string name="routstr_err_not_for_pages">این گره اجازه نمی‌دهد برنامه‌های وب از آن استفاده کنند. برنامه‌های تلفن و رایانه می‌توانند.</string>
 </resources>

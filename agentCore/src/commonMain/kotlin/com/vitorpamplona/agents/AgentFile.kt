@@ -22,7 +22,7 @@ package com.vitorpamplona.agents
 
 /**
  * A file or folder an agent works in. On the JVM and Android it is [java.io.File], so the desktop's
- * agents keep using File as before; on iOS, where no agent program runs, it only carries the path.
+ * agents keep using File as before; on iOS and the web, where no agent program runs, it only carries the path.
  */
 expect class AgentFile
 
@@ -35,5 +35,5 @@ expect val AgentFile.filePath: String
 /** What separates folders in the PATH variable. */
 expect val pathListSeparator: String
 
-/** Its absolute path; on iOS, the path as given. */
+/** Its absolute path; elsewhere, the path as given. */
 expect val AgentFile.absoluteFilePath: String

@@ -44,6 +44,17 @@ class PostedNotifications<K : Any>(
     /** The spec posted under [key], forgotten as it is read: a notification is opened once. */
     fun take(key: K): NotificationSpec? = synchronized(specs) { specs.remove(key) }
 
+    /** The keys whose specs [match], forgotten as they are read: their notifications are being withdrawn. */
+    fun takeAll(match: (NotificationSpec) -> Boolean): List<K> = takeAllEntries(match).map { it.first }
+
+    /** As [takeAll], with each one's spec. */
+    fun takeAllEntries(match: (NotificationSpec) -> Boolean): List<Pair<K, NotificationSpec>> =
+        synchronized(specs) {
+            val gone = specs.filterValues(match).toList()
+            gone.forEach { specs.remove(it.first) }
+            gone
+        }
+
     companion object {
         const val DEFAULT_CAPACITY = 256
     }

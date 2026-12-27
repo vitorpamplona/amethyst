@@ -186,6 +186,9 @@ interface MediaUploader {
      */
     val videoCompression: VideoCompressionSupport get() = VideoCompressionSupport.Unsupported
 
+    /** Whether a video can be compressed as H.265 here; the composer offers no H.265 switch otherwise. */
+    val encodesH265: Boolean get() = true
+
     /** The dimensions and frame rate of the video at [uri], for the slider label; null when unknown. */
     suspend fun probeVideo(uri: MediaUri): VideoInfo? = null
 

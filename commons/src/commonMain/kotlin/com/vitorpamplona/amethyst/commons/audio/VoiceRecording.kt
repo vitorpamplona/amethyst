@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.audio
 
 import kotlinx.coroutines.CoroutineScope
 import okio.Path
+import kotlin.math.abs
 
 /**
  * The platform's microphone recorder behind the shared voice-message UI: one recording at a
@@ -66,15 +67,30 @@ class RecordingResult(
 /**
  * A recording re-voiced for privacy.
  *
- * @property file The output audio file (AAC in MP4 container)
+ * @property file The output audio file: AAC in an MP4 container, or Opus from a browser without an AAC encoder
  * @property waveform Amplitude data for waveform visualization (one value per second)
  * @property duration Audio duration in seconds
+ * @property mimeType The type of [file] where it can differ from the recording's (a browser); null when it is the same
  */
 data class AnonymizedResult(
     val file: Path,
     val waveform: List<Float>,
     val duration: Int,
+    val mimeType: String? = null,
 )
+
+/** The loudest sample of every second of [pcm], on `MediaRecorder`'s scale: the waveform of re-voiced audio. */
+fun waveformOfPcm(
+    pcm: FloatArray,
+    sampleRate: Int,
+): List<Float> =
+    (pcm.indices step sampleRate).map { from ->
+        var peak = 0f
+        for (i in from until minOf(from + sampleRate, pcm.size)) peak = maxOf(peak, abs(pcm[i]))
+        peak * PCM_SCALE
+    }
+
+private const val PCM_SCALE = 32768f
 
 /** The most amplitudes a recording reports: they travel inside events and `imeta` tags. */
 const val MAX_VOICE_WAVEFORM_POINTS = 100

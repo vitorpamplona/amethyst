@@ -132,9 +132,4 @@ class DesktopAppServices(
 
             override suspend fun findServerUrl(blossomUri: String): String? = modules.blossomResolver.findServers(blossomUri)?.serverUrl
         }
-
-    // The reminder timer always runs and reads the switch each minute; turning it on scans now.
-    override fun setCalendarRemindersScheduled(enabled: Boolean) {
-        if (enabled) modules.calendarReminders.requestScan()
-    }
 }

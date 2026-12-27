@@ -1576,8 +1576,8 @@
     <!-- Elapsed call time. %1$d is minutes and %2$d seconds in the short form; in the long
          form %1$d is hours, %2$d minutes and %3$d seconds. Separator and field order are the
          translator's to change. -->
-    <string name="call_duration_minutes_seconds">%1$02d:%2$02d</string>
-    <string name="call_duration_hours_minutes_seconds">%1$d:%2$02d:%3$02d</string>
+    <string name="call_duration_minutes_seconds">%1$s:%2$s</string>
+    <string name="call_duration_hours_minutes_seconds">%1$d:%2$s:%3$s</string>
     <string name="call_dismiss">Afwijzen</string>
     <string name="call_switch_camera">Camera wisselen</string>
     <string name="call_voice">Spraak</string>
@@ -11579,4 +11579,32 @@
     <string name="web_notifications_description">Toon vermeldingen, antwoorden, reacties, zaps en berichten terwijl Amethyst open is in een ander tabblad.</string>
     <string name="web_notifications_blocked">De browser blokkeert meldingen van Amethyst. Sta ze toe in de instellingen voor deze site.</string>
     <string name="assistant_watching_relays">Assistent volgt %1$s</string>
+    <string name="web_calendar_reminders_need_tab">Herinneringen verschijnen alleen zolang Amethyst open is in een browsertabblad. Een gemiste herinnering verschijnt als je het weer opent, als het evenement nog niet is begonnen.</string>
+    <string name="web_calendar_reminders_need_notifications">Voor herinneringen moeten deze aan staan.</string>
+    <string name="web_calendar_reminders_unsupported">Deze browser kan geen meldingen tonen, dus hier verschijnt geen herinnering. Zet Amethyst op een iPhone of iPad eerst op het beginscherm.</string>
+    <string name="nip46_signer_foreground_hint">Amethyst beantwoordt ondertekenverzoeken alleen zolang het geopend is.</string>
+    <string name="browser_wallet">Browserwallet</string>
+    <string name="browser_wallet_confirm">Bevestig de betaling in de wallet-extensie van je browser. Misschien moet je die eerst ontgrendelen.</string>
+    <string name="browser_wallet_declined">Je hebt de betaling in je browserwallet geweigerd.</string>
+    <string name="browser_wallet_unconfirmed">De betaling is niet bevestigd. Controleer je wallet voordat je opnieuw betaalt.</string>
+    <string name="browser_wallet_unconfirmed_reason">Je browserwallet heeft de betaling niet bevestigd. Controleer die voordat je opnieuw betaalt. De melding: %1$s</string>
+    <string name="agent_keys_web_local">Je AI-programma moet deze pagina toelaten. Start Ollama met OLLAMA_ORIGINS=%1$s, of zet CORS aan in de serverinstellingen van LM Studio.</string>
+    <string name="agent_keys_web_unanswered">In een browser geeft een aanbieder soms geen antwoord op een verkeerde sleutel, of laat hij geen webpagina's toe.</string>
+    <string name="media_server_status_not_for_pages">Niet voor web-apps</string>
+    <string name="media_failed_not_for_pages">%1$s laat web-apps zijn bestanden niet tonen</string>
+    <string name="media_failed_not_for_pages_detail">Het kan wel in een nieuw tabblad worden geopend</string>
+    <string name="routstr_err_not_for_pages">Deze node laat zich niet vanuit web-apps gebruiken. Met de telefoon- en desktop-app kan het wel.</string>
+    <string name="error_video_refused_to_web_apps">De server van deze video staat niet toe dat webapps hem lezen. Probeer hem in een eigen tabblad te openen.</string>
+    <string name="notification_private_group">Privégroep</string>
+    <string name="notification_added_to_private_group">Je bent toegevoegd aan een privégroep</string>
+    <string name="share_received_as_dm">Verzenden als DM</string>
+    <string name="share_received_as_video">Nieuwe video</string>
+    <string name="share_received_title">Gedeeld met Amethyst</string>
+    <string name="share_received_files_lost">De browser had geen ruimte voor de gedeelde bestanden, dus die zijn verloren gegaan. Maak ruimte vrij en deel ze opnieuw.</string>
+    <string name="web_start_sent_to_other_tab">Amethyst is al geopend in een ander tabblad. Wat je hebt gestuurd, wacht daar op je.</string>
+    <string name="marmot_pq_status_not_kept">Je privésleutel is niet op dit apparaat opgeslagen, dus hier wordt ook geen post-kwantumsleutel bewaard. Je Marmot-groepen gebruiken alleen je Nostr-sleutel. Wil je er een, log hier dan opnieuw in en sla je sleutel op.</string>
+    <string name="marmot_pq_status_not_set_up">Dit account heeft hier nog geen post-kwantumsleutel. Je kunt er een maken. Hij wordt bewaard onder een wachtwoord dat je bij elk bezoek typt.</string>
+    <string name="marmot_pq_status_locked">Je sleutels zijn vergrendeld, dus er worden geen uitnodigingen of groepsupdates verstuurd. Probeer het opnieuw en voer je wachtwoord in.</string>
+    <string name="marmot_pq_create">Sleutel maken</string>
+    <string name="web_call_blocked">De browser laat deze site de microfoon of camera niet gebruiken. Sta ze toe in de instellingen voor deze site en probeer het opnieuw.</string>
 </resources>

@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.IntRect
 import androidx.lifecycle.viewModelScope
+import com.vitorpamplona.amethyst.commons.audio.Spectrum
 import com.vitorpamplona.amethyst.commons.model.nip71Video.CaptionTrack
 import com.vitorpamplona.amethyst.commons.playback.CaptionFileParser
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -45,6 +46,7 @@ import com.vitorpamplona.amethyst.commons.richtext.BaseMediaContent
 import com.vitorpamplona.amethyst.commons.service.http.DecryptInformation
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
 import com.vitorpamplona.amethyst.commons.service.http.decryptBlob
+import com.vitorpamplona.amethyst.commons.service.upload.blossom.bud10.BlossomUriResolver
 import com.vitorpamplona.amethyst.commons.ui.components.rememberTextSharer
 import com.vitorpamplona.amethyst.commons.ui.playback.composable.MediaControllerState
 import com.vitorpamplona.amethyst.commons.ui.playback.mediaitem.MediaItemData
@@ -60,6 +62,7 @@ import com.vitorpamplona.amethyst.web.openInNewTab
 import com.vitorpamplona.quartz.nip94FileMetadata.tags.DimensionTag
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import okio.IOException
 import okio.Path
@@ -69,15 +72,17 @@ import org.jetbrains.compose.resources.StringResource
  * The browser's half of the shared player: `<video>` elements ([WebAmethystPlayer]) under the
  * canvas ([WebVideoSurface]), the browser's picture-in-picture window, downloads and share sheet.
  *
- * A page can't cast, tap the spectrum of media from other servers, or change the device's volume
- * and brightness, so those keep the interface's defaults.
+ * A page can't cast or change the device's volume and brightness, so those keep the interface's
+ * defaults.
  *
  * [download] fetches a file's bytes (encrypted media, captions, saved files) over the app's HTTP
- * client; null when it can't, which includes a server that sends no CORS headers.
+ * client; null when it can't, which includes a server that sends no CORS headers. [resolve] finds the
+ * server of a `blossom:` address: any that answers will do, as a media element needs no CORS headers.
  */
 class WebPlaybackPlatform(
     private val keyCache: EncryptionKeyCache,
     private val download: suspend (String) -> ByteArray?,
+    private val resolve: suspend (String) -> String? = { null },
 ) : PlaybackPlatform {
     // Players. A hidden tab's players stay: the shared UI pauses them, and the browser stops their loading.
 
@@ -91,7 +96,16 @@ class WebPlaybackPlatform(
     ) {
         key(mediaItem.videoUri) {
             val keys = remember { keyCache.get(mediaItem.videoUri) }
-            if (keys == null) {
+            if (keys == null && BlossomUriResolver.isBlossomUri(mediaItem.videoUri)) {
+                val entry by produceState(WebPlayerPool.find(mediaItem.videoUri)) {
+                    if (value == null) {
+                        // With no server it keeps the address no player opens, and says it can't play.
+                        val source = resolve(mediaItem.videoUri) ?: mediaItem.videoUri
+                        value = WebPlayerPool.obtain(mediaItem.videoUri, mediaItem.mimeType, isAudio(mediaItem, mediaItem.mimeType), source = source)
+                    }
+                }
+                entry?.let { HoldPlayer(it, mediaItem, muted, play, inner) }
+            } else if (keys == null) {
                 val entry = remember { WebPlayerPool.obtain(mediaItem.videoUri, mediaItem.mimeType, isAudio(mediaItem, mediaItem.mimeType)) }
                 HoldPlayer(entry, mediaItem, muted, play, inner)
             } else {
@@ -207,6 +221,9 @@ class WebPlaybackPlatform(
         if (keepsOn) KeepScreenBrightAndAwake()
     }
 
+    @Composable
+    override fun rememberAudioSpectrum(mediaId: String): Flow<Spectrum> = remember(mediaId) { BrowserAudioSpectrum.spectrumFor(mediaId) }
+
     // Picture in picture: the browser's window, with a picture only. It refuses audio.
 
     override val canPictureInPicture: Boolean get() = canUsePictureInPicture()
@@ -219,6 +236,8 @@ class WebPlaybackPlatform(
                     requestPictureInPicture(entry.player.element) { error ->
                         if (error == null) {
                             BackgroundMedia.switchKeepPlaying(entry.state)
+                            // The button paused it for the change of window.
+                            entry.player.play()
                         } else {
                             Log.w(TAG) { "No picture in picture for ${item.videoUri}: $error" }
                         }

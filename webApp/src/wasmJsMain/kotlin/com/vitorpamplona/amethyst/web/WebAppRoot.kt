@@ -24,8 +24,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.account.AccountSessionManager
+import com.vitorpamplona.amethyst.commons.account.anyBunkerRunning
 import com.vitorpamplona.amethyst.commons.keystorage.KeyStorageController
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
@@ -35,11 +37,21 @@ import com.vitorpamplona.amethyst.commons.moderation.notifications.PermissionSta
 import com.vitorpamplona.amethyst.commons.privacylock.PrivacyLockSettings
 import com.vitorpamplona.amethyst.commons.ui.app.AppRoot
 import com.vitorpamplona.amethyst.commons.ui.app.RedialRelaysOnReturn
+import com.vitorpamplona.amethyst.commons.ui.connectedApps.consent.Nip46ConsentDialogs
 import com.vitorpamplona.amethyst.commons.ui.keystorage.KeyNotKeptDialog
+import com.vitorpamplona.amethyst.commons.ui.navigation.dock.DockPanelSpec
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.NavDestinations
+import com.vitorpamplona.amethyst.commons.ui.navigation.host.composableFromBottomArgs
+import com.vitorpamplona.amethyst.commons.ui.navigation.host.composableFromEndArgs
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.UnavailableScreen
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.Nav
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.assistant.AssistantWatchIndicator
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.assistant.assistantDestinations
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.assistant.assistantDockPanel
+import com.vitorpamplona.amethyst.commons.ui.wallet.BrowserWalletPrompts
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.amethyst.web.call.WebCallLayer
+import com.vitorpamplona.amethyst.web.napplet.WebNostrAppScreen
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip19Bech32.toNpub
 import kotlinx.coroutines.flow.filterNotNull
@@ -67,7 +79,8 @@ class WebAppRoot(
 
     /**
      * The relay pool stays connected while the tab is shown, and redials what dropped on the way back.
-     * With notifications on it stays connected in a hidden tab too: that is when they are for.
+     * With notifications on it stays connected in a hidden tab too: that is when they are for. So it
+     * does while an account signs for other apps, which ask from a tab of their own.
      */
     @Composable
     override fun AppEffects() {
@@ -75,10 +88,12 @@ class WebAppRoot(
             .collectAsState()
         val permission by modules.notifications.dispatcher.permission
             .collectAsState()
+        val signsForApps by remember { modules.accountsCache.anyBunkerRunning() }.collectAsState(false)
         val relayServices = modules.relayConnector.relayServices
-        if (wantsNotifications && permission == PermissionState.Granted) relayServices.collectAsState() else relayServices.collectAsStateWithLifecycle()
+        if (signsForApps || (wantsNotifications && permission == PermissionState.Granted)) relayServices.collectAsState() else relayServices.collectAsStateWithLifecycle()
         RedialRelaysOnReturn(modules.relayConnector.foreground)
         KeyNotKeptDialog(modules.sessionStore.keyVaultFailure, description = null, onDismiss = modules.sessionStore::clearKeyVaultFailure)
+        BrowserWalletPrompts()
     }
 
     /** The browser's back and forward buttons and its address bar follow the screens, and a clicked notification opens what it was about. */
@@ -89,6 +104,10 @@ class WebAppRoot(
         sessionManager: AccountSessionManager,
     ) {
         BrowserHistoryEffect(nav)
+        if (canPlayAudioRooms()) WebNestRoomLayer(modules.nestRooms, accountViewModel, nav, modules.relayConnector.relayServices)
+        WebCallLayer(modules.calls, accountViewModel, modules.relayConnector.relayServices)
+        IncomingSharesEffect(nav)
+        Nip46ConsentDialogs(modules.nip46Consent, accountViewModel)
         LaunchedEffect(nav, accountViewModel) {
             val clicks = modules.notifications.clicks
             clicks.pending.filterNotNull().collect { click ->
@@ -116,18 +135,30 @@ class WebAppRoot(
         destinations: NavDestinations,
         accountViewModel: AccountViewModel,
     ) {
+        // The assistant on the user's AI key, as on Android (its menu entry shows once the route has a screen).
+        destinations.assistantDestinations(modules.assistant, accountViewModel)
         destinations.withdraw(
             listOf(
                 // Nothing publishes a post at its time once the tab is closed.
                 Route.ScheduledPosts::class,
                 // The Translations screen only feeds an on-device translator, and there is none here.
                 Route.UserSettings::class,
-                // Audio rooms run on our own QUIC client, which needs UDP sockets.
-                Route.Nests::class,
-                Route.NestLobby::class,
-                Route.EditNestsServers::class,
             ),
         )
+        // A browser without WebCodecs or an audio thread can't play an audio room.
+        if (!canPlayAudioRooms()) destinations.withdraw(listOf(Route.Nests::class, Route.NestLobby::class, Route.EditNestsServers::class))
+        // Napplets, nSites and webxdc apps, each in a sandboxed frame.
+        destinations.composableFromEndArgs<Route.NostrApp>(capWidth = false) { WebNostrAppScreen(it, nav, modules.nappletHost, accountViewModel) }
+        destinations.composableFromBottomArgs<Route.ScanQrImage> { SharedQrImageScreen(it.uri, accountViewModel, nav) }
         destinations.unavailable { route -> UnavailableScreen(route, accountViewModel, nav) }
+    }
+
+    /** The assistant beside the screen, where the window is wide enough for the dock. */
+    override fun dockPanels(accountViewModel: AccountViewModel): List<DockPanelSpec> = listOf(assistantDockPanel(modules.assistant))
+
+    /** A relay watch the assistant left running while the user is elsewhere in the app. */
+    @Composable
+    override fun ShellOverlay(accountViewModel: AccountViewModel) {
+        AssistantWatchIndicator(modules.assistant, accountViewModel)
     }
 }

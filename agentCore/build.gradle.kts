@@ -1,3 +1,4 @@
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 // What every coding agent the app drives has in common (the events, tools, approvals and
@@ -8,6 +9,9 @@ plugins {
     alias(libs.plugins.androidKotlinMultiplatformLibrary)
     alias(libs.plugins.serialization)
 }
+
+// Off by default: see BUILDING.md, "The web target".
+val webTarget = providers.gradleProperty("amethyst.web").map(String::toBoolean).getOrElse(false)
 
 // Multiplatform so the Amethyst assistant can run on Android on the user's AI key: the protocol
 // types (events, tools, approvals, transcripts) are shared; starting processes, containers,
@@ -44,6 +48,12 @@ kotlin {
     iosArm64()
     iosSimulatorArm64()
 
+    // The browser, only with -Pamethyst.web=true (BUILDING.md, "The web target").
+    if (webTarget) {
+        @OptIn(ExperimentalWasmDsl::class)
+        wasmJs { browser() }
+    }
+
     sourceSets {
         commonMain {
             dependencies {
@@ -60,12 +70,18 @@ kotlin {
             }
         jvmMain.get().dependsOn(jvmAndroid)
         androidMain.get().dependsOn(jvmAndroid)
+        // A path only, where no agent program runs: iOS and the web.
+        val nonJvmMain =
+            create("nonJvmMain") {
+                dependsOn(commonMain.get())
+            }
         val iosMain =
             create("iosMain") {
-                dependsOn(commonMain.get())
+                dependsOn(nonJvmMain)
             }
         getByName("iosArm64Main").dependsOn(iosMain)
         getByName("iosSimulatorArm64Main").dependsOn(iosMain)
+        if (webTarget) getByName("wasmJsMain").dependsOn(nonJvmMain)
         jvmTest {
             dependencies {
                 implementation(libs.kotlin.test)

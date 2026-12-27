@@ -4151,4 +4151,33 @@
     <string name="web_notifications_blocked">브라우저가 Amethyst의 알림을 차단했습니다. 브라우저 설정에서 이 사이트에 허용하세요.</string>
     <string name="assistant_watching_relays">어시스턴트가 %1$s 관찰 중</string>
     <string name="key_storage_create_password_description_browser">실행할 때마다 이 비밀번호를 입력해야 합니다. 재설정할 수 없으니 키의 사본을 보관하세요.</string>
+    <string name="web_calendar_reminders_need_tab">알림은 Amethyst가 브라우저 탭에 열려 있는 동안에만 표시됩니다. 놓친 알림은 이벤트가 아직 시작되지 않았다면 다시 열 때 표시됩니다.</string>
+    <string name="web_calendar_reminders_need_notifications">캘린더 알림을 받으려면 켜져 있어야 합니다.</string>
+    <string name="web_calendar_reminders_unsupported">이 브라우저는 알림을 표시할 수 없어 여기서는 캘린더 알림이 나타나지 않습니다. iPhone이나 iPad에서는 먼저 Amethyst를 홈 화면에 추가하세요.</string>
+    <string name="nip46_signer_foreground_hint">Amethyst는 열려 있는 동안에만 서명 요청에 응답합니다.</string>
+    <string name="browser_wallet">브라우저 지갑</string>
+    <string name="browser_wallet_confirm">브라우저의 지갑 확장 프로그램에서 결제를 확인하세요. 먼저 잠금 해제를 요청할 수 있습니다.</string>
+    <string name="browser_wallet_declined">브라우저 지갑에서 결제를 거부했습니다.</string>
+    <string name="browser_wallet_unconfirmed">결제가 확인되지 않았습니다. 다시 결제하기 전에 지갑을 확인하세요.</string>
+    <string name="browser_wallet_unconfirmed_reason">브라우저 지갑이 결제를 확인하지 않았습니다. 다시 결제하기 전에 확인하세요. 메시지: %1$s</string>
+    <string name="pay_elsewhere_title">다른 지갑으로 결제</string>
+    <string name="agent_keys_web_local">AI 프로그램에서 이 페이지를 허용해야 합니다. OLLAMA_ORIGINS=%1$s 설정으로 Ollama를 시작하거나 LM Studio 서버 설정에서 CORS를 켜세요.</string>
+    <string name="agent_keys_web_unanswered">브라우저에서는 키가 틀리면 제공업체가 응답하지 않거나, 웹페이지의 사용을 허용하지 않을 수 있습니다.</string>
+    <string name="error_video_refused_to_web_apps">이 동영상의 서버는 웹 앱이 동영상을 읽는 것을 허용하지 않습니다. 별도의 탭에서 열어보세요.</string>
+    <string name="notification_private_group">비공개 그룹</string>
+    <string name="notification_added_to_private_group">비공개 그룹에 추가되었습니다</string>
+    <string name="share_received_as_dm">DM으로 보내기</string>
+    <string name="share_received_as_video">새 동영상</string>
+    <string name="share_received_title">Amethyst에 공유됨</string>
+    <string name="share_received_files_lost">브라우저에 공유된 파일을 저장할 공간이 없어 파일이 사라졌습니다. 공간을 확보한 뒤 다시 공유하세요.</string>
+    <string name="web_start_sent_to_other_tab">Amethyst가 이미 다른 탭에서 열려 있으며, 보낸 내용이 그 탭에서 기다리고 있습니다.</string>
+    <string name="marmot_pq_status_not_kept">개인 키가 이 기기에 저장되어 있지 않아 양자 내성 키도 여기에 보관하지 않습니다. Marmot 그룹은 Nostr 키만 사용합니다. 양자 내성 키를 가지려면 여기서 다시 로그인하고 키를 저장하세요.</string>
+    <string name="marmot_pq_status_not_set_up">이 계정에는 아직 여기에 양자 내성 키가 없습니다. 키를 만들 수 있습니다. 키는 방문할 때마다 입력하는 비밀번호로 보호됩니다.</string>
+    <string name="marmot_pq_status_locked">키가 잠겨 있어 초대나 그룹 업데이트를 보내지 않습니다. 다시 시도하고 비밀번호를 입력하세요.</string>
+    <string name="marmot_pq_create">키 만들기</string>
+    <string name="web_call_blocked">브라우저가 이 사이트의 마이크나 카메라 사용을 허용하지 않습니다. 브라우저 설정에서 이 사이트에 허용한 뒤 다시 시도하세요.</string>
+    <string name="media_server_status_not_for_pages">웹 앱에서 사용 불가</string>
+    <string name="media_failed_not_for_pages">%1$s에서 웹 앱의 파일 표시를 허용하지 않습니다</string>
+    <string name="media_failed_not_for_pages_detail">새 탭에서는 열 수 있습니다</string>
+    <string name="routstr_err_not_for_pages">이 노드는 웹 앱에서의 사용을 허용하지 않습니다. 휴대폰 앱과 데스크톱 앱에서는 사용할 수 있습니다.</string>
 </resources>

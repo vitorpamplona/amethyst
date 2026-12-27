@@ -20,7 +20,34 @@
  */
 package com.vitorpamplona.amethyst.commons.agents
 
+import com.vitorpamplona.amethyst.commons.frontpage.auth
 import com.vitorpamplona.amethyst.commons.service.http.IRoleBasedHttpClientBuilder
 import com.vitorpamplona.quartz.nipFAAgentKeys.tags.AgentKeyTag
+import com.vitorpamplona.quartz.utils.Log
+import io.ktor.client.request.get
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.isSuccess
+import kotlinx.coroutines.CancellationException
 
-actual suspend fun IRoleBasedHttpClientBuilder.probeAgentKey(key: AgentKeyTag): AgentKeyProbeResult = AgentKeyProbeResult.Unsupported
+/** The same check as the JVM's (AgentKeyProbe.jvmAndroid.kt), over the same money route. */
+actual suspend fun IRoleBasedHttpClientBuilder.probeAgentKey(key: AgentKeyTag): AgentKeyProbeResult {
+    // NIP-FA: never send a key in cleartext to another machine, not even to test it.
+    if (!key.isUrlAllowed()) return AgentKeyProbeResult.Unreachable
+    val preset = AgentProviderPresets.forUrl(key.url)
+    val keyChecked = preset == null || preset.keyCheckPath != null
+    val url = key.apiRoot() + (preset?.keyCheckPath ?: "/models")
+    return try {
+        val response = ktorClientForMoney(url).get(url) { auth(key) }
+        val body = response.bodyAsText()
+        when {
+            response.status.isSuccess() -> AgentKeyProbeResult.Ok(countModels(body), keyChecked)
+            isKeyRejection(response.status.value, body) -> AgentKeyProbeResult.Rejected(response.status.value)
+            else -> AgentKeyProbeResult.Failed(response.status.value)
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w("AgentKeyProbe", "No answer from the provider", e)
+        AgentKeyProbeResult.Unreachable
+    }
+}

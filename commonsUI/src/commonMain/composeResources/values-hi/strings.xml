@@ -1576,8 +1576,8 @@
     <!-- Elapsed call time. %1$d is minutes and %2$d seconds in the short form; in the long
          form %1$d is hours, %2$d minutes and %3$d seconds. Separator and field order are the
          translator's to change. -->
-    <string name="call_duration_minutes_seconds">%1$02dमि॰%2$02dसे॰</string>
-    <string name="call_duration_hours_minutes_seconds">%1$dघं॰%2$02dमि॰%3$02dसे॰</string>
+    <string name="call_duration_minutes_seconds">%1$sमि॰%2$sसे॰</string>
+    <string name="call_duration_hours_minutes_seconds">%1$dघं॰%2$sमि॰%3$sसे॰</string>
     <string name="call_dismiss">हटाएँ</string>
     <string name="call_switch_camera">अन्य चित्रग्राहक</string>
     <string name="call_voice">ध्‍वनि आह्वान</string>
@@ -11579,4 +11579,32 @@
     <string name="web_notifications_description">उल्लेख, प्रतिवचन, प्रतिक्रिया, ज्साप तथा सन्देश दिखाएँ जब Amethyst किसी अन्य टैब में खुला हो।</string>
     <string name="web_notifications_blocked">ब्राउज़र ने Amethyst की सूचनाओं को बाधित किया। उसकी सेटिंग में इस साइट के लिए अनुमति दें।</string>
     <string name="assistant_watching_relays">सहायक %1$s पर नज़र रख रहा है</string>
+    <string name="web_calendar_reminders_need_tab">अनुस्मारक केवल तभी दिखते हैं जब Amethyst ब्राउज़र के किसी टैब में खुला हो। छूटा हुआ अनुस्मारक फिर खोलने पर दिखता है, यदि घटना आरम्भ न हुई हो।</string>
+    <string name="web_calendar_reminders_need_notifications">अनुस्मारकों के लिए इनका चालू होना आवश्यक है।</string>
+    <string name="web_calendar_reminders_unsupported">यह ब्राउज़र सूचनाएँ नहीं दिखा सकता, इसलिए यहाँ कोई अनुस्मारक नहीं दिखेगा। iPhone या iPad पर पहले Amethyst को होम स्क्रीन में जोड़ें।</string>
+    <string name="nip46_signer_foreground_hint">Amethyst हस्ताक्षरण अनुरोधों का उत्तर केवल खुले होने पर देता है।</string>
+    <string name="browser_wallet">ब्राउज़र वॉलेट</string>
+    <string name="browser_wallet_confirm">अपने ब्राउज़र के वॉलेट एक्सटेंशन में भुगतान की पुष्टि करें। हो सकता है कि वह पहले अनलॉक करने को कहे।</string>
+    <string name="browser_wallet_declined">आपने ब्राउज़र वॉलेट में भुगतान अस्वीकार कर दिया।</string>
+    <string name="browser_wallet_unconfirmed">भुगतान की पुष्टि नहीं हुई है। दोबारा भुगतान करने से पहले अपना वॉलेट जाँचें।</string>
+    <string name="browser_wallet_unconfirmed_reason">आपके ब्राउज़र वॉलेट ने भुगतान की पुष्टि नहीं की। दोबारा भुगतान करने से पहले उसे जाँचें। उसका संदेश: %1$s</string>
+    <string name="agent_keys_web_local">आपके AI प्रोग्राम को इस पेज को अनुमति देनी होगी। Ollama को OLLAMA_ORIGINS=%1$s के साथ शुरू करें, या LM Studio की सर्वर सेटिंग में CORS चालू करें।</string>
+    <string name="agent_keys_web_unanswered">ब्राउज़र में, प्रदाता गलत कुंजी पर जवाब नहीं दे सकता है, या वेब पेजों को उपयोग की अनुमति नहीं दे सकता है।</string>
+    <string name="media_server_status_not_for_pages">वेब ऐप के लिए नहीं</string>
+    <string name="media_failed_not_for_pages">%1$s वेब ऐप को अपने अभिलेख दिखाने नहीं देता</string>
+    <string name="media_failed_not_for_pages_detail">यह फिर भी नए टैब में खुल सकता है</string>
+    <string name="routstr_err_not_for_pages">यह नोड वेब ऐप को अपना उपयोग नहीं करने देता। फ़ोन और डेस्कटॉप ऐप कर सकते हैं।</string>
+    <string name="error_video_refused_to_web_apps">इस चलचित्र का सेवासंगणक जाल अनुप्रयोगों को इसे पढने नहीं देता। इसे पृथक पट्टी में खोलने का प्रयास करें।</string>
+    <string name="notification_private_group">निजी समूह</string>
+    <string name="notification_added_to_private_group">आपको एक निजी समूह में जोड़ा गया है</string>
+    <string name="share_received_as_dm">सीधेसन्देश के रूप में भेजें</string>
+    <string name="share_received_as_video">नया चलचित्र</string>
+    <string name="share_received_title">Amethyst के साथ साझा किया गया</string>
+    <string name="share_received_files_lost">साझा किए गए अभिलेखों के लिए ब्राउज़र में स्थान नहीं था, इसलिए वे खो गए। कुछ स्थान खाली करें और उन्हें फिर से साझा करें।</string>
+    <string name="web_start_sent_to_other_tab">Amethyst पहले से किसी दूसरे टैब में खुला है, और आपने जो भेजा वह वहाँ प्रतीक्षा कर रहा है।</string>
+    <string name="marmot_pq_status_not_kept">आपकी निजी कुंजी इस डिवाइस पर सहेजी नहीं गई है, इसलिए यहाँ कोई पोस्ट-क्वांटम कुंजी भी नहीं रखी जाती। आपके Marmot समूह केवल आपकी Nostr कुंजी का उपयोग करते हैं। इसे पाने के लिए यहाँ फिर से लॉग इन करें और अपनी कुंजी सहेजें।</string>
+    <string name="marmot_pq_status_not_set_up">इस खाते की यहाँ अभी कोई पोस्ट-क्वांटम कुंजी नहीं है। आप एक बना सकते हैं। इसे एक पासवर्ड के तहत रखा जाता है, जिसे आप हर बार आने पर लिखते हैं।</string>
+    <string name="marmot_pq_status_locked">आपकी कुंजियाँ लॉक हैं, इसलिए कोई आमंत्रण या समूह अपडेट नहीं भेजा जा रहा है। फिर से कोशिश करें और अपना पासवर्ड डालें।</string>
+    <string name="marmot_pq_create">कुंजी बनाएँ</string>
+    <string name="web_call_blocked">ब्राउज़र इस साइट को माइक्रोफ़ोन या कैमरा इस्तेमाल नहीं करने दे रहा। उसकी सेटिंग में इस साइट के लिए अनुमति दें, फिर दोबारा कोशिश करें।</string>
 </resources>

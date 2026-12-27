@@ -4259,4 +4259,33 @@
     <string name="web_notifications_blocked">Το πρόγραμμα περιήγησης απέκλεισε τις ειδοποιήσεις από το Amethyst. Επιτρέψτε τις στις ρυθμίσεις του για αυτόν τον ιστότοπο.</string>
     <string name="assistant_watching_relays">Ο βοηθός παρακολουθεί το %1$s</string>
     <string name="key_storage_create_password_description_browser">Θα εισάγετε αυτόν τον κωδικό σε κάθε εκκίνηση. Δεν μπορεί να επαναφερθεί, γι' αυτό κρατήστε ένα αντίγραφο του κλειδιού σας.</string>
+    <string name="web_calendar_reminders_need_tab">Οι υπενθυμίσεις εμφανίζονται μόνο όσο το Amethyst είναι ανοιχτό σε καρτέλα του προγράμματος περιήγησης. Όποια χάσατε εμφανίζεται όταν το ανοίξετε ξανά, αν το συμβάν δεν έχει ξεκινήσει.</string>
+    <string name="web_calendar_reminders_need_notifications">Οι υπενθυμίσεις χρειάζονται να είναι ενεργοποιημένες.</string>
+    <string name="web_calendar_reminders_unsupported">Αυτό το πρόγραμμα περιήγησης δεν μπορεί να εμφανίσει ειδοποιήσεις, οπότε δεν εμφανίζεται καμία υπενθύμιση εδώ. Σε iPhone ή iPad, προσθέστε πρώτα το Amethyst στην οθόνη Αφετηρίας.</string>
+    <string name="nip46_signer_foreground_hint">Το Amethyst απαντά σε αιτήματα υπογραφής μόνο όσο είναι ανοιχτό.</string>
+    <string name="browser_wallet">Πορτοφόλι προγράμματος περιήγησης</string>
+    <string name="browser_wallet_confirm">Επιβεβαιώστε την πληρωμή στην επέκταση πορτοφολιού του προγράμματος περιήγησης. Ίσως ζητήσει πρώτα να την ξεκλειδώσετε.</string>
+    <string name="browser_wallet_declined">Απορρίψατε την πληρωμή στο πορτοφόλι του προγράμματος περιήγησης.</string>
+    <string name="browser_wallet_unconfirmed">Η πληρωμή δεν επιβεβαιώθηκε. Ελέγξτε το πορτοφόλι σας πριν πληρώσετε ξανά.</string>
+    <string name="browser_wallet_unconfirmed_reason">Το πορτοφόλι του προγράμματος περιήγησης δεν επιβεβαίωσε την πληρωμή. Ελέγξτε το πριν πληρώσετε ξανά. Το μήνυμά του: %1$s</string>
+    <string name="pay_elsewhere_title">Πληρωμή με άλλο πορτοφόλι</string>
+    <string name="agent_keys_web_local">Το πρόγραμμα AI σας πρέπει να επιτρέπει αυτή τη σελίδα. Ξεκινήστε το Ollama με OLLAMA_ORIGINS=%1$s ή ενεργοποιήστε το CORS στις ρυθμίσεις διακομιστή του LM Studio.</string>
+    <string name="agent_keys_web_unanswered">Σε πρόγραμμα περιήγησης, ένας πάροχος μπορεί να μην απαντά σε λάθος κλειδί ή να μην επιτρέπει τη χρήση του από ιστοσελίδες.</string>
+    <string name="error_video_refused_to_web_apps">Ο διακομιστής αυτού του βίντεο δεν επιτρέπει σε εφαρμογές ιστού να το διαβάσουν. Δοκιμάστε να το ανοίξετε σε δική του καρτέλα.</string>
+    <string name="notification_private_group">Ιδιωτική ομάδα</string>
+    <string name="notification_added_to_private_group">Προστεθήκατε σε μια ιδιωτική ομάδα</string>
+    <string name="share_received_as_dm">Αποστολή ως DM</string>
+    <string name="share_received_as_video">Νέο βίντεο</string>
+    <string name="share_received_title">Κοινοποιήθηκε στο Amethyst</string>
+    <string name="share_received_files_lost">Ο περιηγητής δεν είχε χώρο για τα κοινοποιημένα αρχεία, οπότε χάθηκαν. Ελευθερώστε χώρο και κοινοποιήστε τα ξανά.</string>
+    <string name="web_start_sent_to_other_tab">Το Amethyst είναι ήδη ανοιχτό σε άλλη καρτέλα και αυτό που του στείλατε περιμένει εκεί.</string>
+    <string name="marmot_pq_status_not_kept">Το ιδιωτικό σου κλειδί δεν είναι αποθηκευμένο σε αυτή τη συσκευή, οπότε ούτε μετακβαντικό κλειδί φυλάσσεται εδώ. Οι ομάδες σου Marmot χρησιμοποιούν μόνο το κλειδί Nostr. Για να αποκτήσεις ένα, συνδέσου ξανά εδώ και αποθήκευσε το κλειδί σου.</string>
+    <string name="marmot_pq_status_not_set_up">Αυτός ο λογαριασμός δεν έχει ακόμη μετακβαντικό κλειδί εδώ. Μπορείς να δημιουργήσεις ένα. Φυλάσσεται με κωδικό που πληκτρολογείς σε κάθε επίσκεψη.</string>
+    <string name="marmot_pq_status_locked">Τα κλειδιά σου είναι κλειδωμένα, οπότε δεν στέλνονται προσκλήσεις ή ενημερώσεις ομάδων. Δοκίμασε ξανά και γράψε τον κωδικό σου.</string>
+    <string name="marmot_pq_create">Δημιουργία κλειδιού</string>
+    <string name="web_call_blocked">Το πρόγραμμα περιήγησης δεν επιτρέπει σε αυτόν τον ιστότοπο να χρησιμοποιεί το μικρόφωνο ή την κάμερα. Επιτρέψτε τα στις ρυθμίσεις του για αυτόν τον ιστότοπο και δοκιμάστε ξανά.</string>
+    <string name="media_server_status_not_for_pages">Όχι για εφαρμογές ιστού</string>
+    <string name="media_failed_not_for_pages">Το %1$s δεν επιτρέπει σε εφαρμογές ιστού να εμφανίζουν τα αρχεία του</string>
+    <string name="media_failed_not_for_pages_detail">Μπορεί να ανοίξει σε νέα καρτέλα</string>
+    <string name="routstr_err_not_for_pages">Αυτός ο κόμβος δεν επιτρέπει τη χρήση από εφαρμογές ιστού. Οι εφαρμογές για κινητό και υπολογιστή μπορούν να τον χρησιμοποιήσουν.</string>
 </resources>

@@ -354,7 +354,7 @@ fun TileGeohashLocationPickerContent(
                         modifier = Modifier.fillMaxWidth(),
                     )
                     if (results.isNotEmpty()) {
-                        SearchResults(results = results, onSelect = selectResult, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+                        SearchResults(results = results, credit = services.placeDataCredit, onSelect = selectResult, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
                     }
                 }
             }
@@ -513,6 +513,7 @@ private fun SearchField(
 @Composable
 private fun SearchResults(
     results: List<PlaceHit>,
+    credit: String?,
     onSelect: (PlaceHit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -541,6 +542,14 @@ private fun SearchResults(
                     )
                     Text(text = hit.label, style = MaterialTheme.typography.bodyMedium, maxLines = 2)
                 }
+            }
+            if (credit != null) {
+                Text(
+                    text = credit,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 8.dp),
+                )
             }
         }
     }

@@ -1576,8 +1576,8 @@
     <!-- Elapsed call time. %1$d is minutes and %2$d seconds in the short form; in the long
          form %1$d is hours, %2$d minutes and %3$d seconds. Separator and field order are the
          translator's to change. -->
-    <string name="call_duration_minutes_seconds">%1$02d:%2$02d</string>
-    <string name="call_duration_hours_minutes_seconds">%1$d:%2$02d:%3$02d</string>
+    <string name="call_duration_minutes_seconds">%1$s:%2$s</string>
+    <string name="call_duration_hours_minutes_seconds">%1$d:%2$s:%3$s</string>
     <string name="call_dismiss">Eltüntetés</string>
     <string name="call_switch_camera">Kameraváltás</string>
     <string name="call_voice">Hanghívás</string>
@@ -11579,4 +11579,32 @@
     <string name="web_notifications_description">Az említések, válaszok, reakciók, zap-ek és üzenetek megjelenítése, amíg az Amethyst egy másik lapon van nyitva.</string>
     <string name="web_notifications_blocked">A böngésző blokkolta az Amethyst értesítéseit. Engedélyezze őket a beállításaiban ehhez a webhelyhez.</string>
     <string name="assistant_watching_relays">Az asszisztens figyeli: %1$s</string>
+    <string name="web_calendar_reminders_need_tab">Az emlékeztetők csak akkor jelennek meg, amíg az Amethyst nyitva van egy böngészőlapon. Az elmulasztott emlékeztető az újbóli megnyitáskor jelenik meg, ha az esemény még nem kezdődött el.</string>
+    <string name="web_calendar_reminders_need_notifications">Az emlékeztetőkhöz ezeknek bekapcsolva kell lenniük.</string>
+    <string name="web_calendar_reminders_unsupported">Ez a böngésző nem tud értesítéseket megjeleníteni, ezért itt nem jelenik meg emlékeztető. iPhone-on vagy iPaden előbb adja hozzá az Amethystet a Főképernyőhöz.</string>
+    <string name="nip46_signer_foreground_hint">Az Amethyst csak akkor válaszol az aláírási kérésekre, amíg meg van nyitva.</string>
+    <string name="browser_wallet">Böngészős pénztárca</string>
+    <string name="browser_wallet_confirm">Erősítsd meg a fizetést a böngésződ pénztárca-bővítményében. Lehet, hogy előbb fel kell oldanod.</string>
+    <string name="browser_wallet_declined">Elutasítottad a fizetést a böngészős pénztárcában.</string>
+    <string name="browser_wallet_unconfirmed">A fizetés nincs megerősítve. Ellenőrizd a pénztárcádat, mielőtt újra fizetsz.</string>
+    <string name="browser_wallet_unconfirmed_reason">A böngészős pénztárca nem erősítette meg a fizetést. Ellenőrizd, mielőtt újra fizetsz. Az üzenete: %1$s</string>
+    <string name="agent_keys_web_local">Az MI-programodnak engedélyeznie kell ezt az oldalt. Indítsd az Ollamát az OLLAMA_ORIGINS=%1$s beállítással, vagy kapcsold be a CORS-t az LM Studio szerverbeállításaiban.</string>
+    <string name="agent_keys_web_unanswered">Böngészőben előfordulhat, hogy a szolgáltató nem válaszol a hibás kulcsra, vagy nem engedi be a weboldalakat.</string>
+    <string name="media_server_status_not_for_pages">Webes appból nem használható</string>
+    <string name="media_failed_not_for_pages">A(z) %1$s nem engedi, hogy webes appok megjelenítsék a fájljait</string>
+    <string name="media_failed_not_for_pages_detail">Új lapon ettől még megnyitható</string>
+    <string name="routstr_err_not_for_pages">Ez a csomópont nem engedi, hogy webes appból használják. A mobilos és az asztali appból működik.</string>
+    <string name="error_video_refused_to_web_apps">A videó kiszolgálója nem engedi, hogy webalkalmazások olvassák. Próbálja meg külön lapon megnyitni.</string>
+    <string name="notification_private_group">Privát csoport</string>
+    <string name="notification_added_to_private_group">Önt hozzáadták egy privát csoporthoz</string>
+    <string name="share_received_as_dm">Küldés közvetlen üzenetként</string>
+    <string name="share_received_as_video">Új videó</string>
+    <string name="share_received_title">Megosztva az Amethysttel</string>
+    <string name="share_received_files_lost">A böngészőben nem volt hely a megosztott fájloknak, ezért elvesztek. Szabadítson fel helyet, és ossza meg őket újra.</string>
+    <string name="web_start_sent_to_other_tab">Az Amethyst már meg van nyitva egy másik lapon, és amit küldött neki, ott várja.</string>
+    <string name="marmot_pq_status_not_kept">A privát kulcsod nincs elmentve ezen az eszközön, ezért kvantumbiztos kulcsot sem őrzünk itt. A Marmot-csoportjaid csak a Nostr-kulcsodat használják. Ha szeretnél egyet, jelentkezz be itt újra, és mentsd el a kulcsodat.</string>
+    <string name="marmot_pq_status_not_set_up">Ennek a fióknak itt még nincs kvantumbiztos kulcsa. Létrehozhatsz egyet. Egy jelszó védi, amelyet minden látogatáskor beírsz.</string>
+    <string name="marmot_pq_status_locked">A kulcsaid zárolva vannak, ezért nem küldünk meghívókat és csoportfrissítéseket. Próbáld újra, és írd be a jelszavadat.</string>
+    <string name="marmot_pq_create">Kulcs létrehozása</string>
+    <string name="web_call_blocked">A böngésző nem engedi, hogy ez a webhely használja a mikrofont vagy a kamerát. Engedélyezze őket a beállításaiban ehhez a webhelyhez, majd próbálja újra.</string>
 </resources>

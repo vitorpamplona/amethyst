@@ -25,7 +25,6 @@ import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.Uri
 import coil3.annotation.ExperimentalCoilApi
-import coil3.decode.ImageSource
 import coil3.disk.DiskCache
 import coil3.fetch.FetchResult
 import coil3.fetch.Fetcher
@@ -47,10 +46,7 @@ import com.vitorpamplona.amethyst.commons.service.upload.blossom.bud10.BlossomSe
 import com.vitorpamplona.amethyst.commons.sno.SnoFetcher
 import com.vitorpamplona.quartz.utils.Log
 import okhttp3.Call
-import okio.HashingSink
 import okio.IOException
-import okio.blackholeSink
-import okio.buffer
 
 /**
  * The Coil image loader both apps use: the inline image schemes (base64, blurhash, thumbhash,
@@ -218,17 +214,4 @@ internal class ConnectivityCheckers {
     fun get(context: PlatformContext): ConnectivityChecker =
         last?.takeIf { it.first === context }?.second
             ?: ConnectivityChecker(context).also { last = context to it }
-}
-
-/** The sha256 of every byte this source holds, read from its file when it has one. */
-internal fun ImageSource.sha256Hex(): String {
-    val sink = HashingSink.sha256(blackholeSink())
-    val file = fileOrNull()
-    if (file != null) {
-        fileSystem.source(file).buffer().use { it.readAll(sink) }
-    } else {
-        // Peeking reads the whole body into the source's buffer, where the decoder still finds it.
-        source().peek().readAll(sink)
-    }
-    return sink.hash.hex()
 }

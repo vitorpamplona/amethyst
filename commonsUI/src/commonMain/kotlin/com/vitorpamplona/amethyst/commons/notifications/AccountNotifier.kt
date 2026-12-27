@@ -30,6 +30,7 @@ import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationS
 import com.vitorpamplona.amethyst.commons.notifications.composers.MentionNotificationComposer
 import com.vitorpamplona.amethyst.commons.notifications.composers.StandardNotificationComposer
 import com.vitorpamplona.amethyst.commons.notifications.dal.NotificationFeedFilter
+import com.vitorpamplona.amethyst.commons.relayClient.user.UserFinderFilterAssembler
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
@@ -51,7 +52,13 @@ class AccountNotifier(
     private val dispatcher: suspend () -> NotificationDispatcher,
     /** See [NewEventNotifier]. */
     private val newsForSec: Long = 30,
+    /** See [GroupMessageNotifier]. */
+    privateMessagesLocked: () -> Boolean = { false },
+    userFinder: () -> UserFinderFilterAssembler? = { null },
 ) {
+    /** The private groups' messages and invites of the accounts watched here. */
+    val groups = GroupMessageNotifier(settings, dispatcher, privateMessagesLocked, userFinder)
+
     /** Events older than the app are history, not news. */
     private val sessionStartSec = TimeUtils.now()
 
@@ -69,6 +76,8 @@ class AccountNotifier(
         accountLabel: () -> String? = { null },
     ): Job =
         scope.launch {
+            launch { groups.run(account, cache, holdBack, accountLabel, sessionStartSec) }
+            val isListed = notifiesAbout(account)
             settings.enabled.collectLatest { on ->
                 if (!on) return@collectLatest
                 val notifier = dispatcher()
@@ -81,7 +90,8 @@ class AccountNotifier(
                         authorOf = { id -> cache.getNoteIfExists(id)?.event?.pubKey },
                         displayNameOf = { pubKey -> cache.getUserIfExists(pubKey)?.toBestDisplayName() },
                         compose = { event -> compose(account, event) },
-                        isAcceptable = notifiesAbout(account),
+                        // A private group's reply or like that tags the user is no public one: Android's gate.
+                        isAcceptable = { note -> isListed(note) && note.event?.let(PrivateRumorGate::mayNotifyPublicly) == true },
                         isWindowFocused = holdBack,
                         sessionStartSec = sessionStartSec,
                         scope = this,

@@ -22,11 +22,14 @@ package com.vitorpamplona.amethyst.commons.service.http
 
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.js.Js
+import io.ktor.client.fetchOptions
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.api.Send
 import io.ktor.client.plugins.api.createClientPlugin
 import io.ktor.client.plugins.websocket.WebSockets
 import kotlinx.io.IOException
+import kotlin.js.ExperimentalWasmJsInterop
+import kotlin.js.toJsString
 
 /**
  * A client on the browser's `fetch` and `WebSocket`: the build function the web app hands
@@ -44,6 +47,8 @@ fun browserHttpClient(socksPort: Int?): HttpClient =
             // No timeouts of its own: it only lets a request set one (the assistant's long completions).
             install(HttpTimeout)
             install(fetchFailuresAsIOException)
+            install(anthropicFromAPage)
+            install(namedToMapServer)
         }
     }
 
@@ -64,3 +69,31 @@ private val fetchFailuresAsIOException =
             }
         }
     }
+
+/**
+ * Anthropic answers a page only when the request says it knows the key is in a browser: the user's
+ * own key, in their own page. The other AI providers need no such header.
+ */
+private val anthropicFromAPage =
+    createClientPlugin("AnthropicFromAPage") {
+        onRequest { request, _ ->
+            if (request.url.host == "api.anthropic.com") request.headers["anthropic-dangerous-direct-browser-access"] = "true"
+        }
+    }
+
+/**
+ * OpenStreetMap answers a page that doesn't name its site with an "Access blocked" picture. The app's
+ * page names itself to nobody (index.html's referrer policy); this makes the one exception, and sends
+ * the site's address alone, never the path.
+ */
+@OptIn(ExperimentalWasmJsInterop::class)
+private val namedToMapServer =
+    createClientPlugin("NamedToMapServer") {
+        onRequest { request, _ ->
+            if (request.url.host == MAP_SERVER) {
+                request.fetchOptions { referrerPolicy = "strict-origin".toJsString() }
+            }
+        }
+    }
+
+private const val MAP_SERVER = "tile.openstreetmap.org"

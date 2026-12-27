@@ -27,6 +27,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import com.vitorpamplona.amethyst.commons.util.awaitFilesStored
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import okio.IOException
@@ -47,7 +48,8 @@ import okio.IOException
  * reach the mint. DataStore's `edit` suspends until its write completes and
  * swaps the file atomically — the same guarantee
  * `SharedPreferences.edit(commit = true)` gave, paid at a suspension rather
- * than a blocked thread.
+ * than a blocked thread. A browser stores its files a moment after they are
+ * written, so [reserve] also waits for that ([awaitFilesStored]).
  *
  * Read and write live inside one `edit`, so two concurrent mints cannot
  * observe the same starting index; that is what the previous implementation's
@@ -88,6 +90,7 @@ class DataStoreCashuCounterStore(
             first = prefs[key] ?: 0L
             prefs[key] = first + count.toLong()
         }
+        awaitFilesStored()
         return first
     }
 

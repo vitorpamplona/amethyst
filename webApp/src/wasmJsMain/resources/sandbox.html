@@ -1,0 +1,37 @@
+<!doctype html>
+<!--
+  The empty room every napplet, nSite and webxdc app runs in. Amethyst's page only ever loads it in an
+  <iframe sandbox="allow-scripts allow-forms">, without allow-same-origin, so it has an origin of its
+  own ("null"): not Amethyst's, so none of its storage, cookies or keys. It has its own policy because
+  a file with one of its own doesn't inherit the framing page's: Amethyst's page keeps its strict one.
+  This is the widest any app gets (a site's, whose network is its own); the page written here adds the
+  tighter one of its kind, and a policy can only ever be narrowed.
+  No frame-src: it is also what keeps an app from leading its frame to another site.
+  Opened any other way it has Amethyst's origin, and then the script below does nothing at all.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https: blob: data:; style-src 'unsafe-inline' https: blob: data:; img-src https: blob: data:; font-src https: blob: data:; media-src https: blob: data:; connect-src https: wss: blob: data:; worker-src blob: data:; frame-src 'none'; object-src 'none'; manifest-src 'none'; form-action 'none'; base-uri napplet:"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>App</title>
+    <script>
+      (function () {
+        if (self.origin !== 'null' || parent === self) return;
+        addEventListener('message', function open(e) {
+          if (e.source !== parent || !e.data || e.data.amy !== 'open') return;
+          removeEventListener('message', open);
+          var html = e.data.html;
+          document.open();
+          document.write(html);
+          document.close();
+        });
+        parent.postMessage({ amy: 'ready' }, '*');
+      })();
+    </script>
+  </head>
+  <body></body>
+</html>

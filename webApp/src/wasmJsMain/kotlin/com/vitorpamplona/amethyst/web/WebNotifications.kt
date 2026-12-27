@@ -26,19 +26,24 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import com.vitorpamplona.amethyst.commons.account.AccountState
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.dock.DockLayout
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.navigation.uri.RouteUrlCodec
 import com.vitorpamplona.amethyst.commons.moderation.notifications.DataStoreNotificationSettings
 import com.vitorpamplona.amethyst.commons.moderation.notifications.KindToggles
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationClick
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationClickRouter
+import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationDismissal
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationDispatcher
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationSettings
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationSpec
+import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationSubject
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationTarget
 import com.vitorpamplona.amethyst.commons.moderation.notifications.PermissionState
 import com.vitorpamplona.amethyst.commons.moderation.notifications.SendResult
 import com.vitorpamplona.amethyst.commons.notifications.AccountNotifier
+import com.vitorpamplona.amethyst.commons.relayClient.user.UserFinderFilterAssembler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -64,6 +69,8 @@ class WebNotifications(
     private val scope: CoroutineScope,
     store: DataStore<Preferences>,
     private val accountContent: Flow<AccountState>,
+    privateMessagesLocked: () -> Boolean,
+    userFinder: () -> UserFinderFilterAssembler?,
 ) {
     // What the switch promises: replies, mentions, reactions, zaps and messages.
     val settings: NotificationSettings = DataStoreNotificationSettings(store, scope, KindToggles(dm = true, reaction = true))
@@ -79,7 +86,12 @@ class WebNotifications(
             settings = settings,
             dispatcher = { dispatcher.also { it.refreshPermission() } },
             newsForSec = NEWS_FOR_SEC,
+            privateMessagesLocked = privateMessagesLocked,
+            userFinder = userFinder,
         )
+
+    /** Where the account reports a private group's messages and invites. */
+    val groups: MarmotGroupNotifier get() = notifier.groups
 
     fun start() {
         if (!canNotify()) return
@@ -135,27 +147,59 @@ class BrowserNotificationDispatcher(
     override suspend fun refreshPermission(): PermissionState = currentPermission().also { permissionState.value = it }
 
     /** Clicks that come through the service worker, on notifications from before a reload too. */
-    fun listen() = listenForClicks(::clicked)
+    fun listen() {
+        listenForClicks(::clicked)
+        takeKeptClick(::clicked)
+    }
 
     override suspend fun send(spec: NotificationSpec): SendResult {
         // The page's start time keeps these ids apart from a former visit's, whose notifications may still show.
         val id = "${pageStart()}-${++lastId}"
         posted[id] = NotificationClick.of(spec)
         if (posted.size > MAX_POSTED) posted.remove(posted.keys.first())
-        val note = (spec.target as? NotificationTarget.Note)?.id.orEmpty()
-        val address = RouteUrlCodec.encode(Route.Note(note))?.let { "#/$it" } ?: ""
+        // A note's id, or a link, which opens in a new tab only if it names a place with an address there.
+        val link = (spec.target as? NotificationTarget.Link)?.uri
+        val screen = (spec.target as? NotificationTarget.Screen)?.let { DockLayout.encodeRoute(it.route) }
+        val note = link ?: screen ?: (spec.target as? NotificationTarget.Note)?.id.orEmpty()
+        val place = if (link == null) RouteUrlCodec.encode(Route.Note(note)) else link.removePrefix(LINK_PREFIX).takeIf { RouteUrlCodec.decode(it) != null }
+        val address = place?.let { "#/$it" } ?: ""
         val error =
             suspendCancellableCoroutine { continuation ->
-                showNotification(spec.title, spec.body, spec.threadId ?: id, id, address, note, spec.account.orEmpty(), ::clicked) { if (continuation.isActive) continuation.resume(it) }
+                showNotification(spec.title, spec.body, spec.threadId ?: id, id, address, note, spec.account.orEmpty(), NotificationSubject.of(spec).encode(), ::clicked) { if (continuation.isActive) continuation.resume(it) }
             }
         return if (error == null) SendResult.Delivered else SendResult.Failed(IllegalStateException(error))
+    }
+
+    /** What was read since the browser was last asked for its notifications, which it is once for all of it. */
+    private val read = ArrayList<NotificationDismissal>()
+
+    override fun dismiss(what: NotificationDismissal) {
+        if (notificationPermission() != "granted") return
+        read.add(what)
+        if (read.size == 1) later(DISMISS_DELAY_MS, ::dismissRead)
+    }
+
+    private fun dismissRead() {
+        val dismissals = read.toList()
+        read.clear()
+        closeNotifications { subject ->
+            NotificationSubject.decode(subject)?.let { about -> dismissals.any { it.covers(about) } } == true
+        }
     }
 
     private fun clicked(
         id: String,
         note: String,
         account: String,
-    ) = onClick(posted.remove(id) ?: NotificationClick(note.ifEmpty { null }?.let(NotificationTarget::Note), account.ifEmpty { null }))
+    ) = onClick(posted.remove(id) ?: NotificationClick(targetOf(note), account.ifEmpty { null }))
+
+    private fun targetOf(note: String): NotificationTarget? =
+        when {
+            note.isEmpty() -> null
+            note.startsWith(SCREEN_PREFIX) -> DockLayout.decodeRoute(note)?.let(NotificationTarget::Screen)
+            note.startsWith(LINK_PREFIX) -> NotificationTarget.Link(note)
+            else -> NotificationTarget.Note(note)
+        }
 
     override fun release() {}
 
@@ -168,6 +212,13 @@ class BrowserNotificationDispatcher(
 
     private companion object {
         const val MAX_POSTED = 100
+        const val LINK_PREFIX = "nostr:"
+
+        /** A screen travels as its route's JSON. */
+        const val SCREEN_PREFIX = "{"
+
+        /** Long enough for a screen of notes to be marked read together. */
+        const val DISMISS_DELAY_MS = 300
     }
 }
 
@@ -190,6 +241,21 @@ private fun listenForClicks(onClick: (id: String, note: String, account: String)
         }""",
     )
 
+/** The click that opened this tab, which the service worker keeps when it was on something without an address. */
+private fun takeKeptClick(onClick: (id: String, note: String, account: String) -> Unit): Unit =
+    js(
+        """{
+            const take = async () => {
+                if (!globalThis.caches || !await caches.has('amethyst-clicked')) return
+                const kept = await (await caches.open('amethyst-clicked')).match('notification-click')
+                await caches.delete('amethyst-clicked')
+                const data = kept && await kept.json()
+                if (data && Date.now() - data.clickedAt < 600000) onClick(data.id, data.note, data.account)
+            }
+            take().catch(() => {})
+        }""",
+    )
+
 // The worker is asked for at each notification: registering one already there returns it.
 private fun showNotification(
     title: String,
@@ -199,14 +265,18 @@ private fun showNotification(
     address: String,
     note: String,
     account: String,
+    subject: String,
     onClick: (id: String, note: String, account: String) -> Unit,
     onDone: (String?) -> Unit,
 ): Unit =
     js(
         """{
-            const options = { body: body, tag: tag, icon: 'icon.svg', data: { id: id, address: address, note: note, account: account } }
+            const options = { body: body, tag: tag, renotify: true, icon: 'icon.svg', data: { id: id, address: address, note: note, account: account, subject: subject } }
             const showFromPage = () => {
                 const notification = new Notification(title, options)
+                const shown = globalThis.amethystNotifications || (globalThis.amethystNotifications = new Set())
+                shown.add(notification)
+                notification.onclose = () => shown.delete(notification)
                 notification.onclick = () => {
                     globalThis.focus()
                     notification.close()
@@ -218,5 +288,26 @@ private fun showNotification(
                 ? workers.register('service-worker.js').then(() => workers.ready).then(worker => worker.showNotification(title, options)).catch(showFromPage)
                 : Promise.resolve().then(showFromPage)
             shown.then(() => onDone(null), error => onDone(String(error)))
+        }""",
+    )
+
+private fun later(
+    millis: Int,
+    run: () -> Unit,
+): Unit = js("{ setTimeout(() => run(), millis) }")
+
+// The worker knows its notifications from before a reload and from another tab too; the page's own
+// objects are for a browser that took no worker.
+private fun closeNotifications(isRead: (subject: String) -> Boolean): Unit =
+    js(
+        """{
+            const closeRead = notifications => notifications.forEach(notification => {
+                if (notification.data && notification.data.subject && isRead(notification.data.subject)) notification.close()
+            })
+            closeRead(Array.from(globalThis.amethystNotifications || []))
+            const workers = globalThis.navigator.serviceWorker
+            if (workers) workers.getRegistration()
+                .then(worker => worker && worker.getNotifications ? worker.getNotifications().then(closeRead) : null)
+                .catch(() => {})
         }""",
     )

@@ -26,8 +26,6 @@ import coil3.SingletonImageLoader
 import coil3.annotation.DelicateCoilApi
 import coil3.annotation.ExperimentalCoilApi
 import coil3.memory.MemoryCache
-import coil3.network.NetworkFetcher
-import coil3.network.ktor3.asNetworkClient
 import coil3.size.Precision
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
 import com.vitorpamplona.amethyst.commons.service.image.Base64Fetcher
@@ -36,13 +34,15 @@ import com.vitorpamplona.amethyst.commons.service.image.EncryptedBlobFetcher
 import com.vitorpamplona.amethyst.commons.service.image.SkiaDownsamplingDecoder
 import com.vitorpamplona.amethyst.commons.service.image.SkiaGifDecoder
 import com.vitorpamplona.amethyst.commons.service.image.ThumbHashFetcher
+import com.vitorpamplona.amethyst.commons.service.upload.blossom.bud10.BlossomUriResolver
+import com.vitorpamplona.amethyst.commons.util.platformFileSystem
 import io.ktor.client.HttpClient
 
 /**
  * The web's image loader: Coil over the browser's `fetch`, with Skia's decoders and the shared
  * placeholder fetchers. It keeps no disk cache of its own, since the browser's HTTP cache already
  * holds what it fetched. An image whose server sends no CORS headers can't be read by a page, so it
- * fails here although the other apps show it.
+ * loads only when another Blossom server has the same bytes, although the other apps show it.
  */
 object WebImageLoaderSetup {
     @OptIn(DelicateCoilApi::class, ExperimentalCoilApi::class)
@@ -50,12 +50,15 @@ object WebImageLoaderSetup {
         httpClient: HttpClient,
         keyCache: EncryptionKeyCache,
         download: suspend (String) -> ByteArray?,
+        blossomResolver: () -> BlossomUriResolver,
     ) {
         val loader =
             ImageLoader
                 .Builder(PlatformContext.INSTANCE)
                 .memoryCache { MemoryCache.Builder().maxSizeBytes(MAX_MEMORY_CACHE_BYTES).build() }
                 .diskCache(null)
+                // Picked and unpacked pictures are files in memory; Coil has no file system of its own in a browser.
+                .fileSystem(platformFileSystem)
                 .precision(Precision.INEXACT)
                 .components {
                     add(SkiaGifDecoder.Factory())
@@ -69,7 +72,7 @@ object WebImageLoaderSetup {
                     add(ThumbHashFetcher.TKeyer)
                     // Before the network fetcher: an encrypted picture's URL must not reach Coil raw.
                     add(EncryptedBlobFetcher.Factory(keyCache, download))
-                    add(NetworkFetcher.Factory(networkClient = { httpClient.asNetworkClient() }))
+                    add(WebNetworkImageFetcher(httpClient, blossomResolver))
                 }.build()
         SingletonImageLoader.setUnsafe(loader)
     }

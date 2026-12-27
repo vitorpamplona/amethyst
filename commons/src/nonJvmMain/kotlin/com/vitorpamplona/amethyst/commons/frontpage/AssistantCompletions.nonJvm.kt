@@ -26,17 +26,21 @@ import io.ktor.client.plugins.timeout
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
 import io.ktor.client.request.header
-import io.ktor.client.request.post
+import io.ktor.client.request.preparePost
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsChannel
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
+import io.ktor.utils.io.readAvailable
 import kotlinx.coroutines.CancellationException
+import okio.Buffer
 import okio.IOException
 
 /** The same headers as the JVM's (FrontPageNetwork.jvmAndroid.kt): a bearer key, and Anthropic's own pair. */
-private fun HttpRequestBuilder.auth(key: AgentKeyTag) {
+internal fun HttpRequestBuilder.auth(key: AgentKeyTag) {
     if (key.hasKey()) header("Authorization", "Bearer ${key.key}")
     if (isAnthropic(key.url)) {
         if (key.hasKey()) header("x-api-key", key.key)
@@ -53,6 +57,7 @@ private fun rootOf(key: AgentKeyTag): String {
 actual suspend fun IRoleBasedHttpClientBuilder.postChatCompletion(
     key: AgentKeyTag,
     body: String,
+    onText: ((String) -> Unit)?,
 ): String {
     val url =
         try {
@@ -60,23 +65,63 @@ actual suspend fun IRoleBasedHttpClientBuilder.postChatCompletion(
         } catch (e: WriterException) {
             throw IOException("This key's address isn't secure (http to another computer), so it isn't used.")
         }
-    val response =
-        try {
-            ktorClientForMoney(url).post(url) {
+    if (onText != null) post(url, key, streamingRequestBody(body)) { readStreamed(it, onText) }?.let { return it }
+    return post(url, key, body) { readWhole(it) }
+}
+
+/** Sends [body] and hands the open response to [read], so a stream is read as it comes. */
+private suspend fun <T> IRoleBasedHttpClientBuilder.post(
+    url: String,
+    key: AgentKeyTag,
+    body: String,
+    read: suspend (HttpResponse) -> T,
+): T =
+    try {
+        ktorClientForMoney(url)
+            .preparePost(url) {
                 auth(key)
                 contentType(ContentType.Application.Json)
                 setBody(body)
                 // A model can think for minutes before the first byte, as on the JVM.
                 timeout { socketTimeoutMillis = COMPLETION_TIMEOUT_MS }
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            throw IOException("Could not reach the AI provider: ${e.message}", e)
-        }
+            }.execute { read(it) }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: IOException) {
+        throw e
+    } catch (e: Throwable) {
+        // A browser's connection that breaks off mid-answer is not an Exception there.
+        throw IOException("Could not reach the AI provider: ${e.message}", e)
+    }
+
+private suspend fun readWhole(response: HttpResponse): String {
     val text = response.bodyAsText()
     if (!response.status.isSuccess()) throw IOException("The AI provider answered ${response.status.value}: ${text.take(400)}")
     return text
+}
+
+/** The streamed answer, the whole one where the provider didn't stream, or null when it refused to. */
+private suspend fun readStreamed(
+    response: HttpResponse,
+    onText: (String) -> Unit,
+): String? {
+    if (response.status.value in STREAM_REFUSALS) return null
+    if (!response.status.isSuccess() || !response.headers["Content-Type"].orEmpty().contains("text/event-stream")) return readWhole(response)
+    val stream = ChatCompletionStream(onText)
+    val channel = response.bodyAsChannel()
+    val chunk = ByteArray(CHUNK_BYTES)
+    // Lines are cut from bytes: a chunk may end inside a character.
+    val pending = Buffer()
+    while (true) {
+        val n = channel.readAvailable(chunk, 0, chunk.size)
+        if (n < 0) break
+        pending.write(chunk, 0, n)
+        while (pending.indexOf(NEW_LINE) >= 0) {
+            if (stream.read(pending.readUtf8Line().orEmpty())) return stream.finish()
+        }
+    }
+    pending.readUtf8Line()?.let(stream::read)
+    return stream.finish()
 }
 
 actual suspend fun IRoleBasedHttpClientBuilder.listAgentModels(key: AgentKeyTag): List<AgentModel> {
@@ -95,3 +140,5 @@ actual suspend fun IRoleBasedHttpClientBuilder.listAgentModels(key: AgentKeyTag)
 }
 
 private const val COMPLETION_TIMEOUT_MS = 180_000L
+private const val CHUNK_BYTES = 8 * 1024
+private const val NEW_LINE = '\n'.code.toByte()

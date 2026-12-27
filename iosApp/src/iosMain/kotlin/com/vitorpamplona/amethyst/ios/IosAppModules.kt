@@ -54,7 +54,6 @@ import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotHistoryBlobs
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.marmotHistoryBlobsOf
 import com.vitorpamplona.amethyst.commons.model.nip03Timestamp.TorAwareKtorOtsResolverBuilder
-import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46ConsentPrompter
 import com.vitorpamplona.amethyst.commons.model.payments.InAppWallets
 import com.vitorpamplona.amethyst.commons.model.preferences.AppPreferenceStores
 import com.vitorpamplona.amethyst.commons.model.preferences.DrawerSectionCollapsePreferences
@@ -63,6 +62,7 @@ import com.vitorpamplona.amethyst.commons.model.preferences.OtsSettingsStore
 import com.vitorpamplona.amethyst.commons.model.preferences.PaneWidthPreferences
 import com.vitorpamplona.amethyst.commons.model.preferences.TorSettingsStore
 import com.vitorpamplona.amethyst.commons.model.preferences.UiSettingsStore
+import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationDismissal
 import com.vitorpamplona.amethyst.commons.napplet.permissions.DataStoreNappletPermissionStore
 import com.vitorpamplona.amethyst.commons.napplet.permissions.NappletPermissionLedger
 import com.vitorpamplona.amethyst.commons.privacylock.DataStorePrivacyLockSettings
@@ -114,6 +114,7 @@ import com.vitorpamplona.amethyst.commons.tor.supportedOn
 import com.vitorpamplona.amethyst.commons.tor.torRelayDemand
 import com.vitorpamplona.amethyst.commons.ui.components.animated.AnimatedImageFetcher
 import com.vitorpamplona.amethyst.commons.ui.components.animated.DecryptingAnimatedImageFetcher
+import com.vitorpamplona.amethyst.commons.ui.connectedApps.consent.QueuedNip46Consent
 import com.vitorpamplona.amethyst.commons.util.isDebug
 import com.vitorpamplona.amethyst.commons.viewmodels.NestNetworkChangeBus
 import com.vitorpamplona.amethyst.commons.wot.network.checkPeriodically
@@ -575,8 +576,8 @@ class IosAppModules(
             // No local notifications on iOS yet (UNUserNotificationCenter is not wired).
             override fun marmotNotifier(): MarmotGroupNotifier = MarmotGroupNotifier.None
 
-            // Serving other apps as a NIP-46 bunker comes with B8.
-            override val nip46Consent = Nip46ConsentPrompter.Unanswered
+            // Asks while the app is on screen: iOS suspends it, and its relays, in the background.
+            override val nip46Consent get() = this@IosAppModules.nip46Consent
 
             override fun geohashIdentityStore(pubKey: HexKey) = sessionStore.geohashIdentityStore(pubKey)
 
@@ -705,6 +706,9 @@ class IosAppModules(
 
     val signerPermissionStore by lazy { DataStoreNostrSignerPermissionStore(appStores) }
 
+    /** What the NIP-46 bunker asks the user; [IosAppRoot] shows it. */
+    val nip46Consent by lazy { QueuedNip46Consent(clientStore = { nip46ClientStore }) }
+
     val nip46ClientStore by lazy { DataStoreNip46ClientStore(appStores.getDataStore(DataStoreNip46ClientStore.FILE_NAME)) }
 
     val favoriteApps by lazy { FavoriteAppsRegistry(appStores.getDataStore(FavoriteAppsRegistry.FILE_NAME), applicationIOScope).also { it.init() } }
@@ -825,6 +829,7 @@ class IosAppModules(
 
         override suspend fun onAccountRemoved(pubkey: HexKey) {
             powPublishQueue.cancelForOwner(pubkey)
+            IosNotificationSubjects.dismiss(NotificationDismissal.OfAccount(pubkey))
             FileCopyCheckpoints.ofAccount(filesPath, pubkey).clear()
             if (nappletHostLazy.isInitialized()) {
                 nappletHost.removeAccount(pubkey)

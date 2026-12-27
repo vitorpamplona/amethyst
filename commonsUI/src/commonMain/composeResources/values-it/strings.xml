@@ -4274,4 +4274,33 @@
     <string name="web_notifications_blocked">Il browser ha bloccato le notifiche di Amethyst. Consentile nelle sue impostazioni per questo sito.</string>
     <string name="assistant_watching_relays">L'assistente sta osservando %1$s</string>
     <string name="key_storage_create_password_description_browser">Inserirai questa password a ogni avvio. Non può essere reimpostata, quindi conserva una copia della tua chiave.</string>
+    <string name="web_calendar_reminders_need_tab">I promemoria appaiono solo mentre Amethyst è aperto in una scheda del browser. Uno che hai perso appare quando lo riapri, se l'evento non è iniziato.</string>
+    <string name="web_calendar_reminders_need_notifications">Per i promemoria devono essere attive.</string>
+    <string name="web_calendar_reminders_unsupported">Questo browser non può mostrare notifiche, quindi qui non appare alcun promemoria. Su iPhone o iPad, aggiungi prima Amethyst alla schermata Home.</string>
+    <string name="nip46_signer_foreground_hint">Amethyst risponde alle richieste di firma solo mentre è aperto.</string>
+    <string name="browser_wallet">Portafoglio del browser</string>
+    <string name="browser_wallet_confirm">Conferma il pagamento nell'estensione portafoglio del browser. Potrebbe prima chiederti di sbloccarla.</string>
+    <string name="browser_wallet_declined">Hai rifiutato il pagamento nel portafoglio del browser.</string>
+    <string name="browser_wallet_unconfirmed">Il pagamento non è confermato. Controlla il portafoglio prima di pagare di nuovo.</string>
+    <string name="browser_wallet_unconfirmed_reason">Il portafoglio del browser non ha confermato il pagamento. Controllalo prima di pagare di nuovo. Il suo messaggio: %1$s</string>
+    <string name="pay_elsewhere_title">Paga con un altro portafoglio</string>
+    <string name="agent_keys_web_local">Il tuo programma di IA deve consentire questa pagina. Avvia Ollama con OLLAMA_ORIGINS=%1$s, oppure attiva CORS nelle impostazioni del server di LM Studio.</string>
+    <string name="agent_keys_web_unanswered">In un browser, un fornitore può non rispondere a una chiave errata, o non accettare le pagine web.</string>
+    <string name="error_video_refused_to_web_apps">Il server di questo video non permette alle app web di leggerlo. Prova ad aprirlo in una scheda a parte.</string>
+    <string name="notification_private_group">Gruppo privato</string>
+    <string name="notification_added_to_private_group">Sei stato aggiunto a un gruppo privato</string>
+    <string name="share_received_as_dm">Invia come DM</string>
+    <string name="share_received_as_video">Nuovo video</string>
+    <string name="share_received_title">Condiviso con Amethyst</string>
+    <string name="share_received_files_lost">Il browser non aveva spazio per i file condivisi, che sono andati persi. Libera spazio e condividili di nuovo.</string>
+    <string name="web_start_sent_to_other_tab">Amethyst è già aperto in un'altra scheda e ciò che gli hai inviato ti aspetta lì.</string>
+    <string name="marmot_pq_status_not_kept">La tua chiave privata non è salvata su questo dispositivo, quindi qui non viene conservata nemmeno una chiave post-quantistica. I tuoi gruppi Marmot usano solo la tua chiave Nostr. Per averne una, accedi di nuovo qui e salva la tua chiave.</string>
+    <string name="marmot_pq_status_not_set_up">Questo account non ha ancora una chiave post-quantistica qui. Puoi crearne una. È conservata con una password che inserisci a ogni visita.</string>
+    <string name="marmot_pq_status_locked">Le tue chiavi sono bloccate, quindi non vengono inviati inviti né aggiornamenti di gruppo. Riprova e inserisci la password.</string>
+    <string name="marmot_pq_create">Crea chiave</string>
+    <string name="web_call_blocked">Il browser non consente a questo sito di usare il microfono o la fotocamera. Consentili nelle sue impostazioni per questo sito, poi riprova.</string>
+    <string name="media_server_status_not_for_pages">Non per le app web</string>
+    <string name="media_failed_not_for_pages">%1$s non permette alle app web di mostrare i suoi file</string>
+    <string name="media_failed_not_for_pages_detail">Si può comunque aprire in una nuova scheda</string>
+    <string name="routstr_err_not_for_pages">Questo nodo non permette l'uso dalle app web. Le app per telefono e desktop possono usarlo.</string>
 </resources>

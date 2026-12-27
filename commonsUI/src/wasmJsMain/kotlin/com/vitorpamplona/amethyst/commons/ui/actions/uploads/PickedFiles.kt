@@ -34,7 +34,22 @@ import kotlin.js.JsReference
 import kotlin.js.toJsReference
 
 /**
- * The copies of picked files, which take the page's memory. No system clears a page's temporary
+ * The name the user's file at [path] had on their disk, for [path] a copy the file dialog made; null
+ * for any other. The copy itself is called something random.
+ */
+fun pickedFileName(path: Path): String? = PickedFiles.fileAt(path)?.name?.ifEmpty { null }
+
+/**
+ * An address that plays the picked file at [uri], read from the user's disk, or null for any other
+ * file. The caller revokes it (`URL.revokeObjectURL`).
+ */
+fun pickedFileUrl(uri: String): String? = PickedFiles.fileAt(uri.removePrefix("file://").toPath())?.let(::objectUrlOf)
+
+private fun objectUrlOf(file: BrowserFile): String = js("URL.createObjectURL(file)")
+
+/**
+ * The copies of picked files, which take the page's memory (a video has none: it is read from the
+ * browser's own handle, through `BrowserUploadFiles`). No system clears a page's temporary
  * folder, and an upload that failed needs its file to try again, so a copy goes once nothing holds
  * its [MediaUri] any more: the composer that showed it closed, or its upload ended.
  */
@@ -51,8 +66,18 @@ internal object PickedFiles {
         register(registry, uri.toJsReference(), path.toString())
     }
 
+    /** Keeps [file], which the app made itself, as the file at [path] until [forget]. */
+    fun keep(
+        path: Path,
+        file: BrowserFile,
+    ) {
+        files[path.toString()] = file
+    }
+
     /** The browser's own handle of the file picked as [path], which it reads from the disk. */
     fun fileAt(path: Path): BrowserFile? = files[path.toString()]
+
+    fun forget(path: Path) = forget(path.toString())
 
     private fun forget(path: String) {
         files.remove(path)

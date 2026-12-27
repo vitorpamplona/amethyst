@@ -1554,6 +1554,8 @@ sealed class Route {
         // published only to its host relay (see ShortNotePostViewModel.setGroupThread).
         val groupThreadId: String? = null,
         val groupThreadRelayUrl: String? = null,
+        /** The files another app shared, besides [attachment]. */
+        val attachments: List<String> = emptyList(),
     ) : Route()
 
     @Serializable

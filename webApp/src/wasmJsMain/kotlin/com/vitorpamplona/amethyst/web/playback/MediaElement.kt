@@ -133,6 +133,12 @@ internal fun loadMedia(
         }""",
     )
 
+/** Whether the next load asks the server's leave for the page to read the sound, not only play it. */
+internal fun askToRead(
+    media: MediaElement,
+    asks: Boolean,
+): Unit = js("{ media.crossOrigin = asks ? 'anonymous' : null; }")
+
 /** Asks the element to play; [onRefused] gets the error's name when the browser does not let it. */
 internal fun playMedia(
     media: MediaElement,

@@ -24,7 +24,9 @@ import androidx.compose.runtime.Immutable
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.vitorpamplona.amethyst.commons.model.preferences.AppPreferenceStores
+import com.vitorpamplona.amethyst.commons.model.preferences.SecretEncryption
 import com.vitorpamplona.amethyst.commons.model.preferences.removeIfPresent
+import com.vitorpamplona.amethyst.commons.util.awaitFilesStored
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.flow.first
@@ -33,6 +35,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import kotlin.io.encoding.Base64
 
 /** How a purchase is paid. */
 @Serializable
@@ -177,6 +180,12 @@ class InMemoryRoutstrPurchaseStore : RoutstrPurchaseStore {
  */
 class DataStoreRoutstrPurchaseStore(
     private val stores: AppPreferenceStores,
+    /**
+     * Encrypts each list, which may hold a key or unclaimed change, where other code could read the
+     * app's files: a browser's storage. Null keeps the JSON as it is. A list saved one way isn't read
+     * the other way.
+     */
+    private val encryption: SecretEncryption? = null,
 ) : RoutstrPurchaseStore {
     private val store get() = stores.getDataStore(FILE_NAME)
 
@@ -189,10 +198,13 @@ class DataStoreRoutstrPurchaseStore(
         val raw = store.data.first()[keyFor(account)] ?: return emptyList()
         val problem =
             try {
-                return JSON.decodeFromString(LIST, raw)
+                return JSON.decodeFromString(LIST, open(raw))
             } catch (e: SerializationException) {
                 e
             } catch (e: IllegalArgumentException) {
+                e
+            } catch (e: IllegalStateException) {
+                // Not this device's key.
                 e
             }
         // Never overwritten: kept aside, and the caller writes nothing until it reads again.
@@ -206,9 +218,16 @@ class DataStoreRoutstrPurchaseStore(
         purchases: List<RoutstrPendingPurchase>,
     ) {
         store.edit {
-            if (purchases.isEmpty()) it.removeIfPresent(keyFor(account)) else it[keyFor(account)] = JSON.encodeToString(LIST, purchases)
+            if (purchases.isEmpty()) it.removeIfPresent(keyFor(account)) else it[keyFor(account)] = seal(JSON.encodeToString(LIST, purchases))
         }
+        // An invoice is shown, and a token sent, only after this returns: a browser's files are
+        // written a moment later, and a page closed in between would forget the money.
+        awaitFilesStored()
     }
+
+    private fun seal(json: String): String = encryption?.let { Base64.encode(it.encrypt(json.encodeToByteArray())) } ?: json
+
+    private fun open(stored: String): String = encryption?.let { it.decrypt(Base64.decode(stored))?.decodeToString() ?: throw IllegalStateException("No key for the pending purchases") } ?: stored
 
     companion object {
         const val FILE_NAME = "routstr_purchases"

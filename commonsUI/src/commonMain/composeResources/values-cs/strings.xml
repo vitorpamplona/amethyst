@@ -1613,8 +1613,8 @@
     <!-- Elapsed call time. %1$d is minutes and %2$d seconds in the short form; in the long
          form %1$d is hours, %2$d minutes and %3$d seconds. Separator and field order are the
          translator's to change. -->
-    <string name="call_duration_minutes_seconds">%1$02d:%2$02d</string>
-    <string name="call_duration_hours_minutes_seconds">%1$d:%2$02d:%3$02d</string>
+    <string name="call_duration_minutes_seconds">%1$s:%2$s</string>
+    <string name="call_duration_hours_minutes_seconds">%1$d:%2$s:%3$s</string>
     <string name="call_dismiss">Zavřít</string>
     <string name="call_switch_camera">Přepnout kameru</string>
     <string name="call_voice">Hlasový hovor</string>
@@ -13744,4 +13744,32 @@
     <string name="web_notifications_description">Zobrazovat zmínky, odpovědi, reakce, zapy a zprávy, když je Amethyst otevřený na jiné kartě.</string>
     <string name="web_notifications_blocked">Prohlížeč oznámení z Amethystu zablokoval. Povolte je pro tento web v jeho nastavení.</string>
     <string name="assistant_watching_relays">Asistent sleduje %1$s</string>
+    <string name="web_calendar_reminders_need_tab">Připomenutí se zobrazují, jen když je Amethyst otevřený v kartě prohlížeče. Zmeškané připomenutí se zobrazí po opětovném otevření, pokud událost ještě nezačala.</string>
+    <string name="web_calendar_reminders_need_notifications">Připomenutí je potřebují zapnutá.</string>
+    <string name="web_calendar_reminders_unsupported">Tento prohlížeč neumí zobrazovat oznámení, takže se tu žádné připomenutí neobjeví. Na iPhonu nebo iPadu nejprve přidejte Amethyst na plochu.</string>
+    <string name="nip46_signer_foreground_hint">Amethyst odpovídá na požadavky na podepsání, jen když je otevřený.</string>
+    <string name="browser_wallet">Peněženka v prohlížeči</string>
+    <string name="browser_wallet_confirm">Potvrďte platbu v rozšíření peněženky ve svém prohlížeči. Možná vás nejdřív požádá o odemknutí.</string>
+    <string name="browser_wallet_declined">Platbu jste v peněžence prohlížeče odmítli.</string>
+    <string name="browser_wallet_unconfirmed">Platba není potvrzena. Než zaplatíte znovu, zkontrolujte svou peněženku.</string>
+    <string name="browser_wallet_unconfirmed_reason">Peněženka v prohlížeči platbu nepotvrdila. Než zaplatíte znovu, zkontrolujte ji. Její zpráva: %1$s</string>
+    <string name="agent_keys_web_local">Váš AI program musí tuto stránku povolit. Spusťte Ollama s OLLAMA_ORIGINS=%1$s, nebo zapněte CORS v nastavení serveru LM Studio.</string>
+    <string name="agent_keys_web_unanswered">V prohlížeči poskytovatel nemusí na chybný klíč odpovědět, nebo webové stránky vůbec nepouští.</string>
+    <string name="media_server_status_not_for_pages">Ne pro webové aplikace</string>
+    <string name="media_failed_not_for_pages">%1$s nedovoluje webovým aplikacím zobrazit své soubory</string>
+    <string name="media_failed_not_for_pages_detail">Stále se dá otevřít na nové kartě</string>
+    <string name="routstr_err_not_for_pages">Tento uzel nedovoluje použití z webových aplikací. V mobilní a počítačové aplikaci funguje.</string>
+    <string name="error_video_refused_to_web_apps">Server tohoto videa nedovoluje webovým aplikacím ho číst. Zkuste ho otevřít na samostatné kartě.</string>
+    <string name="notification_private_group">Soukromá skupina</string>
+    <string name="notification_added_to_private_group">Byli jste přidáni do soukromé skupiny</string>
+    <string name="share_received_as_dm">Odeslat jako DM</string>
+    <string name="share_received_as_video">Nové video</string>
+    <string name="share_received_title">Sdíleno s Amethystem</string>
+    <string name="share_received_files_lost">Prohlížeč neměl místo pro sdílené soubory, takže se ztratily. Uvolněte místo a sdílejte je znovu.</string>
+    <string name="web_start_sent_to_other_tab">Amethyst je již otevřen na jiné kartě a to, co jste mu poslali, tam čeká.</string>
+    <string name="marmot_pq_status_not_kept">Váš soukromý klíč není na tomto zařízení uložen, proto se zde neukládá ani postkvantový klíč. Vaše skupiny Marmot používají pouze klíč Nostr. Chcete-li ho mít, přihlaste se zde znovu a klíč uložte.</string>
+    <string name="marmot_pq_status_not_set_up">Tento účet zde zatím nemá postkvantový klíč. Můžete ho vytvořit. Je uložen pod heslem, které zadáváte při každé návštěvě.</string>
+    <string name="marmot_pq_status_locked">Vaše klíče jsou uzamčené, takže se neodesílají žádné pozvánky ani aktualizace skupin. Zkuste to znovu a zadejte heslo.</string>
+    <string name="marmot_pq_create">Vytvořit klíč</string>
+    <string name="web_call_blocked">Prohlížeč tomuto webu nedovoluje používat mikrofon nebo kameru. Povolte je pro tento web v jeho nastavení a zkuste to znovu.</string>
 </resources>

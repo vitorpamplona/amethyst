@@ -4460,4 +4460,33 @@
     <string name="web_notifications_blocked">Pārlūks bloķēja Amethyst paziņojumus. Atļaujiet tos šai vietnei tā iestatījumos.</string>
     <string name="assistant_watching_relays">Asistents vēro %1$s</string>
     <string name="key_storage_create_password_description_browser">Šī parole būs jāievada katrā palaišanas reizē. To nevar atiestatīt, tāpēc saglabājiet savas atslēgas kopiju.</string>
+    <string name="web_calendar_reminders_need_tab">Atgādinājumi parādās tikai tad, kad Amethyst ir atvērts pārlūka cilnē. Nokavētais parādās, kad to atverat no jauna, ja notikums vēl nav sācies.</string>
+    <string name="web_calendar_reminders_need_notifications">Atgādinājumiem tiem jābūt ieslēgtiem.</string>
+    <string name="web_calendar_reminders_unsupported">Šis pārlūks nevar rādīt paziņojumus, tāpēc šeit atgādinājumi neparādīsies. iPhone vai iPad ierīcē vispirms pievienojiet Amethyst sākuma ekrānam.</string>
+    <string name="nip46_signer_foreground_hint">Amethyst atbild uz parakstīšanas pieprasījumiem tikai tad, kad tas ir atvērts.</string>
+    <string name="browser_wallet">Pārlūka maks</string>
+    <string name="browser_wallet_confirm">Apstipriniet maksājumu pārlūka maka paplašinājumā. Tas vispirms var lūgt to atbloķēt.</string>
+    <string name="browser_wallet_declined">Jūs noraidījāt maksājumu pārlūka makā.</string>
+    <string name="browser_wallet_unconfirmed">Maksājums nav apstiprināts. Pirms maksājat vēlreiz, pārbaudiet savu maku.</string>
+    <string name="browser_wallet_unconfirmed_reason">Pārlūka maks neapstiprināja maksājumu. Pirms maksājat vēlreiz, pārbaudiet to. Tā ziņojums: %1$s</string>
+    <string name="pay_elsewhere_title">Maksāt ar citu maku</string>
+    <string name="agent_keys_web_local">Jūsu MI programmai jāatļauj šī lapa. Palaidiet Ollama ar OLLAMA_ORIGINS=%1$s vai ieslēdziet CORS LM Studio servera iestatījumos.</string>
+    <string name="agent_keys_web_unanswered">Pārlūkprogrammā nodrošinātājs var neatbildēt uz nepareizu atslēgu vai neļaut to izmantot tīmekļa lapām.</string>
+    <string name="error_video_refused_to_web_apps">Šī video serveris neļauj tīmekļa lietotnēm to lasīt. Mēģiniet to atvērt atsevišķā cilnē.</string>
+    <string name="notification_private_group">Privāta grupa</string>
+    <string name="notification_added_to_private_group">Jūs esat pievienots privātai grupai</string>
+    <string name="share_received_as_dm">Nosūtīt kā DM</string>
+    <string name="share_received_as_video">Jauns video</string>
+    <string name="share_received_title">Kopīgots ar Amethyst</string>
+    <string name="share_received_files_lost">Pārlūkā nebija vietas kopīgotajiem failiem, tāpēc tie ir zaudēti. Atbrīvojiet vietu un kopīgojiet tos vēlreiz.</string>
+    <string name="web_start_sent_to_other_tab">Amethyst jau ir atvērts citā cilnē, un tas, ko nosūtījāt, gaida tur.</string>
+    <string name="marmot_pq_status_not_kept">Tava privātā atslēga nav saglabāta šajā ierīcē, tāpēc arī pēckvantu atslēga šeit netiek glabāta. Tavas Marmot grupas izmanto tikai tavu Nostr atslēgu. Lai to iegūtu, piesakies šeit vēlreiz un saglabā savu atslēgu.</string>
+    <string name="marmot_pq_status_not_set_up">Šim kontam šeit vēl nav pēckvantu atslēgas. Tu vari to izveidot. Tā tiek glabāta ar paroli, ko ievadi katrā apmeklējumā.</string>
+    <string name="marmot_pq_status_locked">Tavas atslēgas ir bloķētas, tāpēc ielūgumi un grupu atjauninājumi netiek sūtīti. Mēģini vēlreiz un ievadi paroli.</string>
+    <string name="marmot_pq_create">Izveidot atslēgu</string>
+    <string name="web_call_blocked">Pārlūks neļauj šai vietnei izmantot mikrofonu vai kameru. Atļaujiet tos šai vietnei tā iestatījumos un mēģiniet vēlreiz.</string>
+    <string name="media_server_status_not_for_pages">Nav tīmekļa lietotnēm</string>
+    <string name="media_failed_not_for_pages">%1$s neļauj tīmekļa lietotnēm rādīt savus failus</string>
+    <string name="media_failed_not_for_pages_detail">To joprojām var atvērt jaunā cilnē</string>
+    <string name="routstr_err_not_for_pages">Šis mezgls neļauj to izmantot tīmekļa lietotnēs. Tālruņa un datora lietotnes to var izmantot.</string>
 </resources>

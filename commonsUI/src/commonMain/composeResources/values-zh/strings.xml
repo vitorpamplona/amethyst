@@ -4488,8 +4488,8 @@
     <string name="bolt12_pay_with_wallet">使用已连接的钱包支付</string>
     <string name="geo_post_posting_to">发布到</string>
     <string name="geo_post_change_place">更改</string>
-    <string name="call_duration_minutes_seconds">%1$02d:%2$02d</string>
-    <string name="call_duration_hours_minutes_seconds">%1$d:%2$02d:%3$02d</string>
+    <string name="call_duration_minutes_seconds">%1$s:%2$s</string>
+    <string name="call_duration_hours_minutes_seconds">%1$d:%2$s:%3$s</string>
     <string name="call_settings_off_with_nip17">通话已关闭：通话使用与私信（NIP-17）相同的加密通道，而私信已在消息设置中关闭。</string>
     <string name="open_messages_settings">打开消息设置</string>
     <string name="chat_composer_off_with_nip17">私信（NIP-17）已在消息设置中关闭，因此您无法在此发送消息。</string>
@@ -11138,4 +11138,32 @@
     <string name="web_notifications_description">当 Amethyst 在其他标签页中打开时，显示提及、回复、回应、打闪和消息。</string>
     <string name="web_notifications_blocked">浏览器阻止了 Amethyst 的通知。请在浏览器设置中允许此网站发送通知。</string>
     <string name="assistant_watching_relays">助手正在监视 %1$s</string>
+    <string name="web_calendar_reminders_need_tab">只有在浏览器标签页中打开 Amethyst 时才会显示提醒。错过的提醒会在您再次打开时显示，前提是活动尚未开始。</string>
+    <string name="web_calendar_reminders_need_notifications">需要开启它才能收到提醒。</string>
+    <string name="web_calendar_reminders_unsupported">此浏览器无法显示通知，因此这里不会出现提醒。在 iPhone 或 iPad 上，请先将 Amethyst 添加到主屏幕。</string>
+    <string name="nip46_signer_foreground_hint">Amethyst 仅在打开时响应签名请求。</string>
+    <string name="browser_wallet">浏览器钱包</string>
+    <string name="browser_wallet_confirm">请在浏览器的钱包扩展中确认付款。它可能会要求您先解锁。</string>
+    <string name="browser_wallet_declined">您在浏览器钱包中拒绝了付款。</string>
+    <string name="browser_wallet_unconfirmed">付款未确认。再次付款前请检查您的钱包。</string>
+    <string name="browser_wallet_unconfirmed_reason">浏览器钱包未确认付款。再次付款前请先检查。钱包提示：%1$s</string>
+    <string name="agent_keys_web_local">你的 AI 程序必须允许此页面访问。请使用 OLLAMA_ORIGINS=%1$s 启动 Ollama，或在 LM Studio 的服务器设置中开启 CORS。</string>
+    <string name="agent_keys_web_unanswered">在浏览器中，提供商可能不会回应错误的密钥，也可能不允许网页使用。</string>
+    <string name="media_server_status_not_for_pages">不支持网页应用</string>
+    <string name="media_failed_not_for_pages">%1$s 不允许网页应用显示其文件</string>
+    <string name="media_failed_not_for_pages_detail">仍可在新标签页中打开</string>
+    <string name="routstr_err_not_for_pages">此节点不允许网页应用使用。手机和桌面应用可以使用。</string>
+    <string name="error_video_refused_to_web_apps">此视频的服务器不允许网页应用读取它。请尝试在单独的标签页中打开。</string>
+    <string name="notification_private_group">私密群组</string>
+    <string name="notification_added_to_private_group">您已被添加到一个私密群组</string>
+    <string name="share_received_as_dm">以私信形式发送</string>
+    <string name="share_received_as_video">新视频</string>
+    <string name="share_received_title">已分享到 Amethyst</string>
+    <string name="share_received_files_lost">浏览器没有空间存放分享的文件，文件已丢失。请腾出一些空间后重新分享。</string>
+    <string name="web_start_sent_to_other_tab">Amethyst 已在另一个标签页中打开，您发送的内容正在那里等待。</string>
+    <string name="marmot_pq_status_not_kept">您的私钥未保存在此设备上,因此这里也不会保存抗量子密钥。您的 Marmot 群组仅使用您的 Nostr 密钥。如需抗量子密钥,请在此重新登录并保存您的密钥。</string>
+    <string name="marmot_pq_status_not_set_up">此账户在这里还没有抗量子密钥。您可以创建一个。它受密码保护,您每次访问时都需输入该密码。</string>
+    <string name="marmot_pq_status_locked">您的密钥已锁定,因此不会发送任何邀请或群组更新。请重试并输入密码。</string>
+    <string name="marmot_pq_create">创建密钥</string>
+    <string name="web_call_blocked">浏览器不允许此网站使用麦克风或摄像头。请在浏览器设置中允许此网站使用，然后重试。</string>
 </resources>

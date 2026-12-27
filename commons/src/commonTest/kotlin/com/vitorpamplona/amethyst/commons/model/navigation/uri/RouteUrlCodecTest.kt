@@ -61,6 +61,14 @@ class RouteUrlCodecTest {
     }
 
     @Test
+    fun aLinkTheBrowserHandsOverOpens() {
+        // manifest.webmanifest's protocol_handlers: the whole web+nostr: address, encoded, after #/.
+        assertEquals(Route.Profile(key), RouteUrlCodec.decode("web%2Bnostr%3A" + Hex.decode(key).toNpub()))
+        assertEquals(Route.EventRedirect(key), RouteUrlCodec.decode("web%2Bnostr%3A" + NEvent.create(key, null, 1, null)))
+        assertNull(RouteUrlCodec.decode("web%2Bnostr%3Anostrconnect%3A%2F%2Fabc"))
+    }
+
+    @Test
     fun whatTheUserTypedOrAnActionHasNoAddress() {
         assertNull(RouteUrlCodec.encode(Route.NewShortNote(message = "secret plan")))
         assertNull(RouteUrlCodec.encode(Route.Nip46Signer(connectUri = "nostrconnect://x")))

@@ -94,8 +94,8 @@ with AudioToolbox's Opus and AVAudioEngine.
 
 | Where | What |
 |---|---|
-| `src/iosMain/…/ios/nests/IosNestRoomCoordinator.kt` | The room the user is in (one at a time), its ViewModel store, the play-and-record audio session, interruptions (a phone call, Siri) as audio-focus losses, the room's ViewModel over the iOS stack |
-| `src/iosMain/…/ios/nests/IosNestRoomLayer.kt` | The room over the app: full screen in a window-filling dialog, or minimized to a card above the bottom bar (Android's Picture-in-Picture) with mute, open and leave |
+| `src/iosMain/…/ios/nests/IosNestRoomCoordinator.kt` | The shared `NestRoomCoordinator` (`commons` `nests/room/`: the room the user is in, one at a time, and its ViewModel store) with the play-and-record audio session, interruptions (a phone call, Siri) as audio-focus losses, the room's ViewModel over the iOS stack |
+| `src/iosMain/…/ios/nests/IosNestRoomLayer.kt` | The shared `NestRoomLayer` (`commonsUI` `skikoMain`, the web's too) with the screen kept on: full screen in a window-filling dialog, or minimized to a card above the bottom bar (Android's Picture-in-Picture) with mute, open and leave |
 | nestsClient `src/iosMain/…/audio/` | `AVAudioEngineCapture`/`AVAudioEnginePlayer` (restart themselves after an interruption or a route change), `AudioToolboxOpus*`, `RoomAudioSession` |
 
 The `audio` background mode keeps a room playing with the screen off or the app in the background.

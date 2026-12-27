@@ -63,6 +63,7 @@ import com.vitorpamplona.amethyst.commons.onchain.ui.userMessage
 import com.vitorpamplona.amethyst.commons.relayClient.user.UserFinderFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserInfo
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.browser_wallet_unconfirmed
 import com.vitorpamplona.amethyst.commons.resources.clink_offer_amount_range
 import com.vitorpamplona.amethyst.commons.resources.clink_offer_invalid_amount
 import com.vitorpamplona.amethyst.commons.resources.custom_zaps_add_a_message
@@ -120,7 +121,7 @@ import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet.FeeTier
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet.rateFor
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.wallet.payInvoice
+import com.vitorpamplona.amethyst.commons.ui.wallet.WalletAppResult
 import com.vitorpamplona.amethyst.commons.ui.wallet.rememberLightningWalletApp
 import com.vitorpamplona.amethyst.commons.ui.wallet.rememberWalletAppLauncher
 import com.vitorpamplona.amethyst.commons.util.DecimalPatternFormatter
@@ -461,6 +462,7 @@ private fun SendPaymentLoaded(
     val buildingTxLabel = stringRes(Res.string.send_payment_building_tx)
     val successTitle = stringRes(Res.string.send_payment_success)
     val sentToWalletLabel = stringRes(Res.string.send_payment_sent_to_wallet)
+    val checkWalletLabel = stringRes(Res.string.browser_wallet_unconfirmed)
     val noWalletFoundStr = stringRes(Res.string.no_wallet_found)
     val invoiceErrorLabel = stringRes(Res.string.error_dialog_pay_invoice_error)
 
@@ -473,12 +475,17 @@ private fun SendPaymentLoaded(
 
     /** Hands [invoice] to a wallet app on the device, which confirms on its own. */
     fun payInWalletApp(invoice: String) {
-        walletLauncher.payInvoice(
-            invoice,
-            noWalletFoundStr,
-            onPaid = { scope.launch { postStage(PaymentFlowStage.Success(successTitle, sentToWalletLabel)) } },
-            onError = { scope.launch { postStage(PaymentFlowStage.Failure(it)) } },
-        )
+        walletLauncher.pay("lightning:$invoice", noWalletFoundStr) { result ->
+            postStage(
+                when (result) {
+                    WalletAppResult.HandedOver -> PaymentFlowStage.Success(successTitle, sentToWalletLabel)
+                    is WalletAppResult.Paid -> PaymentFlowStage.Success(successTitle)
+                    is WalletAppResult.Failed -> PaymentFlowStage.Failure(result.message)
+                    is WalletAppResult.NotConfirmed -> PaymentFlowStage.NotConfirmed(result.message)
+                    WalletAppResult.Elsewhere -> PaymentFlowStage.NotConfirmed(checkWalletLabel)
+                },
+            )
+        }
     }
 
     /**

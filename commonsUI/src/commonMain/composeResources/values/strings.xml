@@ -2069,8 +2069,8 @@
     <!-- Elapsed call time. %1$d is minutes and %2$d seconds in the short form; in the long
          form %1$d is hours, %2$d minutes and %3$d seconds. Separator and field order are the
          translator's to change. -->
-    <string name="call_duration_minutes_seconds">%1$02d:%2$02d</string>
-    <string name="call_duration_hours_minutes_seconds">%1$d:%2$02d:%3$02d</string>
+    <string name="call_duration_minutes_seconds">%1$s:%2$s</string>
+    <string name="call_duration_hours_minutes_seconds">%1$d:%2$s:%3$s</string>
     <string name="call_dismiss">Dismiss</string>
     <string name="call_failed_start">Could not start the call. Check the camera and microphone, then try again.</string>
     <string name="call_failed_accept">Could not answer the call. Check the camera and microphone, then try again.</string>
@@ -12837,4 +12837,32 @@
     <string name="new_tor_circuits_cooldown">Try again in a few seconds.</string>
     <string name="new_tor_circuits_failed">Couldn't get new circuits.</string>
     <string name="assistant_watching_relays">Assistant is watching %1$s</string>
+    <string name="web_calendar_reminders_need_tab">Reminders appear only while Amethyst is open in a browser tab. One you missed appears when you open it again, if the event has not started.</string>
+    <string name="web_calendar_reminders_need_notifications">Reminders need these turned on.</string>
+    <string name="web_calendar_reminders_unsupported">This browser can't show notifications, so no reminder appears here. On an iPhone or iPad, add Amethyst to the Home Screen first.</string>
+    <string name="nip46_signer_foreground_hint">Amethyst answers signing requests only while it is open.</string>
+    <string name="browser_wallet">Browser wallet</string>
+    <string name="browser_wallet_confirm">Confirm the payment in your browser wallet extension. It may ask you to unlock it first.</string>
+    <string name="browser_wallet_declined">You declined the payment in your browser wallet.</string>
+    <string name="browser_wallet_unconfirmed">The payment isn't confirmed. Check your wallet before paying again.</string>
+    <string name="browser_wallet_unconfirmed_reason">Your browser wallet didn't confirm the payment. Check it before paying again. It said: %1$s</string>
+    <string name="agent_keys_web_local">Your AI program must let this page in. Start Ollama with OLLAMA_ORIGINS=%1$s, or turn on CORS in LM Studio's server settings.</string>
+    <string name="agent_keys_web_unanswered">In a browser, a provider may give no answer to a wrong key, or let no web page use it.</string>
+    <string name="media_server_status_not_for_pages">Not for web apps</string>
+    <string name="media_failed_not_for_pages">%1$s doesn't let web apps show its files</string>
+    <string name="media_failed_not_for_pages_detail">It can still open in a new tab</string>
+    <string name="routstr_err_not_for_pages">This node doesn't let web apps use it. The phone and desktop apps can.</string>
+    <string name="error_video_refused_to_web_apps">This video's server doesn't let web apps read it. Try opening it in its own tab.</string>
+    <string name="notification_private_group">Private group</string>
+    <string name="notification_added_to_private_group">You've been added to a private group</string>
+    <string name="share_received_as_dm">Send as DM</string>
+    <string name="share_received_as_video">New Video</string>
+    <string name="share_received_title">Shared with Amethyst</string>
+    <string name="share_received_files_lost">The browser had no room for the shared files, so they are gone. Free some space and share them again.</string>
+    <string name="web_start_sent_to_other_tab">Amethyst is already open in another tab, and what you sent it is waiting there.</string>
+    <string name="marmot_pq_status_not_kept">Your private key isn't saved on this device, so no post-quantum key is kept here either. Your Marmot groups use your Nostr key alone. To have one, log in here again and save your key.</string>
+    <string name="marmot_pq_status_not_set_up">This account has no post-quantum key here yet. You can create one. It is kept under a password you type at each visit.</string>
+    <string name="marmot_pq_status_locked">Your keys are locked, so no invites or group updates are sent. Try again and enter your password.</string>
+    <string name="marmot_pq_create">Create key</string>
+    <string name="web_call_blocked">The browser does not let this site use the microphone or the camera. Allow them in its settings for this site, then try again.</string>
 </resources>

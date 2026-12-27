@@ -98,7 +98,6 @@ import com.vitorpamplona.amethyst.commons.resources.schedule_post_always_on_prom
 import com.vitorpamplona.amethyst.commons.resources.what_s_on_your_mind
 import com.vitorpamplona.amethyst.commons.resources.zapraiser
 import com.vitorpamplona.amethyst.commons.service.upload.ui.StrippingFailureDialog
-import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.ui.actions.mediaServers.FileServerSelectionRow
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.OnIncomingShare
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.RecordVoiceButton
@@ -188,6 +187,8 @@ import kotlinx.coroutines.FlowPreview
 fun ShortNotePostScreen(
     message: String? = null,
     attachment: String? = null,
+    /** The files of a share that brought several, besides [attachment]. */
+    attachments: List<String> = emptyList(),
     baseReplyToId: HexKey? = null,
     quoteId: HexKey? = null,
     forkId: HexKey? = null,
@@ -225,8 +226,8 @@ fun ShortNotePostScreen(
             postViewModel.message.setTextAndPlaceCursorAtEnd(it)
             postViewModel.onMessageChanged()
         }
-        mediaResolver.resolve(attachment)?.let {
-            postViewModel.selectImage(persistentListOf(it))
+        mediaResolver.resolve(listOfNotNull(attachment) + attachments).takeIf { it.isNotEmpty() }?.let {
+            postViewModel.selectImage(it)
         }
         if (draftId == null && forkId == null) {
             postViewModel.applySignature()
@@ -236,7 +237,7 @@ fun ShortNotePostScreen(
     // Microsoft's swift key sends Gifs as new actions
     OnIncomingShare(
         onText = postViewModel::addToMessage,
-        onMedia = { postViewModel.selectImage(persistentListOf(it)) },
+        onMedia = postViewModel::selectImage,
     )
 
     NewPostScreenInner(postViewModel, accountViewModel, nav)
@@ -491,13 +492,7 @@ private fun NewPostScreenBody(
                             if (postViewModel.wantsPoll || postViewModel.wantsZapPoll) Res.string.marmot_poll_question else Res.string.what_s_on_your_mind,
                             postViewModel,
                             onFocused = postViewModel::onMessageFocused,
-                            onContentReceived = { uri, mimeType ->
-                                postViewModel.selectImage(
-                                    persistentListOf(
-                                        SelectedMedia(uri, mimeType),
-                                    ),
-                                )
-                            },
+                            onContentReceived = { postViewModel.selectImage(it) },
                             refocusKey = postViewModel.media.attachCount.takeIf { it > 0 },
                             mediaBlocks = rememberAttachedMediaBlocks(postViewModel.media, accountViewModel.mediaUploader) { postViewModel.mediaUploadTracker.isUploading },
                         )

@@ -2727,6 +2727,19 @@ open class BaseAccountViewModel(
         }
     }
 
+    init {
+        // Reading a chat takes down the notifications of its messages, also the ones scrolled past
+        // or read on a linked device.
+        viewModelScope.launch(Dispatchers.IO) {
+            val npub = NotificationRoutes.accountNpub(account)
+            account.settings.lastReadMoves.collect { move ->
+                if (move.route != NOTIFICATION_LAST_READ_KEY) {
+                    host.dismissConversationReadUpTo(npub, move.route, minOf(move.readUpTo, TimeUtils.now()))
+                }
+            }
+        }
+    }
+
     /**
      * Re-runs the send behind a chat bubble that failed before reaching the
      * relay pool. The action was registered by the send path itself

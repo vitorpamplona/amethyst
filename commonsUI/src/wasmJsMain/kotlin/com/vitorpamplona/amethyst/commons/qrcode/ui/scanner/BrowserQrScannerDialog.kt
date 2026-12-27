@@ -66,6 +66,7 @@ import com.vitorpamplona.amethyst.commons.qrcode.outcome
 import com.vitorpamplona.amethyst.commons.qrcode.ui.QrImageCodeChooser
 import com.vitorpamplona.amethyst.commons.qrcode.ui.ScanOutcomeSheet
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.pdf_loading
 import com.vitorpamplona.amethyst.commons.resources.point_to_the_qr_code
 import com.vitorpamplona.amethyst.commons.resources.qr_scanner_camera_blocked_web
 import com.vitorpamplona.amethyst.commons.resources.qr_scanner_camera_rationale
@@ -102,12 +103,15 @@ private val PICTURE_EDGES = listOf(1_200, 3_000)
  * The full-screen QR scanner in a browser: the shared scanner (QrScannerState, QrScannerControls,
  * the "can't open this" sheet, the several-codes chooser) over the page's camera and [QrDecoder].
  * Without a camera, or with the camera refused, a picture of the code or a paste still works.
+ *
+ * With a [picture] (a `File`) it reads that one and leaves the camera off.
  */
 @OptIn(ExperimentalWasmJsInterop::class)
 @Composable
 fun BrowserQrScannerDialog(
     onDismiss: () -> Unit,
     onScan: (String) -> ScanOutcome,
+    picture: JsAny? = null,
 ) {
     Dialog(
         onDismissRequest = onDismiss,
@@ -115,7 +119,7 @@ fun BrowserQrScannerDialog(
     ) {
         SetDialogToEdgeToEdge()
         Surface(modifier = Modifier.fillMaxSize(), color = Color.Black) {
-            Scanner(onDismiss, onScan)
+            Scanner(onDismiss, onScan, picture)
         }
     }
 }
@@ -125,6 +129,7 @@ fun BrowserQrScannerDialog(
 private fun Scanner(
     onDismiss: () -> Unit,
     onScan: (String) -> ScanOutcome,
+    picture: JsAny?,
 ) {
     val uriHandler = LocalUriHandler.current
     val scope = rememberCoroutineScope()
@@ -199,8 +204,12 @@ private fun Scanner(
         }
     }
 
-    DisposableEffect(camera) {
-        camera.start()
+    LaunchedEffect(picture) {
+        if (picture != null) whenIdle { readPicture(picture) }
+    }
+
+    DisposableEffect(camera, picture) {
+        if (picture == null) camera.start()
         onDispose { camera.stop() }
     }
 
@@ -274,9 +283,14 @@ private fun Scanner(
             Text(
                 text =
                     stringRes(
-                        when (camera.status) {
+                        when (if (picture == null) camera.status else null) {
+                            // The picture is being read, or had no code: another one can be picked.
+                            null -> if (busy) Res.string.pdf_loading else Res.string.qr_scanner_no_code_in_image
+
                             CameraStatus.BLOCKED -> Res.string.qr_scanner_camera_blocked_web
+
                             CameraStatus.UNAVAILABLE -> Res.string.qr_scanner_camera_unavailable_web
+
                             else -> Res.string.qr_scanner_camera_rationale
                         },
                     ),

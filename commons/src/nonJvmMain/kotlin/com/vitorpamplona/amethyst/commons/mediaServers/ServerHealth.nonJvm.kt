@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.mediaServers
 
 import com.vitorpamplona.amethyst.commons.service.http.IRoleBasedHttpClientBuilder
+import com.vitorpamplona.amethyst.commons.service.http.answersButHidesFromPages
 import com.vitorpamplona.quartz.nipB7Blossom.BlossomServerUrl
 import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.concurrent.ConcurrentMap
@@ -32,7 +33,8 @@ import kotlinx.coroutines.withTimeout
 /**
  * The Blossom server reachability check of the JVM's MediaServerHealthProbe, over Ktor: a `HEAD`
  * to `/upload` (CDN-fronted hosts answer nothing at `/`), any answer counting as reachable, slow
- * past a second, offline past five, each answer reused for a minute.
+ * past a second, offline past five, each answer reused for a minute. In a browser, a server that
+ * answers without CORS headers is told apart from one that is down.
  */
 private object KtorMediaServerHealth {
     const val SLOW_THRESHOLD_MS: Long = 1_000L
@@ -65,7 +67,7 @@ actual suspend fun IRoleBasedHttpClientBuilder.probeMediaServer(baseUrl: String)
         } catch (e: Exception) {
             // A timeout is a TimeoutCancellationException: offline, not a cancel of the caller.
             if (e is CancellationException && e !is TimeoutCancellationException) throw e
-            ServerHealth.Offline
+            if (answersButHidesFromPages(BlossomServerUrl.upload(baseUrl))) ServerHealth.NotForPages else ServerHealth.Offline
         }
     KtorMediaServerHealth.cache[baseUrl] = KtorMediaServerHealth.CachedResult(result, TimeUtils.nowMillis())
     return result

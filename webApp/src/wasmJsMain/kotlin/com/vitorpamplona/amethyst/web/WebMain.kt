@@ -36,6 +36,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeViewport
 import androidx.lifecycle.ViewModelStore
@@ -47,9 +48,12 @@ import com.vitorpamplona.amethyst.commons.model.preferences.WebSecretKey
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.web_start_no_storage
 import com.vitorpamplona.amethyst.commons.resources.web_start_other_tab
+import com.vitorpamplona.amethyst.commons.resources.web_start_sent_to_other_tab
 import com.vitorpamplona.amethyst.commons.resources.web_start_storage_failed
 import com.vitorpamplona.amethyst.commons.resources.web_storage_failing
 import com.vitorpamplona.amethyst.commons.ui.app.AmethystApp
+import com.vitorpamplona.amethyst.commons.ui.components.listenForPageFiles
+import com.vitorpamplona.amethyst.commons.ui.components.rememberFilePasteClipboard
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.commons.ui.note.platform.LocalNotePlatform
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
@@ -104,7 +108,7 @@ fun main() {
 
 private suspend fun start() {
     if (TabLock.claim() == TabOwnership.OTHER_TAB) {
-        showOnStartPage(loadStringRes(Res.string.web_start_other_tab))
+        showOnStartPage(loadStringRes(if (handOverToRunningTab()) Res.string.web_start_sent_to_other_tab else Res.string.web_start_other_tab))
         // Takes over by itself once the other tab closes.
         while (TabLock.claim() == TabOwnership.OTHER_TAB) delay(OTHER_TAB_RETRY_MS)
         showOnStartPage("")
@@ -124,11 +128,12 @@ private suspend fun start() {
 private fun show(modules: WebAppModules) {
     val root = WebAppRoot(modules)
     val services = WebAppServices(modules)
-    val platform = WebAppPlatform(modules.notifications)
+    val platform = WebAppPlatform(modules.notifications, modules.calls, { modules.nestRooms }) { modules.nappletHost }
     val notes = WebNotePlatform(modules)
-    val playback = WebPlaybackPlatform(modules.keyCache, modules::downloadVideoBytes)
+    val playback = WebPlaybackPlatform(modules.keyCache, modules::downloadVideoBytes) { modules.blossomResolver.findServers(it, "video/*")?.serverUrl }
     modules.sessionManager.loginWithDefaultAccountIfLoggedOff()
     keepSelectionInsideTextFields()
+    listenForPageFiles()
     ComposeViewport(configure = { fontFallbackUrl = FALLBACK_FONTS }) {
         val viewModels =
             remember {
@@ -160,6 +165,7 @@ private fun show(modules: WebAppModules) {
                 WebTheme(modules) {
                     CompositionLocalProvider(
                         LocalViewModelStoreOwner provides viewModels,
+                        LocalClipboard provides rememberFilePasteClipboard(),
                         LocalAppServices provides services,
                         LocalAppPlatform provides platform,
                         LocalNotePlatform provides notes,

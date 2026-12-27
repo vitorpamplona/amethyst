@@ -34,9 +34,14 @@ import com.vitorpamplona.amethyst.commons.ui.playback.player.PlayerFailure
 import com.vitorpamplona.amethyst.commons.ui.playback.player.TextTrack
 import com.vitorpamplona.amethyst.commons.ui.playback.player.VideoSize
 import com.vitorpamplona.amethyst.commons.ui.playback.player.VideoTrack
+import com.vitorpamplona.amethyst.commons.video.hls.NO_HLS_RENDITION_CAP
+import com.vitorpamplona.amethyst.commons.video.hls.bestHlsRenditionFor
 import com.vitorpamplona.amethyst.commons.video.isHlsMedia
 import com.vitorpamplona.quartz.utils.Log
 import kotlin.js.ExperimentalWasmJsInterop
+import kotlin.js.get
+import kotlin.js.length
+import kotlin.math.abs
 
 /** A caption file published beside a video, fetched and parsed. */
 internal class CaptionFile(
@@ -54,8 +59,9 @@ internal class CaptionFile(
  * page, a video it refuses to play aloud plays muted, and one with nothing to show ([isAudio])
  * stays paused.
  *
- * The element streams by itself, so files from servers without CORS headers play too. HLS plays
- * only where the browser does it natively, at the rendition it picks.
+ * The element streams by itself, so files from servers without CORS headers play too. HLS goes
+ * through hls.js ([HlsStream]), which can read only servers with those headers. Safari plays it
+ * itself, at the rendition it picks, and so does any other browser that can when hls.js could not.
  *
  * The page holds the element until [release].
  */
@@ -81,6 +87,7 @@ internal class WebAmethystPlayer(
     private var lastVolume = 1f
     private var lastSize = VideoSize.UNKNOWN
     private var lastTracks = listOf<Boolean>()
+    private var lastVideoTracks = emptyList<VideoTrack>()
     private var lastDuration = AmethystPlayer.TIME_UNSET
     private var lastCues: List<String> = emptyList()
 
@@ -185,6 +192,126 @@ internal class WebAmethystPlayer(
 
     // Commands
 
+    // The HLS stream on the element, when hls.js plays it. A stream that is still opening is null.
+
+    private var hls: HlsStream? = null
+    private var opening = false
+
+    // Counts prepare() calls, so a library that arrives late is dropped if another came since.
+    private var prepareCount = 0
+
+    // hls.js gave up, for this reason, and the browser's own HLS has its turn.
+    private var failureOfHls: PlayerFailure? = null
+    private var recoveries = 0
+    private var recoveredAt = 0L
+
+    // Where a failed stream was, for the next prepare().
+    private var resumeAt = 0.0
+
+    private fun openStream(position: Double) {
+        if (prefersNativeHls()) {
+            loadMedia(element, source, position)
+            return
+        }
+        opening = true
+        val attempt = ++prepareCount
+        loadHlsLibrary(
+            onLoaded = { library ->
+                if (!released && attempt == prepareCount) {
+                    opening = false
+                    hls =
+                        openHls(
+                            library = library,
+                            media = element,
+                            url = source,
+                            position = position,
+                            bandwidth = measuredBandwidth,
+                            // Attaching starts the element over, paused.
+                            onAttached = { if (wantsToPlay) start() },
+                            onChange = ::onStreamChanged,
+                            onError = ::onStreamError,
+                        )
+                    if (wantsToPlay) hls?.play()
+                }
+            },
+            onFailed = { reason ->
+                if (!released && attempt == prepareCount) {
+                    opening = false
+                    failStream(PlayerFailure(reason, "HLS_NOT_AVAILABLE", isDecoderProblem = true))
+                }
+            },
+        )
+    }
+
+    private fun closeStream() {
+        // Whatever is still opening is not wanted any more.
+        prepareCount++
+        opening = false
+        val stream = hls ?: return
+        hls = null
+        stream.bandwidth().let { if (it > 0) measuredBandwidth = it }
+        stream.destroy()
+    }
+
+    private fun onStreamChanged() {
+        if (released || hls == null) return
+        applyRenditions()
+        applyStreamCaptions()
+        sync()
+    }
+
+    private fun onStreamError(
+        type: String,
+        detail: String,
+        message: String,
+        status: Int,
+        refused: Boolean,
+    ) {
+        if (released || hls == null) return
+        val decoding = type != "networkError"
+        if (decoding && recoverStream()) return
+        failStream(
+            PlayerFailure(
+                message = message,
+                code = if (refused) "HLS_REFUSED_BY_SERVER" else "HLS_" + upperSnakeCase(detail) + if (status >= 400) " ($status)" else "",
+                isDecoderProblem = decoding,
+                isNetworkProblem = !decoding,
+                isRefusedToWebApps = refused,
+            ),
+        )
+    }
+
+    /** Starts the element over after a decoder error, unless it only fails again at the same place. */
+    private fun recoverStream(): Boolean {
+        val stream = hls ?: return false
+        val position = currentPosition
+        if (abs(position - recoveredAt) > RECOVERY_PROGRESS_MS) recoveries = 0
+        if (recoveries >= MAX_RECOVERIES) return false
+        recoveries++
+        recoveredAt = position
+        Log.d(TAG) { "Recovering $mediaId at $position, attempt $recoveries" }
+        stream.recover()
+        return true
+    }
+
+    /** hls.js gave up. The browser's own HLS, where it has one, reads servers without CORS headers too. */
+    private fun failStream(newFailure: PlayerFailure) {
+        val started = hasPicture || currentPosition > 0
+        resumeAt = if (element.duration.isFinite()) element.currentTime else 0.0
+        closeStream()
+        if (!started && canPlayMediaType(HLS_TYPE)) {
+            Log.d(TAG) { "hls.js could not play $mediaId (${newFailure.code}): the browser tries" }
+            failureOfHls = newFailure
+            loadMedia(element, source, resumeAt)
+            if (wantsToPlay) start()
+            sync()
+        } else {
+            hasPicture = false
+            placePicture()
+            fail(newFailure)
+        }
+    }
+
     override fun play() {
         if (released) return
         playsCompleted = 0
@@ -206,36 +333,60 @@ internal class WebAmethystPlayer(
 
     override fun prepare() {
         if (released) return
-        val position = if (ended) 0.0 else element.currentTime
+        val position = if (ended) 0.0 else maxOf(element.currentTime.takeIf { element.duration.isFinite() } ?: 0.0, resumeAt)
+        resumeAt = 0.0
         ended = false
+        closeStream()
+        failureOfHls = null
+        recoveries = 0
         hasPicture = false
         placePicture()
         if (failure != null) {
             failure = null
             notify { onPlayerErrorChanged(null) }
         }
-        if (isHlsMedia(source, mimeType) && !canPlayMediaType(HLS_TYPE)) {
-            fail(PlayerFailure("This browser does not play HLS streams", "HLS_NOT_SUPPORTED", isDecoderProblem = true))
-            return
-        }
-        loadMedia(element, source, position)
+        if (isHlsMedia(source, mimeType)) openStream(position) else loadFile(position)
         if (wantsToPlay) start()
         sync()
     }
 
+    /**
+     * Audio is asked for with CORS, so that the visualizer may read it ([BrowserAudioSpectrum]). A server
+     * that doesn't allow that is asked again without, and remembered.
+     */
+    private fun loadFile(position: Double) {
+        asksForReading = isAudio && source.startsWith("http") && serverOf(source) !in serversWithoutCors
+        askToRead(element, asksForReading)
+        loadMedia(element, source, position)
+    }
+
+    private var asksForReading = false
+
+    private fun loadWithoutReading() {
+        serversWithoutCors += serverOf(source)
+        val position = element.currentTime
+        loadFile(position)
+        if (wantsToPlay) start()
+    }
+
     override fun seekTo(positionMs: Long) {
         ended = false
+        resumeAt = 0.0
         element.currentTime = positionMs / 1000.0
+        hls?.wake()
         notify { onPositionDiscontinuity() }
         sync()
     }
 
     override fun seekToDefaultPosition() {
-        val edge = seekableEnd(element)
+        val edge = hls?.liveEdge()?.takeIf { it > 0 } ?: seekableEnd(element)
         if (element.duration == Double.POSITIVE_INFINITY && edge > 0) seekTo(edge.toMillis()) else seekTo(0)
     }
 
-    private fun start() = playMedia(element, ::onPlayRefused)
+    private fun start() {
+        // Nothing is on the element yet: attaching the stream starts it.
+        if (!opening) playMedia(element, ::onPlayRefused)
+    }
 
     private fun onPlayRefused(errorName: String) {
         // Any other name is a load that was replaced (AbortError) or failed, which 'error' reports.
@@ -253,6 +404,7 @@ internal class WebAmethystPlayer(
     private fun setWantsToPlay(wants: Boolean) {
         if (wantsToPlay == wants) return
         wantsToPlay = wants
+        if (wants) hls?.play() else hls?.rest()
         notify { onPlayWhenReadyChanged(wants) }
     }
 
@@ -264,30 +416,101 @@ internal class WebAmethystPlayer(
 
     override val hasVideoTrack: Boolean get() = hasMetadata && element.videoWidth > 0
 
-    override val hasAudioTrack: Boolean get() = isAudioOnly || (hasMetadata && hasSound(element))
+    override val hasAudioTrack: Boolean get() = isAudioOnly || (hasMetadata && (hls?.hasAudio() == true || hasSound(element)))
 
-    // The browser doesn't say which renditions a stream has, nor let the page pick one.
+    /** A stream's renditions. The browser's own HLS player doesn't tell a page which there are. */
     override val videoTracks: List<VideoTrack>
         get() {
+            val renditions = renditions()
+            if (renditions.size > 1) return renditions
             val size = videoSize
             if (size == VideoSize.UNKNOWN) return emptyList()
             return listOf(VideoTrack(id = "main", width = size.width, height = size.height, bitrate = 0, selected = true))
         }
 
-    override val hasVideoTrackOverride: Boolean get() = false
+    private fun renditions(): List<VideoTrack> {
+        val stream = hls ?: return emptyList()
+        val levels = stream.levels()
+        val current = stream.currentLevel()
+        return (0 until levels.length).mapNotNull { index ->
+            levels[index]?.let { level ->
+                VideoTrack(
+                    id = index.toString(),
+                    width = level.width,
+                    height = level.height,
+                    bitrate = level.bitrate,
+                    selected = index == current,
+                    codecs = level.codecs.ifEmpty { null },
+                    frameRate = level.frameRate.toFloat(),
+                )
+            }
+        }
+    }
 
-    override fun selectVideoTrack(track: VideoTrack) = Unit
+    // Kept here, since a retry opens the stream anew: the pinned rendition, and the size of the view.
+    private var pinned: VideoTrack? = null
+    private var viewWidth = 0
+    private var viewHeight = 0
 
-    override fun clearVideoTrackOverride() = Unit
+    override val hasVideoTrackOverride: Boolean get() = pinned != null
+
+    override fun selectVideoTrack(track: VideoTrack) {
+        val index = track.id.toIntOrNull() ?: return
+        pinned = track
+        pinnedOn = hls
+        hls?.pin(index)
+        notify { onTracksChanged() }
+    }
+
+    override fun clearVideoTrackOverride() {
+        pinned = null
+        hls?.pin(-1)
+        notify { onTracksChanged() }
+    }
 
     override fun constrainToViewport(
         width: Int,
         height: Int,
-    ) = Unit
+    ) {
+        if (width <= 0 || height <= 0) return
+        viewWidth = width
+        viewHeight = height
+        applyViewport(renditions())
+    }
+
+    private fun applyViewport(renditions: List<VideoTrack>) {
+        val stream = hls ?: return
+        if (renditions.isEmpty()) return
+        val cap = if (viewWidth > 0) bestHlsRenditionFor(viewWidth, viewHeight, renditions.map { it.width to it.height }) else NO_HLS_RENDITION_CAP
+        stream.capAt(cap)
+    }
+
+    /** The view's limit and the pinned rendition, on the renditions there are now: they may be new, or fewer. */
+    private fun applyRenditions() {
+        val stream = hls ?: return
+        val renditions = renditions()
+        applyViewport(renditions)
+        val wanted = pinned ?: return
+        if (renditions.isEmpty() || stream.isPinned()) return
+        // hls.js lets go of a rendition that keeps failing, and picks another by itself.
+        val index =
+            if (pinnedOn === stream) {
+                -1
+            } else {
+                renditions.indexOfFirst { it.width == wanted.width && it.height == wanted.height && it.bitrate == wanted.bitrate }
+            }
+        pinnedOn = stream
+        if (index < 0) pinned = null else stream.pin(index)
+    }
+
+    // The stream the pin was last applied to.
+    private var pinnedOn: HlsStream? = null
 
     // Captions
 
+    // The published files come first in [textTracks], then the stream's own subtitles.
     private var captionFiles: List<CaptionFile> = emptyList()
+    private var streamCaptions: List<TextTrack> = emptyList()
     private var selectedCaptions = 0
 
     val hasCaptionFiles: Boolean get() = captionFiles.isNotEmpty()
@@ -296,6 +519,7 @@ internal class WebAmethystPlayer(
     fun setCaptionFiles(files: List<CaptionFile>) {
         captionFiles = files
         selectedCaptions = 0
+        applyStreamCaptions()
         notify { onTracksChanged() }
         sync()
     }
@@ -304,11 +528,28 @@ internal class WebAmethystPlayer(
         get() =
             captionFiles.mapIndexed { index, file ->
                 TextTrack(id = index.toString(), language = file.language, label = file.label, selected = index == selectedCaptions)
+            } +
+                streamCaptions.mapIndexed { index, track ->
+                    val position = captionFiles.size + index
+                    track.copy(id = position.toString(), selected = position == selectedCaptions)
+                }
+
+    /** Re-reads the stream's subtitles, and has it load the selected ones only. */
+    private fun applyStreamCaptions() {
+        val stream = hls
+        val tracks = stream?.subtitles()
+        streamCaptions =
+            (0 until (tracks?.length ?: 0)).mapNotNull { index ->
+                tracks?.get(index)?.let { TextTrack(id = "", language = it.language.ifEmpty { null }, label = it.name.ifEmpty { null }, selected = false) }
             }
+        val index = selectedCaptions - captionFiles.size
+        stream?.selectSubtitles(if (captionsEnabled && index in streamCaptions.indices) index else -1)
+    }
 
     override fun selectTextTrack(track: TextTrack?) {
         if (track != null) selectedCaptions = track.id.toIntOrNull() ?: return
         captionsEnabled = track != null
+        applyStreamCaptions()
         notify { onTracksChanged() }
         sync()
     }
@@ -317,6 +558,7 @@ internal class WebAmethystPlayer(
         set(value) {
             if (field == value) return
             field = value
+            applyStreamCaptions()
             notify { onTracksChanged() }
             sync()
         }
@@ -324,8 +566,15 @@ internal class WebAmethystPlayer(
     override val cues: List<String> get() = lastCues
 
     private fun cuesNow(): List<String> {
+        if (!captionsEnabled) return emptyList()
         val file = captionFiles.getOrNull(selectedCaptions)
-        return if (captionsEnabled && file != null) CaptionFileParser.linesAt(file.cues, currentPosition) else emptyList()
+        if (file != null) return CaptionFileParser.linesAt(file.cues, currentPosition)
+        if (streamCaptions.isEmpty()) return emptyList()
+        return hls
+            ?.cues()
+            ?.lines()
+            ?.filter { it.isNotBlank() }
+            .orEmpty()
     }
 
     // Listeners
@@ -351,11 +600,19 @@ internal class WebAmethystPlayer(
 
             "ended" -> onEnded()
 
-            "error" -> if (mediaErrorCode(element) != 0) fail(failureOf(mediaErrorCode(element), mediaErrorMessage(element)))
+            "error" -> if (mediaErrorCode(element) != 0) onMediaError(failureOf(mediaErrorCode(element), mediaErrorMessage(element)))
 
             "leavepictureinpicture" -> onPictureInPictureEnded?.invoke()
         }
         sync()
+    }
+
+    private fun onMediaError(newFailure: PlayerFailure) {
+        when {
+            asksForReading && element.readyState < HAVE_METADATA -> loadWithoutReading()
+            hls == null -> fail(failureOfHls?.takeIf { !hasPicture } ?: newFailure)
+            !recoverStream() -> failStream(newFailure)
+        }
     }
 
     private fun onEnded() {
@@ -406,8 +663,10 @@ internal class WebAmethystPlayer(
             notify { onVideoSizeChanged(size) }
         }
         val tracks = listOf(hasMetadata, hasVideoTrack, hasAudioTrack)
-        if (tracks != lastTracks) {
+        val renditions = renditions()
+        if (tracks != lastTracks || renditions != lastVideoTracks) {
             lastTracks = tracks
+            lastVideoTracks = renditions
             notify { onTracksChanged() }
         }
         val length = duration
@@ -434,13 +693,29 @@ internal class WebAmethystPlayer(
         listeners.clear()
         surfaces.clear()
         onPictureInPictureEnded = null
+        closeStream()
         disposeMedia(element, listening)
     }
 
     private companion object {
         const val TAG = "WebAmethystPlayer"
+
+        val serversWithoutCors = HashSet<String>()
+
+        fun serverOf(url: String): String = url.substringAfter("://").substringBefore('/')
+
         const val HLS_TYPE = "application/vnd.apple.mpegurl"
         const val MAX_AUTO_PLAYS = 5
+
+        // Decoder errors in a row, without this much played between them, before a stream has failed.
+        const val MAX_RECOVERIES = 2
+        const val RECOVERY_PROGRESS_MS = 3_000L
+
+        /** What the last stream measured, in bits per second: the next one starts at a fitting quality. */
+        private var measuredBandwidth = 0.0
+
+        /** `manifestLoadError` as MANIFEST_LOAD_ERROR, like the other platforms' codes. */
+        fun upperSnakeCase(name: String): String = name.replace(Regex("([a-z0-9])([A-Z])"), "$1_$2").uppercase()
 
         // HTMLMediaElement.readyState
         const val HAVE_METADATA = 1

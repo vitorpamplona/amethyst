@@ -28,10 +28,14 @@ import okio.IOException
  * One chat-completions request on the user's AI key, as the Observer's writer sends its own:
  * the same auth, the same refusal of a key over cleartext, the same metered money route. Returns
  * the response body; a refusal throws [IOException] with what the provider said.
+ *
+ * With [onText] the answer is asked for as a stream and [onText] hears its text as it is written.
+ * What returns is the same whole body, and a provider that doesn't stream answers all at once.
  */
 expect suspend fun IRoleBasedHttpClientBuilder.postChatCompletion(
     key: AgentKeyTag,
     body: String,
+    onText: ((String) -> Unit)? = null,
 ): String
 
 /** The ids of the models [key] can use, as the provider lists them. */

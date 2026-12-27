@@ -4044,8 +4044,8 @@
     <string name="bolt12_pay_with_wallet">Оплатить подключённым кошельком</string>
     <string name="geo_post_posting_to">Публикация в</string>
     <string name="geo_post_change_place">Изменить</string>
-    <string name="call_duration_minutes_seconds">%1$02d:%2$02d</string>
-    <string name="call_duration_hours_minutes_seconds">%1$d:%2$02d:%3$02d</string>
+    <string name="call_duration_minutes_seconds">%1$s:%2$s</string>
+    <string name="call_duration_hours_minutes_seconds">%1$d:%2$s:%3$s</string>
     <string name="call_settings_off_with_nip17">Звонки отключены: они используют тот же зашифрованный канал, что и личные сообщения (NIP-17), которые отключены в настройках сообщений.</string>
     <string name="open_messages_settings">Открыть настройки сообщений</string>
     <string name="chat_composer_off_with_nip17">Личные сообщения (NIP-17) отключены в настройках сообщений, поэтому здесь нельзя отправлять сообщения.</string>
@@ -12537,4 +12537,32 @@
     <string name="web_notifications_description">Показывать упоминания, ответы, реакции, запы и сообщения, пока Amethyst открыт на другой вкладке.</string>
     <string name="web_notifications_blocked">Браузер заблокировал уведомления от Amethyst. Разрешите их для этого сайта в настройках браузера.</string>
     <string name="assistant_watching_relays">Ассистент наблюдает за %1$s</string>
+    <string name="web_calendar_reminders_need_tab">Напоминания появляются, только пока Amethyst открыт во вкладке браузера. Пропущенное появится, когда вы откроете его снова, если событие ещё не началось.</string>
+    <string name="web_calendar_reminders_need_notifications">Для напоминаний они должны быть включены.</string>
+    <string name="web_calendar_reminders_unsupported">Этот браузер не умеет показывать уведомления, поэтому напоминаний здесь не будет. На iPhone или iPad сначала добавьте Amethyst на экран «Домой».</string>
+    <string name="nip46_signer_foreground_hint">Amethyst отвечает на запросы подписи, только пока он открыт.</string>
+    <string name="browser_wallet">Кошелёк в браузере</string>
+    <string name="browser_wallet_confirm">Подтвердите платёж в расширении кошелька вашего браузера. Возможно, сначала его нужно будет разблокировать.</string>
+    <string name="browser_wallet_declined">Вы отклонили платёж в кошельке браузера.</string>
+    <string name="browser_wallet_unconfirmed">Платёж не подтверждён. Проверьте кошелёк, прежде чем платить снова.</string>
+    <string name="browser_wallet_unconfirmed_reason">Кошелёк в браузере не подтвердил платёж. Проверьте его, прежде чем платить снова. Его сообщение: %1$s</string>
+    <string name="agent_keys_web_local">Ваша программа ИИ должна разрешить доступ этой странице. Запустите Ollama с OLLAMA_ORIGINS=%1$s или включите CORS в настройках сервера LM Studio.</string>
+    <string name="agent_keys_web_unanswered">В браузере провайдер может не ответить на неверный ключ или не пускать веб-страницы.</string>
+    <string name="media_server_status_not_for_pages">Не для веб-приложений</string>
+    <string name="media_failed_not_for_pages">%1$s не разрешает веб-приложениям показывать свои файлы</string>
+    <string name="media_failed_not_for_pages_detail">Его всё же можно открыть в новой вкладке</string>
+    <string name="routstr_err_not_for_pages">Этот узел не разрешает доступ из веб-приложений. Мобильное и настольное приложения могут им пользоваться.</string>
+    <string name="error_video_refused_to_web_apps">Сервер этого видео не разрешает веб-приложениям читать его. Попробуйте открыть его в отдельной вкладке.</string>
+    <string name="notification_private_group">Приватная группа</string>
+    <string name="notification_added_to_private_group">Вас добавили в приватную группу</string>
+    <string name="share_received_as_dm">Отправить как DM</string>
+    <string name="share_received_as_video">Новое видео</string>
+    <string name="share_received_title">Отправлено в Amethyst</string>
+    <string name="share_received_files_lost">В браузере не хватило места для отправленных файлов, и они потеряны. Освободите место и поделитесь ими снова.</string>
+    <string name="web_start_sent_to_other_tab">Amethyst уже открыт в другой вкладке, и то, что вы отправили, ждёт вас там.</string>
+    <string name="marmot_pq_status_not_kept">Ваш закрытый ключ не сохранён на этом устройстве, поэтому постквантовый ключ здесь тоже не хранится. Ваши группы Marmot используют только ключ Nostr. Чтобы получить его, войдите здесь снова и сохраните свой ключ.</string>
+    <string name="marmot_pq_status_not_set_up">У этого аккаунта здесь пока нет постквантового ключа. Вы можете его создать. Он хранится под паролем, который вы вводите при каждом посещении.</string>
+    <string name="marmot_pq_status_locked">Ваши ключи заблокированы, поэтому приглашения и обновления групп не отправляются. Попробуйте снова и введите пароль.</string>
+    <string name="marmot_pq_create">Создать ключ</string>
+    <string name="web_call_blocked">Браузер не разрешает этому сайту использовать микрофон или камеру. Разрешите их для этого сайта в настройках браузера и попробуйте снова.</string>
 </resources>

@@ -111,6 +111,7 @@ object NotificationClickRules {
     ): Route? =
         when (target) {
             NotificationTarget.FrontPage -> Route.FrontPage()
+            is NotificationTarget.Screen -> target.route
             is NotificationTarget.Link -> uriToRoute(target.uri, account)
             is NotificationTarget.Note -> LocalCache.getNoteIfExists(target.id)?.let { routeFor(it, account) } ?: Route.EventRedirect(target.id)
         }

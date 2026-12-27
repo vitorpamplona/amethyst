@@ -4298,4 +4298,33 @@
     <string name="web_notifications_blocked">Kivinjari kimezuia arifa kutoka Amethyst. Ziruhusu katika mipangilio yake kwa tovuti hii.</string>
     <string name="assistant_watching_relays">Msaidizi anafuatilia %1$s</string>
     <string name="key_storage_create_password_description_browser">Utaingiza nenosiri hili kila unapofungua programu. Haliwezi kuwekwa upya, kwa hivyo weka nakala ya ufunguo wako.</string>
+    <string name="web_calendar_reminders_need_tab">Vikumbusho huonekana tu wakati Amethyst iko wazi kwenye kichupo cha kivinjari. Ulichokosa huonekana unapoifungua tena, ikiwa tukio halijaanza.</string>
+    <string name="web_calendar_reminders_need_notifications">Vikumbusho vinahitaji hizi ziwashwe.</string>
+    <string name="web_calendar_reminders_unsupported">Kivinjari hiki hakiwezi kuonyesha arifa, kwa hivyo hakuna kikumbusho kitakachoonekana hapa. Kwenye iPhone au iPad, ongeza kwanza Amethyst kwenye Skrini ya Mwanzo.</string>
+    <string name="nip46_signer_foreground_hint">Amethyst hujibu maombi ya kutia saini ikiwa imefunguliwa tu.</string>
+    <string name="browser_wallet">Pochi ya kivinjari</string>
+    <string name="browser_wallet_confirm">Thibitisha malipo kwenye kiendelezi cha pochi cha kivinjari chako. Huenda kikakuomba ukifungue kwanza.</string>
+    <string name="browser_wallet_declined">Umekataa malipo kwenye pochi ya kivinjari.</string>
+    <string name="browser_wallet_unconfirmed">Malipo hayajathibitishwa. Angalia pochi yako kabla ya kulipa tena.</string>
+    <string name="browser_wallet_unconfirmed_reason">Pochi ya kivinjari haikuthibitisha malipo. Iangalie kabla ya kulipa tena. Ujumbe wake: %1$s</string>
+    <string name="pay_elsewhere_title">Lipa kwa pochi nyingine</string>
+    <string name="agent_keys_web_local">Programu yako ya AI lazima iruhusu ukurasa huu. Anzisha Ollama kwa OLLAMA_ORIGINS=%1$s, au washa CORS kwenye mipangilio ya seva ya LM Studio.</string>
+    <string name="agent_keys_web_unanswered">Kwenye kivinjari, mtoa huduma anaweza kutojibu ufunguo usio sahihi, au kutoruhusu kurasa za wavuti kumtumia.</string>
+    <string name="error_video_refused_to_web_apps">Seva ya video hii hairuhusu programu za wavuti kuisoma. Jaribu kuifungua kwenye kichupo chake.</string>
+    <string name="notification_private_group">Kikundi cha faragha</string>
+    <string name="notification_added_to_private_group">Umeongezwa kwenye kikundi cha faragha</string>
+    <string name="share_received_as_dm">Tuma kama DM</string>
+    <string name="share_received_as_video">Video Mpya</string>
+    <string name="share_received_title">Imeshirikiwa na Amethyst</string>
+    <string name="share_received_files_lost">Kivinjari hakikuwa na nafasi ya faili zilizoshirikiwa, kwa hivyo zimepotea. Ongeza nafasi kisha uzishiriki tena.</string>
+    <string name="web_start_sent_to_other_tab">Amethyst tayari imefunguliwa kwenye kichupo kingine, na ulichotuma kinakusubiri huko.</string>
+    <string name="marmot_pq_status_not_kept">Ufunguo wako wa faragha haujahifadhiwa kwenye kifaa hiki, kwa hiyo hakuna ufunguo wa baada ya kwanta unaohifadhiwa hapa pia. Vikundi vyako vya Marmot vinatumia ufunguo wako wa Nostr pekee. Ili kuupata, ingia tena hapa na uhifadhi ufunguo wako.</string>
+    <string name="marmot_pq_status_not_set_up">Akaunti hii bado haina ufunguo wa baada ya kwanta hapa. Unaweza kuunda mmoja. Unahifadhiwa kwa nenosiri unaloandika kila unapotembelea.</string>
+    <string name="marmot_pq_status_locked">Funguo zako zimefungwa, kwa hiyo hakuna mialiko wala masasisho ya vikundi yanayotumwa. Jaribu tena na uweke nenosiri lako.</string>
+    <string name="marmot_pq_create">Unda ufunguo</string>
+    <string name="web_call_blocked">Kivinjari hakiruhusu tovuti hii kutumia maikrofoni au kamera. Viruhusu katika mipangilio yake kwa tovuti hii, kisha ujaribu tena.</string>
+    <string name="media_server_status_not_for_pages">Si kwa programu za wavuti</string>
+    <string name="media_failed_not_for_pages">%1$s hairuhusu programu za wavuti kuonyesha faili zake</string>
+    <string name="media_failed_not_for_pages_detail">Bado inaweza kufunguliwa katika kichupo kipya</string>
+    <string name="routstr_err_not_for_pages">Nodi hii hairuhusu programu za wavuti kuitumia. Programu za simu na za kompyuta zinaweza.</string>
 </resources>

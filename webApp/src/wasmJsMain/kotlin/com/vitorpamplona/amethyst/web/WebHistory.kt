@@ -117,4 +117,4 @@ private fun goInHistory(delta: Int): Unit = js("{ globalThis.history.go(delta); 
 private fun historyIndex(): Int = js("(globalThis.history.state && typeof globalThis.history.state.amethyst === 'number') ? globalThis.history.state.amethyst : -1")
 
 /** What follows `#/` in the address bar. */
-private fun pageAddress(): String = js("globalThis.location.hash.replace(/^#\\/?/, '')")
+internal fun pageAddress(): String = js("globalThis.location.hash.replace(/^#\\/?/, '')")

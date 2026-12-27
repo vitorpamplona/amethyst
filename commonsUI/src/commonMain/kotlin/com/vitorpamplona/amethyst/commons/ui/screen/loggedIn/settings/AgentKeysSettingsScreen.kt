@@ -152,6 +152,8 @@ import com.vitorpamplona.amethyst.commons.resources.agent_keys_unverified
 import com.vitorpamplona.amethyst.commons.resources.agent_keys_url
 import com.vitorpamplona.amethyst.commons.resources.agent_keys_url_https
 import com.vitorpamplona.amethyst.commons.resources.agent_keys_url_invalid
+import com.vitorpamplona.amethyst.commons.resources.agent_keys_web_local
+import com.vitorpamplona.amethyst.commons.resources.agent_keys_web_unanswered
 import com.vitorpamplona.amethyst.commons.resources.agent_keys_works
 import com.vitorpamplona.amethyst.commons.resources.agent_keys_works_models
 import com.vitorpamplona.amethyst.commons.resources.agent_keys_your_keys
@@ -177,6 +179,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.util.getText
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
+import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.routstr.rememberRoutstr
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.routstr.rememberRoutstrBalance
@@ -712,6 +715,9 @@ private fun AddAgentKey(
                             checkCaption(testing, result, budgetHint = selected.needsKey)?.let { caption ->
                                 FieldCaption(tone) { caption() }
                             }
+                            webPageHint(url, unanswered = result is AgentKeyProbeResult.Unreachable)?.let { hint ->
+                                FieldCaption(PillTone.Neutral) { Text(hint) }
+                            }
                             if (isCustom && canCheck && !testNow) {
                                 OutlinedButton(onClick = { testNow = true }, shape = RoundedCornerShape(14.dp)) {
                                     Text(stringRes(Res.string.agent_keys_test))
@@ -952,6 +958,23 @@ private fun CheckStatusIcon(
                 }
             }
         }
+    }
+}
+
+/**
+ * In a browser, what a page has to be let in for: a runner on this computer opens to the pages its
+ * user names, and a provider's silence may be its no to web pages, or to this key. Null elsewhere.
+ */
+@Composable
+private fun webPageHint(
+    url: String,
+    unanswered: Boolean,
+): String? {
+    val origin = LocalAppPlatform.current.webOrigin ?: return null
+    return when {
+        AgentProviderPresets.isLocalUrl(url) -> stringRes(Res.string.agent_keys_web_local, origin)
+        unanswered -> stringRes(Res.string.agent_keys_web_unanswered)
+        else -> null
     }
 }
 

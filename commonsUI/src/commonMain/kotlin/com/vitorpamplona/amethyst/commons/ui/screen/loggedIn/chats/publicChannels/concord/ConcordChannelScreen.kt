@@ -81,7 +81,6 @@ import com.vitorpamplona.amethyst.commons.resources.concord_typing_many
 import com.vitorpamplona.amethyst.commons.resources.concord_typing_one
 import com.vitorpamplona.amethyst.commons.resources.concord_typing_two
 import com.vitorpamplona.amethyst.commons.resources.nest_chat_send_failed_title
-import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.ui.actions.rememberUrlUserTagOutputTransformation
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.SelectFromGallery
 import com.vitorpamplona.amethyst.commons.ui.components.EditFieldLeadingIcons
@@ -134,7 +133,6 @@ import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelKeyring
 import com.vitorpamplona.quartz.nip01Core.relay.client.paging.RelayPagingProgress
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.utils.TimeUtils
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.currentCoroutineContext
@@ -655,9 +653,7 @@ private fun ConcordMessageComposer(
                     accountViewModel.sendConcordTyping(community, channel)
                 }
             },
-            onContentReceived = { uri, mimeType ->
-                newMessageModel.pickedMedia(persistentListOf(SelectedMedia(uri, mimeType)))
-            },
+            onContentReceived = { newMessageModel.pickedMedia(it) },
             inputTransformation = MentionPreservingInputTransformation,
             spellCheck = true,
             outputTransformation = rememberUrlUserTagOutputTransformation(),

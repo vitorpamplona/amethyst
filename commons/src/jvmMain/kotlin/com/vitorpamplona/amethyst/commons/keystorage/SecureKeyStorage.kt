@@ -307,7 +307,8 @@ actual class SecureKeyStorage private actual constructor() {
             }
         }
 
-    actual suspend fun hasPrivateKey(npub: String): Boolean = getPrivateKey(npub) != null
+    /** True too for a key in a key file that is still locked: [getPrivateKey] reads that one as null. */
+    actual suspend fun hasPrivateKey(npub: String): Boolean = getPrivateKey(npub) != null || (!keyringAvailable && withContext(Dispatchers.IO) { passwordFile.has(npub) })
 
     // --- Status, retry and the password file ---
 

@@ -81,8 +81,7 @@ import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.marmot.KeyPackageRelayListState
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotCiphersuites
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
-import com.vitorpamplona.amethyst.commons.model.marmot.MarmotHeldWelcomeBlobStore
-import com.vitorpamplona.amethyst.commons.model.marmot.MarmotPqPinBlobStore
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotPqIdentity
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotReceiveFlusher
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotTreeBlobLedgerStore
 import com.vitorpamplona.amethyst.commons.model.marmot.PostQuantumSuiteSwitch
@@ -275,9 +274,7 @@ import com.vitorpamplona.cordn.client.CordnBlobCipher
 import com.vitorpamplona.crypto.aes.AESGCM
 import com.vitorpamplona.crypto.aes.AES_GCM_NAME
 import com.vitorpamplona.crypto.random.RandomInstance
-import com.vitorpamplona.marmot.appComponents.accountIdentityProof.AccountPqIdentity
 import com.vitorpamplona.marmot.appComponents.accountIdentityProof.AccountPqSeedStore
-import com.vitorpamplona.marmot.appComponents.accountIdentityProof.PeerPqKeyPins
 import com.vitorpamplona.marmot.client.MarmotManager
 import com.vitorpamplona.marmot.client.MarmotPublisher
 import com.vitorpamplona.marmot.client.MarmotPushCoordinator
@@ -599,7 +596,8 @@ class Account(
     val marmotLocalBlobs: DeviceGroupBlobs? = null,
     /**
      * Where this account's post-quantum (ML-DSA-44) seed lives: the platform's secure key storage
-     * (`SecureAccountPqSeedStore`). Set, the post-quantum identity is on: every KeyPackage and leaf
+     * (`SecureAccountPqSeedStore`; in a browser `PasswordPqSeedStore`, which keeps one only where the
+     * user keeps a key). Set, the post-quantum identity is on: every KeyPackage and leaf
      * carries a `0x8011` proof, and peers' keys are pinned in [marmotLocalBlobs]. Null turns it off.
      */
     val marmotPqSeedStore: AccountPqSeedStore? = null,
@@ -1494,14 +1492,8 @@ class Account(
                 // The trees it uploads are kept available and then deleted with their own keys.
                 marmotLocalBlobs?.let { manager.ratchetTreeBlobLedger = RatchetTreeBlobLedger(MarmotTreeBlobLedgerStore(it)) }
                 // The account's post-quantum identity (`account-identity-proof-v3.md`), on for every
-                // account that can sign: the seed in secure storage, peers' keys pinned beside the
-                // chat settings. Pins and held invites are restored by restoreAll.
-                marmotPqSeedStore?.takeIf { signer.isWriteable() }?.let { seeds ->
-                    manager.pqIdentity = AccountPqIdentity(seeds, signer.pubKey)
-                    manager.peerPqKeyPins = PeerPqKeyPins(marmotLocalBlobs?.let { MarmotPqPinBlobStore(it) }, signer.pubKey)
-                    // Invites held for a key confirmation outlive a restart (the relay cursor moves on).
-                    manager.heldWelcomeStore = marmotLocalBlobs?.let { MarmotHeldWelcomeBlobStore(it) }
-                }
+                // account that can sign and whose seed this device keeps.
+                MarmotPqIdentity.start(this, manager)
             }
         }
 

@@ -21,7 +21,12 @@
 package com.vitorpamplona.amethyst.web
 
 import com.vitorpamplona.amethyst.commons.account.AccountInfo
+import com.vitorpamplona.amethyst.commons.audio.AnonymizedResult
+import com.vitorpamplona.amethyst.commons.audio.BrowserVoiceDisguise
+import com.vitorpamplona.amethyst.commons.audio.VoicePreset
+import com.vitorpamplona.amethyst.commons.audio.canDisguiseVoice
 import com.vitorpamplona.amethyst.commons.model.location.DeviceLocation
+import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationDismissal
 import com.vitorpamplona.amethyst.commons.relays.eventsync.FileCopyCheckpoints
 import com.vitorpamplona.amethyst.commons.relays.health.RelayHealthStore
 import com.vitorpamplona.amethyst.commons.service.lnurl.LnurlHttpTransport
@@ -29,6 +34,7 @@ import com.vitorpamplona.amethyst.commons.service.pow.PoWJobFailure
 import com.vitorpamplona.amethyst.commons.service.uploads.MediaUploader
 import com.vitorpamplona.amethyst.commons.tor.MoneyOpRelayRouting
 import com.vitorpamplona.amethyst.commons.tor.TorRelayEvaluation
+import com.vitorpamplona.amethyst.commons.ui.wallet.BrowserWallet
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModelHost
 import com.vitorpamplona.amethyst.commons.wot.onboarding.KtorTrustProviderHttp
 import com.vitorpamplona.amethyst.commons.wot.onboarding.TrustProviderHttp
@@ -45,6 +51,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import okio.Path
 
 /** What the shared account ViewModel asks of the platform, from [WebAppModules]. */
 class WebAccountViewModelHost(
@@ -53,6 +60,11 @@ class WebAccountViewModelHost(
     override val memoryPressure: Flow<Unit> get() = modules.memoryPressure
 
     override val localBlossomCacheAvailable: Flow<Boolean> get() = flowOf(false)
+
+    override val drawingBackgroundsDir: Path = modules.filesPath / "drawing_backgrounds"
+
+    // The page's files are held in memory and written to the browser's storage: a few pictures, not twelve.
+    override val drawingBackgroundsMaxBytes: Long get() = 16L * 1024 * 1024
 
     override val powPublishFailures: Flow<PoWJobFailure> get() = modules.powPublishQueue.failures
 
@@ -93,11 +105,28 @@ class WebAccountViewModelHost(
         value: Boolean,
     ) = modules.sessionStore.setHasBackedUpKeys(value, npub)
 
-    // The web app posts no system notifications yet.
-    override fun dismissNotificationFor(eventId: HexKey) = Unit
+    override fun dismissNotificationFor(eventId: HexKey) = modules.notifications.dispatcher.dismiss(NotificationDismissal.OfEvent(eventId))
 
-    // A page can't tell whether anything takes a lightning: link, so it doesn't claim to have paid one.
-    override fun openLightningWallet(invoice: String): Boolean = false
+    override fun dismissNotificationsReadUpTo(
+        npub: String,
+        createdAt: Long,
+    ) = modules.notifications.dispatcher.dismiss(NotificationDismissal.OfTab(npub.bechToBytes().toHexKey(), createdAt))
+
+    override fun dismissConversationReadUpTo(
+        npub: String,
+        route: String,
+        readUpTo: Long,
+    ) = modules.notifications.dispatcher.dismiss(NotificationDismissal.OfConversation(npub.bechToBytes().toHexKey(), route, readUpTo))
+
+    override val canAnonymizeVoice: Boolean get() = canDisguiseVoice()
+
+    override suspend fun anonymizeVoice(
+        input: Path,
+        presetName: String,
+    ): Result<AnonymizedResult> = BrowserVoiceDisguise.disguise(input, VoicePreset.valueOf(presetName))
+
+    // Only a wallet extension: a page can't tell whether anything takes a lightning: link, so it doesn't claim to have paid one.
+    override fun openLightningWallet(invoice: String): Boolean = BrowserWallet.pay(invoice)
 
     private fun toPubKeys(accounts: List<AccountInfo>?): Set<HexKey> =
         accounts

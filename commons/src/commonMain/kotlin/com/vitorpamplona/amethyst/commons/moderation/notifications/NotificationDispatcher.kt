@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.moderation.notifications
 
 import androidx.compose.runtime.Immutable
+import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import kotlinx.coroutines.flow.StateFlow
 
@@ -68,6 +69,12 @@ interface NotificationDispatcher {
 
     suspend fun send(spec: NotificationSpec): SendResult
 
+    /**
+     * Withdraws the posted notifications [what] covers: the user has read what they were about.
+     * Called for every note read, so it costs little when nothing of it is showing.
+     */
+    fun dismiss(what: NotificationDismissal) = Unit
+
     /** Release any held OS resources (tray icon, JNI callbacks). */
     fun release()
 }
@@ -98,6 +105,10 @@ data class NotificationSpec(
     val target: NotificationTarget? = null,
     /** The account (hex pubkey) the notification is for; a click switches to it when it is not the one in use. */
     val account: HexKey? = null,
+    /** When the event it is about was made, in seconds: reading past that time withdraws it. */
+    val createdAt: Long? = null,
+    /** The chat it was said in, as that chat's last-read route: reading the chat withdraws it. */
+    val conversation: String? = null,
 ) {
     /** The note a click opens, if the notification is about one. */
     val deepLinkNoteId: String? get() = (target as? NotificationTarget.Note)?.id
@@ -114,6 +125,11 @@ sealed interface NotificationTarget {
     /** A `nostr:` or `amethyst:` link, routed as one the OS hands to the app. */
     data class Link(
         val uri: String,
+    ) : NotificationTarget
+
+    /** A screen of the app no note or link leads to, such as a private group's chat. */
+    data class Screen(
+        val route: Route,
     ) : NotificationTarget
 
     /** The Observer, the reader's front page, on today's edition. */

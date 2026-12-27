@@ -883,6 +883,7 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
         ShortNotePostScreen(
             message = it.message,
             attachment = it.attachment,
+            attachments = it.attachments,
             baseReplyToId = it.baseReplyTo,
             quoteId = it.quote,
             forkId = it.fork,

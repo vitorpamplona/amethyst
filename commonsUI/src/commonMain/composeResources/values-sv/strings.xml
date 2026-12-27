@@ -1573,8 +1573,8 @@
     <!-- Elapsed call time. %1$d is minutes and %2$d seconds in the short form; in the long
          form %1$d is hours, %2$d minutes and %3$d seconds. Separator and field order are the
          translator's to change. -->
-    <string name="call_duration_minutes_seconds">%1$02d:%2$02d</string>
-    <string name="call_duration_hours_minutes_seconds">%1$d:%2$02d:%3$02d</string>
+    <string name="call_duration_minutes_seconds">%1$s:%2$s</string>
+    <string name="call_duration_hours_minutes_seconds">%1$d:%2$s:%3$s</string>
     <string name="call_dismiss">Avvisa</string>
     <string name="call_switch_camera">Byt kamera</string>
     <string name="call_voice">Röstsamtal</string>
@@ -12700,4 +12700,32 @@
     <string name="web_notifications_description">Visa omnämnanden, svar, reaktioner, zaps och meddelanden medan Amethyst är öppet i en annan flik.</string>
     <string name="web_notifications_blocked">Webbläsaren blockerade aviseringar från Amethyst. Tillåt dem i dess inställningar för den här webbplatsen.</string>
     <string name="assistant_watching_relays">Assistenten bevakar %1$s</string>
+    <string name="web_calendar_reminders_need_tab">Påminnelser visas bara medan Amethyst är öppet i en webbläsarflik. En missad visas när du öppnar det igen, om händelsen inte har börjat.</string>
+    <string name="web_calendar_reminders_need_notifications">Påminnelser kräver att de är på.</string>
+    <string name="web_calendar_reminders_unsupported">Den här webbläsaren kan inte visa aviseringar, så ingen påminnelse visas här. På en iPhone eller iPad lägger du först till Amethyst på hemskärmen.</string>
+    <string name="nip46_signer_foreground_hint">Amethyst besvarar signeringsförfrågningar bara när den är öppen.</string>
+    <string name="browser_wallet">Webbläsarplånbok</string>
+    <string name="browser_wallet_confirm">Bekräfta betalningen i webbläsarens plånbokstillägg. Det kan först be dig låsa upp det.</string>
+    <string name="browser_wallet_declined">Du avböjde betalningen i webbläsarplånboken.</string>
+    <string name="browser_wallet_unconfirmed">Betalningen är inte bekräftad. Kontrollera din plånbok innan du betalar igen.</string>
+    <string name="browser_wallet_unconfirmed_reason">Webbläsarplånboken bekräftade inte betalningen. Kontrollera den innan du betalar igen. Dess meddelande: %1$s</string>
+    <string name="agent_keys_web_local">Ditt AI-program måste släppa in den här sidan. Starta Ollama med OLLAMA_ORIGINS=%1$s, eller slå på CORS i LM Studios serverinställningar.</string>
+    <string name="agent_keys_web_unanswered">I en webbläsare kan en leverantör låta bli att svara på en felaktig nyckel, eller inte släppa in webbsidor.</string>
+    <string name="media_server_status_not_for_pages">Inte för webbappar</string>
+    <string name="media_failed_not_for_pages">%1$s låter inte webbappar visa sina filer</string>
+    <string name="media_failed_not_for_pages_detail">Den kan ändå öppnas i en ny flik</string>
+    <string name="routstr_err_not_for_pages">Den här noden kan inte användas från webbappar. Mobil- och datorappen kan använda den.</string>
+    <string name="error_video_refused_to_web_apps">Videons server låter inte webbappar läsa den. Försök öppna den i en egen flik.</string>
+    <string name="notification_private_group">Privat grupp</string>
+    <string name="notification_added_to_private_group">Du har lagts till i en privat grupp</string>
+    <string name="share_received_as_dm">Skicka som DM</string>
+    <string name="share_received_as_video">Ny video</string>
+    <string name="share_received_title">Delat med Amethyst</string>
+    <string name="share_received_files_lost">Webbläsaren hade inte plats för de delade filerna, så de gick förlorade. Frigör utrymme och dela dem igen.</string>
+    <string name="web_start_sent_to_other_tab">Amethyst är redan öppet i en annan flik, och det du skickade väntar där.</string>
+    <string name="marmot_pq_status_not_kept">Din privata nyckel är inte sparad på den här enheten, så ingen postkvantnyckel förvaras här heller. Dina Marmot-grupper använder bara din Nostr-nyckel. Vill du ha en, logga in här igen och spara din nyckel.</string>
+    <string name="marmot_pq_status_not_set_up">Det här kontot har ingen postkvantnyckel här ännu. Du kan skapa en. Den förvaras under ett lösenord som du skriver vid varje besök.</string>
+    <string name="marmot_pq_status_locked">Dina nycklar är låsta, så inga inbjudningar eller gruppuppdateringar skickas. Försök igen och ange ditt lösenord.</string>
+    <string name="marmot_pq_create">Skapa nyckel</string>
+    <string name="web_call_blocked">Webbläsaren låter inte den här webbplatsen använda mikrofonen eller kameran. Tillåt dem i dess inställningar för den här webbplatsen och försök igen.</string>
 </resources>

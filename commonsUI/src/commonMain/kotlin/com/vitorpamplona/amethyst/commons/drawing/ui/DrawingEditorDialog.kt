@@ -153,7 +153,7 @@ fun DrawingButton(
     val pubKey = accountViewModel.account.pubKey
     DrawingButton(
         readMedia = accountViewModel.mediaUploader::readBytes,
-        backgrounds = remember(pubKey) { accountViewModel.host.drawingBackgroundsDir?.let { DrawingBackgroundStore(it / pubKey) } },
+        backgrounds = remember(pubKey) { accountViewModel.host.let { host -> host.drawingBackgroundsDir?.let { DrawingBackgroundStore(it / pubKey, maxBytes = host.drawingBackgroundsMaxBytes) } } },
         enabled = enabled,
         onDrawing = onDrawing,
     )

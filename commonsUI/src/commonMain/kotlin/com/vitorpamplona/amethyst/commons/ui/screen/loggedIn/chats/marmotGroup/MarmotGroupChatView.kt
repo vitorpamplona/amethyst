@@ -107,7 +107,6 @@ import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.marmot.protocolCore.LocalOutboundGate
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -310,9 +309,7 @@ fun MarmotGroupMessageComposer(
         ThinPaddingTextField(
             state = newMessageModel.message,
             onTextChanged = { newMessageModel.onMessageChanged() },
-            onContentReceived = { uri, mimeType ->
-                newMessageModel.pickedMedia(persistentListOf(SelectedMedia(uri, mimeType)))
-            },
+            onContentReceived = { newMessageModel.pickedMedia(it) },
             inputTransformation = MentionPreservingInputTransformation,
             spellCheck = true,
             outputTransformation = rememberUrlUserTagOutputTransformation(),

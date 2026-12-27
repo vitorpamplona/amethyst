@@ -4170,4 +4170,33 @@
     <string name="web_notifications_blocked">瀏覽器封鎖了 Amethyst 的通知。請在瀏覽器設定中允許此網站傳送通知。</string>
     <string name="assistant_watching_relays">助理正在監看 %1$s</string>
     <string name="key_storage_create_password_description_browser">每次啟動時您都需要輸入此密碼。密碼無法重設，請保留一份金鑰副本。</string>
+    <string name="web_calendar_reminders_need_tab">只有在瀏覽器分頁中開啟 Amethyst 時才會顯示提醒。錯過的提醒會在您再次開啟時顯示，前提是活動尚未開始。</string>
+    <string name="web_calendar_reminders_need_notifications">需要開啟此項才能收到提醒。</string>
+    <string name="web_calendar_reminders_unsupported">此瀏覽器無法顯示通知，因此這裡不會出現提醒。在 iPhone 或 iPad 上，請先將 Amethyst 加入主畫面。</string>
+    <string name="nip46_signer_foreground_hint">Amethyst 僅在開啟時回應簽署請求。</string>
+    <string name="browser_wallet">瀏覽器錢包</string>
+    <string name="browser_wallet_confirm">請在瀏覽器的錢包擴充功能中確認付款。它可能會要求你先解鎖。</string>
+    <string name="browser_wallet_declined">你在瀏覽器錢包中拒絕了付款。</string>
+    <string name="browser_wallet_unconfirmed">付款未確認。再次付款前請檢查你的錢包。</string>
+    <string name="browser_wallet_unconfirmed_reason">瀏覽器錢包未確認付款。再次付款前請先檢查。錢包訊息：%1$s</string>
+    <string name="pay_elsewhere_title">使用其他錢包付款</string>
+    <string name="agent_keys_web_local">你的 AI 程式必須允許此頁面存取。請使用 OLLAMA_ORIGINS=%1$s 啟動 Ollama，或在 LM Studio 的伺服器設定中開啟 CORS。</string>
+    <string name="agent_keys_web_unanswered">在瀏覽器中，供應商可能不會回應錯誤的金鑰，也可能不允許網頁使用。</string>
+    <string name="error_video_refused_to_web_apps">此影片的伺服器不允許網頁應用程式讀取。請嘗試在獨立分頁中開啟。</string>
+    <string name="notification_private_group">私人群組</string>
+    <string name="notification_added_to_private_group">您已被加入一個私人群組</string>
+    <string name="share_received_as_dm">以私訊傳送</string>
+    <string name="share_received_as_video">新影片</string>
+    <string name="share_received_title">已分享至 Amethyst</string>
+    <string name="share_received_files_lost">瀏覽器沒有空間存放分享的檔案，檔案已遺失。請釋出一些空間後再次分享。</string>
+    <string name="web_start_sent_to_other_tab">Amethyst 已在另一個分頁中開啟，您傳送的內容正在那裡等候。</string>
+    <string name="marmot_pq_status_not_kept">您的私鑰未儲存在此裝置上,因此這裡也不會保存抗量子金鑰。您的 Marmot 群組僅使用您的 Nostr 金鑰。如需抗量子金鑰,請在此重新登入並儲存您的金鑰。</string>
+    <string name="marmot_pq_status_not_set_up">此帳號在這裡還沒有抗量子金鑰。您可以建立一個。它受密碼保護,您每次造訪時都需輸入該密碼。</string>
+    <string name="marmot_pq_status_locked">您的金鑰已鎖定,因此不會傳送任何邀請或群組更新。請再試一次並輸入密碼。</string>
+    <string name="marmot_pq_create">建立金鑰</string>
+    <string name="web_call_blocked">瀏覽器不允許此網站使用麥克風或相機。請在瀏覽器設定中允許此網站使用，然後再試一次。</string>
+    <string name="media_server_status_not_for_pages">不支援網頁應用程式</string>
+    <string name="media_failed_not_for_pages">%1$s 不允許網頁應用程式顯示其檔案</string>
+    <string name="media_failed_not_for_pages_detail">仍可在新分頁中開啟</string>
+    <string name="routstr_err_not_for_pages">此節點不允許網頁應用程式使用。手機和桌面應用程式可以使用。</string>
 </resources>

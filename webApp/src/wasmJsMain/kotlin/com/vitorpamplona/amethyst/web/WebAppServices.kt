@@ -28,6 +28,8 @@ import com.vitorpamplona.amethyst.commons.cordn.BlossomCordnBlobStore
 import com.vitorpamplona.amethyst.commons.favorites.FavoriteAppsRegistry
 import com.vitorpamplona.amethyst.commons.model.dock.DockLayoutPreferences
 import com.vitorpamplona.amethyst.commons.model.location.DeviceLocation
+import com.vitorpamplona.amethyst.commons.model.location.PlaceHit
+import com.vitorpamplona.amethyst.commons.model.location.PlaceIndex
 import com.vitorpamplona.amethyst.commons.model.preferences.AppPreferenceStores
 import com.vitorpamplona.amethyst.commons.model.preferences.DrawerSectionCollapsePreferences
 import com.vitorpamplona.amethyst.commons.model.preferences.NamecoinSettingsStore
@@ -37,11 +39,14 @@ import com.vitorpamplona.amethyst.commons.napplet.permissions.NappletPermissionL
 import com.vitorpamplona.amethyst.commons.relayClient.auth.AuthCoordinator
 import com.vitorpamplona.amethyst.commons.relayManagement.KtorNip86Retriever
 import com.vitorpamplona.amethyst.commons.relayManagement.Nip86Executor
+import com.vitorpamplona.amethyst.commons.routstr.RoutstrService
 import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPostStore
 import com.vitorpamplona.amethyst.commons.service.AppServices
+import com.vitorpamplona.amethyst.commons.service.BlossomServerFinder
 import com.vitorpamplona.amethyst.commons.service.pow.PoWPublishQueue
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomBlobClient
 import com.vitorpamplona.amethyst.commons.service.upload.blossom.BlossomMirrorQueue
+import com.vitorpamplona.amethyst.commons.service.upload.blossom.bud10.ResolvingBlossomServerFinder
 import com.vitorpamplona.amethyst.commons.tor.ManualTorRotationResult
 import com.vitorpamplona.amethyst.commons.tor.TorSettingsFlow
 import com.vitorpamplona.cordn.client.CordnBlobStore
@@ -91,6 +96,10 @@ class WebAppServices(
 
     override val blossomMirrorQueue: BlossomMirrorQueue get() = modules.blossomMirrorQueue
 
+    override val blossomServerFinder: BlossomServerFinder = ResolvingBlossomServerFinder { modules.blossomResolver }
+
+    override val routstr: RoutstrService get() = modules.routstr
+
     override fun cordnBlobStore(servers: List<String>): CordnBlobStore = BlossomCordnBlobStore(servers) { modules.blossom }
 
     override val authCoordinator: AuthCoordinator get() = modules.graph.authCoordinator
@@ -98,6 +107,14 @@ class WebAppServices(
     override val powPublishQueue: PoWPublishQueue get() = modules.powPublishQueue
 
     override val deviceLocation: DeviceLocation get() = modules.deviceLocation
+
+    override fun cachedPlaceName(geohash: String): String? = WebPlaceNames.cached(geohash)
+
+    override val hasPlaceSearch: Boolean get() = true
+
+    override val placeDataCredit: String get() = PlaceIndex.CREDIT
+
+    override suspend fun searchPlaces(query: String): List<PlaceHit> = WebPlaceNames.search(query)
 
     override val nip86Executor: Nip86Executor by lazy { KtorNip86Retriever { modules.httpClients.direct } }
 }

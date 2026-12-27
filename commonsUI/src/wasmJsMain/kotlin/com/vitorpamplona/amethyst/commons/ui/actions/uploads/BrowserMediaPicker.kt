@@ -38,25 +38,33 @@ import kotlin.uuid.Uuid
 /** A browser refuses an array of 1 GB, and the upload needs room for a second copy. */
 private const val MAX_PICKED_BYTES = 1_000_000_000.0
 
+/** A video stays on the disk and is compressed from there: only the result has to fit in memory. */
+private const val MAX_PICKED_VIDEO_BYTES = 8_000_000_000.0
+
 /**
  * Shows the browser's file dialog for [mimeTypes] and reports each picked file, copied into the
- * app's temp folder (in memory: a page has no file system), with its MIME type. Empty is a cancel.
+ * app's temp folder, with its MIME type. Empty is a cancel. The folder is in memory (a page has no
+ * file system), so a video isn't copied: [PickedFiles] reads it from the user's disk.
  */
 internal suspend fun pickMedia(
     mimeTypes: List<String>,
     multiple: Boolean,
     camera: Boolean = false,
-): List<SelectedMedia> = pickBrowserFiles(mimeTypes, multiple, camera).mapNotNull { it.copyToTemp() }
+): List<SelectedMedia> = pickBrowserFiles(mimeTypes, multiple, camera).copyToTemp()
+
+/** Copies files the page was handed (picked, pasted or dropped) as [pickMedia] does. */
+internal suspend fun List<BrowserFile>.copyToTemp(): List<SelectedMedia> = mapNotNull { it.copyToTemp() }
 
 @OptIn(ExperimentalUuidApi::class)
-private suspend fun BrowserFile.copyToTemp(): SelectedMedia? {
-    if (size > MAX_PICKED_BYTES) {
+internal suspend fun BrowserFile.copyToTemp(): SelectedMedia? {
+    val isVideo = type.startsWith("video/")
+    if (size > (if (isVideo) MAX_PICKED_VIDEO_BYTES else MAX_PICKED_BYTES)) {
         Log.w("BrowserMediaPicker") { "A picked file of ${size.toLong()} bytes is more than a page can hold" }
         showNotice(loadStringRes(Res.string.emoji_import_too_large))
         return null
     }
-    val bytes = readBytes()
-    if (bytes == null) {
+    val bytes = if (isVideo) null else readBytes()
+    if (bytes == null && !isVideo) {
         Log.w("BrowserMediaPicker") { "The browser could not read a picked file" }
         return null
     }
@@ -64,7 +72,7 @@ private suspend fun BrowserFile.copyToTemp(): SelectedMedia? {
     val folder = platformTempDirectory / "picked"
     platformFileSystem.createDirectories(folder)
     val path = folder / "${Uuid.random()}.$extension"
-    platformFileSystem.write(path) { write(bytes) }
+    if (bytes != null) platformFileSystem.write(path) { write(bytes) }
     val uri = mediaUriOfFile(path)
     PickedFiles.keepWhileUsed(uri, path, this)
     return SelectedMedia(uri, type.ifBlank { null })

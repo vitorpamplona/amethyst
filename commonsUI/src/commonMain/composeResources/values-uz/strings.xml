@@ -4305,4 +4305,33 @@
     <string name="web_notifications_blocked">Brauzer Amethyst bildirishnomalarini blokladi. Brauzer sozlamalarida shu sayt uchun ruxsat bering.</string>
     <string name="assistant_watching_relays">Yordamchi %1$s ni kuzatmoqda</string>
     <string name="key_storage_create_password_description_browser">Bu parolni har safar ishga tushirganda kiritasiz. Uni tiklab bo'lmaydi, shuning uchun kalitingiz nusxasini saqlang.</string>
+    <string name="web_calendar_reminders_need_tab">Eslatmalar faqat Amethyst brauzer varag'ida ochiq turganda ko'rinadi. O'tkazib yuborilgani, hodisa hali boshlanmagan bo'lsa, qayta ochganingizda ko'rinadi.</string>
+    <string name="web_calendar_reminders_need_notifications">Eslatmalar uchun ular yoqilgan bo'lishi kerak.</string>
+    <string name="web_calendar_reminders_unsupported">Bu brauzer bildirishnoma ko'rsata olmaydi, shuning uchun bu yerda eslatma ko'rinmaydi. iPhone yoki iPad'da avval Amethyst'ni Bosh ekranga qo'shing.</string>
+    <string name="nip46_signer_foreground_hint">Amethyst imzolash so‘rovlariga faqat ochiq turganda javob beradi.</string>
+    <string name="browser_wallet">Brauzer hamyoni</string>
+    <string name="browser_wallet_confirm">To'lovni brauzeringizdagi hamyon kengaytmasida tasdiqlang. U avval qulfini ochishni so'rashi mumkin.</string>
+    <string name="browser_wallet_declined">Siz brauzer hamyonida to'lovni rad etdingiz.</string>
+    <string name="browser_wallet_unconfirmed">To'lov tasdiqlanmagan. Qayta to'lashdan oldin hamyoningizni tekshiring.</string>
+    <string name="browser_wallet_unconfirmed_reason">Brauzer hamyoni to'lovni tasdiqlamadi. Qayta to'lashdan oldin uni tekshiring. Uning xabari: %1$s</string>
+    <string name="pay_elsewhere_title">Boshqa hamyon bilan to'lash</string>
+    <string name="agent_keys_web_local">AI dasturingiz bu sahifaga ruxsat berishi kerak. Ollama'ni OLLAMA_ORIGINS=%1$s bilan ishga tushiring yoki LM Studio server sozlamalarida CORS'ni yoqing.</string>
+    <string name="agent_keys_web_unanswered">Brauzerda provayder noto‘g‘ri kalitga javob bermasligi yoki veb-sahifalarga ruxsat bermasligi mumkin.</string>
+    <string name="error_video_refused_to_web_apps">Bu videoning serveri veb-ilovalarga uni o'qishga ruxsat bermaydi. Uni alohida varaqda ochib ko'ring.</string>
+    <string name="notification_private_group">Shaxsiy guruh</string>
+    <string name="notification_added_to_private_group">Siz shaxsiy guruhga qoʻshildingiz</string>
+    <string name="share_received_as_dm">DM sifatida yuborish</string>
+    <string name="share_received_as_video">Yangi Video</string>
+    <string name="share_received_title">Amethyst bilan ulashildi</string>
+    <string name="share_received_files_lost">Brauzerda ulashilgan fayllar uchun joy yo‘q edi, shuning uchun ular yo‘qoldi. Joy bo‘shating va ularni qayta ulashing.</string>
+    <string name="web_start_sent_to_other_tab">Amethyst boshqa varaqda allaqachon ochiq, yuborgan narsangiz o‘sha yerda kutmoqda.</string>
+    <string name="marmot_pq_status_not_kept">Maxfiy kalitingiz bu qurilmada saqlanmagan, shuning uchun bu yerda postkvant kalit ham saqlanmaydi. Marmot guruhlaringiz faqat Nostr kalitingizdan foydalanadi. Unga ega bo'lish uchun bu yerda qayta kiring va kalitingizni saqlang.</string>
+    <string name="marmot_pq_status_not_set_up">Bu hisobning bu yerda hali postkvant kaliti yo'q. Uni yaratishingiz mumkin. U har tashrifda kiritadigan parolingiz ostida saqlanadi.</string>
+    <string name="marmot_pq_status_locked">Kalitlaringiz qulflangan, shuning uchun taklif yoki guruh yangilanishlari yuborilmayapti. Qayta urinib ko'ring va parolingizni kiriting.</string>
+    <string name="marmot_pq_create">Kalit yaratish</string>
+    <string name="web_call_blocked">Brauzer bu saytga mikrofon yoki kameradan foydalanishga ruxsat bermayapti. Brauzer sozlamalarida shu sayt uchun ruxsat bering va qayta urinib ko‘ring.</string>
+    <string name="media_server_status_not_for_pages">Veb-ilovalar uchun emas</string>
+    <string name="media_failed_not_for_pages">%1$s veb-ilovalarga fayllarini koʻrsatishga ruxsat bermaydi</string>
+    <string name="media_failed_not_for_pages_detail">Uni baribir yangi varaqda ochish mumkin</string>
+    <string name="routstr_err_not_for_pages">Bu tugun veb-ilovalardan foydalanishga ruxsat bermaydi. Telefon va kompyuter ilovalari undan foydalana oladi.</string>
 </resources>

@@ -56,7 +56,9 @@ internal suspend fun pickBrowserFiles(
     camera: Boolean = false,
 ): List<BrowserFile> {
     // An empty `accept` takes any file; `*/*` isn't a value it knows.
-    val accept = if (mimeTypes.any { it == "*/*" }) "" else mimeTypes.joinToString(",")
+    // A system without a MIME type for zip files would show them greyed out, so they go by name too.
+    val accepted = if ("application/zip" in mimeTypes) mimeTypes + ".zip" else mimeTypes
+    val accept = if (mimeTypes.any { it == "*/*" }) "" else accepted.joinToString(",")
     val files =
         suspendCancellableCoroutine<BrowserFileList?> { continuation ->
             val input =

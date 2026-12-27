@@ -1613,8 +1613,8 @@
     <!-- Elapsed call time. %1$d is minutes and %2$d seconds in the short form; in the long
          form %1$d is hours, %2$d minutes and %3$d seconds. Separator and field order are the
          translator's to change. -->
-    <string name="call_duration_minutes_seconds">%1$02d:%2$02d</string>
-    <string name="call_duration_hours_minutes_seconds">%1$d:%2$02d:%3$02d</string>
+    <string name="call_duration_minutes_seconds">%1$s:%2$s</string>
+    <string name="call_duration_hours_minutes_seconds">%1$d:%2$s:%3$s</string>
     <string name="call_dismiss">Ignoruj</string>
     <string name="call_switch_camera">Przełącz kamerę</string>
     <string name="call_voice">Połączenie głosowe</string>
@@ -12537,4 +12537,32 @@
     <string name="web_notifications_description">Wyświetlaj wzmianki, odpowiedzi, reakcje, zapy i wiadomości, gdy Amethyst jest otwarty na innej karcie.</string>
     <string name="web_notifications_blocked">Przeglądarka zablokowała powiadomienia od Amethyst. Zezwól na nie w jej ustawieniach dla tej witryny.</string>
     <string name="assistant_watching_relays">Asystent obserwuje %1$s</string>
+    <string name="web_calendar_reminders_need_tab">Przypomnienia pojawiają się tylko wtedy, gdy Amethyst jest otwarty w karcie przeglądarki. Pominięte pojawi się po ponownym otwarciu, jeśli wydarzenie jeszcze się nie zaczęło.</string>
+    <string name="web_calendar_reminders_need_notifications">Przypomnienia wymagają, aby były włączone.</string>
+    <string name="web_calendar_reminders_unsupported">Ta przeglądarka nie potrafi pokazywać powiadomień, więc żadne przypomnienie się tu nie pojawi. Na iPhonie lub iPadzie najpierw dodaj Amethyst do ekranu początkowego.</string>
+    <string name="nip46_signer_foreground_hint">Amethyst odpowiada na żądania podpisu tylko wtedy, gdy jest otwarty.</string>
+    <string name="browser_wallet">Portfel w przeglądarce</string>
+    <string name="browser_wallet_confirm">Potwierdź płatność w rozszerzeniu portfela w przeglądarce. Może najpierw poprosić o odblokowanie.</string>
+    <string name="browser_wallet_declined">Odrzucono płatność w portfelu przeglądarki.</string>
+    <string name="browser_wallet_unconfirmed">Płatność nie jest potwierdzona. Sprawdź portfel, zanim zapłacisz ponownie.</string>
+    <string name="browser_wallet_unconfirmed_reason">Portfel w przeglądarce nie potwierdził płatności. Sprawdź go, zanim zapłacisz ponownie. Jego komunikat: %1$s</string>
+    <string name="agent_keys_web_local">Twój program AI musi zezwolić tej stronie na dostęp. Uruchom Ollamę z OLLAMA_ORIGINS=%1$s albo włącz CORS w ustawieniach serwera LM Studio.</string>
+    <string name="agent_keys_web_unanswered">W przeglądarce dostawca może nie odpowiedzieć na błędny klucz albo nie wpuszczać stron internetowych.</string>
+    <string name="media_server_status_not_for_pages">Nie dla aplikacji webowych</string>
+    <string name="media_failed_not_for_pages">%1$s nie pozwala aplikacjom webowym pokazywać swoich plików</string>
+    <string name="media_failed_not_for_pages_detail">Nadal można go otworzyć w nowej karcie</string>
+    <string name="routstr_err_not_for_pages">Ten węzeł nie pozwala na użycie z aplikacji webowych. Aplikacje na telefon i komputer mogą z niego korzystać.</string>
+    <string name="error_video_refused_to_web_apps">Serwer tego filmu nie pozwala aplikacjom internetowym go odczytać. Spróbuj otworzyć go w osobnej karcie.</string>
+    <string name="notification_private_group">Grupa prywatna</string>
+    <string name="notification_added_to_private_group">Dodano Cię do grupy prywatnej</string>
+    <string name="share_received_as_dm">Wyślij jako DM</string>
+    <string name="share_received_as_video">Nowe wideo</string>
+    <string name="share_received_title">Udostępniono w Amethyst</string>
+    <string name="share_received_files_lost">W przeglądarce zabrakło miejsca na udostępnione pliki, więc zostały utracone. Zwolnij miejsce i udostępnij je ponownie.</string>
+    <string name="web_start_sent_to_other_tab">Amethyst jest już otwarty w innej karcie, a to, co do niego wysłano, czeka tam.</string>
+    <string name="marmot_pq_status_not_kept">Twój klucz prywatny nie jest zapisany na tym urządzeniu, więc nie jest tu przechowywany również klucz postkwantowy. Twoje grupy Marmot używają tylko klucza Nostr. Aby go mieć, zaloguj się tu ponownie i zapisz swój klucz.</string>
+    <string name="marmot_pq_status_not_set_up">To konto nie ma tu jeszcze klucza postkwantowego. Możesz go utworzyć. Jest przechowywany pod hasłem, które wpisujesz przy każdej wizycie.</string>
+    <string name="marmot_pq_status_locked">Twoje klucze są zablokowane, więc żadne zaproszenia ani aktualizacje grup nie są wysyłane. Spróbuj ponownie i wpisz hasło.</string>
+    <string name="marmot_pq_create">Utwórz klucz</string>
+    <string name="web_call_blocked">Przeglądarka nie pozwala tej witrynie używać mikrofonu ani kamery. Zezwól na nie w jej ustawieniach dla tej witryny i spróbuj ponownie.</string>
 </resources>
