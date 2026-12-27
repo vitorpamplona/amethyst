@@ -33,6 +33,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -53,9 +54,10 @@ class SovereignHybridTest {
         var state = "pending"
         var power = "running"
         var canceled = false
-        var cloudInit: String? = null
+
+        /** The `startup_script` the last reinstall carried. */
+        var startupScript: String? = null
         var reinstalled = false
-        var lint: String? = null
         val pending = mutableMapOf<String, String>()
         val snapshots = mutableListOf<String>()
 
@@ -64,8 +66,8 @@ class SovereignHybridTest {
 
         var catalog = CATALOG
 
-        /** The `error` object a 502 on a confirmed cloud-init apply carries, or null to apply it. */
-        var applyFailure: String? = null
+        /** The `error` object a 502 on a confirmed reinstall carries, or null to reinstall. */
+        var reinstallFailure: String? = null
 
         /** The `error` object a 403 on `/ordering/submit` carries, or null to take the order. */
         var submitRefusal: String? = null
@@ -155,24 +157,9 @@ class SovereignHybridTest {
                     ok("""{"data":{"id":353,"runtime":{"raw_status":"$power","state":"$power","locked":false,"lock":null,"cpu_percent":1,"mem_percent":10}}}""")
                 }
 
-                path == "/virtual-machines/353/cloud-init/validate" -> {
-                    lint?.let { HostingHttpResponse(422, it) } ?: ok("""{"data":{"service_id":353,"accepted":true,"lintReport":{"accepted":true,"findings":[]}}}""")
-                }
-
-                path == "/virtual-machines/353/cloud-init" -> {
-                    check(headers["Idempotency-Key"] != null)
-                    // The live host spends the confirmation even when its backend fails the apply.
-                    if (applyFailure != null && headers["X-User-Api-Confirm"] != null && pending.remove(headers["X-User-Api-Confirm"]) != null) {
-                        return HostingHttpResponse(502, """{"error":$applyFailure}""")
-                    }
-                    gate(method, url, jsonBody, headers) ?: run {
-                        cloudInit =
-                            Json
-                                .parseToJsonElement(jsonBody!!)
-                                .jsonObject["cloudInit"]!!
-                                .jsonPrimitive.content
-                        ok("""{"data":{"service_id":353,"accepted":true}}""")
-                    }
+                path.startsWith("/virtual-machines/353/cloud-init") -> {
+                    // What the live host says now: a server that already started takes no seed.
+                    HostingHttpResponse(409, """{"error":{"code":"startup_not_supported","message":"This server already exists, and a server applies such settings only at its first start."}}""")
                 }
 
                 path == "/vm/353/stop" -> {
@@ -191,8 +178,18 @@ class SovereignHybridTest {
 
                 path == "/vm/353/reinstall" -> {
                     check(power == "stopped") { "a reinstall needs the VM off" }
-                    check(cloudInit != null) { "the seed goes on before the reinstall" }
+                    check(headers["Idempotency-Key"] != null)
+                    // The live host spends the confirmation even when its backend fails the call.
+                    if (reinstallFailure != null && headers["X-User-Api-Confirm"] != null && pending.remove(headers["X-User-Api-Confirm"]) != null) {
+                        return HostingHttpResponse(502, """{"error":$reinstallFailure}""")
+                    }
                     gate(method, url, jsonBody, headers) ?: run {
+                        val body = Json.parseToJsonElement(jsonBody!!).jsonObject
+                        val script = body["startup_script"]?.jsonPrimitive?.content
+                        if (script == null || !(script.startsWith("#!/") || script.startsWith("#cloud-config\n"))) {
+                            return HostingHttpResponse(400, """{"error":{"code":"startup_script_invalid","message":"not a script"}}""")
+                        }
+                        startupScript = script
                         reinstalled = true
                         ok("""{"data":{"id":353,"action":"reinstall","job_id":9,"template":"ubuntu2404-cloud","gui_choice":"none","message":"queued"}}""")
                     }
@@ -298,12 +295,12 @@ class SovereignHybridTest {
         }
 
     @Test
-    fun aFailedApplyShowsTheHostsErrorNotANewChallenge() =
+    fun aFailedReinstallShowsTheHostsErrorNotANewChallenge() =
         runTest {
-            val shc = FakeShc().apply { applyFailure = """{"code":"upstream_failure","message":"The seed could not be attached","request_id":"x","details":[]}""" }
+            val shc = FakeShc().apply { reinstallFailure = """{"code":"startup_not_supported","message":"The backend can't store it","request_id":"x","details":[]}""" }
             val e = assertFailsWith<HostingException> { SovereignHybridProvider(shc, pollMs = 1).install(token, "353", "#!/bin/bash\necho hi\n") }
-            assertEquals("Sovereign Hybrid Compute failed to do it: The seed could not be attached (upstream_failure)", e.message)
-            assertEquals(null, shc.cloudInit)
+            assertEquals("Sovereign Hybrid Compute failed to do it: The backend can't store it (startup_not_supported)", e.message)
+            assertFalse(shc.reinstalled)
         }
 
     @Test
@@ -345,12 +342,12 @@ class SovereignHybridTest {
             val plan = assertIs<PersonalServerHosting.Step.PickPlan>(hosting.step.value).plans[0]
             shc.paid = true
             shc.state = "ready"
-            shc.lint = """{"data":{"accepted":false,"lintReport":{"accepted":false,"findings":[{"class":"host-escape","code":"host_escape","severity":"error","message":"no","line":1}]}}}"""
+            shc.reinstallFailure = """{"code":"upstream_failure","message":"The VM backend could not service the request.","request_id":"x","details":[]}"""
             hosting.create(provider, plan, plan.regions[0])
             assertIs<PersonalServerHosting.Step.Failed>(hosting.step.value)
 
             // The next attempt, from a screen opened later, finds the machine off.
-            shc.lint = null
+            shc.reinstallFailure = null
             shc.power = "stopped"
             val later = PersonalServerHosting(owner, listOf(provider), secrets, shc, { settings }, { Result.success(status) }, pollMs = 1)
             withContext(Dispatchers.Default) { withTimeout(60_000) { later.load() } }
@@ -399,9 +396,10 @@ class SovereignHybridTest {
             val running = assertIs<PersonalServerHosting.Step.Running>(hosting.step.value)
             assertEquals("203.0.113.9", running.deployment.host)
             assertEquals(false, running.deployment.installPending)
-            val seed = shc.cloudInit!!
-            assertTrue(seed.startsWith("#cloud-config\n"))
-            assertTrue("   #!/bin/bash" in seed && "owner = \"$owner\"" in seed)
+            // The setup rides on the reinstall, byte for byte: no cloud-init call, which the host refuses.
+            val script = shc.startupScript!!
+            assertTrue(script.startsWith("#!/bin/bash") && "owner = \"$owner\"" in script)
+            assertTrue(shc.calls.none { "/cloud-init" in it.second })
             assertTrue(shc.reinstalled)
             assertTrue(shc.pending.isEmpty(), "every gated call was confirmed once")
 
@@ -423,13 +421,12 @@ class SovereignHybridTest {
         }
 
     @Test
-    fun aRefusedSetupSaysWhichRuleItBroke() =
+    fun aScriptTheHostCantRunIsRefusedWithNothingChanged() =
         runTest {
-            val shc = FakeShc()
-            shc.lint = """{"data":{"accepted":false,"lintReport":{"accepted":false,"findings":[{"class":"remote-shell","code":"remote_shell_pipeline","severity":"error","message":"curl piped to a shell","line":12}]}}}"""
-            val e = assertFailsWith<HostingException> { SovereignHybridProvider(shc, pollMs = 1).install(token, "353", "#!/bin/bash\necho hi\n") }
-            assertTrue("remote_shell_pipeline: curl piped to a shell (line 12)" in e.message!!, e.message)
-            assertNull(shc.cloudInit, "nothing applied")
+            val shc = FakeShc().apply { power = "stopped" }
+            val e = assertFailsWith<HostingException> { SovereignHybridProvider(shc, pollMs = 1).install(token, "353", "echo hi\n") }
+            assertTrue("not a script" in e.message!!, e.message)
+            assertFalse(shc.reinstalled)
         }
 
     @Test
@@ -449,21 +446,12 @@ class SovereignHybridTest {
         }
 
     @Test
-    fun theWholeSetupFitsTheCloudInitCap() {
+    fun theWholeSetupFitsTheStartupScriptCap() {
         val settings = PersonalServerSettings("a".repeat(64), "b".repeat(64), "wss://nip85.brainstorm.world", 100)
-        val seed = SetupScript.cloudConfig(SetupScript.render(ServerRecipes.GEODE_PERSONAL, settings))
-        assertTrue(seed.length <= SovereignHybridProvider.MAX_CLOUD_INIT, "${seed.length} bytes")
-        assertTrue(seed.all { it.code in 1..127 }, "ASCII only")
-        assertTrue(seed.startsWith("#cloud-config\n") && seed.trimEnd().endsWith("- [bash, ${SetupScript.CLOUD_CONFIG_PATH}]"))
-        // The script comes back byte for byte once YAML takes the indent off.
         val script = SetupScript.render(ServerRecipes.GEODE_PERSONAL, settings)
-        val block =
-            seed
-                .substringAfter("  content: |\n")
-                .substringBefore("\nruncmd:")
-                .lines()
-                .joinToString("\n") { it.removePrefix("   ") }
-        assertEquals(script.trimEnd('\n'), block)
+        assertTrue(script.encodeToByteArray().size <= SovereignHybridProvider.MAX_STARTUP_SCRIPT, "${script.length} bytes")
+        // The host's pattern for a script.
+        assertTrue(script.startsWith("#!/"))
     }
 
     @Test

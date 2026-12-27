@@ -34,7 +34,6 @@ import com.vitorpamplona.amethyst.commons.hosting.Machine
 import com.vitorpamplona.amethyst.commons.hosting.MachineRequest
 import com.vitorpamplona.amethyst.commons.hosting.MachineSnapshot
 import com.vitorpamplona.amethyst.commons.hosting.ResponseTooLargeException
-import com.vitorpamplona.amethyst.commons.hosting.SetupScript
 import com.vitorpamplona.amethyst.commons.hosting.TransferUsage
 import com.vitorpamplona.amethyst.commons.hosting.formatPrice
 import com.vitorpamplona.amethyst.commons.hosting.waitFor
@@ -68,9 +67,9 @@ import kotlin.time.Instant
  * Unlike the other hosts:
  *  - an order is an invoice. The server starts only once it is paid, through BTCPay
  *    ([Machine.Status.AWAITING_PAYMENT] carries the checkout), or at once from account credit;
- *  - the order takes no startup script, so the setup goes on after: as `#cloud-config`
- *    ([SetupScript.cloudConfig]) through the cloud-init endpoint, then a reinstall, so it runs as
- *    a first boot on a clean disk ([install]);
+ *  - the setup goes on after the order is paid: a reinstall carries it as its `startup_script`,
+ *    so it runs as the first start of a clean disk ([install]). The host's cloud-init endpoint
+ *    can't set up a server that already started, and says so;
  *  - every spend and every destructive call answers 409 `confirmation_required` with a
  *    single-use id, and runs when sent again with `X-User-Api-Confirm` ([confirmed]). Each is a
  *    step the user started with a button that names it (create with its price, destroy, delete a
@@ -312,28 +311,24 @@ class SovereignHybridProvider(
         machineId: String,
         userData: String,
     ) {
-        val cloudInit = SetupScript.cloudConfig(userData)
-        if (cloudInit.length > MAX_CLOUD_INIT) throw HostingException(0, "The setup is ${cloudInit.length} bytes, over $name's $MAX_CLOUD_INIT")
-        val body = buildJsonObject { put("cloudInit", cloudInit) }.toString()
+        val size = userData.encodeToByteArray().size
+        if (size > MAX_STARTUP_SCRIPT) throw HostingException(0, "The setup is $size bytes, over $name's $MAX_STARTUP_SCRIPT")
 
-        // The host lints it first; a refusal names each rule it broke.
-        val lint = send(token, "POST", "/virtual-machines/$machineId/cloud-init/validate", body)
-        if (lint.status == 422) throw lintError(lint)
-        parse(lint)
-
-        confirmed(token, "PATCH", "/virtual-machines/$machineId/cloud-init", body, idempotencyHeader = true)
-
-        // A reinstall needs the VM off, and gives it a clean disk whose first boot reads the seed.
+        // A reinstall needs the VM off, and gives it a clean disk whose first start runs the script.
         if (runtimeState(token, machineId) != "stopped") {
             call(token, "PATCH", "/vm/$machineId/stop")
             waitFor("Stopping", pollMs, ACTION_MS) { true.takeIf { runCatching { runtimeState(token, machineId) }.getOrNull() == "stopped" } }
         }
+        // The host checks the script first: one it can't run is refused, with nothing changed.
         val reinstall =
             confirmed(
                 token,
                 "PATCH",
                 "/vm/$machineId/reinstall",
-                buildJsonObject { put("template", IMAGE) }.toString(),
+                buildJsonObject {
+                    put("template", IMAGE)
+                    put("startup_script", userData)
+                }.toString(),
                 idempotencyHeader = true,
             ).obj("data")
         reinstall.long("job_id")?.let { awaitJob(token, machineId, it, "The reinstall") }
@@ -529,7 +524,7 @@ class SovereignHybridProvider(
      * One request, sent again after the wait the host asks for while the VM is locked or busy.
      *
      * A confirmation is single use: when the host fails a confirmed call (a 502
-     * `upstream_failure` from its cloud-init apply) and spends the confirmation, the retry comes
+     * `upstream_failure` from its backend) and spends the confirmation, the retry comes
      * back as a fresh `confirmation_required`. The failure is then what the user needs to read.
      */
     private suspend fun send(
@@ -588,15 +583,6 @@ class SovereignHybridProvider(
         return HostingException(response.status, message)
     }
 
-    private fun lintError(response: HostingHttpResponse): HostingException {
-        val report = runCatching { JSON.parseToJsonElement(response.body).jsonObject }.getOrNull()
-        val findings =
-            findAll(report, "findings")
-                .flatMap { (it as? JsonArray).orEmpty() }
-                .mapNotNull { f -> (f as? JsonObject)?.let { "${it.str("code")}: ${it.str("message")}" + (it.int("line")?.let { l -> " (line $l)" } ?: "") } }
-        return HostingException(422, "$name refused the setup: " + findings.ifEmpty { listOf(errorOf(response).str("message") ?: "policy") }.joinToString("; "))
-    }
-
     companion object {
         const val ID = "sovereignhybrid"
 
@@ -609,8 +595,8 @@ class SovereignHybridProvider(
         /** The OS: Ubuntu 24.04, which the setup script is written for. */
         const val IMAGE = "ubuntu2404-cloud"
 
-        /** The cloud-init endpoint's cap, after its own normalization. */
-        const val MAX_CLOUD_INIT = 12_288
+        /** The cap on a reinstall's `startup_script`, in bytes. */
+        const val MAX_STARTUP_SCRIPT = 65_536
 
         /** A region id when a plan names no place: the order then takes the package's default. */
         const val ANY_REGION = "any"

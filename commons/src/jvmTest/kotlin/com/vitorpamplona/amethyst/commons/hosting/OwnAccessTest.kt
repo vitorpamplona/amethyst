@@ -85,9 +85,8 @@ class OwnAccessTest {
         assertTrue("<<'AMETHYST_EOF'\n$ed25519\nAMETHYST_EOF\n" in open, "the key goes through a quoted heredoc")
         assertTrue("PasswordAuthentication no" in open)
         assertTrue("ufw allow 22/tcp\nufw --force enable" in open, "opened before the firewall comes up")
-        // SHC takes 12 KB of cloud-init: a setup with a key still fits.
-        val seed = SetupScript.cloudConfig(open)
-        assertTrue(seed.length <= SovereignHybridProvider.MAX_CLOUD_INIT, "${seed.length} bytes")
+        // SHC takes 64 KB of startup script: a setup with a key still fits.
+        assertTrue(open.encodeToByteArray().size <= SovereignHybridProvider.MAX_STARTUP_SCRIPT, "${open.length} bytes")
     }
 
     @Test
