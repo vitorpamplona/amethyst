@@ -113,6 +113,12 @@ object UserInput {
     /** Whether [input] holds a private key, which no public field may take and no message may repeat. */
     fun isSecret(input: String): Boolean = SECRET.containsMatchIn(input)
 
+    /**
+     * Whether [text], which may mention `nsec1` like any other word, holds what looks like an actual key.
+     * For anything a relay is sent: a search is kept in its logs.
+     */
+    fun holdsPrivateKey(text: String): Boolean = WHOLE_SECRET.containsMatchIn(text)
+
     /** Why [input] is refused before it is looked at any further, or null. */
     fun refusal(input: String): String? = if (isSecret(input)) "that is a private key: name a person by their npub" else null
 
@@ -125,5 +131,6 @@ object UserInput {
         }
 
     private const val SHOWN_CHARS = 80
+    private val WHOLE_SECRET = Regex("(nsec|ncryptsec)1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{20,}", RegexOption.IGNORE_CASE)
     private val SECRET = Regex("(nsec|ncryptsec)1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]", RegexOption.IGNORE_CASE)
 }

@@ -121,4 +121,27 @@ class RelayListRefreshTest {
             assertEquals(setOf(old), EventLocator.authorOutboxRelays(fake, alice.pubKey, 1))
             assertTrue(fake.requests.isEmpty())
         }
+
+    @Test
+    fun severalAuthorsAreLookedUpInOneRequest() =
+        runTest {
+            val bob = NostrSignerInternal(KeyPair())
+            val carol = NostrSignerInternal(KeyPair())
+            fake.storeAll(list(old, 100))
+            fake.publish(relay("index"), AdvertisedRelayListEvent.create(listOf(AdvertisedRelayInfo(new, AdvertisedRelayType.WRITE)), bob, 100))
+
+            val outboxes = EventLocator.authorOutboxes(access, listOf(alice.pubKey, bob.pubKey, carol.pubKey), 1)
+
+            assertEquals(mapOf(alice.pubKey to setOf(old), bob.pubKey to setOf(new), carol.pubKey to emptySet()), outboxes.mapValues { it.value.relays })
+            val request = fake.requests.single()
+            assertEquals(
+                setOf(alice.pubKey, bob.pubKey, carol.pubKey),
+                request
+                    .getValue(relay("index"))
+                    .single()
+                    .authors
+                    ?.toSet(),
+            )
+            assertEquals(listOf(alice.pubKey), request.getValue(old).single().authors, "her old relays are asked for her alone")
+        }
 }

@@ -30,14 +30,18 @@ import com.vitorpamplona.amethyst.commons.actions.notes.NotePostBuilder
 import com.vitorpamplona.amethyst.commons.actions.notes.NotePostOptions
 import com.vitorpamplona.amethyst.commons.actions.notes.signTemplate
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventLocator
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.FetchDeadline
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.ProfileLookup
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.UserInput
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.tags.people.taggedUserIds
 import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
@@ -45,6 +49,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The tools of `amy mcp`: nak's, by its names and arguments, each over the code its verb runs.
@@ -114,6 +119,25 @@ internal class NostrMcpTools(
         tool: String,
         arguments: JsonObject,
     ): HostToolResult {
+        // Names, texts and relay URLs alike: whatever a call takes may be sent to a relay, which logs it.
+        if (UserInput.holdsPrivateKey(arguments.toString())) return failed("an argument holds a private key: nothing was sent. Name a person by their npub, and keep the key out of what you pass on")
+        val posting = tool == PUBLISH
+        // Relays get the shorter time, so that what they sent by then is still answered with.
+        return withTimeoutOrNull(if (posting) PUBLISH_LIMIT else READ_LIMIT) {
+            withContext(FetchDeadline(if (posting) PUBLISH_FETCHES else READ_FETCHES)) { answer(tool, arguments) }
+        } ?: failed(
+            if (posting) {
+                "$tool took more than $PUBLISH_LIMIT and was stopped. The note may be out: look for it before posting again"
+            } else {
+                "$tool took more than $READ_LIMIT and was stopped"
+            },
+        )
+    }
+
+    private suspend fun answer(
+        tool: String,
+        arguments: JsonObject,
+    ): HostToolResult {
         val input = Input(tool, arguments)
         return when (tool) {
             RESOLVE -> resolve(input.required("uri"))
@@ -129,12 +153,14 @@ internal class NostrMcpTools(
     private suspend fun resolve(uri: String): HostToolResult {
         if (!FetchCodes.namesEvent(uri)) {
             val user = ctx.requireUser(uri)
-            val profile = ProfileLookup.find(NoteSupport.access(ctx), user, TIMEOUT_MS).event
+            val outcomes = RelayOutcomes()
+            val profile = ProfileLookup.find(NoteSupport.access(ctx, outcomes), user, TIMEOUT_MS).event
+            if (profile == null && outcomes.noneServed) return unanswered(outcomes)
             return json(profile?.let(::person) ?: mapOf("pubkey" to user.pubKey, "npub" to NPub.create(user.pubKey), "profile" to "none found"))
         }
         val found = FetchCodes(timeoutMs = TIMEOUT_MS).find(ctx, NoteSupport.access(ctx), Filter(limit = 1), uri)
-        val event = found.events.firstOrNull() ?: return failed("nothing found for this code on ${found.asked.joinToString { it.url }}")
-        return json(event(event))
+        val event = found.events.firstOrNull() ?: return if (found.outcomes.noneServed) unanswered(found.outcomes) else failed("nothing found for this code on ${found.asked.joinToString { it.url }}")
+        return json(McpResultSize.event(event))
     }
 
     private suspend fun searchProfile(
@@ -143,13 +169,14 @@ internal class NostrMcpTools(
     ): HostToolResult {
         val found = SearchLoader(ctx).users(name, emptySet(), limit, TIMEOUT_MS)
         if (found.events.isEmpty()) return nothing(found, "couldn't find anyone for that name")
-        return json(mapOf("profiles" to found.events.map(::person)))
+        return json(McpResultSize.list("profiles", found.events.map(::person)) + warning(found.outcomes.errors))
     }
 
     private suspend fun outbox(user: String): HostToolResult {
         val named = ctx.requireUser(user)
-        val relays = EventLocator.authorOutbox(NoteSupport.access(ctx), named.pubKey, TIMEOUT_MS, hints = named.relays).relays
-        if (relays.isEmpty()) return failed("no relay list found for this person")
+        val outcomes = RelayOutcomes()
+        val relays = EventLocator.authorOutbox(NoteSupport.access(ctx, outcomes), named.pubKey, TIMEOUT_MS, hints = named.relays).relays
+        if (relays.isEmpty()) return if (outcomes.noneServed) unanswered(outcomes) else failed("no relay list found for this person")
         return json(mapOf("pubkey" to named.pubKey, "relay" to relays.first().url, "relays" to relays.map { it.url }))
     }
 
@@ -162,10 +189,10 @@ internal class NostrMcpTools(
         val relay = relayOf(relayUrl)
         val filter = Filter(kinds = listOf(kind), authors = user?.let { listOf(ctx.requireUser(it).pubKey) }, limit = limit)
         val result = ctx.drainResult(mapOf(relay to listOf(filter)), TIMEOUT_MS)
+        val outcomes = RelayOutcomes().apply { record(setOf(relay), result) }
         val events = result.events.map { it.second }.distinctBy { it.id }
-        val error = relayErrorsOf(result)[relay]
-        if (events.isEmpty() && error != null) return failed("${relay.url} ${error.describe()}")
-        return eventList(events.sortedByDescending { it.createdAt }.take(limit), if (error == null) emptyMap() else mapOf("warning" to "${relay.url} ${error.describe()}"))
+        if (events.isEmpty() && outcomes.noneServed) return unanswered(outcomes)
+        return eventList(events.sortedByDescending { it.createdAt }.take(limit), outcomes.errors)
     }
 
     private suspend fun searchEvents(
@@ -176,7 +203,7 @@ internal class NostrMcpTools(
     ): HostToolResult {
         val filter = Filter(search = search, authors = author?.let { listOf(ctx.requireUser(it).pubKey) }, kinds = kind?.let { listOf(it) }, limit = limit)
         val found = SearchLoader(ctx).matching(filter, TIMEOUT_MS)
-        return if (found.events.isEmpty()) nothing(found, "nothing found for that search") else eventList(found.events)
+        return if (found.events.isEmpty()) nothing(found, "nothing found for that search") else eventList(found.events, found.outcomes.errors)
     }
 
     /** `amy notes post`'s path: the composer's builder and its routing, so the inboxes of whom it names get it too. */
@@ -186,7 +213,6 @@ internal class NostrMcpTools(
         mention: String?,
     ): HostToolResult {
         val message = content.trim()
-        if (SECRET.containsMatchIn(message)) return failed("this text holds a private key: it was not published")
         val extra = relayUrl?.let { setOf(relayOf(it)) }.orEmpty()
         val mentioned = mention?.let { ctx.requireUser(it) }
         if (ctx.outboxRelays().isEmpty() && extra.isEmpty()) return failed("the account has no relays to write to: give one as `relay`")
@@ -200,7 +226,7 @@ internal class NostrMcpTools(
         notes.addUsers(signed.taggedUserIds(), fetchMissing = true)
         val mine = notes.addMine(signed) ?: return failed("could not route the note, so it was not published")
         val ack = ctx.publish(signed, NoteSupport.planner(ctx, notes).computeRelayListToBroadcast(mine) + extra)
-        val result = mapOf("published" to ack.any { it.value.accepted }) + event(signed) + RawEventSupport.ackFields(ack)
+        val result = mapOf("published" to ack.any { it.value.accepted }) + McpResultSize.event(signed) + RawEventSupport.ackFields(ack)
         return json(result).copy(isError = ack.none { it.value.accepted })
     }
 
@@ -208,27 +234,23 @@ internal class NostrMcpTools(
 
     private fun eventList(
         events: List<Event>,
-        extra: Map<String, Any?> = emptyMap(),
-    ) = json(mapOf("count" to events.size, "events" to events.map(::event)) + extra)
+        errors: Map<NormalizedRelayUrl, RelayError>,
+    ): HostToolResult {
+        val list = McpResultSize.list("events", events.map(McpResultSize::event))
+        return json(mapOf("count" to (list["events"] as List<*>).size) + list + warning(errors))
+    }
 
-    private fun event(event: Event): Map<String, Any?> =
-        mapOf(
-            "id" to event.id,
-            "pubkey" to event.pubKey,
-            "kind" to event.kind,
-            "created_at" to event.createdAt,
-            "tags" to event.tags.map { it.toList() },
-            "content" to event.content,
-        )
+    /** That the answer may lack what these relays have. */
+    private fun warning(errors: Map<NormalizedRelayUrl, RelayError>): Map<String, Any?> = if (errors.isEmpty()) emptyMap() else mapOf("warning" to "not every relay answered in full: ${reasons(errors)}")
 
     private fun person(event: Event): Map<String, Any?> {
         val info = (event as? MetadataEvent)?.contactMetaData()
         return mapOf(
-            "name" to (info?.bestName() ?: info?.name),
+            "name" to McpResultSize.shorten(info?.bestName() ?: info?.name),
             "pubkey" to event.pubKey,
             "npub" to NPub.create(event.pubKey),
-            "nip05" to info?.nip05,
-            "about" to info?.about,
+            "nip05" to McpResultSize.shorten(info?.nip05),
+            "about" to McpResultSize.shorten(info?.about),
             "created_at" to event.createdAt,
         )
     }
@@ -239,7 +261,14 @@ internal class NostrMcpTools(
     private fun nothing(
         found: SearchLoader.Found,
         what: String,
-    ) = if (found.errors.keys.containsAll(found.asked)) failed("no search relay answered: " + found.errors.entries.joinToString { (relay, error) -> "${relay.url} ${error.describe()}" }) else HostToolResult(what)
+    ) = if (found.outcomes.noneServed) unanswered(found.outcomes) else HostToolResult(what)
+
+    private fun unanswered(outcomes: RelayOutcomes) = failed("no relay answered: ${reasons(outcomes.errors)}")
+
+    private fun reasons(errors: Map<NormalizedRelayUrl, RelayError>): String {
+        val named = errors.entries.take(MAX_REASONS).joinToString("; ") { (relay, error) -> "${relay.url} ${McpResultSize.shorten(error.describe(), REASON_CHARS)}" }
+        return if (errors.size > MAX_REASONS) "$named; and ${errors.size - MAX_REASONS} more" else named
+    }
 
     private fun failed(why: String) = HostToolResult(why, isError = true)
 
@@ -279,7 +308,16 @@ internal class NostrMcpTools(
         const val PERSON = "The person: hex, npub, nprofile or name@domain"
         const val MAX_EVENTS = 500
         const val TIMEOUT_MS = 8_000L
-        val SECRET = Regex("n(crypt)?sec1[02-9ac-hj-np-z]{58,}", RegexOption.IGNORE_CASE)
+
+        /** How long the relays asked for one call have in all, and how long the call has. */
+        val READ_FETCHES = 30.seconds
+        val READ_LIMIT = 45.seconds
+        val PUBLISH_FETCHES = 60.seconds
+        val PUBLISH_LIMIT = 120.seconds
+
+        /** A relay words its refusals itself. */
+        const val REASON_CHARS = 300
+        const val MAX_REASONS = 10
 
         fun text(description: String) = property("string", description)
 

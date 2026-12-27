@@ -105,6 +105,33 @@ internal fun incompleteOf(
         .filterValues { it < most }
 }
 
+/** What became of the relays one answer was asked of, however many requests it took. */
+internal class RelayOutcomes {
+    private val dialed = LinkedHashSet<NormalizedRelayUrl>()
+    private val skipped = LinkedHashSet<NormalizedRelayUrl>()
+    private val failed = LinkedHashMap<NormalizedRelayUrl, RelayError>()
+
+    /** Adds how [result] ended for [relays]. What a relay did last is what counts. */
+    fun record(
+        relays: Set<NormalizedRelayUrl>,
+        result: FetchAllResult,
+    ) {
+        val reached = result.doneReasons.keys + result.stalled
+        dialed += reached
+        skipped += relays - reached
+        failed -= reached
+        failed += relayErrorsOf(result)
+    }
+
+    /** The relays that were asked. When none was, the ones this run may not dial: their silence proves nothing either. */
+    val asked: Set<NormalizedRelayUrl> get() = dialed.ifEmpty { skipped }
+
+    val errors: Map<NormalizedRelayUrl, RelayError> get() = if (dialed.isEmpty()) skipped.associateWith { RelayError(UNREACHABLE, "not asked: blocked, or not allowed by AMY_LOCAL_ONLY") } else failed
+
+    /** Whether relays were asked and not one of them answered. */
+    val noneServed: Boolean get() = asked.isNotEmpty() && errors.keys.containsAll(asked)
+}
+
 /** A [FetchAllResult.doneReasons] entry as a [RelayError]; null when the relay answered. */
 internal fun refusalOf(doneReason: String): RelayError? {
     val kind = doneReason.substringBefore(':')

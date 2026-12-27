@@ -48,6 +48,7 @@ object OutboxCommand {
         |        [--timeout SECS]         stdin, one per line; several give one result each. The
         |                                  stored list is used for three days, --refresh asks now.
         |                                  --read or --write prints only that list.
+        |                                  No answer from any relay is no_relay_served (exit 1).
         """.trimMargin()
 
     suspend fun run(
@@ -67,26 +68,27 @@ object OutboxCommand {
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            val access = NoteSupport.access(ctx)
             return forEachInput(users) { typed ->
+                val outcomes = RelayOutcomes()
                 val user = ctx.requireUser(typed)
-                EventLocator.authorOutbox(access, user.pubKey, timeoutMs, refresh, user.relays)
+                EventLocator.authorOutbox(NoteSupport.access(ctx, outcomes), user.pubKey, timeoutMs, refresh, user.relays)
                 val event = ctx.relaysOf(user.pubKey)
                 val who = mapOf("pubkey" to user.pubKey, "npub" to NPub.create(user.pubKey), "found" to (event != null))
-                if (event == null) {
-                    Output.emit(who)
-                } else {
-                    val lists =
-                        mapOf(
-                            // read/write are the relays we may dial for this user; "all" is the list as published.
-                            "read" to (event.dialableReadRelays()?.map { it.url } ?: emptyList()),
-                            "write" to (event.dialableWriteRelays()?.map { it.url } ?: emptyList()),
-                            "all" to event.relaysNorm().map { it.url },
-                        )
-                    val wanted = setOfNotNull("read".takeIf { onlyRead }, "write".takeIf { onlyWrite }).ifEmpty { lists.keys }
-                    Output.emit(who + mapOf("created_at" to event.createdAt) + lists.filterKeys { it in wanted })
-                }
-                0
+                val result =
+                    if (event == null) {
+                        who
+                    } else {
+                        val lists =
+                            mapOf(
+                                // read/write are the relays we may dial for this user; "all" is the list as published.
+                                "read" to (event.dialableReadRelays()?.map { it.url } ?: emptyList()),
+                                "write" to (event.dialableWriteRelays()?.map { it.url } ?: emptyList()),
+                                "all" to event.relaysNorm().map { it.url },
+                            )
+                        val wanted = setOfNotNull("read".takeIf { onlyRead }, "write".takeIf { onlyWrite }).ifEmpty { lists.keys }
+                        who + mapOf("created_at" to event.createdAt) + lists.filterKeys { it in wanted }
+                    }
+                emitWithRelayErrors(result, outcomes.asked, outcomes.errors, served = event != null)
             }
         }
     }

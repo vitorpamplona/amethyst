@@ -40,6 +40,7 @@ import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.customEmojiTag
 import com.vitorpamplona.amethyst.commons.relayClient.nip17Dm.filterEphemeralWrapsToPubkey
 import com.vitorpamplona.amethyst.commons.relayClient.nip17Dm.filterGiftWrapsToPubkey
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.fetchAllBounded
 import com.vitorpamplona.amethyst.commons.service.upload.FileUploader
 import com.vitorpamplona.amethyst.commons.service.uploads.UploadFailedException
 import com.vitorpamplona.crypto.aes.AESGCM
@@ -49,7 +50,6 @@ import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PublishResult
-import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllWithHooks
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
@@ -511,7 +511,7 @@ object DmCommands {
         }
         return try {
             for (req in reqs) {
-                ctx.client.fetchAllWithHooks(ctx.dialable(req), idleTimeoutMs = timeoutSecs * 1000, pendingOnAuthRequired = true) { _, event ->
+                ctx.client.fetchAllBounded(ctx.dialable(req), idleTimeoutMs = timeoutSecs * 1000) { _, event ->
                     val kept = ctx.verifyAndStore(event)
                     if (event is GiftWrapEvent && opened.add(event.id)) {
                         val inner = event.unwrapAndUnsealOrNull(ctx.signer)

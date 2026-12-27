@@ -145,6 +145,7 @@ class FilterInput(
     private val tagValues: List<Tag> = tags.map { (name, typed) -> Tag(name, typed, TagInput.decodeOrNull(name, typed)) }
 
     init {
+        require(search == null || !UserInput.holdsPrivateKey(search)) { "--search: that text holds a private key, which relays would see. Nothing was sent" }
         if (address != null) {
             require(ids.size == 1) { "an naddr in --id is a whole query: ask for it on its own, not beside other ids" }
             require(kinds.isEmpty() && authors.isEmpty() && tags.none { it.first == "d" }) { "an naddr in --id already names the kind, author and identifier" }

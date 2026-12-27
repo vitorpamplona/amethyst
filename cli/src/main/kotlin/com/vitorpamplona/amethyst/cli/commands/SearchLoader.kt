@@ -42,14 +42,14 @@ internal class SearchLoader(
     class Found(
         val events: List<Event>,
         val asked: Set<NormalizedRelayUrl>,
-        /** The relays among [asked] that did not answer, and why. */
-        val errors: Map<NormalizedRelayUrl, RelayError> = emptyMap(),
+        /** Which relays did not answer, and why. */
+        val outcomes: RelayOutcomes = RelayOutcomes(),
     )
 
     /** What each relay sent, in its own order: an event several of them hold is there for each. */
     private class Drained(
         val byRelay: List<Pair<NormalizedRelayUrl, Event>>,
-        val errors: Map<NormalizedRelayUrl, RelayError>,
+        val outcomes: RelayOutcomes,
     ) {
         val events: List<Event> get() = byRelay.map { it.second }.distinctBy { it.id }
     }
@@ -63,14 +63,15 @@ internal class SearchLoader(
         newestFirst: Boolean = false,
     ): Found {
         personNamed(query)?.let { user ->
-            val found = ProfileLookup.find(NoteSupport.access(ctx), user, timeoutMs, relays)
-            return Found(listOfNotNull(found.event), found.asked)
+            val outcomes = RelayOutcomes()
+            val found = ProfileLookup.find(NoteSupport.access(ctx, outcomes), user, timeoutMs, relays)
+            return Found(listOfNotNull(found.event), found.asked, outcomes)
         }
         val filter = SearchActions.searchProfilesFilter(query, askFor(limit)) ?: return Found(emptyList(), emptySet())
         val asked = relays.ifEmpty { searchRelays() }
         val received = drain(asked, listOf(filter), timeoutMs)
         val ranked = SearchRanking.profiles(received.byRelay, query)
-        return Found((if (newestFirst) ranked.sortedByDescending { it.createdAt } else ranked).take(limit), asked, received.errors)
+        return Found((if (newestFirst) ranked.sortedByDescending { it.createdAt } else ranked).take(limit), asked, received.outcomes)
     }
 
     /** What [query] finds, over [kinds] or else every kind the app renders; null when it asks for nothing. */
@@ -82,12 +83,13 @@ internal class SearchLoader(
         timeoutMs: Long,
         newestFirst: Boolean = false,
     ): Found? {
+        refuseKeys(query.toString())
         val filters = SearchActions.searchNotesFilters(query, kinds = kinds, limit = askFor(limit)).ifEmpty { return null }
-        val asked = relays.ifEmpty { authorRelays(query, timeoutMs) }.ifEmpty { searchRelays() }
+        val asked = relays.ifEmpty { relaysFor(query, timeoutMs) }
         val received = drain(asked, filters, timeoutMs)
         val kept = SearchActions.keep(received.events, query, kinds)
         val ranked = if (newestFirst) kept.sortedByDescending { it.createdAt } else SearchRanking.notes(kept, query)
-        return Found(ranked.take(limit), asked, received.errors)
+        return Found(ranked.take(limit), asked, received.outcomes)
     }
 
     /**
@@ -98,11 +100,12 @@ internal class SearchLoader(
         filter: Filter,
         timeoutMs: Long,
     ): Found {
+        refuseKeys(filter.search.orEmpty())
         val query = SearchQuery(text = filter.search.orEmpty(), authors = filter.authors.orEmpty().toImmutableList())
-        val asked = authorRelays(query, timeoutMs).ifEmpty { searchRelays() }
+        val asked = relaysFor(query, timeoutMs)
         val limit = filter.limit ?: MIN_ASKED
         val received = drain(asked, listOf(filter.copy(limit = askFor(limit))), timeoutMs)
-        return Found(SearchRanking.notes(received.events, query).take(limit), asked, received.errors)
+        return Found(SearchRanking.notes(received.events, query).take(limit), asked, received.outcomes)
     }
 
     /** Null for a query that is a name to search for, or a `name@domain` nobody answers to. */
@@ -119,17 +122,23 @@ internal class SearchLoader(
         }
     }
 
-    private suspend fun authorRelays(
+    /** A search is sent to strangers, who log it. */
+    private fun refuseKeys(text: String) = require(!UserInput.holdsPrivateKey(text)) { "the search holds a private key: it was not sent" }
+
+    /** The write relays of the authors [query] names, as far as they can be searched, and the usual search relays for everything else. */
+    private suspend fun relaysFor(
         query: SearchQuery,
         timeoutMs: Long,
     ): Set<NormalizedRelayUrl> {
-        if (query.authors.isEmpty() || query.text.isBlank()) return emptySet()
+        if (query.authors.isEmpty() || query.text.isBlank()) return searchRelays()
         val access = NoteSupport.access(ctx)
-        return SearchRanking.relaysOfAuthors(
-            authors = query.authors,
-            writeRelaysOf = { EventLocator.authorOutboxRelays(access, it, timeoutMs) },
-            infoOf = ctx::relayInfo,
-        )
+        val theirs =
+            SearchRanking.relaysOfAuthors(
+                authors = query.authors,
+                writeRelaysOf = { authors -> EventLocator.authorOutboxes(access, authors, timeoutMs).mapValues { it.value.relays } },
+                infoOf = ctx::relayInfo,
+            )
+        return if (theirs.coverAll) theirs.relays else theirs.relays + searchRelays()
     }
 
     private suspend fun searchRelays(): Set<NormalizedRelayUrl> = SearchActions.resolveSearchRelays(signer = ctx.signer, currentList = loadOwnSearchList())
@@ -140,9 +149,7 @@ internal class SearchLoader(
         timeoutMs: Long,
     ): Drained {
         val result = ctx.drainResult(relays.associateWith { filters }, timeoutMs)
-        val errors = relayErrorsOf(result)
-        errors.forEach { (relay, error) -> System.err.println("warning: ${relay.url} ${error.describe()}") }
-        return Drained(result.events, errors)
+        return Drained(result.events, RelayOutcomes().apply { record(relays, result) })
     }
 
     /**

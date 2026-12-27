@@ -181,12 +181,46 @@ object EventLocator {
         timeoutMs: Long,
         refresh: Boolean = false,
         hints: Set<NormalizedRelayUrl> = emptySet(),
-    ): AuthorOutbox {
-        val stored = access.relayListOf(author)
-        if (stored != null && !refresh && isTrusted(access, author)) return AuthorOutbox(stored.dialableOutbox(), checkedNow = false)
+    ): AuthorOutbox = authorOutboxes(access, listOf(author), timeoutMs, refresh, hints).getValue(author)
 
-        val filter = Filter(authors = listOf(author), kinds = listOf(AdvertisedRelayListEvent.KIND), limit = 1)
-        val answered = access.fetch(hints + access.bootstrapRelays() + access.indexRelays() + stored.dialableOutbox(), filter, timeoutMs).isNotEmpty()
+    /** [authorOutbox] of each of [authors], those that have to be looked up all in one request per relay. */
+    suspend fun authorOutboxes(
+        access: OneShotRelayAccess,
+        authors: Collection<HexKey>,
+        timeoutMs: Long,
+        refresh: Boolean = false,
+        hints: Set<NormalizedRelayUrl> = emptySet(),
+    ): Map<HexKey, AuthorOutbox> {
+        val known = LinkedHashMap<HexKey, AuthorOutbox>()
+        val toAsk = LinkedHashMap<HexKey, Set<NormalizedRelayUrl>>()
+        authors.distinct().forEach { author ->
+            val stored = access.relayListOf(author)
+            if (stored != null && !refresh && isTrusted(access, author)) {
+                known[author] = AuthorOutbox(stored.dialableOutbox(), checkedNow = false)
+            } else {
+                toAsk[author] = stored.dialableOutbox()
+            }
+        }
+        if (toAsk.isEmpty()) return known
+
+        val everywhere = hints + access.bootstrapRelays() + access.indexRelays()
+        val asked = HashMap<NormalizedRelayUrl, MutableList<HexKey>>()
+        toAsk.forEach { (author, oldOutbox) -> (everywhere + oldOutbox).forEach { asked.getOrPut(it) { mutableListOf() }.add(author) } }
+        val filters = asked.mapValues { (_, people) -> listOf(Filter(authors = people, kinds = listOf(AdvertisedRelayListEvent.KIND), limit = people.size)) }
+        val answered = if (filters.isEmpty()) emptySet() else access.fetch(filters, timeoutMs).mapTo(HashSet()) { it.second.pubKey }
+        toAsk.keys.forEach { known[it] = checked(access, it, answered = it in answered) }
+        return known
+    }
+
+    /**
+     * [author]'s write relays right after relays were asked for their list, and [answered] with one or did
+     * not. Remembers that the stored list is current.
+     */
+    internal suspend fun checked(
+        access: OneShotRelayAccess,
+        author: HexKey,
+        answered: Boolean,
+    ): AuthorOutbox {
         val current = access.relayListOf(author)
         if (current != null) {
             access.relayListTrust?.trust(author, TimeUtils.now() + if (answered) RELAY_LIST_TRUST_SECS else RELAY_LIST_RETRY_SECS)

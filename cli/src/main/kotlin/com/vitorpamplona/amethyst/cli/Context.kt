@@ -51,6 +51,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.oneshot.NamedUser
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.PetnameInput
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.UnresolvedUser
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.UserInput
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.fetchAllBounded
 import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthPolicy
 import com.vitorpamplona.amethyst.commons.relays.dialableRelays
 import com.vitorpamplona.amethyst.commons.relays.dialableWriteRelays
@@ -74,7 +75,6 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PageRetryBack
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PagedFetchResult
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PublishResult
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllPagesFromPoolWithHooks
-import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllWithHooks
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.publishAndConfirm
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.publishAwaitingOkThroughAuth
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.streamAllPagesFromPoolWithHooks
@@ -1185,8 +1185,10 @@ class Context(
      * until either every relay has sent EOSE or the line has been silent for
      * the timeout (an idle window — progress resets it), and
      * return them. Used for one-shot catch-up queries — not live subscriptions.
-     * Thin adapter over the shared [fetchAllWithHooks] accessory: every arriving
-     * event is verified + persisted via [verifyAndStore] before it is surfaced.
+     * Thin adapter over commons' [fetchAllBounded]: an event nobody asked that relay for is
+     * dropped, a relay that delivered its filters' limits is done, and the whole takes at most ten
+     * times [idleTimeoutMs]. Every event left is verified + persisted via [verifyAndStore] before
+     * it is surfaced.
      *
      * Returns the events only. Use [drainResult] when the per-relay outcome matters:
      * it carries `FetchAllResult.dead` (relays that reported they could not be
@@ -1231,7 +1233,7 @@ class Context(
         unverified: UnverifiedEvents? = null,
         onEvent: ((relay: NormalizedRelayUrl, event: Event) -> Unit)? = null,
     ): FetchAllResult =
-        client.fetchAllWithHooks(
+        client.fetchAllBounded(
             filters = dialable(filters),
             idleTimeoutMs = idleTimeoutMs,
             pendingOnAuthRequired = pendingOnAuthRequired,
@@ -1727,7 +1729,7 @@ class Context(
          * [IllegalArgumentException] (exit 2, `bad_args`) when it is set but names no valid relay:
          * `amy create` would otherwise sign relay lists that list nothing and exit 0.
          */
-        fun bootstrapOverride(): Set<NormalizedRelayUrl>? = parseBootstrapOverride(System.getenv(BOOTSTRAP_ENV))
+        fun bootstrapOverride(): Set<NormalizedRelayUrl>? = parseBootstrapOverride(Env[BOOTSTRAP_ENV])
 
         internal fun parseBootstrapOverride(raw: String?): Set<NormalizedRelayUrl>? {
             if (raw.isNullOrBlank()) return null

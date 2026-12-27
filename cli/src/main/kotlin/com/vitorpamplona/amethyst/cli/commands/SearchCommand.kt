@@ -27,7 +27,6 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.search.QueryParser
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 
 /**
  * `amy search <user|note> <query>` — NIP-50 full-text search across the
@@ -63,8 +62,10 @@ object SearchCommand {
         |                    [--sort newest]
         |
         |  Asks --relay, else your kind:10007 search-relay list, else Amethyst's defaults. A note
-        |  query with from: asks the write relays of those authors instead, where they support
-        |  search. --sort newest orders by date instead of --sort relevance.
+        |  query with from: asks the write relays of those authors that support search, and the
+        |  others too unless every author has one. --sort newest orders by date instead of
+        |  --sort relevance. Relays that failed are in relay_errors; when none answered it
+        |  fails with no_relay_served.
         """.trimMargin()
 
     suspend fun dispatch(
@@ -114,7 +115,7 @@ object SearchCommand {
             val found = SearchLoader(ctx).users(query, options.relays, options.limit, options.timeoutMs, options.newestFirst)
             return emit(
                 query,
-                found.asked,
+                found,
                 found.events.map { ev ->
                     mapOf(
                         "event_id" to ev.id,
@@ -146,7 +147,7 @@ object SearchCommand {
                     ?: return Output.error("bad_args", "query must not be blank or name nothing a relay can search")
             return emit(
                 query,
-                found.asked,
+                found,
                 found.events.map { ev ->
                     mapOf(
                         "event_id" to ev.id,
@@ -162,17 +163,18 @@ object SearchCommand {
 
     private fun emit(
         query: String,
-        asked: Set<NormalizedRelayUrl>,
+        found: SearchLoader.Found,
         results: List<Map<String, Any?>>,
-    ): Int {
-        Output.emit(
+    ): Int =
+        emitWithRelayErrors(
             mapOf(
                 "query" to query,
-                "queried_relays" to asked.map { it.url },
+                "queried_relays" to found.asked.map { it.url },
                 "match_count" to results.size,
                 "results" to results,
             ),
+            found.outcomes.asked,
+            found.outcomes.errors,
+            served = results.isNotEmpty(),
         )
-        return 0
-    }
 }

@@ -76,8 +76,9 @@ internal class LiveStream(
         relay: NormalizedRelayUrl,
         forFilters: List<Filter>?,
     ) {
-        answered(relay)
+        // A signature says who wrote an event, not that it is what was asked for.
         if (!unasked.asked(relay, event)) return
+        answered(relay)
         if (synchronized(lock) { event.id in printed }) return
         // Remembered only once verified: a forged copy must not hide the real event.
         val valid = event.verify()

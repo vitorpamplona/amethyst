@@ -26,8 +26,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -54,10 +57,12 @@ class McpStdioServer(
     private val input: InputStream,
     private val output: OutputStream,
     private val gate: (suspend (tool: String, arguments: JsonObject) -> String?)? = null,
+    /** How long the calls under way may go on once [input] has ended. */
+    private val graceMs: Long = 10_000,
 ) {
     private val running = ConcurrentHashMap<JsonElement, Job>()
 
-    /** Serves until [input] ends, then finishes the calls under way. Ends at once when [output] is closed. */
+    /** Serves until [input] ends, then gives the calls under way [graceMs] to finish and stops the rest: the client is gone. Ends at once when [output] is closed. */
     suspend fun run() =
         coroutineScope {
             val lines = input.bufferedReader()
@@ -84,6 +89,9 @@ class McpStdioServer(
                     }
                 }
             }
+            // Not [running]: a client that used an id twice has two calls there and one entry.
+            val calls = coroutineContext.job.children.toList()
+            withTimeoutOrNull(graceMs) { calls.joinAll() } ?: calls.forEach { it.cancel() }
         }
 
     private suspend fun answer(

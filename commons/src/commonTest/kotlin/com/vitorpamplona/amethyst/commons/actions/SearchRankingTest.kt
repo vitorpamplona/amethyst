@@ -31,6 +31,8 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class SearchRankingTest {
     private val relay = RelayUrlNormalizer.normalizeOrNull("wss://search.example.com")!!
@@ -107,7 +109,7 @@ class SearchRankingTest {
             val picked =
                 SearchRanking.relaysOfAuthors(
                     authors = listOf(key(1)),
-                    writeRelaysOf = { listOf(search, plain, mute) },
+                    writeRelaysOf = { authors -> authors.associateWith { listOf(search, plain, mute) } },
                     infoOf = { relay ->
                         when (relay) {
                             search -> Nip11RelayInformation(supported_nips = listOf("1", "50"))
@@ -117,6 +119,29 @@ class SearchRankingTest {
                     },
                 )
 
-            assertEquals(setOf(search), picked)
+            assertEquals(setOf(search), picked.relays)
+            assertTrue(picked.coverAll)
+        }
+
+    @Test
+    fun authorsWhoseRelaysCantSearchNeedTheUsualOnesToo() =
+        runTest {
+            val (search, plain) = listOf("search", "plain").map { RelayUrlNormalizer.normalizeOrNull("wss://$it.example.com")!! }
+            var lookups = 0
+
+            suspend fun relaysOf(vararg people: Int) =
+                SearchRanking.relaysOfAuthors(
+                    authors = people.map(::key),
+                    writeRelaysOf = { authors -> authors.associateWith { if (it == key(1)) listOf(plain) else listOf(search) }.also { lookups++ } },
+                    infoOf = { Nip11RelayInformation(supported_nips = if (it == search) listOf("50") else listOf("1")) },
+                )
+
+            val mixed = relaysOf(1, 2)
+            assertEquals(setOf(search), mixed.relays)
+            assertFalse(mixed.coverAll, "nobody would look for what the first one wrote")
+            assertEquals(1, lookups, "all authors are looked up at once")
+
+            assertTrue(relaysOf(2, 3).coverAll)
+            assertFalse(relaysOf(*(2..12).toList().toIntArray()).coverAll, "the eleventh author is not looked up")
         }
 }

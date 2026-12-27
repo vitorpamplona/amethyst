@@ -44,7 +44,7 @@ object KindCommand {
         |  kind N                       print kind N's label + defining NIP
         |  kind NAME                    search kind labels by name, closest first
         |
-        |  The same names work wherever a kind is asked for: `amy fetch --kind reaction`.
+        |  A whole name works wherever a kind is asked for: `amy fetch --kind reaction`.
         """.trimMargin()
 
     fun run(rest: Array<String>): Int {
