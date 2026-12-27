@@ -58,10 +58,12 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -141,6 +143,7 @@ import com.vitorpamplona.quartz.nip10Notes.content.findURLs
 import com.vitorpamplona.quartz.nip88Polls.poll.tags.PollType
 import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.currentTimeMillis
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 
 /** The lengths offered as choices, in seconds; null is "Never". The closing-time tile opens the calendar. */
@@ -163,8 +166,9 @@ fun PollComposer(
     val deadline = postViewModel.pollDeadline
     val scheduledFor = postViewModel.scheduledForSec
     // A length counts from when the poll goes out, so a scheduled post moves its closing time.
-    val closesAt = remember(deadline, scheduledFor) { deadline.closesAt(scheduledFor ?: TimeUtils.now()) }
-    val passed = remember(deadline, scheduledFor) { postViewModel.isPollDeadlinePassed() }
+    val now by rememberPollClock()
+    val closesAt = remember(deadline, scheduledFor, now) { deadline.closesAt(scheduledFor ?: now) }
+    val passed = remember(deadline, scheduledFor, now) { postViewModel.isPollDeadlinePassed() }
     val filled by remember(postViewModel.pollOptions) { derivedStateOf { postViewModel.pollOptions.count { !it.isEmpty } } }
     val deadlineText = pollDeadlineText(closesAt, passed)
 
@@ -647,3 +651,18 @@ private fun PollDeadlineDialogs(
 fun PollComposerPreview() {
     PollComposer(ShortNotePostViewModel(), showImages = true)
 }
+
+/**
+ * Now, in unix seconds, ticking every [POLL_CLOCK_TICK_MS], so a closing time the user picked
+ * turns into "already passed" while the composer stays open instead of only when it is edited.
+ */
+@Composable
+internal fun rememberPollClock(): State<Long> =
+    produceState(TimeUtils.now()) {
+        while (true) {
+            delay(POLL_CLOCK_TICK_MS)
+            value = TimeUtils.now()
+        }
+    }
+
+private const val POLL_CLOCK_TICK_MS = 15_000L

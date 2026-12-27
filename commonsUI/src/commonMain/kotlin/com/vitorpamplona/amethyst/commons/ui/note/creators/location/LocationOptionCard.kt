@@ -21,7 +21,6 @@
 package com.vitorpamplona.amethyst.commons.ui.note.creators.location
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.location.LocationResult
@@ -42,9 +41,12 @@ fun LocationOptionCard(
     onRemove: () -> Unit,
     extra: @Composable () -> Unit = {},
 ) {
-    val location by model.locationFlow().collectAsStateWithLifecycle()
+    val picked = model.pickedGeoHash
+    // Only listen to the device while no map pick replaces it: the flow is gated on subscribers,
+    // so collecting it keeps the OS location request alive.
+    val location = if (picked == null) model.locationFlow().collectAsStateWithLifecycle().value else null
     // The map pick wins over the GPS fix, as in each composer's build step.
-    val geohash = model.pickedGeoHash ?: (location as? LocationResult.Success)?.geoHash?.toString()
+    val geohash = picked ?: (location as? LocationResult.Success)?.geoHash?.toString()
     ComposerOptionCard(
         icon = MaterialSymbols.LocationOn,
         title = stringRes(Res.string.add_location),
@@ -58,6 +60,6 @@ fun LocationOptionCard(
             },
         onRemove = onRemove,
     ) {
-        GeoHashPostSection(model, extra)
+        GeoHashPostSection(model, location, extra)
     }
 }

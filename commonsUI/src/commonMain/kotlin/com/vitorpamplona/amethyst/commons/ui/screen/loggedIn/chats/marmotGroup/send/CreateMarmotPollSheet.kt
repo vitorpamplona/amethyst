@@ -127,6 +127,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.creators.polls.PollDeadlineSet
 import com.vitorpamplona.amethyst.commons.ui.note.creators.polls.PollErrorText
 import com.vitorpamplona.amethyst.commons.ui.note.creators.polls.PollOptionTile
 import com.vitorpamplona.amethyst.commons.ui.note.creators.polls.pollDeadlineText
+import com.vitorpamplona.amethyst.commons.ui.note.creators.polls.rememberPollClock
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.ShowUserSuggestionList
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.UserSuggestionState
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
@@ -561,9 +562,10 @@ private fun PollCard(
     accountViewModel: AccountViewModel,
 ) {
     val deadline = draft.deadline
-    val closesAt = remember(deadline) { deadline.closesAt(TimeUtils.now()) }
-    val passed = remember(deadline) { draft.deadlinePassed() }
-    val tooFar = remember(deadline) { draft.deadlineTooFar() }
+    val now by rememberPollClock()
+    val closesAt = remember(deadline, now) { deadline.closesAt(now) }
+    val passed = remember(deadline, now) { draft.deadlinePassed(now) }
+    val tooFar = remember(deadline, now) { draft.deadlineTooFar(now) }
     val deadlineText = pollDeadlineText(closesAt, passed)
 
     ComposerOptionCard(

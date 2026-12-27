@@ -66,7 +66,7 @@ import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 fun IComposerPostOptions.activePostOptionCount(): Int =
     listOf(
         wantsForwardZapTo,
-        wantsZapRaiser && canAddZapRaiser,
+        wantsZapRaiser && canAddZapRaiser && hasLnAddress(),
         wantsToMarkAsSensitive,
         wantsExpirationDate,
         wantsToAddGeoHash,
@@ -99,7 +99,7 @@ fun ComposerPostOptionSheetSections(
             active = vm.wantsForwardZapTo,
             onToggle = { vm.wantsForwardZapTo = !vm.wantsForwardZapTo },
         )
-        if (vm.canAddZapRaiser) {
+        if (vm.canAddZapRaiser && vm.hasLnAddress()) {
             ComposerOptionTile(
                 label = stringRes(Res.string.zapraiser),
                 icon = MaterialSymbols.Bolt,

@@ -29,7 +29,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -54,11 +53,13 @@ import com.vitorpamplona.amethyst.commons.ui.stringRes
  *
  * The place is a tile that opens the map; with a picked place, a second tile goes back to the
  * device's location. [innerContent] is a slot for composer-specific tiles rendered after them
- * (e.g. the "location-exclusive post" switch). No header: [LocationOptionCard] gives it one.
+ * (e.g. the "location-exclusive post" switch). No header: [LocationOptionCard] gives it one,
+ * and the device's [location], which it collects only while no place is picked.
  */
 @Composable
 fun GeoHashPostSection(
     model: ILocationGrabber,
+    location: LocationResult?,
     innerContent: @Composable () -> Unit = {},
 ) {
     var showPicker by remember { mutableStateOf(false) }
@@ -67,7 +68,6 @@ fun GeoHashPostSection(
     if (picked == null) RequestDeviceLocation(model)
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ComposerTileSpacing)) {
-        val location by model.locationFlow().collectAsStateWithLifecycle()
         val geohash = picked ?: (location as? LocationResult.Success)?.geoHash?.toString()
         val label = stringRes(if (picked != null) Res.string.location_change_place else Res.string.location_pick_on_map)
 
