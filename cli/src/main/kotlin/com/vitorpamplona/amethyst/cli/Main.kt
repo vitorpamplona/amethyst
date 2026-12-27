@@ -194,7 +194,7 @@ fun runCli(argv: Array<String>): Int {
     Output.reset(globals.mode)
     Output.quiet = globals.quiet > 0
     Output.field = globals.field
-    return if (globals.quiet > 1) withoutOutput { run(globals) } else run(globals)
+    return if (globals.quiet > 1) withoutOutput { run(argv, globals) } else run(argv, globals)
 }
 
 /** `-qq`: the exit code is all there is. */
@@ -211,7 +211,10 @@ private fun withoutOutput(work: () -> Int): Int {
     }
 }
 
-private fun run(globals: GlobalArgs): Int {
+private fun run(
+    argv: Array<String>,
+    globals: GlobalArgs,
+): Int {
     val code =
         try {
             globals.error?.let { throw it }
