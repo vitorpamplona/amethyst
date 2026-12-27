@@ -29,6 +29,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.PassThroughPolicy
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.PolicyResult
 import java.net.URLEncoder
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -42,9 +43,14 @@ import kotlin.test.assertTrue
  * `relay_unreachable` ("nothing was paid", safe to retry), never a `timeout` that may still pay.
  */
 class NwcNotSentTest {
-    /** Refuses every event, as a relay that does not carry NWC would. */
-    private class RefuseAll : PassThroughPolicy() {
-        override fun accept(cmd: EventCmd): PolicyResult<EventCmd> = PolicyResult.Rejected("blocked: no wallet traffic here")
+    private val received = CopyOnWriteArrayList<String>()
+
+    /** Refuses every event, as a relay that does not carry NWC would, and keeps their ids. */
+    private inner class RefuseAll : PassThroughPolicy() {
+        override fun accept(cmd: EventCmd): PolicyResult<EventCmd> {
+            received.add(cmd.event.id)
+            return PolicyResult.Rejected("blocked: no wallet traffic here")
+        }
     }
 
     private val wallet = KeyPair().pubKey.toHexKey()
@@ -97,6 +103,14 @@ class NwcNotSentTest {
     fun aRelayThatRefusesTheRequestIsNotSent() {
         val detail = payFails()
         assertTrue("did not take the request: blocked: no wallet traffic here" in detail, detail)
+    }
+
+    /** A wallet sent the same request twice pays one and refuses the other, and either answer may win. */
+    @Test
+    fun aRequestGoesOutOnce() {
+        repeat(25) { payFails() }
+        assertEquals(25, received.size, "a request was sent more than once")
+        assertEquals(25, received.toSet().size)
     }
 
     @Test
