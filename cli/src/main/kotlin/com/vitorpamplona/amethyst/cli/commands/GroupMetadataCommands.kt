@@ -110,7 +110,7 @@ object GroupMetadataCommands {
         val args = Args(rest)
         val gid = args.positional(0, "gid")
         val path = args.positional(1, "image-file")
-        val server = args.flag("server")
+        val server = BlossomArgs.server(args)
         // Read before rejectUnknown(), which refuses any flag not consumed yet.
         val mediaType = args.flag("mime") ?: "image/jpeg"
         args.rejectUnknown()
@@ -186,7 +186,7 @@ object GroupMetadataCommands {
     ): Int {
         val args = Args(rest)
         val rawGid = args.positional(0, "gid")
-        val server = args.flag("server") ?: return Output.error("bad_args", "group download-image <gid> --server URL --out FILE")
+        val server = BlossomArgs.server(args) ?: return Output.error("bad_args", "group download-image <gid> --server URL --out FILE")
         val out = args.flag("out") ?: return Output.error("bad_args", "group download-image <gid> --server URL --out FILE")
         args.rejectUnknown()
         Context.open(dataDir).use { ctx ->

@@ -39,6 +39,7 @@ import com.vitorpamplona.amethyst.cli.commands.ConcordCommands
 import com.vitorpamplona.amethyst.cli.commands.CordnCommands
 import com.vitorpamplona.amethyst.cli.commands.CountCommand
 import com.vitorpamplona.amethyst.cli.commands.CreateCommand
+import com.vitorpamplona.amethyst.cli.commands.CurlCommand
 import com.vitorpamplona.amethyst.cli.commands.CyberspaceCommands
 import com.vitorpamplona.amethyst.cli.commands.DebitCommands
 import com.vitorpamplona.amethyst.cli.commands.DecodeCommand
@@ -218,6 +219,7 @@ private fun run(
     val code =
         try {
             globals.error?.let { throw it }
+            Proxies.flag = globals.proxy
             rejectDamagedArguments(argv)
             runBlocking { dispatch(globals) }
         } catch (e: BadArgs) {
@@ -281,7 +283,7 @@ private val STRICT_ACCOUNT_VERBS = setOf("init", "create", "login", "logoff", "w
 private const val HELP_FLAG = "--help"
 
 /** The commands, or command and verb, with a `--jsonl` form: their result is events, and each has an [Output.event] or a stream. */
-private val JSONL_COMMANDS = setOf("event", "fetch", "subscribe", "filter", "gift wrap", "gift unwrap", "pow mine", "verify")
+private val JSONL_COMMANDS = setOf("event", "fetch", "subscribe", "filter", "gift wrap", "gift unwrap", "pow mine", "verify", "blossom list")
 
 private suspend fun dispatch(globals: GlobalArgs): Int {
     // `amy help CMD` is `amy CMD --help`.
@@ -557,6 +559,14 @@ private suspend fun dispatch(globals: GlobalArgs): Int {
             OutboxCommand.run(dataDir, tail)
         }
 
+        "curl" -> {
+            CurlCommand.run(dataDir, tail)
+        }
+
+        "http-auth" -> {
+            CurlCommand.httpAuth(dataDir, tail)
+        }
+
         "blossom" -> {
             BlossomCommands.dispatch(dataDir, tail)
         }
@@ -764,6 +774,7 @@ private val VERB_LIST =
         |  relays:      relay admin serve store
         |  trust:       trust graperank fof
         |  media/sites: blossom emoji nsite napplet podcast podcast20 git
+        |  http:        curl http-auth
         |  content:     nest calendar geocache relay-member badge community article highlight wiki
         |               goal workout classified music webbookmark report label user-status edit poll
         |               dvm app bookmark pin list pack
@@ -817,8 +828,16 @@ private fun usageText(): String =
         |      [--secret-backend auto|keychain|ncryptsec|plaintext]
         |      [--passphrase-file PATH]
         |      [--json|--jsonl|--field NAME]
+        |      [--proxy URL|none]
         |      [--verbose|-v|--quiet|-q|-qq]
         |      <cmd> [args...]
+        |
+        |Network:
+        |  HTTP and relay connections follow HTTP_PROXY, HTTPS_PROXY, ALL_PROXY and NO_PROXY;
+        |  --proxy http://HOST:PORT|socks5://HOST:PORT overrides them, --proxy none ignores them.
+        |  A proxy that is down is an error, never a direct connection. SSL_CERT_FILE and
+        |  SSL_CERT_DIR replace the certificate authorities; without them the system's are
+        |  trusted beside Java's. Neither covers audio rooms (QUIC) or Namecoin's servers.
         |
         |Account selection:
         |  All state lives under ~/.amy/. Per-account directories
@@ -1067,6 +1086,8 @@ private fun usageText(): String =
         |
         |${BlossomCommands.USAGE}
         |
+        |${CurlCommand.USAGE}
+        |
         |Custom emoji packs (NIP-30, kind:30030 / 10030):
         |  emoji pack list [USER]                       a user's emoji packs (default self)
         |  emoji pack show PACK                         one pack and its emojis (PACK: your d tag,
@@ -1173,12 +1194,7 @@ private fun usageText(): String =
         |  list create|add|remove                       NIP-51 people lists
         |  pack create|add|remove                       follow packs (kind 39089)
         |
-        |Static websites (NIP-5A kind:15128/35128):
-        |  nsite fetch AUTHOR [--d ID] [--path P]      resolve one path over Nostr + Blossom and
-        |        [--server URL[,URL]] [--relay URL[,URL]]  VERIFY it against the manifest's sha256 pin
-        |        [--out FILE] [--timeout SECS]          (AUTHOR: npub|nprofile|hex|name@domain;
-        |        [--max-inline-bytes N]                 --d selects a kind:35128 named site, else the
-        |                                                kind:15128 root site; --path defaults to /)
+        |${NsiteCommands.USAGE}
         |
         |Napplets (NIP-5D kind:5129/15129/35129):
         |  napplet fetch AUTHOR [--d ID] [--path P]    like `nsite fetch`, plus NIP-5D verification:

@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.service.upload
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nipB7Blossom.BlossomAuthorizationEvent
+import com.vitorpamplona.quartz.nipB7Blossom.blobHash
 
 object BlossomAuth {
     /**
@@ -51,6 +52,21 @@ object BlossomAuth {
         servers: List<String> = emptyList(),
     ): String = BlossomAuthorizationEvent.createUploadAuth(hash, size, alt, signer, servers).toAuthorizationHeader()
 
+    /**
+     * One `t=upload` token for every blob of [hashes] (at most [MAX_HASHES_PER_TOKEN], one `x` tag
+     * each) on [servers], so a remote signer is asked once per batch. It lasts an hour: sign a batch
+     * right before sending it. See [BlossomUploadTokens] for a server that takes one `x` only.
+     */
+    suspend fun createBatchUploadAuth(
+        hashes: List<HexKey>,
+        alt: String,
+        signer: NostrSigner,
+        servers: List<String> = emptyList(),
+    ): String {
+        require(hashes.size in 1..MAX_HASHES_PER_TOKEN) { "An upload token covers 1 to $MAX_HASHES_PER_TOKEN blobs, not ${hashes.size}" }
+        return signer.sign(BlossomAuthorizationEvent.build("upload", alt, servers = servers) { hashes.forEach { blobHash(it) } }).toAuthorizationHeader()
+    }
+
     suspend fun createMediaAuth(
         hash: HexKey,
         size: Long,
@@ -71,6 +87,9 @@ object BlossomAuth {
         signer: NostrSigner,
         servers: List<String> = emptyList(),
     ): String = BlossomAuthorizationEvent.createDeleteAuth(hash, alt, signer, servers).toAuthorizationHeader()
+
+    /** Keeps the header of a batch under the 8 KB many servers allow for one. */
+    const val MAX_HASHES_PER_TOKEN = 50
 
     fun encodeAuthHeader(event: BlossomAuthorizationEvent): String = event.toAuthorizationHeader()
 }

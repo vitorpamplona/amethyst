@@ -86,6 +86,9 @@ object Stdin {
         if (isTerminal()) throw BadArgs("missing $missing: give it as an argument or pipe it to stdin")
     }
 
+    /** Stdin as raw bytes, for a verb that was told to read a file from it. */
+    fun bytes(): InputStream = System.`in`
+
     /**
      * Warns when a pipe holds data that this run will not read, and [hint] says how to have it read. A
      * verb with something else to work on never waits for a pipe (an agent often holds an empty one open

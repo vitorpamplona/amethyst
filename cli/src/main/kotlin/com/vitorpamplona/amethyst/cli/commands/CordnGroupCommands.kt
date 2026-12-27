@@ -513,7 +513,7 @@ internal object CordnGroupCommands {
         val rawTags = args.flag("tags")
         val attach =
             args.listFlag("attach")
-        val blossom = args.flag("blossom")
+        val blossom = BlossomArgs.server(args, "blossom")
         val emojiMedia = args.flag("emoji-media")
         args.rejectUnknown("coordinator", "relay", "gid")
 

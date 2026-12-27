@@ -626,7 +626,7 @@ object DmCommands {
             Output.error("bad_args", "file does not exist: ${file.absolutePath}")
             return null
         }
-        val server = args.requireFlag("server")
+        val server = BlossomArgs.requireServer(args)
         val cipher = AESGCM()
         // The apps' upload: ServerUploader through FileUploader (one token, the served file checked).
         val uploaded =

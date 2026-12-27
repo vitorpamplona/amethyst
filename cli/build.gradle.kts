@@ -215,7 +215,7 @@ val mainClassName: String = "com.vitorpamplona.amethyst.cli.MainKt"
 // shipped jars and fails the image build instead. Modules jdeps cannot see
 // (loaded by name or as a service) are listed here by hand: java.naming,
 // java.net.http, java.sql (the SQLite JDBC driver), jdk.crypto.ec (TLS).
-val jlinkModules: String = listOf(
+val jlinkModules: String = listOfNotNull(
     "java.base",
     // AWT/ImageIO: image re-encoding and metadata for uploads (dm send-file).
     "java.desktop",
@@ -239,6 +239,8 @@ val jlinkModules: String = listOf(
     "jdk.net",
     "jdk.security.auth",
     "jdk.unsupported",
+    // The Windows-ROOT key store (SystemTrust): a module only Windows JDKs have.
+    "jdk.crypto.mscapi".takeIf { System.getProperty("os.name").startsWith("Windows", ignoreCase = true) },
 ).joinToString(",")
 
 fun javaToolBin(name: String): Provider<String> =

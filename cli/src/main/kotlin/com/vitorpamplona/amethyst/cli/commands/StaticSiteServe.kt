@@ -24,8 +24,8 @@ import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
+import com.vitorpamplona.amethyst.commons.service.upload.SiteBlobServers
 import com.vitorpamplona.quartz.nip5aStaticWebsites.resolver.StaticSiteResolution
-import com.vitorpamplona.quartz.nip5aStaticWebsites.resolver.StaticSiteResolver
 import com.vitorpamplona.quartz.nip5aStaticWebsites.tags.PathTag
 import kotlinx.coroutines.runBlocking
 import java.net.InetSocketAddress
@@ -33,7 +33,7 @@ import java.util.concurrent.CountDownLatch
 
 /**
  * Serves a resolved NIP-5A/5D manifest over a local HTTP server so you can open it in a browser. Each
- * request is resolved through quartz's [StaticSiteResolver] — the blob is downloaded from the
+ * request is resolved through quartz's `StaticSiteResolver` — the blob is downloaded from the
  * manifest's Blossom servers and **sha256-verified** against the pin before it is served, exactly as
  * the on-device host does. SPA fallback to `index.html` mirrors the host's behavior.
  *
@@ -44,11 +44,11 @@ import java.util.concurrent.CountDownLatch
 internal object StaticSiteServe {
     suspend fun serve(
         paths: List<PathTag>,
-        servers: List<String>,
+        servers: SiteBlobServers,
         port: Int,
         blossom: BlossomClient,
     ): Int {
-        if (servers.isEmpty()) return Output.error("no_servers", "manifest lists no Blossom servers; pass --server URL")
+        if (servers.isEmpty()) return StaticSiteFetch.noServers()
 
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", port), 0)
         server.createContext("/") { exchange -> handle(exchange, paths, servers, blossom) }
@@ -61,7 +61,7 @@ internal object StaticSiteServe {
                 "serving" to "http://127.0.0.1:$actualPort/",
                 "port" to actualPort,
                 "paths" to paths.size,
-                "servers" to servers,
+                "servers" to servers.known,
                 "note" to "static content only; napplet runtime APIs need the Amethyst host. Ctrl+C to stop.",
             ),
         )
@@ -81,7 +81,7 @@ internal object StaticSiteServe {
     private fun handle(
         exchange: HttpExchange,
         paths: List<PathTag>,
-        servers: List<String>,
+        servers: SiteBlobServers,
         blossom: BlossomClient,
     ) {
         exchange.use {
@@ -92,10 +92,10 @@ internal object StaticSiteServe {
             val requestPath = exchange.requestURI.path
             val fetch: suspend (String) -> ByteArray? = { url -> blossom.download(url) }
 
-            var resolution = runBlocking { StaticSiteResolver.resolve(requestPath, paths, servers, fetch) }
+            var resolution = runBlocking { servers.resolve(requestPath, paths, fetch) }
             // SPA fallback: an unknown route falls back to the verified index.html (browsers send Accept: text/html).
             if (resolution !is StaticSiteResolution.Resolved && requestPath != "/" && acceptsHtml(exchange)) {
-                resolution = runBlocking { StaticSiteResolver.resolve("/", paths, servers, fetch) }
+                resolution = runBlocking { servers.resolve("/", paths, fetch) }
             }
 
             if (resolution is StaticSiteResolution.Resolved) {

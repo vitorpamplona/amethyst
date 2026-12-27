@@ -35,9 +35,9 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `query/encode-validation` | `amy encode` refuses bad authors, kinds, relays and naddr parts, and accepts npub or note codes | bug | S | cli |
 | `serve-admin/relay-probe-named-only` | `amy relay probe URL...` dials only the named relays and needs no key or passphrase ✅ | bug | S | cli |
 | `serve-admin/admin-validate-inputs` | admin accepts npub, nprofile, NIP-05, note and nevent, and refuses garbage before sending ✅ | bug | S | cli |
-| `http/blossom-many-args` | Blossom upload, download, check and delete handle every argument instead of only the first | bug | M | cli |
-| `http/nsite-publish-all-servers` | nsite publish really uploads the site to every --server it advertises | bug | M | commons, cli |
-| `http/nsite-publish-preflight` | nsite publish shows a plan, refuses hidden files and never ignores a relay or argument | bug | S | commons, cli |
+| `http/blossom-many-args` | Blossom upload, download, check and delete handle every argument instead of only the first ✅ | bug | M | cli |
+| `http/nsite-publish-all-servers` | nsite publish really uploads the site to every --server it advertises ✅ | bug | M | commons, cli |
+| `http/nsite-publish-preflight` | nsite publish shows a plan, refuses hidden files and never ignores a relay or argument ✅ | bug | S | commons, cli |
 | `git-sync/state-merge` | `git state` changes only the refs you name instead of dropping every other branch and HEAD | bug | S | cli, commons |
 | `git-sync/init-merge` | Re-running `git init` or `git announce` keeps description, servers, web and maintainers | bug | M | cli, commons |
 | `git-sync/init-reaches-grasp` | `git init --grasp X` and `git announce --grasp X` actually deliver the announcement to X | bug | S | cli, commons |
@@ -104,18 +104,18 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `serve-admin/serve-blossom` | `amy serve --blossom` runs a Blossom media server beside the relay | missing | L | cli, geode |
 | `serve-admin/admin-wire-compat` | Role edits, unblock reasons and relay replies work correctly with khatru relays ✅ | bug | S | quartz, commons, cli |
 | `serve-admin/relay-info-raw-many` | `relay info` prints the relay's full document, for many relays, from arguments or stdin ✅ | bug | S | cli |
-| `http/blossom-list-json` | blossom list prints its blobs as JSON instead of failing when the list is not empty | bug | S | cli |
+| `http/blossom-list-json` | blossom list prints its blobs as JSON instead of failing when the list is not empty ✅ | bug | S | cli |
 | `http/server-url` | Give a Blossom server as a bare hostname, and get an error for an invalid one | partial | S | quartz, commons, cli |
-| `http/blossom-stdio` | Pipe a blob into blossom upload and out of blossom download | missing | S | cli |
-| `http/blossom-mirror-pipe` | Copy a whole account between Blossom servers with list \| mirror | missing | M | commons, cli |
-| `http/blossom-multi-server-upload` | Upload a file to several named Blossom servers in one command | partial | S | commons, cli |
-| `http/blossom-status-and-auth` | Blossom verbs say why a server refused, sign reads when asked to, and list needs no key | partial | M | commons, cli |
-| `http/upload-false-failure` | An upload to a server with private reads is no longer reported as failed | bug | M | commons, cli |
-| `http/nsite-download` | Save every file of a published nsite into a directory | missing | M | commons, cli |
-| `http/nsite-discovery` | nsite fetch, serve and list find sites on the author's own relays and Blossom servers | partial | S | cli |
-| `http/curl` | Run curl with a NIP-98 signature, or just print the header | missing | M | cli |
-| `http/proxy-env` | amy honours HTTPS_PROXY, HTTP_PROXY, ALL_PROXY and NO_PROXY, including SOCKS | missing | M | cli |
-| `http/system-ca` | amy trusts the system's certificate store and SSL_CERT_FILE / SSL_CERT_DIR | missing | M | cli, release |
+| `http/blossom-stdio` | Pipe a blob into blossom upload and out of blossom download ✅ | missing | S | cli |
+| `http/blossom-mirror-pipe` | Copy a whole account between Blossom servers with list \| mirror ✅ | missing | M | commons, cli |
+| `http/blossom-multi-server-upload` | Upload a file to several named Blossom servers in one command ✅ | partial | S | commons, cli |
+| `http/blossom-status-and-auth` | Blossom verbs say why a server refused, sign reads when asked to, and list needs no key ✅ | partial | M | commons, cli |
+| `http/upload-false-failure` | An upload to a server with private reads is no longer reported as failed ✅ | bug | M | commons, cli |
+| `http/nsite-download` | Save every file of a published nsite into a directory ✅ | missing | M | commons, cli |
+| `http/nsite-discovery` | nsite fetch, serve and list find sites on the author's own relays and Blossom servers ✅ | partial | S | cli |
+| `http/curl` | Run curl with a NIP-98 signature, or just print the header ✅ | missing | M | cli |
+| `http/proxy-env` | amy honours HTTPS_PROXY, HTTP_PROXY, ALL_PROXY and NO_PROXY, including SOCKS ✅ | missing | M | cli |
+| `http/system-ca` | amy trusts the system's certificate store and SSL_CERT_FILE / SSL_CERT_DIR ✅ | missing | M | cli, release |
 | `git-sync/local-git-runner` | Shared, safe helper to run local git, for every working-copy verb | missing | M | commons, cli |
 | `git-sync/repo-address` | Name a repo by nostr:// URL, npub/id or name@domain/id, and find it on its own relays | partial | M | quartz, cli |
 | `git-sync/checkout-context` | Run git verbs inside a checkout without naming the repository | missing | M | cli, commons |
@@ -181,7 +181,7 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `serve-admin/admin-multi-relay-dry-run` | admin applies one call to several relays, and --dry-run prints the request without a key ✅ | missing | S | cli |
 | `serve-admin/nip11-lenient-numbers` | One oversized number no longer makes amy and the app lose a relay's whole NIP-11 document | bug | S | quartz |
 | `serve-admin/relay-nip66-event` | `relay probe URL --checks open,read,write,nip11\|all` prints an unsigned NIP-66 event per relay ✅ | partial | M | quartz, cli |
-| `http/nsite-publish-options` | nsite publish: default servers, extra tags, outbox plus relays, and the site's address | missing | S | cli |
+| `http/nsite-publish-options` | nsite publish: default servers, extra tags, outbox plus relays, and the site's address ✅ | missing | S | cli |
 | `http/nsite-site-pointers` | Open an nsite by naddr, nevent, base36 label or gateway URL | partial | M | quartz, commons, cli |
 | `git-sync/status` | `amy git status` shows, per server, whether the announcement and pushed branches are current | missing | M | commons, cli |
 | `git-sync/sync` | `amy git sync` repairs GRASP servers that hold an old or missing announcement or state | missing | M | cli, commons |
@@ -226,7 +226,7 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `query/web-address` | `amy fetch example.com/post` opens Nostr web addresses | missing | M | quartz, cli |
 | `query/fetch-options` | fetch gains a pause between pages, a per-relay limit and unverified output | missing | S | quartz, cli |
 | `serve-admin/serve-ephemeral-listeners` | The relay tells a sender whether anyone received an ephemeral event | missing | M | quartz, geode, cli |
-| `http/stream-large-blobs` | Download blobs of any size without holding them in memory | partial | S | commons, cli |
+| `http/stream-large-blobs` | Download blobs of any size without holding them in memory ✅ | partial | S | commons, cli |
 | `git-sync/log-all` | `git log --all` prints the whole history, and the default says when it was cut | partial | S | cli |
 | `git-collab/patch-to-ref` | Save an applied patch as a ref without touching your branch or files | missing | S | cli, commons |
 | `git-collab/editor` | Write issues, PRs, patches and replies in your $EDITOR with `--edit` | missing | M | cli, commons |

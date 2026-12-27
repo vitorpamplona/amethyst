@@ -24,6 +24,8 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.service.upload.StaticSiteDownloader
+import com.vitorpamplona.amethyst.commons.service.upload.UnsafeSitePathException
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -31,38 +33,47 @@ import com.vitorpamplona.quartz.nip5aStaticWebsites.NamedSiteEvent
 import com.vitorpamplona.quartz.nip5aStaticWebsites.RootSiteEvent
 import com.vitorpamplona.quartz.nip5aStaticWebsites.siteAggregateHash
 import com.vitorpamplona.quartz.nip5aStaticWebsites.tags.PathTag
+import java.io.File
+import java.nio.file.FileAlreadyExistsException
+import java.nio.file.Files
+import java.nio.file.LinkOption
 
 /**
- * `amy nsite fetch` — resolve a single path of a NIP-5A static website over
- * Nostr + Blossom, **verifying** the content against the signed manifest.
+ * `amy nsite`: NIP-5A static websites over Nostr + Blossom, **verified** against the signed manifest.
  *
- * The manifest (`RootSiteEvent` kind 15128, or `NamedSiteEvent` kind 35128 with
- * `--d`) pins each path to a sha256. This command fetches the manifest from
- * relays, then downloads the requested path's blob from the manifest's Blossom
- * servers and accepts the first copy whose recomputed sha256 matches the pin — an
- * untrusted server that substitutes or corrupts the blob is skipped.
+ * The manifest (`RootSiteEvent` kind 15128, or `NamedSiteEvent` kind 35128 with `--d`) pins each path
+ * to a sha256. `fetch`, `serve` and `download` read it from relays, then take a path's blob from the
+ * first Blossom server whose copy hashes to the pin: a server that substitutes or corrupts it is skipped.
  *
  * For NIP-5D napplets (kinds 5129/15129/35129, with aggregate-hash + capability
- * verification) use `amy napplet fetch`.
+ * verification) use `amy napplet`.
  *
- * Thin-assembly only: resolution + verification live in quartz (`StaticSiteResolver`),
- * the byte fetch in commons (`BlossomClient.download`), shared via [StaticSiteFetch].
+ * Thin assembly only: resolution + verification live in quartz (`StaticSiteResolver`), transfers and
+ * trees in commons (`BlossomClient`, `StaticSitePublisher`, `StaticSiteDownloader`), and finding the
+ * site and its servers in [SiteLocator].
  */
 object NsiteCommands {
     val USAGE: String =
         """
-        |Static websites (NIP-5A kind:15128/35128):
-        |  nsite fetch AUTHOR [--d ID] [--path P]      resolve one path over Nostr + Blossom and
+        |Static websites (NIP-5A kind:15128/35128). SITE: npub|nprofile|hex|name@domain|alias, with --d ID
+        |(or --identifier) for a kind:35128 named site, else the kind:15128 root one; or the naddr,
+        |nevent or note of a manifest; or a gateway URL (https://npub1….nsite.lol). Without --relay the
+        |author's write relays are asked too, and their kind:10063 servers after the manifest's.
+        |  nsite fetch SITE [--d ID] [--path P]        resolve one path over Nostr + Blossom and
         |        [--server URL[,URL]] [--relay URL[,URL]]  VERIFY it against the manifest's sha256 pin
-        |        [--out FILE] [--timeout SECS]          (AUTHOR: npub|nprofile|hex|name@domain;
-        |        [--max-inline-bytes N]                 --d selects a kind:35128 named site, else the
-        |                                                kind:15128 root site; --path defaults to /;
-        |                                                --identifier is an alias for --d)
-        |  nsite publish DIR --server URL[,URL]        upload a directory to Blossom and broadcast
-        |        [--d ID] [--relay URL[,URL]]            its NIP-5A manifest (kind:15128 root, or
-        |        [--title T] [--description D]           35128 named with --d); includes the x
-        |        [--source URL] [--icon URL]             aggregate hash so it is self-verifying
-        |  nsite serve AUTHOR [--d ID] [--port N]      fetch the manifest and serve it over a local
+        |        [--out FILE] [--timeout SECS]          (--path defaults to /)
+        |        [--max-inline-bytes N]
+        |  nsite download SITE DIR [--d ID]            save the whole site into DIR, which must not
+        |        [--server URL[,URL]] [--relay URL[,URL]]  exist: every file verified, all or nothing
+        |        [--timeout SECS]
+        |  nsite publish DIR [--server URL[,URL]]      upload a directory to every server (default:
+        |        [--d ID | --root] [--relay URL[,URL]]   your kind:10063 list) and broadcast its NIP-5A
+        |        [--title T] [--description D]           manifest (kind:15128 root, or 35128 named with
+        |        [--source URL] [--icon URL]             --d), with the x aggregate hash. --dry-run shows
+        |        [--tag NAME=VALUE] [--outbox]           what would go where; .env, .git/… stop it unless
+        |        [--dry-run] [--include-hidden]          --include-hidden; --outbox adds your write relays
+        |                                                to --relay
+        |  nsite serve SITE [--d ID] [--port N]        fetch the manifest and serve it over a local
         |        [--server URL[,URL]] [--relay URL[,URL]]  HTTP server (sha256-verified per request)
         |        [--timeout SECS]                        so you can open it in a browser
         |  nsite list AUTHOR [--relay URL[,URL]]       enumerate an author's sites: the root and
@@ -76,11 +87,12 @@ object NsiteCommands {
         route(
             "nsite",
             tail,
-            "nsite <fetch|publish|serve|list> …",
+            "nsite <fetch|download|publish|serve|list> …",
             help = USAGE,
             routes =
                 mapOf(
                     "fetch" to { rest -> fetch(dataDir, rest) },
+                    "download" to { rest -> download(dataDir, rest) },
                     "publish" to { rest -> publish(dataDir, rest) },
                     "serve" to { rest -> serve(dataDir, rest) },
                     "list" to { rest -> list(dataDir, rest) },
@@ -103,10 +115,9 @@ object NsiteCommands {
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            val authorHex = ctx.requireUserHex(author)
-            val relays =
-                extraRelays
-                    .ifEmpty { ctx.bootstrapRelays() }
+            val site = SiteLocator.site(ctx, author, null)
+            val authorHex = site.pubKey ?: return Output.error("bad_args", "nsite list takes an author, not one manifest")
+            val relays = SiteLocator.relaysFor(ctx, site, extraRelays, timeoutSecs * 1000)
             val filter = Filter(kinds = listOf(RootSiteEvent.KIND, NamedSiteEvent.KIND), authors = listOf(authorHex))
             val items =
                 ctx
@@ -167,25 +178,17 @@ object NsiteCommands {
         val author = args.positionalOrNull(0) ?: return Output.error("bad_args", "nsite serve <author> [--d ID] [--port N] [--server S] [--relay R]")
         val identifier = args.flagOf("d", "identifier")
         val port = args.intFlag("port", 8080, min = 0)
-        val extraServers = args.urlListFlag("server")
+        val extraServers = BlossomArgs.servers(args)
         val extraRelays = RawEventSupport.targetRelays(args, from = 1)
         val timeoutSecs = args.longFlag("timeout", 8L, min = 0)
         args.rejectUnknown()
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            val authorHex = ctx.requireUserHex(author)
-            val relays =
-                extraRelays
-                    .ifEmpty { ctx.bootstrapRelays() }
-            val manifest =
-                fetchManifest(ctx, authorHex, identifier, relays, timeoutSecs * 1000)
-                    ?: return Output.error(
-                        "not_found",
-                        "no static-website manifest for this author",
-                        mapOf("pubkey" to authorHex, "d" to identifier),
-                    )
-            return StaticSiteServe.serve(manifest.paths, (manifest.servers + extraServers).distinct(), port, ctx.blossom)
+            val site = SiteLocator.site(ctx, author, identifier)
+            val relays = SiteLocator.relaysFor(ctx, site, extraRelays, timeoutSecs * 1000)
+            val manifest = fetchManifest(ctx, site, relays, timeoutSecs * 1000) ?: return notFound(site)
+            return StaticSiteServe.serve(manifest.paths, SiteLocator.serversFor(ctx, manifest.pubKey, manifest.servers, extraServers, relays), port, ctx.blossom)
         }
     }
 
@@ -201,7 +204,7 @@ object NsiteCommands {
         StaticSitePublish.run(
             dataDir,
             rest,
-            "nsite publish <dir> --server <blossom-url> [--d ID] [--relay R] [--title T] [--description D] [--source URL] [--icon URL]",
+            "nsite publish <dir> [--server <blossom-url>] [--d ID | --root] [--relay R] [--title T] [--description D] [--source URL] [--icon URL]",
         ) { m ->
             if (m.identifier != null) {
                 NamedSiteEvent.build(m.identifier, m.paths, m.servers, m.title, m.description, m.source, m.icon) {
@@ -225,41 +228,25 @@ object NsiteCommands {
         val outFile = args.flag("out")
         val timeoutSecs = args.longFlag("timeout", 8L, min = 0)
         val maxInlineBytes = args.longFlag("max-inline-bytes", 65_536L)
-        val extraServers = args.urlListFlag("server")
+        val extraServers = BlossomArgs.servers(args)
         val extraRelays = RawEventSupport.targetRelays(args, from = 1)
         args.rejectUnknown()
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            val authorHex = ctx.requireUserHex(author)
+            val site = SiteLocator.site(ctx, author, identifier)
+            val relays = SiteLocator.relaysFor(ctx, site, extraRelays, timeoutSecs * 1000)
+            val manifest = fetchManifest(ctx, site, relays, timeoutSecs * 1000) ?: return notFound(site)
 
-            val relays =
-                extraRelays
-                    .ifEmpty { ctx.bootstrapRelays() }
-
-            val manifest = fetchManifest(ctx, authorHex, identifier, relays, timeoutSecs * 1000)
-            if (manifest == null) {
-                return Output.error(
-                    "not_found",
-                    "no static-website manifest for this author",
-                    mapOf(
-                        "pubkey" to authorHex,
-                        "kind" to if (identifier != null) NamedSiteEvent.KIND else RootSiteEvent.KIND,
-                        "d" to identifier,
-                    ),
-                )
-            }
-
-            // Manifest servers first (author intent), then any --server fallbacks; keep order, dedupe.
             return StaticSiteFetch.resolveAndEmit(
                 requestPath = requestPath,
                 paths = manifest.paths,
-                servers = (manifest.servers + extraServers).distinct(),
+                servers = SiteLocator.serversFor(ctx, manifest.pubKey, manifest.servers, extraServers, relays),
                 manifestFields =
                     mapOf(
                         "kind" to manifest.kind,
                         "manifest_event_id" to manifest.id,
-                        "d" to identifier,
+                        "d" to manifest.identifier,
                     ),
                 outFile = outFile,
                 maxInlineBytes = maxInlineBytes,
@@ -269,61 +256,104 @@ object NsiteCommands {
     }
 
     /**
-     * Fetch the latest matching manifest from [relays]: a [NamedSiteEvent] (kind
-     * 35128) addressed by [identifier] when `--d` is given, otherwise the author's
-     * root [RootSiteEvent] (kind 15128).
+     * `amy nsite download <site> <dir>`: every file of the manifest into a new directory, each one
+     * verified ([StaticSiteDownloader], which judges the paths before it asks for anything).
+     */
+    private suspend fun download(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val (author, dir) = args.firstPositionals(2, "nsite download <site> <dir> [--d ID] [--server S] [--relay R]")
+        val identifier = args.flagOf("d", "identifier")
+        val timeoutSecs = args.longFlag("timeout", 8L, min = 0)
+        val extraServers = BlossomArgs.servers(args)
+        val extraRelays = RawEventSupport.relayFlag(args)
+        args.rejectUnknown()
+        val target = File(dir)
+        if (Files.exists(target.toPath(), LinkOption.NOFOLLOW_LINKS)) return Output.error("exists", "$dir already exists; name a new directory")
+
+        Context.openOrAnonymous(dataDir).use { ctx ->
+            ctx.prepare()
+            val site = SiteLocator.site(ctx, author, identifier)
+            val relays = SiteLocator.relaysFor(ctx, site, extraRelays, timeoutSecs * 1000)
+            val manifest = fetchManifest(ctx, site, relays, timeoutSecs * 1000) ?: return notFound(site)
+            if (manifest.paths.isEmpty()) return Output.error("invalid_manifest", "the manifest lists no files", mapOf("manifest_event_id" to manifest.id))
+            val servers = SiteLocator.serversFor(ctx, manifest.pubKey, manifest.servers, extraServers, relays)
+            val files =
+                try {
+                    StaticSiteDownloader(ctx.blossom).download(manifest.paths, servers, target)
+                } catch (e: UnsafeSitePathException) {
+                    return Output.error("invalid_manifest", e.message, mapOf("path" to e.path, "manifest_event_id" to manifest.id))
+                } catch (e: StaticSiteDownloader.UnresolvableFileException) {
+                    if (e.servers.isEmpty()) return StaticSiteFetch.noServers()
+                    return Output.error("unresolvable", e.message, mapOf("path" to e.path, "sha256" to e.sha256, "servers" to e.servers))
+                } catch (e: FileAlreadyExistsException) {
+                    return Output.error("exists", "$dir already exists; name a new directory")
+                }
+            Output.emit(
+                mapOf(
+                    "dir" to dir,
+                    "kind" to manifest.kind,
+                    "manifest_event_id" to manifest.id,
+                    "pubkey" to manifest.pubKey,
+                    "d" to manifest.identifier,
+                    "count" to files.size,
+                    "size_bytes" to files.sumOf { it.size },
+                    "files" to files.map { mapOf("path" to it.path, "sha256" to it.sha256, "size_bytes" to it.size, "server" to it.server) },
+                ),
+            )
+            return 0
+        }
+    }
+
+    private fun notFound(site: SiteRef): Int =
+        Output.error(
+            "not_found",
+            if (site.eventId != null) "no static-website manifest with this id" else "no static-website manifest for this author",
+            mapOf(
+                "pubkey" to site.pubKey,
+                "kind" to (if (site.identifier != null) NamedSiteEvent.KIND else RootSiteEvent.KIND).takeIf { site.eventId == null },
+                "d" to site.identifier,
+                "event_id" to site.eventId,
+            ),
+        )
+
+    /**
+     * The latest manifest of [site] on [relays]: the one with its event id, else its author's
+     * [NamedSiteEvent] (kind 35128) with that identifier, else their root [RootSiteEvent] (kind 15128).
      */
     private suspend fun fetchManifest(
         ctx: Context,
-        authorHex: String,
-        identifier: String?,
+        site: SiteRef,
         relays: Set<NormalizedRelayUrl>,
         timeoutMs: Long,
     ): SiteManifest? {
         if (relays.isEmpty()) return null
+        val identifier = site.identifier
+        val authors = site.pubKey?.let { listOf(it) }
         val filter =
-            if (identifier != null) {
-                Filter(
-                    kinds = listOf(NamedSiteEvent.KIND),
-                    authors = listOf(authorHex),
-                    tags = mapOf("d" to listOf(identifier)),
-                    limit = 1,
-                )
-            } else {
-                Filter(kinds = listOf(RootSiteEvent.KIND), authors = listOf(authorHex), limit = 1)
+            when {
+                site.eventId != null -> Filter(ids = listOf(site.eventId), limit = 1)
+                identifier != null -> Filter(kinds = listOf(NamedSiteEvent.KIND), authors = authors, tags = mapOf("d" to listOf(identifier)), limit = 1)
+                else -> Filter(kinds = listOf(RootSiteEvent.KIND), authors = authors, limit = 1)
             }
-        val received = ctx.drain(relays.associateWith { listOf(filter) }, timeoutMs)
-        return received
+        // What a relay sent is not what was asked for until it is checked.
+        return ctx
+            .drain(relays.associateWith { listOf(filter) }, timeoutMs)
             .map { (_, ev) -> ev }
-            .filter { it.pubKey == authorHex }
-            .mapNotNull { toManifest(it, identifier) }
+            .filter { site.pubKey == null || it.pubKey == site.pubKey }
+            .filter { site.target?.matches(it) ?: (site.eventId == null) }
+            .mapNotNull(::toManifest)
+            .filter { site.eventId != null || it.identifier == identifier }
             .maxByOrNull { it.createdAt }
     }
 
-    private fun toManifest(
-        event: Event,
-        identifier: String?,
-    ): SiteManifest? =
+    private fun toManifest(event: Event): SiteManifest? =
         when (event) {
-            is NamedSiteEvent -> {
-                if (event.identifier() == identifier) {
-                    SiteManifest(event.kind, event.id, event.createdAt, event.paths(), event.servers())
-                } else {
-                    null
-                }
-            }
-
-            is RootSiteEvent -> {
-                if (identifier == null) {
-                    SiteManifest(event.kind, event.id, event.createdAt, event.paths(), event.servers())
-                } else {
-                    null
-                }
-            }
-
-            else -> {
-                null
-            }
+            is NamedSiteEvent -> SiteManifest(event, event.identifier(), event.paths(), event.servers())
+            is RootSiteEvent -> SiteManifest(event, null, event.paths(), event.servers())
+            else -> null
         }
 
     /**
@@ -331,10 +361,14 @@ object NsiteCommands {
      * `NamedSiteEvent`) so the rest of the command doesn't branch on Root vs Named.
      */
     private class SiteManifest(
-        val kind: Int,
-        val id: String,
-        val createdAt: Long,
+        event: Event,
+        val identifier: String?,
         val paths: List<PathTag>,
         val servers: List<String>,
-    )
+    ) {
+        val kind = event.kind
+        val id = event.id
+        val pubKey = event.pubKey
+        val createdAt = event.createdAt
+    }
 }

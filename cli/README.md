@@ -538,9 +538,10 @@ alias of `--d`; `--d` selects a named site/napplet, else the root one.
 
 | Command | What it does |
 |---|---|
-| `amy nsite fetch AUTHOR [--d ID] [--path P] [--server URL[,URL]] [--relay URL[,URL]] [--out FILE] [--max-inline-bytes N] [--timeout SECS]` | Resolve one path over Nostr + Blossom and verify it against the manifest's sha256 pin (kind:15128 root, or kind:35128 named with `--d`; `--path` defaults to `/`). |
-| `amy nsite publish DIR --server URL[,URL] [--d ID] [--relay URL[,URL]] [--title T] [--description D] [--source URL] [--icon URL]` | Upload a directory to Blossom and broadcast its NIP-5A manifest, including the `x` aggregate hash so it is self-verifying. |
-| `amy nsite serve AUTHOR [--d ID] [--port N] [--server URL[,URL]] [--relay URL[,URL]] [--timeout SECS]` | Fetch the manifest and serve it over a local HTTP server (sha256-verified per request) so you can open it in a browser. |
+| `amy nsite fetch SITE [--d ID] [--path P] [--server URL[,URL]] [--relay URL[,URL]] [--out FILE] [--max-inline-bytes N] [--timeout SECS]` | Resolve one path over Nostr + Blossom and verify it against the manifest's sha256 pin (kind:15128 root, or kind:35128 named with `--d`; `--path` defaults to `/`). |
+| `amy nsite download SITE DIR [--d ID] [--server URL[,URL]] [--relay URL[,URL]] [--timeout SECS]` | Save the whole site into DIR, which must not exist yet. Every file is checked against the manifest and the directory appears only once all of them are there. A path that would leave DIR, or that two files would share, refuses the whole site (`invalid_manifest`). |
+| `amy nsite publish DIR [--server URL[,URL]] [--d ID \| --root] [--relay URL[,URL]] [--outbox] [--title T] [--description D] [--source URL] [--icon URL] [--tag NAME=VALUE] [--dry-run] [--include-hidden]` | Upload a directory to every `--server` (default: your kind:10063 list) and broadcast its NIP-5A manifest with the `x` aggregate hash. The manifest names only servers that hold files; `server_results` has the count per server, and a file no server took stops the publish. Files such as `.env` or `.git/…` stop it too (`hidden_files`; `.well-known/` is fine) unless `--include-hidden`. `--dry-run` prints files, servers and relays and sends nothing. `--relay` replaces your write relays; `--outbox` adds them back. Prints the site's `naddr`. |
+| `amy nsite serve SITE [--d ID] [--port N] [--server URL[,URL]] [--relay URL[,URL]] [--timeout SECS]` | Fetch the manifest and serve it over a local HTTP server (sha256-verified per request) so you can open it in a browser. |
 | `amy nsite list AUTHOR [--relay URL[,URL]] [--timeout SECS]` | Enumerate an author's sites: the root and every named one, latest per identifier. |
 | `amy napplet fetch AUTHOR [--d ID] [--path P] …` | Verify the single `/index.html` artifact against the signed `x` hash and report required `R` and optional `O` domains. `--snapshot EVENT-ID` pins a kind:5129 immutable snapshot by event id. |
 | `amy releases publish DIR --version X.Y.Z [--only desktop\|android\|flatpak] [--listing] [--zapstore-yaml F] [--blossom URL] [--android-flavor googleplay\|fdroid] [--android-abis A[,A]\|all] [--notes-file F] [--url-base URL] [--relay URL[,URL]] [--dry-run] [--any-key]` | Publish a release on Nostr (NIP-82) for every app with files in DIR: the `amethyst-desktop-<version>-*` files for the desktop app's updater, and the APKs for Zapstore, tag for tag as `zsp` did (checked with apksig; `version_code`, SDK range, ABIs, `apk_certificate_hash`, `variant`, `supported_nip` from `zapstore.yaml`), and the `linux-*.flatpak` bundles for Orchard (0.2+), each checked by the ref in its header and named by URL and sha256. One signed kind:3063 asset per file and the kind:30063 release naming them; `--listing` adds the kind:32267 app; `--blossom` mirrors the APKs and the listing's images. Publishes to the signer's NIP-65 write relays (read fresh) plus the relay each store reads; `--relay` replaces both. Refuses any key but Amethyst's unless `--any-key`; `--dry-run` signs and prints, uploading nothing. |
@@ -555,20 +556,50 @@ alias of `--d`; `--d` selects a named site/napplet, else the root one.
 
 NIP-5D migration: legacy path-aggregate manifests must be bundled into one `index.html` and republished with a nonempty description. `--icon` now takes an already uploaded SHA-256 plus `--icon-mime` (`image/png`, `image/jpeg`, or `image/webp`). Optional `--archetypes feed,…` and `--intents "napplet:feed/edit filters relays"` preserve discovery metadata.
 
+**Naming a site.** SITE is its author (`npub`, `nprofile`, hex, `name@domain` or an alias, with `--d` for a
+named site), the `naddr`, `nevent` or `note` of its manifest, or a gateway URL of a root site
+(`https://npub1….nsite.lol`). A gateway URL of a named site (a base36 label) isn't read yet: give the
+`naddr`. Without `--relay`, the author's own write relays are asked besides yours. Blobs come from
+`--server`, then the manifest's servers, then the author's kind:10063 list. The napplet verbs find
+their manifests and blobs the same way.
+
 **JSON contract change:** napplet list/fetch/publish use `artifact_sha256` instead of `aggregate_sha256`; fetch no longer emits `aggregate_verified` (the fetched bytes are still hash verified). `requires` contains `R` domains and `optional` contains `O` domains on list/fetch. A manifest that is not valid NIP-5D (not exactly one lowercase `x`, an empty description, a missing or empty `d` on 35129, a `d` on 15129/5129, or lineage outside a 5129) returns `invalid_manifest` instead of `aggregate_mismatch`, and `list` leaves it out. `publish` refuses flags that would build one (non-bare `--requires`/`--optional` domains, an empty `--d`, a non-origin `--server`, a bad `--icon` or `--source`) before uploading anything. NIP-5A output is unchanged.
 
 ### Blossom blobs (NIP-B7)
 
 | Command | What it does |
 |---|---|
-| `amy blossom upload [--server URL] FILE [--mime-type M] [--mirror]` | Upload a file as the apps do: to `--server` (default: the first server of your kind:10063 list), falling back through the rest of that list and checking what the server serves. Prints the blob URL + sha256. `--mirror` then mirrors it to the others. |
-| `amy blossom media [--server URL] FILE [--mime-type M] [--mirror]` | The same through BUD-05 `/media`: the server may transcode the file or strip its metadata. |
-| `amy blossom download URL [--out FILE]` | Download a blob (public). Accepts a full URL, or a `HASH` plus `--server URL`. |
-| `amy blossom list --server URL [USER]` | List a user's blobs. USER defaults to the active account. |
-| `amy blossom delete HASH --server URL` | Delete a blob you own. |
-| `amy blossom check --server URL HASH[,HASH]` | HEAD-check the server has each blob; exit 1 if any is missing. |
-| `amy blossom mirror [--server URL] SOURCE-URL` | Ask `--server` (default: every server of your kind:10063 list but the source's) to mirror a blob (BUD-04), downloading and re-uploading it where the server has no `/mirror`. |
-| `amy blossom report --server URL HASH [--type T] [--comment C] [--uploader HEX]` | Send the server a signed NIP-56 report of a blob (BUD-09). `--type` is a NIP-56 code (`spam`, `illegal`, `nudity`, `malware`, …; default `other`). |
+| `amy blossom upload [--server URL[,URL]] FILE… [--mime-type M] [--mirror]` | Upload files. With one `--server`, or none (your first kind:10063 server), it uploads as the apps do: falls back through the rest of your list and checks what the server serves; `--mirror` copies to the others. With several, each gets the bytes and none stands in for another: exit 1 if one fails, with `servers[]` saying which. `FILE` `-` is stdin. |
+| `amy blossom media [--server URL[,URL]] FILE… [--mime-type M] [--mirror]` | The same through BUD-05 `/media`: the server may optimize the file, so its hash can change. |
+| `amy blossom download URL\|HASH… [--server URL] [--out FILE\|-] [--out-dir DIR]` | Download blobs of any size. One named by its sha256 is checked against it, and a mismatch saves nothing (`hash_mismatch`). Without arguments, reads URLs or hashes from stdin, one per line. `--out -` writes the bytes to stdout and the result to stderr; `--out-dir` names each file by its hash. |
+| `amy blossom list --server URL [USER]` | List a user's blobs. USER defaults to the active account; with a USER no account is needed. `--jsonl` prints one descriptor per line. |
+| `amy blossom delete HASH… --server URL` | Delete blobs you own, one result each. |
+| `amy blossom check --server URL HASH…` | HEAD-check the server has each blob; exit 1 if any is missing. `status` or `unreachable` says why. |
+| `amy blossom mirror [--server URL[,URL]] SOURCE…` | Ask the servers (default: your kind:10063 list) to mirror blobs (BUD-04), downloading and uploading where they can't. SOURCE is a URL, a blob descriptor or a whole `blossom list` result, also from stdin. |
+| `amy blossom mirror --from URL [USER] [--server URL[,URL]]` | Mirror everything a user has on one server. |
+| `amy blossom report --server URL HASH [--type T] [--comment C] [--uploader HEX]` | Send a signed NIP-56 report about a blob (BUD-09). |
+
+```bash
+amy --json blossom list --server https://old.example | amy --json blossom mirror --server https://new.example
+tar c site | amy blossom upload - --mime-type application/x-tar --server https://cdn.example
+```
+
+A HASH may also be `HASH.ext` or a URL that ends in one. `--server` needs its scheme: a bare host is
+`bad_args`. When a server refuses, the result has its `status` and `reason`. Reads go out unsigned; one
+refused with 401 or 403 is asked for again with a token signed for that blob and that server, when an
+account is set up.
+
+### HTTP with your key (NIP-98)
+
+| Command | What it does |
+|---|---|
+| `amy curl [CURL OPTIONS] URL` | Run your `curl` with a signed `Authorization` header for this URL, method and body. Everything after `curl` is curl's; amy's own options go before it (`amy --account bob curl -d hi URL`). Output and exit code are curl's. |
+| `amy http-auth URL [--method M] [--payload FILE\|-]` | Print the header value (`authorization`) for another client. `--payload` signs the body's sha256 and makes the default method POST. |
+
+`amy curl` signs one request, so it refuses what would make another one: several URLs, `--next`, config
+files, URL globs, `--location-trusted`, your own `Authorization` or login. `-L` is fine: curl drops the
+header when a redirect leaves the host. The body's hash is signed when one `-d`, `--json` or
+`--data-binary` option sends it unchanged. `~/.curlrc` is not read.
 
 ### Custom emoji packs (NIP-30)
 
@@ -1511,11 +1542,11 @@ matches that:
 event store — `fetch`, `subscribe`, `count`, `publish` (broadcasts a
 pre-signed event), `outbox`, `search`, `sync`, `store …`, the read halves of
 `profile`/`notes`/`git`/`podcast`/`podcast20`, `nsite`/`napplet` fetch/serve/
-list, `blossom download`/`check`, `offer`/`debit info`, and every stateless
+list, `nsite download`, `blossom download`/`check`, `blossom list USER`, `offer`/`debit info`, and every stateless
 primitive — run against an empty `~/.amy/` with a throwaway key. They read
 fine; they just can't authenticate. Only verbs that **sign or encrypt with
 your key** (post, edit, follow, dm, marmot, zap, relay-list edits, blossom
-upload/list/delete, cashu, …) require an account — and say so.
+upload/mirror/delete, curl, http-auth, cashu, …) require an account — and say so.
 
 `amy use NAME` writes `~/.amy/current`; `amy use --clear` removes it.
 For one-off override, prepend `--account NAME` to any command.
@@ -1528,6 +1559,21 @@ every user slot**: anywhere a command takes a USER (`amy dm send bob "hi"`,
 
 For the deeper layout (events-store internals, relay-routing rules, the
 public-contract guarantees) see [DEVELOPMENT.md](./DEVELOPMENT.md).
+
+---
+
+## Proxies and certificates
+
+HTTP and relay connections go through the proxy in `HTTPS_PROXY`, `HTTP_PROXY` or `ALL_PROXY` (either
+case; `http://`, `socks5://` or `socks5h://`, with `user:password@` if it asks for a login), except to
+the hosts in `NO_PROXY` and to this machine. SOCKS proxies resolve the names. `--proxy URL` replaces
+the variables for one run and `--proxy none` ignores them. A proxy that is down fails the request; amy
+never connects around it. For Tor: `amy --proxy socks5://127.0.0.1:9050 …`.
+
+amy trusts Java's certificate authorities and the ones your system trusts. `SSL_CERT_FILE` and
+`SSL_CERT_DIR` replace both. No option turns certificate checks off.
+
+Audio rooms (QUIC) and Namecoin lookups open their own sockets: neither setting reaches them.
 
 ---
 

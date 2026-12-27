@@ -45,13 +45,14 @@ object NappletCommands {
         |        [--max-inline-bytes N]                 (--d selects a kind:35129 named napplet, else
         |  napplet fetch --snapshot EVENT-ID            the kind:15129 root; --snapshot pins a kind:5129
         |        [--path P] …                            immutable snapshot; --identifier aliases --d)
-        |  napplet publish DIR --server URL[,URL]      upload one self-contained index.html to Blossom and
+        |  napplet publish DIR [--server URL[,URL]]    upload one self-contained index.html to Blossom and
         |        [--requires identity,relay,…]           broadcast its NIP-5D manifest (kind:15129
         |        [--d ID] [--relay URL[,URL]]            root, or 35129 named with --d); adds the x
         |        [--title T] [--description D]           artifact hash and the R/O capability
         |        [--source URL] [--icon HASH --icon-mime MIME]             tags the shell gates on
         |        [--optional theme,…] [--archetypes feed,…]
         |        [--intents "napplet:feed/edit filters relays"]
+        |        [--root] [--dry-run] [--tag NAME=VALUE] [--outbox]  as in `nsite publish`
         |  napplet serve AUTHOR [--d ID] [--port N]    fetch + artifact-verify the manifest and serve
         |        [--server URL[,URL]] [--relay URL[,URL]]  its static content over local HTTP (the
         |        [--timeout SECS]                        window.napplet.* runtime needs the app host)
@@ -93,10 +94,9 @@ object NappletCommands {
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            val authorHex = ctx.requireUserHex(author)
-            val relays =
-                extraRelays
-                    .ifEmpty { ctx.bootstrapRelays() }
+            val site = SiteLocator.author(ctx, author)
+            val authorHex = site.pubKey!!
+            val relays = SiteLocator.relaysFor(ctx, site, extraRelays, timeoutSecs * 1000)
             val filter = Filter(kinds = listOf(RootNappletEvent.KIND, NamedNappletEvent.KIND), authors = listOf(authorHex))
             val items =
                 ctx
@@ -140,24 +140,23 @@ object NappletCommands {
         val author = args.positionalOrNull(0) ?: return Output.error("bad_args", "napplet serve <author> [--d ID] [--port N] [--server S] [--relay R]")
         val identifier = args.flagOf("d", "identifier")
         val port = args.intFlag("port", 8080, min = 0)
-        val extraServers = args.urlListFlag("server")
+        val extraServers = BlossomArgs.servers(args)
         val extraRelays = RawEventSupport.targetRelays(args, from = 1)
         val timeoutSecs = args.longFlag("timeout", 8L, min = 0)
         args.rejectUnknown()
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            val authorHex = ctx.requireUserHex(author)
-            val relays =
-                extraRelays
-                    .ifEmpty { ctx.bootstrapRelays() }
+            val site = SiteLocator.author(ctx, author)
+            val authorHex = site.pubKey!!
+            val relays = SiteLocator.relaysFor(ctx, site, extraRelays, timeoutSecs * 1000)
             val event =
                 fetchByAuthor(ctx, authorHex, identifier, relays, timeoutSecs * 1000)
                     ?: return Output.error("not_found", "no napplet manifest found", mapOf("pubkey" to authorHex, "d" to identifier))
             val manifest =
                 (event as? NappletManifest)?.takeIf { it.isValid() }
                     ?: return Output.error("invalid_manifest", "Invalid current NIP-5D manifest")
-            return StaticSiteServe.serve(listOfNotNull(manifest.artifactFile()), (manifest.servers() + extraServers).distinct(), port, ctx.blossom)
+            return StaticSiteServe.serve(listOfNotNull(manifest.artifactFile()), SiteLocator.serversFor(ctx, authorHex, manifest.servers(), extraServers, relays), port, ctx.blossom)
         }
     }
 
@@ -204,22 +203,20 @@ object NappletCommands {
         val outFile = args.flag("out")
         val timeoutSecs = args.longFlag("timeout", 8L, min = 0)
         val maxInlineBytes = args.longFlag("max-inline-bytes", 65_536L)
-        val extraServers = args.urlListFlag("server")
+        val extraServers = BlossomArgs.servers(args)
         val extraRelays = RawEventSupport.targetRelays(args, from = 1)
         args.rejectUnknown()
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            val relays =
-                extraRelays
-                    .ifEmpty { ctx.bootstrapRelays() }
+            val site = if (author != null) SiteLocator.author(ctx, author) else SiteRef(null, null, snapshotId)
+            val relays = SiteLocator.relaysFor(ctx, site, extraRelays, timeoutSecs * 1000)
 
             val event =
                 if (snapshotId != null) {
                     fetchSnapshot(ctx, snapshotId, relays, timeoutSecs * 1000)
                 } else {
-                    val authorHex = ctx.requireUserHex(author!!)
-                    fetchByAuthor(ctx, authorHex, identifier, relays, timeoutSecs * 1000)
+                    fetchByAuthor(ctx, site.pubKey!!, identifier, relays, timeoutSecs * 1000)
                 }
 
             if (event == null) {
@@ -240,7 +237,7 @@ object NappletCommands {
             return StaticSiteFetch.resolveAndEmit(
                 requestPath = requestPath,
                 paths = listOfNotNull(manifest.artifactFile()),
-                servers = (manifest.servers() + extraServers).distinct(),
+                servers = SiteLocator.serversFor(ctx, event.pubKey, manifest.servers(), extraServers, relays),
                 manifestFields =
                     mapOf(
                         "kind" to event.kind,

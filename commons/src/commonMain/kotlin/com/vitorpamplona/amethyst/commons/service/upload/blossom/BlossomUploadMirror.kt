@@ -21,10 +21,12 @@
 package com.vitorpamplona.amethyst.commons.service.upload.blossom
 
 import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.service.upload.BlossomAuth
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomBlobClient
+import com.vitorpamplona.amethyst.commons.service.upload.BlossomUploadTokens
+import com.vitorpamplona.amethyst.commons.service.upload.blossomAuthority
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nipB7Blossom.BlossomAuthorizationEvent
-import com.vitorpamplona.quartz.nipB7Blossom.BlossomServerUrl
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -50,7 +52,7 @@ object BlossomUploadMirror {
     ): Boolean = !buzzWorkspace && forcedSigner == null && account.settings.mirrorUploadsToAllServers.value
 
     /**
-     * The servers to mirror to: the user's [configured] ones on another domain than [primary].
+     * The servers to mirror to: the user's [configured] ones on another host or port than [primary].
      * Only the kind-10063 list, never the default servers the upload picker falls back to, so
      * nothing goes to a public server the user never chose.
      */
@@ -58,8 +60,8 @@ object BlossomUploadMirror {
         primary: String,
         configured: List<String>,
     ): List<String> {
-        val primaryDomain = BlossomServerUrl.domain(primary)
-        return configured.filter { BlossomServerUrl.domain(it) != primaryDomain }.distinct()
+        val primaryAuthority = blossomAuthority(primary)
+        return configured.filter { blossomAuthority(it) != primaryAuthority }.distinct()
     }
 
     /**
@@ -98,24 +100,47 @@ object BlossomUploadMirror {
     ): List<MirrorOutcome> {
         if (targets.isEmpty()) return emptyList()
         val auth = BlossomAuthorizationEvent.createUploadAuth(sha256, size ?: 0L, "Mirror $sha256", signer).toAuthorizationHeader()
-        // All at once: each server takes as long as it needs to fetch the blob, so one at a time
-        // would leave the last server waiting for every other one.
-        return coroutineScope {
+        return mirrorWith(targets) { target -> clientFor(target).mirrorOrUpload(sourceUrl, sha256, contentType ?: OCTET_STREAM, target, auth) }
+    }
+
+    /**
+     * [mirror] of one blob among many: the token is the [batch]'s, which [tokens] signed for up to
+     * [BlossomAuth.MAX_HASHES_PER_TOKEN] of them.
+     */
+    suspend fun mirror(
+        sourceUrl: String,
+        sha256: String,
+        contentType: String?,
+        targets: List<String>,
+        tokens: BlossomUploadTokens,
+        batch: BlossomUploadTokens.Batch,
+        clientFor: (serverBaseUrl: String) -> BlossomBlobClient,
+    ): List<MirrorOutcome> =
+        mirrorWith(targets) { target ->
+            tokens.send(batch, sha256, target) { auth -> clientFor(target).mirrorOrUpload(sourceUrl, sha256, contentType ?: OCTET_STREAM, target, auth) }
+        }
+
+    // All at once: each server takes as long as it needs to fetch the blob, so one at a time
+    // would leave the last server waiting for every other one.
+    private suspend fun mirrorWith(
+        targets: List<String>,
+        send: suspend (target: String) -> Unit,
+    ): List<MirrorOutcome> =
+        coroutineScope {
             targets
                 .map { target ->
                     async {
                         try {
-                            clientFor(target).mirrorOrUpload(sourceUrl, sha256, contentType ?: OCTET_STREAM, target, auth)
+                            send(target)
                             MirrorOutcome(target, null)
                         } catch (e: Exception) {
                             if (e is CancellationException) throw e
-                            Log.w(TAG, "Failed to mirror $sha256 to $target", e)
+                            Log.w(TAG, "Failed to mirror to $target", e)
                             MirrorOutcome(target, e.message ?: e::class.simpleName.orEmpty())
                         }
                     }
                 }.awaitAll()
         }
-    }
 
     /** One server's answer to a mirror: [error] is null when it holds the blob now. */
     class MirrorOutcome(

@@ -197,7 +197,7 @@ object EventCommand {
 }
 
 /** `--tag NAME=VALUE`, nak's `-t`: `;` separates the entries after the name. */
-private fun parseTag(raw: String): Array<String> {
+internal fun parseTag(raw: String): Array<String> {
     val name = raw.substringBefore('=', "").trim()
     if (name.isEmpty()) throw BadArgs("--tag expects NAME=VALUE, got '$raw'")
     return arrayOf(name) + raw.substringAfter('=').split(';')
