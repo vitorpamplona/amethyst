@@ -27,6 +27,7 @@ import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.actions.notes.NotePostBuilder
 import com.vitorpamplona.amethyst.commons.actions.notes.NotePostOptions
 import com.vitorpamplona.amethyst.commons.actions.notes.signTemplate
+import com.vitorpamplona.amethyst.commons.model.composer.EditorTemplate
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
@@ -37,7 +38,7 @@ import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
- * `amy notes post [TEXT|-] [--file PATH] [composer flags] [--relay URL …]` — publish a short note to the user's
+ * `amy notes post [TEXT|-] [--file PATH|--edit] [--dry-run] [composer flags] [--relay URL …]` — publish a short note to the user's
  * outbox relays, built by the app composer's own `NotePostBuilder`: its `NewMessageTagger`
  * (bare `npub`/`note` words become `nostr:` references, cited users are `p`-tagged), its
  * `messageTags` (`t`, `r`, `q`) and every option the composer offers ([NotePostFlags]: content
@@ -54,15 +55,23 @@ object PostCommand {
     ): Int {
         // Args first, then the positional — so flags may appear anywhere
         // (`amy notes post --relay X "hi"` posts "hi", not "--relay").
-        val args = Args(rest)
+        val args = Args(rest, booleanFlags = setOf("edit"))
         val textArg = TextArg.at(args, 0)
+        val edit = args.bool("edit")
+        val dryRun = args.bool("dry-run")
 
         // Strictly validated like every other `--relay` in amy — a malformed
         // entry is a bad_args failure, not a silent drop.
         val extraRelays = RawEventSupport.relayFlag(args)
         val flags = NotePostFlags.parse(args)
         args.rejectUnknown()
-        val text = textArg.orStdin("note text")
+        if (edit) EditorCompose.check(textArg)
+        val text =
+            if (edit) {
+                EditorCompose.edit(EditorTemplate.page("Write your note above this line and save. Leave it empty to post nothing."))?.let(EditorTemplate::read) ?: return EditorCompose.aborted()
+            } else {
+                textArg.orStdin("note text")
+            }
         if (text.isBlank()) return Output.error("bad_args", "post text must not be blank")
 
         Context.open(dataDir).use { ctx ->
@@ -85,10 +94,11 @@ object PostCommand {
             val planner = NoteSupport.planner(ctx, notes)
             notes.addUsers(signed.taggedUserIds(), fetchMissing = true)
             val mine = notes.addMine(signed) ?: return Output.error("runtime", "could not cache ${signed.id}")
-            val ack = ctx.publish(signed, planner.computeRelayListToBroadcast(mine) + extraRelays)
-            RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
-
-            Output.emit(
+            return NoteOutput.send(
+                ctx,
+                signed,
+                planner.computeRelayListToBroadcast(mine) + extraRelays,
+                dryRun,
                 mapOf(
                     "event_id" to signed.id,
                     "kind" to signed.kind,
@@ -98,9 +108,8 @@ object PostCommand {
                     "pow" to if (flags.pow != null) signed.pow() else null,
                     "pow_target" to flags.pow?.target,
                     "pow_millis" to powMillis,
-                ) + RawEventSupport.ackFields(ack),
+                ),
             )
-            return 0
         }
     }
 

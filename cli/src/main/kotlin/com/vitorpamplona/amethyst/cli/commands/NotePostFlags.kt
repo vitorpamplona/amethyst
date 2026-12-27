@@ -33,6 +33,7 @@ import com.vitorpamplona.quartz.nip13Pow.signer.PoWNostrSigner
 import com.vitorpamplona.quartz.nip30CustomEmoji.CustomEmoji
 import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
 import com.vitorpamplona.quartz.nip57Zaps.splits.ZapSplitSetup
+import com.vitorpamplona.quartz.nip70ProtectedEvts.tags.ProtectedTag
 import com.vitorpamplona.quartz.nip88Polls.poll.tags.PollType
 import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.NostrSignerWithClientTag
 import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.withoutClientTag
@@ -59,6 +60,8 @@ import kotlin.math.round
  * --poll-multi               multiple-choice poll
  * --pow BITS [--pow-timeout SECS]   NIP-13 proof of work
  * --created-at WHEN          the time the note says it was written: unix seconds, a date, or a span back
+ * --mention USER[,USER]      notify these people too, whether or not the text names them
+ * --tag NAME=VALUE[;EXTRA…]  an extra tag, repeatable; `--tag -` is NIP-70's protected mark
  * ```
  */
 class NotePostFlags private constructor(
@@ -75,6 +78,8 @@ class NotePostFlags private constructor(
     private val pollMulti: Boolean,
     val pow: Pow?,
     private val createdAt: Long?,
+    private val mentions: List<String>,
+    private val tags: List<Array<String>>,
 ) {
     class Pow(
         val target: Int,
@@ -120,6 +125,15 @@ class NotePostFlags private constructor(
                     type = if (pollMulti) PollType.MULTI_CHOICE else PollType.SINGLE_CHOICE,
                 )
             }
+        val people =
+            if (mentions.isEmpty()) {
+                emptyList()
+            } else {
+                val keys = mentions.map { ctx.requireUserHex(it) }.distinct()
+                // Their relay lists: the tag's hint, and the inbox the note is sent to.
+                notes.addUsers(keys, fetchMissing = true)
+                keys.map { notes.user(it) }
+            }
         return base.copy(
             contentWarning = cw ?: base.contentWarning,
             expiration = expire ?: base.expiration,
@@ -130,6 +144,8 @@ class NotePostFlags private constructor(
             subject = subject ?: base.subject,
             attachments = base.attachments + imetas,
             poll = poll ?: base.poll,
+            mentions = base.mentions + people,
+            extraTags = base.extraTags + tags,
         )
     }
 
@@ -146,7 +162,8 @@ class NotePostFlags private constructor(
         const val USAGE =
             "[--cw REASON] [--expire WHEN] [--geohash HASH] [--zap-split USER[:W],…] [--zapraiser SATS] " +
                 "[--subject TEXT] [--emoji CODE=URL,…] [--imeta 'URL k=v'|…] [--poll-option TEXT|…] " +
-                "[--poll-closes WHEN] [--poll-multi] [--pow BITS [--pow-timeout SECS]] [--created-at WHEN]"
+                "[--poll-closes WHEN] [--poll-multi] [--pow BITS [--pow-timeout SECS]] [--created-at WHEN] " +
+                "[--mention USER[,USER]] [--tag NAME=VALUE[;EXTRA]]…"
 
         /** Reads the flags from [args]; a malformed value is an IllegalArgumentException (bad_args). */
         fun parse(
@@ -201,8 +218,11 @@ class NotePostFlags private constructor(
             val pollMulti = allowPoll && args.bool("poll-multi")
             if (pollOptions.isNotEmpty()) require(pollOptions.size >= 2) { "a poll needs at least two --poll-option values (repeat the flag or separate them with |)" }
             require(pollOptions.map { it.lowercase() }.distinct().size == pollOptions.size) { "poll options must differ" }
-            return NotePostFlags(cw, expire, geohash, splits, zapraiser, subject, emojis, imetas, pollOptions, pollCloses, pollMulti, parsePow(args), args.timeFlag("created-at"))
+            return NotePostFlags(cw, expire, geohash, splits, zapraiser, subject, emojis, imetas, pollOptions, pollCloses, pollMulti, parsePow(args), args.timeFlag("created-at"), args.listFlag("mention"), args.flagAll("tag").map(::parseExtraTag))
         }
+
+        /** `NAME=VALUE;EXTRA…`, or the bare `-` of NIP-70. */
+        private fun parseExtraTag(raw: String): Array<String> = if (raw == ProtectedTag.TAG_NAME) ProtectedTag.assemble() else parseTag(raw)
 
         /** `--pow BITS [--pow-timeout SECS]`. */
         fun parsePow(args: Args): Pow? {

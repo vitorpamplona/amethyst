@@ -133,7 +133,7 @@ object ArgNames {
      * Names that are a switch in some verbs and take a value in others. Each `Args(...)` that reads
      * one says which with `booleanFlags` or `valueFlags`.
      */
-    val DUAL_USE: Set<String> = setOf("admin-adds", "group", "history", "mentionable", "root", "unlisted")
+    val DUAL_USE: Set<String> = setOf("admin-adds", "edit", "group", "history", "mentionable", "root", "unlisted")
 
     /** Names some verb reads as a list, so a repeat is not an error before that verb has read them. */
     val LISTS: Set<String> =
