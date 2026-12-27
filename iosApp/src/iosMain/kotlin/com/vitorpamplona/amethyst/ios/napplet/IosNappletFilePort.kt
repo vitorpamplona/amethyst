@@ -75,7 +75,7 @@ import kotlin.coroutines.resume
  * picks a folder and names the file in it ([NappletFsPaths.sanitizeName]).
  */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
-class IosNappletFilePort : NappletFilePort {
+internal class IosNappletFilePort : NappletFilePort {
     // Where a handle's file is, and the picked URL whose security scope covers it (the file itself,
     // or the folder a save went into).
     private class Picked(

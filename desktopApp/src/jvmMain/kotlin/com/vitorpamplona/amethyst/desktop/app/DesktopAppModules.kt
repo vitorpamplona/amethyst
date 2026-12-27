@@ -80,6 +80,7 @@ import com.vitorpamplona.amethyst.commons.napplet.blobs.NappletBlobHttp
 import com.vitorpamplona.amethyst.commons.napplet.permissions.DataStoreNappletPermissionStore
 import com.vitorpamplona.amethyst.commons.napplet.permissions.NappletPermissionLedger
 import com.vitorpamplona.amethyst.commons.privacylock.DataStorePrivacyLockSettings
+import com.vitorpamplona.amethyst.commons.relayClient.RelayDialParking
 import com.vitorpamplona.amethyst.commons.relayClient.RelayProxyClientConnector
 import com.vitorpamplona.amethyst.commons.relayClient.diagnostics.relayFrameDecoder
 import com.vitorpamplona.amethyst.commons.relayClient.event.EventFinderQueryState
@@ -360,13 +361,21 @@ class DesktopAppModules(
             dispatcherExecutor = Executors.newVirtualThreadPerTaskExecutor(),
         )
 
+    // Relays that keep failing wait out a parking that outlives their relay client (see RelayDialParking).
+    val relayDialParking = RelayDialParking()
+
     val websocketBuilder =
         BasicOkHttpWebSocket.Builder(
             httpClient = { url -> okHttpClientForRelays.getHttpClient(torEvaluatorFlow.shouldUseTorForRelay(url)) },
             // Tor-routed relays wait until Tor carries traffic, not just for its SOCKS port;
             // RelayProxyClientConnector re-dials them the moment it does.
             // A local-only run dials only its local relays.
-            canDial = { url -> LocalOnlyNetwork.allowsRelay(url) && torManager.canDialRelay(viaTor = torEvaluatorFlow.shouldUseTorForRelay(url)) },
+            // A relay that keeps failing is parked until its wait runs out.
+            canDial = { url ->
+                LocalOnlyNetwork.allowsRelay(url) &&
+                    relayDialParking.canDial(url) &&
+                    torManager.canDialRelay(viaTor = torEvaluatorFlow.shouldUseTorForRelay(url))
+            },
         )
 
     val cache: LocalCache = LocalCache
@@ -398,6 +407,7 @@ class DesktopAppModules(
             override fun baseRelayClient(): INostrClient =
                 NostrClient(websocketBuilder, applicationIOScope, relayFrameDecoder())
                     .also { it.expectsAuthChallenge = { relay -> nip11Cache.promisesAuthChallenge(relay) } }
+                    .also { relayDialParking.attach(it) }
 
             // Same sockets as the app (Tor, blocked relays), but never filed into LocalCache.
             override val sideClientBuilder: () -> INostrClient = { NostrClient(websocketBuilder) }
@@ -526,7 +536,7 @@ class DesktopAppModules(
             torManager.circuitRotations.drop(1).collect {
                 okHttpClients.factory.evictPooledConnections()
                 okHttpClientForRelays.factory.evictPooledConnections()
-                client.redialTorRelays(torEvaluatorFlow.flow.value)
+                client.redialTorRelays(torEvaluatorFlow.flow.value, relayDialParking)
             }
         }
     }
@@ -541,6 +551,7 @@ class DesktopAppModules(
             torManager.status.map { it.isFullyBootstrapped },
             client,
             applicationIOScope,
+            dialParking = relayDialParking,
         )
 
     val cacheClientConnector get() = graph.cacheClientConnector

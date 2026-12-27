@@ -36,7 +36,7 @@ import platform.UIKit.UIApplication
  * (project.yml lists `lightning`), and iOS never says which app would open it, so the answer
  * carries no name or icon.
  */
-class IosWalletApps : WalletAppProbe {
+internal class IosWalletApps : WalletAppProbe {
     private val state = MutableStateFlow<WalletAppInfo?>(null)
     override val lightning: StateFlow<WalletAppInfo?> = state.asStateFlow()
 

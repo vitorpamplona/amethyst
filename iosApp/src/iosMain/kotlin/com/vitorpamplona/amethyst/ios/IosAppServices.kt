@@ -56,7 +56,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 /** The app-wide services the shared screens read, from [IosAppModules]. */
-class IosAppServices(
+internal class IosAppServices(
     private val modules: IosAppModules,
 ) : AppServices {
     override val favoriteApps: FavoriteAppsRegistry get() = modules.favoriteApps

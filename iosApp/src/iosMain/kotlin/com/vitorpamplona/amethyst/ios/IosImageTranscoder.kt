@@ -53,7 +53,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /** A picture as it will be sent, with what an `imeta` tag says about it. */
-class IosImage(
+internal class IosImage(
     val bytes: ByteArray,
     val mimeType: String,
     val width: Int,
@@ -67,7 +67,7 @@ class IosImage(
  * writes pixels only, so location and camera metadata never leave the phone.
  */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
-object IosImageTranscoder {
+internal object IosImageTranscoder {
     /** Types UIKit decodes and this re-encodes without losing what they are (not GIF, WebP, SVG, AVIF). */
     fun reencodes(mimeType: String?): Boolean =
         when (mimeType?.lowercase()) {

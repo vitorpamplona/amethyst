@@ -119,7 +119,7 @@ import kotlin.math.roundToInt
  * overlay because the glass has to sample the Compose content under it, and nothing Compose draws
  * can sit above it: hence native buttons.
  */
-object IosGlassBottomBar : NativeBottomBar {
+internal object IosGlassBottomBar : NativeBottomBar {
     override val height = 64.dp
 
     override val isActive: Boolean get() = slots.isNotEmpty()

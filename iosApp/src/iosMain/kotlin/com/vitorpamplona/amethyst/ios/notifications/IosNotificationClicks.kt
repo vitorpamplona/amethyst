@@ -39,7 +39,7 @@ import platform.darwin.NSObject
  * local notification the app posts carries its [userInfoOf]. A notification that comes in while the
  * app is on screen still shows as a banner: whoever posts one decides whether it should.
  */
-object IosNotificationClicks {
+internal object IosNotificationClicks {
     /** The newest tap; the shell clears it as it opens it. */
     val pending = MutableStateFlow<NotificationClick?>(null)
 

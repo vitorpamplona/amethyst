@@ -93,7 +93,7 @@ import platform.UIKit.UIApplication
  * presence, audio) stay composed while it switches between the two.
  */
 @Composable
-fun IosNestRoomLayer(
+internal fun IosNestRoomLayer(
     coordinator: IosNestRoomCoordinator,
     accountViewModel: AccountViewModel,
     nav: INav,
