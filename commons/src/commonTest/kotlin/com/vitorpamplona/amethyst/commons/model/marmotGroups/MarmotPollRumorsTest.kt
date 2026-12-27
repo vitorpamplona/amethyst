@@ -79,4 +79,14 @@ class MarmotPollRumorsTest {
     }
 
     private fun Event.copyAsText() = RumorAssembler.assembleRumor<Event>(pubKey, createdAt, 9, tags, content)
+
+    @Test
+    fun withdrawIsWhatWhiteNoiseSends() {
+        val poll = poll()
+        val withdrawal = assertNotNull(MarmotPollRumors.withdraw(bob, poll, createdAt = now + 1, revision = 1))
+        assertEquals(MarmotPolls.KIND_POLL_RESPONSE, withdrawal.kind)
+        assertEquals(2, withdrawal.tags.size)
+        assertEquals(listOf("marmot-poll-revision", "1"), withdrawal.tags[1].toList())
+        assertNull(MarmotPollRumors.withdraw(bob, poll, createdAt = now + 1, revision = 0), "a withdrawal needs a revision")
+    }
 }

@@ -114,8 +114,12 @@ class MarmotGroupList(
     ) {
         if (isHidden(nostrGroupId)) return
         if (!isDisplayableFeedMessage(msg)) return
-        // An admin deletion applies to chat messages only (`features/content-moderation.md`).
-        if (msg.event?.kind == ChatEvent.KIND && isAdminRemoved(nostrGroupId, msg.idHex)) return
+        // An admin deletion applies to chat messages only (`features/content-moderation.md`). One
+        // whose removal came first lands as its "message deleted" row, as if removed after it.
+        if (msg.event?.kind == ChatEvent.KIND && isAdminRemoved(nostrGroupId, msg.idHex)) {
+            leaveDeletedPlaceholders(nostrGroupId, listOf(msg))
+            return
+        }
         val chatroom = getOrCreateGroup(nostrGroupId)
         if (chatroom.addMessageSync(msg)) {
             noteToGroupIndex.getOrCreate(msg.idHex) { nostrGroupId }
@@ -157,6 +161,9 @@ class MarmotGroupList(
         var changed = false
         deleted.forEach { gone ->
             if (gone in room.messages) return@forEach
+            // Once per message: a removal replayed after a restart, or a message delivered twice.
+            val placeholderId = MarmotDeletedMessageNote.idFor(gone.idHex)
+            if (room.hasMessageWithId(placeholderId)) return@forEach
             val createdAt = gone.event?.createdAt ?: gone.createdAt() ?: return@forEach
             if (room.addMessageSync(MarmotDeletedMessageNote(gone.idHex, gone.author, createdAt))) changed = true
         }
@@ -212,8 +219,9 @@ class MarmotGroupList(
     }
 
     /**
-     * Applies an admin removal of [targetId] in [nostrGroupId]: drops [target] if it is one of
-     * this group's messages, and keeps the removal so the message is refused if it arrives later.
+     * Applies an admin removal of [targetId] in [nostrGroupId]: puts a "message deleted" row where
+     * [target] stood if it is one of this group's messages, as White Noise shows an admin's
+     * deletion, and keeps the removal so the message lands as that row if it arrives later.
      */
     fun applyAdminRemoval(
         nostrGroupId: HexKey,
@@ -221,7 +229,10 @@ class MarmotGroupList(
         target: Note?,
     ) {
         adminRemovedIds.put(moderationKey(nostrGroupId, targetId), true)
-        if (target != null && target.event?.kind == ChatEvent.KIND && isInGroup(nostrGroupId, target)) removeMessage(nostrGroupId, target)
+        if (target != null && target.event?.kind == ChatEvent.KIND && isInGroup(nostrGroupId, target)) {
+            removeMessage(nostrGroupId, target)
+            leaveDeletedPlaceholders(nostrGroupId, listOf(target))
+        }
     }
 
     /**

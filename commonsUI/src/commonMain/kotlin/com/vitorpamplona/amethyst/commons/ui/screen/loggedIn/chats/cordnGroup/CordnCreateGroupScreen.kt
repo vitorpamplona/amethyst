@@ -152,7 +152,6 @@ import com.vitorpamplona.cordn.client.CoordinatorConfig
 import com.vitorpamplona.cordn.client.CordnCoverage
 import com.vitorpamplona.cordn.client.GroupExposure
 import com.vitorpamplona.cordn.spec00Coordinator.DiscoveredCoordinator
-import com.vitorpamplona.cordn.spec01GroupMetadata.CordnGroupMetadata
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.utils.TimeUtils
@@ -265,13 +264,16 @@ fun CordnCreateGroupScreen(
         if (draft.selected != null && choices.none { it.pubKey == draft.selected }) draft.selected = null
     }
 
+    // The one coordinator this account has is the one to use, rather than "No coordinator chosen".
+    LaunchedEffect(known) { draft.preselectOnly(known.map { it.pubKey }) }
+
     val config = remember(draft.selected, draft.pubKeyInput, draft.relaysInput, choices) { resolve(choices, draft.selected, draft.pubKeyInput, draft.relaysInput) }
 
     // Held, not read here: the coverage answers arrive one by one, and only the form below shows
     // them. Reading them at this level would recompose the whole screen, top bar included, on each.
     val coverageState = rememberCordnCoverage(runtime, draft.roster)
 
-    val canCreate = config != null && draft.name.isNotBlank()
+    val canCreate = config != null && draft.name.isNotBlank() && CordnGroupDraft.pictureOk(draft.picture)
     val create: () -> Unit = create@{
         val target = config ?: return@create
         busy = true
@@ -296,11 +298,7 @@ fun CordnCreateGroupScreen(
                     runtime.createGroupAndInvite(
                         config = target,
                         metadata =
-                            CordnGroupMetadata(
-                                name = draft.name.trim(),
-                                description = draft.description.trim(),
-                                adminPubkeys = draft.adminPubKeys(me),
-                            ),
+                            draft.metadata(me),
                         invitees = invitees,
                     )
                 // Straight through when there is nothing to report:
@@ -308,7 +306,10 @@ fun CordnCreateGroupScreen(
                 // is one nobody reads the sixth time.
                 if (result.failed.isEmpty() && invitees.size == draft.roster.size) {
                     draft.clear()
-                    nav.nav(Route.CordnGroupChat(target.pubKey, result.gid))
+                    // The group replaces its form. A plain push from a composer opens the chat
+                    // behind it (TabsModel: "a link while writing"), which left the just-cleared,
+                    // blank form in front of the group it had made.
+                    nav.popUpTo(Route.CordnGroupChat(target.pubKey, result.gid), Route.CordnCreateGroup::class)
                 } else {
                     creation = result
                 }
@@ -386,6 +387,12 @@ fun CordnCreateGroupScreen(
                             maxLines = 6,
                         )
                     }
+                    CordnGroupLookFields(
+                        picture = draft.picture,
+                        onPicture = { draft.picture = it },
+                        icon = draft.icon,
+                        onIcon = { draft.icon = it },
+                    )
                 }
 
                 StepSection(2, stringRes(Res.string.cordn_create_step_people)) {
@@ -526,8 +533,9 @@ fun CordnCreateGroupScreen(
                 }
 
                 // spec/01.md §5.3: leaving the admin list empty is not "set it up
-                // later", it is choosing draft.egalitarian permanently -- so it is offered
-                // as a decision here rather than described as one.
+                // later", it is choosing draft.egalitarian: every member administers,
+                // including naming admins later -- so it is offered as a decision here
+                // rather than described as one.
                 //
                 // With a draft.roster in hand the choice is the real one the web client
                 // makes: which of the people being added can add and remove others.
@@ -1109,7 +1117,7 @@ private fun CordnCreationOutcome(
 ) {
     val open: () -> Unit = {
         onDismiss()
-        coordinatorPubKey?.let { nav.nav(Route.CordnGroupChat(it, creation.gid)) }
+        coordinatorPubKey?.let { nav.popUpTo(Route.CordnGroupChat(it, creation.gid), Route.CordnCreateGroup::class) }
     }
 
     AlertDialog(

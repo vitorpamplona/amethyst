@@ -13,6 +13,13 @@
 # 87 push token gossip (MIP-05): what can and cannot cross
 # 88 ratchet tree by reference: re-upload of a lost blob, deletion after 30 days
 # 89 group image wn -> amy
+#
+# 149-153, the round-5 audit's live checks (M2-M6, marmot-kmp 289d684), made repeatable:
+# 149 a vote changed and withdrawn (a second amy account votes): every tally follows, wn keeps reading
+# 150 a closed poll: amy refuses to withdraw or vote, nothing goes out, the last vote stands
+# 151 a group name removed, both ways: a group_renamed row with an empty name, no stale name
+# 152 the creator's first member_added row (the founding Add), and the next one
+# 153 the sender after a commit: who wrote each message after wn's and amy's commits
 
 # amy's kind-1210 rows in group $1 as compact JSON objects {system_type, actor, subject}.
 amy_system_rows() {
@@ -762,4 +769,280 @@ test_101_wn_profile_name_reaches_amy() {
   else
     record_result "$id" fail "amy reads $(printf '%s' "$got" | jq -c '.metadata // .' | head -c 300)"
   fi
+}
+
+# ---------------------------------------------------------------------------
+# 149-153 helpers
+# ---------------------------------------------------------------------------
+
+# wn's kind-1210 rows in group $1 (mls id) as compact JSON {system_type, actor, subject, name}.
+wn_system_rows() {
+  wn_b_json messages list "$1" --limit 100 2>/dev/null | jq_list messages \
+    | jq -c 'select(.kind == 1210) | (.plaintext | fromjson? // {}) | {system_type, actor: (.data.actor // null), subject: (.data.subject // null), name: (.data.name // null)}' 2>/dev/null
+}
+
+# amy's kind-1210 rows with the name a rename carries: {system_type, actor, name}.
+amy_rename_rows() {
+  amy_a marmot message list "$1" --limit 0 2>/dev/null | jq_list messages \
+    | jq -c 'select(.kind == 1210) | (.content | fromjson? // {}) | select(.system_type == "group_renamed") | {system_type, actor: (.data.actor // null), name: (.data.name // null)}' 2>/dev/null
+}
+
+# amy's tally of poll $2 in group $1 as compact JSON {"0":n,"1":n,…}.
+amy_poll_tally() {
+  amy_a marmot message list "$1" --limit 0 2>/dev/null | jq_list messages \
+    | jq -c --arg p "$2" 'select(.event_id == $p) | .poll.tally' 2>/dev/null | tail -n 1
+}
+
+# wn's CLI (MDK 0.24 wn-cli) has no poll verb and prints no tally: its `messages list --json`
+# leaves MDK's PollProjection out and folds the 1018s away. So the voter here is a second amy
+# account, V, and wn stays in each group as an MDK member that must keep reading it.
+amy_v() { HOME="$STATE_DIR/M/V" "$AMY_BIN" --account v --secret-backend plaintext --json "$@"; }
+
+# Make V once (relay lists and a KeyPackage on the harness relay); sets V_NPUB / V_HEX.
+r6_voter() {
+  if [[ -z "${V_NPUB:-}" ]]; then
+    mkdir -p "$STATE_DIR/M/V"
+    local out
+    out=$(amy_v init 2>>"$LOG_FILE") || return 1
+    V_NPUB=$(printf '%s' "$out" | jq -r '.npub'); V_HEX=$(printf '%s' "$out" | jq -r '.pubkey // .hex // empty')
+    amy_v relay add "$RELAY_URL" >/dev/null 2>&1
+    amy_v relay publish-lists >/dev/null 2>&1
+    amy_v marmot key-package publish >/dev/null 2>&1 || return 1
+  fi
+}
+
+# Wait until A and V both hold tally $3 for poll $2 in group $1 ($4 s). Sets R6_TALLY_SEEN.
+wait_both_tallies() {
+  local deadline=$(( $(date +%s) + ${4:-60} )) a v
+  while [[ $(date +%s) -lt $deadline ]]; do
+    a=$(amy_poll_tally "$1" "$2")
+    v=$(amy_v marmot message list "$1" --limit 0 2>/dev/null | jq_list messages \
+          | jq -c --arg p "$2" 'select(.event_id == $p) | .poll.tally' 2>/dev/null | tail -n 1)
+    if [[ "$(jq -cS . <<<"${a:-null}")" == "$(jq -cS . <<<"$3")" && "$(jq -cS . <<<"${v:-null}")" == "$(jq -cS . <<<"$3")" ]]; then
+      R6_TALLY_SEEN="A=$a V=$v"; return 0
+    fi
+    sleep 3
+  done
+  R6_TALLY_SEEN="A=${a:-<none>} V=${v:-<none>}, wanted $3"
+  printf 'wait_both_tallies: %s\n' "$R6_TALLY_SEEN" >>"$LOG_FILE"
+  return 1
+}
+
+# wn (B) still reads the group $2 (mls) after the votes, and amy (gid $1) reads wn: text both ways.
+r6_wn_still_reads() {
+  amy_json marmot message send "$1" "$3 amy after the votes" >/dev/null || return 1
+  wait_for_message B "$2" "$3 amy after the votes" 90 || return 1
+  wn_b messages send "$2" "$3 wn after the votes" >>"$LOG_FILE" 2>&1 || true
+  amy_json marmot await message "$1" --match "$3 wn after the votes" --timeout 90 >/dev/null
+}
+
+# amy founds group $1 with B as a member (and V too with $2 = with-voter); sets R6_GID / R6_MLS.
+r6_group_with_b() {
+  local out b_gid
+  out=$(amy_json marmot group create --name "$1") || return 1
+  R6_GID=$(printf '%s' "$out" | jq -r '.group_id'); R6_MLS=$(printf '%s' "$out" | jq -r '.mls_group_id')
+  amy_json marmot group add "$R6_GID" "$B_NPUB" >/dev/null || return 1
+  b_gid=$(wait_for_invite B 60) || return 1
+  wn_b groups accept "$b_gid" >>"$LOG_FILE" 2>&1 || true
+  wn_group_field_becomes "$R6_MLS" '.group.group_id // empty' "$R6_MLS" 120 || return 1
+  if [[ "${2:-}" == with-voter ]]; then
+    r6_voter || return 1
+    amy_json marmot group add "$R6_GID" "$V_NPUB" >/dev/null || return 1
+    [[ "$(amy_v marmot await group --name "$1" --timeout 90 2>/dev/null | jq -r '.group_id // empty')" == "$R6_GID" ]] || return 1
+  fi
+}
+
+# ---------------------------------------------------------------------------
+# Test 149: a vote changed and then withdrawn (audit M3, M6). wn's CLI can't vote, so amy votes;
+# wn's PollProjection is MDK's own tally (`effective_poll_votes`), read from `messages list`.
+# ---------------------------------------------------------------------------
+test_149_poll_change_and_withdraw_amy_to_wn() {
+  banner "Test 149 — a member votes, changes the vote, withdraws, votes again; every tally follows"
+  local id="149 poll change+withdraw"
+  r6_group_with_b "Interop-149" with-voter || { record_result "$id" fail "amy could not found a group with wn and V"; return; }
+  local poll
+  poll=$(amy_json marmot message poll "$R6_GID" "149 lunch?" "tacos" "ramen" | jq -r '.inner_event_id // empty')
+  [[ -n "$poll" ]] || { record_result "$id" fail "amy poll failed"; return; }
+  wait_both_tallies "$R6_GID" "$poll" '{"0":0,"1":0}' 90 || { record_result "$id" fail "the new poll: $R6_TALLY_SEEN"; return; }
+
+  amy_v marmot message vote "$R6_GID" "$poll" 0 >/dev/null || { record_result "$id" fail "V's vote 0 failed"; return; }
+  amy_json marmot message vote "$R6_GID" "$poll" 0 >/dev/null || { record_result "$id" fail "A's vote 0 failed"; return; }
+  wait_both_tallies "$R6_GID" "$poll" '{"0":2,"1":0}' || { record_result "$id" fail "after two votes for tacos: $R6_TALLY_SEEN"; return; }
+  # Changed within the same second as the vote: only the revision tag can rank it above.
+  amy_v marmot message vote "$R6_GID" "$poll" 1 >/dev/null || { record_result "$id" fail "V's change to 1 failed"; return; }
+  wait_both_tallies "$R6_GID" "$poll" '{"0":1,"1":1}' || { record_result "$id" fail "after V changed to ramen: $R6_TALLY_SEEN"; return; }
+
+  local w
+  w=$(amy_v marmot message withdraw "$R6_GID" "$poll") || { record_result "$id" fail "V's withdraw failed"; return; }
+  [[ "$(printf '%s' "$w" | jq -r '.revision // 0')" -ge 1 ]] || { record_result "$id" fail "the withdrawal has no positive revision: $w"; return; }
+  wait_both_tallies "$R6_GID" "$poll" '{"0":1,"1":0}' || { record_result "$id" fail "after V withdrew: $R6_TALLY_SEEN"; return; }
+
+  amy_v marmot message vote "$R6_GID" "$poll" 1 >/dev/null || { record_result "$id" fail "V's vote after the withdrawal failed"; return; }
+  wait_both_tallies "$R6_GID" "$poll" '{"0":1,"1":1}' || { record_result "$id" fail "a vote after the withdrawal: $R6_TALLY_SEEN"; return; }
+  r6_wn_still_reads "$R6_GID" "$R6_MLS" "149" || { record_result "$id" fail "wn stopped reading the group after the votes"; return; }
+  record_result "$id" pass "vote, change, withdraw (revision $(printf '%s' "$w" | jq -r .revision)), vote again: $R6_TALLY_SEEN; wn still reads it (wn-cli prints no tally)"
+  save_state GROUP_149 "$R6_GID"; save_state GROUP_149_MLS "$R6_MLS"
+}
+
+# ---------------------------------------------------------------------------
+# Test 150: once a poll closes, amy refuses a withdrawal and a vote (audit M3: the app's dialog
+# "This vote can't be withdrawn"), nothing goes out, and wn's tally keeps the last vote.
+# ---------------------------------------------------------------------------
+test_150_closed_poll_refuses_withdraw() {
+  banner "Test 150 — a closed poll: amy refuses to withdraw or vote; the last vote stands"
+  local id="150 closed poll refuses withdraw"
+  local gid mls
+  gid=$(load_state GROUP_149 || true); mls=$(load_state GROUP_149_MLS || true)
+  if [[ -z "$gid" || -z "$mls" ]]; then
+    r6_group_with_b "Interop-150" with-voter || { record_result "$id" fail "amy could not found a group with wn and V"; return; }
+    gid="$R6_GID"; mls="$R6_MLS"
+  fi
+  local ends=$(( $(date +%s) + 25 )) poll
+  poll=$(amy_json marmot message poll "$gid" "150 closes soon?" "yes" "no" --ends-at "$ends" | jq -r '.inner_event_id // empty')
+  [[ -n "$poll" ]] || { record_result "$id" fail "amy poll with --ends-at failed"; return; }
+  amy_v marmot message vote "$gid" "$poll" 0 >/dev/null || { record_result "$id" fail "V's vote before the deadline failed"; return; }
+  wait_both_tallies "$gid" "$poll" '{"0":1,"1":0}' 20 || { record_result "$id" fail "before the deadline: $R6_TALLY_SEEN"; return; }
+  while [[ $(date +%s) -le $(( ends + 1 )) ]]; do sleep 1; done
+
+  local before after out rc
+  before=$(amy_v marmot message list "$gid" --limit 0 2>/dev/null | jq_list messages | jq -s 'map(select(.kind == 1018)) | length')
+  # amy's --json errors go to stderr as {"error": code, "detail": …}.
+  out=$(amy_v marmot message withdraw "$gid" "$poll" 2>&1 >/dev/null); rc=$?
+  printf 'test 150 withdraw after close: rc=%s %s\n' "$rc" "$out" >>"$LOG_FILE"
+  if [[ $rc -eq 0 || "$out" != *poll_closed* ]]; then
+    record_result "$id" fail "amy did not refuse the withdrawal as poll_closed: rc=$rc $out"; return
+  fi
+  out=$(amy_v marmot message vote "$gid" "$poll" 1 2>&1); rc=$?
+  [[ $rc -ne 0 ]] || { record_result "$id" fail "amy voted on a closed poll: $out"; return; }
+  after=$(amy_v marmot message list "$gid" --limit 0 2>/dev/null | jq_list messages | jq -s 'map(select(.kind == 1018)) | length')
+  [[ "$before" == "$after" ]] || { record_result "$id" fail "a response went out after the deadline ($before -> $after)"; return; }
+  sleep 5
+  wait_both_tallies "$gid" "$poll" '{"0":1,"1":0}' 20 || { record_result "$id" fail "after the deadline: $R6_TALLY_SEEN"; return; }
+  local open
+  open=$(amy_a marmot message list "$gid" --limit 0 2>/dev/null | jq_list messages | jq -r --arg p "$poll" 'select(.event_id == $p) | .poll.open')
+  [[ "$open" == "false" ]] || { record_result "$id" fail "amy still reads the poll as open: $open"; return; }
+  r6_wn_still_reads "$gid" "$mls" "150" || { record_result "$id" fail "wn stopped reading the group"; return; }
+  record_result "$id" pass "withdraw (poll_closed) and vote refused after ends_at, nothing sent; $R6_TALLY_SEEN"
+}
+
+# ---------------------------------------------------------------------------
+# Test 151: removing the group name, both ways (audit M2; the app's "X removed the group name").
+# The rename row carries an empty name, and nobody keeps the old one.
+# ---------------------------------------------------------------------------
+test_151_group_name_removed_both_ways() {
+  banner "Test 151 — the group name removed by wn, then by amy"
+  local id="151 group name removed"
+  r6_group_with_b "Interop-151" || { record_result "$id" fail "amy could not found a group with wn"; return; }
+  amy_json marmot group promote "$R6_GID" "$B_NPUB" >/dev/null || { record_result "$id" fail "amy promote failed"; return; }
+  sleep 5
+  # (a) wn clears it.
+  wn_b groups update "$R6_MLS" --name "" >>"$LOG_FILE" 2>&1 || { record_result "$id" fail "wn groups update --name '' failed"; return; }
+  local deadline=$(( $(date +%s) + 90 )) rows="" name="x"
+  while [[ $(date +%s) -lt $deadline ]]; do
+    rows=$(amy_rename_rows "$R6_GID")
+    name=$(amy_json marmot group show "$R6_GID" 2>/dev/null | jq -r '.name // ""')
+    printf '%s' "$rows" | jq -e --arg a "$B_HEX" 'select(.actor == $a and ((.name // "") == ""))' >/dev/null 2>&1 && [[ -z "$name" ]] && break
+    sleep 3
+  done
+  if ! printf '%s' "$rows" | jq -e --arg a "$B_HEX" 'select(.actor == $a and ((.name // "") == ""))' >/dev/null 2>&1; then
+    record_result "$id" fail "amy has no group_renamed row by B with an empty name: $(tr '\n' ' ' <<<"$rows")"; return
+  fi
+  [[ -z "$name" ]] || { record_result "$id" fail "amy still names the group '$name' after wn removed the name"; return; }
+
+  # (b) amy names it, then clears it; wn reads an empty name and a row by A.
+  amy_json marmot group rename "$R6_GID" "Interop-151-back" >/dev/null || { record_result "$id" fail "amy rename failed"; return; }
+  wn_group_field_becomes "$R6_MLS" '.group.profile.name // empty' "Interop-151-back" 90 || { record_result "$id" fail "wn never read amy's rename"; return; }
+  amy_json marmot group rename "$R6_GID" "" >/dev/null || { record_result "$id" fail "amy rename to '' failed"; return; }
+  wn_group_field_becomes "$R6_MLS" '.group.profile.name // ""' "" 90 || { record_result "$id" fail "wn still names the group after amy removed the name"; return; }
+  local wrows
+  deadline=$(( $(date +%s) + 60 ))
+  while [[ $(date +%s) -lt $deadline ]]; do
+    wrows=$(wn_system_rows "$R6_MLS")
+    printf '%s' "$wrows" | jq -e --arg a "$A_HEX" 'select(.system_type == "group_renamed" and .actor == $a and ((.name // "") == ""))' >/dev/null 2>&1 && break
+    sleep 3
+  done
+  if ! printf '%s' "$wrows" | jq -e --arg a "$A_HEX" 'select(.system_type == "group_renamed" and .actor == $a and ((.name // "") == ""))' >/dev/null 2>&1; then
+    record_result "$id" fail "wn has no group_renamed row by A with an empty name: $(tr '\n' ' ' <<<"$wrows")"; return
+  fi
+  record_result "$id" pass "an empty-name group_renamed row both ways, and no stale name"
+}
+
+# ---------------------------------------------------------------------------
+# Test 152: the creator's own rows for the members it adds, the first one included
+# (marmot-kmp 289d684: the first Add on a one-member group, the founding Add, used to get none,
+# because the first sync recorded the baseline after it). A joiner's baseline starts at its
+# Welcome, on MDK as on amy, so wn has no row for its own arrival: not checked here.
+# ---------------------------------------------------------------------------
+test_152_creator_rows_for_first_member() {
+  banner "Test 152 — amy creates a group, adds B then C: a member_added row for each"
+  local id="152 creator's first member_added row"
+  local out gid c_gid c_ignore
+  out=$(amy_json marmot group create --name "Interop-152") || { record_result "$id" fail "amy group create failed"; return; }
+  gid=$(printf '%s' "$out" | jq -r '.group_id')
+  amy_json marmot group add "$gid" "$B_NPUB" >/dev/null || { record_result "$id" fail "amy add B failed"; return; }
+  c_ignore=$(snapshot_invites C)
+  amy_json marmot group add "$gid" "$C_NPUB" >/dev/null || { record_result "$id" fail "amy add C failed"; return; }
+  c_gid=$(wait_for_invite C 60 "$c_ignore") || true
+  sleep 2
+  local rows
+  rows=$(amy_system_rows "$gid")
+  printf 'test 152 amy rows: %s\n' "$(tr '\n' ' ' <<<"$rows")" >>"$LOG_FILE"
+  local has_b has_c
+  has_b=$(printf '%s' "$rows" | jq -s --arg s "$B_HEX" --arg a "$A_HEX" 'map(select(.system_type == "member_added" and .subject == $s and .actor == $a)) | length')
+  has_c=$(printf '%s' "$rows" | jq -s --arg s "$C_HEX" --arg a "$A_HEX" 'map(select(.system_type == "member_added" and .subject == $s and .actor == $a)) | length')
+  if [[ "$has_b" == 1 && "$has_c" == 1 ]]; then
+    record_result "$id" pass "one member_added row by A for B (the founding Add) and one for C"
+  else
+    record_result "$id" fail "member_added rows by A: B=$has_b C=$has_c (want 1 and 1): $(tr '\n' ' ' <<<"$rows")"
+  fi
+}
+
+# ---------------------------------------------------------------------------
+# Test 153: the sender after a commit (audit M5: the committer was read after the commit was
+# merged). wn commits (a rename, then an add); every message after it keeps its own author on
+# amy, and amy's message after amy's own commit keeps A on wn.
+# ---------------------------------------------------------------------------
+test_153_sender_after_commits() {
+  banner "Test 153 — who wrote each message after wn's and amy's commits"
+  local id="153 sender after commit"
+  r6_group_with_b "Interop-153" || { record_result "$id" fail "amy could not found a group with wn"; return; }
+  amy_json marmot group promote "$R6_GID" "$B_NPUB" >/dev/null || { record_result "$id" fail "amy promote failed"; return; }
+  sleep 5
+  wn_b groups rename "$R6_MLS" "Interop-153-by-wn" >>"$LOG_FILE" 2>&1 || true
+  amy_json marmot await rename "$R6_GID" --name "Interop-153-by-wn" --timeout 120 >/dev/null || { record_result "$id" fail "amy never applied wn's rename"; return; }
+  wn_b messages send "$R6_MLS" "153 B after B's rename" >>"$LOG_FILE" 2>&1 || true
+  local c_ignore c_gid
+  c_ignore=$(snapshot_invites C)
+  wn_b groups add-members "$R6_MLS" "$C_NPUB" >>"$LOG_FILE" 2>&1 || { record_result "$id" fail "wn add-members C failed"; return; }
+  c_gid=$(wait_for_invite C 60 "$c_ignore") || { record_result "$id" fail "C never got the Welcome"; return; }
+  wn_c groups accept "$c_gid" >>"$LOG_FILE" 2>&1 || true
+  sleep 3
+  wn_c messages send "$R6_MLS" "153 C after B's add" >>"$LOG_FILE" 2>&1 || true
+  wn_b messages send "$R6_MLS" "153 B after B's add" >>"$LOG_FILE" 2>&1 || true
+  amy_json marmot await message "$R6_GID" --match "153 B after B's add" --timeout 90 >/dev/null || { record_result "$id" fail "amy never read B's message after the add"; return; }
+  amy_json marmot await message "$R6_GID" --match "153 C after B's add" --timeout 60 >/dev/null || { record_result "$id" fail "amy never read C's message"; return; }
+
+  local list why=""
+  list=$(amy_a marmot message list "$R6_GID" --limit 0 2>/dev/null | jq_list messages)
+  author_of() { printf '%s' "$list" | jq -r --arg t "$1" 'select(.content == $t) | .author' | tail -n 1; }
+  [[ "$(author_of "153 B after B's rename")" == "$B_HEX" ]] || why="B's message after B's rename reads as $(author_of "153 B after B's rename")"
+  [[ "$(author_of "153 C after B's add")" == "$C_HEX" ]] || why="${why:+$why; }C's message reads as $(author_of "153 C after B's add")"
+  [[ "$(author_of "153 B after B's add")" == "$B_HEX" ]] || why="${why:+$why; }B's message after the add reads as $(author_of "153 B after B's add")"
+  local rows
+  rows=$(amy_system_rows "$R6_GID")
+  printf '%s' "$rows" | jq -e --arg s "$C_HEX" --arg a "$B_HEX" 'select(.system_type == "member_added" and .subject == $s and .actor == $a)' >/dev/null 2>&1 \
+    || why="${why:+$why; }amy's row for C's add is not by B: $(tr '\n' ' ' <<<"$rows")"
+
+  # amy commits (a rename), then speaks: wn must read A as the sender.
+  amy_json marmot group rename "$R6_GID" "Interop-153-by-amy" >/dev/null || why="${why:+$why; }amy rename failed"
+  amy_json marmot message send "$R6_GID" "153 A after A's rename" >/dev/null || why="${why:+$why; }amy send failed"
+  if wait_for_message B "$R6_MLS" "153 A after A's rename" 90; then
+    local sender
+    sender=$(wn_b_json messages list "$R6_MLS" --limit 100 2>/dev/null | jq_list messages \
+               | jq -r --arg t "153 A after A's rename" 'select(.plaintext == $t) | .from' | tail -n 1)
+    [[ "$sender" == "$A_HEX" ]] || why="${why:+$why; }wn reads amy's message as from ${sender:-<none>}"
+  else
+    why="${why:+$why; }wn never read amy's message after amy's rename"
+  fi
+  if [[ -z "$why" ]]; then record_result "$id" pass "authors kept after wn's rename and add and after amy's rename"; else record_result "$id" fail "$why"; fi
 }

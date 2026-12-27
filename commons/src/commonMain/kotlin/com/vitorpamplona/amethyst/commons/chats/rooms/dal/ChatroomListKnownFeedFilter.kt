@@ -783,14 +783,39 @@ class ChatroomListKnownFeedFilter(
 }
 
 /**
- * True when ANY channel of this community has an advanced last-read marker: the user has been
- * inside it. Shared by [ChatroomListKnownFeedFilter] and [ChatroomListNewFeedFilter] so a joined
- * community sits in strictly one tab: New Requests until opened, Known once any channel has been
- * opened. Only the open channel's read-marking advances these routes, so never-opened communities
- * stay put without any new state to persist. An unfolded community (no Control Plane yet) has no
- * channels and therefore reads as not opened.
+ * True when the user has been inside this community: ANY channel has an advanced last-read marker,
+ * or holds a message the user wrote. Shared by [ChatroomListKnownFeedFilter] and
+ * [ChatroomListNewFeedFilter] so a joined community sits in strictly one tab: New Requests until
+ * opened, Known once any channel has been opened. Only the open channel's read-marking advances
+ * these routes, so never-opened communities stay put without any new state to persist. An unfolded
+ * community (no Control Plane yet) has no channels and therefore reads as not opened.
  */
 internal fun Account.isConcordCommunityOpened(session: ConcordCommunitySession): Boolean {
     val state = session.state.value ?: return false
-    return state.channels.keys.any { channel -> loadLastRead(concordChannelLastReadRoute(session.entry.id, channel)) > 0 }
+    val communityId = session.entry.id
+    val me = userProfile().pubkeyHex
+    return concordCommunityOpened(
+        channelKeys = state.channels.keys,
+        lastReadOf = { channel -> loadLastRead(concordChannelLastReadRoute(communityId, channel)) },
+        hasPostedIn = { channel ->
+            LocalCache
+                .getConcordChannelIfExists(ConcordChannelId(communityId, channel))
+                ?.notes
+                ?.values()
+                ?.any { it.event != null && it.author?.pubkeyHex == me } == true
+        },
+    )
 }
+
+/**
+ * The gate of [isConcordCommunityOpened]. A read marker says the user opened a channel; a message of
+ * their own says so too, the way a DM room or a Marmot group the user wrote in is Known
+ * (`hasSentMessagesTo`, `ownerSentMessage`). Without the second, a community the user posts in fell
+ * back to New Requests whenever its markers were gone: a test run's transient login keeps none
+ * across a restart, and a second device has none of the first one's.
+ */
+internal fun concordCommunityOpened(
+    channelKeys: Collection<String>,
+    lastReadOf: (String) -> Long,
+    hasPostedIn: (String) -> Boolean,
+): Boolean = channelKeys.any { lastReadOf(it) > 0 } || channelKeys.any(hasPostedIn)

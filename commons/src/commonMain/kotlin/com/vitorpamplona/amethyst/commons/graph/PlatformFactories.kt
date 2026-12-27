@@ -36,6 +36,7 @@ import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotHistoryBlobs
 import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46ConsentPrompter
 import com.vitorpamplona.amethyst.commons.relays.nip11RelayInfo.Nip11CachedRetriever
+import com.vitorpamplona.amethyst.commons.service.AppForeground
 import com.vitorpamplona.amethyst.commons.service.UsageCounter
 import com.vitorpamplona.amethyst.commons.service.georelay.GeoRelay
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
@@ -227,4 +228,7 @@ interface PlatformFactories {
      * restores on first use.
      */
     val eagerAccountBackgroundWork: Boolean get() = true
+
+    /** Whether the app is in front (each platform's shim); cordn's online and typing follow it. */
+    val appForeground: AppForeground get() = AppForeground.ALWAYS
 }

@@ -37,6 +37,9 @@ import com.vitorpamplona.cordn.client.CordnHandoffStore
 import com.vitorpamplona.cordn.client.CordnKeyPackageStore
 import com.vitorpamplona.cordn.client.CordnMessageSummary
 import com.vitorpamplona.cordn.client.CordnMessageSummaryCodec
+import com.vitorpamplona.cordn.client.CordnOutboxCodec
+import com.vitorpamplona.cordn.client.CordnOutboxEntry
+import com.vitorpamplona.cordn.client.CordnOutboxStore
 import com.vitorpamplona.cordn.client.CordnRoomState
 import com.vitorpamplona.cordn.client.CordnRoomStateCodec
 import com.vitorpamplona.cordn.client.EchoStateCodec
@@ -138,8 +141,6 @@ object CordnStorageLayout {
     private const val MAX_NAME = 200
 }
 
-private const val TAG = "CordnStores"
-
 /**
  * Writes a blob to [file] so that a crash leaves either the old bytes or the
  * new ones, never half of each.
@@ -229,6 +230,12 @@ class FileCordnGroupStore(
     private fun messagesFile(gid: String) = groupDir(gid) / "messages"
 
     private fun summaryFile(gid: String) = groupDir(gid) / "newest"
+
+    /**
+     * The room's system rows ("Alice added Bob"), which MLS state cannot rebuild: Amethyst's,
+     * not part of [CordnGroupStore], and inside [groupDir] so [deleteGroup] takes them too.
+     */
+    private fun systemEventsFile(gid: String) = groupDir(gid) / "system"
 
     /**
      * Appending a segment rather than rewriting the conversation, so the cost
@@ -377,6 +384,35 @@ class FileCordnGroupStore(
             fileSystem.atomicWrite(summaryFile(gid), cipher.encrypt(CordnMessageSummaryCodec.encode(message, ids.size)))
         }
     }
+
+    /** Replaces the room's system rows with [encoded] ([CordnSystemEventCodec]'s bytes). */
+    suspend fun saveSystemEvents(
+        gid: String,
+        encoded: ByteArray,
+    ) = withContext(Dispatchers.IO) {
+        fileSystem.atomicWrite(systemEventsFile(gid), cipher.encrypt(encoded))
+    }
+
+    /**
+     * The bytes [saveSystemEvents] wrote, or null when there are none. Throws
+     * [CordnSystemEventsUnreadableException] when the file is there but cannot be read now (a
+     * keystore not unlocked yet, a disk error): every write of the rows loads them first and
+     * merges, so answering "none" would have the next write replace rows MLS state cannot rebuild.
+     */
+    suspend fun loadSystemEvents(gid: String): ByteArray? =
+        withContext(Dispatchers.IO) {
+            val file = systemEventsFile(gid)
+            if (!fileSystem.exists(file)) {
+                null
+            } else {
+                try {
+                    cipher.decrypt(fileSystem.readBytes(file))
+                } catch (e: Exception) {
+                    currentCoroutineContext().ensureActive()
+                    throw CordnSystemEventsUnreadableException("could not read the system rows of $gid", e)
+                }
+            }
+        }
 
     override suspend fun loadMessages(gid: String): List<CordnDeliveredMessage> =
         withContext(Dispatchers.IO) {
@@ -531,6 +567,15 @@ class CordnCoordinatorListUnreadableException(
 ) : IllegalStateException(message, cause)
 
 /**
+ * A room's stored system rows exist but cannot be read now (see [FileCordnGroupStore.loadSystemEvents]).
+ * The file is left as it is, to be read again later.
+ */
+class CordnSystemEventsUnreadableException(
+    message: String,
+    cause: Throwable,
+) : IllegalStateException(message, cause)
+
+/**
  * The handoff flag, as the presence of a file.
  *
  * `<accountDir>/handed-off`. A zero-byte marker rather than an encrypted blob:
@@ -555,4 +600,78 @@ class FileCordnHandoffStore(
     }
 
     private fun marker() = accountDir / "handed-off"
+}
+
+/**
+ * The send queue of one coordinator ([CordnOutbox]): `<coordinatorDir>/outbox`, one encrypted
+ * blob in [CordnOutboxCodec]'s layout. Encrypted for the reason a draft is: it is the plaintext of
+ * messages about to be end-to-end encrypted. Inside the coordinator's directory, so purging the
+ * coordinator takes it too. A file that is not there is an empty queue; one that does not decrypt
+ * throws, so the queue is not mistaken for empty and overwritten.
+ */
+class FileCordnOutboxStore(
+    private val dir: Path,
+    private val cipher: CordnBlobCipher,
+    private val fileSystem: FileSystem = platformFileSystem,
+) : CordnOutboxStore {
+    private fun file() = dir / "outbox"
+
+    override suspend fun load(): List<CordnOutboxEntry> =
+        withContext(Dispatchers.IO) {
+            val file = file()
+            if (!fileSystem.exists(file)) emptyList() else CordnOutboxCodec.decode(cipher.decrypt(fileSystem.readBytes(file)))
+        }
+
+    override suspend fun save(entries: List<CordnOutboxEntry>) {
+        withContext(Dispatchers.IO) {
+            if (entries.isEmpty()) {
+                fileSystem.deleteQuietly(file())
+            } else {
+                fileSystem.atomicWrite(file(), cipher.encrypt(CordnOutboxCodec.encode(entries)))
+            }
+        }
+    }
+}
+
+/** This account's live-signal privacy (Staircase's "Show when I'm online/typing", both on by default). */
+data class CordnLivePrivacy(
+    val showOnline: Boolean = true,
+    val showTyping: Boolean = true,
+)
+
+/**
+ * [CordnLivePrivacy] on disk: `<accountDir>/live-privacy`, encrypted, laid out as
+ * `version: u8 = 1, show_online: u8, show_typing: u8`. Persisted formats are API: a field is only
+ * ever added after these, and an unknown version reads as the defaults.
+ */
+class FileCordnLivePrivacyStore(
+    private val accountDir: Path,
+    private val cipher: CordnBlobCipher,
+    private val fileSystem: FileSystem = platformFileSystem,
+) {
+    private fun file() = accountDir / "live-privacy"
+
+    suspend fun load(): CordnLivePrivacy =
+        withContext(Dispatchers.IO) {
+            val file = file()
+            if (!fileSystem.exists(file)) return@withContext CordnLivePrivacy()
+            decode(cipher.decrypt(fileSystem.readBytes(file)))
+        }
+
+    suspend fun save(privacy: CordnLivePrivacy) {
+        withContext(Dispatchers.IO) { fileSystem.atomicWrite(file(), cipher.encrypt(encode(privacy))) }
+    }
+
+    companion object {
+        const val VERSION = 1
+
+        fun encode(privacy: CordnLivePrivacy): ByteArray = byteArrayOf(VERSION.toByte(), if (privacy.showOnline) 1 else 0, if (privacy.showTyping) 1 else 0)
+
+        fun decode(bytes: ByteArray): CordnLivePrivacy =
+            if (bytes.size < 3 || bytes[0].toInt() != VERSION) {
+                CordnLivePrivacy()
+            } else {
+                CordnLivePrivacy(showOnline = bytes[1].toInt() != 0, showTyping = bytes[2].toInt() != 0)
+            }
+    }
 }

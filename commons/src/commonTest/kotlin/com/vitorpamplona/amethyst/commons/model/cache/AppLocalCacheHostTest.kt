@@ -84,6 +84,18 @@ class AppLocalCacheHostTest {
         }
 
     @Test
+    fun askingUnknownRelaysForTheirSelfKeyDoesNotEvictAFetchedDocument() =
+        runTest {
+            val host = hostKnowingTheRelay()
+
+            // Every relay a note was seen on is asked; a miss must not store a placeholder, or a
+            // thousand of them push the relay's fetched document out of the 1000-entry cache.
+            repeat(1100) { host.relaySelfPubKey(NormalizedRelayUrl("wss://other$it.example.com/")) }
+
+            assertEquals(relayKey, host.relaySelfPubKey(relay))
+        }
+
+    @Test
     fun groupMetadataFromAStrangerIsNotTheRelays() =
         runTest {
             val cache = EventCache()

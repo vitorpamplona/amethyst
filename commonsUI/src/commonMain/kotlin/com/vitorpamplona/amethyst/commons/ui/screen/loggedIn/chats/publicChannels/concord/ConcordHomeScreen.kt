@@ -485,8 +485,10 @@ private fun ConcordChannelRow(
                 if (note == null || event == null) {
                     null
                 } else if (author != null) {
-                    val authorName by observeUserName(author, accountViewModel)
-                    observeChatPreviewText(note, 80, authorPrefix = authorName)
+                    val profileName by observeUserName(author, accountViewModel)
+                    // Under the author's community nickname, as the chat shows it.
+                    val nicknameOf = rememberConcordNicknameOf(communityId, accountViewModel)
+                    observeChatPreviewText(note, 80, authorPrefix = nicknameOf(author.pubkeyHex) ?: profileName)
                 } else {
                     observeChatPreviewText(note, 80)
                 }

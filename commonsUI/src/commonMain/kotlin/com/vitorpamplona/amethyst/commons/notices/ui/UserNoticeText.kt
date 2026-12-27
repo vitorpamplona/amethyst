@@ -43,6 +43,7 @@ import com.vitorpamplona.amethyst.commons.notices.NoteActionNotice
 import com.vitorpamplona.amethyst.commons.notices.NutzapNotice
 import com.vitorpamplona.amethyst.commons.notices.NwcFailure
 import com.vitorpamplona.amethyst.commons.notices.PeopleListNotice
+import com.vitorpamplona.amethyst.commons.notices.PollNotice
 import com.vitorpamplona.amethyst.commons.notices.PostNotSent
 import com.vitorpamplona.amethyst.commons.notices.PowPublishFailed
 import com.vitorpamplona.amethyst.commons.notices.RelayGroupCreateNotice
@@ -103,7 +104,9 @@ import com.vitorpamplona.amethyst.commons.resources.concord_kicked_title
 import com.vitorpamplona.amethyst.commons.resources.concord_members_kick_failed
 import com.vitorpamplona.amethyst.commons.resources.concord_members_roles_failed
 import com.vitorpamplona.amethyst.commons.resources.concord_members_roles_title
+import com.vitorpamplona.amethyst.commons.resources.concord_members_timeout_failed
 import com.vitorpamplona.amethyst.commons.resources.concord_members_title
+import com.vitorpamplona.amethyst.commons.resources.concord_nickname_failed
 import com.vitorpamplona.amethyst.commons.resources.concord_pin_failed_generic
 import com.vitorpamplona.amethyst.commons.resources.concord_pin_failed_message
 import com.vitorpamplona.amethyst.commons.resources.concord_pin_failed_title
@@ -116,6 +119,8 @@ import com.vitorpamplona.amethyst.commons.resources.concord_roles_v2_grants_unsu
 import com.vitorpamplona.amethyst.commons.resources.concord_roles_v2_private_channel_unsupported
 import com.vitorpamplona.amethyst.commons.resources.concord_roles_v2_roles_unsupported
 import com.vitorpamplona.amethyst.commons.resources.concord_roles_v2_title
+import com.vitorpamplona.amethyst.commons.resources.concord_timeout_cannot_react
+import com.vitorpamplona.amethyst.commons.resources.concord_timeout_title
 import com.vitorpamplona.amethyst.commons.resources.could_not_assemble_lnurl_from_lightning_address_check_the_user_s_setup
 import com.vitorpamplona.amethyst.commons.resources.could_not_fetch_invoice_from_details
 import com.vitorpamplona.amethyst.commons.resources.could_not_resolve_check_if_you_are_connected_if_the_server_is_up_and_if_the_lightning_address_is_correct_exception
@@ -159,6 +164,8 @@ import com.vitorpamplona.amethyst.commons.resources.podcast_value_error_title
 import com.vitorpamplona.amethyst.commons.resources.podcast_value_keysend_not_supported
 import com.vitorpamplona.amethyst.commons.resources.podcast_value_keysend_requires_nwc
 import com.vitorpamplona.amethyst.commons.resources.podcast_value_no_recipients
+import com.vitorpamplona.amethyst.commons.resources.poll_withdraw_refused
+import com.vitorpamplona.amethyst.commons.resources.poll_withdraw_vote
 import com.vitorpamplona.amethyst.commons.resources.post_not_sent_signer_failed
 import com.vitorpamplona.amethyst.commons.resources.post_not_sent_signer_refused
 import com.vitorpamplona.amethyst.commons.resources.post_not_sent_signer_timed_out
@@ -174,6 +181,8 @@ import com.vitorpamplona.amethyst.commons.resources.relay_group_create_not_follo
 import com.vitorpamplona.amethyst.commons.resources.relay_group_create_not_followed_title
 import com.vitorpamplona.amethyst.commons.resources.relay_group_create_unconfirmed
 import com.vitorpamplona.amethyst.commons.resources.relay_group_create_unconfirmed_title
+import com.vitorpamplona.amethyst.commons.resources.relay_group_host_unknown_description
+import com.vitorpamplona.amethyst.commons.resources.relay_group_host_unknown_title
 import com.vitorpamplona.amethyst.commons.resources.relay_group_pin_refused_title
 import com.vitorpamplona.amethyst.commons.resources.relay_group_unpin_refused_title
 import com.vitorpamplona.amethyst.commons.resources.reset_marmot_failure
@@ -361,8 +370,16 @@ fun UserNotice.text(): NoticeText =
             text(Res.string.private_rumor_info_title, Res.string.private_note_cited_publicly)
         }
 
+        PollNotice.WithdrawRefused -> {
+            text(Res.string.poll_withdraw_vote, Res.string.poll_withdraw_refused)
+        }
+
         NoteActionNotice.CannotSendPrivately -> {
             text(Res.string.private_rumor_info_title, Res.string.private_note_cannot_send_privately)
+        }
+
+        NoteActionNotice.GroupHostUnknown -> {
+            text(Res.string.relay_group_host_unknown_title, Res.string.relay_group_host_unknown_description)
         }
 
         is UploadNotice.VideoCompressionFailed -> {
@@ -470,6 +487,18 @@ fun UserNotice.text(): NoticeText =
 
         ConcordNotice.KickFailed -> {
             text(Res.string.concord_members_title, Res.string.concord_members_kick_failed)
+        }
+
+        ConcordNotice.TimeoutFailed -> {
+            text(Res.string.concord_members_title, Res.string.concord_members_timeout_failed)
+        }
+
+        ConcordNotice.NicknameFailed -> {
+            text(Res.string.concord_members_title, Res.string.concord_nickname_failed)
+        }
+
+        ConcordNotice.TimedOutCannotReact -> {
+            text(Res.string.concord_timeout_title, Res.string.concord_timeout_cannot_react)
         }
 
         is ConcordNotice.RolesV2Unsupported -> {

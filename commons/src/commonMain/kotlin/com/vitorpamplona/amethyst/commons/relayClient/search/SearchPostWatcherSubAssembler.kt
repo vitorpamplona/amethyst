@@ -85,8 +85,13 @@ class SearchPostWatcherSubAssembler(
                 }
             }.getOrDefault(emptyList())
 
+        // A `group:` search also asks that group's host relay, the one place its messages are.
+        val relays =
+            searchRelaysFor(mySearchString, key.searchRelays.value) { groupId ->
+                cache.allRelayGroupChannels().mapNotNull { channel -> channel.groupId.relayUrl.takeIf { channel.groupId.id == groupId } }
+            }
         val searchFilters =
-            key.searchRelays.value.flatMap {
+            relays.flatMap {
                 searchPostsByText(mySearchString, it)
             }
 

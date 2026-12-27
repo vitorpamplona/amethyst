@@ -220,6 +220,7 @@ class AppGraph(
                 marmotCiphersuites = platform.marmotCiphersuites,
                 localSignerPort = platform.localSignerPort,
                 eagerBackgroundWork = platform.eagerAccountBackgroundWork,
+                appForeground = platform.appForeground,
             )
         }
 

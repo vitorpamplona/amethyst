@@ -53,6 +53,12 @@ class CordnGroupDraft : ViewModel() {
     var name by mutableStateOf("")
     var description by mutableStateOf("")
 
+    /** The group's picture (`image_url`), set at creation as Staircase and cordn-web do. */
+    var picture by mutableStateOf("")
+
+    /** An emoji or short glyph shown when there is no picture (`icon`). */
+    var icon by mutableStateOf("")
+
     /**
      * Who the group is for, in the order they were added.
      *
@@ -73,7 +79,7 @@ class CordnGroupDraft : ViewModel() {
     var coAdmins by mutableStateOf<Set<HexKey>>(emptySet())
         private set
 
-    /** Empty `admin_pubkeys`, which §5.3 makes egalitarian permanently. */
+    /** Empty `admin_pubkeys`, which §5.3 makes egalitarian: any member administers, naming admins included. */
     var egalitarian by mutableStateOf(false)
 
     /** The chosen coordinator, or null while the manual fields are in use. */
@@ -109,6 +115,15 @@ class CordnGroupDraft : ViewModel() {
     var showStale by mutableStateOf(false)
     var showAllLive by mutableStateOf(false)
 
+    /**
+     * Chooses the coordinator when there is only one to choose: asking the user to press
+     * "Change" to pick the single row a list has is a step with no decision in it. Leaves alone a
+     * choice already made, by hand or in the manual fields.
+     */
+    fun preselectOnly(known: List<HexKey>) {
+        if (!userPicked && selected == null && pubKeyInput.isBlank() && known.size == 1) selected = known.single()
+    }
+
     fun add(pubKey: HexKey) {
         if (pubKey !in roster) roster = roster + pubKey
     }
@@ -130,10 +145,22 @@ class CordnGroupDraft : ViewModel() {
      */
     fun adminPubKeys(creator: HexKey): List<HexKey> = CordnGroupMetadata.adminsForNewGroup(creator, coAdmins, egalitarian)
 
+    /** The metadata of the group about to be created by [creator], every field trimmed. */
+    fun metadata(creator: HexKey): CordnGroupMetadata =
+        CordnGroupMetadata(
+            name = name.trim(),
+            description = description.trim(),
+            adminPubkeys = adminPubKeys(creator),
+            icon = icon.trim(),
+            imageUrl = picture.trim().takeIf { pictureOk(it) }.orEmpty(),
+        )
+
     /** Forgets the draft, so the next new group does not start as this one. */
     fun clear() {
         name = ""
         description = ""
+        picture = ""
+        icon = ""
         roster = emptyList()
         coAdmins = emptySet()
         egalitarian = false
@@ -145,5 +172,13 @@ class CordnGroupDraft : ViewModel() {
         discovered = null
         showStale = false
         showAllLive = false
+    }
+
+    companion object {
+        /** The longest icon taken: enough for a ZWJ emoji sequence, not a sentence. */
+        const val MAX_ICON_CHARS = 16
+
+        /** Blank, or a web address: nothing else may become a group's picture. */
+        fun pictureOk(picture: String): Boolean = picture.isBlank() || picture.trim().let { it.startsWith("https://") || it.startsWith("http://") }
     }
 }

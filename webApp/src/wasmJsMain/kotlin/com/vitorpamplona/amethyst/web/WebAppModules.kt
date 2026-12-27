@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.web
 
+import com.vitorpamplona.amethyst.commons.service.AppForeground
 import com.vitorpamplona.amethyst.commons.service.connectivity.networkIdentityChanges
 import com.vitorpamplona.agents.agentFile
 import com.vitorpamplona.amethyst.commons.account.AccountCacheState
@@ -314,6 +315,9 @@ class WebAppModules private constructor(
             override val appVersion get() = WebBuildInfo.VERSION_NAME
             override val filesDir get() = filesPath
             override val sharedSettingsStore get() = this@WebAppModules.sharedSettingsStore
+
+            // A hidden tab is not in front: nobody is told that the user is online there.
+            override val appForeground get() = AppForeground.of(isForeground)
 
             override fun baseRelayClient(): INostrClient =
                 NostrClient(websocketBuilder, applicationIOScope, relayFrameDecoder())

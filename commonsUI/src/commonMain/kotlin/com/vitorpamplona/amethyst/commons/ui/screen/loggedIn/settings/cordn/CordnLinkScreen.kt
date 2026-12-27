@@ -70,6 +70,7 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_link_request_failed
 import com.vitorpamplona.amethyst.commons.resources.cordn_link_request_sent
 import com.vitorpamplona.amethyst.commons.resources.cordn_link_scan
 import com.vitorpamplona.amethyst.commons.resources.cordn_link_section_input
+import com.vitorpamplona.amethyst.commons.resources.cordn_link_shared_name
 import com.vitorpamplona.amethyst.commons.resources.cordn_link_title
 import com.vitorpamplona.amethyst.commons.ui.components.FormCard
 import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
@@ -236,6 +237,14 @@ fun CordnLinkScreen(
                             modifier = Modifier.fillMaxWidth().padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
+                            // The name and icon whoever shared the link put in it (`?m=`): what
+                            // the group is called before joining, as the sender saw it.
+                            result.metadata?.let { preview ->
+                                LabelledValue(
+                                    stringResource(Res.string.cordn_link_shared_name),
+                                    listOfNotNull(preview.icon, preview.name).joinToString(" "),
+                                )
+                            }
                             LabelledValue(stringResource(Res.string.cordn_link_group_id), result.ref.gid)
 
                             result.coordinator?.let { coordinator ->

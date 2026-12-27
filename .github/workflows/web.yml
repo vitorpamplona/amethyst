@@ -55,28 +55,28 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: vitorpamplona/quartz
-          ref: c19648ab2d6e684bc092feeb3efba6ac8937a644
+          ref: 4a27a114ac8ba23c1c92f8da28a182eeebf4140d
           path: .web-libraries/quartz
 
       - name: Checkout cordn-kmp
         uses: actions/checkout@v7
         with:
           repository: vitorpamplona/cordn-kmp
-          ref: 0b49bb0fe40e96e6670593e06a90e2e490ffbba7
+          ref: b4351868f4751f6e233781da84d5b932303305f1
           path: .web-libraries/cordn-kmp
 
       - name: Checkout quic-kmp
         uses: actions/checkout@v7
         with:
           repository: vitorpamplona/quic-kmp
-          ref: 5ab563b6e19d4ae1bc4188e3728430c8e34d32d9
+          ref: 397d155cdaa024d7a7d359aa525817f6b1e9a4fe
           path: .web-libraries/quic-kmp
 
       - name: Checkout compose-richtext
         uses: actions/checkout@v7
         with:
           repository: vitorpamplona/compose-richtext
-          ref: f6e12c566c5ea8f9c7b8ddbb736a7d0479a77f7a
+          ref: 0ce105056a4e0a647422f67b251b9b8469e25411
           path: .web-libraries/compose-richtext
 
       - name: Checkout kiko-kmp
