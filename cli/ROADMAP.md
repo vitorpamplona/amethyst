@@ -53,7 +53,7 @@ Status legend: ✅ shipped · 📦 logic lives in `commons/`, needs a command ·
 | `await` polling (KP / group / member / admin / message / rename / epoch) | ✅ | `AwaitCommands` |
 | NIP-01 note publish (`amy notes post TEXT`) | ✅ | `PostCommand` — outbox via `RelayCommands` configured set. |
 | NIP-13 proof of work (`amy notes post --pow N`, `amy pow check/mine/bench`) | ✅ | `PostCommand` + `PowCommands` — mines pre-signature via quartz `PoWMiner`; `pow mine --pubkey` covers delegated PoW; `pow check` applies the commitment cap. |
-| NIP-01 feed read (`amy notes feed [--following \| --author NPUB \| --hashtag TAG]`) | ✅ | `FeedCommand`; rows carry the shared renderer's fields. Community feeds still pending. |
+| NIP-01 feed read (`amy notes feed [--following \| --author NPUB \| --hashtag TAG]`) | ✅ | `FeedCommand`; rows carry the shared renderer's fields. A community's feed is `amy community feed`. |
 | Event view (`amy notes show EVENT`) | ✅ | `NoteShowCommand` over the shared `commons/rendering/` `EventRendererRegistry` + `JsonEventFormatter` (any kind; specialised 0/1/3/5/6/7/16/1111/9735/10002/10050/30023). |
 | NIP-10 / NIP-22 replies (`amy notes reply EVENT TEXT`) | ✅ | `NoteActionCommands` → `commons` `ReplyActions.reply` (kind:1 → NIP-10, anything else → NIP-22 kind:1111), text through the composer's `NewMessageTagger` + `messageTags`. Every interaction is routed by `commons` `BroadcastRelayPlanner` — the app's `EventBroadcaster` routing — with the call the app makes for that action. |
 | NIP-02 follow list add / remove / list | ✅ | `FollowCommand` — `amy follow USER` / `amy unfollow USER` (fetches the freshest kind:3 first). |
@@ -61,7 +61,7 @@ Status legend: ✅ shipped · 📦 logic lives in `commons/`, needs a command ·
 | NIP-17 DMs send / list / await | ✅ | `DmCommands` — reuses Quartz `NIP17Factory` + `RecipientRelayFetcher`; filter extracted to `commons/relayClient/nip17Dm/`. Plan: [`cli/plans/2026-04-23-nip17-dm.md`](./plans/2026-04-23-nip17-dm.md). |
 | NIP-18 reposts / quotes (`amy notes repost` / `notes quote`) | ✅ | `commons` `RepostAction` (kind:6 / 16); a quote is the composer's own pre-filled text (`quoteMessage`) posted through the composer's tagging. |
 | NIP-25 reactions | ✅ | `amy notes react EVENT` via `commons` `ReactionAction`; `marmot message react` covers MLS group reactions. |
-| NIP-29 relay groups (`amy relaygroup`) | ✅ | `RelayGroupCommands` — list/browse/info/create/join/leave/message/edit/invite/put-user/remove-user against a host relay; kind:10009 joined-list kept in sync. |
+| NIP-29 relay groups (`amy relaygroup`) | ✅ | `RelayGroupCommands` and its `RelayGroup*Commands` — the directory (browse/tree/discover), info/share, chat and forum threads, create/join/leave/delete, edit/archive/invite/requests/log/put-user/remove-user/pins, await, and the kind:10009 list (add/remove/move/moved) against a host relay. Left: `--reason` on moderation events (Quartz's builders write an empty `content`). |
 | Buzz workspaces (`amy buzz`) | ✅ | `BuzzCommands` — post/read the kind:40002 stream timeline, `attest` (offline NIP-OA), `console` (decrypt+aggregate kind:44200 turn metrics via the shared `AgentFleetAggregator`), `personas` (kind:30175). Join/leave reuse `amy relaygroup` (Buzz workspaces are NIP-29 groups). |
 | Buzz agent jobs (`amy buzz job` / `agent serve`) | ✅ | `BuzzJobCommands` (request/list/show/cancel, kinds 43001-43006) + `BuzzAgentCommands` (`agent serve` responder loop: gate on `--accept-from`, run `--exec`, report accept/progress/result/error). Correlation + state via the shared `BuzzJobAggregator` in `commons`. Schema provisional (43001-43006 reserved upstream). See `cli/plans/2026-07-25-buzz-agent-support-channel.md`. |
 | NIP-51 lists (bookmarks, mute, follow sets) | 🆕 | `amethyst/model/nip51Lists/` |
@@ -69,7 +69,7 @@ Status legend: ✅ shipped · 📦 logic lives in `commons/`, needs a command ·
 | BOLT12 zaps (NIP-B1, kinds 9736/9737/10058) | ✅ | `Bolt12Commands` + `Bolt12SendCommands`; `zap --with nwc` sends end to end through the app's `Bolt12ZapSender` (anonymous zaps on a throwaway key, BOLT11 fallback); the two-step `intent`→`zap` (with `--anon`) stays for out-of-band wallets. Interop harness still 🆕. |
 | NIP-65 outbox model queries | ✅ | `OutboxCommand` — `amy outbox USER [--refresh]`, cache-first. |
 | CLINK offers + debits (`amy offer` / `amy debit`) | ✅ | `OfferCommands` + `DebitCommands` — pointer decode, NIP-05 discover, kind:21001/21002 round-trips, `offer pay --with NDEBIT` end-to-end settlement. `--timeout` is SECONDS. |
-| Geochat (Bitchat geohash, ephemeral kind:20000) | ✅ | `GeochatCommands` — listen/send/keys with per-geohash throwaway identity + geo-nearest relay routing; doubles as the Bitchat interop harness. |
+| Geochat (Bitchat geohash, ephemeral kind:20000) | ✅ | `GeochatCommands` — listen/send/react/presence/keys with per-geohash throwaway identity, join/leave/joined + geo-nearest relay routing; doubles as the Bitchat interop harness. |
 | Concord Channels (encrypted communities) | ✅ | `ConcordCommands` — 17 sub-verbs (create/list/import/channels/send/read/invite/revoke/join/recover/rekey/roles/role/grant/ban/unban/refound) over shared `commons` `ConcordActions`; secrets in `concord.json`. |
 | NIP-5A nsites + NIP-5D napplets | ✅ | `NsiteCommands` + `NappletCommands` — fetch/publish/serve/list with sha256 + aggregate-hash verification and `requires` capability reporting. |
 | Chess (Jester kind:30) | ✅ | `ChessCommands` — `chess challenge/show/move/resign/play` over commons' `ChessGameSnapshot` and `moveTemplate`; `play` runs a commons `ChessBot` (random or minimax). Harnesses: `cli/tests/chess/`. |
@@ -80,7 +80,8 @@ Status legend: ✅ shipped · 📦 logic lives in `commons/`, needs a command ·
 | NIP-85 Web of Trust network (`amy trust sync/status/check/setup/copy`) | ✅ | Thin layer over commons `TrustNetworkState` (the apps' index, sync and verdict), `wot/onboarding/` (Brainstorm sign-up, which publishes the rows Brainstorm serves) and `ScoreProviderEdits` (copying another user's rows); the consumer side of `graperank`. |
 | NIP-FA AI agent keys (`amy agent show/set/test/default/remove/clear`) | ✅ | `AgentCommands` over commons `AgentKeyEdits` / `readAgentKeysForRewrite` / `rewriteAgentKeys` (the app's read-modify-write) and `agents/AgentKeyProbe`. Keys come from a file or stdin and are only ever printed masked. Harness: `cli/tests/agents/`. |
 | NIP-FB scheduled tasks (`amy schedule list/show/set/pause/resume/delete`) | ✅ settings only | `ScheduleCommands` over commons `ScheduledTaskRelays` (the quorum'd read-modify-write `ObserverScheduleState` runs) and `ScheduledTaskEdits`. amy never claims or runs a task. Harness: `cli/tests/agents/`; Brainstorm fixture: `cli/tests/interop/nipfa-nipfb/`. |
-| NIP-72 communities | 🆕 | |
+| NIP-72 communities (`amy community`) | ✅ | `CommunityCommands`, `CommunityReadCommands` — show/feed/queue/browse/join/leave/joined/post/approve/define/rules, on commons' `CommunityTemplates` and `CommunityLoader`. |
+| NIP-28 channels, ephemeral rooms (`amy chat`) | ✅ | `ChatCommands`, `ChatChannelCommands` — send/list/listen/show/browse, create/edit, join/leave/joined, mute, hide-message/mute-user, on commons' `PublicChatTemplates`. |
 | NIP-78 app-specific data (settings sync) | 🆕 | |
 | Long-form (NIP-23) publish / read | 🆕 | |
 | Live activities / chess (NIP-53 / NIP-64) | 🆕 | |
@@ -181,7 +182,7 @@ move anything, re-audit — you're probably duplicating logic.
 2. **`amy notes post|show|reply|quote|react|repost|thread`, `amy delete`,
    `amy notifications`** — ✅ shipped: the core social loop outside Marmot.
 3. **`amy notes feed`** — `--following`, `--author NPUB`, `--hashtag TAG` ✅;
-   community feeds still pending.
+   a community's feed is `amy community feed`.
 4. **`amy follow|unfollow`** (NIP-02) — ✅ shipped. A standalone
    `follow list` view is still pending.
 5. **`amy dm send|list`** (NIP-17) — ✅ shipped. Reuses the gift-wrap
