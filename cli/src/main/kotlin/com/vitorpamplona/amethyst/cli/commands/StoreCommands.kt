@@ -85,11 +85,11 @@ object StoreCommands {
             help = USAGE,
             routes =
                 mapOf(
-                    "stat" to { _ -> stat(dataDir) },
-                    "sweep-expired" to { _ -> sweepExpired(dataDir) },
-                    "scrub" to { _ -> scrub(dataDir) },
-                    "compact" to { _ -> compact(dataDir) },
-                    "reindex-fts" to { _ -> reindexFts(dataDir) },
+                    "stat" to noArgs(USAGE) { stat(dataDir) },
+                    "sweep-expired" to noArgs(USAGE) { sweepExpired(dataDir) },
+                    "scrub" to noArgs(USAGE) { scrub(dataDir) },
+                    "compact" to noArgs(USAGE) { compact(dataDir) },
+                    "reindex-fts" to noArgs(USAGE) { reindexFts(dataDir) },
                     "import" to { rest -> import(dataDir, rest) },
                     "export" to { rest -> export(dataDir, rest) },
                 ),

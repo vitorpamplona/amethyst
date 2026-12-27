@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
+import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.closest
 
@@ -59,3 +60,17 @@ suspend fun route(
     }
     return handler(tail.drop(1).toTypedArray())
 }
+
+/** A route for a verb that takes nothing: whatever it is given is an error, never dropped (`store compact --dry-run`). */
+internal fun noArgs(
+    help: String,
+    action: suspend () -> Int,
+): suspend (Array<String>) -> Int =
+    { rest ->
+        if (rest.any { it == "--help" || it == "-h" }) {
+            Output.help(help)
+        } else {
+            Args(rest).rejectUnknown()
+            action()
+        }
+    }

@@ -61,7 +61,7 @@ object KeyPackageCommands {
             tail,
             "key-package <publish|check> …",
             mapOf(
-                "publish" to { _ -> publish(dataDir) },
+                "publish" to noArgs(USAGE) { publish(dataDir) },
                 "check" to { rest -> check(dataDir, rest) },
             ),
             help = USAGE,
