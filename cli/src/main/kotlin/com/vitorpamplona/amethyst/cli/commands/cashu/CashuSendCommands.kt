@@ -24,17 +24,25 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.commands.ActionSupport
+import com.vitorpamplona.amethyst.cli.commands.InvoiceInfo
+import com.vitorpamplona.amethyst.cli.commands.NoteSupport
+import com.vitorpamplona.amethyst.cli.commands.PayOutcome
+import com.vitorpamplona.amethyst.cli.commands.RawEventSupport
 import com.vitorpamplona.amethyst.cli.commands.route
 import com.vitorpamplona.amethyst.commons.cashu.CashuSpender
-import com.vitorpamplona.amethyst.commons.cashu.ops.MeltNotPaidException
-import com.vitorpamplona.amethyst.commons.cashu.ops.MeltRecordAbortedException
-import com.vitorpamplona.amethyst.commons.cashu.ops.MeltUnconfirmedException
+import com.vitorpamplona.amethyst.commons.cashu.ops.NutzapSendAbortedException
 import com.vitorpamplona.amethyst.commons.cashu.ops.TokenEntry
-import com.vitorpamplona.amethyst.commons.cashu.ops.describeMintError
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventLocator
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventRef
+import com.vitorpamplona.amethyst.commons.relays.dialableWriteRelays
+import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
+import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip61Nutzaps.info.NutzapInfoEvent
+import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.coroutines.CancellationException
 import java.io.File
 
 /**
@@ -47,11 +55,15 @@ object CashuSendCommands {
     val USAGE: String =
         """
         |Cashu outbound flows (NIP-60 / NIP-61; spends scrub the source mint first):
-        |  cashu send ln INVOICE [--mint URL]             melt proofs to pay a bolt11
+        |  cashu send ln INVOICE [--mint URL]             melt proofs to pay a bolt11; --dry-run
+        |        [--dry-run]                               prints the amount and the most it can cost
         |  cashu send token SATS [--mint URL] [--memo S]  export a cashuB… token of SATS
+        |        [--dry-run]
         |  cashu send nutzap USER SATS                    send a P2PK-locked nutzap to USER
-        |        [--zapped EVENT_ID] [--message S]         (resolves their kind:10019; --zapped
-        |        [--mint URL]                              attributes the zap to an event)
+        |        [--zapped EVENT] [--message S]           (resolves their kind:10019; --zapped
+        |        [--mint URL] [--dry-run]                  attributes the zap to an event)
+        |
+        |  `payment_unconfirmed` (exit 124) means the mint may still pay: never send again.
         """.trimMargin()
 
     suspend fun dispatch(
@@ -75,7 +87,7 @@ object CashuSendCommands {
      * The wallet's own URL for the `--mint` the user typed: exact first, then ignoring a trailing
      * slash, so what is spent from and compared is always the URL the proofs carry.
      */
-    private fun walletMint(
+    internal fun walletMint(
         flag: String,
         mints: List<String>,
     ): String = mints.firstOrNull { it == flag } ?: mints.firstOrNull { it.trimEnd('/') == flag.trimEnd('/') } ?: flag
@@ -86,43 +98,58 @@ object CashuSendCommands {
     ): Int {
         val args = Args(rest)
         val invoice = args.positional(0, "invoice").trim()
-        args.rejectUnknown("mint")
+        val mint = args.flag("mint")
+        val dryRun = args.bool("dry-run")
+        args.rejectUnknown()
+        args.rejectRepeated()
+        args.rejectExtraPositionals(1)
+        val given = InvoiceInfo.of(invoice) ?: return Output.error("bad_args", "not a readable bolt11 invoice")
+        if (given.expiresAt <= TimeUtils.now()) return Output.error("expired", "this invoice expired; ask for a new one", mapOf("expires_at" to given.expiresAt))
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val snap = ctx.cashuSnapshot()
-            // The app's pick: the mint that covers the invoice with fee slack, unless --mint names one.
-            val invoiceSats = runCatching { CashuSpender.invoiceSatsBounds(invoice).first }.getOrNull() ?: return Output.error("bad_args", "not a readable bolt11 invoice")
-            val mint =
-                args.flag("mint")?.let { walletMint(it, snap.mints) }
-                    ?: CashuSpender.meltMintFor(invoiceSats, snap.tokenEntries)
-                    ?: return Output.error("insufficient_funds", if (snap.mints.isEmpty()) "no mint configured; pass --mint URL" else "no mint holds $invoiceSats sat plus fees")
-            val spender = CashuSpender(ctx.cashuOps())
-            return try {
-                val done =
-                    lockedSpend(dataDir, ctx, spender, mint) { entries ->
-                        // Scrub stale proofs at this mint, then quote; the quote must match the
-                        // invoice and fit the fee slack before anything is spent (as the app's melt).
-                        val available = spender.freshEntriesAt(mint, entries)
-                        if (available.isEmpty()) return@lockedSpend null
-                        val quote = spender.checkedMeltQuote(mint, invoice, ::describeMintError)
-                        ctx.cashuOps().meltToLightning(mint, quote, available)
-                    } ?: return Output.error("insufficient_funds", "no proofs available at $mint")
+            if (dryRun) {
+                val quote = CashuMelt.quote(ctx, invoice, mint)
                 Output.emit(
                     mapOf(
-                        "amount_sats" to done.paidAmount,
-                        "fee_paid_sats" to done.fees,
-                        "preimage" to done.preimage,
-                        "history_event_id" to done.historyEvent.id,
+                        "dry_run" to true,
+                        "amount_sats" to quote.amountSats,
+                        "fee_reserve_sats" to quote.feeReserveSats,
+                        "input_fee_sats" to quote.inputFeeSats,
+                        "max_total_sats" to quote.maxTotalSats,
+                        "mint_url" to quote.mint,
+                        "mint_balance_sats" to quote.balanceSats,
+                        "sufficient" to (quote.balanceSats >= quote.maxTotalSats),
+                        "description" to given.description,
+                        "expires_at" to given.expiresAt,
                     ),
                 )
-                0
-            } catch (e: Exception) {
-                // An agent retries a failure: only `payment_failed` says that is safe.
-                when (e) {
-                    is MeltRecordAbortedException -> Output.error("paid_unrecorded", describe(e))
-                    is MeltUnconfirmedException -> Output.error("payment_unconfirmed", describe(e))
-                    is MeltNotPaidException -> Output.error("payment_failed", describe(e))
-                    else -> Output.error("mint_unreachable", describe(e))
+                return 0
+            }
+            // An agent retries a failure: only a refusal says that is safe.
+            return when (val outcome = CashuMelt.pay(ctx, dataDir, invoice, mint)) {
+                is CashuMelt.Paid -> {
+                    Output.emit(
+                        mapOf(
+                            "amount_sats" to outcome.done.paidAmount,
+                            "fee_paid_sats" to outcome.done.fees,
+                            "preimage" to outcome.done.preimage,
+                            "mint_url" to outcome.mint,
+                            "history_event_id" to outcome.done.historyEvent.id,
+                        ),
+                    )
+                    0
+                }
+
+                is CashuMelt.Unrecorded -> {
+                    Output.error("paid_unrecorded", outcome.detail, mapOf("amount_sats" to outcome.paidSats, "mint_url" to outcome.mint))
+                }
+
+                is CashuMelt.Unknown -> {
+                    PayOutcome.unconfirmed(outcome.detail, mapOf("amount_sats" to given.sats))
+                }
+
+                is CashuMelt.Refused -> {
+                    Output.error(outcome.code, outcome.detail)
                 }
             }
         }
@@ -136,11 +163,16 @@ object CashuSendCommands {
         val sats = args.positional(0, "sats").toLongOrNull() ?: return Output.error("bad_args", "sats must be a positive integer")
         if (sats <= 0) return Output.error("bad_args", "sats must be positive")
         val memo = args.flag("memo")
-        args.rejectUnknown("mint")
+        val mintFlag = args.flag("mint")
+        val dryRun = args.bool("dry-run")
+        args.rejectUnknown()
+        args.rejectRepeated()
+        args.rejectExtraPositionals(1)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val snap = ctx.cashuSnapshot()
-            val mint = args.flag("mint")?.let { walletMint(it, snap.mints) } ?: snap.mints.firstOrNull() ?: return Output.error("no_mint", "no mint configured; pass --mint URL")
+            val mint = mintFlag?.let { walletMint(it, snap.mints) } ?: snap.mints.firstOrNull() ?: return Output.error("no_mint", "no mint configured; pass --mint URL")
+            if (dryRun) return previewSwap(ctx, mint, sats, snap.balancesByMint[mint] ?: 0L)
             val spender = CashuSpender(ctx.cashuOps())
             return try {
                 var balance = 0L
@@ -159,10 +191,41 @@ object CashuSendCommands {
                     ),
                 )
                 0
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Output.error("mint_unreachable", describe(e))
             }
         }
+    }
+
+    /** What sending [sats] from [mint] would take. Spends nothing. */
+    private suspend fun previewSwap(
+        ctx: Context,
+        mint: String,
+        sats: Long,
+        balance: Long,
+        extra: Map<String, Any?> = emptyMap(),
+    ): Int {
+        val fee =
+            try {
+                ctx.cashuOps().activeKeysetInputFeeFor(mint, sats)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                return Output.error("mint_unreachable", describe(e))
+            }
+        Output.emit(
+            mapOf(
+                "dry_run" to true,
+                "amount_sats" to sats,
+                "input_fee_sats" to fee,
+                "mint_url" to mint,
+                "mint_balance_sats" to balance,
+                "sufficient" to (balance >= sats + fee),
+            ) + extra,
+        )
+        return 0
     }
 
     private suspend fun nutzap(
@@ -174,8 +237,12 @@ object CashuSendCommands {
         val sats = args.positional(1, "sats").toLongOrNull() ?: return Output.error("bad_args", "sats must be a positive integer")
         if (sats <= 0) return Output.error("bad_args", "sats must be positive")
         val message = args.flag("message") ?: ""
-        val zappedId = args.flag("zapped")
-        args.rejectUnknown("mint")
+        val zappedRef = args.flag("zapped")?.let { EventRef.parse(it) }
+        val mintFlag = args.flag("mint")
+        val dryRun = args.bool("dry-run")
+        args.rejectUnknown()
+        args.rejectRepeated()
+        args.rejectExtraPositionals(2)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -188,7 +255,7 @@ object CashuSendCommands {
 
             // The app's pick: the shared mint (exact URL) where we hold the most. A --mint the
             // user named is used as is or refused, never swapped for another mint.
-            val preferred = args.flag("mint")?.let { walletMint(it, snap.mints) }
+            val preferred = mintFlag?.let { walletMint(it, snap.mints) }
             when (preferred?.let { CashuSpender.nutzapMintRefusal(it, snap.mints.toSet(), info) }) {
                 null -> {}
 
@@ -209,11 +276,14 @@ object CashuSendCommands {
                 return Output.error("insufficient_funds", if (preferred != null) "mint $mint has only ${funding.bestSingleMintSats} sat" else "no shared mint holds $sats sat (best: ${funding.bestSingleMintSats} at $mint)")
             }
 
+            // Before anything is spent: a zap whose event can't be found would go out as a plain
+            // profile nutzap, and the money with it.
             val zapped =
-                zappedId?.let { id ->
-                    val ev = ctx.store.query<Event>(Filter(ids = listOf(id), limit = 1)).firstOrNull()
-                    ev?.let { EventHintBundle(it) }
+                zappedRef?.let { ref ->
+                    val event = EventLocator.locate(NoteSupport.access(ctx), ref, refresh = false, timeoutMs = 8_000)?.event ?: return Output.error("not_found", "the --zapped event could not be found; nothing was sent")
+                    ActionSupport.hinted(ctx, event)
                 }
+            if (dryRun) return previewSwap(ctx, mint, sats, funding.bestSingleMintSats, mapOf("recipient_pubkey" to recipient, "zapped_event_id" to zapped?.event?.id, "recipient_relays" to info.relays().map { it.url }))
 
             val spender = CashuSpender(ctx.cashuOps())
             return try {
@@ -223,18 +293,33 @@ object CashuSendCommands {
                         // NUT-07 heal first, as the app's sendNutzap does.
                         val available = spender.freshEntriesAt(mint, entries)
                         balance = available.sumOf { it.content.totalAmount() }
-                        if (balance < sats) null else ctx.cashuOps().sendNutzap(mint, sats, recipient, recipientP2pk, zapped, message, available)
+                        if (balance < sats) null else ctx.cashuOps().sendNutzap(mint, sats, recipient, recipientP2pk, zapped, message, available, recipientRelays = funding.target.recipientRelays)
                     } ?: return Output.error("insufficient_funds", "mint $mint has only $balance sat")
-                Output.emit(
+                val fields =
                     mapOf(
                         "nutzap_event_id" to sent.nutzapEvent.id,
                         "recipient_pubkey" to recipient,
                         "mint_url" to mint,
                         "amount_sats" to sent.amount,
                         "history_event_id" to sent.historyEvent.id,
-                    ),
-                )
+                    )
+                // The sats are locked to the recipient by now: when no relay took the nutzap they
+                // can't see it, so say so. It is in the local store, to be sent again as it is.
+                val ack = ctx.cashu.nutzapAck.orEmpty()
+                RawEventSupport.publishGuard(ack, sent.nutzapEvent.id, fields)?.let { return it }
+                Output.emit(fields + RawEventSupport.ackFields(ack))
                 0
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: NutzapSendAbortedException) {
+                val salvage =
+                    mapOf(
+                        "amount_sats" to sats,
+                        "returned_sats" to e.notice.returnedSats,
+                        "unrecoverable_sats" to e.notice.unrecoverableSats,
+                        "recoverable_from_seed_sats" to e.notice.recoverableFromSeedSats,
+                    )
+                Output.error(if (e.notice.sent) "paid_unrecorded" else "payment_failed", describe(e), salvage)
             } catch (e: Exception) {
                 Output.error("mint_unreachable", describe(e))
             }
@@ -247,7 +332,7 @@ object CashuSendCommands {
      * spend another amy process just finished is in the store by then, so its proofs are not
      * picked again.
      */
-    private suspend fun <T> lockedSpend(
+    internal suspend fun <T> lockedSpend(
         dataDir: DataDir,
         ctx: Context,
         spender: CashuSpender,
@@ -276,14 +361,20 @@ object CashuSendCommands {
             mintLock { block(readEntries()) }
         }
 
-    /** Recipient kind:10019 from the local store, falling back to a relay drain. */
+    /**
+     * Recipient's kind:10019, asked of the relays first: a stored one may name a key they rotated
+     * since, and sats locked to that are lost to both. Their deletion of it is asked for too: a
+     * relay that dropped a withdrawn one answers with nothing, which alone would leave the stored
+     * copy standing.
+     */
     private suspend fun resolveNutzapInfo(
         ctx: Context,
         pubkey: String,
     ): NutzapInfoEvent? {
         val filter = Filter(authors = listOf(pubkey), kinds = listOf(NutzapInfoEvent.KIND), limit = 1)
-        (ctx.store.query<Event>(filter).firstOrNull() as? NutzapInfoEvent)?.let { return it }
-        ctx.drain(ctx.bootstrapRelays().associateWith { listOf(filter) })
+        val theirs = ctx.relaysOf(pubkey)?.dialableWriteRelays().orEmpty()
+        val withdrawn = Filter(authors = listOf(pubkey), kinds = listOf(DeletionRequestEvent.KIND), tags = mapOf("a" to listOf(Address.assemble(NutzapInfoEvent.KIND, pubkey))))
+        ctx.drain((ctx.bootstrapRelays() + theirs).associateWith { listOf(filter, withdrawn) })
         return ctx.store.query<Event>(filter).firstOrNull() as? NutzapInfoEvent
     }
 

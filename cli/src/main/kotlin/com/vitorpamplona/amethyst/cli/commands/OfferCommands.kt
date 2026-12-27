@@ -21,15 +21,16 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.CliNwcTransport
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.clinkTransport
 import com.vitorpamplona.amethyst.commons.clink.ClinkOfferFlow
 import com.vitorpamplona.amethyst.commons.clink.OfferInvoiceAmount
+import com.vitorpamplona.amethyst.commons.service.nwc.NwcWalletService
 import com.vitorpamplona.quartz.experimental.clink.offers.OfferResponse
 import com.vitorpamplona.quartz.experimental.clink.pointers.ClinkPointerParser
-import com.vitorpamplona.quartz.experimental.clink.pointers.NDebit
 import com.vitorpamplona.quartz.experimental.clink.pointers.NOffer
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.Nip05Id
 
@@ -43,16 +44,20 @@ import com.vitorpamplona.quartz.nip05DnsIdentifiers.Nip05Id
  *   kind-21001 round-trip: publishes the request to the pointer's relays and prints the
  *   returned BOLT-11. With `--follow` it chases an "Expired or Moved" (code 3) reply to the
  *   `latest` pointer. `--payer-data` attaches the payer fields some offers require.
- * - `pay <noffer> --with <ndebit> [--amount N] [--max-amount N]` fetches the invoice and settles
- *   it end-to-end through a CLINK debit pointer (offer round-trip → debit round-trip), only if it
- *   charges the amount asked for (or, for a variable-price offer, at most `--max-amount`).
+ * - `pay <noffer> --with <wallet> [--amount N] [--max-amount N]` fetches the invoice and settles
+ *   it end-to-end through a CLINK debit pointer, a stored NWC wallet or the Cashu wallet
+ *   ([PaySource]), only if it charges the amount asked for (or, for a variable-price offer, at
+ *   most `--max-amount`).
  *
  * Thin assembly only: pointer decode + the request/response events live in `quartz`
  * (`ClinkPointerParser`, `OfferClient`, `DebitClient`); the relay round-trips use
- * `Context.requestResponse` (debit settlement is shared with [DebitCommands]).
+ * `Context.requestResponse`.
  */
 object OfferCommands {
     private const val MAX_FOLLOW_HOPS = 3
+
+    /** How long a payment waits for an NWC wallet unless `--timeout` says: the app's NIP-47 timeout. */
+    private const val NWC_TIMEOUT_MS = 60_000L
     private const val ERR_NOT_A_NOFFER = "not a valid noffer pointer"
 
     val USAGE: String =
@@ -65,9 +70,12 @@ object OfferCommands {
         |    [--timeout SECS] [--follow]                fresh BOLT11 (amount required for spontaneous
         |    [--payer-data k=v[,k=v…]]                  offers; --follow chases an Expired-or-Moved
         |                                              reply; --payer-data attaches required fields)
-        |  offer pay NOFFER --with NDEBIT             fetch the invoice and settle it end-to-end
-        |    [--amount SATS] [--timeout SECS]           through a CLINK debit pointer (kind:21002);
-        |    [--max-amount SATS]                        a variable-price offer pays up to --max-amount
+        |  offer pay NOFFER --with WALLET             fetch the invoice and settle it end-to-end
+        |    [--amount SATS] [--timeout SECS]           with an ndebit1… pointer, debit[:NAME],
+        |    [--max-amount SATS] [--dry-run]            nwc[:WALLET] or cashu[:MINT]; a variable-price
+        |                                              offer pays up to --max-amount. --dry-run gets
+        |                                              the invoice and stops. A wallet that does not
+        |                                              answer is `payment_unconfirmed` (exit 124)
         """.trimMargin()
 
     suspend fun dispatch(
@@ -153,12 +161,7 @@ object OfferCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val amount = args.flag("amount")?.toLongOrNull()
-        // A variable-price offer is priced by the service at request time, so its invoice can't be
-        // named in advance: the payer approves a ceiling instead.
-        val maxAmountFlag = args.flag("max-amount")
-        val maxAmount = maxAmountFlag?.toLongOrNull()?.takeIf { it > 0 }
-        if (maxAmountFlag != null && maxAmount == null) return Output.error("bad_args", "--max-amount must be a positive number of sats")
+        val amount = amountFlag(args)
         val timeoutMs = args.timeoutMs(15)
         // Guard ms-era scripts: a value this large is almost certainly milliseconds.
         if (timeoutMs > 3_600_000) return Output.error("bad_args", "--timeout is seconds (max 3600); ${timeoutMs / 1000} looks like milliseconds")
@@ -173,6 +176,7 @@ object OfferCommands {
                 pair.take(idx) to pair.substring(idx + 1)
             }
         args.rejectUnknown()
+        args.rejectExtraPositionals(1)
 
         val offer =
             ClinkPointerParser.parse(args.positional(0, "noffer").trim()) as? NOffer
@@ -213,21 +217,21 @@ object OfferCommands {
     }
 
     /**
-     * Pay an offer end-to-end: fetch a fresh BOLT-11 (kind-21001) and settle it through a
-     * CLINK debit pointer (kind-21002). The CLI is stateless, so the funding source is given
-     * explicitly with `--with <ndebit>`.
+     * Pay an offer end-to-end: fetch a fresh BOLT-11 (kind-21001) and settle it with the
+     * wallet `--with` names.
      */
     private suspend fun pay(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val amount = args.flag("amount")?.toLongOrNull()
+        val amount = amountFlag(args)
         // A variable-price offer is priced by the service at request time, so its invoice can't be
         // named in advance: the payer approves a ceiling instead.
         val maxAmountFlag = args.flag("max-amount")
         val maxAmount = maxAmountFlag?.toLongOrNull()?.takeIf { it > 0 }
         if (maxAmountFlag != null && maxAmount == null) return Output.error("bad_args", "--max-amount must be a positive number of sats")
+        val nwcTimeoutMs = args.timeoutMsOrNull() ?: NWC_TIMEOUT_MS
         val timeoutMs = args.timeoutMs(15)
         // Guard ms-era scripts: a value this large is almost certainly milliseconds.
         if (timeoutMs > 3_600_000) return Output.error("bad_args", "--timeout is seconds (max 3600); ${timeoutMs / 1000} looks like milliseconds")
@@ -235,17 +239,15 @@ object OfferCommands {
         val offer =
             ClinkPointerParser.parse(args.positional(0, "noffer").trim()) as? NOffer
                 ?: return Output.error("bad_args", ERR_NOT_A_NOFFER)
-        val withFlag =
-            args.flag("with")
-                ?: return Output.error("bad_args", "offer pay needs --with <ndebit> to settle the fetched invoice")
-        val debit =
-            ClinkPointerParser.parse(withFlag.trim()) as? NDebit
-                ?: return Output.error("bad_args", "--with is not a valid ndebit pointer")
+        val withFlag = args.flag("with") ?: return Output.error("bad_args", "offer pay needs --with ${PaySource.SYNTAX} to settle the fetched invoice")
+        val dryRun = args.bool("dry-run")
         args.rejectUnknown()
+        args.rejectRepeated()
+        args.rejectExtraPositionals(1)
+        val payer = PaySource.parse(dataDir, withFlag)
 
         val offerRelays = offer.relays.toSet()
         if (offerRelays.isEmpty()) return Output.error("bad_pointer", "noffer carries no relay to reach")
-        if (debit.relays.isEmpty()) return Output.error("bad_pointer", "ndebit carries no relay to reach")
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -295,42 +297,36 @@ object OfferCommands {
                 }
             }
 
-            // 2. settle the invoice through the debit service (shared with `debit pay`).
-            return when (val outcome = DebitCommands.settle(ctx, debit, timeoutMs) { it.payInvoice(bolt11, amount) }) {
-                DebitCommands.Settle.Timeout -> {
-                    Output.error("timeout", "no response from the debit service within ${timeoutMs / 1000}s")
-                    124
+            val sats = InvoiceInfo.of(bolt11)?.sats ?: amount
+            val fields = mapOf("bolt11" to bolt11, "amount_sats" to sats, "offer_request_id" to fetched.requestId, "offer_service" to fetched.offer.pubKey)
+            if (dryRun) {
+                Output.emit(mapOf("dry_run" to true, "pay_with" to payer.label) + fields)
+                return 0
+            }
+
+            // 2. settle the invoice, once.
+            val nwc = (payer as? PaySource.Nwc)?.let { NwcWalletService(CliNwcTransport(ctx, nwcTimeoutMs)) }
+            val outcome = payer.pay(ctx, dataDir, bolt11, timeoutMs, nwc)
+            val debitService = (payer as? PaySource.Debit)?.let { mapOf("debit_service" to it.pointer.pubKey) }.orEmpty()
+            return when {
+                PayOutcome.isUnknown(outcome) -> {
+                    PayOutcome.unconfirmed(outcome["pay_error"].toString(), fields + debitService)
                 }
 
-                DebitCommands.Settle.BadReply -> {
-                    Output.error("bad_response", "debit reply was not a kind-21002 event")
+                PayOutcome.isFailed(outcome) -> {
+                    Output.error(if (payer is PaySource.Debit) "debit_error" else "payment_failed", outcome["pay_error"].toString(), fields + debitService + (outcome - setOf("paid", "pay_error")))
                 }
 
-                is DebitCommands.Settle.Replied -> {
-                    if (outcome.response.isOk()) {
-                        Output.emit(
-                            mapOf(
-                                "result" to "ok",
-                                "preimage" to outcome.response.preimage,
-                                "bolt11" to bolt11,
-                                "offer_request_id" to fetched.requestId,
-                                "debit_request_id" to outcome.requestId,
-                                "offer_service" to fetched.offer.pubKey,
-                                "debit_service" to debit.pubKey,
-                            ),
-                        )
-                        0
-                    } else {
-                        Output.error(
-                            "debit_error",
-                            outcome.response.error?.takeIf { it.isNotBlank() } ?: "service returned error code ${outcome.response.code}",
-                            DebitCommands.gfyExtra(outcome.response),
-                        )
-                    }
+                else -> {
+                    Output.emit(mapOf("result" to "ok") + fields + debitService + outcome)
+                    0
                 }
             }
         }
     }
+
+    /** `--amount`, refusing one that isn't a positive number instead of asking for an invoice without it. */
+    private fun amountFlag(args: Args): Long? = args.flag("amount")?.let { requireNotNull(it.toLongOrNull()?.takeIf { sats -> sats > 0 }) { "--amount must be a positive number of sats" } }
 
     /** The exit for every way of not getting an invoice. */
     private fun failure(

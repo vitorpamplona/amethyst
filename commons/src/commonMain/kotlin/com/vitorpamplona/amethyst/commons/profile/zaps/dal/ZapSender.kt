@@ -23,10 +23,14 @@ package com.vitorpamplona.amethyst.commons.profile.zaps.dal
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip57Zaps.PrivateZapEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
+import com.vitorpamplona.quartz.nip57Zaps.ZapRequestEvent
 import com.vitorpamplona.quartz.nipB1Bolt12Zaps.zap.Bolt12ZapEvent
 import com.vitorpamplona.quartz.nipBCOnchainZaps.zap.OnchainZapEvent
 import com.vitorpamplona.quartz.utils.BigDecimal
+import com.vitorpamplona.quartz.utils.compareToValue
+import com.vitorpamplona.quartz.utils.plus
 
 /**
  * Who paid a zap, how many sats, and the payer's message, as the profile's zap tab counts it
@@ -47,11 +51,17 @@ suspend fun zapSenderOf(
     zapEvent: ZapReceiptEvent,
     account: Account,
     canDecrypt: Boolean,
+): ZapSender = zapSenderOf(zapEvent) { if (canDecrypt) account.privateZapsDecryptionCache.decryptPrivateZap(it) else null }
+
+/** [zapSenderOf] for a caller without an [Account]: [open] decrypts a private zap's request, or returns null. */
+suspend fun zapSenderOf(
+    zapEvent: ZapReceiptEvent,
+    open: suspend (ZapRequestEvent) -> PrivateZapEvent?,
 ): ZapSender {
     val amount = zapEvent.amount ?: BigDecimal(0)
     val zapRequest = zapEvent.zapRequest ?: return ZapSender(zapEvent.pubKey, amount, null)
-    if (zapRequest.isPrivateZap() && canDecrypt) {
-        val opened = account.privateZapsDecryptionCache.decryptPrivateZap(zapRequest)
+    if (zapRequest.isPrivateZap()) {
+        val opened = open(zapRequest)
         if (opened != null) return ZapSender(opened.pubKey, amount, opened.content)
     }
     return ZapSender(zapRequest.pubKey, amount, zapRequest.content)
@@ -75,3 +85,12 @@ suspend fun zapSenderOf(
         is Bolt12ZapEvent -> zapSenderOf(event)
         else -> null
     }
+
+/** [this] summed by sender, the largest first; equal amounts by pubkey, so the order is stable. */
+fun Iterable<ZapSender>.totalsBySender(): List<ZapSender> {
+    val totals = LinkedHashMap<HexKey, BigDecimal>()
+    forEach { totals[it.sender] = (totals[it.sender] ?: BigDecimal(0)) + it.amount }
+    return totals
+        .map { (sender, amount) -> ZapSender(sender, amount, null) }
+        .sortedWith(Comparator<ZapSender> { a, b -> b.amount.compareToValue(a.amount) }.thenBy { it.sender })
+}

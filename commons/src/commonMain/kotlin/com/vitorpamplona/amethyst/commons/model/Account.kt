@@ -5313,7 +5313,7 @@ class Account(
         // followPlusAllMineWithIndex (initialized after cashuWalletState).
         // Doing this in start() rather than in the state's own init { } closes
         // the race where a publish would land on a half-built Account.
-        cashuWalletState.start { event -> sendLiterallyEverywhere(event) }
+        cashuWalletState.start { event, alsoTo -> broadcaster.sendLiterallyEverywhere(event, alsoTo) }
 
         // A user with no kind 10040 of their own runs on the house observer's.
         scope.launch(Dispatchers.IO) { followHouseTrustProviderList() }

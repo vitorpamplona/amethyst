@@ -30,8 +30,6 @@ import com.vitorpamplona.amethyst.commons.cashu.ops.CashuWalletOps
 import com.vitorpamplona.amethyst.commons.cashu.ops.CounterSettlement
 import com.vitorpamplona.amethyst.commons.cashu.ops.MeltCompleted
 import com.vitorpamplona.amethyst.commons.cashu.ops.MeltNotPaidException
-import com.vitorpamplona.amethyst.commons.cashu.ops.MeltRecordAbortedException
-import com.vitorpamplona.amethyst.commons.cashu.ops.MeltUnconfirmedException
 import com.vitorpamplona.amethyst.commons.cashu.ops.NutzapSent
 import com.vitorpamplona.amethyst.commons.cashu.ops.RestoreOutcome
 import com.vitorpamplona.amethyst.commons.cashu.ops.SendTokenCompleted
@@ -140,6 +138,7 @@ class CashuWalletState(
         CashuWalletOps(
             signer = signer,
             publish = ::publishEvent,
+            publishAlsoTo = { event, relays -> publish(event, relays) },
             // Events this wallet builds are already decrypted here, so relays echoing them
             // back never costs a signer round-trip.
             onTokenBuilt = { id, content -> tokenContents[id] = content },
@@ -468,7 +467,7 @@ class CashuWalletState(
      * inside the state's own `init { }` would race: the collectors could
      * publish via a half-built Account.
      */
-    fun start(publish: suspend (Event) -> Unit) {
+    fun start(publish: suspend (Event, alsoTo: List<NormalizedRelayUrl>) -> Unit) {
         if (started) return
         started = true
         this.publish = publish
@@ -1740,7 +1739,7 @@ class CashuWalletState(
         val target =
             preferredMintUrl
                 ?.takeIf { it == resolved.mintUrl || sharedNutzapMint(recipientPubKey, it) }
-                ?.let { NutzapTarget(mintUrl = it, recipientP2pkPubkeyHex = resolved.recipientP2pkPubkeyHex) }
+                ?.let { resolved.copy(mintUrl = it) }
                 ?: resolved
 
         // NUT-07 check + immediate state cleanup before selecting.
@@ -1770,6 +1769,7 @@ class CashuWalletState(
                 message = message,
                 available = available,
                 onProgress = onProgress,
+                recipientRelays = target.recipientRelays,
             )
         }
     }
@@ -1930,81 +1930,20 @@ class CashuWalletState(
         onFundsMoved: () -> Unit = {},
     ): RebalanceCompleted {
         check(started) { NOT_STARTED_MESSAGE }
-        require(sats > 0) { "Amount must be positive" }
-        require(sourceMintUrl != targetMintUrl) { "Source and target mints must differ" }
-
-        // 1. Mint quote at the destination — publishes a resumable kind:7374.
-        onProgress?.invoke(0.1f)
-        val mintFlow = ops.startMintFromLightning(targetMintUrl, sats)
-
-        // 2. Quote the melt at the source and make sure it covers amount + fee
-        //    BEFORE spending. Abandon the unpaid mint quote otherwise so it
-        //    doesn't linger in the pending banner.
-        onProgress?.invoke(0.25f)
-        val meltQuote = ops.requestMeltQuote(sourceMintUrl, mintFlow.invoice)
-        scrubLocallyStaleProofs(sourceMintUrl)
-        val sourceBalance =
-            _tokenEntries.value
-                .filter { it.content.mint == sourceMintUrl }
-                .sumOf { it.content.totalAmount() }
-        val required = meltQuote.amount + meltQuote.feeReserve
-        if (sourceBalance < required) {
-            val _ = runCatching { ops.cancelMintQuote(mintFlow.quoteEvent) }
-            throw IllegalStateException("$sourceMintUrl has $sourceBalance sat — needs $required to move $sats")
-        }
-
-        // 3. Pay the destination invoice by melting at the source. We already
-        //    scrubbed sourceMintUrl above for the coverage check, so skip the
-        //    redundant second scrub inside meltToLightning.
-        onProgress?.invoke(0.5f)
-        try {
-            meltToLightning(sourceMintUrl, meltQuote, skipScrub = true)
-        } catch (e: MeltRecordAbortedException) {
-            // The destination invoice IS paid; only the source's records failed (the
-            // exception already salvaged what it could). Carry on and issue at the target.
-            Log.w("CashuWallet", "Rebalance melt paid $targetMintUrl but its records at $sourceMintUrl failed", e)
-        } catch (e: MeltUnconfirmedException) {
-            // May still pay. Never melt again on a retry: the kind:7374 lets the pending-quote
-            // banner finish the mint if it lands.
-            onFundsMoved()
-            throw e
-        }
-        // Funds have now LEFT the source. Signal the caller immediately so a
-        // failure in the steps below (slow confirmation, completeMint error)
-        // never causes a retry to melt a second time — the destination quote is
-        // paid and resumable via the pending-quote banner instead.
-        onFundsMoved()
-
-        // 4. The melt paid the invoice; confirm + issue proofs at the target.
-        //    The melt settled synchronously, but a healthy mint can still lag a
-        //    while before flipping the quote to PAID, so give it a generous
-        //    ~60s steady budget rather than a tight escalating one — a merely
-        //    slow mint shouldn't strand funds that have already left the source.
-        onProgress?.invoke(0.75f)
-        val pollAttempts = 30
-        val pollDelayMs = 2_000L
-        var paid = false
-        var attempt = 0
-        while (!paid && attempt < pollAttempts) {
-            paid = ops.checkMintQuote(targetMintUrl, mintFlow.mintQuote.quote).isSettled()
-            if (!paid) {
-                delay(pollDelayMs)
-                attempt++
-            }
-        }
-        if (!paid) {
-            // Funds already left the source; the destination invoice is paid or
-            // will be. Leave the kind:7374 so the pending banner can finish it.
-            throw IllegalStateException("Paid $targetMintUrl but it hasn't confirmed yet — finish from the pending quote banner")
-        }
-        ops.completeMintFromLightning(targetMintUrl, mintFlow.quoteEvent, sats)
-        onProgress?.invoke(1.0f)
-
-        return RebalanceCompleted(
+        return spender.rebalance(
             sourceMintUrl = sourceMintUrl,
             targetMintUrl = targetMintUrl,
-            movedSats = sats,
-            feeSats = meltQuote.feeReserve,
+            sats = sats,
+            balanceAtSource = {
+                scrubLocallyStaleProofs(sourceMintUrl)
+                _tokenEntries.value
+                    .filter { it.content.mint == sourceMintUrl }
+                    .sumOf { it.content.totalAmount() }
+            },
+            // Scrubbed just above for the coverage check: skip the second scrub.
+            melt = { quote -> meltToLightning(sourceMintUrl, quote, skipScrub = true) },
+            onProgress = onProgress,
+            onFundsMoved = onFundsMoved,
         )
     }
 
@@ -2017,10 +1956,10 @@ class CashuWalletState(
      * call [publishEvent] is gated behind `started` so the no-op default is
      * never observed by produced events.
      */
-    private var publish: suspend (Event) -> Unit = { error(NOT_STARTED_MESSAGE) }
+    private var publish: suspend (Event, List<NormalizedRelayUrl>) -> Unit = { _, _ -> error(NOT_STARTED_MESSAGE) }
 
     private suspend fun publishEvent(event: Event) {
-        publish(event)
+        publish(event, emptyList())
     }
 
     private companion object {
@@ -2072,6 +2011,8 @@ data class DiscoveredWalletConfig(
 data class NutzapTarget(
     val mintUrl: String,
     val recipientP2pkPubkeyHex: String,
+    /** Where their kind:10019 asks for nutzaps, as published: whoever dials them filters. */
+    val recipientRelays: List<NormalizedRelayUrl> = emptyList(),
 )
 
 /**

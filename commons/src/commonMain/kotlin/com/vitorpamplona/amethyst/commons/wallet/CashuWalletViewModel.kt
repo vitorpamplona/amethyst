@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.commons.cashu.ops.TokenEntry
 import com.vitorpamplona.amethyst.commons.cashu.ops.cashuMeltNotice
 import com.vitorpamplona.amethyst.commons.cashu.ops.describeMintError
 import com.vitorpamplona.amethyst.commons.cashu.ops.describeRedeemError
+import com.vitorpamplona.amethyst.commons.cashu.ops.isMintQuoteGone
 import com.vitorpamplona.amethyst.commons.cashu.ops.requireP2pkRedeemable
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.nip60Cashu.CashuWalletState
@@ -35,7 +36,6 @@ import com.vitorpamplona.amethyst.commons.notices.CashuMeltNotice
 import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
 import com.vitorpamplona.quartz.lightning.LnInvoiceUtil
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.MeltQuoteBolt11ResponseDto
-import com.vitorpamplona.quartz.nip60Cashu.mintApi.MintHttpException
 import com.vitorpamplona.quartz.nip60Cashu.p2pk.anyP2pkLocked
 import com.vitorpamplona.quartz.nip60Cashu.token.CashuTokenB64Parser
 import com.vitorpamplona.quartz.nip87Ecash.recommendation.MintRecommendationEvent
@@ -678,7 +678,7 @@ class CashuWalletViewModel : ViewModel() {
                 ops.completeMintFromLightning(current.mintUrl, current.flow.quoteEvent, current.amountSats)
                 _mintState.value = CashuMintFlowState.Completed(current.amountSats)
             } catch (e: Exception) {
-                if (isQuoteGoneError(e)) {
+                if (e.isMintQuoteGone()) {
                     val _ = runCatching { ops.cancelMintQuote(current.flow.quoteEvent) }
                     _mintState.value = CashuMintFlowState.Idle
                 } else {
@@ -735,7 +735,7 @@ class CashuWalletViewModel : ViewModel() {
                         )
                 }
             } catch (e: Exception) {
-                if (isQuoteGoneError(e)) {
+                if (e.isMintQuoteGone()) {
                     val _ = runCatching { ops.cancelMintQuote(quoteEvent) }
                     _mintState.value = CashuMintFlowState.Idle
                 } else {
@@ -743,23 +743,6 @@ class CashuWalletViewModel : ViewModel() {
                 }
             }
         }
-    }
-
-    /**
-     * True when the mint reports the quote no longer exists — either
-     * because the bolt11 expired before payment or because the wallet
-     * issued the proofs in an earlier session and the local kind:5
-     * cleanup didn't land. Either way the resume path should drop the
-     * local kind:7374 instead of leaving it in the pending banner.
-     */
-    private fun isQuoteGoneError(e: Throwable): Boolean {
-        if (e !is MintHttpException) return false
-        if (e.httpStatus == 404) return true
-        // Most cashu mints return 400 with `detail: "quote not found"` —
-        // match by substring to cover phrasing variants ("quote not
-        // found", "Quote does not exist", etc.).
-        val detail = e.detail?.lowercase() ?: return false
-        return "quote" in detail && ("not found" in detail || "does not exist" in detail || "unknown" in detail)
     }
 
     fun resetMintState() {

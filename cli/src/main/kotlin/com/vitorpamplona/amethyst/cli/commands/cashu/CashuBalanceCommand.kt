@@ -43,6 +43,7 @@ object CashuBalanceCommand {
         val mintFilter = args.flag("mint")?.trimEnd('/')
         val sync = args.bool("sync")
         args.rejectUnknown()
+        args.rejectExtraPositionals(0)
         Context.open(dataDir).use { ctx ->
             if (sync) ctx.cashu.sync()
             val snap = ctx.cashuSnapshot()

@@ -527,6 +527,7 @@ event from `amy` and one from the app match tag for tag. Each accepts `[--relay 
 | `amy relay-member join RELAY CLAIM` / `amy relay-member leave RELAY` | NIP-43 membership requests to a relay. |
 | `amy wiki publish SLUG --title T [BODY\|-\|--file PATH] [--summary S] [--fork ARTICLE]` | A NIP-54 kind:30818 wiki article; the slug is normalized as the app does. |
 | `amy goal create --amount SATS [DESCRIPTION] [--summary S] [--image URL] [--website URL] [--closed-at UNIX]` | A NIP-75 kind:9041 zap goal counted on your relays. |
+| `amy goal show EVENT [--limit N] [--relay R] [--explorer URL]` / `amy goal list [USER] [--limit N]` | A goal and what it raised: checked zaps from the goal's own relays, none made after it closed / a user's goals (yours by default). |
 | `amy workout log --exercise X --duration SECS [NOTES] [--title T] [--start UNIX] [--distance N] [--unit km\|mi] [--calories K] [--avg-hr BPM] [--max-hr BPM] [--steps N] [--elevation METERS] [--source NAME]` | A workout record (kind:1301), as the app's workout logger writes it. `--start` logs one done earlier. |
 | `amy workout list [USER] [--since UNIX] [--until UNIX] [--limit N]` / `amy workout stats [USER]` | A user's workouts, and the My Fitness numbers of the last 28 days: totals, this and last week, per exercise, bests, active days, streak. |
 | `amy classified publish --title T --price N [DESCRIPTION\|-] [--currency C] [--frequency month\|…] [--summary S] [--stock N] [--location L] [--condition C] [--category C] [--image URL,URL] [--geohash H] [--cw REASON] [--expire WHEN] [--zapraiser SATS] [--zap-split USER[:W],…]` | A NIP-99 kind:30402 classified listing, priced in sats unless `--currency`. One without a picture warns: the marketplace screens skip it (`shown_in_marketplace`). |
@@ -710,24 +711,38 @@ amy's on-relay events match the app's. NUT-13 counters persist in
 
 | Command | What it does |
 |---|---|
-| `amy cashu wallet create [--mint URL] [--mints a,b] [--privkey HEX] [--relay r1,r2]` | Publish a kind:17375 wallet + kind:10019 nutzap info. Advertises your outbox relays for nutzaps unless `--relay` overrides. |
-| `amy cashu wallet show [--sync]` | P2PK pubkey, mints, balance, per-mint balances, proof/history/pending counts. `--sync` pulls from the relays first. |
+| `amy cashu wallet create [--mint URL] [--mints a,b] [--privkey HEX] [--relay r1,r2]` | Publish a kind:17375 wallet + kind:10019 nutzap info. Advertises your NIP-65 inbox (read) relays for nutzaps unless `--relay` overrides. Asks your relays first and fails `exists` when you have a wallet: a second one would replace its key. |
+| `amy cashu wallet edit [--add-mint a,b] [--remove-mint a,b] [--relay r1,r2]` | Change the mints or the nutzap relays, keeping the key. The last mint can't be removed, and a wallet that takes no nutzaps stays so. |
+| `amy cashu wallet show [--sync]` | P2PK pubkey, mints, nutzap relays, balance, per-mint balances, ecash at mints the wallet doesn't list, proof/history/pending counts. `--sync` pulls from the relays first. |
 | `amy cashu wallet export-key` | Decrypt and print the wallet's P2PK private key. |
-| `amy cashu wallet destroy` | Withdraw the nutzap advertisement and NIP-09 delete the wallet (leaves token events — the ecash still lives at the mint). |
-| `amy cashu sync` | Page every NIP-60/61 event off the relays into the local store, then report the balance and the proof/history counts. Every other `cashu` read projects the store and never touches the network, so this is what fills it — run it first on a machine that didn't create the wallet. |
+| `amy cashu wallet stop-nutzaps` / `start-nutzaps [--relay r1,r2]` | Withdraw the nutzap advertisement (wallet and ecash stay) / advertise it again. |
+| `amy cashu wallet rotate-key [--privkey HEX] --yes` | A new or imported P2PK key, same mints. Claims pending nutzaps first and changes nothing (`nutzaps_unredeemed`) when a mint could not be asked. |
+| `amy cashu wallet destroy --yes` | Withdraw the nutzap advertisement and NIP-09 delete the wallet (leaves token events — the ecash still lives at the mint). |
+| `amy cashu sync [--scrub]` | Page every NIP-60/61 event off the relays into the local store, then report the balance and the proof/history counts. Every other `cashu` read projects the store and never touches the network, so this is what fills it — run it first on a machine that didn't create the wallet. `--scrub` then drops the proofs their mint calls spent. |
 | `amy cashu balance [--mint URL] [--sync]` | Spendable balance from the local store (optionally one mint). `--sync` pages from the relays first. |
+| `amy cashu history [--limit N] [--since TS] [--until TS] [--sync]` | The kind:7376 records, newest first: direction, amount, unit, token references, nutzap senders. |
+| `amy cashu nutzaps [--pending] [--limit N] [--sync]` | Nutzaps received: sender, claimed amount, mint, zapped event, message, and whether they were redeemed. |
 | `amy cashu mint ping URL` / `info URL` | Stateless `/v1/info` probe (name/pubkey/version) / full DTO. |
+| `amy cashu mint list [--search TEXT] [--limit N]` | Mints announced or recommended on nostr (NIP-87), in the app's order: recommended by people you follow, then by most. |
 | `amy cashu receive ln SATS [--mint URL]` | Request a mint quote; prints the bolt11 + kind:7374 quote. |
-| `amy cashu receive complete QUOTE_ID` | Poll the quote; once the invoice is settled, mint proofs (kind:7375 + kind:7376). (`resume` is a deprecated alias.) |
+| `amy cashu receive quotes [--sync]` | Invoices not completed yet, with what their mint says of each. |
+| `amy cashu receive complete QUOTE_ID [--wait SECS]` | Once the invoice is settled, mint proofs (kind:7375 + kind:7376); `pending` otherwise. `--wait` polls and exits 124 when it was not paid. A quote the mint no longer knows is dropped (`mint_quote_gone`). (`resume` is a deprecated alias.) |
+| `amy cashu receive cancel QUOTE_ID [--force]` | Drop an invoice nobody paid. Refused when it was paid (`already_paid`), or when its mint can't be asked and there is no `--force`. |
 | `amy cashu receive token TOKEN` | Redeem a `cashuB…` token into the wallet. |
 | `amy cashu receive nutzap-sweep [--mint URL]` | Redeem inbound NIP-61 nutzaps locked to your wallet key. |
-| `amy cashu send ln INVOICE [--mint URL]` | Melt proofs to pay a bolt11, through the app's `CashuSpender`: the mint that covers the invoice with fee slack unless `--mint` names one, the mint's spend lock (and the account's `cashu.lock`, so concurrent amy runs never pick the same proofs), stale proofs scrubbed first, and a melt quote refused (`payment_failed`, nothing spent) unless it matches the invoice and its fee fits the slack. |
-| `amy cashu send token SATS [--mint URL] [--memo S]` | Export a `cashuB…` token of SATS (scrubbed first, under the mint's spend lock). |
-| `amy cashu send nutzap USER SATS [--zapped EVENT_ID] [--message S] [--mint URL]` | Send a P2PK-locked nutzap to USER (resolves their kind:10019) from the shared mint, by exact URL, where you hold the most, as the app picks. `--mint` pays from that mint or fails `no_mint` when it is not yours or the recipient does not accept it; it is never swapped for another. |
+| `amy cashu send ln INVOICE [--mint URL] [--dry-run]` | Melt proofs to pay a bolt11, through the app's `CashuSpender`: the mint that covers the invoice with fee slack unless `--mint` names one, the mint's spend lock (and the account's `cashu.lock`, so concurrent amy runs never pick the same proofs), stale proofs scrubbed first, and a melt quote refused (`payment_failed`, nothing spent) unless it matches the invoice and its fee fits the slack. `--dry-run` prints the amount and the most it can cost. No answer from the mint is `payment_unconfirmed` (exit 124). |
+| `amy cashu send token SATS [--mint URL] [--memo S] [--dry-run]` | Export a `cashuB…` token of SATS (scrubbed first, under the mint's spend lock). |
+| `amy cashu send nutzap USER SATS [--zapped EVENT] [--message S] [--mint URL] [--dry-run]` | Send a P2PK-locked nutzap to USER (resolves their kind:10019) from the shared mint, by exact URL, where you hold the most, as the app picks; published to your relays and the ones their kind:10019 names. `--mint` pays from that mint or fails `no_mint` when it is not yours or the recipient does not accept it; it is never swapped for another. A `--zapped` event that can't be found fails before anything is spent. |
+| `amy cashu move SATS --from MINT --to MINT [--dry-run]` | Move ecash between mints: a melt at one pays an invoice of the other. `move_unfinished` means the first paid and `receive complete` finishes it; never move it again. |
+| `amy cashu token show TOKEN [--check]` | Mint, amount, memo and P2PK lock of a cashuA/cashuB; `--check` asks the mint whether it was spent. No account needed. |
+| `amy cashu token redeem TOKEN [--to LUD16] [--dry-run]` | Melt a token to a lightning address (your profile's by default), without a wallet. |
 | `amy cashu maintenance scrub [--mint URL]` | NUT-07 + NIP-09 prune of spent proofs. |
-| `amy cashu maintenance restore MINT_URL` | NUT-09 restore unspent proofs from the wallet seed. |
+| `amy cashu maintenance restore MINT_URL\|--all` | NUT-09 restore unspent proofs from the wallet seed; `--all` asks every mint the wallet lists, holds ecash at or ever used here. |
 | `amy cashu maintenance migrate-keysets [--mint URL]` | Consolidate proofs onto each mint's active keyset. |
-| `amy cashu mint-rec show [--author NPUB]` / `add URL [--dtag X] [--review T]` / `remove EVENT_ID` | NIP-87 mint recommendations (kind:38000). |
+| `amy cashu mint-rec show [--author NPUB]` / `add URL [--dtag X] [--review T]` / `remove EVENT_ID\|URL` | NIP-87 mint recommendations (kind:38000), keyed by the mint's announcement when one is found. |
+
+The maintenance verbs exit 1 with `mint_unreachable` when a mint could not be asked; the error
+still lists what the others did.
 
 ### Relay management — admin (NIP-86)
 
@@ -1344,20 +1359,27 @@ recipient's LNURL service through the app's `LightningInvoiceResolver`.
 `zap_request_id` is reported only when that service accepted the request (it
 advertises `allowsNostr`); `zap_request_sent: false` means no receipt will come.
 
-No payment by default: paste the invoice into a wallet. `--with NDEBIT` settles
-each invoice through a CLINK debit pointer (kind:21002); `--with nwc[:WALLET]`
-through a wallet stored with `amy nwc add`, with NWC-06 metadata naming the
-payee. With an NWC wallet that pays offers (`pay`) and a recipient who
-publishes a BOLT12 offer, the zap goes over BOLT12 first, as in the app, and
-falls back to BOLT11 when the wallet refuses the offer before paying. The
-output then reports `paid` + `preimage` (or `bolt12_zap_id`) per recipient;
-`pay_unconfirmed: true` means the wallet did not answer in time and may still
-pay: do not zap again.
+No payment by default: paste the invoice into a wallet. `--with` settles each
+invoice through a CLINK debit pointer (`NDEBIT`, or one stored with `amy debit
+add` as `debit[:NAME]`), a wallet stored with `amy nwc add` (`nwc[:WALLET]`, with
+NWC-06 metadata naming the payee) or the Cashu wallet (`cashu[:MINT]`). With an
+NWC wallet that pays offers (`pay`) and a recipient who publishes a BOLT12
+offer, the zap goes over BOLT12 first, as in the app, and falls back to BOLT11
+when the wallet refuses the offer before paying. A podcast's value-for-value
+block is its split; the shares that name a Lightning node are paid with keysend,
+which only an NWC wallet can do. The output then reports `paid` + `preimage` (or
+`bolt12_zap_id`) + fees per recipient. The exit code is 1 with `payment_failed`
+when a recipient was not paid, and 124 with `payment_unconfirmed` when a wallet
+did not answer (`pay_unconfirmed: true` on that recipient): it may still pay, so
+do not zap again.
 
 | Command | What it does |
 |---|---|
-| `amy zap user USER SATS [--comment X] [--anon\|--private\|--nonzap] [--with NDEBIT\|nwc[:WALLET]] [--timeout SECS]` | Profile zap: sign the zap request and fetch (and with `--with`, pay) a BOLT11 from USER's LN service. `--nonzap` pays without a zap request, so no receipt is published. |
+| `amy zap user USER SATS [--comment X] [--anon\|--private\|--nonzap] [--with WALLET] [--dry-run] [--timeout SECS]` | Profile zap: sign the zap request and fetch (and with `--with`, pay) a BOLT11 from USER's LN service. `--nonzap` pays without a zap request, so no receipt is published. `--dry-run` shows who would get how much, and signs nothing. |
 | `amy zap event EVENT SATS [--poll-option N] [...]` | Same for an event: hex, `note1`, `nevent1` or `naddr1`, from the store or fetched. Zap splits are honored, one invoice per recipient; `unpayable` lists recipients with no Lightning address. `--poll-option N` votes in a zap poll. |
+| `amy zap list EVENT [--limit N] [--relay R] [--explorer URL]` | Who zapped an event, over Lightning, nutzaps, BOLT12 and on-chain, each checked as the app checks it, with the counted total and its zapraiser's progress. |
+| `amy zap received [USER] [--limit N] [--since TS] [--until TS] [...]` | The zaps a user (you) got, checked, with the total and who sent most. |
+| `amy zap verify EVENT` | Judge one zap event. |
 
 ### Nostr Wallet Connect (NIP-47)
 
@@ -1371,10 +1393,16 @@ parts).
 |---|---|
 | `amy nwc add URI [--name N]` | Store a `nostr+walletconnect://` connection, checked as the app's add-wallet screen checks it (a valid wallet pubkey, a relay and a 64-hex secret); a bad one exits 2 with `bad_args`. |
 | `amy nwc list` / `amy nwc remove WALLET` | Stored wallets (no secrets) / forget one and its secret. |
-| `amy nwc balance [--wallet W] [--timeout SECS]` | `get_balance`, in sats. |
-| `amy nwc history [--wallet W] [--offset N] [--limit N]` | `list_transactions`, a page at a time, with `has_more`. |
-| `amy nwc pay BOLT11\|LNADDRESS [--sats N] [--wallet W]` | `pay_invoice`; a lightning address is resolved to an invoice of `--sats` first. A timeout exits 124 with `payment_unconfirmed`; a wallet relay that is blocked or not dialable fails `relay_unreachable` before anything is sent (safe to retry). |
-| `amy nwc invoice SATS [--description S] [--wallet W]` | `make_invoice`. |
+| `amy nwc export WALLET` | Print its connection string, which is a spending secret. |
+| `amy nwc info [--wallet W]` | `get_info` (alias, network, the methods this connection may use) beside what the wallet's kind:13194 publishes. |
+| `amy nwc balance [--wallet W] [--timeout SECS]` / `amy nwc budget [--wallet W]` | `get_balance` / `get_budget`, in sats. |
+| `amy nwc history [--wallet W] [--offset N] [--limit N] [--type incoming\|outgoing] [--since TS] [--until TS] [--unpaid] [--zaps-only]` | `list_transactions`, a page at a time, with `has_more`, and the counterparty and comment the Wallet screen shows. `--zaps-only` filters the page it got. |
+| `amy nwc lookup INVOICE\|PAYMENT_HASH [--await] [--timeout SECS]` | `lookup_invoice`: whether it settled. `--await` polls until it settles or fails, and exits 124 when it did neither. |
+| `amy nwc pay BOLT11\|LNADDRESS [--sats N] [--wallet W] [--dry-run]` | `pay_invoice`; a lightning address is resolved to an invoice of `--sats` first, and an invoice that names no amount needs it. An expired invoice is refused. A timeout exits 124 with `payment_unconfirmed`; a wallet relay that is blocked or not dialable fails `relay_unreachable` before anything is sent (safe to retry). |
+| `amy nwc keysend NODE_PUBKEY SATS [--tlv TYPE=HEX,…] [--wallet W] [--dry-run]` | `pay_keysend`: pay a node with no invoice. |
+| `amy nwc invoice SATS [--description S] [--expiry SECS] [--wallet W]` | `make_invoice`, with the `payment_hash` that `lookup` takes. |
+| `amy nwc listen [--wallet W] [--since TS] [--timeout SECS]` | The wallet's payment notifications as they come, one JSON object per line, until `--timeout` or Ctrl-C. |
+| `amy nwc backup status` / `publish [--replace]` / `restore [--dry-run]` / `delete --yes` | The encrypted kind:30078 backup the app keeps, shared with Wisp, Sidecar and zap.cooking. `publish` refuses (`would_drop`) when the backup has wallets this machine lacks. |
 
 WALLET is a stored wallet's name or id; the first stored wallet when omitted.
 
@@ -1392,17 +1420,29 @@ as the app's anonymous zap does.
 | Command | What it does |
 |---|---|
 | `amy bolt12 decode LNO1\|LNP1` | Decode a BOLT12 offer or payer proof to its fields (offline). |
-| `amy bolt12 verify EVENT-ID` | Validate a kind:9736 zap in the local store — reports `valid`, `crypto_verified`, recipient, amount, payment hash. |
-| `amy bolt12 offer get USER [--timeout SECS]` | Fetch + show a user's kind:10058 BOLT12 offers. |
-| `amy bolt12 offer set LNO1 [LNO1 …]` | Publish your own kind:10058 offer list. |
+| `amy bolt12 verify EVENT` | Validate a kind:9736 zap (id, `note1`, `nevent1`), fetched when it isn't stored — reports `valid`, `crypto_verified`, recipient, amount, payment hash. |
+| `amy bolt12 offer get [USER] [--timeout SECS]` | Fetch + show a user's kind:10058 BOLT12 offers (yours by default). |
+| `amy bolt12 offer set LNO1 [LNO1 …]` / `add` / `remove` / `clear --yes` | Edit your own kind:10058 offer list: the newest one your relays hold, its other tags kept. An edit that changes nothing publishes nothing. |
 | `amy bolt12 intent [event] TARGET SATS --offer LNO1 [--comment X] [--anon]` | Sign a kind:9737 intent for a user (or an event: hex, `note1`, `nevent1`, `naddr1`); prints its `intent_id`, `payer_note`, `intent_json` and, with `--anon`, the throwaway `anon_key`. |
 | `amy bolt12 zap --intent JSON --proof LNP1 [--anon-key HEX]` | Wrap a signed intent + settled payer proof into a kind:9736, validate, and publish. |
 
-### On-chain zaps (NIP-BC)
+### On-chain wallet and zaps (NIP-BC)
+
+Every account has a Taproot address of its own key. The explorer is the app's default unless
+`--explorer` names an Esplora API (a regtest one for tests).
 
 | Command | What it does |
 |---|---|
-| `amy onchain zap user\|event TARGET SATS [--fee-rate SAT/VB] [--comment X] [--explorer URL]` | The app's `OnchainZapSender`: pay the recipient's Taproot address from yours, broadcast, and publish the kind:8333 receipt where the app would. The explorer is the app's default unless `--explorer` names an Esplora (a regtest one for tests). A failure after broadcast is `paid_unrecorded`. |
+| `amy onchain balance` | Your address, its confirmed and unconfirmed sats, and the most one payment can send after fees. |
+| `amy onchain address [USER]` | The Taproot address to fund (offline). |
+| `amy onchain history [--limit N] [--after TXID] [--zaps-only\|--non-zaps]` | Transactions, newest first, each with the zap it paid. |
+| `amy onchain fees` | The explorer's fee rates in sat/vB. |
+| `amy onchain send ADDRESS SATS\|--max [--fee-rate SAT/VB] [--max-fee SATS] [--dry-run]` | Pay a Bitcoin address, a `bitcoin:` URI or an `sp1…` silent payment address. |
+| `amy onchain zap user\|event TARGET SATS [--fee-rate SAT/VB] [--max-fee SATS] [--comment X] [--dry-run]` | The app's `OnchainZapSender`: pay the recipient's Taproot address from yours (an event's zap splits in the same transaction), broadcast, and publish the kind:8333 receipt where the app would. |
+
+`--dry-run` shows the amount and the fee and signs nothing. A failure after broadcast is
+`paid_unrecorded`. A broadcast the explorer did not answer, and that it can't find either, is
+`payment_unconfirmed` (exit 124) with the `txid`: it may be in the network, so don't send again.
 
 ### Payment targets (NIP-A3)
 
@@ -1418,15 +1458,16 @@ as the app's anonymous zap does.
 | `amy offer info NOFFER` | Decode a `noffer1…` pointer (pubkey, relays, price type/amount). Local, no network. |
 | `amy offer discover NIP05` | Resolve a profile's advertised offer from its NIP-05 `.well-known` (e.g. `bob@example.com`). |
 | `amy offer request NOFFER [--amount SATS] [--timeout SECS] [--follow] [--payer-data K=V,…]` | kind:21001 round-trip through the app's `ClinkOfferFlow`: publish the request, signed with a throwaway key as the app does, to the pointer's relays and print the returned BOLT11 and its `amount_check`. `--amount` is required for spontaneous offers; fixed offers default to the pointer's price. `--follow` chases an "Expired or Moved" (code 3) reply to the `latest` pointer. `--payer-data` attaches payer fields (e.g. `email=a@b.c`) for offers that require them — Lightning.Pub answers "Invalid Offer" (code 1) when they are missing. |
-| `amy offer pay NOFFER --with NDEBIT [--amount SATS] [--max-amount SATS] [--timeout SECS]` | Fetch the invoice and settle it end-to-end through a CLINK debit pointer (kind:21002). Pays only an invoice for the amount asked for (`--amount`, or a fixed offer's price), else exits 1 with `wrong_amount`. A variable-price offer, which the service prices at request time, pays an invoice of up to `--max-amount` sats; without it, or above it, it exits 1 with `needs_approval` and the service's price in `invoice_sats`. Only a reply signed by the offer's key is accepted; a moved offer is followed once, as in the app. |
+| `amy offer pay NOFFER --with WALLET [--amount SATS] [--max-amount SATS] [--timeout SECS] [--dry-run]` | Fetch the invoice and settle it end-to-end with a CLINK debit pointer (`NDEBIT`, `debit[:NAME]`), an NWC wallet (`nwc[:WALLET]`) or the Cashu wallet (`cashu[:MINT]`). `--dry-run` fetches the invoice and stops. Pays only an invoice for the amount asked for (`--amount`, or a fixed offer's price), else exits 1 with `wrong_amount`. A variable-price offer, which the service prices at request time, pays an invoice of up to `--max-amount` sats; without it, or above it, it exits 1 with `needs_approval` and the service's price in `invoice_sats`. A payment nobody answered for is `payment_unconfirmed` (exit 124). Only a reply signed by the offer's key is accepted; a moved offer is followed once, as in the app. |
 
 ### CLINK Debits
 
 | Command | What it does |
 |---|---|
 | `amy debit info NDEBIT` | Decode an `ndebit1…` pointer (pubkey, relays, pointer id, session flag). Local, no network. |
-| `amy debit pay NDEBIT BOLT11 [--amount SATS] [--timeout SECS]` | kind:21002 round-trip: ask the pointed-to wallet to pay the invoice; print the preimage or the service's GFY error. |
-| `amy debit budget NDEBIT --amount SATS [--frequency day\|week\|month] [--timeout SECS]` | Authorize a spending budget; omit `--frequency` for a one-time budget. |
+| `amy debit add NDEBIT [--name N]` / `list` / `remove DEBIT` | Pointers kept for `--with debit[:NAME]`, in `~/.amy/<account>/debits.json`. |
+| `amy debit pay NDEBIT\|DEBIT BOLT11 [--amount SATS] [--timeout SECS] [--dry-run]` | kind:21002 round-trip: ask the pointed-to wallet to pay the invoice; print the preimage or the service's GFY error. No answer is `payment_unconfirmed` (exit 124): it may still pay. |
+| `amy debit budget NDEBIT\|DEBIT --amount SATS [--frequency day\|week\|month] [--timeout SECS]` | Authorize a spending budget; omit `--frequency` for a one-time budget. |
 
 ### Wait-for-condition (`await`)
 
@@ -1551,7 +1592,7 @@ the exit code**: `bad_args` → 2, `timeout` → 124, every other code → 1.
 | 0 | success |
 | 1 | runtime error (network, permission, `rejected`, `not_member`, …) |
 | 2 | bad arguments — **any** `bad_args`, including unknown flags and malformed values |
-| 124 | timed out — `await` verbs, `pow mine`, offer/debit round-trips |
+| 124 | timed out — `await` verbs, `pow mine`, offer/debit round-trips; and `payment_unconfirmed`, a payment that may still go through: never pay again |
 
 Notable error codes (the full canonical list is in
 [DEVELOPMENT.md](./DEVELOPMENT.md)):

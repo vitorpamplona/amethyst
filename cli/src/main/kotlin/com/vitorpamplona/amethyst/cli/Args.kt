@@ -317,6 +317,7 @@ class Args(
                 "no-state",
                 "no-sync-deletions",
                 "no-verify",
+                "non-zaps",
                 "nonzap",
                 "nostrconnect",
                 "offer-draw",
@@ -331,6 +332,7 @@ class Args(
                 "paths",
                 "parts",
                 "paused",
+                "pending",
                 "personal-fork",
                 "plain",
                 "poll-multi",
@@ -363,6 +365,7 @@ class Args(
                 "seen-on",
                 "series",
                 "stat",
+                "scrub",
                 "strict",
                 "subscribe",
                 "sync",
@@ -376,6 +379,7 @@ class Args(
                 "undo",
                 "unmuted",
                 "unrestricted",
+                "unpaid",
                 "up",
                 "upcoming",
                 "update",
@@ -385,6 +389,7 @@ class Args(
                 "with-edits",
                 "worn",
                 "yes",
+                "zaps-only",
             )
     }
 }

@@ -42,6 +42,7 @@ object PaymentTargetsCommand {
         |Payment targets (NIP-A3):
         |  payment-targets list [USER] [--timeout SECS]   a user's kind:10133 targets (yours by default)
         |  payment-targets add TYPE AUTHORITY             add one (btc→bitcoin, cashapp→cashme) and publish
+        |    [--timeout SECS]
         |  payment-targets remove TYPE AUTHORITY          remove one and publish
         """.trimMargin()
 
@@ -86,6 +87,7 @@ object PaymentTargetsCommand {
         val timeoutMs = args.timeoutMs(8)
         val userArg = args.positionalOrNull(0)
         args.rejectUnknown()
+        args.rejectExtraPositionals(1)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val user = userArg?.let { ctx.requireUserHex(it) } ?: ctx.signer.pubKey
@@ -105,11 +107,13 @@ object PaymentTargetsCommand {
         val authority = args.positional(1, "authority")
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
+        args.rejectExtraPositionals(2)
         if (PaymentTargetsEdit.normalize(type, authority) == null) return Output.error("bad_args", "type and authority must not be blank")
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val existing = latest(ctx, ctx.signer.pubKey, timeoutMs)
+            val relays = RawEventSupport.requireOutbox(ctx) ?: return RawEventSupport.noRelays()
+            val existing = ActionSupport.newestOwn(ctx, Filter(kinds = listOf(PaymentTargetsEvent.KIND), limit = 1), timeoutMs = timeoutMs) as? PaymentTargetsEvent
             val current = existing?.paymentTargets().orEmpty()
             val updated =
                 if (adding) {
@@ -118,14 +122,7 @@ object PaymentTargetsCommand {
                     PaymentTargetsEdit.remove(current, type, authority) ?: return Output.error("not_found", "$type:$authority is not a payment target")
                 }
             val event = PaymentTargetsEdit.sign(existing, updated, ctx.signer)
-            val results = ctx.publish(event, ctx.outboxRelays())
-            Output.emit(
-                mapOf(
-                    "event_id" to event.id,
-                    "targets" to describe(updated),
-                ) + RawEventSupport.ackFields(results),
-            )
-            return 0
+            return RawEventSupport.publishAndEmit(ctx, event, relays, mapOf("targets" to describe(updated)))
         }
     }
 }

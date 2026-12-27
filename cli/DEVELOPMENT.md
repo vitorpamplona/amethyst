@@ -336,9 +336,13 @@ contract.
   to accept), `not_waiting` / `too_early` (no game to claim, or not yet).
 - **Cashu:** `no_wallet`, `no_mint`, `insufficient_funds`,
   `mint_unreachable`, `mint_http_<status>`, `mint_proofs_spent`,
-  `mint_quote_gone`, `nutzap_locked_to_wrong_key`, `invoice_failed`.
+  `mint_quote_gone`, `nutzap_locked_to_wrong_key`, `invoice_failed`,
+  `exists` (`wallet create` over a wallet), `already_paid` (`receive cancel` of
+  a paid invoice), `nutzaps_unredeemed` (`rotate-key` with nutzaps it could not
+  claim), `move_unfinished` (one mint paid, the other has not issued yet:
+  finish with `receive complete`, do not move again).
   `send ln` tells a melt's outcome apart: `payment_failed` (not paid, safe to
-  pay another way), `payment_unconfirmed` (may still pay: do not pay again) and
+  pay another way), `payment_unconfirmed` (may still pay: do not pay again; exit 124) and
   `paid_unrecorded` (paid; only the wallet's records failed).
 - **CLINK / zaps:** `bad_pointer`, `offer_error`, `debit_error`,
   `no_lightning`, `needs_approval`, `wrong_amount`.
@@ -346,8 +350,11 @@ contract.
   wallet fails the add check: remove it and add it again), `wallet_error` (the
   wallet answered with an error; payload carries its `code`), `not_supported`
   (the wallet's info does not offer the method), `payment_unconfirmed` (no
-  answer in time: it may still pay, do not pay again). `onchain zap` reuses
-  `payment_failed` and `paid_unrecorded` (broadcast, receipt not published).
+  answer in time: it may still pay, do not pay again; exit 124 for every verb
+  that spends), `would_drop` (`nwc backup publish` over a backup with wallets
+  this machine lacks). `onchain send` and `onchain zap` reuse `payment_failed`,
+  `payment_unconfirmed` (with the `txid` to look up) and `paid_unrecorded`
+  (broadcast, receipt not published).
 - **Blossom / nsite:** `upload_failed`, `hash_mismatch`,
   `aggregate_mismatch`.
 - **Agent keys / scheduled tasks:** `key_rejected` (the provider refused the

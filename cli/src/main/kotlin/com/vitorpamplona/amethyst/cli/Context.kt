@@ -112,6 +112,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.first
@@ -1211,6 +1212,7 @@ class Context(
         val reachable = dialable(relays)
         if (reachable.isEmpty()) return RequestOutcome.NotSent(emptyMap())
         val reply = CompletableDeferred<Event>()
+        val listening = reachable.associateWith { CompletableDeferred<Unit>() }
         val subId = newSubId()
         val filters = reachable.associateWith { listOf(responseFilter) }
         val listener =
@@ -1227,9 +1229,35 @@ class Context(
                     if (reply.isCompleted || !responseFilter.match(event) || !event.verify()) return
                     reply.complete(event)
                 }
+
+                override fun onEose(
+                    relay: NormalizedRelayUrl,
+                    forFilters: List<Filter>?,
+                ) = settled(relay)
+
+                override fun onClosed(
+                    message: String,
+                    relay: NormalizedRelayUrl,
+                    forFilters: List<Filter>?,
+                ) = settled(relay)
+
+                override fun onCannotConnect(
+                    relay: NormalizedRelayUrl,
+                    message: String,
+                    forFilters: List<Filter>?,
+                ) = settled(relay)
+
+                private fun settled(relay: NormalizedRelayUrl) {
+                    listening[relay]?.complete(Unit)
+                }
             }
         client.subscribe(subId, filters, listener)
         return try {
+            // Published while a connection is still opening, the client sends the request twice: with
+            // what it replays on connecting, and again right after. A wallet pays the first copy and
+            // answers the second "already paid", and whichever answer lands first is the one we
+            // report. Once the relay has answered our subscription, the request goes out once.
+            withTimeoutOrNull(minOf(timeoutMs, LISTENING_TIMEOUT_MS)) { listening.values.awaitAll() }
             RequestOutcome.settle(publish(request, reachable), reply, timeoutMs, ::verifyAndStore)
         } finally {
             client.unsubscribe(subId)
@@ -1680,6 +1708,9 @@ class Context(
 
         /** How often a bunker account asks its signer `switch_relays`: once a day. */
         private const val SWITCH_RELAYS_INTERVAL_SECONDS = 24 * 60 * 60L
+
+        /** How long [requestOutcome] waits for a relay to answer its subscription before sending anyway. */
+        private const val LISTENING_TIMEOUT_MS = 5_000L
 
         /** How long that one question may hold up a command. */
         private const val SWITCH_RELAYS_TIMEOUT_MS = 10_000L

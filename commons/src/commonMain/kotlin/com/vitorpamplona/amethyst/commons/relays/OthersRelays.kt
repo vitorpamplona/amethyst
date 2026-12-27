@@ -60,3 +60,6 @@ fun AdvertisedRelayListEvent.dialableReadRelays(mine: Set<NormalizedRelayUrl>): 
 
 /** KeyPackage relays of someone else that we may dial. */
 fun KeyPackageRelayListEvent.dialableRelays(): List<NormalizedRelayUrl> = allRelays().filter { it.isDialableFromOthers() }
+
+/** Of relays somebody else named, the ones we may dial, plus their local ones that are also in [mine]. */
+fun Collection<NormalizedRelayUrl>.dialableFromOthers(mine: Set<NormalizedRelayUrl>): List<NormalizedRelayUrl> = filter { it.isDialableFromOthers() || it in mine }

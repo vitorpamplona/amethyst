@@ -20,7 +20,6 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
-import com.vitorpamplona.amethyst.cli.AmyNwcStore
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.CliNwcTransport
 import com.vitorpamplona.amethyst.cli.Context
@@ -44,12 +43,12 @@ import com.vitorpamplona.amethyst.commons.service.nwc.NwcNotSentException
 import com.vitorpamplona.amethyst.commons.service.nwc.NwcWalletService
 import com.vitorpamplona.amethyst.commons.service.zaps.Bolt12ZapSender
 import com.vitorpamplona.amethyst.commons.service.zaps.OneShotZapContext
+import com.vitorpamplona.amethyst.commons.service.zaps.V4VPlanner
 import com.vitorpamplona.amethyst.commons.service.zaps.ZapPlanner
-import com.vitorpamplona.quartz.experimental.clink.pointers.ClinkPointerParser
-import com.vitorpamplona.quartz.experimental.clink.pointers.NDebit
 import com.vitorpamplona.quartz.experimental.zapPolls.ZapPollEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.tags.people.taggedUserIds
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.NwcMethod
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.NwcTransactionMetadata
@@ -57,6 +56,9 @@ import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.nip57Zaps.tags.ZapRelaysTag
 import com.vitorpamplona.quartz.nipB1Bolt12Zaps.verify.Bolt12ZapValidation
 import com.vitorpamplona.quartz.nipB1Bolt12Zaps.zap.Bolt12ZapEvent
+import com.vitorpamplona.quartz.podcasts.PodcastBoostagram
+import com.vitorpamplona.quartz.podcasts.PodcastValue
+import com.vitorpamplona.quartz.podcasts.PodcastValueShare
 
 /**
  * `amy zap <user|event> <target> <sats>`: a NIP-57 zap through the app's own zap path,
@@ -66,11 +68,17 @@ import com.vitorpamplona.quartz.nipB1Bolt12Zaps.zap.Bolt12ZapEvent
  * and `lnurl` tags; then the invoice from the recipient's LNURL service
  * (`LightningInvoiceResolver`).
  *
- * By default the invoice is printed, not paid. `--with NDEBIT` settles it through a CLINK debit
- * pointer; `--with nwc[:WALLET]` through a stored NWC wallet (`amy nwc add`). With an NWC wallet
+ * By default the invoice is printed, not paid. `--with` names the wallet that settles it
+ * ([PaySource]): a CLINK debit pointer, a stored NWC wallet, or the Cashu wallet. With an NWC wallet
  * that pays offers (`pay`), a recipient who publishes a BOLT12 offer (kind:10058) is zapped over
  * BOLT12 first and, when the wallet refuses the offer before paying, over BOLT11, as the app
  * does ([Bolt12LightningFallback]).
+ *
+ * A podcast episode or show with a value-for-value block pays that block's recipients instead of
+ * its author ([V4VPlanner]): Lightning addresses as zaps, nodes by an NWC wallet's keysend.
+ *
+ * The result of every recipient is printed, and the exit code is not 0 when one of them was not
+ * paid; [PayOutcome] tells a failure from an unknown outcome, which must not be zapped again.
  *
  * `zap_request_id` is reported only when the LNURL service took the request (it advertises
  * `allowsNostr`); otherwise the invoice is bound to no zap and no receipt will appear.
@@ -82,16 +90,24 @@ object ZapCommand {
         |  zap user USER SATS                  profile zap: sign the zap request, fetch a BOLT11
         |    [--comment X]                       from USER's LN service (not paid unless --with)
         |    [--anon|--private|--nonzap]
-        |    [--with NDEBIT|nwc[:WALLET]]
+        |    [--with WALLET] [--dry-run]
         |    [--timeout SECS]
         |  zap event EVENT SATS                same for an event (hex, note1, nevent1, naddr1):
-        |    [--poll-option N] [...]             splits honored, one invoice per recipient;
+        |    [--poll-option N] [...]             splits honored, one invoice per recipient; a
+        |                                        podcast's value-for-value block is its split;
         |                                        --poll-option votes in a zap poll
+        |  zap list EVENT [--limit N]          who zapped an event over any rail, checked, with the
+        |    [--relay R] [--explorer URL]         counted total and its zapraiser's progress
+        |  zap received [USER] [--limit N]     the zaps USER (you) got, checked, with the total and
+        |    [--since TS] [--until TS] [...]     who sent most
+        |  zap verify EVENT                    judge one zap: receipt, nutzap, on-chain or BOLT12
         |
-        |  --with NDEBIT pays each invoice through a CLINK debit pointer (kind:21002);
-        |  --with nwc[:WALLET] through a stored NWC wallet, BOLT12 first when the
-        |  recipient has an offer and the wallet can pay one. The output then also
-        |  reports paid + preimage per recipient.
+        |  --with WALLET pays each invoice: an ndebit1… pointer or debit[:NAME] (kind:21002),
+        |  nwc[:WALLET] (BOLT12 first when the recipient has an offer and the wallet can pay one),
+        |  or cashu[:MINT]. The output then also reports paid + preimage + fees per recipient, and
+        |  the exit code is 1 when one was not paid (`payment_failed`) and 124 when it is not known
+        |  (`payment_unconfirmed`: it may still settle, so don't zap again).
+        |  --dry-run shows who would get how much, over which rail; nothing is signed or paid.
         """.trimMargin()
 
     suspend fun dispatch(
@@ -101,46 +117,47 @@ object ZapCommand {
         route(
             "zap",
             tail,
-            "zap <user|event> <target> <sats> [--comment X] [--anon|--private|--nonzap] [--with NDEBIT|nwc[:WALLET]] [--timeout SECS]",
+            "zap <user|event|list|received|verify> …",
             help = USAGE,
             routes =
                 mapOf(
                     "user" to { rest -> zapUser(dataDir, rest) },
                     "event" to { rest -> zapEvent(dataDir, rest) },
+                    "list" to { rest -> ZapReadCommands.list(dataDir, rest) },
+                    "received" to { rest -> ZapReadCommands.received(dataDir, rest) },
+                    "verify" to { rest -> ZapReadCommands.verify(dataDir, rest) },
                 ),
         )
 
-    /** How the invoices are settled, picked by `--with`. */
-    private sealed interface Payer {
-        data class Debit(
-            val pointer: NDebit,
-        ) : Payer
-
-        data class Nwc(
-            val wallet: NwcWalletEntryNorm,
-        ) : Payer
-    }
-
     private class Options(
+        val target: String,
         val sats: Long,
         val comment: String,
         val zapType: ZapReceiptEvent.ZapType,
         val timeoutMs: Long,
-        val payer: Payer?,
+        /** How long one payment may take: at least [DEBIT_TIMEOUT_MS] unless `--timeout` says otherwise. */
+        val payTimeoutMs: Long,
+        /** The same for an NWC wallet, which answers only once the payment settled or failed. */
+        val nwcTimeoutMs: Long,
+        val payer: PaySource?,
         val pollOption: Int?,
+        val dryRun: Boolean,
     )
 
-    /** Parses the shared flags: an [Options], or the exit code of the error it already printed. */
+    /** Reads the whole command line before anything is opened, signed or sent. */
     private fun parse(
         dataDir: DataDir,
-        satsArg: String,
-        args: Args,
+        rest: Array<String>,
+        targetName: String,
         allowPoll: Boolean,
-    ): Any {
-        val sats = satsArg.toLongOrNull()?.takeIf { it > 0 } ?: return Output.error("bad_args", "sats must be a positive integer (got '$satsArg')")
+    ): Options {
+        val args = Args(rest)
+        val target = args.positional(0, targetName)
+        val satsArg = args.positional(1, "sats")
+        val sats = requireNotNull(satsArg.toLongOrNull()?.takeIf { it > 0 }) { "sats must be a positive integer (got '$satsArg')" }
         val comment = args.flag("comment") ?: ""
         val flags = listOf("anon", "private", "nonzap").filter { args.bool(it) }
-        if (flags.size > 1) return Output.error("bad_args", "pick one of --anon, --private, --nonzap")
+        require(flags.size <= 1) { "pick one of --anon, --private, --nonzap" }
         val zapType =
             when (flags.firstOrNull()) {
                 "anon" -> ZapReceiptEvent.ZapType.ANONYMOUS
@@ -149,80 +166,50 @@ object ZapCommand {
                 else -> ZapReceiptEvent.ZapType.PUBLIC
             }
         val timeoutMs = args.timeoutMs(8)
+        val payTimeoutMs = args.timeoutMsOrNull() ?: DEBIT_TIMEOUT_MS
         val pollOption =
             if (allowPoll) {
-                args.flag("poll-option")?.let { it.toIntOrNull()?.takeIf { n -> n >= 0 } ?: return Output.error("bad_args", "--poll-option must be a non-negative integer") }
+                args.flag("poll-option")?.let { requireNotNull(it.toIntOrNull()?.takeIf { n -> n >= 0 }) { "--poll-option must be a non-negative integer" } }
             } else {
                 null
             }
-        val payer =
-            when (val with = args.flag("with")?.trim()) {
-                null -> {
-                    null
-                }
-
-                "nwc" -> {
-                    when (val usable = nwcPayer(dataDir, null)) {
-                        null -> return Output.error("no_wallet", "no NWC wallet stored; run `amy nwc add URI`")
-                        is AmyNwcStore.Usable.Broken -> return Output.error("bad_wallet", usable.message)
-                        is AmyNwcStore.Usable.Ok -> Payer.Nwc(usable.entry)
-                    }
-                }
-
-                else -> {
-                    if (with.startsWith("nwc:")) {
-                        val name = with.removePrefix("nwc:")
-                        when (val usable = nwcPayer(dataDir, name)) {
-                            null -> return Output.error("no_wallet", "no stored NWC wallet named $name")
-                            is AmyNwcStore.Usable.Broken -> return Output.error("bad_wallet", usable.message)
-                            is AmyNwcStore.Usable.Ok -> Payer.Nwc(usable.entry)
-                        }
-                    } else {
-                        (ClinkPointerParser.parse(with) as? NDebit)?.takeIf { it.relays.isNotEmpty() }?.let { Payer.Debit(it) }
-                            ?: return Output.error("bad_args", "--with must be a valid ndebit pointer with a relay, or nwc[:WALLET]")
-                    }
-                }
-            }
+        val with = args.flag("with")
+        require("with" !in args.booleans) { "--with needs a value: ${PaySource.SYNTAX}" }
+        val dryRun = args.bool("dry-run")
         args.rejectUnknown()
-        return Options(sats, comment, zapType, timeoutMs, payer, pollOption)
-    }
-
-    private fun nwcPayer(
-        dataDir: DataDir,
-        name: String?,
-    ): AmyNwcStore.Usable? {
-        val store = AmyNwcStore(dataDir)
-        return store.find(name)?.let { store.usable(it) }
+        args.rejectRepeated()
+        args.rejectExtraPositionals(2)
+        return Options(target, sats, comment, zapType, timeoutMs, payTimeoutMs, args.timeoutMsOrNull() ?: NWC_TIMEOUT_MS, with?.let { PaySource.parse(dataDir, it) }, pollOption, dryRun)
     }
 
     private suspend fun zapUser(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.size < 2) return Output.error("bad_args", "zap user <user> <sats> [--comment X] [--anon|--private|--nonzap] [--with NDEBIT|nwc[:WALLET]] [--timeout SECS]")
-        val opts =
-            when (val parsed = parse(dataDir, rest[1], Args(rest.drop(2).toTypedArray()), allowPoll = false)) {
-                is Options -> parsed
-                else -> return parsed as Int
-            }
+        val opts = parse(dataDir, rest, "user", allowPoll = false)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val recipient = ctx.requireUserHex(rest[0])
-            val zc = ctx.zapContext(opts.timeoutMs, includeOffers = opts.payer is Payer.Nwc)
+            val recipient = ctx.requireUserHex(opts.target)
+            val zc = ctx.zapContext(opts.timeoutMs, includeOffers = opts.payer is PaySource.Nwc)
             val target = ZapPlanner.Recipient(recipient, zc.lnAddressOf(recipient), bolt12Offer = zc.bolt12OfferOf(recipient))
-            val nwc = nwcSession(ctx, opts)
-            val entry = payRecipient(ctx, zc, opts, nwc, target, null, opts.sats * 1000L) ?: return Output.error("no_lightning", "recipient has no lud16 or lud06 in their profile (nor a BOLT12 offer an NWC wallet can pay)")
-            val failed = entry["invoice_error"] as? String
-            if (failed != null) return Output.error("invoice_failed", failed)
-            Output.emit(
+            val run = Run(ctx, dataDir, zc, opts, nwcSession(ctx, opts))
+            val amount = opts.sats * 1000L
+            val summary =
                 mapOf(
                     "amount_sats" to opts.sats,
                     "zap_type" to opts.zapType.name.lowercase(),
                     "comment" to opts.comment,
-                ) + entry,
-            )
-            return 0
+                )
+            val entry = (if (opts.dryRun) run.preview(target, null, amount) else run.payRecipient(target, null, amount)) ?: return Output.error("no_lightning", "recipient has no lud16 or lud06 in their profile (nor a BOLT12 offer an NWC wallet can pay)")
+            if (opts.dryRun) {
+                Output.emit(mapOf("dry_run" to true, "recipient" to recipient) + summary + entry)
+                return 0
+            }
+            val failed = entry["invoice_error"] as? String
+            if (failed != null) return Output.error("invoice_failed", failed)
+            Output.emit(summary + entry)
+            return PayOutcome.exit(listOf(entry))
         }
     }
 
@@ -230,60 +217,47 @@ object ZapCommand {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.size < 2) return Output.error("bad_args", "zap event <event> <sats> [--comment X] [--anon|--private|--nonzap] [--poll-option N] [--with NDEBIT|nwc[:WALLET]] [--timeout SECS]")
-        val ref =
-            try {
-                EventRef.parse(rest[0])
-            } catch (e: IllegalArgumentException) {
-                return Output.error("bad_args", e.message)
-            }
-        val opts =
-            when (val parsed = parse(dataDir, rest[1], Args(rest.drop(2).toTypedArray()), allowPoll = true)) {
-                is Options -> parsed
-                else -> return parsed as Int
-            }
+        val opts = parse(dataDir, rest, "event", allowPoll = true)
+        // A bad reference throws, which is a bad_args.
+        val ref = EventRef.parse(opts.target)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val zappedEvent =
                 EventLocator.locate(NoteSupport.access(ctx), ref, refresh = false, timeoutMs = opts.timeoutMs)?.event
-                    ?: return Output.error("not_found", "event ${rest[0]} not found in the store or on relays")
+                    ?: return Output.error("not_found", "event ${opts.target} not found in the store or on relays")
             opts.pollOption?.let { option -> pollRefusal(ctx, zappedEvent, option, opts)?.let { return it } }
 
-            val zc = ctx.zapContext(opts.timeoutMs, includeOffers = opts.payer is Payer.Nwc)
-            val recipients = ZapPlanner.recipients(zappedEvent, zc)
-            val nwc = nwcSession(ctx, opts)
-            val walletPaysOffers = nwc?.paysOffers() == true
-            val payable = recipients.filter { it.lnAddress != null || (walletPaysOffers && it.pubKey != null && it.bolt12Offer != null) }
-            if (payable.isEmpty()) {
-                return Output.error("no_lightning", "no payable recipients: neither the author nor any zap-split recipient has a usable LN address")
+            val zc = ctx.zapContext(opts.timeoutMs, includeOffers = opts.payer is PaySource.Nwc)
+            val run = Run(ctx, dataDir, zc, opts, nwcSession(ctx, opts))
+            val value = V4VPlanner.payableValueOf(zappedEvent)
+            val shares = if (value != null) run.valueShares(zappedEvent, value) else run.split(zappedEvent)
+            if (shares.payable.isEmpty()) {
+                return if (value != null) {
+                    Output.error("no_lightning", "no payable recipients: every recipient of this podcast's value block is a node, which only `--with nwc` can pay")
+                } else {
+                    Output.error("no_lightning", "no payable recipients: neither the author nor any zap-split recipient has a usable LN address")
+                }
             }
 
-            // Weight is shared across both rails so a split stays proportional whichever pays it.
-            val totalWeight = payable.sumOf { it.weight }
-            val totalMillisats = opts.sats * 1000L
-            val entries =
-                payable.mapNotNull { recipient ->
-                    val share = ZapPlanner.shareMillisats(totalMillisats, recipient.weight, totalWeight)
-                    payRecipient(ctx, zc, opts, nwc, recipient, zappedEvent, share)?.let {
-                        mapOf("pubkey" to recipient.pubKey, "weight" to recipient.weight) + it
-                    }
-                }
-
+            val entries = shares.payable.mapNotNull { it() }
+            val flags = (if (opts.dryRun) mapOf("dry_run" to true) else emptyMap()) + (if (value != null) mapOf("value_split" to true) else emptyMap())
             Output.emit(
-                mapOf(
-                    "zapped_event_id" to zappedEvent.id,
-                    "zap_type" to opts.zapType.name.lowercase(),
-                    "comment" to opts.comment,
-                    "poll_option" to opts.pollOption,
-                    "requested_sats" to opts.sats,
-                    "billed_sats" to entries.sumOf { (it["amount_sats"] as? Long) ?: 0L },
-                    "recipient_count" to entries.size,
-                    "recipients" to entries,
-                    "unpayable" to (recipients - payable.toSet()).map { mapOf("pubkey" to it.pubKey, "ln_address" to it.lnAddress) },
-                ),
+                flags +
+                    mapOf(
+                        "zapped_event_id" to zappedEvent.id,
+                        "zap_type" to opts.zapType.name.lowercase(),
+                        "comment" to opts.comment,
+                        "poll_option" to opts.pollOption,
+                        "requested_sats" to opts.sats,
+                        // Only what an invoice exists for, or was paid: a share that got none bills nothing.
+                        "billed_sats" to entries.filter { it["invoice_error"] == null && !(PayOutcome.isFailed(it) && !PayOutcome.isUnknown(it)) }.sumOf { (it["amount_sats"] as? Long) ?: 0L },
+                        "recipient_count" to entries.size,
+                        "recipients" to entries,
+                        "unpayable" to shares.unpayable,
+                    ),
             )
-            return 0
+            return if (opts.dryRun) 0 else PayOutcome.exit(entries)
         }
     }
 
@@ -311,11 +285,17 @@ object ZapCommand {
             ZapPollRules.Refusal.NO_SUCH_OPTION -> Output.error("bad_args", "the poll has no option $option: ${rules.options.entries.joinToString { "${it.key} (${it.value})" }}")
             ZapPollRules.Refusal.CLOSED -> Output.error("poll_closed", "the poll is closed")
             ZapPollRules.Refusal.OWN_POLL -> Output.error("own_poll", "you can't vote in your own poll")
-            ZapPollRules.Refusal.AMOUNT_OUT_OF_RANGE -> Output.error("bad_args", "a vote takes ${rules.minimum ?: 1} to ${rules.maximum ?: "any number of"} sats")
+            ZapPollRules.Refusal.AMOUNT_OUT_OF_RANGE -> Output.error("bad_args", "a vote takes ${rules.minimum ?: 1} to ${rules.maximum ?: "any number of"} sats", mapOf("min_sats" to rules.minimum, "max_sats" to rules.maximum))
             ZapPollRules.Refusal.ALREADY_VOTED -> Output.error("already_voted", "you already voted for option $option")
             null -> null
         }
     }
+
+    /** Who one zap pays: a step per payable recipient, giving its result fields, and those left out. */
+    private class Shares(
+        val payable: List<suspend () -> Map<String, Any?>?>,
+        val unpayable: List<Map<String, Any?>>,
+    )
 
     /**
      * The NWC wallet one zap pays from, with one transport for the whole command: its kind-13194
@@ -336,36 +316,181 @@ object ZapCommand {
     private fun nwcSession(
         ctx: Context,
         opts: Options,
-    ): NwcSession? = (opts.payer as? Payer.Nwc)?.let { NwcSession(it.wallet, CliNwcTransport(ctx, NWC_TIMEOUT_MS), Bolt12ZapPublisher(ctx, opts.timeoutMs)) }
+    ): NwcSession? = (opts.payer as? PaySource.Nwc)?.let { NwcSession(it.wallet, CliNwcTransport(ctx, opts.nwcTimeoutMs), Bolt12ZapPublisher(ctx, opts.timeoutMs)) }
 
-    /**
-     * Zaps one recipient [amountMillisats]: over BOLT12 first when an NWC wallet pays offers and
-     * they publish one, else (or after an offer refusal that qualifies) over BOLT11. Returns the
-     * recipient's result fields, or null when they cannot be paid at all.
-     */
-    private suspend fun payRecipient(
-        ctx: Context,
-        zc: OneShotZapContext,
-        opts: Options,
-        nwc: NwcSession?,
-        recipient: ZapPlanner.Recipient,
-        zappedEvent: Event?,
-        amountMillisats: Long,
-    ): Map<String, Any?>? {
-        val offer = recipient.bolt12Offer
-        val pubKey = recipient.pubKey
-        if (nwc != null && offer != null && pubKey != null && nwc.paysOffers()) {
-            val bolt12 = payBolt12(ctx, nwc, pubKey, zappedEvent, offer, amountMillisats, opts)
-            // Only a refusal raised before any payment attempt goes on to BOLT11; amy has one
-            // payer, so a refusal about that wallet would only fail again.
-            val fallback = recipient.lnAddress
-            if (bolt12.retry && fallback != null) {
-                return mapOf("bolt12_refused" to bolt12.fields) + payBolt11(ctx, zc, opts, nwc, recipient, fallback, zappedEvent, amountMillisats)
-            }
-            return bolt12.fields + ("amount_sats" to amountMillisats / 1000)
+    /** One zap being paid: what every recipient's step needs. */
+    private class Run(
+        val ctx: Context,
+        val dataDir: DataDir,
+        val zc: OneShotZapContext,
+        val opts: Options,
+        val nwc: NwcSession?,
+    ) {
+        /** The recipients [ZapPlanner] names, by their split weights. */
+        suspend fun split(zappedEvent: Event): Shares {
+            val recipients = ZapPlanner.recipients(zappedEvent, zc)
+            val walletPaysOffers = nwc?.paysOffers() == true
+            val payable = recipients.filter { it.lnAddress != null || (walletPaysOffers && it.pubKey != null && it.bolt12Offer != null) }
+            // Weight is shared across both rails so a split stays proportional whichever pays it.
+            val totalWeight = payable.sumOf { it.weight }
+            return Shares(
+                payable.map { recipient ->
+                    suspend {
+                        val share = ZapPlanner.shareMillisats(opts.sats * 1000L, recipient.weight, totalWeight)
+                        val fields = if (opts.dryRun) preview(recipient, zappedEvent, share) else payRecipient(recipient, zappedEvent, share)
+                        fields?.let { mapOf("pubkey" to recipient.pubKey, "weight" to recipient.weight) + it }
+                    }
+                },
+                (recipients - payable.toSet()).map { mapOf("pubkey" to it.pubKey, "ln_address" to it.lnAddress) },
+            )
         }
-        val lnAddress = recipient.lnAddress ?: return null
-        return payBolt11(ctx, zc, opts, nwc, recipient, lnAddress, zappedEvent, amountMillisats)
+
+        /** The recipients of a podcast's value block, by its splits. */
+        suspend fun valueShares(
+            zappedEvent: Event,
+            value: PodcastValue,
+        ): Shares {
+            val total = opts.sats * 1000L
+            val senderName =
+                if (opts.zapType == ZapReceiptEvent.ZapType.ANONYMOUS) {
+                    null
+                } else {
+                    (ctx.latestReplaceable(ctx.signer.pubKey, MetadataEvent.KIND) as? MetadataEvent)?.contactMetaData()?.bestName()
+                }
+            val boostagram = V4VPlanner.boost(zappedEvent, total, senderName, opts.comment.ifBlank { null })
+            val mayKeysend = nwc != null && V4VPlanner.mayKeysend(nwc.service.capabilities(nwc.wallet.uri))
+            val (payable, unpayable) = value.computeShares(total).partition { it.recipient.type == PodcastValue.TYPE_LNADDRESS || (it.recipient.type == PodcastValue.TYPE_NODE && mayKeysend) }
+            return Shares(
+                payable.map { share ->
+                    suspend {
+                        val fields =
+                            if (share.recipient.type == PodcastValue.TYPE_NODE) {
+                                keysend(share, boostagram)
+                            } else {
+                                val address = share.recipient.address.orEmpty()
+                                if (opts.dryRun) {
+                                    mapOf("rail" to "bolt11", "ln_address" to address, "amount_sats" to share.amountMilliSats / 1000)
+                                } else {
+                                    val request = V4VPlanner.zapRequest(zc, zappedEvent, share, opts.comment, opts.zapType)
+                                    payBolt11(ZapPlanner.PlannedZap(ZapPlanner.Recipient(null, address), address, share.amountMilliSats, request))
+                                }
+                            }
+                        mapOf("name" to share.recipient.name, "weight" to share.recipient.split) + fields
+                    }
+                },
+                unpayable.map { mapOf("name" to it.recipient.name, "node" to it.recipient.address, "reason" to if (nwc == null) "only `--with nwc` can pay a node" else "the NWC wallet can't keysend") },
+            )
+        }
+
+        private suspend fun keysend(
+            share: PodcastValueShare,
+            boostagram: PodcastBoostagram,
+        ): Map<String, Any?> {
+            val base = mapOf("rail" to "keysend", "node" to share.recipient.address, "amount_sats" to share.amountMilliSats / 1000)
+            if (opts.dryRun) return base
+            val session = checkNotNull(nwc)
+            val request = V4VPlanner.keysend(share, boostagram) ?: return base + PayOutcome.failed("the value block names no node")
+            return base + NwcCommands.payFields(session.service.keysend(session.wallet.uri, request), session.wallet.name)
+        }
+
+        /** What [payRecipient] would do for this recipient, with nothing signed or fetched; null when they can't be paid. */
+        suspend fun preview(
+            recipient: ZapPlanner.Recipient,
+            zappedEvent: Event?,
+            amountMillisats: Long,
+        ): Map<String, Any?>? {
+            val sats = "amount_sats" to amountMillisats / 1000
+            if (recipient.bolt12Offer != null && recipient.pubKey != null && nwc?.paysOffers() == true) {
+                return mapOf("rail" to "bolt12", "offer" to recipient.bolt12Offer, sats, "pay_with" to opts.payer?.label)
+            }
+            val lnAddress = recipient.lnAddress ?: return null
+            val relays =
+                when {
+                    opts.zapType == ZapReceiptEvent.ZapType.NONZAP -> emptySet()
+                    zappedEvent != null -> ZapPlanner.eventReceiptRelays(zappedEvent, recipient.pubKey, zc)
+                    else -> ZapPlanner.profileReceiptRelays(checkNotNull(recipient.pubKey), zc)
+                }
+            return mapOf("rail" to "bolt11", "ln_address" to lnAddress, sats, "receipt_relays" to relays.map { it.url }, "pay_with" to opts.payer?.label)
+        }
+
+        /**
+         * Zaps one recipient [amountMillisats]: over BOLT12 first when an NWC wallet pays offers and
+         * they publish one, else (or after an offer refusal that qualifies) over BOLT11. Returns the
+         * recipient's result fields, or null when they cannot be paid at all.
+         */
+        suspend fun payRecipient(
+            recipient: ZapPlanner.Recipient,
+            zappedEvent: Event?,
+            amountMillisats: Long,
+        ): Map<String, Any?>? {
+            val offer = recipient.bolt12Offer
+            val pubKey = recipient.pubKey
+            if (nwc != null && offer != null && pubKey != null && nwc.paysOffers()) {
+                val bolt12 = payBolt12(ctx, nwc, pubKey, zappedEvent, offer, amountMillisats, opts)
+                // Only a refusal raised before any payment attempt goes on to BOLT11; amy has one
+                // payer, so a refusal about that wallet would only fail again.
+                val fallback = recipient.lnAddress
+                if (bolt12.retry && fallback != null) {
+                    return mapOf("bolt12_refused" to bolt12.fields) + payBolt11(planned(recipient, fallback, zappedEvent, amountMillisats))
+                }
+                return bolt12.fields + ("amount_sats" to amountMillisats / 1000)
+            }
+            val lnAddress = recipient.lnAddress ?: return null
+            return payBolt11(planned(recipient, lnAddress, zappedEvent, amountMillisats))
+        }
+
+        private suspend fun planned(
+            recipient: ZapPlanner.Recipient,
+            lnAddress: String,
+            zappedEvent: Event?,
+            amountMillisats: Long,
+        ): ZapPlanner.PlannedZap {
+            val request =
+                if (zappedEvent != null) {
+                    ZapPlanner.eventZapRequest(zc, zappedEvent, recipient.pubKey, amountMillisats, lnAddress, opts.comment, opts.zapType, opts.pollOption)
+                } else {
+                    ZapPlanner.profileZapRequest(zc, checkNotNull(recipient.pubKey), amountMillisats, lnAddress, opts.comment, opts.zapType)
+                }
+            return ZapPlanner.PlannedZap(recipient, lnAddress, amountMillisats, request)
+        }
+
+        private suspend fun payBolt11(planned: ZapPlanner.PlannedZap): Map<String, Any?> {
+            val request = planned.request
+            val entry =
+                mutableMapOf<String, Any?>(
+                    "rail" to "bolt11",
+                    "ln_address" to planned.lnAddress,
+                    "amount_sats" to planned.amountMillisats / 1000,
+                )
+            if (request != null) {
+                entry["receipt_relays"] =
+                    request.tags
+                        .firstNotNullOfOrNull(ZapRelaysTag::parse)
+                        .orEmpty()
+                        .map { it.url }
+            }
+
+            val invoice =
+                try {
+                    ZapPlanner.fetchInvoice(ctx.invoiceResolver(), planned, opts.comment)
+                } catch (e: LightningInvoiceResolver.LightningAddressError) {
+                    entry["invoice_error"] = (e.notice as? InvoiceNotice)?.describe() ?: e.notice.toString()
+                    return entry
+                }
+
+            entry["invoice"] = invoice.bolt11
+            // Only a request the service took is bound to the invoice; a provider without
+            // allowsNostr drops it, and no receipt will name it.
+            entry["zap_request_sent"] = invoice.sentRequest != null
+            invoice.sentRequest?.let { entry["zap_request_id"] = it.id }
+
+            opts.payer?.let { payer ->
+                // NWC-06 names the payee, as the app's payment order does; dropped unless advertised.
+                val metadata = NwcTransactionMetadata.build(zapRequest = invoice.sentRequest, recipientIdentifier = planned.lnAddress, comment = opts.comment)
+                entry.putAll(payer.pay(ctx, dataDir, invoice.bolt11, opts.payTimeoutMs, nwc?.service, metadata))
+            }
+            return entry
+        }
     }
 
     internal class Bolt12Result(
@@ -467,100 +592,9 @@ object ZapCommand {
         }
     }
 
-    private suspend fun payBolt11(
-        ctx: Context,
-        zc: OneShotZapContext,
-        opts: Options,
-        nwc: NwcSession?,
-        recipient: ZapPlanner.Recipient,
-        lnAddress: String,
-        zappedEvent: Event?,
-        amountMillisats: Long,
-    ): Map<String, Any?> {
-        val request =
-            if (zappedEvent != null) {
-                ZapPlanner.eventZapRequest(zc, zappedEvent, recipient.pubKey, amountMillisats, lnAddress, opts.comment, opts.zapType, opts.pollOption)
-            } else {
-                ZapPlanner.profileZapRequest(zc, checkNotNull(recipient.pubKey), amountMillisats, lnAddress, opts.comment, opts.zapType)
-            }
-        val planned = ZapPlanner.PlannedZap(recipient, lnAddress, amountMillisats, request)
-        val entry =
-            mutableMapOf<String, Any?>(
-                "rail" to "bolt11",
-                "ln_address" to lnAddress,
-                "amount_sats" to amountMillisats / 1000,
-            )
-        if (request != null) {
-            entry["receipt_relays"] =
-                request.tags
-                    .firstNotNullOfOrNull(ZapRelaysTag::parse)
-                    .orEmpty()
-                    .map { it.url }
-        }
-
-        val invoice =
-            try {
-                ZapPlanner.fetchInvoice(ctx.invoiceResolver(), planned, opts.comment)
-            } catch (e: LightningInvoiceResolver.LightningAddressError) {
-                entry["invoice_error"] = (e.notice as? InvoiceNotice)?.describe() ?: e.notice.toString()
-                return entry
-            }
-
-        entry["invoice"] = invoice.bolt11
-        // Only a request the service took is bound to the invoice; a provider without
-        // allowsNostr drops it, and no receipt will name it.
-        entry["zap_request_sent"] = invoice.sentRequest != null
-        invoice.sentRequest?.let { entry["zap_request_id"] = it.id }
-
-        when (val payer = opts.payer) {
-            null -> {}
-
-            is Payer.Debit -> {
-                entry.putAll(settleEntry(ctx, payer.pointer, invoice.bolt11, opts.timeoutMs))
-            }
-
-            is Payer.Nwc -> {
-                // NWC-06 names the payee, as the app's payment order does; dropped unless advertised.
-                val metadata = NwcTransactionMetadata.build(zapRequest = invoice.sentRequest, recipientIdentifier = lnAddress, comment = opts.comment)
-                entry.putAll(NwcCommands.settleFields(checkNotNull(nwc).service, payer.wallet, invoice.bolt11, metadata))
-            }
-        }
-        return entry
-    }
-
-    /**
-     * Settles [bolt11] through a CLINK debit pointer (kind-21002, reusing [DebitCommands.settle])
-     * and returns the result fields (`paid` + `preimage`/`pay_error`) to merge into the zap
-     * output. Per-recipient for splits.
-     */
-    private suspend fun settleEntry(
-        ctx: Context,
-        debit: NDebit,
-        bolt11: String,
-        timeoutMs: Long,
-    ): Map<String, Any?> =
-        when (val outcome = DebitCommands.settle(ctx, debit, timeoutMs) { it.payInvoice(bolt11, null) }) {
-            DebitCommands.Settle.Timeout -> {
-                mapOf("paid" to false, "pay_error" to "no response from the debit service")
-            }
-
-            DebitCommands.Settle.BadReply -> {
-                mapOf("paid" to false, "pay_error" to "debit reply was not a kind-21002 event")
-            }
-
-            is DebitCommands.Settle.Replied -> {
-                if (outcome.response.isOk()) {
-                    mapOf("paid" to true, "preimage" to outcome.response.preimage, "debit_request_id" to outcome.requestId)
-                } else {
-                    mapOf(
-                        "paid" to false,
-                        "pay_error" to (outcome.response.error?.takeIf { it.isNotBlank() } ?: "code ${outcome.response.code}"),
-                        "debit_request_id" to outcome.requestId,
-                    )
-                }
-            }
-        }
-
-    /** How long a payment waits for the wallet: the app's NIP-47 timeout. */
+    /** How long a payment waits for the wallet unless `--timeout` says: the app's NIP-47 timeout. */
     private const val NWC_TIMEOUT_MS = 60_000L
+
+    /** How long a debit may take unless `--timeout` says: long enough for a payment, not just an invoice. */
+    private const val DEBIT_TIMEOUT_MS = 30_000L
 }
