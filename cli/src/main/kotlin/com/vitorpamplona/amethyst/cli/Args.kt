@@ -388,8 +388,5 @@ class Args(
 
         /** `-k` or `-k=v`. Text with a space in it was quoted, so it was meant as text. */
         private val SHORT_FLAG = Regex("^-[a-zA-Z]\\S*$")
-
-        /** A kind number out of JSON, where a name or a range is not one. Flags read more: see [KindInput]. */
-        fun kindOrNull(raw: String): Int? = raw.toIntOrNull()?.takeIf { it in 0..65535 }
     }
 }

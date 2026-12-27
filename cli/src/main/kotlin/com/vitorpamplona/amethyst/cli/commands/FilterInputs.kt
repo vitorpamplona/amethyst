@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.InputReader
 import com.vitorpamplona.amethyst.cli.Inputs
+import com.vitorpamplona.amethyst.cli.KindInput
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.Stdin
 import com.vitorpamplona.amethyst.cli.forEachInput
@@ -169,7 +170,7 @@ class FilterInputs private constructor(
                 val expected =
                     when {
                         name == "ids" || name == "authors" -> "a list of 64-char lowercase hex".takeUnless { value.isListOf { it.isString && HEX.matches(it.content) } }
-                        name == "kinds" -> "a list of event kinds (0-65535)".takeUnless { value.isListOf { !it.isString && Args.kindOrNull(it.content) != null } }
+                        name == "kinds" -> "a list of event kinds (0-65535)".takeUnless { value.isListOf { !it.isString && KindInput.numberOrNull(it.content) != null } }
                         name.length == 2 && (name[0] == '#' || name[0] == '&') && name[1].isLetter() -> "a list of strings".takeUnless { value.isListOf { it.isString } }
                         name == "since" || name == "until" -> "unix seconds".takeUnless { value is JsonNull || value.isCount(Long.MAX_VALUE) }
                         name == "limit" -> "a number".takeUnless { value is JsonNull || value.isCount(Int.MAX_VALUE.toLong()) }

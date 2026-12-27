@@ -376,8 +376,8 @@ class DataDir(
         val problem =
             try {
                 SecureFileIO.secureMkdirs(dir)
-                if (Files.isWritable(dir.toPath())) return true
-                "no permission to write"
+                if (dir.isDirectory && Files.isWritable(dir.toPath())) return true
+                if (dir.isDirectory) "no permission to write" else "it is not a folder"
             } catch (e: IOException) {
                 e::class.simpleName
             }

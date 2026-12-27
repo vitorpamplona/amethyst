@@ -53,12 +53,18 @@ internal class RelayError(
 ) {
     fun toMap() = mapOf("reason" to reason, "message" to message)
 
+    /** What logs in to a relay that wanted it, unless this run said already whether to. */
+    private val loginHint get() = if (reason == AUTH_REQUIRED && RunOptions.auth == null) " (--auth logs in, with a throwaway key when there is no account)" else ""
+
+    /** The relay's own words, or [reason] without any, for `no_relay_served`. */
+    fun detail(): String = message.ifEmpty { reason } + loginHint
+
     /** "closed the request: filters are too vague", for the stderr warning. */
     fun describe(): String {
         val what =
             when (reason) {
                 CLOSED -> "closed the request"
-                AUTH_REQUIRED -> if (RunOptions.auth == null) "requires authentication (--auth logs in, with a throwaway key when there is no account)" else "requires authentication"
+                AUTH_REQUIRED -> "requires authentication$loginHint"
                 TIMEOUT -> "stopped answering"
                 UNSUPPORTED -> "can't compare sets"
                 INCOMPLETE -> "stopped partway"
@@ -132,7 +138,7 @@ internal fun emitWithRelayErrors(
     // The error carries every reason itself; warning first would print each one twice and leave
     // `--json` stderr as more than the one error object.
     if (!served && relays.isNotEmpty() && relayErrors.keys.containsAll(relays)) {
-        val detail = sorted.joinToString("; ") { (relay, error) -> "${relay.url}: ${error.message.ifEmpty { error.reason }}" }
+        val detail = sorted.joinToString("; ") { (relay, error) -> "${relay.url}: ${error.detail()}" }
         return Output.error("no_relay_served", detail, mapOf("relay_errors" to errors))
     }
 

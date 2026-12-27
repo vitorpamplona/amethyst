@@ -91,14 +91,13 @@ class BrowserSignerTest {
             template["content"].asText(),
         )
 
-    private fun <T> connected(
+    private fun connected(
         answer: (String, JsonNode) -> JsonElement = { method, params -> extension(method, params) },
-        body: suspend (BrowserSigner) -> T,
-    ): T =
-        BrowserSigner.start(open = false, timeoutMs = 5_000).use { page ->
-            browsing(page.url, answer)
-            runBlocking { body(page) }
-        }
+        body: suspend (BrowserSigner) -> Unit,
+    ) = BrowserSigner.start(open = false, timeoutMs = 5_000).use { page ->
+        browsing(page.url, answer)
+        runBlocking { body(page) }
+    }
 
     @Test
     fun theExtensionSignsAndEncrypts() =

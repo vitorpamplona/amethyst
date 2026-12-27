@@ -41,7 +41,6 @@ import com.vitorpamplona.amethyst.commons.model.marmot.devices.BlossomHistoryBlo
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotHistoryBlobs
 import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46ConsentPrompter
 import com.vitorpamplona.amethyst.commons.model.preferences.AppPreferenceStores
-import com.vitorpamplona.amethyst.commons.model.preferences.RelayAuthStore
 import com.vitorpamplona.amethyst.commons.model.preferences.SecretEncryption
 import com.vitorpamplona.amethyst.commons.relays.nip11RelayInfo.Nip11CachedRetriever
 import com.vitorpamplona.amethyst.commons.service.UsageCounter
@@ -260,9 +259,9 @@ class AmyPlatformFactories(
             dataDir: DataDir,
             identity: Identity,
         ): SavedRelayAuth? {
-            val settings = Stores.forDir(dataDir).appStores.getDataStoreIfExists(identity.npub) ?: return null
+            val settings = Stores.forDir(dataDir).sessionStore.savedRelayAuth(identity.npub) ?: return null
             return SavedRelayAuth(
-                policy = RelayAuthStore(settings).load().policy,
+                policy = settings.policy,
                 decisions = AccountCacheState.savedRelayAuthDecisions(File(dataDir.appDir, "accounts/${identity.pubKeyHex}").toOkioPath()),
             )
         }

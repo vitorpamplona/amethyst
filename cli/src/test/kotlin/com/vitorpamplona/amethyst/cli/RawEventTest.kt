@@ -139,7 +139,7 @@ class RawEventTest {
             ServerSocket(0).use { silent ->
                 val startedAt = System.nanoTime()
                 val r = amy("--json", "event", "--kind", "1", "--content", "x", "--relay", "ws://127.0.0.1:${silent.localPort}", "--timeout", "2")
-                assertEquals(1, r.exit, r.stdout)
+                assertEquals(124, r.exit, r.stdout)
                 assertTrue((System.nanoTime() - startedAt) / 1_000_000_000 < 10, "gave up on time")
             }
         }

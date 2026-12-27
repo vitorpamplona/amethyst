@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.InputReader
+import com.vitorpamplona.amethyst.cli.KindInput
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.forEachInput
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventLocator
@@ -287,7 +288,7 @@ object EncodeCommand {
         val relays = listed.mapTo(LinkedHashSet(), RawEventSupport::relayUrl)
         val id = hex("id")
         val author = hex("author") ?: hex("pubkey")
-        val kind = fields["kind"]?.takeUnless { it is JsonNull }?.let { Args.kindOrNull((it as? JsonPrimitive)?.content.orEmpty()) ?: throw BadArgs("the pointer's kind is not one") }
+        val kind = fields["kind"]?.takeUnless { it is JsonNull }?.let { KindInput.numberOrNull((it as? JsonPrimitive)?.content.orEmpty()) ?: throw BadArgs("the pointer's kind is not one") }
         val identifier = text("identifier")
         return when {
             said == "nsec" -> (hex("private_key") ?: throw BadArgs("the pointer has no private_key")).hexToByteArray().toNsec()
