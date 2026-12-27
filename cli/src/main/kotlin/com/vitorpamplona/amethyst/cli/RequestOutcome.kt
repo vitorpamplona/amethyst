@@ -24,6 +24,10 @@ import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PublishResult
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** How a [Context.requestOutcome] round trip ended. */
@@ -41,6 +45,29 @@ sealed interface RequestOutcome {
     data object TimedOut : RequestOutcome
 
     companion object {
+        /**
+         * Sends the request to each of [relays] with [send] and waits for the [reply]. The first
+         * reply ends it, whatever relays are still being waited for; without one, every relay's
+         * answer goes to [settle].
+         */
+        suspend fun exchange(
+            relays: Set<NormalizedRelayUrl>,
+            reply: Deferred<Event>,
+            timeoutMs: Long,
+            keep: suspend (Event) -> Boolean,
+            send: suspend (NormalizedRelayUrl) -> Map<NormalizedRelayUrl, PublishResult>,
+        ): RequestOutcome =
+            coroutineScope {
+                val sending = async { relays.map { relay -> async { send(relay) } }.awaitAll().fold(emptyMap<NormalizedRelayUrl, PublishResult>()) { all, acks -> all + acks } }
+                val acks =
+                    select {
+                        reply.onAwait { emptyMap() }
+                        sending.onAwait { it }
+                    }
+                sending.cancel()
+                settle(acks, reply, timeoutMs, keep)
+            }
+
         /**
          * Sorts a published request's relay answers [acks] and its [reply]. A reply that already
          * arrived wins whatever the acks say. Otherwise, when every relay refused it (an `OK false`)
