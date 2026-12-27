@@ -24,6 +24,7 @@ import androidx.compose.runtime.Immutable
 import com.vitorpamplona.quartz.nip39ExtIdentities.BlueskyIdentity
 import com.vitorpamplona.quartz.nip39ExtIdentities.DiscordIdentity
 import com.vitorpamplona.quartz.nip39ExtIdentities.GitHubIdentity
+import com.vitorpamplona.quartz.nip39ExtIdentities.IdentityClaimTag
 import com.vitorpamplona.quartz.nip39ExtIdentities.MastodonIdentity
 import com.vitorpamplona.quartz.nip39ExtIdentities.TwitterIdentity
 
@@ -94,6 +95,20 @@ data class IdentityProofs(
 
     companion object {
         private val NONE = IdentityProofs()
+
+        /** The fields as the editor shows [claims]: the last claim of a platform wins, as there. */
+        fun of(claims: List<IdentityClaimTag>): IdentityProofs {
+            val byPlatform = claims.associateBy { it.platform() }
+            return IdentityProofs(
+                twitter = byPlatform[TwitterIdentity.platform]?.toProofUrl(),
+                mastodon = byPlatform[MastodonIdentity.platform]?.toProofUrl(),
+                github = byPlatform[GitHubIdentity.platform]?.toProofUrl(),
+                bluesky = byPlatform[BlueskyIdentity.platform]?.toProofUrl(),
+                discordUsername = byPlatform[DiscordIdentity.platform]?.identity,
+                discord = byPlatform[DiscordIdentity.platform]?.toProofUrl(),
+            )
+        }
+
         private const val ANY_NAME = "name"
         private const val ANY_MESSAGE = "https://discord.com/channels/1/2/3"
     }

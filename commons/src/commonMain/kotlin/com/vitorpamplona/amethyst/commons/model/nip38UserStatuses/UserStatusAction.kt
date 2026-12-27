@@ -35,7 +35,8 @@ class UserStatusAction {
             type: String = UserStatusEvent.GENERAL,
             expiration: Long? = null,
             url: String? = null,
-        ): UserStatusEvent = UserStatusEvent.create(newStatus, type, expiration = expiration, url = url, signer = signer)
+            statusEmoji: String? = null,
+        ): UserStatusEvent = signer.sign(UserStatusEvent.build(newStatus, type, expiration = expiration, url = url, statusEmoji = statusEmoji))
 
         /** A `music` status for [track] that expires at [expiration], when the track ends. */
         suspend fun createMusic(

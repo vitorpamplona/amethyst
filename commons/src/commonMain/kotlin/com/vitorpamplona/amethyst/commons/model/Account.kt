@@ -187,6 +187,7 @@ import com.vitorpamplona.amethyst.commons.model.nip53NestsServers.NestsServerLis
 import com.vitorpamplona.amethyst.commons.model.nip56Reports.ReportAction
 import com.vitorpamplona.amethyst.commons.model.nip60Cashu.CashuMintDirectoryState
 import com.vitorpamplona.amethyst.commons.model.nip60Cashu.CashuWalletState
+import com.vitorpamplona.amethyst.commons.model.nip62Vanish.VanishActions
 import com.vitorpamplona.amethyst.commons.model.nip62Vanish.VanishRequestsState
 import com.vitorpamplona.amethyst.commons.model.nip65RelayList.Nip65RelayListState
 import com.vitorpamplona.amethyst.commons.model.nip72Communities.CommunityListDecryptionCache
@@ -410,7 +411,6 @@ import com.vitorpamplona.quartz.nip59Giftwrap.wraps.EphemeralGiftWrapEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapTemplateConversion
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.MintHttpTransport
-import com.vitorpamplona.quartz.nip62RequestToVanish.RequestToVanishEvent
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.nip65RelayList.tags.AdvertisedRelayInfo
 import com.vitorpamplona.quartz.nip68Picture.PictureEvent
@@ -5370,8 +5370,7 @@ class Account(
     ) {
         if (!isWriteable() || relays.isEmpty()) return
 
-        val template = RequestToVanishEvent.build(relays, reason, createdAt)
-        val signedEvent = signer.sign(template)
+        val signedEvent = VanishActions.sign(signer, relays, reason, createdAt)
         cache.justConsumeMyOwnEvent(signedEvent)
         client.publish(signedEvent, outboxRelays.flow.value + relays.toSet())
     }
@@ -5382,8 +5381,7 @@ class Account(
     ) {
         if (!isWriteable()) return
 
-        val template = RequestToVanishEvent.buildVanishFromEverywhere(reason, createdAt)
-        val signedEvent = signer.sign(template)
+        val signedEvent = VanishActions.sign(signer, relays = null, reason, createdAt)
         cache.justConsumeMyOwnEvent(signedEvent)
         client.publish(signedEvent, followPlusAllMineWithIndex.flow.value + client.availableRelaysFlow().value)
     }
