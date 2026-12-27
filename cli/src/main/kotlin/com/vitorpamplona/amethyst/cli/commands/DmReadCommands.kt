@@ -40,7 +40,6 @@ import com.vitorpamplona.quartz.nip17Dm.files.ChatMessageEncryptedFileHeaderEven
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 
@@ -194,43 +193,31 @@ object DmReadCommands {
             // What came since the last look counts, as does what a sender's slow clock dated before it.
             val lastLook = inbox.map { ctx.state.dmSince[it.url] }.let { seen -> if (seen.any { it == null }) null else seen.filterNotNull().min() }
             val selection = DmInbox.Selection(peer = peer, types = types, since = lastLook?.minus(TimeUtils.twoDays()))
-            val deadline = System.currentTimeMillis() + timeoutSecs * 1000
-            val opened = HashSet<HexKey>()
 
             fun wanted(row: DecryptedDm) =
                 (match == null || match in row.searchText) &&
                     (from == null || row.from == from) &&
                     (!onlyNew || from != null || row.from != me)
 
-            suspend fun arrived(first: Boolean): List<DecryptedDm> {
-                val synced = DmInbox.sync(ctx, inbox, idleTimeoutMs = 3_000)
-                if (first) synced.warnIfStale()
-                val wraps = (if (first) DmInbox.storedWraps(ctx) else synced.fresh).filter { opened.add(it.id) }
-                val legacy =
-                    if (withNip04) {
-                        DmInbox
-                            .nip04Events(ctx, peer, selection.since, null, 3_000)
-                            .filter { opened.add(it.id) }
-                            .takeUnless { first && onlyNew }
-                            .orEmpty()
-                            .mapNotNull { DmInbox.nip04Row(ctx, it, "") }
-                            .filter(selection::admits)
-                    } else {
-                        emptyList()
-                    }
-                if (first && onlyNew) return emptyList()
-                return DmInbox.messages(ctx, wraps, selection, synced.relayOf) + legacy
-            }
-
-            var first = true
-            while (System.currentTimeMillis() < deadline) {
-                val hit = arrived(first).firstOrNull(::wanted)
-                first = false
-                if (hit != null) {
-                    Output.emit(hit.toJson())
-                    return 0
+            val hit =
+                withTimeoutOrNull(timeoutSecs * 1000) {
+                    val startedAt = TimeUtils.now()
+                    val synced = DmInbox.sync(ctx, inbox, idleTimeoutMs = 3_000)
+                    synced.warnIfStale()
+                    val held = DmInbox.storedWraps(ctx)
+                    val legacy = if (withNip04) DmInbox.nip04Events(ctx, peer, selection.since, null, 3_000) else emptyList()
+                    val here =
+                        if (onlyNew) {
+                            emptyList()
+                        } else {
+                            DmInbox.messages(ctx, held, selection, synced.relayOf) + legacy.mapNotNull { DmInbox.nip04Row(ctx, it, "") }.filter(selection::takesNip04)
+                        }
+                    here.firstOrNull(::wanted)
+                        ?: arrivals(ctx, inbox, selection, startedAt, withNip04, (held + legacy).mapTo(HashSet()) { it.id }) { it.takeIf(::wanted) }
                 }
-                delay(2_000)
+            if (hit != null) {
+                Output.emit(hit.toJson())
+                return 0
             }
             val what = listOfNotNull(match?.let { "matching '$it'" }, (from ?: peer)?.let { "from $it" }).joinToString(" ")
             throw AwaitTimeout("no DM $what within ${timeoutSecs}s")
@@ -253,7 +240,6 @@ object DmReadCommands {
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val me = ctx.signer.pubKey
             val selection =
                 DmInbox.Selection(
                     peer = peerInput?.let { ctx.requireUserHex(it) },
@@ -263,60 +249,81 @@ object DmReadCommands {
             val inbox = DmInbox.relays(ctx)
             if (inbox.isEmpty()) return Output.error("no_inbox_relays", "configure relays or bootstrap defaults first")
 
-            // What is already here is not news. The subscription asks two days back (a wrap's date is
-            // drawn from there), so a message that lands between this read and it is still printed.
+            // What is already here is not news.
             DmInbox.sync(ctx, inbox, idleTimeoutMs = 8_000).warnIfStale()
-            val held = DmInbox.storedWraps(ctx)
-            val seen = held.mapTo(HashSet()) { it.id }
+            val seen = DmInbox.storedWraps(ctx).mapTo(HashSet()) { it.id }
             val startedAt = TimeUtils.now()
-            val requests = DmCommands.giftWrapReqs(inbox, me, startedAt).toMutableList()
-            if (withNip04) {
-                DmInbox.nip04Events(ctx, selection.peer, startedAt, null, 3_000).mapTo(seen) { it.id }
-                requests +=
-                    (ctx.nip65ReadRelays() + ctx.outboxRelays()).associateWith {
-                        listOf(
-                            Filter(kinds = listOf(EncryptedDmEvent.KIND), tags = mapOf("p" to listOf(me)), since = startedAt),
-                            Filter(kinds = listOf(EncryptedDmEvent.KIND), authors = listOf(me), since = startedAt),
-                        )
-                    }
-            }
+            if (withNip04) DmInbox.nip04Events(ctx, selection.peer, startedAt, null, 3_000).mapTo(seen) { it.id }
 
-            // Several relays deliver at once; one reader opens and prints, in arrival order.
-            val arrivals = Channel<Pair<NormalizedRelayUrl, Event>>(Channel.UNLIMITED)
-            val listener =
-                object : SubscriptionListener {
-                    override suspend fun onEvent(
-                        event: Event,
-                        isLive: Boolean,
-                        relay: NormalizedRelayUrl,
-                        forFilters: List<Filter>?,
-                    ) {
-                        arrivals.send(relay to event)
-                    }
+            suspend fun print() =
+                arrivals<Unit>(ctx, inbox, selection, startedAt, withNip04, seen) { row ->
+                    Output.emit(row.toJson())
+                    null
                 }
-
-            suspend fun print() {
-                for ((relay, event) in arrivals) {
-                    if (event.id in seen || !ctx.verifyAndStore(event)) continue
-                    seen.add(event.id)
-                    val row =
-                        when (event) {
-                            is GiftWrapEvent -> DmInbox.messages(ctx, listOf(event), selection, mapOf(event.id to relay.url)).firstOrNull()
-                            is EncryptedDmEvent -> DmInbox.nip04Row(ctx, event, relay.url)?.takeIf { selection.takesNip04(it) }
-                            else -> null
-                        }
-                    if (row != null) Output.emit(row.toJson())
-                }
-            }
-
-            val subscriptions = requests.map { newSubId() to ctx.dialable(it) }.filter { it.second.isNotEmpty() }
-            subscriptions.forEach { (id, filters) -> ctx.client.subscribe(id, filters, listener) }
-            try {
-                if (timeoutMs != null) withTimeoutOrNull(timeoutMs) { print() } else print()
-            } finally {
-                subscriptions.forEach { (id, _) -> ctx.client.unsubscribe(id) }
-            }
+            if (timeoutMs != null) withTimeoutOrNull(timeoutMs) { print() } else print()
             return 0
+        }
+    }
+
+    /**
+     * Hands [take] each message [selection] takes as the relays deliver it, until it returns
+     * something, which this returns. [seen] holds the ids that are no news. The subscription asks two
+     * days before [startedAt] (a wrap's date is drawn from there), so a message that lands between the
+     * caller's read and it still comes.
+     */
+    private suspend fun <T : Any> arrivals(
+        ctx: Context,
+        inbox: Set<NormalizedRelayUrl>,
+        selection: DmInbox.Selection,
+        startedAt: Long,
+        withNip04: Boolean,
+        seen: MutableSet<HexKey>,
+        take: suspend (DecryptedDm) -> T?,
+    ): T? {
+        val me = ctx.signer.pubKey
+        val requests = DmCommands.giftWrapReqs(inbox, me, startedAt).toMutableList()
+        if (withNip04) {
+            requests +=
+                (ctx.nip65ReadRelays() + ctx.outboxRelays()).associateWith {
+                    listOf(
+                        Filter(kinds = listOf(EncryptedDmEvent.KIND), tags = mapOf("p" to listOf(me)), since = startedAt),
+                        Filter(kinds = listOf(EncryptedDmEvent.KIND), authors = listOf(me), since = startedAt),
+                    )
+                }
+        }
+
+        // Several relays deliver at once; one reader opens them, in arrival order.
+        val arrivals = Channel<Pair<NormalizedRelayUrl, Event>>(Channel.UNLIMITED)
+        val listener =
+            object : SubscriptionListener {
+                override suspend fun onEvent(
+                    event: Event,
+                    isLive: Boolean,
+                    relay: NormalizedRelayUrl,
+                    forFilters: List<Filter>?,
+                ) {
+                    arrivals.send(relay to event)
+                }
+            }
+
+        val rooms = HashMap<HexKey, List<HexKey>>()
+        val subscriptions = requests.map { newSubId() to ctx.dialable(it) }.filter { it.second.isNotEmpty() }
+        subscriptions.forEach { (id, filters) -> ctx.client.subscribe(id, filters, listener) }
+        try {
+            for ((relay, event) in arrivals) {
+                if (event.id in seen || !ctx.verifyAndStore(event)) continue
+                seen.add(event.id)
+                val row =
+                    when (event) {
+                        is GiftWrapEvent -> DmInbox.arrived(ctx, event, selection, relay.url, rooms)
+                        is EncryptedDmEvent -> DmInbox.nip04Row(ctx, event, relay.url)?.takeIf { selection.takesNip04(it) }
+                        else -> null
+                    }
+                row?.let { take(it) }?.let { return it }
+            }
+            return null
+        } finally {
+            subscriptions.forEach { (id, _) -> ctx.client.unsubscribe(id) }
         }
     }
 

@@ -469,14 +469,18 @@ class BroadcastRelayPlanner(
      */
     fun computeGiftWrapRelays(wrap: GiftWrapEvent): Nip17WrapRelaySet {
         val receiver = wrap.recipientPubKey() ?: return Nip17WrapRelaySet(emptySet(), Nip17WrapRelaySource.NONE)
-        return Nip17WrapRelays.resolve(
+        return computeGiftWrapRelays(receiver)
+    }
+
+    /** Where a gift wrap to [receiver] goes: known before there is a wrap, so a file for them is not uploaded in vain. */
+    fun computeGiftWrapRelays(receiver: HexKey): Nip17WrapRelaySet =
+        Nip17WrapRelays.resolve(
             cache,
             receiver,
             source.userProfile().pubkeyHex,
             myRelays = { source.notificationRelays() + source.outboxRelays() },
             notificationRelays = source::notificationRelays,
         )
-    }
 
     /**
      * Where the user's own lists and settings go (kind:3, kind:0 edits aside): their full outbox,

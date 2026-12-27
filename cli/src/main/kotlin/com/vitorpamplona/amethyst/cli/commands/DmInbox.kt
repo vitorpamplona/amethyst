@@ -87,7 +87,9 @@ internal object DmInbox {
         val now = TimeUtils.now()
         // A sender's clock may run behind ours, and it dates the wrap.
         val startedAt = now - TimeUtils.ONE_HOUR
-        val kinds = inbox.map { DmCommands.giftWrapReqs(setOf(it), me, ctx.state.dmSince[it.url]?.takeIf { at -> at <= now }) }
+        // The cursor is only as good as the store: one that holds no wrap (deleted, or another machine's) needs them all.
+        val holdsWraps = ctx.store.query<Event>(Filter(kinds = listOf(GiftWrapEvent.KIND), tags = mapOf("p" to listOf(me)), limit = 1)).isNotEmpty()
+        val kinds = inbox.map { DmCommands.giftWrapReqs(setOf(it), me, ctx.state.dmSince[it.url]?.takeIf { at -> holdsWraps && at <= now }) }
         val reqs = List(2) { index -> kinds.flatMap { it[index].entries }.associate { it.key to it.value } }
         val ends = List(2) { ConcurrentHashMap<NormalizedRelayUrl, PagedFetchResult.End>() }
         val events =
@@ -139,21 +141,22 @@ internal object DmInbox {
     }
 
     /**
-     * The newest [Selection.limit] messages of [wraps] that [selection] takes, oldest first: what the
-     * app's chat would still show (a gift-wrapped kind:5 removed what its author deleted, expired
-     * messages are gone).
+     * The rows [selection] takes of the rumors it is shown. A reaction names whom it reacts to, not
+     * the room: that is its target's, which [rooms] remembers by the target's id.
      */
-    suspend fun messages(
-        ctx: Context,
-        wraps: Collection<GiftWrapEvent>,
-        selection: Selection,
-        relayOf: Map<HexKey, String> = emptyMap(),
-    ): List<DecryptedDm> {
-        val me = ctx.signer.pubKey
-        // A reaction names whom it reacts to, not the room: that is its target's.
-        val rooms = HashMap<HexKey, List<HexKey>>()
+    private class Rows(
+        private val me: HexKey,
+        private val selection: Selection,
+        private val relayOf: Map<HexKey, String>,
+        private val rooms: MutableMap<HexKey, List<HexKey>>,
+    ) {
+        /** The row of [rumor], or null when it is no message, or not one [selection] takes. */
+        fun of(
+            rumor: Event,
+            wrapId: HexKey,
+        ): DecryptedDm? = row(rumor, wrapId)?.takeIf(::selected)
 
-        fun rowOf(
+        private fun row(
             rumor: Event,
             wrapId: HexKey,
         ): DecryptedDm? =
@@ -172,17 +175,52 @@ internal object DmInbox {
                 }
             }
 
-        fun selected(row: DecryptedDm): Boolean {
+        private fun selected(row: DecryptedDm): Boolean {
             val between = row.room.orEmpty() + row.from + (if (row is ReactionDm) row.to else emptyList())
             return selection.admits(row) &&
                 (selection.peer == null || selection.peer in between || (selection.peer == me && row.room == listOf(me))) &&
                 (selection.room == null || row.room?.toSet() == selection.room.users)
         }
+    }
 
+    /**
+     * The newest [Selection.limit] messages of [wraps] that [selection] takes, oldest first: what the
+     * app's chat would still show (a gift-wrapped kind:5 removed what its author deleted, expired
+     * messages are gone).
+     */
+    suspend fun messages(
+        ctx: Context,
+        wraps: Collection<GiftWrapEvent>,
+        selection: Selection,
+        relayOf: Map<HexKey, String> = emptyMap(),
+    ): List<DecryptedDm> {
+        val rows = Rows(ctx.signer.pubKey, selection, relayOf, HashMap())
         // Without --room a bound by date is safe; with it, a reaction's room needs its target, however old.
         return DmInboxReader(ctx.signer)
-            .newest(wraps, limit = selection.limit, since = selection.since.takeIf { selection.room == null }) { rumor -> rowOf(rumor, "")?.let(::selected) == true }
-            .mapNotNull { rowOf(it.rumor, it.wrap.id) }
+            .newest(wraps, limit = selection.limit, since = selection.since.takeIf { selection.room == null }) { rumor -> rows.of(rumor, "") != null }
+            .mapNotNull { rows.of(it.rumor, it.wrap.id) }
+    }
+
+    /**
+     * [messages] of wraps that come one at a time. The message a reaction is about is then not among
+     * them, so one not in [rooms] yet (kept by the caller between calls) is looked up among the
+     * wraps this machine holds.
+     */
+    suspend fun arrived(
+        ctx: Context,
+        wrap: GiftWrapEvent,
+        selection: Selection,
+        relay: String,
+        rooms: MutableMap<HexKey, List<HexKey>>,
+    ): DecryptedDm? {
+        val rumor = DmInboxReader(ctx.signer).newest(listOf(wrap)).firstOrNull()?.rumor ?: return null
+        val target = (rumor as? ReactionEvent)?.originalPost()?.lastOrNull()
+        if (target != null && target !in rooms) {
+            // Puts the target's room in [rooms], if it is found.
+            val all = Rows(ctx.signer.pubKey, Selection(), emptyMap(), rooms)
+            DmInboxReader(ctx.signer).newest(storedWraps(ctx), limit = 1) { it.id == target }.forEach { all.of(it.rumor, it.wrap.id) }
+        }
+        return Rows(ctx.signer.pubKey, selection, mapOf(wrap.id to relay), rooms).of(rumor, wrap.id)
     }
 
     /**

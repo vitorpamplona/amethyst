@@ -53,6 +53,9 @@ import com.vitorpamplona.quartz.nip92IMeta.IMetaTag
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 
 /**
@@ -90,16 +93,19 @@ class NoteDelivery private constructor(
         wrap: (String) -> String = { it },
     ): EventTemplate<out Event> {
         val people = resolve(ctx, notes, recipients)
-        val uploaded = flags.attachments.upload(ctx, signer(ctx))
-        val message = wrap(uploaded.appendTo(text.trim())).trim()
-        notes.loadMentions(message)
-        flags.pollOptions().forEach { notes.loadMentions(it) }
-
         val audience: List<User>? =
             // Naming who reads a private reply replaces the thread's people.
             (flags.audience(ctx, notes, base.audience.takeIf { people.isEmpty() }).orEmpty() + people)
                 .distinct()
                 .ifEmpty { null }
+        val to = audience.orEmpty().mapTo(mutableSetOf()) { it.pubkeyHex } - ctx.identity.pubKeyHex
+        // Before the upload: the files of a note that can't be sent would stay on the server.
+        if (isPrivate) require(to.isNotEmpty()) { "a private note needs someone to read it: pass --to USER[,USER]" }
+        val uploaded = flags.attachments.upload(ctx, signer(ctx))
+        val message = wrap(uploaded.appendTo(text.trim())).trim()
+        notes.loadMentions(message)
+        flags.pollOptions().forEach { notes.loadMentions(it) }
+
         val options =
             flags.applyTo(
                 base.copy(message = message, audience = audience, attachments = base.attachments + uploaded.imetas, privateNote = isPrivate),
@@ -118,8 +124,6 @@ class NoteDelivery private constructor(
             return template
         }
         require(template.kind == TextNoteEvent.KIND) { "a kind ${template.kind} can't be sent privately: only a text note can" }
-        val to = audience.orEmpty().mapTo(mutableSetOf()) { it.pubkeyHex } - ctx.identity.pubKeyHex
-        require(to.isNotEmpty()) { "a private note needs someone to read it: pass --to USER[,USER]" }
         return PrivateNoteTemplates.onlyTo(template, to)
     }
 
@@ -295,11 +299,14 @@ class NoteDelivery private constructor(
         routed.firstOrNull { (wrap, relays) -> relays.isEmpty() && wrap.recipientPubKey() in to }?.let { (wrap, _) ->
             return Output.error("no_dm_relays", "no DM relays known for ${wrap.recipientPubKey()}; nothing was sent")
         }
-        val results = routed.map { (wrap, relays) -> wrap to ctx.publish(wrap, relays) }
+        // Together, so the note waits for its slowest inbox once, not for each in turn.
+        val results = coroutineScope { routed.map { (wrap, relays) -> async { wrap to ctx.publish(wrap, relays) } }.awaitAll() }
         val delivered = results.associate { (wrap, ack) -> wrap.recipientPubKey().orEmpty() to ack.values.any { it.accepted } }
-        if (delivered.none { (user, ok) -> ok && user in to }) {
-            return Output.error("rejected", "no relay took the note for any recipient")
-        }
+        // Our own copy is no delivery. `rejected` when a relay refused it, `timeout` when none answered.
+        DmCommands
+            .Delivery(mapOf("event_id" to wrapped.msg.id), results.filter { (wrap, _) -> wrap.recipientPubKey() in to }.map { it.second })
+            .guard()
+            ?.let { return it }
         Output.emit(
             describe(Mined(wrapped.msg, null, null), fields) +
                 mapOf(
@@ -326,6 +333,9 @@ class NoteDelivery private constructor(
             val draft = draftTag ?: draftFlag(args)
             require(listOf(private, anonymous, at != null).count { it } <= 1) { "--private, --anonymous and --at don't go together" }
             require(to.isEmpty() || private) { "--to goes with --private" }
+            // A gift wrap goes to each reader's own inbox and is mined by the Messages setting, if at all.
+            require(!private || draft != null || args.flag("relay") == null) { "--relay doesn't go with --private: each copy goes to its reader's inbox relays" }
+            require(!private || args.flag("pow") == null) { "--pow doesn't go with --private" }
             require(at == null || draft == null) { "a draft is not scheduled: pass --at to `draft publish`" }
             val mode =
                 when {
