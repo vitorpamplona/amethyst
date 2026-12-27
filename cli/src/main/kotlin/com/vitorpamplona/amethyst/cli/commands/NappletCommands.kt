@@ -156,7 +156,7 @@ object NappletCommands {
             val manifest =
                 (event as? NappletManifest)?.takeIf { it.isValid() }
                     ?: return Output.error("invalid_manifest", "Invalid current NIP-5D manifest")
-            return StaticSiteServe.serve(listOfNotNull(manifest.artifactFile()), SiteLocator.serversFor(ctx, authorHex, manifest.servers(), extraServers, relays), port, ctx.blossom)
+            return StaticSiteServe.serve(listOfNotNull(manifest.artifactFile()), SiteLocator.serversFor(ctx, authorHex, manifest.servers(), extraServers, relays), port, ctx.siteBlossom(extraServers))
         }
     }
 
@@ -249,7 +249,7 @@ object NappletCommands {
                     ),
                 outFile = outFile,
                 maxInlineBytes = maxInlineBytes,
-                blossom = ctx.blossom,
+                blossom = ctx.siteBlossom(extraServers),
             )
         }
     }

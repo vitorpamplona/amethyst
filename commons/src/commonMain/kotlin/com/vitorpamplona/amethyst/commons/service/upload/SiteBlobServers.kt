@@ -20,12 +20,42 @@
  */
 package com.vitorpamplona.amethyst.commons.service.upload
 
-import com.vitorpamplona.quartz.nip5aStaticWebsites.resolver.BlobFetcher
-import com.vitorpamplona.quartz.nip5aStaticWebsites.resolver.StaticSiteResolution
+import com.vitorpamplona.amethyst.commons.util.platformFileSystem
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip5aStaticWebsites.resolver.GENERIC_CONTENT_TYPE
 import com.vitorpamplona.quartz.nip5aStaticWebsites.resolver.StaticSiteResolver
+import com.vitorpamplona.quartz.nip5aStaticWebsites.resolver.guessStaticContentType
+import com.vitorpamplona.quartz.nip5aStaticWebsites.resolver.resolvePath
+import com.vitorpamplona.quartz.nip5aStaticWebsites.resolver.sniffContentType
 import com.vitorpamplona.quartz.nip5aStaticWebsites.tags.PathTag
+import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import okio.Path
+import okio.buffer
+import okio.use
+import kotlin.concurrent.Volatile
+import kotlin.coroutines.cancellation.CancellationException
+
+/** What a site has at one request path. */
+sealed interface SiteFileResult {
+    /** The file at [path] of the manifest, verified, now in [file]. [contentType] is a guess from its name or first bytes. */
+    class Found(
+        val path: String,
+        val hash: HexKey,
+        val file: Path,
+        val size: Long,
+        val contentType: String,
+        val server: String,
+    ) : SiteFileResult
+
+    data object PathNotInManifest : SiteFileResult
+
+    /** No server returned a blob that hashes to the [hash] the manifest pins. */
+    class Unresolvable(
+        val hash: HexKey,
+    ) : SiteFileResult
+}
 
 /**
  * The Blossom servers a site's files are looked for on: the ones its manifest [named] first, and only
@@ -36,8 +66,15 @@ class SiteBlobServers(
     val named: List<String>,
     private val others: suspend () -> List<String> = { emptyList() },
 ) {
+    /** A blob, and which server had it. */
+    class Fetched(
+        val server: String,
+        val size: Long,
+    )
+
     private val lock = Mutex()
-    private var found: List<String>? = null
+
+    @Volatile private var found: List<String>? = null
 
     private suspend fun others(): List<String> = lock.withLock { found ?: (others.invoke() - named.toSet()).distinct().also { found = it } }
 
@@ -54,19 +91,79 @@ class SiteBlobServers(
         return if (more.isEmpty()) null else attempt(more)
     }
 
-    /** [StaticSiteResolver.resolve] over all of them. */
-    suspend fun resolve(
+    /**
+     * The blob [hash] into the file [target], from the first server whose copy hashes to it. Null when none
+     * has one, or only one of more than [maxBytes]. Not being able to write [target] is no server's fault:
+     * that throws a [BlossomSaveException].
+     */
+    suspend fun fetch(
+        client: BlossomClient,
+        hash: HexKey,
+        target: Path,
+        maxBytes: Long = MAX_FILE_BYTES,
+    ): Fetched? =
+        firstOf { servers ->
+            servers.firstNotNullOfOrNull { server -> fetchFrom(client, server, hash, target, maxBytes)?.let { Fetched(server, it) } }
+        }
+
+    private suspend fun fetchFrom(
+        client: BlossomClient,
+        server: String,
+        hash: HexKey,
+        target: Path,
+        maxBytes: Long,
+    ): Long? {
+        val url = StaticSiteResolver.candidateUrls(listOf(server), hash).single()
+        return try {
+            client.downloadInto(url, target.parent!!, expectedHash = hash, maxBytes = maxBytes) { target.name }.blob?.size
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: BlossomSaveException) {
+            throw e
+        } catch (e: BlossomTooLargeException) {
+            Log.w(TAG) { "${e.message}" }
+            null
+        } catch (e: Exception) {
+            Log.d(TAG) { "$url: ${e.message}" }
+            null
+        }
+    }
+
+    /** What the manifest's [paths] have at [requestPath], saved as [target]. */
+    suspend fun resolveInto(
+        client: BlossomClient,
         requestPath: String,
         paths: List<PathTag>,
-        fetch: BlobFetcher,
-    ): StaticSiteResolution {
-        var last: StaticSiteResolution? = null
-        val answer =
-            firstOf { servers ->
-                val resolution = StaticSiteResolver.resolve(requestPath, paths, servers, fetch)
-                last = resolution
-                resolution.takeUnless { it is StaticSiteResolution.Unresolvable }
+        target: Path,
+    ): SiteFileResult {
+        val match = paths.resolvePath(requestPath) ?: return SiteFileResult.PathNotInManifest
+        val fetched = fetch(client, match.hash, target) ?: return SiteFileResult.Unresolvable(match.hash)
+        return SiteFileResult.Found(match.path, match.hash, target, fetched.size, contentTypeOf(match.path, target), fetched.server.trimEnd('/'))
+    }
+
+    /** By the extension, as `StaticSiteResolver` does; only a name that says nothing is judged by its first bytes. */
+    private fun contentTypeOf(
+        path: String,
+        file: Path,
+    ): String {
+        val byExtension = guessStaticContentType(path)
+        if (byExtension != GENERIC_CONTENT_TYPE) return byExtension
+        val start =
+            platformFileSystem.source(file).buffer().use { source ->
+                val _ = source.request(SNIFFED_BYTES)
+                source.buffer.readByteArray(minOf(SNIFFED_BYTES, source.buffer.size))
             }
-        return answer ?: last ?: StaticSiteResolver.resolve(requestPath, paths, emptyList(), fetch)
+        return sniffContentType(start) ?: byExtension
+    }
+
+    companion object {
+        private const val TAG = "SiteBlobServers"
+        private const val SNIFFED_BYTES = 64L
+
+        /**
+         * The most one file of a site may weigh, 1 GiB. The manifest and its servers are someone else's, and a
+         * server that never ends its answer would otherwise fill the disk.
+         */
+        const val MAX_FILE_BYTES = 1L shl 30
     }
 }

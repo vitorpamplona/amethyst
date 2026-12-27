@@ -55,6 +55,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import java.nio.file.Files
 
@@ -214,10 +215,34 @@ internal class BlossomUploadCommand private constructor(
     /** The files still to come, so that a token can cover several of them. */
     private var ahead: List<File> = emptyList()
 
+    /** What a file hashed to ahead of its turn, and what it looked like then. */
+    private class Hashed(
+        val hash: String,
+        val size: Long,
+        val modified: Long,
+    )
+
+    private val hashed = HashMap<File, Hashed>()
+
+    /** The hash and size of [file], read once: a file that covers a token is not read again when its turn comes, unless it changed. */
+    private suspend fun hashOnce(file: File): Hashed {
+        hashed[file]?.takeIf { it.size == file.length() && it.modified == file.lastModified() }?.let { return it }
+        val modified = file.lastModified()
+        val (hash, size) = hashOf(file)
+        return Hashed(hash, size, modified).also { hashed[file] = it }
+    }
+
     private suspend fun batchFor(hash: String): BlossomUploadTokens.Batch {
         batch?.takeIf { hash in batchHashes }?.let { return it }
         // A regular file can be hashed ahead of its turn; stdin and pipes can't be read twice.
-        val next = ahead.filter { it.isFile }.take(BlossomAuth.MAX_HASHES_PER_TOKEN - 1).mapNotNull { file -> runCatching { hashOf(file).first }.getOrNull() }
+        val next =
+            ahead.filter { it.isFile }.take(BlossomAuth.MAX_HASHES_PER_TOKEN - 1).mapNotNull { file ->
+                try {
+                    hashOnce(file).hash
+                } catch (e: IOException) {
+                    null.also { Log.d(TAG, "could not hash $file ahead", e) }
+                }
+            }
         val hashes = (listOf(hash) + next).distinct()
         return tokens.batch(hashes).also {
             batch = it
@@ -237,9 +262,9 @@ internal class BlossomUploadCommand private constructor(
             val file = spooled ?: given
             val name = if (fromStdin) "stdin" else given.name
             if (fromStdin && file.length() == 0L) return Output.error("bad_args", "stdin was empty: nothing to upload")
-            val (hash, size) = hashOf(file)
+            val ready = if (spooled == null) hashOnce(file) else hashOf(file).let { (hash, size) -> Hashed(hash, size, 0) }
             val type = mimeType ?: (if (spooled == null) runCatching { Files.probeContentType(given.toPath()) }.getOrNull() else null) ?: UploadBlob.OCTET_STREAM
-            return upload(Ready(file, name, hash, size, type))
+            return upload(Ready(file, name, ready.hash, ready.size, type))
         } finally {
             if (spooled != null && !spooled.delete()) Log.w(TAG) { "could not delete $spooled" }
         }

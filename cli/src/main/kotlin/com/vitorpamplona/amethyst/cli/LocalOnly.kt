@@ -86,7 +86,8 @@ object LocalOnly {
     internal fun hostOf(entry: String): String? {
         if (entry.isEmpty()) return null
         val afterScheme = entry.substringAfter("://", entry)
-        val authority = afterScheme.substringBefore('/').substringAfterLast('@')
+        // `?`, `#` and `\` end the host as `/` does: what follows, an `@` too, is not part of it.
+        val authority = afterScheme.takeWhile { it !in "/?#\\" }.substringAfterLast('@')
         val host =
             if (authority.startsWith("[")) {
                 authority.substringAfter('[').substringBefore(']')

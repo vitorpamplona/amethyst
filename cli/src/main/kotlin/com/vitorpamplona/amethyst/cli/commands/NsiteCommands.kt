@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.service.upload.BlossomSaveException
 import com.vitorpamplona.amethyst.commons.service.upload.StaticSiteDownloader
 import com.vitorpamplona.amethyst.commons.service.upload.UnsafeSitePathException
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -59,6 +60,7 @@ object NsiteCommands {
         |(or --identifier) for a kind:35128 named site, else the kind:15128 root one; or the naddr,
         |nevent or note of a manifest; or a gateway URL (https://npub1….nsite.lol). Without --relay the
         |author's write relays are asked too, and their kind:10063 servers after the manifest's.
+        |Only --server can name a Blossom server on this machine or its network. A file may have 1 GiB.
         |  nsite fetch SITE [--d ID] [--path P]        resolve one path over Nostr + Blossom and
         |        [--server URL[,URL]] [--relay URL[,URL]]  VERIFY it against the manifest's sha256 pin
         |        [--out FILE] [--timeout SECS]          (--path defaults to /)
@@ -188,7 +190,7 @@ object NsiteCommands {
             val site = SiteLocator.site(ctx, author, identifier)
             val relays = SiteLocator.relaysFor(ctx, site, extraRelays, timeoutSecs * 1000)
             val manifest = fetchManifest(ctx, site, relays, timeoutSecs * 1000) ?: return notFound(site)
-            return StaticSiteServe.serve(manifest.paths, SiteLocator.serversFor(ctx, manifest.pubKey, manifest.servers, extraServers, relays), port, ctx.blossom)
+            return StaticSiteServe.serve(manifest.paths, SiteLocator.serversFor(ctx, manifest.pubKey, manifest.servers, extraServers, relays), port, ctx.siteBlossom(extraServers))
         }
     }
 
@@ -250,7 +252,7 @@ object NsiteCommands {
                     ),
                 outFile = outFile,
                 maxInlineBytes = maxInlineBytes,
-                blossom = ctx.blossom,
+                blossom = ctx.siteBlossom(extraServers),
             )
         }
     }
@@ -282,12 +284,14 @@ object NsiteCommands {
             val servers = SiteLocator.serversFor(ctx, manifest.pubKey, manifest.servers, extraServers, relays)
             val files =
                 try {
-                    StaticSiteDownloader(ctx.blossom).download(manifest.paths, servers, target)
+                    StaticSiteDownloader(ctx.siteBlossom(extraServers)).download(manifest.paths, servers, target)
                 } catch (e: UnsafeSitePathException) {
                     return Output.error("invalid_manifest", e.message, mapOf("path" to e.path, "manifest_event_id" to manifest.id))
                 } catch (e: StaticSiteDownloader.UnresolvableFileException) {
                     if (e.servers.isEmpty()) return StaticSiteFetch.noServers()
                     return Output.error("unresolvable", e.message, mapOf("path" to e.path, "sha256" to e.sha256, "servers" to e.servers))
+                } catch (e: BlossomSaveException) {
+                    return writeFailed(dir, e.cause ?: e)
                 } catch (e: FileAlreadyExistsException) {
                     return Output.error("exists", "$dir already exists; name a new directory")
                 }

@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.forEachInput
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomDownload
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomHashMismatchException
+import com.vitorpamplona.amethyst.commons.service.upload.BlossomSaveException
 import com.vitorpamplona.amethyst.commons.service.upload.ServedBlob
 import com.vitorpamplona.quartz.nipB7Blossom.BlossomServerUrl
 import okio.Path.Companion.toOkioPath
@@ -134,6 +135,8 @@ internal object BlossomDownloadCommand {
                 Transfer(answer, savedTo)
             } catch (e: BlossomHashMismatchException) {
                 return Output.error("hash_mismatch", e.message, mapOf("url" to url, "expected" to e.expected, "sha256" to e.actual))
+            } catch (e: BlossomSaveException) {
+                return writeFailed((target as? Target.Path)?.asTyped ?: outDirOf(target), e.cause ?: e)
             } catch (e: IOException) {
                 if (Output.isClosed) throw e
                 return blossomError(e, url)
@@ -191,14 +194,27 @@ internal object BlossomDownloadCommand {
                 val answer =
                     if (file.exists() && !file.isFile) {
                         // /dev/null, /dev/stdout, a named pipe: written to, never replaced.
-                        file.outputStream().use { out ->
-                            checked(url, hash, ctx.blossom.stream(url, auth) { buffer, count -> out.write(buffer, 0, count) })
+                        saving(file) { file.outputStream() }.use { out ->
+                            checked(url, hash, ctx.blossom.stream(url, auth) { buffer, count -> saving(file) { out.write(buffer, 0, count) } })
                         }
                     } else {
                         ctx.blossom.downloadInto(url, file.parentFile.toOkioPath(), auth, hash) { file.name }
                     }
                 Transfer(answer, target.asTyped.takeIf { answer.blob != null })
             }
+        }
+
+    private fun outDirOf(target: Target): String? = (target as? Target.Directory)?.dir?.path
+
+    /** What fails in [write] is about [file], and must not read as the server being out of reach. */
+    private inline fun <T> saving(
+        file: File,
+        write: () -> T,
+    ): T =
+        try {
+            write()
+        } catch (e: IOException) {
+            throw BlossomSaveException(file.toOkioPath(), e)
         }
 
     /** The bytes are already where they went: all that is left is to say they are not the ones asked for. */

@@ -32,6 +32,11 @@ import com.vitorpamplona.quartz.nip56Reports.ReportType
 import com.vitorpamplona.quartz.nipB7Blossom.BlossomReport
 import com.vitorpamplona.quartz.nipB7Blossom.BlossomServerUrl
 import com.vitorpamplona.quartz.nipB7Blossom.BlossomUploadResult
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import java.io.IOException
 
 /**
@@ -45,6 +50,8 @@ import java.io.IOException
  * they can't be replayed elsewhere (BUD-11).
  */
 object BlossomCommands {
+    private const val PARALLEL_CHECKS = 8
+
     val USAGE: String =
         """
         |Blossom blobs (NIP-B7 / BUD-01/02/04/05/09). HASH is a sha256, HASH.ext or a blob's URL:
@@ -119,19 +126,27 @@ object BlossomCommands {
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             val results =
-                hashes.map { hash ->
-                    try {
-                        val answer = ctx.askSigned(hash, BlossomServerUrl.blob(server, hash)) { auth -> ctx.blossom.probe(hash, server, auth) }
-                        mapOf("sha256" to hash, "found" to answer.isSuccessful) + answer.fields()
-                    } catch (e: IOException) {
-                        mapOf("sha256" to hash, "found" to false, "unreachable" to true, "reason" to (e.message ?: e::class.simpleName))
-                    }
+                coroutineScope {
+                    val slots = Semaphore(PARALLEL_CHECKS)
+                    hashes.map { hash -> async { slots.withPermit { checkOne(ctx, server, hash) } } }.awaitAll()
                 }
             val allFound = results.all { it["found"] == true }
             Output.emit(mapOf("server" to server, "all_found" to allFound, "results" to results))
             return if (allFound) 0 else 1
         }
     }
+
+    private suspend fun checkOne(
+        ctx: Context,
+        server: String,
+        hash: String,
+    ): Map<String, Any?> =
+        try {
+            val answer = ctx.askSigned(hash, BlossomServerUrl.blob(server, hash)) { auth -> ctx.blossom.probe(hash, server, auth) }
+            mapOf("sha256" to hash, "found" to answer.isSuccessful) + answer.fields()
+        } catch (e: IOException) {
+            mapOf("sha256" to hash, "found" to false, "unreachable" to true, "reason" to (e.message ?: e::class.simpleName))
+        }
 
     private suspend fun list(
         dataDir: DataDir,

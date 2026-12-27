@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.service.upload.blossom
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomAuth
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomBlobClient
+import com.vitorpamplona.amethyst.commons.service.upload.BlossomMirrorSource
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomUploadTokens
 import com.vitorpamplona.amethyst.commons.service.upload.blossomAuthority
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
@@ -100,7 +101,9 @@ object BlossomUploadMirror {
     ): List<MirrorOutcome> {
         if (targets.isEmpty()) return emptyList()
         val auth = BlossomAuthorizationEvent.createUploadAuth(sha256, size ?: 0L, "Mirror $sha256", signer).toAuthorizationHeader()
-        return mirrorWith(targets) { target -> clientFor(target).mirrorOrUpload(sourceUrl, sha256, contentType ?: OCTET_STREAM, target, auth) }
+        return BlossomMirrorSource(sourceUrl, sha256).use { source ->
+            mirrorWith(targets) { target -> clientFor(target).mirrorOrUpload(source, contentType ?: OCTET_STREAM, target, auth) }
+        }
     }
 
     /**
@@ -116,8 +119,10 @@ object BlossomUploadMirror {
         batch: BlossomUploadTokens.Batch,
         clientFor: (serverBaseUrl: String) -> BlossomBlobClient,
     ): List<MirrorOutcome> =
-        mirrorWith(targets) { target ->
-            tokens.send(batch, sha256, target) { auth -> clientFor(target).mirrorOrUpload(sourceUrl, sha256, contentType ?: OCTET_STREAM, target, auth) }
+        BlossomMirrorSource(sourceUrl, sha256).use { source ->
+            mirrorWith(targets) { target ->
+                tokens.send(batch, sha256, target) { auth -> clientFor(target).mirrorOrUpload(source, contentType ?: OCTET_STREAM, target, auth) }
+            }
         }
 
     // All at once: each server takes as long as it needs to fetch the blob, so one at a time

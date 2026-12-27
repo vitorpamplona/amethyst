@@ -26,6 +26,11 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip5aStaticWebsites.tags.PathTag
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import java.io.File
 import java.nio.file.Files
 
@@ -98,7 +103,7 @@ class StaticSitePublisher(
     ) : RuntimeException("no server took $path: " + deliveries.joinToString("; ") { "${it.server}: ${it.error?.message}" })
 
     /**
-     * Sends every file of [plan] to every server of [servers]. A file that no server takes stops the
+     * Sends every file of [plan] to every server of [servers], [PARALLEL] files at a time. A file that no server takes stops the
      * run with a [FileRefusedException], so a manifest is never built with a hole in it.
      */
     suspend fun upload(
@@ -113,11 +118,20 @@ class StaticSitePublisher(
         val deliveries = HashMap<HexKey, List<BlossomDelivery>>()
         for (group in blobs.chunked(BlossomAuth.MAX_HASHES_PER_TOKEN)) {
             val batch = tokens.batch(group.map { it.sha256 })
-            for (planned in group) {
-                val blob = BlossomBlob(planned.sha256, planned.size, planned.mimeType, HttpBody.file(planned.file, planned.mimeType))
-                val answers = fanOut.upload(blob, servers, tokens, batch)
-                if (answers.none { it.stored != null }) throw FileRefusedException(planned.path, answers)
-                deliveries[planned.sha256] = answers
+            val slots = Semaphore(PARALLEL)
+            coroutineScope {
+                deliveries +=
+                    group
+                        .map { planned ->
+                            async {
+                                slots.withPermit {
+                                    val blob = BlossomBlob(planned.sha256, planned.size, planned.mimeType, HttpBody.file(planned.file, planned.mimeType))
+                                    val answers = fanOut.upload(blob, servers, tokens, batch)
+                                    if (answers.none { it.stored != null }) throw FileRefusedException(planned.path, answers)
+                                    planned.sha256 to answers
+                                }
+                            }
+                        }.awaitAll()
             }
         }
         val uploaded =
@@ -142,6 +156,7 @@ class StaticSitePublisher(
     ): Result = upload(plan(source), listOf(server), signer)
 
     companion object {
+        private const val PARALLEL = 4
         private const val WELL_KNOWN = ".well-known"
         private const val OCTET_STREAM = "application/octet-stream"
 

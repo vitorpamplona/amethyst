@@ -22,17 +22,23 @@ package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
+import com.vitorpamplona.amethyst.commons.service.upload.BlossomSaveException
+import com.vitorpamplona.amethyst.commons.service.upload.PartialFiles
 import com.vitorpamplona.amethyst.commons.service.upload.SiteBlobServers
-import com.vitorpamplona.quartz.nip5aStaticWebsites.resolver.StaticSiteResolution
+import com.vitorpamplona.amethyst.commons.service.upload.SiteFileResult
 import com.vitorpamplona.quartz.nip5aStaticWebsites.tags.PathTag
+import com.vitorpamplona.quartz.utils.Log
+import okio.Path.Companion.toOkioPath
 import java.io.File
+import java.io.IOException
+import java.nio.file.Files
 
 /**
  * Shared Blossom resolve-and-emit used by both `amy nsite` (NIP-5A) and
  * `amy napplet` (NIP-5D): given a manifest's `path` tags and servers, download the
  * requested path's blob, verify its sha256 against the pin, and print the result.
- * All resolution + verification lives in quartz (`StaticSiteResolver`), which servers
- * to ask in commons ([SiteBlobServers]); this is thin glue around them.
+ * Resolution and verification live in commons ([SiteBlobServers]), which streams the blob
+ * to a file; this is thin glue around it.
  */
 internal object StaticSiteFetch {
     /**
@@ -50,10 +56,29 @@ internal object StaticSiteFetch {
         maxInlineBytes: Long,
         blossom: BlossomClient,
     ): Int {
-        val resolution = servers.resolve(requestPath, paths) { url -> blossom.download(url) }
+        val directory = Files.createTempDirectory("amy-site").toFile()
+        PartialFiles.shared.track(directory.toOkioPath())
+        return try {
+            emit(servers.resolveInto(blossom, requestPath, paths, File(directory, "blob").toOkioPath()), requestPath, paths, servers, manifestFields, outFile, maxInlineBytes)
+        } catch (e: BlossomSaveException) {
+            writeFailed(directory.path, e.cause ?: e)
+        } finally {
+            if (!directory.deleteRecursively()) Log.w(TAG) { "could not delete $directory" }
+            PartialFiles.shared.forget(directory.toOkioPath())
+        }
+    }
 
-        return when (resolution) {
-            is StaticSiteResolution.PathNotInManifest -> {
+    private fun emit(
+        resolution: SiteFileResult,
+        requestPath: String,
+        paths: List<PathTag>,
+        servers: SiteBlobServers,
+        manifestFields: Map<String, Any?>,
+        outFile: String?,
+        maxInlineBytes: Long,
+    ): Int =
+        when (resolution) {
+            is SiteFileResult.PathNotInManifest -> {
                 Output.error(
                     "path_not_found",
                     "manifest declares no such path",
@@ -61,31 +86,33 @@ internal object StaticSiteFetch {
                 )
             }
 
-            is StaticSiteResolution.Unresolvable -> {
-                if (servers.known.isEmpty()) return noServers()
-                Output.error(
-                    "unresolvable",
-                    "no server returned a blob matching the manifest hash",
-                    mapOf("path" to requestPath, "sha256" to resolution.hash, "servers" to servers.known),
-                )
+            is SiteFileResult.Unresolvable -> {
+                if (servers.known.isEmpty()) {
+                    noServers()
+                } else {
+                    Output.error(
+                        "unresolvable",
+                        "no server returned a blob matching the manifest hash",
+                        mapOf("path" to requestPath, "sha256" to resolution.hash, "servers" to servers.known),
+                    )
+                }
             }
 
-            is StaticSiteResolution.Resolved -> {
+            is SiteFileResult.Found -> {
                 emitResolved(resolution, requestPath, manifestFields, outFile, maxInlineBytes)
-                0
             }
         }
-    }
 
     fun noServers(): Int = Output.error("no_servers", "neither the manifest nor its author's kind:10063 list names a Blossom server; pass --server URL")
 
     private fun emitResolved(
-        resolved: StaticSiteResolution.Resolved,
+        resolved: SiteFileResult.Found,
         requestPath: String,
         manifestFields: Map<String, Any?>,
         outFile: String?,
         maxInlineBytes: Long,
-    ) {
+    ): Int {
+        val blob = resolved.file.toFile()
         val base =
             linkedMapOf<String, Any?>(
                 "found" to true,
@@ -94,21 +121,26 @@ internal object StaticSiteFetch {
                 "manifest_path" to resolved.path,
                 "sha256" to resolved.hash,
                 "content_type" to resolved.contentType,
-                "size_bytes" to resolved.bytes.size,
+                "size_bytes" to resolved.size,
                 "server" to resolved.server,
             )
         base.putAll(manifestFields)
 
         if (outFile != null) {
-            File(outFile).writeBytes(resolved.bytes)
+            try {
+                blob.inputStream().use { from -> File(outFile).outputStream().use { from.copyTo(it) } }
+            } catch (e: IOException) {
+                return writeFailed(outFile, e)
+            }
             base["out"] = outFile
-        } else if (isTextual(resolved.contentType) && resolved.bytes.size <= maxInlineBytes) {
-            base["content"] = resolved.bytes.decodeToString()
+        } else if (isTextual(resolved.contentType) && resolved.size <= maxInlineBytes) {
+            base["content"] = blob.readBytes().decodeToString()
         } else {
             base["note"] = "binary or large blob not inlined; pass --out FILE to save it"
         }
 
         Output.emit(base)
+        return 0
     }
 
     private fun isTextual(contentType: String): Boolean =
@@ -116,4 +148,6 @@ internal object StaticSiteFetch {
             contentType.startsWith("application/json") ||
             contentType.startsWith("application/xml") ||
             contentType.startsWith("image/svg")
+
+    private const val TAG = "StaticSiteFetch"
 }

@@ -25,6 +25,7 @@ import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlin.concurrent.Volatile
 
 /**
  * The `t=upload` tokens of a run that sends many blobs to [servers]: one signature per batch of
@@ -47,7 +48,14 @@ class BlossomUploadTokens(
 
     private enum class Verdict { UNKNOWN, ONE_BLOB, BATCH_ONLY }
 
-    private val verdicts = mutableMapOf<String, Verdict>()
+    /** What is known of one server. [probe] is held while it is being found out, so blobs refused meanwhile wait for the answer. */
+    private class Server {
+        val probe = Mutex()
+
+        @Volatile var verdict = Verdict.UNKNOWN
+    }
+
+    private val known = mutableMapOf<String, Server>()
     private val lock = Mutex()
 
     /** Signs for [hashes]: call it right before sending them, since a token lasts an hour. */
@@ -60,34 +68,40 @@ class BlossomUploadTokens(
         server: String,
         put: suspend (authHeader: String) -> T,
     ): T {
-        val before = lock.withLock { verdicts[server] ?: Verdict.UNKNOWN }
-        if (before == Verdict.ONE_BLOB) return put(oneBlob(hash, server))
-        try {
-            return put(batch.authHeader)
-        } catch (e: BlossomRequestException) {
-            if ((e.status != 401 && e.status != 403) || batch.size == 1 || !claimFallback(server)) throw e
-            Log.d(TAG) { "$server refused a token for ${batch.size} blobs (${e.message}), trying one for a single blob" }
-            return put(oneBlob(hash, server)).also { lock.withLock { verdicts[server] = Verdict.ONE_BLOB } }
-        }
-    }
-
-    private suspend fun claimFallback(server: String): Boolean =
-        lock.withLock {
-            when (verdicts[server]) {
-                Verdict.BATCH_ONLY -> {
-                    false
-                }
-
-                Verdict.ONE_BLOB -> {
-                    true
-                }
-
-                else -> {
-                    verdicts[server] = Verdict.BATCH_ONLY
-                    true
+        val state = lock.withLock { known.getOrPut(server, ::Server) }
+        if (state.verdict != Verdict.ONE_BLOB) {
+            try {
+                return put(batch.authHeader)
+            } catch (e: BlossomRequestException) {
+                if (!e.refusesTheToken() || batch.size == 1) throw e
+                Log.d(TAG) { "$server refused a token for ${batch.size} blobs (${e.message})" }
+                state.probe.withLock {
+                    when (state.verdict) {
+                        Verdict.BATCH_ONLY -> throw e
+                        Verdict.UNKNOWN -> return probe(state, hash, server, put)
+                        Verdict.ONE_BLOB -> Unit
+                    }
                 }
             }
         }
+        return put(oneBlob(hash, server))
+    }
+
+    /** Sends the blob with a token of its own. Only an answer about the token settles what the server takes. */
+    private suspend fun <T> probe(
+        state: Server,
+        hash: HexKey,
+        server: String,
+        put: suspend (authHeader: String) -> T,
+    ): T =
+        try {
+            put(oneBlob(hash, server)).also { state.verdict = Verdict.ONE_BLOB }
+        } catch (e: BlossomRequestException) {
+            if (e.refusesTheToken()) state.verdict = Verdict.BATCH_ONLY
+            throw e
+        }
+
+    private fun BlossomRequestException.refusesTheToken() = status == 401 || status == 403
 
     private suspend fun oneBlob(
         hash: HexKey,
