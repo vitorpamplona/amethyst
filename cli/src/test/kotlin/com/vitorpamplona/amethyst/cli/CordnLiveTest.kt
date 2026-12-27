@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.cli
 
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
+import com.vitorpamplona.amethyst.cli.commands.CordnMessageCommands
 import com.vitorpamplona.crypto.sha2.sha256
 import com.vitorpamplona.geode.KtorRelay
 import com.vitorpamplona.geode.RelayEngine
@@ -217,6 +218,23 @@ class CordnLiveTest {
             assertEquals(listOf(hello), ids(ok("bob", "cordn", "watch", "--timeout", "4")["messages"]))
             assertEquals(listOf(hello), ids(ok("bob", "cordn", "messages")["messages"]))
         }
+
+    /** A watch lets go of the account's groups now and then: each message still prints once. */
+    @Test
+    fun aWatchInSlicesPrintsAMessageOnce() {
+        val slice = CordnMessageCommands.watchSliceMs
+        CordnMessageCommands.watchSliceMs = 1_000
+        try {
+            withSharedAmyHome {
+                LunchRoom()
+                val hello = ok("alice", "cordn", "send", "--text", "hello")["id"].asText()
+                assertEquals(listOf(hello), ids(ok("bob", "cordn", "watch", "--timeout", "5")["messages"]))
+                assertEquals(0, ok("bob", "cordn", "fetch")["messages"].size())
+            }
+        } finally {
+            CordnMessageCommands.watchSliceMs = slice
+        }
+    }
 
     @Test
     fun aDeclinedRequestIsRetired() =

@@ -102,7 +102,8 @@ class EncryptedMarmotMessageStore(
     override suspend fun loadMessages(nostrGroupId: String): List<String> =
         withContext(Dispatchers.IO) {
             try {
-                val messages = logMutex.withLock { readAll(nostrGroupId) }
+                // Two amy processes could each append the same message before they shared a lock.
+                val messages = logMutex.withLock { readAll(nostrGroupId) }.distinct()
                 Log.d(TAG) {
                     "loadMessages($nostrGroupId): loaded ${messages.size} message(s)"
                 }

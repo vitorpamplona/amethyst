@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.AwaitTimeout
+import com.vitorpamplona.amethyst.cli.CliFailure
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
@@ -159,29 +160,18 @@ object AwaitCommands {
         val wantedName = args.flag("name")
         val timeoutSecs = args.longFlag("timeout", 30)
         args.rejectUnknown()
-        Context.open(dataDir).use { ctx ->
-            ctx.prepare()
-            val deadline = System.currentTimeMillis() + timeoutSecs * 1000
-            while (System.currentTimeMillis() < deadline) {
-                ctx.syncIncoming(timeoutMs = 3_000)
-                val match =
-                    ctx.marmot.activeGroupIds().firstOrNull { gid ->
-                        wantedName == null || ctx.marmot.groupView(gid)?.name == wantedName
-                    }
-                if (match != null) {
-                    Output.emit(
-                        mapOf(
-                            "group_id" to match,
-                            "mls_group_id" to ctx.marmot.mlsGroupIdHex(match),
-                            "name" to (ctx.marmot.groupView(match)?.name ?: ""),
-                            "epoch" to ctx.marmot.groupEpoch(match),
-                        ),
+        return poll(dataDir, timeoutSecs, "no group with name=$wantedName within ${timeoutSecs}s") { ctx ->
+            ctx.marmot
+                .activeGroupIds()
+                .firstOrNull { gid -> wantedName == null || ctx.marmot.groupView(gid)?.name == wantedName }
+                ?.let { match ->
+                    mapOf(
+                        "group_id" to match,
+                        "mls_group_id" to ctx.marmot.mlsGroupIdHex(match),
+                        "name" to (ctx.marmot.groupView(match)?.name ?: ""),
+                        "epoch" to ctx.marmot.groupEpoch(match),
                     )
-                    return 0
                 }
-                delay(1_500)
-            }
-            throw AwaitTimeout("no group with name=$wantedName within ${timeoutSecs}s")
         }
     }
 
@@ -230,20 +220,10 @@ object AwaitCommands {
         val wantedName = args.requireFlag("name")
         val timeoutSecs = args.longFlag("timeout", 30)
         args.rejectUnknown()
-        Context.open(dataDir).use { ctx ->
-            ctx.prepare()
+        return poll(dataDir, timeoutSecs, "group ${rest[0]} never renamed to $wantedName within ${timeoutSecs}s") { ctx ->
             val gid = ctx.resolveGroupId(rest[0])
-            val deadline = System.currentTimeMillis() + timeoutSecs * 1000
-            while (System.currentTimeMillis() < deadline) {
-                ctx.syncIncoming(timeoutMs = 3_000)
-                val name = ctx.marmot.groupView(gid)?.name
-                if (name == wantedName) {
-                    Output.emit(mapOf("group_id" to gid, "name" to name, "epoch" to ctx.marmot.groupEpoch(gid)))
-                    return 0
-                }
-                delay(1_500)
-            }
-            throw AwaitTimeout("group $gid never renamed to $wantedName within ${timeoutSecs}s")
+            val name = ctx.marmot.groupView(gid)?.name
+            if (name == wantedName) mapOf("group_id" to gid, "name" to name, "epoch" to ctx.marmot.groupEpoch(gid)) else null
         }
     }
 
@@ -256,20 +236,12 @@ object AwaitCommands {
         val min = args.longFlag("min", 1)
         val timeoutSecs = args.longFlag("timeout", 30)
         args.rejectUnknown()
-        Context.open(dataDir).use { ctx ->
-            ctx.prepare()
+        return poll(dataDir, timeoutSecs, "group ${rest[0]} epoch never reached $min within ${timeoutSecs}s") { ctx ->
             val gid = ctx.resolveGroupId(rest[0])
-            val deadline = System.currentTimeMillis() + timeoutSecs * 1000
-            while (System.currentTimeMillis() < deadline) {
-                ctx.syncIncoming(timeoutMs = 3_000)
-                val epoch = ctx.marmot.groupEpoch(gid)
-                if (epoch != null && epoch >= min) {
-                    Output.emit(mapOf("group_id" to gid, "epoch" to epoch))
-                    return 0
-                }
-                delay(1_500)
-            }
-            throw AwaitTimeout("group $gid epoch never reached $min within ${timeoutSecs}s")
+            ctx.marmot
+                .groupEpoch(gid)
+                ?.takeIf { it >= min }
+                ?.let { mapOf("group_id" to gid, "epoch" to it) }
         }
     }
 
@@ -290,45 +262,35 @@ object AwaitCommands {
         if (group == null || (needle == null && authorInput == null && kinds.isEmpty() && after == null && since == null)) {
             return Output.error("bad_args", "await message <gid> [--match TEXT] [--author USER] [--kind N] [--after EVENT_ID] [--since T]: give at least one filter")
         }
-        Context.open(dataDir).use { ctx ->
-            ctx.prepare()
+        return poll(dataDir, timeoutSecs, "no message matching ${needle?.let { "'$it'" } ?: "the filters"} in $group within ${timeoutSecs}s") { ctx ->
             val gid = ctx.resolveGroupId(group)
             val author = authorInput?.let { ctx.requireUserHex(it) }
-            val deadline = System.currentTimeMillis() + timeoutSecs * 1000
-            while (System.currentTimeMillis() < deadline) {
-                ctx.syncIncoming(timeoutMs = 3_000)
-                val rows = MarmotMessageRows.load(ctx, gid)
-                // In the order they were stored, so --after means "came in after", whatever its date.
-                val held = rows.events
-                val from = if (after == null) 0 else held.indexOfFirst { it.id == after }.also { if (it < 0) return Output.error("not_found", "no stored message $after in group $gid") } + 1
-                val candidates =
-                    held.drop(from).filter { event ->
-                        // An edit is no message: its target is, and shows the new text. Asked for by kind, it counts.
-                        (if (kinds.isEmpty()) event.kind != MarmotAppEvent.KIND_EDIT else event.kind in kinds) &&
-                            event.id !in rows.deleted &&
-                            (author == null || event.pubKey == author) &&
-                            (since == null || event.createdAt >= since) &&
-                            // Without a text to look for, "a message" is a chat row, not a reaction or a vote.
-                            (needle != null || kinds.isNotEmpty() || MarmotAppEvent.isTimelineRow(event.kind, event.pubKey, ctx.identity.pubKeyHex))
-                    }
-                // After a given message, the next one; otherwise the newest.
-                val ordered = if (after != null) candidates else candidates.asReversed()
-                ordered.firstOrNull { needle == null || rows.content(it).contains(needle) }?.let { event ->
-                    Output.emit(
-                        mapOf(
-                            "group_id" to gid,
-                            "id" to event.id,
-                            "author" to event.pubKey,
-                            "content" to rows.content(event),
-                            "kind" to event.kind,
-                            "created_at" to event.createdAt,
-                        ),
-                    )
-                    return 0
+            val rows = MarmotMessageRows.load(ctx, gid)
+            // In the order they were stored, so --after means "came in after", whatever its date.
+            val held = rows.events
+            val from = if (after == null) 0 else held.indexOfFirst { it.id == after }.also { if (it < 0) throw CliFailure("not_found", "no stored message $after in group $gid") } + 1
+            val candidates =
+                held.drop(from).filter { event ->
+                    // An edit is no message: its target is, and shows the new text. Asked for by kind, it counts.
+                    (if (kinds.isEmpty()) event.kind != MarmotAppEvent.KIND_EDIT else event.kind in kinds) &&
+                        event.id !in rows.deleted &&
+                        (author == null || event.pubKey == author) &&
+                        (since == null || event.createdAt >= since) &&
+                        // Without a text to look for, "a message" is a chat row, not a reaction or a vote.
+                        (needle != null || kinds.isNotEmpty() || MarmotAppEvent.isTimelineRow(event.kind, event.pubKey, ctx.identity.pubKeyHex))
                 }
-                delay(1_500)
+            // After a given message, the next one; otherwise the newest.
+            val ordered = if (after != null) candidates else candidates.asReversed()
+            ordered.firstOrNull { needle == null || rows.content(it).contains(needle) }?.let { event ->
+                mapOf(
+                    "group_id" to gid,
+                    "id" to event.id,
+                    "author" to event.pubKey,
+                    "content" to rows.content(event),
+                    "kind" to event.kind,
+                    "created_at" to event.createdAt,
+                )
             }
-            throw AwaitTimeout("no message matching ${needle?.let { "'$it'" } ?: "the filters"} in $gid within ${timeoutSecs}s")
         }
     }
 
@@ -460,19 +422,22 @@ object AwaitCommands {
         args.rejectExtraPositionals(targetIdx + 1 + optional)
         val given = args.positional
         if (given.size <= targetIdx) return Output.error("bad_args", usage)
-        Context.open(dataDir).use { ctx ->
-            ctx.prepare()
-            val deadline = System.currentTimeMillis() + timeoutSecs * 1000
-            while (System.currentTimeMillis() < deadline) {
+        return poll(dataDir, timeoutSecs, "condition never satisfied within ${timeoutSecs}s ($usage)") { ctx -> check(ctx, given) }
+    }
+
+    /** Syncs and runs [check] until it finds something, prints that and exits 0; [AwaitTimeout] ([failure]) after [timeoutSecs]. */
+    private suspend fun poll(
+        dataDir: DataDir,
+        timeoutSecs: Long,
+        failure: String,
+        check: suspend (Context) -> Map<String, Any?>?,
+    ): Int {
+        val hit =
+            MarmotPasses.until(dataDir, timeoutSecs * 1000) { ctx ->
                 ctx.syncIncoming(timeoutMs = 3_000)
-                val hit = check(ctx, given)
-                if (hit != null) {
-                    Output.emit(hit)
-                    return 0
-                }
-                delay(1_500)
-            }
-            throw AwaitTimeout("condition never satisfied within ${timeoutSecs}s ($usage)")
-        }
+                check(ctx)
+            } ?: throw AwaitTimeout(failure)
+        Output.emit(hit)
+        return 0
     }
 }

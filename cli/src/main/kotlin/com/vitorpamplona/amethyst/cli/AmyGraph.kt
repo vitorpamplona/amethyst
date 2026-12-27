@@ -173,7 +173,7 @@ class AmyPlatformFactories(
 
     // The apps' Marmot stores, under amy's key, publishing only on command (see AmyMarmotStores).
     override val accountStores: AccountStoreFactory by lazy {
-        AmyMarmotStores(ctx.dataDir, stores.encryption) { event ->
+        AmyMarmotStores(ctx.dataDir, stores.encryption, ctx.marmotLock) { event ->
             ctx.commitBarrier?.let { if (event.kind == GroupEvent.KIND) CommitBarrier.await(it) }
         }
     }

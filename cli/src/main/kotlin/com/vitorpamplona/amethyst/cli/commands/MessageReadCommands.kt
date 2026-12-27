@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.CliFailure
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
@@ -29,13 +30,11 @@ import com.vitorpamplona.marmot.foundation.appEvents.MarmotMessageReferences
 import com.vitorpamplona.marmot.foundation.appEvents.MarmotPolls
 import com.vitorpamplona.marmot.foundation.appEvents.MarmotReport
 import com.vitorpamplona.quartz.utils.TimeUtils
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.withTimeoutOrNull
 
 /** The `marmot message` verbs that read a chat: list, show, poll-results and watch. */
 object MessageReadCommands {
+    private const val FIRST_SYNC_MS = 8_000L
     private const val SYNC_MS = 3_000L
-    private const val POLL_MS = 1_500L
 
     /** `--kind N[,N]`. */
     internal fun kinds(args: Args): Set<Int> =
@@ -195,36 +194,48 @@ object MessageReadCommands {
         args.rejectExtraPositionals(1)
         val group = args.positionalOrNull(0)
         if (all == (group != null)) return Output.error("bad_args", "message watch <gid>|--all [--kind N[,N]] [--messages] [--timeout SECS]")
-        Context.open(dataDir).use { ctx ->
-            ctx.prepare()
+        // What is already here at the first pass is not news.
+        val seen = HashMap<String, HashSet<String>>()
+        // How each group's log ended when it was last read.
+        val readUpTo = HashMap<String, Pair<Int, String?>>()
+        // Groups reported as unreadable, so each is reported once per time it falls out of sync.
+        val outOfSync = HashSet<String>()
+        var first = true
+
+        suspend fun pass(ctx: Context) {
+            ctx.syncIncoming(if (first) FIRST_SYNC_MS else SYNC_MS)
             val gid = group?.let { ctx.resolveGroupId(it) }
-            ctx.syncIncoming()
-            if (gid != null && !ctx.marmot.isMember(gid)) return Output.error("not_member", "not a member of group $gid")
-
-            fun watched() = if (gid != null) listOf(gid) else ctx.marmot.activeGroupIds().filterNot { ctx.marmotDevices?.isDeviceGroup(it) == true }
-
-            // What is already here is not news.
-            val seen = HashMap<String, HashSet<String>>()
-            watched().forEach { id -> seen[id] = MarmotMessageRows.load(ctx, id).events.mapTo(HashSet()) { it.id } }
-
-            suspend fun loop() {
-                while (true) {
-                    delay(POLL_MS)
-                    ctx.syncIncoming(SYNC_MS)
-                    for (id in watched()) {
-                        val known = seen.getOrPut(id) { HashSet() }
-                        val rows = MarmotMessageRows.load(ctx, id)
-                        rows.events.filter { known.add(it.id) }.forEach { event ->
-                            val wanted =
+            if (first && gid != null && !ctx.marmot.isMember(gid)) throw CliFailure("not_member", "not a member of group $gid")
+            val watched = if (gid != null) listOf(gid) else ctx.marmot.activeGroupIds().filterNot { ctx.marmotDevices?.isDeviceGroup(it) == true }
+            for (id in watched) {
+                val known = seen.getOrPut(id) { HashSet() }
+                // Parsing and folding a chat costs its whole history; a pass that brought nothing skips it.
+                val stored = ctx.marmot.loadStoredMessages(id)
+                val end = stored.size to stored.lastOrNull()
+                if (readUpTo.put(id, end) != end) {
+                    val rows = MarmotMessageRows.load(ctx, id, stored)
+                    rows.events.filter { known.add(it.id) }.forEach { event ->
+                        val wanted =
+                            !first &&
                                 (kinds.isEmpty() || event.kind in kinds) &&
-                                    (!chatOnly || MarmotAppEvent.isTimelineRow(event.kind, event.pubKey, ctx.identity.pubKeyHex))
-                            if (wanted) Output.emit(mapOf("group_id" to id) + rows.row(event))
-                        }
+                                (!chatOnly || MarmotAppEvent.isTimelineRow(event.kind, event.pubKey, ctx.identity.pubKeyHex))
+                        if (wanted) Output.emit(mapOf("group_id" to id) + rows.row(event))
                     }
                 }
+                if (!ctx.marmot.isOutOfSync(id)) {
+                    outOfSync.remove(id)
+                } else if (outOfSync.add(id)) {
+                    System.err.println("[watch] group $id is out of sync on this device: its new messages can't be read (amy marmot group reset $id)")
+                }
             }
-            if (timeoutMs != null) withTimeoutOrNull(timeoutMs) { loop() } else loop()
-            return 0
+            first = false
         }
+
+        // Never returns a value: it runs until --timeout, or until it is stopped.
+        MarmotPasses.until<Unit>(dataDir, timeoutMs) { ctx ->
+            pass(ctx)
+            null
+        }
+        return 0
     }
 }

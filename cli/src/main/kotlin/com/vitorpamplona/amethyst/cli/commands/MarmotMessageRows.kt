@@ -134,9 +134,10 @@ class MarmotMessageRows private constructor(
         suspend fun load(
             ctx: Context,
             gid: String,
+            stored: List<String>? = null,
         ): MarmotMessageRows {
-            val raw = ctx.marmot.loadStoredMessages(gid)
-            val parsed = raw.mapNotNull { Event.fromJsonOrNull(it) }
+            val raw = stored ?: ctx.marmot.loadStoredMessages(gid)
+            val parsed = raw.mapNotNull { Event.fromJsonOrNull(it) }.distinctBy { it.id }
             return MarmotMessageRows(
                 raw = raw,
                 events = parsed,
