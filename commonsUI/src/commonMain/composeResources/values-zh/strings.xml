@@ -12297,6 +12297,8 @@
     <string name="relay_group_archived_no_posts">此频道已归档，无法发送新消息。</string>
     <string name="relay_group_host_unknown_title">群组中继未知</string>
     <string name="relay_group_host_unknown_description">未发送：此笔记属于一个本设备尚不知道其中继的群组。请打开该群组后重试。</string>
+    <string name="relay_group_host_refuses_kind_title">群组中继不接受</string>
+    <string name="relay_group_host_refuses_kind_description">未发送：此群组的中继不接受种类 %1$s 的事件，例如转发。</string>
     <string name="buzz_channel_field_topic">话题</string>
     <string name="concord_members_timeout_failed">无法禁言该成员或解除其禁言。</string>
     <string name="concord_nickname_failed">无法设置昵称。</string>

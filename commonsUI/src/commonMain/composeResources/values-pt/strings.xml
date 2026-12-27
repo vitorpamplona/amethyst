@@ -12794,6 +12794,8 @@
     <string name="relay_group_archived_no_posts">Este canal está arquivado, então não aceita novas mensagens.</string>
     <string name="relay_group_host_unknown_title">Relay do grupo desconhecido</string>
     <string name="relay_group_host_unknown_description">Não enviado: esta nota pertence a um grupo cujo relay este dispositivo ainda não conhece. Abra o grupo e tente novamente.</string>
+    <string name="relay_group_host_refuses_kind_title">O relay do grupo não aceita</string>
+    <string name="relay_group_host_refuses_kind_description">Não enviado: o relay deste grupo não aceita eventos do tipo %1$s, como reposts.</string>
     <string name="buzz_channel_field_topic">Tópico</string>
     <string name="concord_members_timeout_failed">Não foi possível silenciar temporariamente este membro nem remover o silêncio.</string>
     <string name="concord_nickname_failed">Não foi possível definir o apelido.</string>

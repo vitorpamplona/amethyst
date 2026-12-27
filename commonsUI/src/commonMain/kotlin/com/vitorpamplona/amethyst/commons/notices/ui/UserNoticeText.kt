@@ -179,6 +179,8 @@ import com.vitorpamplona.amethyst.commons.resources.relay_group_create_not_follo
 import com.vitorpamplona.amethyst.commons.resources.relay_group_create_not_followed_title
 import com.vitorpamplona.amethyst.commons.resources.relay_group_create_unconfirmed
 import com.vitorpamplona.amethyst.commons.resources.relay_group_create_unconfirmed_title
+import com.vitorpamplona.amethyst.commons.resources.relay_group_host_refuses_kind_description
+import com.vitorpamplona.amethyst.commons.resources.relay_group_host_refuses_kind_title
 import com.vitorpamplona.amethyst.commons.resources.relay_group_host_unknown_description
 import com.vitorpamplona.amethyst.commons.resources.relay_group_host_unknown_title
 import com.vitorpamplona.amethyst.commons.resources.relay_group_pin_refused_title
@@ -377,6 +379,10 @@ fun UserNotice.text(): NoticeText =
 
         NoteActionNotice.GroupHostUnknown -> {
             text(Res.string.relay_group_host_unknown_title, Res.string.relay_group_host_unknown_description)
+        }
+
+        is NoteActionNotice.GroupHostRefusesKind -> {
+            NoticeText(Res.string.relay_group_host_refuses_kind_title, str(Res.string.relay_group_host_refuses_kind_description, raw(kind.toString())))
         }
 
         is UploadNotice.VideoCompressionFailed -> {
