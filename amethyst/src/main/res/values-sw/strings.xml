@@ -161,4 +161,72 @@
     <string name="relay_move_notification_copying">Inanakili kwenda %1$s</string>
     <string name="relay_move_notification_checking">Inakagua %1$s…</string>
     <string name="relay_move_notification_pause">Sitisha</string>
+    <string name="always_on_notif_tile_label">Huduma ya arifa</string>
+    <string name="share_target_as_highlight">Kivutio Kipya</string>
+    <string name="share_target_as_picture">Picha Mpya</string>
+    <string name="share_target_as_short_video">Video Fupi Mpya</string>
+    <string name="share_target_as_video">Video Mpya</string>
+    <string name="share_target_scan_qr">Changanua msimbo wa QR</string>
+    <string name="shortcut_scan_qr_short">Changanua QR</string>
+    <string name="shortcut_scan_qr_long">Changanua msimbo wa QR</string>
+    <string name="always_on_notif_hide_details">Ficha maelezo</string>
+    <string name="always_on_notif_show_details">Onyesha maelezo</string>
+    <string name="always_on_notif_tile_subtitle_off">Imezimwa</string>
+    <string name="always_on_notif_tile_subtitle_on">Imewashwa</string>
+    <string name="blossom_sync_cancel">Ghairi</string>
+    <string name="blossom_sync_channel_description">Huonyesha maendeleo wakati faili zako zinanakiliwa kwenye seva zako za Blossom.</string>
+    <string name="blossom_sync_channel_name">Usawazishaji wa Blossom</string>
+    <string name="pow_notification_channel_description">Huonyesha machapisho ambayo bado yanachimba uthibitisho wa kazi wa NIP-13 ili yaweze kukamilika baada ya kutoka kwenye programu.</string>
+    <string name="pow_notification_channel_name">Uchimbaji wa uthibitisho wa kazi</string>
+    <string name="pow_notification_send_without_pow">Tuma sasa</string>
+    <string name="blossom_syncing">Inanakili faili zako kwenye seva zote…</string>
+    <plurals name="pow_mining_job">
+        <item quantity="one">%1$s • inachimba kwa biti %2$d</item>
+        <item quantity="other">%1$s • inachimba kwa biti %2$d</item>
+    </plurals>
+    <plurals name="pow_mining_progress">
+        <item quantity="one">Inachimba uthibitisho wa kazi… (chapisho %1$d kwenye foleni)</item>
+        <item quantity="other">Inachimba uthibitisho wa kazi… (machapisho %1$d kwenye foleni)</item>
+    </plurals>
+    <string name="pow_mining_title">Inachimba uthibitisho wa kazi</string>
+    <string name="pow_notification_sending">Inatuma kwenye relay…</string>
+    <string name="pow_notification_cancel_all">Ghairi</string>
+    <string name="front_page_print_channel_name">The Observer, inachapwa</string>
+    <string name="front_page_print_channel_description">Huonyesha The Observer linapochapwa, ili liweze kukamilika baada ya kutoka kwenye programu.</string>
+    <string name="front_page_print_cancel">Ghairi</string>
+    <string name="front_page_print_title">Inachapa The Observer</string>
+    <string name="front_page_print_step_probe">Inakagua upangaji wako wa nafasi</string>
+    <string name="front_page_print_step_pull">Inasoma madawati · %1$d kati ya %2$d</string>
+    <string name="front_page_print_step_write">Inaandika</string>
+    <string name="front_page_print_step_fix">Inarekebisha ukurasa</string>
+    <string name="front_page_print_step_check">Inakagua nukuu, picha na viungo</string>
+    <string name="front_page_print_step_publish">Inachapisha Observer lako</string>
+    <string name="pow_time_left">≈ %1$s zimebaki</string>
+    <string name="pow_time_left_soon">wakati wowote sasa</string>
+    <string name="pow_estimate_instant">&lt;sek 1</string>
+    <plurals name="pow_estimate_seconds">
+        <item quantity="one">sekunde %1$d</item>
+        <item quantity="other">sekunde %1$d</item>
+    </plurals>
+    <plurals name="pow_estimate_minutes">
+        <item quantity="one">dakika %1$d</item>
+        <item quantity="other">dakika %1$d</item>
+    </plurals>
+    <plurals name="pow_estimate_hours">
+        <item quantity="one">saa %1$d</item>
+        <item quantity="other">saa %1$d</item>
+    </plurals>
+    <plurals name="pow_estimate_days">
+        <item quantity="one">siku %1$d</item>
+        <item quantity="other">siku %1$d</item>
+    </plurals>
+    <string name="pow_kind_report">Ripoti</string>
+    <string name="health_connect_rationale_activity_label">Health Connect na Amethyst</string>
+    <string name="pow_kind_chat_message">Ujumbe wa gumzo</string>
+    <string name="nest_notification_channel">Nests</string>
+    <string name="napplet_cap_signer">Usimbaji</string>
+    <string name="napplet_cap_outbox">Sanduku la kutuma</string>
+    <string name="napplet_cap_fs">Faili</string>
+    <string name="napplet_cap_common">Vitendo vya kijamii</string>
+    <string name="napplet_cap_intent">Fungua programu nyingine</string>
 </resources>

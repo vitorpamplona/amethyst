@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="napplet_invalid">無効な nApplet です。</string>
+    <string name="napplet_webview_too_old">この端末の WebView は古すぎるため、nApplet を安全に実行できません。</string>
+    <string name="napplet_action_published">「%1$s」があなたとしてノートを公開しました</string>
+    <string name="napplet_action_uploaded">「%1$s」がファイルをアップロードしました</string>
+    <string name="napplet_action_paid">「%1$s」が支払いを行いました</string>
+    <string name="napplet_unavailable_title">「%1$s」を読み込めませんでした</string>
+    <string name="napplet_unavailable_subtitle">公開元のサーバーがオフラインか、ネットワークに接続していない可能性があります。もう一度お試しください。</string>
+    <string name="napplet_unavailable_retry">再試行</string>
+    <string name="napplet_console_load_error">読み込みに失敗しました (%1$d): %2$s</string>
+    <string name="napplet_console_http_error">HTTP %1$d %2$s</string>
+    <string name="napplet_route_blocked">読み込みませんでした: このページではまだ Tor を利用できません。しばらくしてからもう一度お試しください。</string>
+</resources>

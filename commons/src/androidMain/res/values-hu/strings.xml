@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_address_hint">Keresés vagy cím megadása</string>
+    <string name="napplet_untitled">Névtelen nKisalkalmazás</string>
+    <string name="browser_file_chooser_title">Válasszon fájlt</string>
+    <string name="browser_file_chooser_unavailable">Nincs alkalmazás a fájl kiválasztásához</string>
+    <string name="browser_link_copied">Hivatkozás másolva</string>
+    <string name="browser_no_other_browser">Nincs másik böngésző telepítve</string>
+    <string name="browser_download_started">%1$s letöltése…</string>
+    <string name="browser_download_saved">%1$s mentve a Letöltések mappába</string>
+    <string name="browser_download_failed">Nem sikerült letölteni: %1$s</string>
+    <string name="browser_share_chooser">Megosztás</string>
+    <string name="browser_site_data_cleared">Webhelyadatok törölve</string>
+    <string name="browser_fullscreen_notice">%1$s teljes képernyőn van. A kilépéshez húzza az ujját a képernyő szélétől, vagy nyomja meg a Vissza gombot.</string>
+    <string name="browser_permission_camera">Használja a kamerát</string>
+    <string name="browser_permission_microphone">Használja a mikrofont</string>
+    <string name="browser_permission_location">A hozzávetőleges helyzet megismerése</string>
+    <string name="browser_permission_system_denied">Az Amethyst nem kapta meg ehhez az Android engedélyét. Engedélyezze a rendszerbeállításokban.</string>
+    <string name="browser_permission_ask">Rákérdezés</string>
+    <string name="browser_permission_allowed">Engedélyezve</string>
+    <string name="browser_permission_blocked">Letiltva</string>
+    <string name="browser_permission_section">Oldalengedélyek</string>
+    <string name="browser_ctx_open_new_window">Megnyitás új ablakban</string>
+    <string name="browser_ctx_copy_link">Hivatkozás címének másolása</string>
+    <string name="browser_ctx_share_link">Hivatkozás megosztása</string>
+    <string name="browser_ctx_download_image">Kép letöltése</string>
+    <string name="browser_ctx_copy_image_link">Kép címének másolása</string>
+    <string name="browser_home_shortcut_unsupported">Az Ön indítóalkalmazása nem támogatja a parancsikonokat</string>
+    <string name="browser_renderer_gone">Ez az oldal leállt</string>
+    <string name="browser_renderer_gone_reload">Újratöltés</string>
+</resources>

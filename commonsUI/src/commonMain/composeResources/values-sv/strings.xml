@@ -12804,4 +12804,7 @@
     <string name="web_call_blocked">Webbläsaren låter inte den här webbplatsen använda mikrofonen eller kameran. Tillåt dem i dess inställningar för den här webbplatsen och försök igen.</string>
     <string name="wot_ask_download_title">Ladda ner ditt förtroendenät?</string>
     <string name="wot_ask_download_body">Det är tiotals MB, och den här webbläsaren kan inte avgöra om du använder mobildata.</string>
+    <string name="edit_profile">Redigera profil</string>
+    <string name="show_my_posts_in_home">Visa mina inlägg i Hem</string>
+    <string name="hide_my_posts_in_home">Dölj mina inlägg i Hem</string>
 </resources>

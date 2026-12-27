@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_address_hint">Szukaj lub wprowadź adres</string>
+    <string name="napplet_untitled">nApplet bez tytułu</string>
+    <string name="browser_file_chooser_title">Wybierz plik</string>
+    <string name="browser_file_chooser_unavailable">Brak aplikacji do wybrania pliku</string>
+    <string name="browser_link_copied">Skopiowano link</string>
+    <string name="browser_no_other_browser">Nie zainstalowano innej przeglądarki</string>
+    <string name="browser_download_started">Pobieranie %1$s…</string>
+    <string name="browser_download_saved">Zapisano %1$s w folderze Pobrane</string>
+    <string name="browser_download_failed">Nie udało się pobrać %1$s</string>
+    <string name="browser_share_chooser">Przekaż</string>
+    <string name="browser_site_data_cleared">Dane witryny wyczyszczone</string>
+    <string name="browser_fullscreen_notice">%1$s działa na pełnym ekranie. Aby wyjść, przesuń palcem od krawędzi lub naciśnij Wstecz.</string>
+    <string name="browser_permission_camera">Użyj aparatu</string>
+    <string name="browser_permission_microphone">Użyj mikrofonu</string>
+    <string name="browser_permission_location">Poznaj swoją przybliżoną lokalizację</string>
+    <string name="browser_permission_system_denied">Amethyst nie ma na to uprawnienia systemu Android. Zezwól na to w ustawieniach systemu.</string>
+    <string name="browser_permission_ask">Zapytaj</string>
+    <string name="browser_permission_allowed">Dozwolone</string>
+    <string name="browser_permission_blocked">Zablokowane</string>
+    <string name="browser_permission_section">Uprawnienia witryny</string>
+    <string name="browser_ctx_open_new_window">Otwórz w nowym oknie</string>
+    <string name="browser_ctx_copy_link">Kopiuj adres linku</string>
+    <string name="browser_ctx_share_link">Udostępnij link</string>
+    <string name="browser_ctx_download_image">Pobierz obraz</string>
+    <string name="browser_ctx_copy_image_link">Kopiuj adres obrazu</string>
+    <string name="browser_home_shortcut_unsupported">Twój program uruchamiający nie obsługuje skrótów</string>
+    <string name="browser_renderer_gone">Ta strona przestała działać</string>
+    <string name="browser_renderer_gone_reload">Odśwież</string>
+</resources>

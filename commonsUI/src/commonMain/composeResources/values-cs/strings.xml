@@ -13856,4 +13856,7 @@
     <string name="web_call_blocked">Prohlížeč tomuto webu nedovoluje používat mikrofon nebo kameru. Povolte je pro tento web v jeho nastavení a zkuste to znovu.</string>
     <string name="wot_ask_download_title">Stáhnout váš Web of Trust?</string>
     <string name="wot_ask_download_body">Má desítky MB a tento prohlížeč nepozná, zda používáte mobilní data.</string>
+    <string name="edit_profile">Upravit profil</string>
+    <string name="show_my_posts_in_home">Zobrazovat moje příspěvky na domovské obrazovce</string>
+    <string name="hide_my_posts_in_home">Skrýt moje příspěvky na domovské obrazovce</string>
 </resources>

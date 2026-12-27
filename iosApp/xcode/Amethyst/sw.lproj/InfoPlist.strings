@@ -1,0 +1,6 @@
+/* iOS permission prompts. The English is in xcode/project.yml. */
+NSPhotoLibraryAddUsageDescription = "Amethyst huhifadhi picha na video unazochagua kwenye maktaba yako ya picha.";
+NSMicrophoneUsageDescription = "Amethyst hutumia maikrofoni kwa simu za sauti na video, kuzungumza kwenye vyumba vya sauti ukiwa jukwaani, kurekodi ujumbe wa sauti, madokezo ya sauti na video unazochagua kutuma, na kwa tovuti unazoruhusu kwenye kivinjari cha ndani ya programu.";
+NSFaceIDUsageDescription = "Amethyst hutumia Face ID kufungua programu na kabla ya kuonyesha ufunguo wako wa siri, unapowasha chaguo hilo.";
+NSCameraUsageDescription = "Amethyst hutumia kamera kwa simu za video, unapopiga picha au video ya kuchapisha, kuchanganua msimbo wa QR, au kuchagua faili kwenye programu au tovuti, na kwa tovuti unazoruhusu kwenye kivinjari cha ndani ya programu.";
+NSLocationWhenInUseUsageDescription = "Amethyst hutumia mahali ulipo kwa makadirio kwa mlisho wa “Karibu Nami”, mazungumzo ya mahali, maeneo unayochagua kuweka kwenye machapisho, na tovuti unazoruhusu kwenye kivinjari cha ndani ya programu.";

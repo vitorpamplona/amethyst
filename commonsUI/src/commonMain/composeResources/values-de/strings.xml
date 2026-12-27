@@ -12843,4 +12843,7 @@
     <string name="web_call_blocked">Der Browser lässt diese Website das Mikrofon oder die Kamera nicht verwenden. Erlaube sie in seinen Einstellungen für diese Website und versuche es erneut.</string>
     <string name="wot_ask_download_title">Dein Web of Trust herunterladen?</string>
     <string name="wot_ask_download_body">Es sind mehrere Dutzend MB, und dieser Browser erkennt nicht, ob du mobile Daten nutzt.</string>
+    <string name="edit_profile">Profil bearbeiten</string>
+    <string name="show_my_posts_in_home">Meine Beiträge auf der Startseite anzeigen</string>
+    <string name="hide_my_posts_in_home">Meine Beiträge auf der Startseite ausblenden</string>
 </resources>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_address_hint">খুঁজুন বা ঠিকানা লিখুন</string>
+    <string name="napplet_untitled">শিরোনামহীন nApplet</string>
+    <string name="browser_file_chooser_title">একটি ফাইল বেছে নিন</string>
+    <string name="browser_file_chooser_unavailable">ফাইল বেছে নেওয়ার মতো কোনো অ্যাপ নেই</string>
+    <string name="browser_link_copied">লিংক কপি হয়েছে</string>
+    <string name="browser_no_other_browser">অন্য কোনো ব্রাউজার ইনস্টল করা নেই</string>
+    <string name="browser_download_started">%1$s ডাউনলোড হচ্ছে…</string>
+    <string name="browser_download_saved">%1$s ডাউনলোডস-এ সেভ করা হয়েছে</string>
+    <string name="browser_download_failed">%1$s ডাউনলোড করা যায়নি</string>
+    <string name="browser_share_chooser">শেয়ার</string>
+    <string name="browser_site_data_cleared">সাইটের ডেটা মুছে ফেলা হয়েছে</string>
+    <string name="browser_fullscreen_notice">%1$s পূর্ণ স্ক্রিনে আছে। বের হতে প্রান্ত থেকে সোয়াইপ করুন বা ব্যাক চাপুন।</string>
+    <string name="browser_permission_camera">আপনার ক্যামেরা ব্যবহার করা</string>
+    <string name="browser_permission_microphone">আপনার মাইক্রোফোন ব্যবহার করা</string>
+    <string name="browser_permission_location">আপনার আনুমানিক অবস্থান জানা</string>
+    <string name="browser_permission_system_denied">এর জন্য Amethyst-এর Android অনুমতি নেই। সিস্টেম সেটিংসে অনুমতি দিন।</string>
+    <string name="browser_permission_ask">জিজ্ঞাসা করুন</string>
+    <string name="browser_permission_allowed">অনুমোদিত</string>
+    <string name="browser_permission_blocked">ব্লক করা</string>
+    <string name="browser_permission_section">সাইটের অনুমতি</string>
+    <string name="browser_ctx_open_new_window">নতুন উইন্ডোতে খুলুন</string>
+    <string name="browser_ctx_copy_link">লিংকের ঠিকানা কপি করুন</string>
+    <string name="browser_ctx_share_link">লিংক শেয়ার করুন</string>
+    <string name="browser_ctx_download_image">ছবি ডাউনলোড করুন</string>
+    <string name="browser_ctx_copy_image_link">ছবির ঠিকানা কপি করুন</string>
+    <string name="browser_home_shortcut_unsupported">আপনার লঞ্চার শর্টকাট সমর্থন করে না</string>
+    <string name="browser_renderer_gone">এই পৃষ্ঠাটি কাজ করা বন্ধ করে দিয়েছে</string>
+    <string name="browser_renderer_gone_reload">পুনরায় লোড করুন</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="napplet_invalid">nApplet ไม่ถูกต้อง</string>
+    <string name="napplet_webview_too_old">WebView ของอุปกรณ์นี้เก่าเกินไปที่จะเรียกใช้ nApplet ได้อย่างปลอดภัย</string>
+    <string name="napplet_action_published">“%1$s” เผยแพร่โน้ตในนามของคุณ</string>
+    <string name="napplet_action_uploaded">“%1$s” อัปโหลดไฟล์</string>
+    <string name="napplet_action_paid">“%1$s” ชำระเงิน</string>
+    <string name="napplet_unavailable_title">โหลด “%1$s” ไม่ได้</string>
+    <string name="napplet_unavailable_subtitle">เซิร์ฟเวอร์ของผู้เผยแพร่อาจออฟไลน์อยู่ หรือคุณไม่ได้เชื่อมต่อ คุณลองอีกครั้งได้</string>
+    <string name="napplet_unavailable_retry">ลองอีกครั้ง</string>
+    <string name="napplet_console_load_error">โหลดไม่สำเร็จ (%1$d): %2$s</string>
+    <string name="napplet_console_http_error">HTTP %1$d %2$s</string>
+    <string name="napplet_route_blocked">ยังไม่ได้โหลด: Tor ยังไม่พร้อมใช้งานสำหรับหน้านี้ ลองอีกครั้งในอีกสักครู่</string>
+</resources>

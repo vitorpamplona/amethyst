@@ -60,6 +60,9 @@ The same hook and CI job also run `tools/agent-hooks/locale_layout_check.py`:
 a regional folder (`values-es-rES`) may only hold what that region says
 differently from its base (`values-es`). See root `AGENTS.md`, "Strings".
 
+They also run `tools/agent-hooks/missing_translations_check.py`: every language must have every
+translatable string of every catalog, so a new key is translated in the change that adds it.
+
 ## Plural rules
 
 Always consider Slavic / Baltic / Semitic / Celtic languages when a string contains a count. The CLDR plural categories `one` / `other` that English uses are **not enough** — these language families decline the noun on `few`, `many`, `two`, `zero`, etc.

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="napplet_invalid">無效的 nApplet。</string>
+    <string name="napplet_webview_too_old">此裝置的 WebView 版本太舊，無法安全執行 nApplet。</string>
+    <string name="napplet_action_published">「%1$s」以你的身份發佈了一則帖子</string>
+    <string name="napplet_action_uploaded">「%1$s」上載了一個檔案</string>
+    <string name="napplet_action_paid">「%1$s」作出了一筆付款</string>
+    <string name="napplet_unavailable_title">無法載入「%1$s」</string>
+    <string name="napplet_unavailable_subtitle">發佈者的伺服器可能已離線，或者你未連接網絡。你可以重試。</string>
+    <string name="napplet_unavailable_retry">重試</string>
+    <string name="napplet_console_load_error">載入失敗 (%1$d)：%2$s</string>
+    <string name="napplet_console_http_error">HTTP %1$d %2$s</string>
+    <string name="napplet_route_blocked">未載入：Tor 尚未可用於此頁面。請稍後重試。</string>
+</resources>

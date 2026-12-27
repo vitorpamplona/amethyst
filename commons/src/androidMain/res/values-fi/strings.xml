@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_address_hint">Hae tai kirjoita osoite</string>
+    <string name="napplet_untitled">Nimetön nApplet</string>
+    <string name="browser_file_chooser_title">Valitse tiedosto</string>
+    <string name="browser_file_chooser_unavailable">Tiedoston valintaan ei ole sovellusta</string>
+    <string name="browser_link_copied">Linkki kopioitu</string>
+    <string name="browser_no_other_browser">Muuta selainta ei ole asennettu</string>
+    <string name="browser_download_started">Ladataan %1$s…</string>
+    <string name="browser_download_saved">%1$s tallennettiin Lataukset-kansioon</string>
+    <string name="browser_download_failed">Lataus epäonnistui: %1$s</string>
+    <string name="browser_share_chooser">Jaa</string>
+    <string name="browser_site_data_cleared">Sivuston tiedot poistettu</string>
+    <string name="browser_fullscreen_notice">%1$s on koko näytön tilassa. Poistu pyyhkäisemällä reunasta tai painamalla Takaisin.</string>
+    <string name="browser_permission_camera">Käytä kameraasi</string>
+    <string name="browser_permission_microphone">Käytä mikrofoniasi</string>
+    <string name="browser_permission_location">Tiedä likimääräinen sijaintisi</string>
+    <string name="browser_permission_system_denied">Amethystilla ei ole tähän Androidin käyttöoikeutta. Salli se järjestelmän asetuksissa.</string>
+    <string name="browser_permission_ask">Kysy</string>
+    <string name="browser_permission_allowed">Sallittu</string>
+    <string name="browser_permission_blocked">Estetty</string>
+    <string name="browser_permission_section">Sivuston käyttöoikeudet</string>
+    <string name="browser_ctx_open_new_window">Avaa uudessa ikkunassa</string>
+    <string name="browser_ctx_copy_link">Kopioi linkin osoite</string>
+    <string name="browser_ctx_share_link">Jaa linkki</string>
+    <string name="browser_ctx_download_image">Lataa kuva</string>
+    <string name="browser_ctx_copy_image_link">Kopioi kuvan osoite</string>
+    <string name="browser_home_shortcut_unsupported">Käynnistysohjelmasi ei tue pikakuvakkeita</string>
+    <string name="browser_renderer_gone">Tämä sivu lakkasi toimimasta</string>
+    <string name="browser_renderer_gone_reload">Lataa uudelleen</string>
+</resources>

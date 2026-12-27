@@ -1,0 +1,6 @@
+/* iOS permission prompts. The English is in xcode/project.yml. */
+NSPhotoLibraryAddUsageDescription = "Amethyst tallentaa valitsemasi kuvat ja videot kuvakirjastoosi.";
+NSMicrophoneUsageDescription = "Amethyst käyttää mikrofonia ääni- ja videopuheluihin, puhumiseen äänihuoneissa, kun olet lavalla, lähetettäviksi valitsemiesi ääniviestien, äänimuistiinpanojen ja videoiden tallentamiseen sekä verkkosivustoille, joille sallit sen sovelluksen sisäisessä selaimessa.";
+NSFaceIDUsageDescription = "Amethyst käyttää Face ID:tä sovelluksen lukituksen avaamiseen ja ennen salaisen avaimesi näyttämistä, kun otat sen käyttöön.";
+NSCameraUsageDescription = "Amethyst käyttää kameraa videopuheluihin, kun otat kuvan tai videon julkaistavaksi, skannaat QR-koodin tai valitset tiedoston sovelluksessa tai sivustolla, sekä verkkosivustoille, joille sallit sen sovelluksen sisäisessä selaimessa.";
+NSLocationWhenInUseUsageDescription = "Amethyst käyttää likimääräistä sijaintiasi ”Ympärilläni”-syötteeseen, sijaintichatteihin, julkaisuihin merkitsemiisi paikkoihin sekä verkkosivustoille, joille sallit sen sovelluksen sisäisessä selaimessa.";
