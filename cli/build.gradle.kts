@@ -349,6 +349,9 @@ val jlinkRuntime =
                 "--strip-debug",
                 // JDK 21+: --compress <int> is deprecated; use zip-<level>.
                 "--compress", "zip-6",
+                // The JDK's own class archive (7 MB compressed): without it java can't make one of amy's
+                // classes either (launcher/class-archive.sh).
+                "--generate-cds-archive",
                 "--output", outDir.get().asFile.absolutePath,
             )
         }
